@@ -9,7 +9,8 @@ root="$(id -u)"; [[ "$root" == 0 ]] || { echo "install-promote.sh: run it with s
 source="$(cd "$(dirname "$0")" && pwd)/maipai-promote"
 binary=/usr/local/libexec/maipai-promote
 rule=/etc/sudoers.d/maipai-promote
-line="${SUDO_USER} ALL=(root) NOPASSWD: ${binary} *"
+# Only the forms ship.sh uses. `--repair` is the root keeper's own and is deliberately not listed.
+line="${SUDO_USER} ALL=(root) NOPASSWD: ${binary} --check, ${binary} --rollback, ${binary} --rollback *, ${binary} [0-9a-f]*"
 if [[ "${1:-}" == --dry-run ]]; then printf 'would copy %s to %s (root:wheel, 0755)\nwould write %s (0440): %s\n' "$source" "$binary" "$rule" "$line"; exit 0; fi
 install -d -o root -g wheel -m 0755 /usr/local/libexec
 install -o root -g wheel -m 0755 "$source" "$binary"

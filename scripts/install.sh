@@ -832,23 +832,28 @@ schema_differs() {
 }
 # True when the copy taken from <tag> holds a sound database that <tag> can open.
 verified_snapshot() {
-  local root="$1" tag="$2" snap tmp tarfile want have ok=1 hv hm wv wm
+  local root="$1" tag="$2" want have hv hm wv wm
   [ "$(read_marker "${root}/.snapshot-skipped")" != "$tag" ] || return 1
+  [ -n "$(find_snapshot "$root" "$tag")" ] || return 1
+  want=$(release_schema "$tag" "$root") || return 1
+  have=$(snapshot_schema "$root" "$tag") || return 1
+  read -r hv hm <<< "$have"; read -r wv wm <<< "$want"
+  [ "$hv" -le "$wv" ] && { [ "$wm" -eq 0 ] || [ "$hm" -le "$wm" ]; }
+}
+# "<schema version> <migration count>" of the newest copy taken from <tag>, only when its database opens and passes the integrity check.
+snapshot_schema() {
+  local root="$1" tag="$2" snap tmp tarfile have="" ok=1
   snap=$(find_snapshot "$root" "$tag")
   [ -n "$snap" ] || return 1
   tarfile="${root}/upgrade-backups/${snap}/data.tar"
   [ -f "$tarfile" ] || tarfile="${tarfile}.gz"
-  want=$(release_schema "$tag" "$root") || return 1
   tmp=$(mktemp -d "${root}/upgrade-backups/.verify.XXXXXX") || return 1
   if tar -xf "$tarfile" -C "$tmp" data/hub.db 2>/dev/null; then
     tar -xf "$tarfile" -C "$tmp" data/hub.db-wal 2>/dev/null || true
-    if [ "$(database_value "$tmp/data/hub.db" 'PRAGMA integrity_check' "${root}/.bun/bin/bun")" = "ok" ] && have=$(database_schema "$tmp/data/hub.db" "${root}/.bun/bin/bun"); then
-      read -r hv hm <<< "$have"; read -r wv wm <<< "$want"
-      if [ "$hv" -le "$wv" ] && { [ "$wm" -eq 0 ] || [ "$hm" -le "$wm" ]; }; then ok=0; fi
-    fi
+    if [ "$(database_value "$tmp/data/hub.db" 'PRAGMA integrity_check' "${root}/.bun/bin/bun")" = "ok" ] && have=$(database_schema "$tmp/data/hub.db" "${root}/.bun/bin/bun"); then ok=0; fi
   fi
   rm -rf "$tmp"
-  return "$ok"
+  [ "$ok" = 0 ] && echo "$have"
 }
 # Runs before anything is stopped. Exit 3 (ship.sh reads it) means refused: nothing was changed.
 rollback_guard() {
@@ -908,6 +913,265 @@ rollback_restore_data() {
   fi
   restore_snapshot "$root" "$tag" || return 1
   rm -f "${root}/.migrations-started"
+}
+
+# ---- Home keeper (HOME-KEEPER-01, docs/plans/home-keeper-2026-12-16.md) ----
+# The lock names the live installer, so the keeper and a second installer stand back. A dead pid is not a lock.
+install_lock_holder() {
+  local pid
+  pid=$(read_marker "$1/.install.lock")
+  [[ "$pid" =~ ^[0-9]+$ ]] && [ "$pid" != "$$" ] && [ "$pid" != "${MAIPAI_INSTALL_LOCK_PID:-}" ] && ps -p "$pid" >/dev/null 2>&1 && echo "$pid"
+}
+# <root> <seconds to wait>. Fails only when another live installer holds it; a folder that cannot be written fails later anyway.
+install_lock_take() {
+  local root="$1" wait="$2" waited=0
+  mkdir -p "$root" 2>/dev/null || return 0
+  while true; do
+    if (set -C; printf '%s\n' "$$" > "$root/.install.lock") 2>/dev/null; then break; fi
+    [ -f "$root/.install.lock" ] || return 0
+    if [ -z "$(install_lock_holder "$root")" ]; then
+      # Ours already (a re-run of this installer), or left by one that died.
+      [ "$(read_marker "$root/.install.lock")" = "${MAIPAI_INSTALL_LOCK_PID:-}" ] && return 0
+      rm -f "$root/.install.lock"; continue
+    fi
+    [ "$waited" -lt "$wait" ] || return 1
+    sleep 1; waited=$((waited + 1))
+  done
+  export MAIPAI_INSTALL_LOCK_PID=$$
+}
+install_lock_release() {
+  [ "$(read_marker "$1/.install.lock")" != "$$" ] || rm -f "$1/.install.lock"
+  return 0
+}
+
+installed_schema() { sed -n 's/^export const CURRENT_SCHEMA_VERSION = \([0-9]*\);.*/\1/p' "$1/backend/src/db/schema-version.ts" 2>/dev/null | head -n1 || true; }
+# Written after a passed health check (and daily by the keeper): the versions this computer has seen work.
+record_known_good() {
+  local root="$1" tag schema file="$1/known-good.jsonl"
+  tag=$(read_marker "${root}/.installed-tag"); schema=$(installed_schema "$root")
+  [ -n "$tag" ] && [ -n "$schema" ] || return 0
+  printf '{"tag":"%s","schema":%s,"healthyAt":"%s"}\n' "$tag" "$schema" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$file" || return 0
+  tail -n 200 "$file" > "${file}.tmp" && mv -f "${file}.tmp" "$file"
+  return 0
+}
+
+published_release_tags() { git -C "$(source_mirror_path "$1")" tag -l 'v*' --sort=-v:refname 2>/dev/null | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; }
+tag_schema() {
+  local tag="$1" root="$2" version
+  version=$(git -C "$(source_mirror_path "$root")" show "${tag}:backend/src/db/schema-version.ts" 2>/dev/null | sed -n 's/^export const CURRENT_SCHEMA_VERSION = \([0-9]*\);.*/\1/p' | head -n1)
+  [ -n "$version" ] || { version=$(release_schema "$tag" "$root") || return 1; version=${version%% *}; }
+  echo "$version"
+}
+# Never a version older than the database: the newest known-good one with the same schema, else the newest published one that can
+# open it. Exit 3 when there is none.
+pick_repair_tag() {
+  local db="$1" root="$2" tag schema
+  tag=$(sed -n 's/^{"tag":"\([^"]*\)","schema":\([0-9]*\),.*/\1 \2/p' "${root}/known-good.jsonl" 2>/dev/null | awk -v d="$db" '$2 == d { t = $1 } END { print t }' || true)
+  if printf '%s' "$tag" | grep -Eq '^(v[0-9]+\.[0-9]+\.[0-9]+|sha-[0-9a-f]{7,40})$'; then echo "$tag"; return 0; fi
+  for tag in $(published_release_tags "$root"); do
+    schema=$(tag_schema "$tag" "$root") || continue
+    if [ "$schema" -ge "$db" ]; then echo "$tag"; return 0; fi
+  done
+  return 3
+}
+
+repair_home_pid() {
+  if [ "$1" = "linux" ]; then systemctl show -p MainPID --value maipai-home.service 2>/dev/null | grep -v '^0$' || true
+  else launchctl print system/com.maipai.home 2>/dev/null | awk '$1 == "pid" { print $3; exit }'; fi
+}
+repair_home_answers() { [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$1/" 2>/dev/null)" = "200" ]; }
+# Up to 90 seconds.
+repair_wait_home() {
+  local port="$1" tries=0
+  while ! repair_home_answers "$port"; do
+    tries=$((tries + 1))
+    [ "$tries" -lt "${HEALTH_TRIES:-45}" ] || return 1
+    sleep 2
+  done
+}
+repair_port_held() { port_in_use "$2" && [ -z "$(repair_home_pid "$1")" ]; }
+repair_restart_home() {
+  local os="$1"
+  if [ "$os" = "linux" ]; then systemctl restart maipai-home.service 2>/dev/null || true; return 0; fi
+  launchctl kickstart -k system/com.maipai.home 2>/dev/null \
+    || launchctl bootstrap system "${HOME_PLIST:-/Library/LaunchDaemons/com.maipai.home.plist}" 2>/dev/null || true
+}
+repair_stop_home() {
+  if [ "$1" = "linux" ]; then systemctl stop maipai-home.service 2>/dev/null || true
+  else launchctl bootout system "${HOME_PLIST:-/Library/LaunchDaemons/com.maipai.home.plist}" 2>/dev/null || true; fi
+}
+repair_tree_ok() {
+  local root="$1"
+  [ -f "$root/backend/src/index.ts" ] && [ -n "$(installed_schema "$root")" ] && [ -x "$root/.bun/bin/bun" ] \
+    && [ -d "$root/node_modules" ] && [ -d "$root/backend/node_modules" ]
+}
+repair_database_version() {
+  local root="$1"
+  [ -f "$root/data/hub.db" ] || { echo 0; return 0; }
+  database_value "$root/data/hub.db" 'PRAGMA user_version' "$root/.bun/bin/bun" | grep -E '^[0-9]+$'
+}
+# Installs <tag> on <port> in a subshell, so its exits and traps stay its own. MAIPAI_PORT holds the configured port in every installer.
+repair_install() {
+  local which="--version" value="$1"
+  if [[ "$value" == sha-* ]]; then which="--commit"; value="${value#sha-}"; fi
+  (MAIPAI_REPAIR=1 MAIPAI_PORT="$2" APP_PORT="$2" main "$which" "$value")
+}
+
+# The verified data copy and the reinstall. Sets REPAIR_RESULT and REPAIR_REINSTALLED; 0 healthy, 1 still down, 3 nothing changed.
+repair_reinstall() {
+  local os="$1" root="$2" port="$3" db tag installed copy="" before after UPGRADE_KEEP=1000
+  db=$(repair_database_version "$root") || { REPAIR_RESULT=copy_unverified; return 3; }
+  REPAIR_DB_SCHEMA="$db"
+  SOURCE_INSTALL_ROOT="$root"
+  tag=$(pick_repair_tag "$db" "$root") || { REPAIR_RESULT=no_matching_tag; return 3; }
+  installed=$(read_marker "${root}/.installed-tag")
+  if [ -f "$root/data/hub.db" ]; then
+    repair_stop_home "$os"
+    before=$(ls -1 "${root}/upgrade-backups" 2>/dev/null | sort || true)
+    if snapshot_data "$root" "${installed:-unknown}"; then
+      after=$(ls -1 "${root}/upgrade-backups" 2>/dev/null | sort || true)
+      copy=$(comm -13 <(printf '%s\n' "$before") <(printf '%s\n' "$after") | tail -n1)
+    fi
+    if [ -z "$copy" ] || [ "$(snapshot_schema "$root" "${installed:-unknown}" | cut -d' ' -f1)" != "$db" ]; then
+      [ -z "$copy" ] || rm -rf "${root:?}/upgrade-backups/${copy}"
+      repair_restart_home "$os"
+      REPAIR_RESULT=copy_unverified; return 3
+    fi
+    rm -f "${root}/.snapshot-skipped"
+  fi
+  REPAIR_REINSTALLED=1
+  log "Repair: installing ${tag}, which can open the data (schema ${db})."
+  if repair_install "$tag" "$port" && repair_wait_home "$port"; then REPAIR_RESULT=ok; return 0; fi
+  REPAIR_RESULT=install_failed; return 1
+}
+
+# `install.sh --repair`, run by the keeper. MAIPAI_REPAIR_STEPS holds what this run may do: cleanup, restart, reinstall.
+# The result goes to MAIPAI_REPAIR_RESULT as typed words only. Exit 0 healthy, 1 still down, 3 refused, 75 an installer is running.
+run_repair() {
+  local os="$1" root steps port code=1 started step=cleanup t_cleanup=0 t_restart=0 t_reinstall=0 have want
+  root="${MAIPAI_INSTALL_ROOT:-}"
+  [ -n "$root" ] || { [ "$os" = "linux" ] && root="$INSTALL_ROOT_LINUX" || root="$INSTALL_ROOT_DARWIN"; }
+  steps=" ${MAIPAI_REPAIR_STEPS:-cleanup restart reinstall} "
+  REPAIR_RESULT=still_down REPAIR_REINSTALLED=0 REPAIR_DB_SCHEMA=""
+  if ! install_lock_take "$root" 0; then log "Another installer is running. Nothing was changed."; return 75; fi
+  port=$(previous_home_port "$os"); port="${port:-$DEFAULT_APP_PORT}"
+  if [[ "$steps" == *" cleanup "* ]]; then
+    started=$(date +%s); stop_stale_progress_servers "$root"; t_cleanup=$(( $(date +%s) - started ))
+  fi
+  if [[ "$steps" == *" restart "* ]]; then
+    step=restart; started=$(date +%s)
+    repair_restart_home "$os"
+    if repair_wait_home "$port"; then code=0; REPAIR_RESULT=ok; fi
+    t_restart=$(( $(date +%s) - started ))
+  fi
+  if [ "$code" -ne 0 ]; then
+    have=$(repair_database_version "$root") || have=0
+    want=$(installed_schema "$root")
+    REPAIR_DB_SCHEMA="$have"
+    if ! repair_tree_ok "$root" || { [ -n "$want" ] && [ "$have" -gt "$want" ]; }; then
+      if [[ "$steps" == *" reinstall "* ]]; then
+        step=reinstall; started=$(date +%s); code=0
+        repair_reinstall "$os" "$root" "$port" || code=$?
+        t_reinstall=$(( $(date +%s) - started ))
+      else
+        REPAIR_RESULT=schema_ahead
+      fi
+    elif [[ "$steps" == *" restart "* ]] && repair_port_held "$os" "$port"; then
+      REPAIR_RESULT=port_held
+    fi
+  fi
+  if [ -n "${MAIPAI_REPAIR_RESULT:-}" ]; then
+    printf 'step=%s result=%s reinstalled=%s db_schema=%s cleanup_s=%s restart_s=%s reinstall_s=%s\n' \
+      "$step" "$REPAIR_RESULT" "$REPAIR_REINSTALLED" "$REPAIR_DB_SCHEMA" "$t_cleanup" "$t_restart" "$t_reinstall" > "$MAIPAI_REPAIR_RESULT"
+  fi
+  install_lock_release "$root"
+  return "$code"
+}
+
+# The keeper and its copy of the root helper live outside the install tree, so a broken install cannot break them. The keeper is
+# root and needs no sudo rule. Never fails the install.
+keeper_paths() {
+  KEEPER_BIN_PATH="${KEEPER_BIN:-/usr/local/libexec/maipai-home-keeper}"
+  KEEPER_HELPER_PATH="${KEEPER_HELPER_BIN:-/usr/local/libexec/maipai-promote}"
+  KEEPER_PLIST_PATH="${KEEPER_PLIST:-/Library/LaunchDaemons/com.maipai.home-keeper.plist}"
+  KEEPER_UNIT_PATH="${KEEPER_UNIT:-/etc/systemd/system/maipai-home-keeper.service}"
+  KEEPER_STATUS_PATH="${KEEPER_STATUS_DIR:-/usr/local/var/maipai-home-keeper}"
+}
+place_root_file() {
+  mkdir -p "$(dirname "$2")" && install -m 0755 "$1" "$2.new" && mv -f "$2.new" "$2"
+}
+install_keeper() {
+  local root="$1" os="$2"
+  keeper_paths
+  # Only the root installer places these; a test names its own paths.
+  [ "$(id -u)" = 0 ] || [ -n "${KEEPER_BIN:-}" ] || return 0
+  [ -f "${root}/scripts/keeper/maipai-home-keeper" ] || return 0
+  if ! place_root_file "${root}/scripts/keeper/maipai-home-keeper" "$KEEPER_BIN_PATH" \
+    || ! place_root_file "${root}/scripts/maipai-promote" "$KEEPER_HELPER_PATH" \
+    || ! mkdir -p "$KEEPER_STATUS_PATH" || ! chmod 0755 "$KEEPER_STATUS_PATH"; then
+    log "The Home keeper was not installed. Home works without it; run the installer again to retry."
+    return 0
+  fi
+  if [ "$os" = "linux" ]; then
+    cat >"$KEEPER_UNIT_PATH" <<EOF
+[Unit]
+Description=MaiPai Home keeper
+After=maipai-home.service
+
+[Service]
+Environment=KEEPER_ROOT=${root}
+ExecStart=${KEEPER_BIN_PATH}
+Restart=always
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    # A repair reinstall runs under the keeper itself: restarting it here would stop the repair.
+    if [ "${MAIPAI_REPAIR:-}" != "1" ]; then
+      systemctl daemon-reload || true
+      systemctl enable maipai-home-keeper.service || true
+      systemctl restart maipai-home-keeper.service || log "The Home keeper did not start. It starts at the next restart."
+    fi
+  else
+    cat >"$KEEPER_PLIST_PATH" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.maipai.home-keeper</string>
+  <key>ProgramArguments</key>
+  <array><string>${KEEPER_BIN_PATH}</string></array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>KEEPER_ROOT</key><string>${root}</string>
+    <key>HOME</key><string>/var/root</string>
+    <key>PATH</key><string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>60</integer>
+</dict>
+</plist>
+EOF
+    chmod 0644 "$KEEPER_PLIST_PATH"
+    if [ "${MAIPAI_REPAIR:-}" != "1" ]; then
+      launchctl bootout system "$KEEPER_PLIST_PATH" 2>/dev/null || true
+      launchctl bootstrap system "$KEEPER_PLIST_PATH" 2>/dev/null || log "The Home keeper did not start. It starts at the next restart."
+    fi
+  fi
+  return 0
+}
+uninstall_keeper() {
+  keeper_paths
+  if [ "$1" = "linux" ]; then
+    if [ -f "$KEEPER_UNIT_PATH" ]; then systemctl disable --now maipai-home-keeper.service 2>/dev/null || true; rm -f "$KEEPER_UNIT_PATH"; fi
+  elif [ -f "$KEEPER_PLIST_PATH" ]; then
+    launchctl bootout system "$KEEPER_PLIST_PATH" 2>/dev/null || true
+    rm -f "$KEEPER_PLIST_PATH"
+  fi
+  rm -f "$KEEPER_BIN_PATH"
+  rm -rf "${KEEPER_STATUS_PATH:?}"
 }
 
 # ---- Logs: size-capped copies, daily, for the files launchd owns ----
@@ -3038,6 +3302,7 @@ restart_home_service() {
 on_install_exit() {
   local code=$? root="$INSTALL_ROOT_FOR_TRAP" os="$INSTALL_OS_FOR_TRAP"
   trap - EXIT
+  install_lock_release "$root"
   [ "$code" -ne 0 ] || return 0
   # No placeholder outlives the installer, on any path: one left holding a port moved Home on the next run.
   if [ "$INSTALL_PROGRESS_ON" = "yes" ]; then progress_fail "Run the installer again; it picks up where it stopped."; hp_release; fi
@@ -3068,7 +3333,7 @@ main() {
   if [ -n "${MAIPAI_INSTALL_SELF_COPY:-}" ] && [ "$MAIPAI_INSTALL_SELF_COPY" = "$0" ]; then
     trap 'rm -f "$MAIPAI_INSTALL_SELF_COPY"' EXIT
   elif [ -z "${MAIPAI_INSTALL_SELF_COPY:-}" ] && [ -f "$0" ] && [ "$#" -gt 0 ]; then
-    case " $* " in *" --rollback "*|*" --commit "*)
+    case " $* " in *" --rollback "*|*" --commit "*|*" --repair "*)
       local self_copy
       if self_copy=$(mktemp "${TMPDIR:-/tmp}/maipai-install.XXXXXX") && cp "$0" "$self_copy"; then
         MAIPAI_INSTALL_SELF_COPY="$self_copy" exec bash "$self_copy" "$@"
@@ -3081,13 +3346,14 @@ main() {
   local stack_only="no"
   local plan_flag="" plan_flag_seen="no"
   local plan_flag_count=0
-  local version_flag="" commit_flag="" rollback="no" rollback_to="" skip_snapshot="no" direct_install="no"
+  local version_flag="" commit_flag="" rollback="no" rollback_to="" skip_snapshot="no" direct_install="no" repair="no"
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --dry-run) dry_run="yes" ;;
       --engine-computer) engine_computer="yes" ;;
       --stack-only) stack_only="yes" ;;
       --rollback) rollback="yes" ;;
+      --repair) repair="yes" ;;
       --skip-data-snapshot) skip_snapshot="yes" ;;
       --to)
         [ "$#" -ge 2 ] || die "--to needs the release tag to go back to, such as v0.1.0 or sha-1234567."
@@ -3190,11 +3456,20 @@ main() {
   fi
 
   require_root
+  if [ "$repair" = "yes" ]; then
+    run_repair "$os"
+    exit $?
+  fi
   check_required_tools "$os"
 
   local install_root
   [ "$os" = "linux" ] && install_root="$INSTALL_ROOT_LINUX" || install_root="$INSTALL_ROOT_DARWIN"
   SOURCE_INSTALL_ROOT="$install_root"
+  # Held for the whole run: the keeper stands down, and a second installer waits. 75 means nothing was changed.
+  if ! install_lock_take "$install_root" "${MAIPAI_LOCK_WAIT:-900}"; then
+    printf 'error: another install or repair is running. Wait for it to finish, then run the installer again.\n' >&2
+    exit 75
+  fi
   local bun_home="${install_root}/.bun"
 
   local installed_tag previous_tag
@@ -3321,7 +3596,9 @@ main() {
         else log "Direct mode, but this upgrade changes the database (or that could not be checked), so the data is copied first."
         fi
       fi
-      if [ "$copy_needed" = "no" ]; then
+      if [ "${MAIPAI_REPAIR:-}" = "1" ]; then
+        log "Repair: the data was already copied and checked."
+      elif [ "$copy_needed" = "no" ]; then
         log "Direct mode: the data copy before this upgrade is skipped (data is disposable in direct mode)."
         printf '%s\n' "$installed_tag" > "${install_root}/.snapshot-skipped"
       else
@@ -3357,6 +3634,7 @@ main() {
       --exclude=/stack --exclude=/.bun --exclude=/.deno --exclude=/upgrade-backups \
       --exclude=/node_modules --exclude=/backend/node_modules --exclude=/frontend/node_modules --exclude=/.deps-hash \
       --exclude=/.installed-tag --exclude=/.previous-tag --exclude=/.migrations-started --exclude=/.stack-port-base --exclude=/.port-chosen --exclude=/.install-user \
+      --exclude=/.install.lock --exclude=/known-good.jsonl --exclude=/.keeper \
       "${install_root}.new/" "${install_root}/"
     rm -rf "${install_root}.new"
     INSTALL_STAGE="replaced"
@@ -3471,6 +3749,9 @@ main() {
     printf '%s\n' "$tag" > "${install_root}/.installed-tag"
   fi
   INSTALL_STAGE="done"
+  record_known_good "$install_root"
+  install_keeper "$install_root" "$os" || true
+  install_lock_release "$install_root"
   prune_rolled_back_copies "$install_root" || log "Could not prune old rollback copies in ${install_root}"
   trap - EXIT
   phase "done"

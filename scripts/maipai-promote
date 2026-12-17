@@ -3,12 +3,29 @@ set -euo pipefail
 ROOT="${MAIPAI_INSTALL_ROOT:-/usr/local/maipai-home}"
 MIRROR="/usr/local/maipai-home-src.git"
 REMOTE="https://github.com/getmaipai/home.git"
-usage() { echo "usage: maipai-promote <7-40 lowercase hex SHA> | --rollback [<tag>] | --check" >&2; }
+usage() { echo "usage: maipai-promote <7-40 lowercase hex SHA> | --rollback [<tag>] | --repair | --check" >&2; }
 fail() { echo "maipai-promote: $1" >&2; exit "${2:-1}"; }
 [[ "$(id -u)" == 0 ]] || fail "run it with sudo." 77
 [[ $# == 1 || ( $# == 2 && "$1" == --rollback ) ]] || { usage; exit 64; }
+owner_of() { stat -c '%u' "$1" 2>/dev/null || stat -f '%u' "$1" 2>/dev/null; }
+mirror_safe() { [[ -d "$MIRROR" && "$(owner_of "$MIRROR")" == 0 && -z "$(find "$MIRROR" \( -perm -002 -o -perm -020 \) -print -quit 2>/dev/null)" ]]; }
+refresh_mirror() { if [[ ! -d "$MIRROR" ]]; then git clone --bare "$REMOTE" "$MIRROR"; else git -C "$MIRROR" fetch --prune --tags origin '+refs/heads/*:refs/heads/*'; fi; }
+# HOME-KEEPER-01: the keeper (root, no sudo) repairs with the installer from the newest commit on main, so the newest guards run
+# even when the installed tree is old. Without a usable mirror (no network, never made) it uses the installed installer.
+repair() {
+  refresh_mirror >&2 || echo "maipai-promote: could not refresh $MIRROR; repairing with what is here." >&2
+  tmp="$(mktemp -d)" || fail "could not create a temporary folder; nothing was changed." 75
+  trap 'rm -rf "$tmp"' EXIT
+  if mirror_safe && git -C "$MIRROR" archive main scripts/install.sh 2>/dev/null | tar -x -C "$tmp" 2>/dev/null; then
+    MAIPAI_SOURCE_MIRROR="$MIRROR" MAIPAI_SOURCE_REMOTE="$REMOTE" bash "$tmp/scripts/install.sh" --repair
+  else
+    [[ -f "$ROOT/scripts/install.sh" ]] || fail "no installer to repair with; nothing was changed." 75
+    bash "$ROOT/scripts/install.sh" --repair
+  fi
+}
 case "$1" in
   --check) echo ok; exit 0 ;;
+  --repair) status=0; repair || status=$?; exit "$status" ;;
   --rollback) rb_args=(); if [[ $# == 2 ]]; then [[ "$2" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+|sha-[0-9a-f]{7})$ ]] || { usage; exit 64; }; rb_args=(--to "$2"); fi
     [[ -f "$ROOT/scripts/install.sh" ]] || fail "no installed installer at $ROOT/scripts/install.sh; repair the live install first."; exec bash "$ROOT/scripts/install.sh" --rollback ${rb_args[@]+"${rb_args[@]}"} ;;
 esac

@@ -46,3 +46,12 @@ Never hand Jesse a UI change you have not opened yourself. One command gives bot
 **Before you say the live hub is up, down or healthy, run `bash scripts/ship.sh status`** (one line: is a release deploying, the live tag, whether the hub answers). A ship stops the hub for a few minutes while it installs; that is not an outage to fix, and nothing is restarted or shipped while it runs (2026-10-30: a session reported the hub down without knowing a ship was installing).
 
 `ship.sh` refuses, before it stops or installs anything, when the running Home uses a data directory other than the live install's `data/` and the live install holds less data (2026-10-25: a ship replaced the Home Jesse uses with an empty install). `--dry-run` reports the same finding. Migrate the data first; `--adopt-empty-live` overrides only when Jesse says so.
+
+## The Home keeper
+
+A small root service, `maipai-home-keeper`, checks every 20 seconds that Home answers. After three misses it runs `install.sh --repair`: it clears our own leftover progress pages, restarts Home, and if the installed version cannot open the database it copies the data, checks the copy and installs a version that can. One outage gets at most two restarts and one reinstall. The design is in [the keeper plan](../plans/home-keeper-2026-12-16.md).
+
+- **Status:** `/usr/local/var/maipai-home-keeper/status.json` holds the state (`ok`, `down`, `repairing`, `repaired`, `needs_you`) and a result code. The Stack and Home's Repairs page read it.
+- **Pause it:** write an end time in Unix seconds to `<install>/.keeper/paused-until`. `maipai stop` does this for you, and `maipai start` removes it.
+- **It stands back on its own** while `ship.sh` or an installer runs.
+- **Where the root copy lives:** the installer places it in `/usr/local/libexec` with its launchd or systemd unit. No sudo rule is involved.

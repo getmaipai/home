@@ -40,6 +40,13 @@ echo "MaiPai Home uninstaller"
 echo "Repo root: $ROOT"
 echo
 
+# The keeper goes first, or it would restart what is being removed (HOME-KEEPER-01).
+if [ -f /Library/LaunchDaemons/com.maipai.home-keeper.plist ] || [ -f /etc/systemd/system/maipai-home-keeper.service ]; then
+  echo "== Found the Home keeper"
+  sudo bash -c 'source "$1/scripts/install.sh"; uninstall_keeper "$(detect_os)"' keeper "$ROOT"
+  echo "   Removed."
+fi
+
 # --- Service (the exact names/locations scripts/install.sh registers) ---
 SERVICE_NAME="maipai-home"
 removed_service=false

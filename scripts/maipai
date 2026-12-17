@@ -80,9 +80,17 @@ refuse_during_install() {
   fi
 }
 
+# The Home keeper restarts a hub that stops answering; a stop by a person pauses it until the next start (HOME-KEEPER-01).
+keeper_pause() {
+  [ -d "$root" ] || return 0
+  sudo sh -c 'mkdir -p "$1/.keeper" && echo 4102444800 > "$1/.keeper/paused-until"' keeper "$root" || true
+}
+keeper_resume() { [ ! -f "$root/.keeper/paused-until" ] || sudo rm -f "$root/.keeper/paused-until" || true; }
+
 do_stop() {
   refuse_during_install stop
   say "Stopping Home (you may be asked for your password)..."
+  keeper_pause
   home_ctl stop
   say "Stopping the AI engine..."
   stack_ctl stop
@@ -106,6 +114,7 @@ do_start() {
   stack_ctl start
   say "Starting Home (you may be asked for your password)..."
   home_ctl start
+  keeper_resume
   local i=0
   while ! home_answers && [ "$i" -lt "$wait_start" ]; do sleep 1; i=$((i + 1)); done
   if home_answers; then say "Home is up: http://localhost:${port}"; return 0; fi

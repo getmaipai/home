@@ -40,6 +40,7 @@ import { sampleEngineStats } from "@/lib/engineStats";
 import { startAllSidecars, registerGracefulExit } from "@/lib/sidecars";
 import { startRobotHosts } from "@/lib/robotHost";
 import { startRobotOfflineWatch } from "@/lib/robotOfflineWatch";
+import { startHomeKeeperSync } from "@/lib/homeKeeper";
 import { startKiwixSidecar } from "@/lib/kiwixSidecar";
 import { resumeReferenceJobsOnBoot } from "@/lib/referencePresetEngine";
 import { initCrashBootHold } from "@/lib/dirtyBoot";
@@ -405,6 +406,7 @@ void startStackDeclaredFoldersSync(); // STORAGE-DECLARED-02: Home's folders for
 // ROBOT-HOST-01: hosted StackChan Bot apps register here (never throws; one failing host raises its own Repairs item).
 void startRobotHosts();
 startRobotOfflineWatch();
+startHomeKeeperSync(); // HOME-KEEPER-01: what the root keeper saw, on Repairs.
 void startAllSidecars();
 resumeReferenceJobsOnBoot();
 // Warm Home-owned chat when the Stack does not serve it.
