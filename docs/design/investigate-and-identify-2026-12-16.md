@@ -78,6 +78,19 @@ A performer learned once is remembered: the hub keeps the name, the facts and a 
 
 The same memory covers people met at home: see a face, hear a name, remember both, with no enrollment. That is new biometric data about guests and children, so it follows the encryption, forgetting and age protections of today's face prints.
 
+## Logos
+
+1. A detector finds a logo and crops it, in memory.
+2. Home checks the logos it already remembers. A match ends here.
+3. The vision model reads any text on it and describes it in words.
+4. Home searches with those words only. The crop is never uploaded (I5).
+5. It compares the logo images that come back with the crop, on the hub.
+6. On a match it remembers the brand and a fingerprint of the logo, so next time there is no search. Without one it says it does not recognize the logo.
+
+The memory keeps a brand fingerprint, never the picture, and never a logo read off a private screen. A plain symbol that is hard to put into words is the weak case. Bench about 20 household logos before building past step 3.
+
+Turned down as the recognizer: training on a logo dataset. [LogoDet-3K](https://arxiv.org/html/2008.05359v1) covers 3,000 brands and its copies list different licenses. [WebLogo-2M](https://weblogo2m.github.io/) covers 194 and is for academic research only.
+
 ## 5. Awareness
 
 "I am in a kitchen, it is night, it must be winter" is mostly existing facts, joined. The room and indoor or outdoor come from the scene and robot vision. Night comes from the clock and the light bucket. Season comes from the date and the home's location, not from pictures; a picture that disagrees (snow in July) is worth saying, not believing. The clock can jump at robot boot, so the hub's time wins. A stored still has only its own timestamp, if any.
