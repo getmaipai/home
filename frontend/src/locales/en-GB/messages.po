@@ -15358,7 +15358,7 @@ msgid "Included skills"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1019
+#: src/apps/chat/chatModelAdapter.ts:1032
 msgid "Incognito can't turn on partway through a chat. Start a new chat to go incognito."
 msgstr ""
 
@@ -22579,7 +22579,7 @@ msgid "One moment. Back soon."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1013
+#: src/apps/chat/chatModelAdapter.ts:1026
 #: src/lib/hubReachability.ts:12
 msgid "One moment. Home will be back in about a minute."
 msgstr ""
@@ -31488,7 +31488,7 @@ msgid "that device"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1022
+#: src/apps/chat/chatModelAdapter.ts:1035
 msgid "That did not send. Try again."
 msgstr ""
 

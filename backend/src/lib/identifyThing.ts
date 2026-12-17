@@ -5,6 +5,10 @@
 import { setupI18n } from "@lingui/core";
 import { compileMessage } from "@lingui/message-utils/compileMessage";
 import sharp from "sharp";
+import { and, desc, eq, like, or } from "drizzle-orm";
+import { db } from "@/db";
+import { attachments } from "@/db/schema";
+import { readAttachment } from "@/lib/attachments";
 import type { ThingRecord } from "@maipai/spec/gen/ts/thing-record.js";
 import type { PersonRow } from "@/types";
 import { askPictureBytes } from "@/lib/chatPictures";
@@ -122,7 +126,7 @@ function decodeFingerprint(raw: unknown): ThingFingerprint | null {
   return { model_id: PLACE_MODEL_ID, model_sha256: PLACE_MODEL_SHA256, dim: floats.length, embedding: Array.from(floats) };
 }
 
-function defaultDeps(): IdentifyThingDeps {
+export function identifyThingDefaultDeps(): IdentifyThingDeps {
   return {
     fingerprint: async (jpeg) => {
       const decoded = decodeFingerprint(await getStackClient().thingFingerprint(stackForm(jpeg, { source: SOURCE }), { signal: AbortSignal.timeout(STACK_TIMEOUT_MS) }));
@@ -161,7 +165,7 @@ function nameOf(thing: { kind: string; brand: string | null }): string {
 }
 
 /** One word from the classifier into the closed set: anything but exactly media or unsure counts as private. */
-function sortVerdict(said: string | null): ScreenVerdict {
+export function sortVerdict(said: string | null): ScreenVerdict {
   const word = said?.trim().toLowerCase();
   return word === "media" || word === "unsure" ? word : "private";
 }
@@ -170,7 +174,7 @@ function sortVerdict(said: string | null): ScreenVerdict {
  * and nothing is written. Read screen text stays out of the sentence said back. */
 export async function runIdentifyThing(
   input: { actor: PersonRow; picture: Uint8Array; rememberAs?: string; logo?: boolean },
-  deps: IdentifyThingDeps = defaultDeps(),
+  deps: IdentifyThingDeps = identifyThingDefaultDeps(),
 ): Promise<string> {
   const lang = langFor(input.actor);
   let jpeg: Uint8Array;
@@ -278,11 +282,33 @@ export function identifyThingAllowed(actor: PersonRow, band: AgeBand, hasPicture
   return isAdultBand(band) && requireAdultActor(actor).ok && hasPicture;
 }
 
+/** Whether this person has a video in the chat, so the tool that looks at it is offered. */
+export function hasVideoInChat(actor: PersonRow, conversationId: string): boolean {
+  return Boolean(db.select({ id: attachments.id }).from(attachments)
+    .where(and(eq(attachments.conversationId, conversationId), eq(attachments.ownerPersonId, actor.id), like(attachments.mediaType, "video/%"))).get());
+}
+
+/** The bytes of this person's newest attachment in the chat when it is a video, else null. */
+function newestVideo(actor: PersonRow, conversationId: string): Uint8Array | null {
+  const row = db.select({ id: attachments.id, mediaType: attachments.mediaType }).from(attachments)
+    .where(and(eq(attachments.conversationId, conversationId), eq(attachments.ownerPersonId, actor.id), or(like(attachments.mediaType, "video/%"), like(attachments.mediaType, "image/%"))))
+    .orderBy(desc(attachments.createdAt), desc(attachments.hlc)).get();
+  if (!row || !row.mediaType.startsWith("video/")) return null;
+  const read = readAttachment(actor, row.id);
+  return read.ok ? read.value.bytes : null;
+}
+
 /** One `identify_thing` tool call, on the newest picture of this chat. */
 export async function identifyThingInChat(
   input: { actor: PersonRow; rememberAs: string; logo?: boolean; conversationId: string; temporary: boolean },
   deps?: IdentifyThingDeps,
 ): Promise<string> {
+  // PERCEPT-26: a video newer than any picture is what is being asked about. A temporary chat stores no video, so it has none.
+  const video = input.temporary ? null : newestVideo(input.actor, input.conversationId);
+  if (video) {
+    const { runIdentifyVideo } = await import("@/lib/identifyVideo");
+    return runIdentifyVideo({ actor: input.actor, video });
+  }
   const id = latestPictureId(input.actor, input.conversationId, input.temporary);
   if (!id) return "Send a picture of the thing, then ask again.";
   const loaded = loadPictureParts(input.actor, input.conversationId, input.temporary, [{ id, name: "picture", media_type: "image/jpeg", width: 1, height: 1 }], VISION_PICTURE_TOKENS);

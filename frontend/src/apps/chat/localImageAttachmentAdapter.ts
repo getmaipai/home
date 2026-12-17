@@ -6,6 +6,9 @@ const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024;
 const DOCUMENT_TYPES = new Set(["application/pdf", "application/msword", "application/vnd.ms-excel", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.oasis.opendocument.text", "application/vnd.oasis.opendocument.spreadsheet", "application/vnd.oasis.opendocument.presentation"]);
 const stagedDocuments = new Map<string, File>();
 const stagedAudio = new Map<string, File>();
+const stagedVideo = new Map<string, File>();
+const VIDEO_TYPES = new Set(["video/mp4", "video/quicktime", "video/webm"]);
+const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
 const AUDIO_TYPES = new Set(["audio/mpeg", "audio/mp4", "audio/x-m4a", "audio/wav", "audio/x-wav", "audio/aac", "audio/ogg", "audio/flac"]);
 const AUDIO_NAME = /\.(mp3|m4a|wav|aac|ogg|flac)$/i;
 const MAX_AUDIO_BYTES = 40 * 1024 * 1024;
@@ -89,7 +92,7 @@ function validateImage(file: File): void {
 export function createLocalImageAttachmentAdapter(options: LocalImageAttachmentAdapterOptions = {}): AttachmentAdapter {
   return {
     get accept() {
-      return options.enabled?.() !== false ? "image/*,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/aac,audio/ogg,audio/flac,.mp3,.m4a,.wav,.aac,.ogg,.flac" : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/aac,audio/ogg,audio/flac,.mp3,.m4a,.wav,.aac,.ogg,.flac";
+      return options.enabled?.() !== false ? "image/*,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/aac,audio/ogg,audio/flac,video/mp4,video/quicktime,video/webm,.mp3,.m4a,.wav,.aac,.ogg,.flac" : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/aac,audio/ogg,audio/flac,.mp3,.m4a,.wav,.aac,.ogg,.flac";
     },
 
     async add({ file }): Promise<PendingAttachment> {
@@ -97,6 +100,12 @@ export function createLocalImageAttachmentAdapter(options: LocalImageAttachmentA
         if (file.size > MAX_DOCUMENT_BYTES) throw new Error("That document is too large. Choose one under 50 MB.");
         const id = newLocalAttachmentId();
         stagedDocuments.set(id, file);
+        return { id, type: "file", name: file.name, contentType: file.type, file, status: { type: "requires-action", reason: "composer-send" } };
+      }
+      if (VIDEO_TYPES.has(file.type.toLowerCase())) {
+        if (file.size > MAX_VIDEO_BYTES || stagedVideo.size > 0) throw new Error("Add one video under 40 MB: MP4, MOV or WebM.");
+        const id = newLocalAttachmentId();
+        stagedVideo.set(id, file);
         return { id, type: "file", name: file.name, contentType: file.type, file, status: { type: "requires-action", reason: "composer-send" } };
       }
       if (isAudio(file)) {
@@ -136,6 +145,8 @@ export function createLocalImageAttachmentAdapter(options: LocalImageAttachmentA
       if (doc) return { ...attachment, status: { type: "complete" }, content: [{ type: "text", text: `Document: ${doc.name}` }] };
       const audio = stagedAudio.get(attachment.id);
       if (audio) return { ...attachment, status: { type: "complete" }, content: [{ type: "text", text: `Audio: ${audio.name}` }] };
+      const video = stagedVideo.get(attachment.id);
+      if (video) return { ...attachment, status: { type: "complete" }, content: [{ type: "text", text: `Video: ${video.name}` }] };
       if (options.enabled?.() === false) throw new Error(options.disabledMessage?.() ?? "That one isn't available here. Try something else.");
       validateImage(attachment.file);
       return {
@@ -150,6 +161,7 @@ export function createLocalImageAttachmentAdapter(options: LocalImageAttachmentA
     async remove(attachment): Promise<void> {
       stagedDocuments.delete(attachment.id);
       stagedAudio.delete(attachment.id);
+      stagedVideo.delete(attachment.id);
       stagedRecords.delete(attachment.id);
       options.onRemove?.(attachment.id);
     },
@@ -168,8 +180,11 @@ export function clearStagedImageAttachments(): void {
   stagedRecords.clear();
   stagedDocuments.clear();
   stagedAudio.clear();
+  stagedVideo.clear();
 }
 
+export function stagedVideoFile(id: string): File | undefined { return stagedVideo.get(id); }
+export function clearStagedVideoFile(id: string): void { stagedVideo.delete(id); }
 export function stagedAudioFile(id: string): File | undefined { return stagedAudio.get(id); }
 export function clearStagedAudioFile(id: string): void { stagedAudio.delete(id); }
 

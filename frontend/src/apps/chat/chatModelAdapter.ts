@@ -11,7 +11,7 @@ import { splitReadyChunks } from "@/lib/sentenceChunker";
 import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js";
 import { TurnStreamEvent as ToolTurnStreamEvent } from "@maipai/spec/stack/ts/turn-stream-event.js";
 import { messageText } from "@/apps/chat/chatMessageText";
-import { stagedDocumentPayload, stagedAudioFile, clearStagedAudioFile, clearStagedImageAttachment } from "@/apps/chat/localImageAttachmentAdapter";
+import { stagedDocumentPayload, stagedAudioFile, clearStagedAudioFile, stagedVideoFile, clearStagedVideoFile, clearStagedImageAttachment } from "@/apps/chat/localImageAttachmentAdapter";
 import { textWithAnswerParts } from "@/apps/chat/chatAnswerBlocks";
 import { toolCallPart } from "@/apps/chat/chatToolCallPart";
 import { sourceMessageParts } from "@/apps/chat/chatSources";
@@ -279,6 +279,7 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
       const imageAttached = newPictures.length > 0;
       const documentPayloads = lastMessage?.role === "user" ? (await Promise.all(lastMessage.attachments.filter((attachment) => attachment.type === "file").map((attachment) => stagedDocumentPayload(attachment.id)))).filter((item): item is NonNullable<typeof item> => Boolean(item)) : [];
       const audioAttachments = lastMessage?.role === "user" ? lastMessage.attachments.map((attachment) => ({ attachment, file: stagedAudioFile(attachment.id) })).filter((item): item is { attachment: (typeof lastMessage.attachments)[number]; file: File } => Boolean(item.file)) : [];
+      const videoAttachment = lastMessage?.role === "user" ? lastMessage.attachments.find((attachment) => stagedVideoFile(attachment.id)) : undefined;
       const typedText = lastUserText(messages, !quoteSpoken);
       const mentionCompanionId = lastMessage?.role === "user" ? unstable_defaultDirectiveFormatter.parse(messageText(lastMessage)).find((segment): segment is Extract<ReturnType<typeof unstable_defaultDirectiveFormatter.parse>[number], { kind: "mention" }> => segment.kind === "mention" && segment.type === "person")?.id : undefined;
       // CREATOR-05: cast chips are structured mentions (type "cast", id prefixed `cast:`), read from the directive the popover wrote, never from the words. A companion chip stays a one-turn guest.
@@ -287,7 +288,7 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
       const retrySpeakerId = !retryWithCurrent && unstable_parentId && unstable_assistantMessageId
         ? deps.findReplacedSpeaker?.({ parentId: unstable_parentId, newMessageId: unstable_assistantMessageId })
         : undefined;
-      const text = typedText || (documentPayloads.length > 0 ? "Please read the attached document." : audioAttachments.length > 0 ? "Please listen to the attached audio." : undefined);
+      const text = typedText || (documentPayloads.length > 0 ? "Please read the attached document." : audioAttachments.length > 0 ? "Please listen to the attached audio." : videoAttachment ? "What is in this video?" : undefined);
       if (!text && !imageAttached && documentPayloads.length === 0 && audioAttachments.length === 0) return;
       deps.onReplyState?.("waiting");
       const provisionalSpeaker = deps.getSelectedSpeaker?.();
@@ -443,7 +444,7 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
         const temporary = deps.consumeTemporary?.();
         const imageParts: { id: string; name: string; width: number; height: number; media_type: string }[] = [];
         const audioParts: { id: string; name: string; media_type: string; duration_ms?: number }[] = [];
-        const photoTurnId = imageAttached || audioAttachments.length ? `turn-${randomUuid().replaceAll("-", "").toLowerCase()}` : undefined;
+        const photoTurnId = imageAttached || audioAttachments.length || videoAttachment ? `turn-${randomUuid().replaceAll("-", "").toLowerCase()}` : undefined;
         if (audioAttachments.length > 1) throw new Error("Add one audio file under 40 MB: mp3, m4a, wav, aac, ogg or flac.");
         for (const { attachment, file } of audioAttachments) {
           const form = new FormData();
@@ -456,6 +457,18 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
           const item = payload.audio as (typeof audioParts)[number];
           audioParts.push(item);
           clearStagedAudioFile(attachment.id);
+        }
+        const videoFile = videoAttachment ? stagedVideoFile(videoAttachment.id) : undefined;
+        if (videoAttachment && videoFile) {
+          const form = new FormData();
+          form.append("file", videoFile, videoFile.name);
+          form.append("turn_id", photoTurnId!);
+          if (conversationId) form.append("conversation_id", conversationId);
+          const response = await fetch("/api/attachments/upload-video", { method: "POST", credentials: "include", body: form, signal: abortSignal });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(payload.error ?? "Could not upload this video.");
+          conversationId = payload.conversation_id as string;
+          clearStagedVideoFile(videoAttachment.id);
         }
         if (imageAttached && lastMessage?.role === "user") {
           const photos = newPictures;

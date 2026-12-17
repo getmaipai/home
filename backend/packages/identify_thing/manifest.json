@@ -4,7 +4,7 @@
   "kind": "plugin",
   "category": "Utilities",
   "display": "What is this thing?",
-  "description": "Recognise a thing in a picture from what this home has been taught, or keep its name for next time.",
+  "description": "Recognise a thing in a picture or video from what this home has been taught, or keep its name for next time.",
   "offer": {
     "mode": "conditional",
     "gate": "identifyThingAllowed",
@@ -35,7 +35,7 @@
       },
       "logo": {
         "type": "boolean",
-        "description": "True when the picture is a logo or brand mark."
+        "description": "True when the picture or video is a logo or brand mark."
       }
     },
     "additionalProperties": false

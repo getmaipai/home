@@ -1,3 +1,4 @@
+import { requireAdultActor } from "@/lib/perception/cameraSource";
 import { and, eq } from "drizzle-orm";
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
@@ -48,6 +49,38 @@ attachmentsRoutes.openapi(audioUploadRoute, async (c) => {
   const created = createAttachment(actor, { conversationId, turnId, mediaType, bytes: new Uint8Array(await file.arrayBuffer()), provenance: `composer:${name}`, name, deduplicate: false });
   if (!created.ok) return c.json({ error: created.error }, created.status === 403 ? 403 : 400);
   return c.json({ audio: { id: created.value.id, name, media_type: mediaType } }, 201);
+});
+// PERCEPT-26: one short video for a chat turn. Stored like audio; the Stack splits it only when an adult asks what it shows.
+const CHAT_VIDEO_TYPES = new Set(["video/mp4", "video/quicktime", "video/webm"]);
+const MAX_CHAT_VIDEO_BYTES = 40 * 1024 * 1024;
+const videoUploadRoute = createRoute({
+  method: "post", path: "/upload-video", tags: ["Attachments"], summary: "Store one chat video file locally",
+  middleware: [requireAuth] as const,
+  request: { body: { content: { "multipart/form-data": { schema: z.object({ file: z.any(), conversation_id: z.string().optional(), turn_id: z.string() }) } } } },
+  responses: { 201: { content: { "application/json": { schema: z.object({ conversation_id: z.string(), video: z.object({ id: z.string(), name: z.string(), media_type: z.string() }) }) } }, description: "Stored video." }, ...errorResponses({ 400: "Invalid video", 403: "Video uploads unavailable", 404: "Conversation unavailable", 413: "Video too large" }) },
+});
+attachmentsRoutes.openapi(videoUploadRoute, async (c) => {
+  const actor = c.get("person");
+  const form = await c.req.parseBody();
+  const file = form.file;
+  const turnId = String(form.turn_id ?? "");
+  if (!(file instanceof File) || !/^turn-[a-z0-9]{8,40}$/.test(turnId)) return c.json({ error: "Invalid video upload. Attach the video again." }, 400);
+  if (!requireAdultActor(actor).ok) return c.json({ error: "Only an adult can add a video. Ask an adult to add it." }, 403);
+  if (file.size > MAX_CHAT_VIDEO_BYTES) return c.json({ error: "That video is over 40 MB. Send a shorter clip." }, 413);
+  const mediaType = file.type.toLowerCase();
+  if (!CHAT_VIDEO_TYPES.has(mediaType)) return c.json({ error: "Choose an MP4, MOV or WebM video." }, 400);
+  const requested = String(form.conversation_id || "") || undefined;
+  if (requested && isTemporaryConversation(requested)) return c.json({ error: "Videos are not available in temporary chats. Start a normal chat and add it there." }, 400);
+  const resolved = resolveOrCreateConversation(actor, "chat", requested);
+  if (!resolved.ok) return c.json({ error: resolved.error }, 404);
+  const conversationId = resolved.value.id;
+  const existing = db.select().from(conversationTurns).where(eq(conversationTurns.id, turnId)).get();
+  if (!existing) insertProvisionalTurn(actor, "chat", conversationId, turnId, "");
+  else if (existing.personId !== actor.id || existing.conversationId !== conversationId || existing.status !== "running") return c.json({ error: "Turn unavailable. Send the video again." }, 404);
+  const name = redactCredentials(file.name.replace(/[\r\n\0]/g, "").slice(0, 255)).trim() || "video";
+  const created = createAttachment(actor, { conversationId, turnId, mediaType, bytes: new Uint8Array(await file.arrayBuffer()), provenance: `composer:${name}`, name, deduplicate: false });
+  if (!created.ok) return c.json({ error: created.error }, created.status === 403 ? 403 : 400);
+  return c.json({ conversation_id: conversationId, video: { id: created.value.id, name, media_type: mediaType } }, 201);
 });
 const uploadRoute = createRoute({
   method: "post", path: "/upload", tags: ["Attachments"], summary: "Store one cleaned chat picture locally",
