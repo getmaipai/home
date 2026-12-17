@@ -86,6 +86,8 @@ function recordOf(row: typeof thingMemory.$inferSelect, fingerprint: ThingFinger
 /** Remember one thing. Null, and nothing written, while the household setting is off. */
 export function rememberThing(input: { kind: string; brand?: string | null; model?: string | null; source: string; at: string; fingerprint: ThingFingerprint }): ThingRecord | null {
   if (!enabled()) return null;
+  // A vector of another length than it says would be compared on its shared prefix only, and could name the wrong thing.
+  if (input.fingerprint.embedding.length !== input.fingerprint.dim) return null;
   const now = new Date().toISOString();
   const record = ThingRecord.parse({
     id: newThingId(),
@@ -127,7 +129,7 @@ export function recallThing(vector: number[], modelId: string, modelSha256: stri
   let best: { row: (typeof rows)[number]; score: number } | null = null;
   for (const row of rows) {
     const stored = decode<number[]>(row.embeddingEncrypted);
-    if (!stored) continue;
+    if (!stored || stored.length !== vector.length) continue;
     const score = cosine(vector, stored);
     if (score >= THING_MATCH_THRESHOLD && (best === null || score > best.score)) best = { row, score };
   }

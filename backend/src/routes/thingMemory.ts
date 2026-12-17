@@ -3,7 +3,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireRole } from "@/middleware/auth";
-import { forgetThing, listThings } from "@/lib/perception/thingMemory";
+import { forgetAllThings, forgetThing, listThings } from "@/lib/perception/thingMemory";
 
 export const thingMemoryRoutes = apiRouter();
 
@@ -25,3 +25,10 @@ thingMemoryRoutes.openapi(createRoute({
   middleware: [requireRole("owner", "admin")] as const, request: { params: idParam },
   responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "Forgotten." }, ...errorResponses({ 401: "Not signed in", 403: "Owner or admin only", 404: "No such thing" }) },
 }), (c) => (forgetThing(c.req.valid("param").id) ? c.json({ ok: true as const }, 200) : c.json({ error: "There is no such thing. Refresh the list." }, 404)));
+
+// Also the way to remove a row that can no longer be decrypted, which the list cannot show.
+thingMemoryRoutes.openapi(createRoute({
+  method: "delete", path: "/", tags: ["Thing memory"], summary: "Forget every thing for good",
+  middleware: [requireRole("owner", "admin")] as const,
+  responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "All forgotten." }, ...errorResponses({ 401: "Not signed in", 403: "Owner or admin only" }) },
+}), (c) => { forgetAllThings(); return c.json({ ok: true as const }, 200); });

@@ -58,4 +58,15 @@ test("only an owner or admin can see and forget them over the API", async () => 
   expect(JSON.stringify(list)).not.toContain("embedding");
   expect((await owner.delete(`/api/perception/things/${kettle.id}`)).status).toBe(200);
   expect((await owner.delete(`/api/perception/things/${kettle.id}`)).status).toBe(404);
+  rememberThing(input("router", 2));
+  expect((await other.delete("/api/perception/things")).status).toBe(403);
+  expect((await owner.delete("/api/perception/things")).status).toBe(200);
+  expect(listThings()).toEqual([]);
+});
+
+test("a vector that does not match its own length is not stored", () => {
+  setHouseholdSettingValue("perception.thing_memory", true);
+  const short = input("mug", 1);
+  expect(rememberThing({ ...short, fingerprint: { ...short.fingerprint, dim: 768 } })).toBeNull();
+  expect(listThings()).toEqual([]);
 });
