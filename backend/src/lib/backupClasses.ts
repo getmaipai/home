@@ -28,14 +28,14 @@
 // already stored under the same content is never written again. An object's
 // name is a keyed hash, so the name alone never confirms that a known file
 // is in the archive; the real paths are only inside the sealed manifest.
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync, copyFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync, copyFileSync } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { randomSuffix } from "@/lib/id";
 import { DATA_CLASSES } from "@/lib/dataClasses";
 import { classDir } from "@/lib/paths";
-import { classFolderMissing } from "@/lib/classFolders";
+import { classFolderMissing, makeDir } from "@/lib/classFolders";
 import { ARCHIVE_OVERHEAD, decryptBytes, encryptBytes, encryptFileHashed, objectIdFor } from "@/lib/backupCrypto";
 
 export const DB_SUFFIX = ".db.enc";
@@ -233,7 +233,7 @@ async function storeObject(dir: string, file: string, cachedSize: number, cached
   // or missing one is written again below.
   if (cached && objectIntact(dir, cached.o, cachedSize)) return { ...cached, n: cachedSize };
   const tmpDir = join(dir, OBJECTS_DIR);
-  mkdirSync(tmpDir, { recursive: true, mode: 0o700 });
+  makeDir(tmpDir, { recursive: true, mode: 0o700 });
   const tmp = join(tmpDir, `${TMP_PREFIX}${randomSuffix(12)}`);
   // One pass: the hash is of the bytes actually encrypted, so a file that
   // changes while it is read is still recorded truthfully.
@@ -244,7 +244,7 @@ async function storeObject(dir: string, file: string, cachedSize: number, cached
     unlinkSync(tmp);
   } else {
     // Missing, or damaged (wrong size): the fresh copy replaces it in one rename.
-    mkdirSync(dirname(dest), { recursive: true, mode: 0o700 });
+    makeDir(dirname(dest), { recursive: true, mode: 0o700 });
     renameSync(tmp, dest);
   }
   return { h, o, n };
@@ -372,7 +372,7 @@ export function mirrorClassFiles(dir: string, target: string, kept: Set<string>)
         // A copy there of another size is a broken copy: it is copied again.
         const there = statSync(dest, { throwIfNoEntry: false });
         if (there && there.size === statSync(join(root, sub, obj)).size) continue;
-        mkdirSync(dirname(dest), { recursive: true });
+        makeDir(dirname(dest), { recursive: true });
         copyFileSync(join(root, sub, obj), dest);
       }
     }
@@ -419,7 +419,7 @@ export function swapClassFolder(folder: string, stamp: string): void {
   }
   const aside = join(folder, `${OWN_PREFIX}pre-restore-${stamp}`);
   if (!marked) {
-    mkdirSync(aside, { recursive: true, mode: 0o700 });
+    makeDir(aside, { recursive: true, mode: 0o700 });
     for (const name of readdirSync(folder)) {
       if (name === MARKER_FILE || name.startsWith(OWN_PREFIX)) continue;
       renameSync(join(folder, name), freeName(aside, name));
@@ -430,7 +430,7 @@ export function swapClassFolder(folder: string, stamp: string): void {
     const dest = join(folder, name);
     // Never overwrite: anything already in the way is set aside too.
     if (lstatSync(dest, { throwIfNoEntry: false })) {
-      mkdirSync(aside, { recursive: true, mode: 0o700 });
+      makeDir(aside, { recursive: true, mode: 0o700 });
       renameSync(dest, freeName(aside, name));
     }
     renameSync(join(staged, name), dest);

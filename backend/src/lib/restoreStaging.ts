@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, existsSync, unlinkSync, renameSync, rmSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, unlinkSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Database } from "bun:sqlite";
 import { backupDir, classDir, dataDir } from "@/lib/paths";
@@ -274,13 +274,13 @@ async function stageClassFiles(manifest: BackupManifest, progress: (done: Array<
     }
     const stage = join(folder, RESTORE_STAGE);
     rmSync(stage, { recursive: true, force: true }); // a leftover from an attempt that crashed
-    mkdirSync(stage, { recursive: true, mode: 0o700 });
+    makeDir(stage, { recursive: true, mode: 0o700 });
     done.push({ classId: cls.id, path: folder });
     progress([...done]);
     for (const file of cls.files) {
       if (!safeRelative(file.p)) throw new RestoreRefused(`that backup lists a file outside the ${title} folder, so it was not staged.`);
       const dest = join(stage, ...file.p.split("/"));
-      mkdirSync(dirname(dest), { recursive: true, mode: 0o700 });
+      makeDir(dirname(dest), { recursive: true, mode: 0o700 });
       let got: { sha256: string; bytes: number };
       try {
         got = await decryptFileHashed(objectPath(backupDir, file.o), dest);
