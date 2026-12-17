@@ -6,6 +6,8 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireRoleOrGrant, requireRole, requireAuth } from "@/middleware/auth";
 import { storageSummary, storageImpact } from "@/lib/storage";
+import { listLocations } from "@/lib/storageLocations";
+import { bootLocations } from "@/lib/paths";
 import { storageUsageOverview } from "@/lib/storage/usage";
 import { listNasMounts, createNasMount, deleteNasMount } from "@/lib/nasMounts";
 import { stageFactoryReset, pendingFactoryReset, cancelPendingFactoryReset, FACTORY_RESET_CONFIRMATION_PHRASE } from "@/lib/factoryReset";
@@ -166,6 +168,39 @@ const summaryRoute = createRoute({
   },
 });
 storageRoutes.openapi(summaryRoute, (c) => c.json(storageSummary(), 200));
+
+const StorageLocationClassSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  level: z.enum(["basic", "advanced", "expert"]),
+  folder: z.string(),
+  source: z.enum(["env", "record", "default"]),
+  available: z.boolean(),
+  sizeBytes: z.number(),
+  drive: z.string().nullable(),
+});
+const StorageLocationDiskSchema = z.object({
+  mountPoint: z.string(),
+  label: z.string(),
+  filesystem: z.string(),
+  kind: z.string(),
+  freeBytes: z.number().nullable(),
+  warnings: z.array(z.string()),
+});
+const StorageLocationsSchema = z.object({ classes: z.array(StorageLocationClassSchema), disks: z.array(StorageLocationDiskSchema) });
+
+const locationsRoute = createRoute({
+  method: "get",
+  path: "/locations",
+  tags: ["Storage"],
+  summary: "Where each data class lives, how big it is, and which disks hold them",
+  middleware: [requireRole("owner", "admin")] as const,
+  responses: {
+    200: { content: { "application/json": { schema: StorageLocationsSchema } }, description: "One row per data class in DATA_CLASSES' order, then one row per distinct volume those folders sit on." },
+    ...errorResponses({ 403: "Not owner/admin" }),
+  },
+});
+storageRoutes.openapi(locationsRoute, async (c) => c.json(await listLocations(bootLocations), 200));
 
 const StorageImpactSchema = z.object({
   disk: z.object({ totalBytes: z.number(), freeBytes: z.number() }),
