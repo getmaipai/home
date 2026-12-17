@@ -1,3 +1,5 @@
+import type { ErrorHandler } from "hono";
+import { ClassUnavailableError } from "@/lib/classFolders";
 import { stackFeatureContext } from "@/lib/stack/feature";
 import "@/lib/addedModels";
 import { libraryRoutes } from "@/routes/library";
@@ -174,11 +176,14 @@ import { apiError } from "@/lib/apiErrorCopy";
 // OpenAPIHono only adds the `.openapi()` method and the document
 // generation, it doesn't require every mounted router to use it.
 export const app = apiRouter();
-app.onError((error, c) => {
+export const answerError: ErrorHandler = (error, c) => {
   console.error(`[http] ${c.req.method} ${new URL(c.req.url).pathname}`, error);
   if (error instanceof HTTPException) return c.json({ error: error.message }, error.status);
+  // DATA-LOCATION-01e: a feature whose folder is on a missing drive answers "unavailable", in words.
+  if (error instanceof ClassUnavailableError) return c.json({ error: error.message, code: error.code }, 503);
   return c.json(apiError("internal"), 500);
-});
+};
+app.onError(answerError);
 app.use("*", hostCheck);
 app.use("*", slowRequestMiddleware);
 // ADULT-LOCK-02: the unlock proof header and session key of this request, for every producer of an adult-only item (lib/adultLock.ts).
