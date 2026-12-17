@@ -29,7 +29,8 @@ export interface ChatPresence {
   helps: CompanionPresence["helps"];
 }
 
-const DEFAULTS = attentionModesVocab.default_presence;
+// The JSON import widens the vocab's words to string; the spec's own schema test holds them to the enums.
+const DEFAULTS = attentionModesVocab.default_presence as Required<Pick<CompanionPresence, "attention" | "remarks" | "helps">>;
 
 /** The persona's presence block resolved for one surface, with the vocab's `default_presence` filling every gap. */
 export function presenceOf(persona: Persona, surface: PresenceSurface): RobotPresence | ChatPresence {

@@ -58,6 +58,8 @@ function toSummary(row: PrintRow): BiometricPrintSummary {
   return {
     id: row.id,
     person_id: row.personId,
+    // Only household prints are stored today; met-at-home and performer prints (PERCEPT-29, 28) bring their own column.
+    subject_kind: "household",
     modality: row.modality as "face" | "voice",
     model_id: row.modelId,
     model_sha256: row.modelSha256,
@@ -121,6 +123,8 @@ function buildPrint(actor: PersonRow, input: BiometricPrintCreate, now: string):
   const candidate: BiometricPrintT = {
     id: newBiometricPrintId(),
     person_id: input.person_id,
+    // Only household prints are stored today; met-at-home and performer prints (PERCEPT-29, 28) bring their own column.
+    subject_kind: "household",
     modality: known.modality,
     model_id: input.model_id,
     model_sha256: known.sha256,
