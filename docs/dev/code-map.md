@@ -248,6 +248,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/CodingComputers.tsx` | CodingComputers |
 | `frontend/src/apps/settings/CodingSettings.tsx` | CodingAdminSettings, CodingKeysSettings |
 | `frontend/src/apps/settings/CommandsSection.tsx` | CommandsSection |
+| `frontend/src/apps/settings/ComputersAdmin.tsx` | ComputersAdmin |
 | `frontend/src/apps/settings/ConnectedAccounts.tsx` | ConnectedAccountsSettings |
 | `frontend/src/apps/settings/DevicesSection.tsx` | DevicesSection |
 | `frontend/src/apps/settings/EngineLinkCredentialSection.tsx` | addressProblem, groupCode, pairCommand, EngineLinkCredentialSection |
@@ -1846,6 +1847,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/wellFormed.ts` | EMOJI_RE, visibleText, analysisLead, thinkingPrefix, newThinkSplitState, feedThinkSplit |
 | `backend/src/lib/whisperSample.ts` | WHISPER_SAMPLE_TEXT, hasWhisperSample, ensureWhisperSample, DEFAULT_VOICE_KEY, withRealWavSizes, ensureDefaultWhisperSample |
 | `backend/src/lib/whisperTurns.ts` | markWhisperTurn, isWhisperTurn, __resetWhisperTurnsForTests, setWhisperMode, isWhisperMode, noteWhisperTag |
+| `backend/src/lib/wholeMachine.ts` | WHOLE_MACHINE |
 | `backend/src/lib/widgets.ts` | widgetCardBlock, listWidgets, widgetKey, orderHomeCards, arrangeHomeCards, arrangeHomeSections |
 | `backend/src/lib/wikimediaLive.ts` | WIKIMEDIA_LIVE_RATE_LIMIT_KEY, WIKIMEDIA_LIVE_RATE_LIMIT, wikimediaLiveBaseUrl |
 | `backend/src/lib/workspace/saveDecision.ts` | decideSave, decideUndo |
