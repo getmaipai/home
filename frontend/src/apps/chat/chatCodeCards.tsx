@@ -1,0 +1,117 @@
+// PC-CHATCODE-01 (docs/plans/chat-code-2026-12-16.md): the six `code-*` data parts, each drawn by one shipped kit Element or nothing (rule 9b).
+// Every part carries only the session id; the data is the Code app's own routes, read only while a card shows the session, and every button calls the
+// same Code route the Code screen calls with the person's own browser session. The chat model has no way to press any of them.
+import { i18n } from "@lingui/core";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { DataMessagePartComponent } from "@assistant-ui/react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { getIcon } from "@maipai/ui/src/icons";
+import { TaskCard, type TaskCardState } from "@maipai/ui/src/elements/task-card";
+import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
+import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
+import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
+import { ChangedFiles } from "@maipai/ui/src/elements/changed-files";
+import { PendingActions, type PendingAction } from "@maipai/ui/src/elements/pending-actions";
+import { codeApi, type CodeMessage, type CodePart, type CodeState } from "@/apps/code/codeApi";
+import { errorLine } from "@/lib/hubReachability";
+import { approvalWords, computerWords, isBusy, questionChoices, stateWord } from "@/apps/code/codeTranscript";
+
+export type CodeSessionPart = { session_id: string };
+
+const ShieldIcon = getIcon("shield-check");
+
+const interval = (state: CodeState | undefined): number | false => (state === undefined ? false : isBusy(state) ? 2000 : state === "needs_you" ? 4000 : false);
+
+/** The session as its owner sees it; anyone else gets 404 and every card draws nothing. */
+function useSession(id: string) {
+  return useQuery({ queryKey: ["code-session", id], queryFn: () => codeApi.view(id), retry: false, refetchInterval: (q) => interval(q.state.data?.session.state) });
+}
+function useMessages(id: string, state: CodeState | undefined) {
+  return useQuery({ queryKey: ["code-chat-messages", id, state], queryFn: () => codeApi.messages(id), retry: false, enabled: state !== undefined, refetchInterval: () => interval(state) });
+}
+function useRefresh(id: string): () => Promise<void> {
+  const client = useQueryClient();
+  return async () => { await Promise.all([client.invalidateQueries({ queryKey: ["code-session", id] }), client.invalidateQueries({ queryKey: ["code-chat-messages", id] }), client.invalidateQueries({ queryKey: ["code-chat-changes", id] })]); };
+}
+const parts = (messages: readonly CodeMessage[] | undefined): CodePart[] => (messages ?? []).flatMap((m) => m.parts);
+/** The hub's own sentence when it answered (a plain line otherwise), as a notice: the card itself keeps showing what is still true. */
+const failed = (error: unknown) => { toast.warning(errorLine(error, i18n._({ id: "That did not work. Open the session in Code and try again.", message: "That did not work. Open the session in Code and try again." }))); };
+
+const taskState = (state: CodeState): TaskCardState => (state === "failed" ? "failed" : state === "needs_you" || state === "paused" || state === "queued" ? "waiting" : state === "working" || state === "starting" ? "working" : "done");
+
+export const CodeTaskRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
+  const view = useSession(data.session_id);
+  if (!view.data) return null;
+  const { session, runs_on } = view.data;
+  return <TaskCard label={session.title} state={taskState(session.state)} meta={runs_on ? `${runs_on.computer} · ${stateWord(session.state)}` : stateWord(session.state)} />;
+};
+
+export const CodePlanRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
+  const view = useSession(data.session_id);
+  const messages = useMessages(data.session_id, view.data?.session.state);
+  const plan = [...parts(messages.data)].reverse().find((p) => p.type === "plan");
+  if (plan?.type !== "plan" || plan.items.length === 0) return null;
+  const next = plan.items.findIndex((i) => !i.done);
+  return <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((i) => i.text)} activeIndex={next === -1 ? plan.items.length : next} />;
+};
+
+/** The oldest held request; the next appears once it is answered. A request on a computer is never offered "always". */
+export const CodeRequestRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
+  const view = useSession(data.session_id);
+  const messages = useMessages(data.session_id, view.data?.session.state);
+  const refresh = useRefresh(data.session_id);
+  const held = view.data?.requests[0];
+  if (!held) return null;
+  const part = parts(messages.data).find((p) => p.type === "approval" && p.request_id === held.request_id);
+  const approval = part?.type === "approval" ? part : undefined;
+  // Without the request's own words there is nothing safe to say yes to.
+  if (!approval) return null;
+  const words = approvalWords(held.effect);
+  return <ApprovalCard state="request" icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={approval.where ? computerWords(approval.where) : words.subtitle} {...(approval.detail ? { detail: approval.detail } : {})} numbered
+    scopes={approval.session_scope === true && !approval.where ? ["once", "session"] : ["once"]}
+    onDecide={(decision, scope) => { void codeApi.answer(data.session_id, held.request_id, decision, scope).then(refresh, failed); }} />;
+};
+
+export const CodeQuestionRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
+  const view = useSession(data.session_id);
+  const messages = useMessages(data.session_id, view.data?.session.state);
+  const refresh = useRefresh(data.session_id);
+  const open = parts(messages.data).find((p) => p.type === "question" && p.answered === undefined);
+  if (open?.type !== "question") return null;
+  const choices = questionChoices(open.options, open.suggested);
+  return <QuestionFlow steps={[{ id: open.request_id, question: open.question, options: choices }]} numbered
+    onComplete={(answers) => {
+      const picked = answers[open.request_id]?.[0];
+      void codeApi.answerQuestion(data.session_id, open.request_id, choices[Number(picked)]?.label ?? choices[0]?.label ?? open.question).then(refresh, failed);
+    }} />;
+};
+
+export const CodeChangesRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
+  const view = useSession(data.session_id);
+  const session = view.data?.session;
+  const changes = useQuery({ queryKey: ["code-chat-changes", data.session_id, session?.last_activity_at], queryFn: () => codeApi.changes(data.session_id), retry: false, enabled: session !== undefined && session.changes.files > 0 && !session.environment_id?.startsWith("cenv-pc") });
+  const navigate = useNavigate();
+  if (!changes.data?.files.length) return null;
+  return <ChangedFiles files={changes.data.files} onOpen={() => navigate(`/apps/code/${data.session_id}`)} />;
+};
+
+export const CodeActionsRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
+  const view = useSession(data.session_id);
+  const refresh = useRefresh(data.session_id);
+  const navigate = useNavigate();
+  const session = view.data?.session;
+  const onHub = session !== undefined && !session.environment_id?.startsWith("cenv-pc");
+  const plan = useQuery({ queryKey: ["code-chat-apply", data.session_id, session?.last_activity_at], queryFn: () => codeApi.applyPlan(data.session_id), retry: false, enabled: onHub && session.changes.files > 0 });
+  if (!session) return null;
+  const actions: PendingAction[] = [];
+  const run = (label: string, call: () => Promise<unknown>, variant: PendingAction["variant"] = "outline") => actions.push({ label, variant, onSelect: () => { void call().then(refresh, failed); } });
+  if (onHub && session.changes.files > 0 && !isBusy(session.state)) {
+    run(i18n._({ id: "Apply", message: "Apply" }), async () => { const result = await codeApi.apply(data.session_id); if ("error" in result) toast.warning(result.error); }, "default");
+    if (plan.data?.applied) run(i18n._({ id: "Undo", message: "Undo" }), () => codeApi.applyUndo(data.session_id));
+  }
+  if (isBusy(session.state) || session.state === "needs_you") run(i18n._({ id: "Stop", message: "Stop" }), () => codeApi.stop(data.session_id));
+  if (session.mode !== "auto_edit") run(i18n._({ id: "Use Auto edit", message: "Use Auto edit" }), () => codeApi.setMode(data.session_id, "auto_edit"), "ghost");
+  actions.push({ label: i18n._({ id: "Open in Code", message: "Open in Code" }), variant: "ghost", onSelect: () => navigate(`/apps/code/${data.session_id}`) });
+  return <PendingActions actions={actions} />;
+};

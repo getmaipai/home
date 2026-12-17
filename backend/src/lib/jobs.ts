@@ -1,5 +1,7 @@
 // ACTIVITY-01b: the common visible state for background work. This module
 // only records and projects state; producer engines retain execution.
+import { listCodingSessions } from "@/lib/codingSessions";
+import { computerOfEnvironment } from "@/lib/codingComputers";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { jobs, people, projects, scheduledJobs, approvals, conversations } from "@/db/schema";
@@ -147,6 +149,13 @@ export function listJobsForViewer(actor: PersonRow): Record<string, unknown>[] {
     try { kind = (JSON.parse(chat.pendingAsk ?? "null") as { kind?: unknown } | null)?.kind; } catch { kind = undefined; }
     if (kind !== "confirm") continue;
     visible.push({ id: `ask:${chat.id}`, kind: "chat_ask", startedBy: actor.id, forPerson: actor.id, title: chat.title?.trim() || "A chat", state: "waiting_for_you", conversationId: chat.id, createdAt: chat.createdAt, updatedAt: chat.updatedAt, actions: ["open"] });
+  }
+  // PC-CHATCODE-01: the viewer's own coding sessions that are running or waiting, with where each runs. Owner only; the answers stay on the cards.
+  for (const session of listCodingSessions(actor)) {
+    const running = session.state === "queued" || session.state === "starting" || session.state === "working";
+    if (!running && session.state !== "needs_you") continue;
+    const place = computerOfEnvironment(session.environment_id)?.name;
+    visible.push({ id: `code:${session.id}`, kind: "coding_session", startedBy: actor.id, forPerson: actor.id, title: place ? `${session.title} (on ${place})` : session.title, state: running ? "running" : "waiting_for_you", createdAt: session.created_at, updatedAt: session.last_activity_at, actions: ["stop", "open"] });
   }
   return visible.sort((a, b) => String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")));
 }

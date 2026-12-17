@@ -71,7 +71,7 @@ import { contextToMessages } from "./messages";
 import { topicBlockForTurn } from "@/lib/topicPrompt";
 import { resolveLocale } from "@/lib/locale";
 import type { ContextSegmentKey } from "@/wire";
-import { structuredPartForOutcomes, artifactForOutcomes, projectForOutcomes, pictureForOutcomes, videoForOutcomes, filmForOutcomes, musicForOutcomes } from "@/lib/composer";
+import { structuredPartForOutcomes, artifactForOutcomes, projectForOutcomes, pictureForOutcomes, videoForOutcomes, filmForOutcomes, musicForOutcomes, codeSessionForOutcomes } from "@/lib/composer";
 import { emptyTimings, outcomeOf, sensitiveAllowed } from "@/lib/turnContext";
 import { getActiveChatEngineIdentity, stackRefusal } from "@/lib/stackEngine";
 import { getOfferedVoices, voiceMatchesLanguage } from "@/lib/voiceResolve";
@@ -272,6 +272,7 @@ function buildTurnValue(state: TurnState, startedAt: number, source: TurnValue["
     // it just launched, the same unconditional-line, no-new-dispatch
     // hookup the two fields above already use for their own outcomes.
     project: projectForOutcomes(state.outcomes) ?? undefined,
+    code_session: codeSessionForOutcomes(state.outcomes) ?? undefined,
     picture: pictureForOutcomes(state.outcomes) ?? undefined,
     video: videoForOutcomes(state.outcomes) ?? undefined,
     film: filmForOutcomes(state.outcomes) ?? undefined,
@@ -467,7 +468,7 @@ function resumesAsk(ask: PendingAsk, utterance: string, askAnswer: { turn_id: st
   if (!decision || decision.kind === "deny" || decision.kind === "ask_parent" || (isMinor && decision.kind !== "ask_self")) return null;
   if (askAnswer) {
     if (ask.turnId !== askAnswer.turn_id || !askAnswer.approved) return null;
-  } else if (!AFFIRMATIVE_RE.test(utterance)) {
+  } else if (ask.tapOnly || !AFFIRMATIVE_RE.test(utterance)) {
     return null;
   }
   return { kind: "side_effecting", request: { tool: ask.packageId, args: ask.args, callId: `resumed:${ask.packageId}` }, ...(ask.fromForm ? { redactArgs: true } : {}) };
@@ -764,7 +765,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // COMPOSER-04: a hint rides only a written chat turn, is read only when its mode's tool is already offered, and changes no offer.
   __t("gates");
   const composerHint = opts.composer !== undefined && composerHintAllowed({ surface, spoken: opts.spoken === true, deviceId: opts.deviceId, anonymous: speakerIsAnonymous(speaker), bare }) ? await resolveComposerHint(actor, opts.composer, gated.budget.tools_offered) : null;
-  const { budget, answerImagesOk, picturesOk, editPictureOk, editPictureOps, editPictureIds, videosOk, musicOk, musicEditOk, videoEditOk, filmOk, referenceVideoOk, itemRefOk, musicBandOk, musicObject, musicObjectRef, writingFormatOk, voiceoverOk, inspiredVoiceOk, houseOk, houseContext, uptimeOk, mailOk, browserOk, calendarOk, householdIds, sceneOk } = gated;
+  const { budget, answerImagesOk, picturesOk, editPictureOk, editPictureOps, editPictureIds, videosOk, musicOk, musicEditOk, videoEditOk, filmOk, referenceVideoOk, itemRefOk, musicBandOk, musicObject, musicObjectRef, writingFormatOk, voiceoverOk, inspiredVoiceOk, houseOk, houseContext, uptimeOk, mailOk, browserOk, calendarOk, householdIds, sceneOk, codeOk } = gated;
 
   const state: TurnState = {
     turnId,
@@ -826,6 +827,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     })(),
     ...(browserOk ? { browserAllowed: true } : {}),
     ...(calendarOk ? { calendarAllowed: true } : {}),
+    ...(codeOk ? { codeAllowed: true } : {}),
     ...(householdIds.length > 0 ? { householdAllowed: householdIds } : {}),
     ...(musicBandOk ? { musicBandAllowed: true } : {}),
     ...(musicObject ? { musicObject: { kind: musicObject, ...(musicObjectRef ? { id: musicObjectRef.id } : {}) } } : {}),

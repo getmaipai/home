@@ -1,4 +1,5 @@
 import { ExportedMessageRepository, type CompleteAttachment, type ThreadHistoryAdapter, type ThreadMessageLike } from "@assistant-ui/react";
+import { codeSessionParts } from "@/apps/chat/chatCodeParts";
 import { api, type ConversationTurnWithMemoryIds } from "@/lib/api";
 import type { Conversation } from "@maipai/spec/gen/ts/conversation.js";
 import { toolCallPart } from "@/apps/chat/chatToolCallPart";
@@ -194,7 +195,7 @@ export function rowsToBranchableMessages(
       // read-side gate, gated on the READING actor, never even stored for
       // one going forward either) - `row.reasoning` is simply absent then.
       content:
-        row.reasoning || row.research_steps?.length || row.structured_part || row.artifact || row.confirm || row.project || row.picture || row.video || filmForRow(row) || row.music || row.sources?.length || row.blocks?.length
+        row.reasoning || row.research_steps?.length || row.structured_part || row.artifact || row.confirm || row.project || row.code_session || row.picture || row.video || filmForRow(row) || row.music || row.sources?.length || row.blocks?.length
           ? [
               ...(row.reasoning ? [{ type: "reasoning" as const, text: row.reasoning }] : []),
               // RESEARCH-TIER-01: the searches of a Thinking or Max turn, as the live stream drew them (the steps persist with the message).
@@ -236,6 +237,7 @@ export function rowsToBranchableMessages(
               // for the identical jump on a reload that catches a
               // project still running.
               ...(row.project ? [toolCallPart(`${row.id}-project`, "project", row.project)] : []),
+              ...codeSessionParts(row.code_session),
               // IMGGEN-UI-01: the same two parts as live, so a reload shows the progress or the finished pictures.
               ...(row.picture ? [toolCallPart(`${row.id}-picture-progress`, "picture_progress", "locked" in row.picture ? { locked: true as const } : { id: row.picture.id }), toolCallPart(`${row.id}-picture`, "picture", "locked" in row.picture ? { locked: true as const } : { id: row.picture.id })] : []),
               // VIDEO-GEN-06: and the video card, the same part as live.

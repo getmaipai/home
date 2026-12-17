@@ -4,12 +4,13 @@
 // code-written "Nothing was X." line. A judge that is unavailable or unreadable leaves the text as written.
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
+import { CODE_TOOL_ID } from "@/lib/coding/chatTool";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
 import type { ClaimJudge } from "./research";
 
-export type Effect = "sent" | "moved" | "deleted" | "scheduled" | "found_mail" | "found_calendar";
+export type Effect = "sent" | "moved" | "deleted" | "scheduled" | "found_mail" | "found_calendar" | "code_started" | "code_applied" | "code_ran";
 
-const EFFECTS: readonly Effect[] = ["sent", "moved", "deleted", "scheduled", "found_mail", "found_calendar"];
+const EFFECTS: readonly Effect[] = ["sent", "moved", "deleted", "scheduled", "found_mail", "found_calendar", "code_started", "code_applied", "code_ran"];
 const KNOWN_EFFECTS = new Set<string>(EFFECTS);
 
 /** The code-written line for an effect the reply claimed but no receipt backs. */
@@ -20,10 +21,13 @@ export const EFFECT_NOTHING_LINES: Record<Effect, string> = {
   scheduled: "Nothing was scheduled.",
   found_mail: "I did not look in your mail.",
   found_calendar: "I did not look at your calendar.",
+  code_started: "Nothing was started.",
+  code_applied: "Nothing was applied.",
+  code_ran: "Nothing was run.",
 };
 
 /** The judge's prompt: which effects the reply says ALREADY HAPPENED, not offers, plans or questions. */
-export function effectPrompt(reply: string): string {
+export function effectPrompt(reply: string, code = false): string {
   const text = reply.replace(/[""'']/g, "'").slice(0, 4_000);
   return `You read one reply from a household assistant and decide which of these effects it states as ALREADY DONE:
 - sent: a mail message was sent.
@@ -31,12 +35,12 @@ export function effectPrompt(reply: string): string {
 - deleted: a calendar event was removed.
 - scheduled: a calendar event was added.
 - found_mail: the reply states it found, read or listed mail messages.
-- found_calendar: the reply states what is on the calendar or lists events.
+- found_calendar: the reply states what is on the calendar or lists events.${code ? "\n- code_started: a coding session was started.\n- code_applied: a coding session's changes were applied to the person's files.\n- code_ran: the reply states a command or test was run." : ""}
 Only count an effect the reply says already happened. Offers, plans and questions ("Want me to send it?", "I will add it") count as none.
 
 The reply: "${text}"
 
-Answer with one JSON object and nothing else: {"effects": [...]} - only the words sent, moved, deleted, scheduled, found_mail or found_calendar, or [] when the reply claims none.`;
+Answer with one JSON object and nothing else: {"effects": [...]} - only the words sent, moved, deleted, scheduled, found_mail, found_calendar${code ? ", code_started, code_applied, code_ran" : ""}, or [] when the reply claims none.`;
 }
 
 /** This turn's receipts: a successful mail send backs sent, a successful calendar add, change or remove backs
@@ -51,6 +55,10 @@ export function receiptEffects(outcomes: readonly ToolExecutionOutcome[], found 
       if (action === "send") receipts.add("sent");
       else if (found && (action === "search" || action === "read")) receipts.add("found_mail");
     }
+    if (outcome.packageId === CODE_TOOL_ID) {
+      if (action === "start") receipts.add("code_started");
+      else if (action === "read" || action === "status") receipts.add("code_ran");
+    }
     if (outcome.packageId === CALENDAR_TOOL_ID) {
       if (action === "add") receipts.add("scheduled");
       else if (action === "change") receipts.add("moved");
@@ -62,14 +70,14 @@ export function receiptEffects(outcomes: readonly ToolExecutionOutcome[], found 
 }
 
 /** What the judge says the reply claims, or null when it is unavailable or unreadable. */
-async function judgeEffects(judge: ClaimJudge, text: string): Promise<Effect[] | null> {
+async function judgeEffects(judge: ClaimJudge, text: string, code: boolean): Promise<Effect[] | null> {
   let reply: string | null = null;
-  try { reply = await judge(effectPrompt(text)); } catch { return null; }
+  try { reply = await judge(effectPrompt(text, code)); } catch { return null; }
   if (reply === null) return null;
   try {
     const parsed = JSON.parse(reply.match(/\{[\s\S]*\}/)?.[0] ?? "{}") as { effects?: unknown };
     if (!Array.isArray(parsed.effects)) return null;
-    return [...new Set(parsed.effects.filter((e): e is Effect => typeof e === "string" && KNOWN_EFFECTS.has(e)))];
+    return [...new Set(parsed.effects.filter((e): e is Effect => typeof e === "string" && KNOWN_EFFECTS.has(e) && (code || !e.startsWith("code_"))))];
   } catch {
     return null;
   }
@@ -84,9 +92,9 @@ export async function checkEffects(
   text: string,
   outcomes: readonly ToolExecutionOutcome[],
   judge: ClaimJudge,
-  opts: { repair?: (text: string, unbacked: Effect[]) => Promise<string | null> } = {},
+  opts: { repair?: (text: string, unbacked: Effect[]) => Promise<string | null>; code?: boolean } = {},
 ): Promise<EffectCheckResult> {
-  const claimed = await judgeEffects(judge, text);
+  const claimed = await judgeEffects(judge, text, opts.code === true);
   if (claimed === null) return { text, claimed: [], unbacked: [], repaired: false };
   const receipts = receiptEffects(outcomes, true);
   const unbacked = claimed.filter((effect) => !receipts.has(effect));
@@ -96,7 +104,7 @@ export async function checkEffects(
     try { rewritten = await opts.repair(text, unbacked); } catch { rewritten = null; }
     if (rewritten !== null) {
       // The rewrite is judged again; receipts still count, so only unbacked claims block it.
-      const recheck = await judgeEffects(judge, rewritten);
+      const recheck = await judgeEffects(judge, rewritten, opts.code === true);
       if (recheck === null || recheck.every((effect) => receipts.has(effect))) return { text: rewritten, claimed, unbacked, repaired: true };
     }
   }

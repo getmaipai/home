@@ -137,7 +137,10 @@ function rowFor(job: HomeJobView, viewer: RunningNowViewer, now: number): Runnin
   if (!own && job.forPersonName && job.kind !== "approval") detail = detail ? `For ${job.forPersonName}. ${detail}` : `For ${job.forPersonName}`;
   if (job.kind === "chat_ask") detail = "Waiting for your answer in this chat";
   let href: string | undefined;
-  if ((state === "done" || job.actions?.includes("open")) && job.conversationId) {
+  if (job.kind === "coding_session") {
+    href = `/apps/code/${encodeURIComponent(job.id.replace(/^code:/, ""))}`;
+    actions.push("open");
+  } else if ((state === "done" || job.actions?.includes("open")) && job.conversationId) {
     href = `/chat?conversation=${encodeURIComponent(job.conversationId)}`;
     actions.push("open");
   }

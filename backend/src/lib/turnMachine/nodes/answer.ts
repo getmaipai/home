@@ -1,4 +1,5 @@
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
+import { outcomesForConversation } from "@/lib/conversationHistory";
 import { markUnsourcedNames } from "../fabrication";
 import { summaryFromOutcomes } from "@/lib/agentRun/summary";
 import { isWrittenAdultTurn } from "@/lib/surfaceClass";
@@ -297,8 +298,10 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       // deleted, scheduled) with no receipt this turn falls back to a code-written "Nothing was X." line.
       // Rule 6: nothing here may fail the answer, so any error keeps the text as written.
       let replyText = `${covered}${note}`;
-      if (state.mailAllowed || state.calendarAllowed || state.accountGap) {
-        try { replyText = (await checkEffects(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge)).text; } catch { /* leave the text as written */ }
+      // PC-CHATCODE-01: the same check once this chat has used the code tool, so a reply cannot claim a start, an apply or a run with no receipt.
+      const usedCode = state.codeAllowed === true && (state.outcomes.some((o) => o.packageId === "code") || (state.conversationId ? outcomesForConversation(state.conversationId).some((t) => t.outcomes.some((o) => o.packageId === "code")) : false));
+      if (state.mailAllowed || state.calendarAllowed || state.accountGap || usedCode) {
+        try { replyText = (await checkEffects(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge, { code: usedCode })).text; } catch { /* leave the text as written */ }
         // A streamed turn's stored reply is what the gate released, so the guarded words ride on the state too.
         state.effectCheckedText = replyText;
       }

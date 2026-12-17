@@ -5,6 +5,7 @@ import { requireAuth } from "@/middleware/auth";
 import { db } from "@/db";
 import { jobs } from "@/db/schema";
 import { isOwnerOrAdmin } from "@/lib/access";
+import { stopCodingSession } from "@/lib/codingTurns";
 import { canStopJob, createJob, listJobsForViewerLive } from "@/lib/jobs";
 import { activeGenerationRows } from "@/lib/activity";
 import { stopEditFromActivity } from "@/lib/imageEdit";
@@ -52,6 +53,11 @@ jobsRoutes.openapi(stopRoute, async (c) => {
       if (stopped.state === "done" || stopped.state === "failed") return c.json({ error: "job is not active" }, 409);
       return c.json({ ok: true as const }, 200);
     } catch { return c.json({ error: "this job could not be stopped" }, 409); }
+  }
+  // PC-CHATCODE-01: a coding session's row stops through the same function as the Code screen's Stop, for its owner only.
+  if (id.startsWith("code:")) {
+    if (!stopCodingSession(actor, id.slice("code:".length))) return c.json({ error: "job not found" }, 404);
+    return c.json({ ok: true as const }, 200);
   }
   const row = db.select().from(jobs).where(eq(jobs.id, id)).get();
   if (!row) return c.json({ error: "job not found" }, 404);

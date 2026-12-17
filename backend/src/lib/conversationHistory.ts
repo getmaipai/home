@@ -83,7 +83,7 @@ import type { Surface } from "@/lib/turnShared";
 import type { TurnStats } from "@/lib/turnStats";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
 import { sourcesFromRows } from "@/lib/turnContext";
-import { toolCallAssistantMessage } from "@/lib/composer";
+import { toolCallAssistantMessage, codeSessionForOutcomes } from "@/lib/composer";
 import { FAILURE_COPY } from "@/lib/failureCopy";
 import type { Rung } from "@/lib/ruleNames";
 import type { PluginResult } from "@maipai/spec/interpreters/ts/recipe-interpreter.js";
@@ -1353,6 +1353,8 @@ export interface PendingAsk {
    * the engine's own marker on this kind, never a package. */
   kind: "confirm" | "ask" | "lookup" | "who" | "relay";
   prompt: string;
+  /** PC-CHATCODE-01: only the card's tap answers it (never the text of a later turn). */
+  tapOnly?: boolean;
   packageId: string;
   args: Record<string, unknown>;
   /** Only for kind:"who": the name asked about, as the person said it,
@@ -2187,7 +2189,7 @@ export function listConversationTurns(
     // is the same: the card names which package is asking, not the
     // reasoning behind it.
     const pictureRef = pictureByTurn.get(r.id);
-    return { ...row, answered_by, ...(researchStepsFor(rawOutcomes as string | null, bandOut) ? { research_steps: researchStepsFor(rawOutcomes as string | null, bandOut) } : {}), outcomes: outcomesForReader(rawOutcomes as string | null, actor, readsErrorDetail), replyText: forBand(visibleText(r.replyText)), sources: r.sources ? sourcesForBand(JSON.parse(r.sources), bandOut) : undefined, ...(rawImages ? { images: JSON.parse(rawImages) as import("@/wire").ChatImagePart[] } : {}), ...(rawAudio ? { audio: JSON.parse(rawAudio) as ChatAudioPart[] } : {}), ...blocksOut(blocksFor(r, rawBlocks, rawAnswerImages), bandOut), ...mediaFields(rawMedia), stats: r.stats ? statsForViewer(JSON.parse(r.stats) as TurnStats, actor) : undefined, ...(reasoning !== undefined ? { reasoning } : {}), ...(artifact ? { artifact } : {}), ...(project ? { project } : {}), ...(pictureRef && !hideForRefusedChildTurn ? { picture: pictureRef === "locked" ? { locked: true as const } : { id: pictureRef } } : {}), ...(musicByTurn.has(r.id) && musicByTurn.get(r.id) && !hideForRefusedChildTurn ? { music: { id: musicByTurn.get(r.id)! } } : {}), ...(videoByTurn.has(r.id) && !hideForRefusedChildTurn ? { video: videoByTurn.get(r.id) ? { id: videoByTurn.get(r.id)! } : { locked: true as const } } : {}), ...(filmByTurn.has(r.id) && !hideForRefusedChildTurn ? { film: { id: filmByTurn.get(r.id)! } } : {}), ...(structuredPart ? { structured_part: structuredPartForBand(JSON.parse(structuredPart) as StructuredPart, bandOut) } : {}), ...(confirm ? { confirm: { ...(JSON.parse(confirm) as { package_id: string; open: boolean }), open: pendingAsk?.turnId === r.id } } : {}), ...(crisisTurns.has(r.id) ? { crisis_support: crisisSupportFor(CRISIS_RESOURCES_TEXT, bandOut) } : {}), memory_ids: byTurn.get(r.id) ?? [] };
+    return { ...row, answered_by, ...(researchStepsFor(rawOutcomes as string | null, bandOut) ? { research_steps: researchStepsFor(rawOutcomes as string | null, bandOut) } : {}), outcomes: outcomesForReader(rawOutcomes as string | null, actor, readsErrorDetail), replyText: forBand(visibleText(r.replyText)), sources: r.sources ? sourcesForBand(JSON.parse(r.sources), bandOut) : undefined, ...(rawImages ? { images: JSON.parse(rawImages) as import("@/wire").ChatImagePart[] } : {}), ...(rawAudio ? { audio: JSON.parse(rawAudio) as ChatAudioPart[] } : {}), ...blocksOut(blocksFor(r, rawBlocks, rawAnswerImages), bandOut), ...mediaFields(rawMedia), stats: r.stats ? statsForViewer(JSON.parse(r.stats) as TurnStats, actor) : undefined, ...(reasoning !== undefined ? { reasoning } : {}), ...(artifact ? { artifact } : {}), ...(project ? { project } : {}), ...(pictureRef && !hideForRefusedChildTurn ? { picture: pictureRef === "locked" ? { locked: true as const } : { id: pictureRef } } : {}), ...(musicByTurn.has(r.id) && musicByTurn.get(r.id) && !hideForRefusedChildTurn ? { music: { id: musicByTurn.get(r.id)! } } : {}), ...(videoByTurn.has(r.id) && !hideForRefusedChildTurn ? { video: videoByTurn.get(r.id) ? { id: videoByTurn.get(r.id)! } : { locked: true as const } } : {}), ...(filmByTurn.has(r.id) && !hideForRefusedChildTurn ? { film: { id: filmByTurn.get(r.id)! } } : {}), ...(structuredPart ? { structured_part: structuredPartForBand(JSON.parse(structuredPart) as StructuredPart, bandOut) } : {}), ...(confirm ? { confirm: { ...(JSON.parse(confirm) as { package_id: string; open: boolean }), open: pendingAsk?.turnId === r.id } } : {}), ...(crisisTurns.has(r.id) ? { crisis_support: crisisSupportFor(CRISIS_RESOURCES_TEXT, bandOut) } : {}), ...codeSessionFor(rawOutcomes as string | null), memory_ids: byTurn.get(r.id) ?? [] };
   }) };
 }
 
@@ -2484,6 +2486,15 @@ function hasFailedFinalGeneration(t: WindowTurnRow): boolean {
 
 /** RESEARCH-TIER-01: the searches of a turn that took more than one, for an adult's reload. Built from the stored outcomes (which only an
  * admin's listing returns whole), so the page shows the same steps after a reload that it showed live. Nothing else of an outcome leaves. */
+/** PC-CHATCODE-01: the reload twin of `TurnValue.code_session`, read from the turn's stored outcomes (the Code routes check who may see it). */
+function codeSessionFor(rawOutcomes: string | null): { code_session?: { session_id: string } } {
+  if (!rawOutcomes?.includes("codeSessionId")) return {};
+  try {
+    const found = codeSessionForOutcomes(JSON.parse(rawOutcomes) as ToolExecutionOutcome[]);
+    return found ? { code_session: found } : {};
+  } catch { return {}; }
+}
+
 export function researchStepsFor(rawOutcomes: string | null | undefined, band: string): import("@/wire").ResearchStep[] | undefined {
   if (!rawOutcomes || band !== "adult") return undefined;
   try {
@@ -3361,7 +3372,7 @@ export function list(actor: PersonRow, personId?: string): ConversationTurnWithM
     // getmaipai/home#130: no age gate, same call listConversationTurns()
     // above makes - the card is the reply itself. APPROVE-CARD-01's
     // confirm gets the same treatment.
-    return { ...row, answered_by, ...(researchStepsFor(rawOutcomes as string | null, bandOut) ? { research_steps: researchStepsFor(rawOutcomes as string | null, bandOut) } : {}), outcomes: outcomesForReader(rawOutcomes as string | null, actor, readsErrorDetail), replyText: forBand(visibleText(r.replyText)), sources: r.sources ? sourcesForBand(JSON.parse(r.sources), bandOut) : undefined, ...(rawImages ? { images: JSON.parse(rawImages) as import("@/wire").ChatImagePart[] } : {}), ...(rawAudio ? { audio: JSON.parse(rawAudio) as ChatAudioPart[] } : {}), ...blocksOut(blocksFor(r, rawBlocks, rawAnswerImages), bandOut), ...mediaFields(rawMedia), stats: r.stats ? statsForViewer(JSON.parse(r.stats) as TurnStats, actor) : undefined, ...(reasoning !== undefined ? { reasoning } : {}), ...(structuredPart ? { structured_part: structuredPartForBand(JSON.parse(structuredPart) as StructuredPart, bandOut) } : {}), ...(confirm ? { confirm: { ...(JSON.parse(confirm) as { package_id: string; open: boolean }), open: pendingAskForConversation(r.conversationId)?.turnId === r.id } } : {}), ...(crisisTurns.has(r.id) ? { crisis_support: crisisSupportFor(CRISIS_RESOURCES_TEXT, bandOut) } : {}), memory_ids: byTurn.get(r.id) ?? [] };
+    return { ...row, answered_by, ...(researchStepsFor(rawOutcomes as string | null, bandOut) ? { research_steps: researchStepsFor(rawOutcomes as string | null, bandOut) } : {}), outcomes: outcomesForReader(rawOutcomes as string | null, actor, readsErrorDetail), replyText: forBand(visibleText(r.replyText)), sources: r.sources ? sourcesForBand(JSON.parse(r.sources), bandOut) : undefined, ...(rawImages ? { images: JSON.parse(rawImages) as import("@/wire").ChatImagePart[] } : {}), ...(rawAudio ? { audio: JSON.parse(rawAudio) as ChatAudioPart[] } : {}), ...blocksOut(blocksFor(r, rawBlocks, rawAnswerImages), bandOut), ...mediaFields(rawMedia), stats: r.stats ? statsForViewer(JSON.parse(r.stats) as TurnStats, actor) : undefined, ...(reasoning !== undefined ? { reasoning } : {}), ...(structuredPart ? { structured_part: structuredPartForBand(JSON.parse(structuredPart) as StructuredPart, bandOut) } : {}), ...(confirm ? { confirm: { ...(JSON.parse(confirm) as { package_id: string; open: boolean }), open: pendingAskForConversation(r.conversationId)?.turnId === r.id } } : {}), ...(crisisTurns.has(r.id) ? { crisis_support: crisisSupportFor(CRISIS_RESOURCES_TEXT, bandOut) } : {}), ...codeSessionFor(rawOutcomes as string | null), memory_ids: byTurn.get(r.id) ?? [] };
   });
 }
 

@@ -44,6 +44,7 @@ import { ComposerAddMenu } from "@/apps/chat/composerAddMenu";
 import { ChatDateDivider } from "@/apps/chat/chatDateDivider";
 import { ComposerDictationWaveform } from "@/apps/chat/composerDictationWaveform";
 import { preprocessChatMarkdown } from "@/apps/chat/chatStreamingMarkdown";
+import { CodeActionsRender, CodeChangesRender, CodePlanRender, CodeQuestionRender, CodeRequestRender, CodeTaskRender } from "@/apps/chat/chatCodeCards";
 import { ANSWER_BLOCK_PART, AnswerBlockDataRender } from "@/apps/chat/chatAnswerBlocks";
 import { trustedChatLinks } from "@/apps/chat/trustedChatLinks";
 import type { MarkdownLinkContext } from "@maipai/ui/src/elements/markdown-text";
@@ -106,6 +107,13 @@ export type DataBinding = {
 export const DATA_BINDINGS: readonly DataBinding[] = [
   // GENUI-03b: a package's answer block, drawn by the kit dispatcher.
   { name: ANSWER_BLOCK_PART, element: "answer-block", render: AnswerBlockDataRender },
+  // PC-CHATCODE-01: a coding session the chat touched: six parts, each only its session id, each one shipped Element (or nothing).
+  { name: "code-task", element: "task-card", render: CodeTaskRender },
+  { name: "code-plan", element: "agent-plan", render: CodePlanRender },
+  { name: "code-request", element: "approval-card", render: CodeRequestRender },
+  { name: "code-question", element: "question-flow", render: CodeQuestionRender },
+  { name: "code-changes", element: "changed-files", render: CodeChangesRender },
+  { name: "code-actions", element: "pending-actions", render: CodeActionsRender },
 ];
 
 export const AdminToolFallback = ToolFallback;

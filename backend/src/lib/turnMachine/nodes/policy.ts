@@ -47,6 +47,7 @@ import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool"
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { householdActionKind, householdToolFor } from "@/lib/household";
+import { CODE_TOOL_ID, codeAskPrompt, validCodeArgs } from "@/lib/coding/chatTool";
 import { BROWSER_TOOL_ID, browserOutboundPrompt } from "@/lib/stack/browserTool";
 import { MAIL_TOOL_ID, mailEnvelopeFor } from "@/lib/accounts/mailTool";
 import { parseSendAllowlist, planMailWrite } from "@/lib/accounts/mailSend";
@@ -689,6 +690,30 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         parkDenyMemo(call, args);
         noteRefusal("confirm_needed");
         entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt, capabilities: [], consequential: true } } });
+      } else entries.push({ proposal, decision: { allow: true } });
+      continue;
+    }
+
+    // PC-CHATCODE-01: places, status, read and stop only look or reduce; start (and send once the chat holds outside text) parks a card only a tap answers.
+    if (call.tool === CODE_TOOL_ID) {
+      const args = (call.args ?? {}) as Record<string, unknown>;
+      const action = args.action;
+      const reads = action === "places" || action === "status" || action === "read";
+      const proposal: ActionProposal = { kind: reads ? "read_only" : "side_effecting", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
+      if (!state.codeAllowed || !validCodeArgs(args)) {
+        noteRefusal("format_not_here");
+        entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
+        continue;
+      }
+      const needsTap = action === "start" || (action === "send" && runTaint(state.context, state.conversationTaint).untrusted);
+      const resumedYes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
+      const prompt = needsTap && !resumedYes ? codeAskPrompt(state.actor, args) : null;
+      // A call with nothing to show (no task, no such place or session) runs on to the tool, which says why and changes nothing without the tap.
+      if (prompt) {
+        if (denyMemoHit(proposal, call)) continue;
+        parkDenyMemo(call, args);
+        noteRefusal("confirm_needed");
+        entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt, capabilities: [], consequential: false, tapOnly: true } } });
       } else entries.push({ proposal, decision: { allow: true } });
       continue;
     }

@@ -3887,6 +3887,7 @@ msgid "Applies to the whole song. Drag on the ruler to pick a part."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatCodeCards.tsx:110
 #: src/apps/code/ApplyBar.tsx:76
 #: src/apps/settings/HostTuneSettings.tsx:52
 #: src/apps/settings/ReferenceLibrarySettings.tsx:232
@@ -15049,7 +15050,7 @@ msgid "Included skills"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1017
+#: src/apps/chat/chatModelAdapter.ts:1019
 msgid "Incognito can't turn on partway through a chat. Start a new chat to go incognito."
 msgstr ""
 
@@ -22141,7 +22142,7 @@ msgid "One moment. Back soon."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1011
+#: src/apps/chat/chatModelAdapter.ts:1013
 #: src/lib/hubReachability.ts:12
 msgid "One moment. Home will be back in about a minute."
 msgstr ""
@@ -22414,6 +22415,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:41
 msgid "failure.voice.microphone_insecure.adultNoRepairs"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatCodeCards.tsx:115
+msgid "Open in Code"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -23812,6 +23818,7 @@ msgid "Plain-language health and medicine pages from the US National Library of 
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatCodeCards.tsx:56
 #: src/apps/code/SessionTabs.tsx:106
 #: src/apps/code/SessionView.tsx:174
 msgid "Plan"
@@ -29958,6 +29965,7 @@ msgid "setting.ui.look.option_label.stone"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatCodeCards.tsx:113
 #: src/apps/clock/StopwatchTab.tsx:66
 #: src/apps/code/SessionView.tsx:185
 #: src/apps/settings/StackChanInstallDialog.tsx:146
@@ -30943,7 +30951,7 @@ msgid "that device"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1020
+#: src/apps/chat/chatModelAdapter.ts:1022
 msgid "That did not send. Try again."
 msgstr ""
 
@@ -31058,6 +31066,11 @@ msgstr ""
 #: src/shell/Routes.tsx:462
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatCodeCards.tsx:39
+msgid "That did not work. Open the session in Code and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -33201,7 +33214,7 @@ msgid "This replaces the note everyone can see now."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:252
+#: src/apps/chat/chatModelAdapter.ts:253
 msgid "This reply was cut off. Send your message again."
 msgstr ""
 
@@ -34229,6 +34242,7 @@ msgid "Understood the request"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatCodeCards.tsx:111
 #: src/apps/code/ActivityTab.tsx:57
 #: src/apps/code/sessionActions.ts:63
 #: src/apps/settings/AutoLocksSection.tsx:73
@@ -34718,6 +34732,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:116
 msgid "Use as a reference"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatCodeCards.tsx:114
+msgid "Use Auto edit"
 msgstr ""
 
 #. js-lingui-explicit-id

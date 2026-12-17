@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { codeSessionParts } from "@/apps/chat/chatCodeParts";
 import { z } from "zod";
 import type { ChatModelAdapter, ChatModelRunOptions, ChatModelRunResult, ThreadAssistantMessagePart } from "@assistant-ui/react";
 import { offerCarry, withdrawCarry } from "./chatCarry";
@@ -866,6 +867,7 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
                 // landed - the live and reload paths now agree on the
                 // one position from the start, so nothing has to jump.
                 ...(project ? [toolCallPart(`${event.value.turn_id}-project`, "project", project)] : []),
+                ...codeSessionParts(event.value.code_session),
                 ...(picture ? [toolCallPart(`${event.value.turn_id}-picture-progress`, "picture_progress", picture), toolCallPart(`${event.value.turn_id}-picture`, "picture", picture)] : []),
                 ...(video ? [toolCallPart(`${event.value.turn_id}-video`, "video", video), toolCallPart(`${event.value.turn_id}-video-sheet`, "video-sheet", video)] : []),
                 ...(film ? [toolCallPart(`${event.value.turn_id}-film`, "film", film)] : []),

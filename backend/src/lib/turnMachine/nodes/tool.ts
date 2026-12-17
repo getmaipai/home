@@ -25,6 +25,7 @@ import { UPTIME_TOOL_ID, runUptimeTool } from "@/lib/uptime/tool";
 import { MAIL_TOOL_ID, runMailTool } from "@/lib/accounts/mailTool";
 import { CALENDAR_TOOL_ID, runCalendarTool } from "@/lib/accounts/calendarTool";
 import { getHouseholdSettingValue } from "@/lib/settings";
+import { CODE_TOOL_ID, runCodeTool } from "@/lib/coding/chatTool";
 import { BROWSER_TOOL_ID, runBrowserTool } from "@/lib/stack/browserTool";
 import { getConversationTaint, stampAccountRead } from "@/lib/accounts/taintConversation";
 import { householdToolFor } from "@/lib/household";
@@ -521,6 +522,20 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       const outcome = await runMailTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state, write: { approved: callId.startsWith("resumed:"), context: state.context, conversationTaint: state.conversationTaint, turnId: state.turnId } });
       // ACCT-TAINT-02: a mail read stamps the chat, so the bits outlive this run
       // and the next turn's brake sees account text still in view.
+      if (state.conversationId) {
+        stampAccountRead(state.conversationId, outcome);
+        state.conversationTaint = getConversationTaint(state.conversationId);
+      }
+      outcomes.push(outcome);
+      if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
+      else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
+      continue;
+    }
+
+    // PC-CHATCODE-01: the one coding tool. The tool re-checks admission and, for a start or a tainted send, that the card's tap is in hand.
+    if (tool === CODE_TOOL_ID) {
+      const outcome = await runCodeTool({ actor: state.actor, args: args as Record<string, unknown>, callId, allowed: state.codeAllowed === true, approved: callId.startsWith("resumed:"), tainted: runTaint(state.context, state.conversationTaint).untrusted });
+      // A read of session text marks the chat for good (ACCT-TAINT-02), so later sends and starts are cards and the chat stays on Stack engines.
       if (state.conversationId) {
         stampAccountRead(state.conversationId, outcome);
         state.conversationTaint = getConversationTaint(state.conversationId);

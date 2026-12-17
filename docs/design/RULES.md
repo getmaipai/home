@@ -100,6 +100,10 @@ companion. Owner-approved: 2026-10-21 (chat).
    and approval rules of the integrations design. It has its own bench row, the ten base tools must
    not regress, and when the cap of 16 would be passed it gives way first. Record: [assistant work
    from Chat](chat-assistant-tool-2026-12-16.md).
+   Third amendment (Owner-approved 2026-12-16, Jesse): the conditional set also holds `code` (`action`: places, start, status, read, send,
+   stop), offered only on written, non-temporary, non-bare chat turns of a signed-in person Code admits who has a place to run; never
+   spoken, robot or guest. It never allows, answers or applies; start needs that person's tap. Own bench row; ten base tools must not
+   regress; cap 16 holds. Record: [coding agents from Chat](../plans/chat-code-2026-12-16.md).
 2. **The engine's native feature is the implementation.** Chat
    templates, the reasoning split, tool-call parsing, JSON-schema
    output and token counts come from the engine. Home never re-wraps,

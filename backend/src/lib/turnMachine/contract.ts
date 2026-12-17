@@ -83,6 +83,8 @@ export interface PendingAskInfo {
   args?: Record<string, unknown>;
   capabilities?: string[];
   consequential?: boolean;
+  /** PC-CHATCODE-01: only a tap on the card answers this ask; a typed or spoken yes never does. */
+  tapOnly?: boolean;
 }
 
 /** GROUND-01 (state record, "1. Split the reason"): the live diagnosis
@@ -324,6 +326,8 @@ export interface TurnState {
   mailAllowed?: boolean;
   /** CAL-TOOL-01: an allowed-role speaker (adults, or teens where the household opens it) with a linked calendar_read account. */
   calendarAllowed?: boolean;
+  /** PC-CHATCODE-01: the `code` tool is offered this turn. */
+  codeAllowed?: boolean;
   /** INTEGRATION-READY-03: mail or calendar is not set up or needs a reconnect for this person, so the reply guard
    * also runs on turns that offered neither tool. */
   accountGap?: boolean;

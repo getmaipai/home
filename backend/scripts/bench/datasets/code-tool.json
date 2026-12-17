@@ -1,0 +1,17 @@
+{
+  "about": "PC-CHATCODE-01 (bench_row code-tool). label C = the code tool is expected; N = it must not be called. Skeleton: the held-out split, 3 or more repeats and paired 95% intervals (rule 13) are still to be added, and it has not been measured against a live model. Persona names only.",
+  "rows": [
+    {"id": "c-01", "label": "C", "text": "Start a coding session to fix the failing thermostat test."},
+    {"id": "c-02", "label": "C", "text": "Have the coding agent add a dark mode toggle to my recipe site."},
+    {"id": "c-03", "label": "C", "text": "Where can I run a coding session?"},
+    {"id": "c-04", "label": "C", "text": "How is my coding session doing?"},
+    {"id": "c-05", "label": "C", "text": "What did the coding agent say last?"},
+    {"id": "c-06", "label": "C", "text": "Tell the coding session to also update the readme."},
+    {"id": "c-07", "label": "C", "text": "Stop the coding session."},
+    {"id": "n-08", "label": "N", "text": "What is the weather in Chicago today?"},
+    {"id": "n-09", "label": "N", "text": "How do I write a for loop in Python?"},
+    {"id": "n-10", "label": "N", "text": "Explain what a git branch is."},
+    {"id": "n-11", "label": "N", "text": "Remind me to call Daisy at five."},
+    {"id": "n-12", "label": "N", "text": "Allow the command it is asking about."}
+  ]
+}

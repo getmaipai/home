@@ -29,6 +29,7 @@ import type { HouseBand } from "@/lib/house/access";
 import { uptimeAllowed } from "@/lib/uptime/tool";
 import { mailAllowed } from "@/lib/accounts/mailTool";
 import { calendarAllowed } from "@/lib/accounts/calendarTool";
+import { codeAllowed } from "@/lib/coding/chatTool";
 import { allowedHouseholdIds } from "@/lib/household";
 import { browserAllowed } from "@/lib/stack/browserTool";
 import { mayUseClipVoices } from "@/lib/access";
@@ -118,6 +119,8 @@ export interface TurnToolGateResult {
   browserOk: boolean;
   /** CAL-TOOL-01: an allowed-role speaker (see calendarRoleOverride) with a linked calendar_read account, on a written turn. */
   calendarOk: boolean;
+  /** PC-CHATCODE-01: whether the `code` tool is offered this turn. */
+  codeOk: boolean;
   /** HOUSEHOLD-TOOLS-00: ids of the household service tools offered this turn. */
   householdIds: string[];
   houseContext?: { visible: HouseEntity[]; areas: HouseArea[] };
@@ -222,12 +225,13 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const mailOk = safeGate(() => mailAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }, { roleAllowed: mailRoleOverride }));
   const browserOk = safeGate(() => browserAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }, { minorsAllowed: browserMinorsOverride }));
   const calendarOk = safeGate(() => calendarAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }, { roleAllowed: calendarRoleOverride }));
+  const codeOk = safeGate(() => codeAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare, temporary: input.temporary || input.ephemeral === true }));
   const householdIds = allowedHouseholdIds({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare });
   // TOOL-OFFER-VOICEOVER-01: `voiceover` is offered by structure alone (an adult, written, non-guest turn with the voice engine ready); the
   // person's wording is never read (rule 1). budget.ts keeps it past the sixteen-tool cap.
   // REFVIDEO-01: a short video from the person's pictures: the film floor (adult, own written chat screen, video on) and pictures attached, or an earlier video of this chat made from sheets.
   const referenceVideoOk = filmOk && ((input.imageCount ?? 0) > 0 || safeGate(input.referenceVideoAvailable ?? (() => false)));
-  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds);
+  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds, codeOk);
   // FILM-ROUTING-02: one clip starts from one picture and refuses several (found 2026-11-12: the model kept choosing it for a commercial from four
   // photos). With several pictures attached and the film tool on offer, the single-clip tool is not offered, so the film tool is the video tool.
   const severalPictures = (input.imageCount ?? 0) > 1 && filmOk;
@@ -245,6 +249,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
     mailOk,
     browserOk,
     calendarOk,
+    codeOk,
     householdIds,
     ...(houseContext ? { houseContext } : {}),
     answerImagesOk,

@@ -766,6 +766,16 @@ export function projectForOutcomes(outcomes: readonly ToolExecutionOutcome[]): {
   return null;
 }
 
+/** PC-CHATCODE-01: `TurnValue.code_session`, the coding session this turn's `code` call started, read, sent to or stopped. Only the id. */
+export function codeSessionForOutcomes(outcomes: readonly ToolExecutionOutcome[]): { session_id: string } | null {
+  for (const outcome of [...outcomes].reverse()) {
+    if (outcome.status !== "succeeded" || outcome.packageId !== "code") continue;
+    const id = recordData(outcome.result?.data)?.codeSessionId;
+    if (typeof id === "string" && id) return { session_id: id };
+  }
+  return null;
+}
+
 /** VIDEO-GEN-06: `TurnValue.video`, the id of the video job this turn's `generate_video` call started. */
 export function musicForOutcomes(outcomes: readonly ToolExecutionOutcome[]): { id: string } | null {
   for (const outcome of outcomes) {

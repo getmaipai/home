@@ -23,6 +23,12 @@ Coding needs the chat model installed. If a row asks, install it from the setup 
 
 Connect at least one coding app, or choose **Later** during setup. Make a personal key in **Settings**, **Chat and AI**, **Coding**. Then follow the steps shown for OpenCode, Claude Code, or Codex CLI. Home can't install an app on another computer.
 
+## Ask for coding from a chat
+
+Type what you want in a normal chat, for example "start a coding session to fix the thermostat test". A card shows where it will run and what it will do. Press Yes to start it. Typing yes does nothing.
+
+The chat then shows the session's cards. You can answer questions, allow or deny a command, apply the changes and stop from there. The assistant can never press those buttons for you.
+
 ## If coding doesn't answer
 
 Check the **Coding checklist** first. Any row that isn't **Ready** tells you what to do. If all rows say **Ready**, open the Status page to see if chat is running.
