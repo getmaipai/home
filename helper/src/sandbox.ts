@@ -1,4 +1,4 @@
-// The macOS sandbox. Deny by default: the agent reads system programs, reads (and, unless look only, writes) the one allowed folder and its own scratch folder, and
+// The macOS sandbox (Linux: linux.ts). Deny by default: the agent reads system programs, reads (and, unless look only, writes) the one allowed folder and its own scratch folder, and
 // connects to one loopback port (the helper's door to the hub). No home folder, keychain, SSH agent or other sockets.
 // No sandbox, no session: probeSandbox runs before every session and refuses when a canary file or another port can be reached.
 import { accessSync, constants, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -10,7 +10,8 @@ import { dirname, join } from "node:path";
 export interface Box { tool: string; folder: string; scratch: string; agent: string; hubPort: number; serverPort?: number; readOnly?: boolean }
 
 /** The developer tools' own programs go first: /usr/bin/git is a shim that needs to write outside the sandbox. */
-export function toolPath(): string {
+export function toolPath(platform: NodeJS.Platform = process.platform): string {
+  if (platform !== "darwin") return "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
   const developer = Bun.spawnSync(["/usr/bin/xcode-select", "-p"]).stdout.toString().trim();
   return [...(developer ? [`${developer}/usr/bin`] : []), "/usr/bin", "/bin", "/usr/sbin", "/sbin", "/opt/homebrew/bin"].join(":");
 }

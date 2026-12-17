@@ -1,0 +1,10 @@
+[Unit]
+Description=MaiPai computer helper
+
+[Service]
+ExecStart=@BIN@ connect --service
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

@@ -2,7 +2,13 @@
 
 Let the coding agent on your hub work in folders on your own Mac. You choose the folders on the Mac, the agent runs in a macOS sandbox there, and you can stop it even when the hub is unreachable.
 
-This is an early version for developers, on macOS only. It has no installer and no signed release yet.
+This is an early version for developers. It has no signed release yet. Linux uses bubblewrap: see [the Linux notes](packaging/linux/README.md).
+
+## Build the installers
+
+Run `bun helper/packaging/build.ts`. It writes an unsigned macOS `.pkg` and, for Linux, a tarball and a `.deb` to `helper/dist/`. It installs nothing. The installers have not been tried on a freshly installed machine.
+
+On a Mac, the package installs a service that connects at login once you have paired. `/usr/local/libexec/maipai-helper/uninstall.sh` removes it.
 
 ## Set it up
 

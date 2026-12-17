@@ -1,4 +1,19 @@
-// The helper's key lives in the macOS Keychain and nowhere else (threat P3). It is handed to `security -i` on stdin, never on a command line.
+// The helper's key lives in the macOS Keychain and nowhere else (threat P3). It is handed to `security -i` on stdin, never on a command line. On Linux,
+// where a service often has no unlocked keyring, it is a file only this account can read, in the helper's own folder, which no sandbox can see.
+import { chmodSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+export const keysFor = (stateDir: string, platform: NodeJS.Platform = process.platform): Keys => (platform === "linux" ? fileKeys(stateDir) : keychain());
+
+export function fileKeys(stateDir: string): Keys {
+  const path = join(stateDir, "helper-key");
+  return {
+    async set(key: string): Promise<void> { writeFileSync(path, key, { mode: 0o600 }); chmodSync(path, 0o600); },
+    async get(): Promise<string | null> { try { return readFileSync(path, "utf8") || null; } catch { return null; } },
+    async remove(): Promise<void> { rmSync(path, { force: true }); },
+  };
+}
+
 export function keychain(service: string = process.env.MAIPAI_HELPER_KEYCHAIN_SERVICE ?? "com.maipai.helper") {
   const tool = "/usr/bin/security";
   const account = "helper-key";

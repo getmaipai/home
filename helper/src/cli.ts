@@ -3,14 +3,15 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { hostname } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { bridgeCommand } from "./bridge";
 import { allowApp, createDesktop, forgetApp, hubAllows, listedApps, macDesktop, turnDesktopOff, turnDesktopOn, type Why } from "./desktop";
 import { allowFolder, forgetFolder } from "./folders";
 import { createHelper, stopLocally } from "./helper";
 import { isLevel } from "./levels";
 import { fetchHubCertificate, fingerprint, hubOrigin, pair } from "./hub";
-import { keychain } from "./keychain";
+import { keysFor } from "./keychain";
 import { openState, readJson } from "./state";
 import { applyUpdate, CATALOG_ROOT_KEYS, installAgent, installedVersion, type ReleaseEnvelope } from "./update";
 
@@ -34,6 +35,8 @@ maipai-helper desktop build            build the screen and input program
 Developers add --test-root <public.pem> to trust a test signing key.`;
 
 const args = process.argv.slice(2);
+// Before anything else: these run inside the sandbox, where the helper's own folder does not exist.
+await bridgeCommand(args[0], args.slice(1));
 const at = args.indexOf("--test-root");
 const rootKeys = at >= 0 ? [readFileSync(args.splice(at, 2)[1]!, "utf8")] : CATALOG_ROOT_KEYS;
 const [command, first, second] = args;
@@ -41,8 +44,10 @@ const state = openState();
 const need = (value: string | undefined): string => { if (!value) { console.error(USAGE); process.exit(2); } return value; };
 
 function startIndicator() {
-  const button = join(state.dir, "indicator");
-  return existsSync(button) ? spawn(button, [state.dir, process.execPath, import.meta.path, "stop"], { stdio: "ignore" }) : null;
+  const button = [join(state.dir, "indicator"), join(dirname(process.execPath), "maipai-indicator")].find(existsSync);
+  // The compiled helper is its own program; from source it is bun and this file.
+  const self = import.meta.dir.startsWith("/$bunfs/") ? [process.execPath] : [process.execPath, import.meta.path];
+  return button ? spawn(button, [state.dir, ...self, "stop"], { stdio: "ignore" }) : null;
 }
 
 /** The allow for one step, typed at this computer. A script or an agent with no terminal cannot answer it. */
@@ -63,7 +68,9 @@ const PROBLEMS: Record<Why, string> = {
 };
 
 async function desktopCommand([action, app, ...rest]: string[]): Promise<void> {
-  const tool = join(state.dir, "desktop-tool");
+  if (process.platform !== "darwin") throw new Error("Desktop control works on macOS only.");
+  const shipped = join(dirname(process.execPath), "maipai-desktop-tool");
+  const tool = existsSync(join(state.dir, "desktop-tool")) || !existsSync(shipped) ? join(state.dir, "desktop-tool") : shipped;
   if (action === "on") { turnDesktopOn(state); console.log("Desktop control is on. Every step still asks you. Turn it off with: desktop off"); }
   else if (action === "off") { turnDesktopOff(state); console.log("Desktop control is off."); }
   else if (action === "apps") console.log(listedApps(state).join("\n") || "No apps listed yet.");
@@ -77,7 +84,7 @@ async function desktopCommand([action, app, ...rest]: string[]): Promise<void> {
     console.log("Built. macOS needs you to allow it under Screen Recording and Accessibility in System Settings.");
   } else if (action === "capture" || action === "click" || action === "type") {
     if (!existsSync(tool)) throw new Error("The screen program is not built. Run: desktop build");
-    const desktop = createDesktop({ state, ...macDesktop(tool), approve, allowed: hubAllows(state, keychain()) });
+    const desktop = createDesktop({ state, ...macDesktop(tool), approve, allowed: hubAllows(state, keysFor(state.dir)) });
     // No step without the stop key and the sign that shows it is acting.
     const indicator = startIndicator();
     if (!indicator) throw new Error("The stop button is not built, so nothing was done. Run: build-indicator");
@@ -102,7 +109,7 @@ async function main(): Promise<void> {
       console.log(`Hub certificate fingerprint (SHA-256):\n${fingerprint(ca)}`);
       if (prompt("Does it match the one your hub shows? Type yes:")?.trim().toLowerCase() !== "yes") throw new Error("Not paired. Check the hub address, then run pair again.");
     }
-    await pair({ state, keys: keychain(), hub, code, name: hostname().replace(/\.local$/, ""), ca });
+    await pair({ state, keys: keysFor(state.dir), hub, code, name: hostname().replace(/\.local$/, ""), ca });
     console.log("Paired. Next: allow a folder, then run connect.");
   } else if (command === "allow") {
     const folder = allowFolder(state, need(first), second);
@@ -119,10 +126,12 @@ async function main(): Promise<void> {
     }
     console.log(`Ceiling: ${state.read().ceiling ?? "folders"}`);
   } else if (command === "connect") {
-    const helper = createHelper({ state, keys: keychain(), rootKeys, log: (line) => console.log(line) });
+    // Started at login by the installed service: a computer that was never paired is left alone, not restarted over and over.
+    if (args.includes("--service") && (!state.read().hub || !(await keysFor(state.dir).get()))) return void console.log("Not paired yet. Run: maipai-helper pair <hub> <code>");
+    const helper = createHelper({ state, keys: keysFor(state.dir), rootKeys, log: (line) => console.log(line) });
     await helper.start();
     const indicator = startIndicator();
-    if (!indicator) console.log("No menu bar stop button. Run build-indicator, or use the stop command.");
+    if (!indicator) console.log(process.platform === "darwin" ? "No menu bar stop button. Run build-indicator, or use the stop command." : "To stop an agent here, run: maipai-helper stop");
     const quit = () => { indicator?.kill(); void helper.close().then(() => process.exit(0)); };
     process.on("SIGINT", quit);
     process.on("SIGTERM", quit);
@@ -142,6 +151,7 @@ async function main(): Promise<void> {
     if (!result.ok) throw new Error(`Refused (${result.why}). Nothing changed.`);
     console.log("Installed.");
   } else if (command === "build-indicator") {
+    if (process.platform !== "darwin") throw new Error("The menu bar stop button is for macOS. Use: maipai-helper stop");
     const built = Bun.spawnSync(["/usr/bin/swiftc", "-O", join(import.meta.dir, "../indicator/Indicator.swift"), "-o", join(state.dir, "indicator")], { stdio: ["ignore", "inherit", "inherit"] });
     if (built.exitCode !== 0) throw new Error("The build failed. Install the Xcode command line tools, then try again.");
     console.log("Built.");

@@ -10,7 +10,8 @@ export interface Folder { name: string; path: string }
 export interface Config { hub?: string; computerId?: string; ca?: string; ceiling?: Level; folders: Folder[] }
 export interface SessionMark { pgid: number }
 
-export const defaultStateDir = (): string => process.env.MAIPAI_HELPER_HOME ?? join(homedir(), "Library", "Application Support", "MaiPai Helper");
+export const defaultStateDir = (platform: NodeJS.Platform = process.platform): string => process.env.MAIPAI_HELPER_HOME
+  ?? (platform === "linux" ? join(process.env.XDG_DATA_HOME || join(homedir(), ".local", "share"), "maipai-helper") : join(homedir(), "Library", "Application Support", "MaiPai Helper"));
 
 export function writeJson(path: string, value: unknown): void {
   writeFileSync(`${path}.tmp`, JSON.stringify(value), { mode: 0o600 });

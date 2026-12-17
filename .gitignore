@@ -85,6 +85,7 @@ backend/scripts/train/out/
 .DS_Store
 
 # Local runtime and per-machine files
+/helper/dist/
 /health.json
 /lane-health/
 /.claude/launch.json

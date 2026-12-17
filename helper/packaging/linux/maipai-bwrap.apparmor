@@ -1,0 +1,8 @@
+# Ubuntu 24.04 and newer stop ordinary programs from making user namespaces, which bubblewrap needs. This profile allows bubblewrap to, for EVERY
+# program on the computer that runs bubblewrap, not only the helper. Nothing installs it for you.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile maipai-bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+}

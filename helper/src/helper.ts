@@ -1,7 +1,7 @@
 // The channel and the sessions. The helper dials the hub, runs the pinned agent for a named folder inside the sandbox, and ends it on a stop
 // from the hub, a stop on this computer (which needs no hub) or a revoked key. Logs hold session ids, reason codes and durations only.
 import { spawn } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { drive, freePort, hasAgentConfig, serverConfig, serverPassword, type Ask } from "./agent";
@@ -11,17 +11,30 @@ import { gatewayProxy, onThisComputer, tlsFor } from "./hub";
 import type { Keys } from "./keychain";
 import { findSandbox, probeSandbox, sandboxArgv, toolPath, type Box } from "./sandbox";
 import { effectiveLevel } from "./levels";
+import { BWRAP_HINT, findBwrap, openLinuxSandbox, probeLinux } from "./linux";
 import { readJson, type State } from "./state";
 import { verifyAgent } from "./update";
 
-export interface HelperOptions { state: State; keys: Keys; rootKeys: string[]; sandboxPath?: string; dropGraceMs?: number; askTimeoutMs?: number; log?: (line: string) => void }
+export interface HelperOptions { state: State; keys: Keys; rootKeys: string[]; sandboxPath?: string; platform?: NodeJS.Platform; dropGraceMs?: number; askTimeoutMs?: number; log?: (line: string) => void }
 interface Session { pid: number; ended?: "stopped" | "hub" | "unpaired"; gone?: Promise<void>; asks: Map<string, (yes: boolean) => void> }
 interface RunFrame { t: "run"; session_id: string; folder: string; level?: string; hub_data?: boolean; protected?: unknown; message: string; continue: boolean; config: string }
 
 /** The process group and everything that descends from it, so a child that made its own group goes too. */
+function processes(): number[][] {
+  if (process.platform !== "linux") return Bun.spawnSync(["/bin/ps", "-A", "-o", "pid=,ppid=,pgid="]).stdout.toString().trim().split("\n").map((l) => l.trim().split(/\s+/).map(Number));
+  // Read from /proc: not every Linux has a `ps` with these columns. After the name's ")": state, parent, group.
+  return readdirSync("/proc").filter((d) => /^\d+$/.test(d)).flatMap((d) => {
+    try {
+      const stat = readFileSync(`/proc/${d}/stat`, "utf8");
+      const [, parent, group] = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+      return [[Number(d), Number(parent), Number(group)]];
+    } catch { return []; }
+  });
+}
+
 export function killTree(pid: number): void {
   if (!(pid > 1)) return;
-  const rows = Bun.spawnSync(["/bin/ps", "-A", "-o", "pid=,ppid=,pgid="]).stdout.toString().trim().split("\n").map((l) => l.trim().split(/\s+/).map(Number));
+  const rows = processes();
   const doomed = new Set(rows.filter(([p, , g]) => p === pid || g === pid).map(([p]) => p!));
   for (let grew = true; grew; ) { grew = false; for (const [p, parent] of rows) if (doomed.has(parent!) && !doomed.has(p!)) { doomed.add(p!); grew = true; } }
   for (const target of [-pid, ...doomed]) { try { process.kill(target, "SIGKILL"); } catch { /* already gone */ } }
@@ -123,8 +136,9 @@ export function createHelper(options: HelperOptions) {
     // No sandbox can keep Home's data from a whole machine session, so on the hub's own computer it runs only with `hub_data`.
     if (level === "machine" && frame.hub_data !== true && (hidden.length > 0 || (paired && onThisComputer(paired)))) return refuse("hub_data_refused");
     if (level !== "machine" && touches(folder, hidden)) return refuse("hub_data_refused");
-    const tool = level === "machine" ? null : findSandbox(options.sandboxPath);
-    if (level !== "machine" && !tool) return refuse("sandbox_missing");
+    const linux = (options.platform ?? process.platform) === "linux";
+    const tool = level === "machine" ? null : linux ? findBwrap(options.sandboxPath) : findSandbox(options.sandboxPath);
+    if (level !== "machine" && !tool) { if (linux) log(BWRAP_HINT); return refuse("sandbox_missing"); }
     const agent = verifyAgent(state, options.rootKeys);
     if (!agent) return refuse("agent_unverified");
     let gone = (): void => {};
@@ -134,25 +148,27 @@ export function createHelper(options: HelperOptions) {
     const began = Date.now();
     const { hub, ca } = state.read();
     const door = gatewayProxy(hub!, ca);
+    let sandbox: Awaited<ReturnType<typeof openLinuxSandbox>> = null;
     try {
       const scratch = join(state.dir, "run", id);
       for (const sub of ["home", "tmp", "data", "cache", "config", "state"]) mkdirSync(join(scratch, sub), { recursive: true, mode: 0o700 });
       const box: Box = { tool: tool ?? "", folder, scratch, agent, hubPort: door.port, serverPort: freePort(), readOnly: level === "look" };
       // Whole machine has no sandbox: the card is the control, and the screen says so.
-      const leak = level === "machine" ? null : await probeSandbox(box);
-      if (leak) return refuse(leak);
+      const leak = level === "machine" ? null : linux ? await probeLinux(box) : await probeSandbox(box);
+      if (leak) { if (linux) log(BWRAP_HINT); return refuse(leak); }
       // The hub ended this run itself and may already have the next one: a late answer would be taken for that one.
       if (session.ended === "hub") return;
       if (session.ended || closed) return refuse("stopped");
       const password = serverPassword();
       const env = {
-        PATH: toolPath(), HOME: join(scratch, "home"), TMPDIR: join(scratch, "tmp"), LANG: "en_US.UTF-8",
+        PATH: toolPath(options.platform), HOME: join(scratch, "home"), TMPDIR: join(scratch, "tmp"), LANG: "en_US.UTF-8",
         XDG_DATA_HOME: join(scratch, "data"), XDG_CACHE_HOME: join(scratch, "cache"), XDG_CONFIG_HOME: join(scratch, "config"), XDG_STATE_HOME: join(scratch, "state"),
         OPENCODE_DISABLE_AUTOUPDATE: "1", OPENCODE_DISABLE_MODELS_FETCH: "1", OPENCODE_DISABLE_LSP_DOWNLOAD: "true", OPENCODE_DISABLE_CLAUDE_CODE: "1", OPENCODE_DISABLE_PROJECT_CONFIG: "1", DO_NOT_TRACK: "1",
         OPENCODE_CONFIG_CONTENT: serverConfig(frame.config, door.port), OPENCODE_SERVER_PASSWORD: password,
       };
       const serve = [agent, "serve", "--hostname", "127.0.0.1", "--port", String(box.serverPort)];
-      const argv = level === "machine" ? serve : sandboxArgv(box, serve);
+      if (linux && level !== "machine") { sandbox = await openLinuxSandbox(box); if (!sandbox) return refuse("sandbox_missing"); }
+      const argv = level === "machine" ? serve : sandbox ? sandbox.wrap(serve) : sandboxArgv(box, serve);
       const child = spawn(argv[0]!, argv.slice(1), { cwd: folder, env, detached: true, stdio: ["ignore", "ignore", "ignore"] });
       const exited = new Promise<number>((done) => { child.on("error", () => done(127)); child.on("close", (code) => done(code ?? 137)); });
       session.pid = child.pid ?? 0;
@@ -178,6 +194,7 @@ export function createHelper(options: HelperOptions) {
     } catch {
       refuse("sandbox_missing");
     } finally {
+      sandbox?.close();
       door.stop();
       sessions.delete(id);
       state.removeSession(id);

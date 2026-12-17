@@ -39,7 +39,7 @@ export async function pair(input: { state: State; keys: Keys; hub: string; code:
   if (origin.startsWith("https:") && !input.ca) throw new Error("No household certificate to trust. Run pair again and confirm the fingerprint.");
   const res = await fetch(`${origin}/api/code/computers/pair`, {
     method: "POST", redirect: "error", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ code: input.code, name: input.name, platform: "macos" }), ...tlsFor(input.ca),
+    body: JSON.stringify({ code: input.code, name: input.name, platform: process.platform === "linux" ? "linux" : "macos" }), ...tlsFor(input.ca),
   });
   if (!res.ok) throw new Error(`The hub refused to pair (status ${res.status}). Ask for a new code on the hub, then try again.`);
   const body = (await res.json()) as { computer_id?: unknown; key?: unknown };
