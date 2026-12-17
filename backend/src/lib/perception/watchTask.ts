@@ -2,6 +2,8 @@
 // robot, speaking up through the existing robot offer only about a mistake or a danger. "stop" ends it (taskSession.heardDuringTask).
 import { completeBackground } from "@/lib/llm";
 import { activeTask, lookDue, noteFinding } from "@/lib/perception/taskSession";
+import { askPictureBytes } from "@/lib/chatPictures";
+import { createActionWindow } from "@/lib/perception/actionWindow";
 
 /** The task words after the phrase are kept between these bounds, in characters. */
 const WHAT_MIN = 2;
@@ -99,4 +101,38 @@ async function run(deviceId: string, caption: string, now: number, deps?: WatchT
   const verdict = deps?.judge ? await deps.judge({ what: session.what, caption }) : await judgeScene(session.what, caption);
   if (!verdict || verdict.kind === "none") return;
   noteFinding(deviceId, { kind: verdict.kind, say: verdict.say.slice(0, SAY_MAX) }, now);
+}
+
+/** The only risky actions a frame may be read as. Anything else the model says is nothing. */
+const RISKS = new Set(["unattended_flame", "spill", "climbing", "blade_toward_body"]); // rule: closed vocabulary, PERCEPT-47
+const ACTION_SYSTEM = "You watch an adult doing a task. Answer with exactly one word from: unattended_flame, spill, climbing, blade_toward_body, none. Answer none unless it is plainly visible.";
+
+async function judgeAction(frames: Uint8Array[]): Promise<string | null> {
+  const frame = frames.at(-1);
+  if (!frame) return null;
+  const word = (await askPictureBytes(frame, "image/jpeg", ACTION_SYSTEM, "What risky action is under way?"))?.trim().toLowerCase();
+  return word && RISKS.has(word) ? word : null;
+}
+
+const windows = new Map<string, { window: ReturnType<typeof createActionWindow>; busy: boolean }>();
+
+/** PERCEPT-47: one camera frame of a running task. "Check this." is said only when two looks in a row name the same risky action. The frame
+ * is copied, held in memory only and wiped with the answer. */
+export async function onTaskFrame(deviceId: string, frame: Uint8Array, now: number, judge: (frames: Uint8Array[]) => Promise<string | null> = judgeAction): Promise<void> {
+  if (!activeTask(deviceId, now)) {
+    windows.get(deviceId)?.window.stop();
+    windows.delete(deviceId);
+    return;
+  }
+  let held = windows.get(deviceId);
+  if (!held) windows.set(deviceId, (held = { window: createActionWindow({ judge: (frames) => judge(frames) }), busy: false }));
+  if (held.busy) return;
+  held.busy = true;
+  try {
+    held.window.add(new Uint8Array(frame), now);
+    const said = await held.window.check(now);
+    if (said) noteFinding(deviceId, { kind: "danger", say: said.say }, now);
+  } finally {
+    held.busy = false;
+  }
 }

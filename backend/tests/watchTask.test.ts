@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { people, robotOffers } from "@/db/schema";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { __resetTasksForTests, startTask, TASK_LOOK_EVERY_MS } from "@/lib/perception/taskSession";
-import { onScene, parseWatchRequest, SAY_MAX } from "@/lib/perception/watchTask";
+import { onScene, parseWatchRequest, SAY_MAX, onTaskFrame } from "@/lib/perception/watchTask";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 
@@ -79,4 +79,10 @@ test("onScene does nothing without a task on the device", async () => {
   await onScene(robot, "A person stands by a stove.", T0, deps);
   expect(calls).toBe(0);
   expect(offers()).toEqual([]);
+});
+
+test("a frame with no task running is never judged", async () => {
+  let asked = 0;
+  await onTaskFrame("dev-idle", new Uint8Array([1]), 0, async () => { asked += 1; return "spill"; });
+  expect(asked).toBe(0);
 });

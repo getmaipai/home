@@ -14,7 +14,7 @@ import { getStackClient } from "@/lib/stackEngine";
 import { ROBOT_VISION_KEY } from "@/settings/robotVisionKeys";
 import { maskPictured } from "@/lib/picturedRegions";
 import { activeTask } from "@/lib/perception/taskSession";
-import { onScene } from "@/lib/perception/watchTask";
+import { onScene, onTaskFrame } from "@/lib/perception/watchTask";
 import type { LookResult } from "@maipai/spec/gen/ts/look-result.js";
 
 export type RobotVisionMode = "continual" | "on_demand" | "none";
@@ -682,6 +682,8 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     // PERCEPT-34: while a task runs on this device, each newly described scene is judged. Only with a live task, so no model call
     // otherwise. Fire and forget; errors are swallowed.
     if (caption && activeTask(input.deviceId, now)) void onScene(input.deviceId, caption, now).catch(() => undefined);
+    // PERCEPT-47: the frame itself goes through the action window while a task runs; a call with no task only empties it.
+    void onTaskFrame(input.deviceId, input.bytes, now).catch(() => undefined);
     // PERCEPT-35: a pet coming into view may earn one remark. A failure here never fails the frame.
     if (result.look) {
       const labels = result.look.objects.map((object) => object.label);
