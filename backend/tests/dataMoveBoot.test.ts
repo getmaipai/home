@@ -85,7 +85,7 @@ function plan(c: Checkout, moves: Array<{ classId: string; to: string }>, state:
 }
 
 function freePort(): number {
-  const server = Bun.serve({ port: 0, fetch: () => new Response() });
+  const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
   const port = server.port!;
   server.stop(true);
   return port;
