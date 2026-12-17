@@ -130,7 +130,7 @@
   "backend/src/lib/turnMachine/nodes/context.ts": 6,
   "backend/src/lib/turnMachine/nodes/model.ts": 3,
   "backend/src/lib/turnMachine/nodes/outputGate.ts": 13,
-  "backend/src/lib/turnMachine/nodes/policy.ts": 4,
+  "backend/src/lib/turnMachine/nodes/policy.ts": 3,
   "backend/src/lib/turnMachine/research.ts": 1,
   "backend/src/lib/turnMachine/toolGates.ts": 10,
   "backend/src/lib/turnMachine/turnNext.ts": 4,

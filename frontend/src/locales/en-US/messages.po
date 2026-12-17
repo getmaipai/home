@@ -7867,6 +7867,11 @@ msgid "Could not change access. Try again."
 msgstr "Could not change access. Try again."
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:34
+msgid "Could not change that errand."
+msgstr "Could not change that errand."
+
+#. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:214
 msgid "Could not change that. Try again."
 msgstr "Could not change that. Try again."
@@ -8493,6 +8498,11 @@ msgid "Could not log out. Try again."
 msgstr "Could not log out. Try again."
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:30
+msgid "Could not make a code."
+msgstr "Could not make a code."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:132
 msgid "Could not make a copy. Check your connection and try again."
 msgstr "Could not make a copy. Check your connection and try again."
@@ -8636,6 +8646,11 @@ msgstr "Could not remove it."
 #: src/apps/settings/PersonMore.tsx:67
 msgid "Could not remove that person. Check your connection and try again."
 msgstr "Could not remove that person. Check your connection and try again."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:37
+msgid "Could not remove the watch."
+msgstr "Could not remove the watch."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PackageAppPage.tsx:388
@@ -8927,6 +8942,11 @@ msgid "Could not send your answer. Try again."
 msgstr "Could not send your answer. Try again."
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:33
+msgid "Could not send your choice."
+msgstr "Could not send your choice."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:128
 msgid "Could not share this synth. Try again from the Synths list."
 msgstr "Could not share this synth. Try again from the Synths list."
@@ -8962,6 +8982,11 @@ msgid "Could not start setup. Try again."
 msgstr "Could not start setup. Try again."
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:32
+msgid "Could not start that errand."
+msgstr "Could not start that errand."
+
+#. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:681
 msgid "Could not start the camera"
 msgstr "Could not start the camera"
@@ -8975,6 +9000,11 @@ msgstr "Could not start the session. Try again."
 #: src/apps/settings/RobotWifi.tsx:48
 msgid "Could not start the tailnet test. Try again."
 msgstr "Could not start the tailnet test. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:36
+msgid "Could not start watching."
+msgstr "Could not start watching."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusComponents.tsx:114
@@ -9015,7 +9045,12 @@ msgid "Could not undo that. Try again."
 msgstr "Could not undo that. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:30
+#: src/lib/hubMutationVerbs.ts:31
+msgid "Could not unlink Telegram."
+msgstr "Could not unlink Telegram."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:38
 msgid "Could not update reminders."
 msgstr "Could not update reminders."
 
@@ -9028,12 +9063,12 @@ msgid "Could not update that project. Try again."
 msgstr "Could not update that project. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:31
+#: src/lib/hubMutationVerbs.ts:39
 msgid "Could not update the alarm."
 msgstr "Could not update the alarm."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:32
+#: src/lib/hubMutationVerbs.ts:40
 msgid "Could not update the reminder."
 msgstr "Could not update the reminder."
 
@@ -9041,6 +9076,11 @@ msgstr "Could not update the reminder."
 #: ../backend/src/lib/apiErrorCopy.ts:66
 msgid "api.error.passkey_verify_failed"
 msgstr "Could not verify this passkey. Try again, or sign in with your PIN or password."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:35
+msgid "Could not watch that price."
+msgstr "Could not watch that price."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/UpdatesPage.tsx:287

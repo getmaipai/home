@@ -770,7 +770,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       const mode: BrakeMode = rawMode === "do" || rawMode === "never" ? rawMode : "ask";
       // Only the call the speaker just said yes to (same tool, same arguments, an id the engine built as resumed:) runs without asking again.
       const resumedYes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
-      const planned = planHouseCall({ actor: state.actor, band: band === "child" || band === "teen" ? band : "adult", args, tainted, approved: resumedYes, registry, permissions, mode });
+      const planned = planHouseCall({ actor: state.actor, band, args, tainted, approved: resumedYes, registry, permissions, mode });
       const action = safeHouseAction(args.action);
       const hardRefusal = planned.kind === "refuse" && (planned.reason === "unknown_speaker" || planned.reason === "mode_never");
       if (planned.kind === "refuse" && !hardRefusal) {

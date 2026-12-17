@@ -37,7 +37,7 @@ import { mayUseClipVoices } from "@/lib/access";
 import { impressionAvailable } from "@/lib/impressionTool";
 import { isDeviceConnected } from "@/lib/deviceCommands";
 import { getDeviceState } from "@/lib/deviceStates";
-import { isAdultRole, isChildBand, isTeenBand } from "@/lib/audience";
+import { isAdultRole, isChildBand, isTeenBand, isAdultBand } from "@/lib/audience";
 
 export interface TurnToolGateInput {
   conversationId?: string;
@@ -236,7 +236,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   // REFVIDEO-01: a short video from the person's pictures: the film floor (adult, own written chat screen, video on) and pictures attached, or an earlier video of this chat made from sheets.
   const referenceVideoOk = filmOk && ((input.imageCount ?? 0) > 0 || safeGate(input.referenceVideoAvailable ?? (() => false)));
   // CHAT-ASSIST-01: an identified adult on their own chat, never temporary (input.bare), never a robot or shared surface.
-  const assistantOk = !input.bare && !input.temporary && input.band === "adult" && isAdultRole(input.actor.role) && input.surface === "chat";
+  const assistantOk = !input.bare && !input.temporary && isAdultBand(input.band) && isAdultRole(input.actor.role) && input.surface === "chat";
   const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds, codeOk, lookNowOk, assistantOk);
   // FILM-ROUTING-02: one clip starts from one picture and refuses several (found 2026-11-12: the model kept choosing it for a commercial from four
   // photos). With several pictures attached and the film tool on offer, the single-clip tool is not offered, so the film tool is the video tool.

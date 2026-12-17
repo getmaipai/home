@@ -4,7 +4,7 @@
   "kind": "plugin",
   "category": "Utilities",
   "display": "Look now",
-  "description": "One fresh picture from the robot's camera. Call it when the answer depends on what it sees now: can you see me, what am I holding, what color is this.",
+  "description": "Look through the robot's camera to see what is in front of it now, such as who is there or what someone is holding.",
   "offer": {
     "mode": "conditional",
     "gate": "lookNowAllowed",
