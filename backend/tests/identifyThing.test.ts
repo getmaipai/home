@@ -106,3 +106,17 @@ test("a taught logo is recognised, and a searched one only from words on a media
   await runIdentifyThing({ actor, picture: await pictureBytes(), logo: true }, depsFor({ classify: async () => "private", logoCandidates }, 8));
   expect(asked).toEqual([]);
 });
+
+test("the very same named picture is looked at once, and a taught name replaces the old one", async () => {
+  const actor = owner();
+  const picture = await pictureBytes();
+  await runIdentifyThing({ actor, picture, rememberAs: "lamp" }, depsFor({}, 5));
+  expect((await runIdentifyThing({ actor, picture }, depsFor({}, 5))).toLowerCase()).toContain("lamp");
+  seen = [];
+  expect((await runIdentifyThing({ actor, picture }, depsFor({}, 5))).toLowerCase()).toContain("lamp");
+  expect(seen).toHaveLength(0);
+  await runIdentifyThing({ actor, picture, rememberAs: "vase" }, depsFor({}, 5));
+  seen = [];
+  await runIdentifyThing({ actor, picture }, depsFor({}, 5));
+  expect(seen.length).toBeGreaterThan(0);
+});

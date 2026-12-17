@@ -74,6 +74,11 @@ export async function knowOnce<T>(
   return { answer, from: "costly" };
 }
 
+/** Drop what one source has answered, once something was taught that could change the answer. */
+export function forgetKnown(prefix: string): void {
+  for (const source of entriesBySource.keys()) if (source.startsWith(prefix)) entriesBySource.delete(source);
+}
+
 export function __resetKnowOnceForTests(): void {
   entriesBySource.clear();
 }

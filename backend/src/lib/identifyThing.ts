@@ -11,6 +11,7 @@ import { askPictureBytes } from "@/lib/chatPictures";
 import { PLACE_MODEL_ID, PLACE_MODEL_SHA256 } from "@/lib/placeSurvey";
 import { answerUpload } from "@/lib/perception/chatUpload";
 import { identifyLogo, teachLogo } from "@/lib/perception/logoMemory";
+import { forgetKnown, knowOnce } from "@/lib/perception/knowOnce";
 import { lookAtScreen } from "@/lib/perception/privateScreen";
 import { answerImageSearch } from "@/lib/packageHost";
 import { fetchAnswerImages } from "@/lib/answerImages/fetch";
@@ -180,6 +181,8 @@ export async function runIdentifyThing(
   }
 
   const wanted = input.rememberAs?.trim();
+  const known = `identify:${input.actor.id}:`;
+  if (wanted) forgetKnown(known);
   if (wanted && input.logo) {
     let saved: ThingRecord | null = null;
     try {
@@ -205,6 +208,25 @@ export async function runIdentifyThing(
     return saved ? line("taught", { name: nameOf(saved) }, lang) : line("refused", {}, lang);
   }
 
+  // PERCEPT-18: the very same picture asked about again is answered from the last look, without another pass over it. Only a name is kept:
+  // a failure or a "not known" is thrown past the store so the next ask tries again.
+  try {
+    const looked = await knowOnce<string>(`${known}${input.logo ? "logo" : "thing"}:${lang}`, jpeg, {
+      fingerprint: async () => { throw new Error("recall runs inside the look itself"); },
+      recall: async () => null,
+      costly: () => lookAtPicture(input, jpeg, lang, deps),
+    });
+    return looked.answer;
+  } catch (error) {
+    if (error instanceof Unsettled) return error.message;
+    throw error;
+  }
+}
+
+/** A line that says the look did not finish, so it is said once and never remembered. */
+class Unsettled extends Error {}
+
+async function lookAtPicture(input: { actor: PersonRow; logo?: boolean }, jpeg: Uint8Array, lang: "en" | "es", deps: IdentifyThingDeps): Promise<string> {
   let looked;
   try {
     looked = await answerUpload(jpeg, {
@@ -216,13 +238,13 @@ export async function runIdentifyThing(
       mayName: () => true,
     });
   } catch (error) {
-    return failureLine(error, lang);
+    throw new Unsettled(failureLine(error, lang));
   }
 
   // answerUpload checks memory first, so a remembered thing is named straight away and the loop never runs for it.
   if (looked.answer) return line("named", { name: looked.answer }, lang);
   // A fingerprint that failed means the Stack never answered, which is worth saying rather than passing off as an unknown thing.
-  if (looked.failed.includes("fingerprint")) return line("stack_down", {}, lang);
+  if (looked.failed.includes("fingerprint")) throw new Unsettled(line("stack_down", {}, lang));
   if (input.logo) {
     // Words are searched only when the picture is positively published media (rule I5).
     try {
@@ -233,10 +255,10 @@ export async function runIdentifyThing(
       );
       if (logo?.brand) return line("named", { name: logo.brand }, lang);
     } catch (error) {
-      return failureLine(error, lang);
+      throw new Unsettled(failureLine(error, lang));
     }
   }
-  return line("unknown", {}, lang);
+  throw new Unsettled(line("unknown", {}, lang));   // not knowing is never kept: the next look may know
 }
 
 /** What went wrong and what to do next, from whatever the Stack call threw. */
