@@ -62312,6 +62312,17 @@
                       "person_id": {
                         "type": "string"
                       },
+                      "subject_kind": {
+                        "type": "string",
+                        "enum": [
+                          "household",
+                          "met_at_home",
+                          "performer"
+                        ]
+                      },
+                      "subject_name": {
+                        "type": "string"
+                      },
                       "modality": {
                         "type": "string",
                         "enum": [
@@ -62355,6 +62366,7 @@
                     "required": [
                       "id",
                       "person_id",
+                      "subject_kind",
                       "modality",
                       "model_id",
                       "model_sha256",
@@ -62456,6 +62468,17 @@
                     "person_id": {
                       "type": "string"
                     },
+                    "subject_kind": {
+                      "type": "string",
+                      "enum": [
+                        "household",
+                        "met_at_home",
+                        "performer"
+                      ]
+                    },
+                    "subject_name": {
+                      "type": "string"
+                    },
                     "modality": {
                       "type": "string",
                       "enum": [
@@ -62499,6 +62522,7 @@
                   "required": [
                     "id",
                     "person_id",
+                    "subject_kind",
                     "modality",
                     "model_id",
                     "model_sha256",
@@ -62623,6 +62647,17 @@
                           "person_id": {
                             "type": "string"
                           },
+                          "subject_kind": {
+                            "type": "string",
+                            "enum": [
+                              "household",
+                              "met_at_home",
+                              "performer"
+                            ]
+                          },
+                          "subject_name": {
+                            "type": "string"
+                          },
                           "modality": {
                             "type": "string",
                             "enum": [
@@ -62666,6 +62701,7 @@
                         "required": [
                           "id",
                           "person_id",
+                          "subject_kind",
                           "modality",
                           "model_id",
                           "model_sha256",
@@ -62714,6 +62750,205 @@
           },
           "403": {
             "description": "Not allowed to consent for this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/biometric-prints/performers": {
+      "get": {
+        "tags": [
+          "Biometric prints"
+        ],
+        "summary": "Every remembered performer (metadata only, never the embedding)",
+        "responses": {
+          "200": {
+            "description": "One row per live performer print, each carrying the name the companion says.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "person_id": {
+                        "type": "string"
+                      },
+                      "subject_kind": {
+                        "type": "string",
+                        "enum": [
+                          "household",
+                          "met_at_home",
+                          "performer"
+                        ]
+                      },
+                      "subject_name": {
+                        "type": "string"
+                      },
+                      "modality": {
+                        "type": "string",
+                        "enum": [
+                          "face",
+                          "voice"
+                        ]
+                      },
+                      "model_id": {
+                        "type": "string"
+                      },
+                      "model_sha256": {
+                        "type": "string"
+                      },
+                      "dim": {
+                        "type": "number"
+                      },
+                      "captured_by": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "consent_at": {
+                        "type": "string"
+                      },
+                      "consented_by_person_id": {
+                        "type": "string"
+                      },
+                      "created_at": {
+                        "type": "string"
+                      },
+                      "updated_at": {
+                        "type": "string"
+                      },
+                      "deleted_at": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "hlc": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "person_id",
+                      "subject_kind",
+                      "modality",
+                      "model_id",
+                      "model_sha256",
+                      "dim",
+                      "captured_by",
+                      "consent_at",
+                      "consented_by_person_id",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at",
+                      "hlc"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not allowed to see the remembered performers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only an owner or admin can see the remembered performers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/biometric-prints/performers/{id}": {
+      "delete": {
+        "tags": [
+          "Biometric prints"
+        ],
+        "summary": "Forget one remembered performer",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "print-a1b2c3"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tombstoned: the embedding is scrubbed, so this performer is never recalled again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only an owner or admin can forget a remembered performer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such performer print",
             "content": {
               "application/json": {
                 "schema": {
@@ -62825,6 +63060,17 @@
                           "person_id": {
                             "type": "string"
                           },
+                          "subject_kind": {
+                            "type": "string",
+                            "enum": [
+                              "household",
+                              "met_at_home",
+                              "performer"
+                            ]
+                          },
+                          "subject_name": {
+                            "type": "string"
+                          },
                           "modality": {
                             "type": "string",
                             "enum": [
@@ -62882,6 +63128,7 @@
                         "required": [
                           "id",
                           "person_id",
+                          "subject_kind",
                           "modality",
                           "model_id",
                           "model_sha256",
