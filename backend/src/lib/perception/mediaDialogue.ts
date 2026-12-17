@@ -76,3 +76,18 @@ export function createMediaDialogue({ now, transcribe }: MediaDialogueOptions) {
     },
   };
 }
+/** How long after a robot last heard a television or music its room still counts as having one on. */
+export const MEDIA_HEARD_MS = 2 * 60 * 1000;
+
+const mediaHeardAt = new Map<string, number>();
+
+/** A robot heard a television or music. Only the time is kept, per device, in memory. */
+export function noteMediaSound(deviceId: string, kind: string, at = Date.now()): void {
+  if (kind === MEDIA_SOUND) mediaHeardAt.set(deviceId, at);
+}
+
+/** Whether this robot's room has a television or music on, so its speech may be listened to for a title. */
+export function mediaHeardRecently(deviceId: string, at = Date.now()): boolean {
+  const heard = mediaHeardAt.get(deviceId);
+  return heard !== undefined && at - heard < MEDIA_HEARD_MS;
+}

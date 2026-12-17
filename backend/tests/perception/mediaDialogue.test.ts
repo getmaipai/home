@@ -57,3 +57,12 @@ test("media that stops while a clip is being transcribed leaves nothing", async 
   expect(await pending).toBe(false);
   expect(d.lines()).toEqual([]);
 });
+
+test("a room with no television or music heard is not listened to", async () => {
+  const { mediaHeardRecently, noteMediaSound, MEDIA_HEARD_MS } = await import("@/lib/perception/mediaDialogue");
+  noteMediaSound("dev-tv", "dog_barking", 0);
+  expect(mediaHeardRecently("dev-tv", 1)).toBe(false);
+  noteMediaSound("dev-tv", "music_tv", 0);
+  expect(mediaHeardRecently("dev-tv", 1)).toBe(true);
+  expect(mediaHeardRecently("dev-tv", MEDIA_HEARD_MS)).toBe(false);
+});

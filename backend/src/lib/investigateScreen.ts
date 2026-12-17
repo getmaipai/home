@@ -3,6 +3,7 @@
 // task runs, and names, titles and clues from it join the search. Only words leave the home (rule I5), built by
 // buildOutboundQuery. A private or unsure screen records nothing and searches nothing. Picture and transcript live in
 // memory for this call and are never stored or logged.
+import { mediaHeardRecently } from "@/lib/perception/mediaDialogue";
 import sharp from "sharp";
 import type { PersonRow } from "@/types";
 import type { AgeBand } from "@/lib/ageBand";
@@ -158,7 +159,8 @@ export function defaultDeps(actor: PersonRow, band: AgeBand): InvestigateDeps {
       const playing = await whatIsPlaying(deviceId);
       return playing ? [playing.series, playing.title].filter(Boolean).join(" ") : null;
     },
-    clip: (deviceId) => requestDialogueClip(deviceId),
+    // PERCEPT-23 (rules I1, I3): room speech is asked for only while a television or music is on.
+    clip: async (deviceId) => (mediaHeardRecently(deviceId) ? requestDialogueClip(deviceId) : null),
     transcribe: async (clip) => {
       if (clip.pcmRate === null) return transcribeAudioClip(clip.bytes, "audio/wav");
       const view = new DataView(clip.bytes.buffer, clip.bytes.byteOffset, clip.bytes.byteLength);
