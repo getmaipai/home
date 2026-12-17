@@ -706,7 +706,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingApply.ts` | ApplyRefusal, planApply, applyPlan, recoverApply, undoApply |
 | `backend/src/lib/codingApplyRecover.ts` | recoverAllApplies |
 | `backend/src/lib/codingApplySession.ts` | applyPlanFor, applyFor, undoFor |
-| `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, detailOf, isSessionTainted, markSessionTainted, startTaint, pendingRequestsFor |
+| `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, COMPUTER_ASK_TIMEOUT_MS, __setComputerAskTimeoutForTests, detailOf, isSessionTainted, markSessionTainted |
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
 | `backend/src/lib/codingComputerAgent.ts` | endRunsWithoutAccess, createComputerCodingAgent |
 | `backend/src/lib/codingComputers.ts` | PAIRING_MINUTES, PAIRING_TRIES, createPairingCode, PAIRING_REFUSAL, pairComputer, computerByKey |
