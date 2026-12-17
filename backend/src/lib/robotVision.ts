@@ -15,7 +15,6 @@ import { ROBOT_VISION_KEY } from "@/settings/robotVisionKeys";
 import { maskPictured } from "@/lib/picturedRegions";
 import { activeTask } from "@/lib/perception/taskSession";
 import { onScene } from "@/lib/perception/watchTask";
-import { remarkOnScene } from "@/lib/perception/robotRemarks";
 import type { LookResult } from "@maipai/spec/gen/ts/look-result.js";
 
 export type RobotVisionMode = "continual" | "on_demand" | "none";
@@ -685,8 +684,12 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     if (caption && activeTask(input.deviceId, now)) void onScene(input.deviceId, caption, now).catch(() => undefined);
     // PERCEPT-35: a pet coming into view may earn one remark. A failure here never fails the frame.
     if (result.look) {
-      try { remarkOnScene(input.deviceId, result.look.objects.map((object) => object.label), (result.people ?? 0) > 1, now); }
-      catch (error) { console.error(`[robot-remarks] Could not offer a remark: ${(error as Error).message}`); }
+      const labels = result.look.objects.map((object) => object.label);
+      const others = (result.people ?? 0) > 1;
+      // Loaded when first needed: a static import here closes a module cycle through the companion code.
+      void import("@/lib/perception/robotRemarks")
+        .then(({ remarkOnScene }) => remarkOnScene(input.deviceId, labels, others, now))
+        .catch((error) => console.error(`[robot-remarks] Could not offer a remark: ${(error as Error).message}`));
     }
   }
   else lastDescription.delete(input.deviceId);   // this look began in the conversation before
