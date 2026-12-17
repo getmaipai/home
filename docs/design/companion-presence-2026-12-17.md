@@ -88,7 +88,7 @@ A scenario is an admin's setting: one attention mode, a set of things to notice,
 |---|---|---|---|
 | Hang out, be a buddy (default) | Company | nothing is sent | movement beyond faces and speakers allowed by I9 |
 | Away, keep watch | Watch, with sound listening | owners: glass break, smoke alarm, siren, shouting, a person seen | sounds are A5; a person seen is I15 |
-| Companion for a senior with dementia | Company at a calm pace, staying with the person | a named carer: shouting or smoke; later stillness, night wandering | A5 sounds; other notices are I15, a carer who is not an owner is I16, with consent |
+| Companion for a senior with dementia | Company at a calm pace, staying with the person | a named carer: shouting or smoke; later stillness, night wandering | A5 sounds; other notices are I15, a carer who is not an owner is I16 |
 | Baby monitor | Watch on the crib, never losing interest | parents: crying | crying is I15; live video to a phone is not designed |
 
 A scenario is offered only where the abilities it needs are present, read from the shared capability registry in commons `bot-host`. A new ability name goes into that registry first.

@@ -21,9 +21,9 @@ Design note, never published. Status: written for PERCEPT-45; architect APPROVED
 |---|---|---|---|---|---|
 | Safety sound (glass break, smoke or carbon monoxide alarm, siren, shouting) | a robot with `device.ambient` set to continual, not a child's device | "Something may be wrong, check the room." | every owner | A2, A5 | built |
 | A person seen while the home is meant to be empty | "Away, keep watch" on | "A person was seen at home." | owners an admin picked | I9, I15 | not built |
-| A baby crying | "Baby monitor" on | "Crying was heard." | the parents an admin picked, with the guardian's consent | I15, I16 | not built, needs the consent design |
-| Stillness or night wandering of a cared-for person | a care scenario on | "Someone has been still for a long time." or "Someone is up and about at night." | the named carer | I15, I16 | not built, needs the consent design |
-| A fall, or no answer to "Are you okay?" | a care scenario on | "Someone may need help." | the named carer | I15, I16, I17 | not built, needs the consent design |
+| A baby crying | "Baby monitor" on | "Crying was heard." | the parents an admin picked | I15, I16 | not built |
+| Stillness or night wandering of a cared-for person | a care scenario on | "Someone has been still for a long time." or "Someone is up and about at night." | the named carer | I15, I16 | not built |
+| A fall, or no answer to "Are you okay?" | a care scenario on | "Someone may need help." | the named carer | I15, I16, I17 | not built |
 | A person in a Frigate zone while away | "Away, keep watch" on, a camera an admin added, Frigate reporting to Home Assistant with recording and snapshots off | "A person was seen at home." | owners an admin picked | I7, I15 | not built |
 
 A person, baby or carer alert never names a person it recognized. Notices about cars, pets or parcels are not offered: rule I15 does not cover them.
@@ -33,7 +33,7 @@ A person, baby or carer alert never names a person it recognized. Notices about 
 1. The alert or its scenario was turned on by an admin, who is an adult.
 2. A child's or teen's device, or a guest, never turns a camera or listening on for it.
 3. A recipient is an adult. A child or teen is never a recipient.
-4. A carer who is not an owner receives it only with consent: the cared-for adult's own, or their guardian's. For a child (unsure age counts as a child) only the guardian can give it. It can be withdrawn at any time (I16). Until that consent design exists, no care alert can be turned on.
+4. A carer who is not an owner receives it once an admin names them (RULES.md I16); no consent step.
 5. Quiet hours hold every alert except safety sounds and an away watch the admin started (shared limits of I9 to I17). So a fall or night-wandering notice waits until morning. Ringing through would need an owner rule change, and no care scenario should be offered as overnight cover without it.
 6. A repeat of the same alert from the same device is held until what caused it has gone for 10 minutes. Safety sounds are exempt and every one is sent, as today. This hold is not built.
 7. A notice never says someone is safe or hurt for certain, and the setting's text says the product is not a safety or medical device.
@@ -48,7 +48,6 @@ Breathing detection, naming a stranger, sending a picture or live video in a not
 
 ## 6. Open
 
-- The consent record for a cared-for person (blocks the baby row and the two care rows).
 - Whether a picture may be opened from a notice inside the home network. Not decided; today the answer is no.
 
 ## Supersedes

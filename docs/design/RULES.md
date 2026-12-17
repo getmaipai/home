@@ -786,7 +786,8 @@ I12. **Home may get to know a person met at home by voice and face, as a person 
     chat: "we dont need consent"). It may keep a voice print, link it to their face print when it sees them speak, and take their
     name from what is said, with no enrollment and without asking them or anyone for consent. Prints are encrypted and stay on the
     home's hub; an admin can see and forget them; anyone learned this way may say "forget me". Never a voice from a television or a
-    call. Recognition only names and unlocks nothing. This widens I4, A2 and A6.
+    call. Recognition only names and unlocks nothing. This widens I4, A2 and A6, and robot vision
+    R1 and R3: the hub may match and name these people's prints as it does enrolled ones.
 I13. **An unnamed face may be remembered as seen before.** Its print is held in memory only, for up to 30 days and cleared by a
     restart, only to say it has been seen before, never who it is. This widens I2 and robot vision R1 for that print alone.
 I14 to I17 (Owner-approved 2026-12-17, chat: "add them all", then "modify any rule you need to to create this human perception
