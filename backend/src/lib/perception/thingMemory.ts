@@ -52,7 +52,7 @@ function decode<T>(value: string): T | null {
   }
 }
 
-function cosine(a: number[], b: number[]): number {
+export function cosine(a: number[], b: number[]): number {
   let dot = 0;
   let na = 0;
   let nb = 0;
@@ -120,8 +120,8 @@ export function rememberThing(input: { kind: string; brand?: string | null; mode
 }
 
 /** The remembered thing a live vector matches best, or null: only rows of the same model and sha and dim are compared, and the best cosine has
- * to reach THING_MATCH_THRESHOLD. Null while the setting is off. */
-export function recallThing(vector: number[], modelId: string, modelSha256: string): ThingRecord | null {
+ * to reach THING_MATCH_THRESHOLD. When `kind` is given, only remembered things of that kind can match. Null while the setting is off. */
+export function recallThing(vector: number[], modelId: string, modelSha256: string, kind?: string): ThingRecord | null {
   if (!enabled()) return null;
   const rows = db.select().from(thingMemory)
     .where(and(eq(thingMemory.modelId, modelId), eq(thingMemory.modelSha256, modelSha256), eq(thingMemory.dim, vector.length)))
@@ -130,6 +130,10 @@ export function recallThing(vector: number[], modelId: string, modelSha256: stri
   for (const row of rows) {
     const stored = decode<number[]>(row.embeddingEncrypted);
     if (!stored || stored.length !== vector.length) continue;
+    if (kind !== undefined) {
+      const detail = decode<Detail>(row.detailEncrypted);
+      if (!detail || detail.kind !== kind) continue;
+    }
     const score = cosine(vector, stored);
     if (score >= THING_MATCH_THRESHOLD && (best === null || score > best.score)) best = { row, score };
   }
