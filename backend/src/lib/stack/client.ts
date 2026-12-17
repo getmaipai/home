@@ -153,6 +153,8 @@ export interface StackClient {
   tidyRun?(dryRun: boolean, opts?: { signal?: AbortSignal }): Promise<{ dry_run: boolean; removed: StackTidyItem[]; skipped: StackTidyItem[] }>;
   /** POST /v1/audio/speaker-embedding: one local, in-memory voice embedding. */
   speakerEmbedding(form: FormData, opts?: { signal?: AbortSignal; timeoutMs?: number }): Promise<{ data: { model_id: string; dim: number; embedding: number[] }; identity: EngineIdentity }>;
+  /** POST /v1/images/body/keypoints: one picture in, the joints of every person in it out with a posture read. The Stack drops the picture after the call. */
+  bodyKeypoints(form: FormData, opts?: { signal?: AbortSignal; timeoutMs?: number }): Promise<{ data: { people: Array<{ keypoints: Record<string, { x: number; y: number; confidence: number }>; posture: "upright" | "lying" | "unknown" }> }; identity: EngineIdentity }>;
   mediaRoots(opts?: { signal?: AbortSignal }): Promise<{ read: string[]; write: string[] }>;
   setMediaRoots(roots: { read: string[]; write: string[] }, opts?: { signal?: AbortSignal }): Promise<{ read: string[]; write: string[] }>;
   /** CODE-API-01: POST a coding wire request and hand back the engine's reply as the Stack sent it (status, headers, body stream), including a 4xx or 5xx, which the caller maps. Only a Stack that cannot be reached throws. Optional: an older client has no coding wires. */
@@ -465,6 +467,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
     tidyPlan: (opts) => call("/stack/v1/components/tidy", { method: "GET" }, json<StackTidyPlan>, opts),
     tidyRun: (dryRun, opts) => call("/stack/v1/components/tidy", jsonInit({ dry_run: dryRun }), json<{ dry_run: boolean; removed: StackTidyItem[]; skipped: StackTidyItem[] }>, opts),
     speakerEmbedding: (form, opts) => call("/v1/audio/speaker-embedding", formInit(form), rawJson<{ model_id: string; dim: number; embedding: number[] }>, opts),
+    bodyKeypoints: (form, opts) => call("/v1/images/body/keypoints", formInit(form), rawJson<{ people: Array<{ keypoints: Record<string, { x: number; y: number; confidence: number }>; posture: "upright" | "lying" | "unknown" }> }>, opts),
     async chat(request, opts) {
       const stream = request.stream === true;
       if (stream) {

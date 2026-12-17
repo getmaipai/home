@@ -11,12 +11,30 @@ import { trigger as realTrigger } from "@/lib/notifications";
 import { audienceBand } from "@/lib/audience";
 import { careTick, initialCareState, observeSensor, type CareConfig, type CareNotice, type CarePerson, type CareState } from "@/lib/perception/careSensors";
 import { createFrigateNotices } from "@/lib/perception/frigateEvents";
+import { listCameras, pictureFrom } from "@/lib/perception/cameraSource";
+import { createPostureCare } from "@/lib/perception/posture";
+import { getStackClient } from "@/lib/stackEngine";
 import type { PersonRow } from "@/types";
 
 /** Settings are re-read on this beat, so an admin's change reaches the sensors without a restart. */
 export const CARE_REFRESH_MS = 60_000;
 /** How often a door still open or a stove still on is checked against its limit. */
 export const CARE_TICK_MS = 30_000;
+/** How often each fall-watch camera is looked at. */
+export const POSTURE_LOOK_MS = 10_000;
+
+/** One joint of one person in one frame, as the Stack reports it. */
+interface Keypoint { x: number; y: number; confidence: number }
+type Keypoints = Record<string, Keypoint>;
+
+/** What one look at one camera gives back: the posture read and the joints of the first person in the frame. */
+export interface PostureLook {
+  posture: "upright" | "lying" | "unknown";
+  keypoints: Keypoints;
+}
+
+/** Two joints closer than this between frames count as not moving. */
+const STILL_MEAN_DISTANCE = 0.02;
 
 const NIGHT_FROM_HOUR = 22;
 const NIGHT_TO_HOUR = 6;
@@ -30,12 +48,44 @@ export interface CareNoticeDeps {
   send: (typeId: string, vars: Record<string, string>, opts: { recipientId?: string }) => Promise<void>;
   /** The clock every gate reads. */
   now: () => number;
+  /** One picture from one camera, read for the joints of the people in it. Null when nothing could be seen. */
+  look: (entityId: string) => Promise<PostureLook | null>;
+}
+
+/** Still means the joints present in both frames barely moved. With no previous frame there is nothing to compare, so nothing is still yet. */
+function stillBetween(previous: Keypoints | null, current: Keypoints): boolean {
+  if (!previous) return false;
+  let total = 0;
+  let counted = 0;
+  for (const [name, point] of Object.entries(current)) {
+    const other = previous[name];
+    if (!other) continue;
+    total += Math.hypot(point.x - other.x, point.y - other.y);
+    counted++;
+  }
+  return counted > 0 && total / counted < STILL_MEAN_DISTANCE;
+}
+
+/** Takes one picture through the first adult owner, who must have added the camera, and reads the joints out of it. The picture is dropped after the call. */
+async function lookThroughCamera(entityId: string): Promise<PostureLook | null> {
+  const actor = activePeople().find((row) => row.role === "owner" && audienceBand(row) === "adult");
+  if (!actor) return null;
+  if (!listCameras().includes(entityId)) return null;
+  const shot = await pictureFrom(actor, entityId);
+  if (!shot.ok) return null;
+  const form = new FormData();
+  form.append("image", new Blob([shot.value.bytes], { type: "image/jpeg" }), "frame.jpg");
+  const reply = await getStackClient().bodyKeypoints(form);
+  const person = reply.data.people[0];
+  if (!person) return null;
+  return { posture: person.posture, keypoints: person.keypoints };
 }
 
 const defaultDeps: CareNoticeDeps = {
   subscribe: subscribeHomeAssistantEntities,
   send: async (typeId, vars, opts) => { await realTrigger(typeId, vars, opts); },
   now: () => Date.now(),
+  look: lookThroughCamera,
 };
 
 /** Splits a comma-separated household key into trimmed, non-empty entries, keeping the order an admin typed. */
@@ -81,19 +131,60 @@ function carePeople(rows: PersonRow[]): CarePerson[] {
   return rows.map((row) => ({ id: row.id, adult: audienceBand(row) === "adult", owner: row.role === "owner" }));
 }
 
+/** Sends every notice through the caller's send(), one failure never stopping the rest. */
+async function deliver(deps: CareNoticeDeps, notices: Array<{ to: string; text: string }>, typeId: string): Promise<void> {
+  for (const notice of notices) {
+    try { await deps.send(typeId, { text: notice.text }, { recipientId: notice.to }); }
+    catch (error) { console.error(`[care-notices] Could not send ${typeId}: ${(error as Error).message}`); }
+  }
+}
+
+/** One fall watch per camera, held in memory with the joints of its last frame. Exported so a beat can be driven by hand. */
+export function createPostureWatch(deps: CareNoticeDeps) {
+  const watches = new Map<string, { care: ReturnType<typeof createPostureCare>; last: Keypoints | null }>();
+  let looking = false;
+
+  /** Looks at every listed camera once. Never two looks at once: a slow beat is skipped rather than queued. */
+  const beat = async (): Promise<void> => {
+    if (getHouseholdSettingValue("care.enabled") !== true || looking) return;
+    const cameras = listSetting("care.posture_cameras");
+    if (cameras.length === 0) return;
+    looking = true;
+    try {
+      const chosen = recipients(listSetting("care.recipients"), activePeople()).map((r) => r.id);
+      for (const entityId of cameras) {
+        let watch = watches.get(entityId);
+        if (!watch) {
+          watch = { care: createPostureCare(() => ({ enabled: true, turnedOnByAdultAdmin: true, carers: chosen, deviceMaySeeAndHear: true })), last: null };
+          watches.set(entityId, watch);
+        }
+        const shot = await deps.look(entityId);
+        if (!shot) continue;
+        const still = stillBetween(watch.last, shot.keypoints);
+        watch.last = shot.keypoints;
+        const at = deps.now();
+        const words = [...watch.care.observe(shot.posture, still, at), ...watch.care.tick(at)];
+        // No speaker to ask through yet, so the question only starts the wait and is not sent as a notice.
+        if (words.some((word) => word.kind === "ask")) watch.care.asked(at);
+        await deliver(deps, words.filter((word) => word.kind === "tell").map((word) => ({ to: word.to, text: word.text })), "house.care_sensor");
+      }
+      for (const entityId of [...watches.keys()]) if (!cameras.includes(entityId)) watches.delete(entityId);
+    } catch (error) {
+      console.error(`[care-notices] Could not look for a fall: ${(error as Error).message}`);
+    } finally {
+      looking = false;
+    }
+  };
+
+  return { beat };
+}
+
 /** Start the watch. Returns the way to stop it: both timers cleared and the subscription dropped. */
 export function startCareNotices(deps: CareNoticeDeps = defaultDeps): () => void {
   const state: CareState = initialCareState();
   const frigate = createFrigateNotices();
   let unsubscribe: (() => void) | null = null;
   let subscribedKey = "";
-
-  const deliver = async (notices: CareNotice[], typeId: string): Promise<void> => {
-    for (const notice of notices) {
-      try { await deps.send(typeId, { text: notice.text }, { recipientId: notice.to }); }
-      catch (error) { console.error(`[care-notices] Could not send ${typeId}: ${(error as Error).message}`); }
-    }
-  };
 
   /** Reads the household keys and resubscribes when the entity list changed. Does nothing while the switch is off. */
   const refresh = (): void => {
@@ -134,9 +225,9 @@ export function startCareNotices(deps: CareNoticeDeps = defaultDeps): () => void
           { awayWatch, cameras: persons, recipients: chosen.map((r) => ({ id: r.id, adult: r.adult })) },
           deps.now(),
         );
-        for (const event of events) void deliver([{ to: event.to, text: event.text, throughQuietHours: false }], "house.person_seen");
+        for (const event of events) void deliver(deps, [{ to: event.to, text: event.text }], "house.person_seen");
       }
-      void deliver(notices, "house.care_sensor");
+      void deliver(deps, notices, "house.care_sensor");
     };
     unsubscribe = deps.subscribe("care-notices", all, callback);
   };
@@ -149,14 +240,20 @@ export function startCareNotices(deps: CareNoticeDeps = defaultDeps): () => void
     const named = listSetting("care.recipients");
     const chosen = recipients(named, rows);
     const result = careTick(state, careConfig(chosen.map((r) => r.id), rows), carePeople(rows).filter((p) => chosen.some((r) => r.id === p.id)), deps.now());
-    void deliver(result.notices, "house.care_sensor");
+    void deliver(deps, result.notices, "house.care_sensor");
   }, CARE_TICK_MS);
   refreshTimer.unref?.();
   tickTimer.unref?.();
 
+  // PERCEPT-38: one watch per listed camera, looked at on its own beat.
+  const posture = createPostureWatch(deps);
+  const postureTimer = setInterval(() => { void posture.beat(); }, POSTURE_LOOK_MS);
+  postureTimer.unref?.();
+
   return () => {
     clearInterval(refreshTimer);
     clearInterval(tickTimer);
+    clearInterval(postureTimer);
     unsubscribe?.();
     unsubscribe = null;
   };

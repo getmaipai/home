@@ -78,6 +78,17 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
+    key: "care.posture_cameras",
+    scope: "household",
+    selector: "text",
+    default: "",
+    label: "Cameras that watch for a fall",
+    help: "Home Assistant camera entity ids, separated by commas. Home looks every few seconds, keeps no picture, and tells the care recipients when someone lies still.",
+    level: "advanced",
+    lives_in: "household.integrations",
+    honoured_by: ["home"],
+  }),
+  SettingsKey.parse({
     key: "care.away_watch",
     scope: "household",
     selector: "boolean",

@@ -1,132 +1,96 @@
-// PERCEPT-38 (docs/design/care-consent-2026-12-17.md): upright then lying and still asks "Are you okay?" once; no answer tells the named carer.
-// Library only, nothing calls it yet. Quiet hours hold the notice and are the caller's job, not a safety or medical device.
-
-/** How long the person must be lying and still before the question is asked. */
+// PERCEPT-38 (docs/design/care-consent-2026-12-17.md): upright then lying and still asks "Are you okay?" once; no clear fine tells the carers. Rules I14 and I15: no consent step, an admin switch stays, and a picture lives in memory only.
 export const STILL_MS = 60_000;
-
-/** How long after the question was spoken before a carer is told nobody answered. */
 export const ANSWER_WAIT_MS = 120_000;
 
-/** What the caller hands in on every call: the gates and who this watch is about. */
 export interface PostureConfig {
   enabled: boolean;
   turnedOnByAdultAdmin: boolean;
-  personId: string | null;
-  consent: { byThemselvesOrGuardian: boolean; withdrawn: boolean; carers: string[] };
-  adultCarers: string[];
+  /** The people a tell goes to. */
+  carers: string[];
   deviceMaySeeAndHear: boolean;
 }
 
 type Word = { kind: "ask"; text: string } | { kind: "tell"; to: string; text: string };
 
 interface Episode {
-  /** True once upright has been seen since the last episode ended. */
   sawUpright: boolean;
-  /** When lying and still started, or null while upright or moving. */
   stillSince: number | null;
-  /** True once this episode has asked, so it never asks twice. */
   asked: boolean;
-  /** When the question was spoken through asked(), or null until then. This is when the wait starts. */
   spokenAt: number | null;
-  /** True once this episode has told someone. */
   told: boolean;
 }
 
+const TELL_TEXT = "Someone has been lying still. Please check on them.";
+
 const freshEpisode = (): Episode => ({ sawUpright: false, stillSince: null, asked: false, spokenAt: null, told: false });
 
-/** Build the posture care maker. Each instance keeps its own episode state, so two instances never share one. */
 export function createPostureCare(getConfig: () => PostureConfig) {
   let episode = freshEpisode();
 
-  /** Every gate rechecked on each call. If any fails, everything waiting is dropped. */
-  function gates(): { config: PostureConfig; carers: string[] } | null {
+  /** Both gates for this watch: the admin switch, and a device that may see and hear. */
+  function gates(): { on: boolean; carers: string[] } {
     const config = getConfig();
-    if (!config.enabled || !config.turnedOnByAdultAdmin || !config.personId || !config.deviceMaySeeAndHear) return null;
-    if (!config.consent.byThemselvesOrGuardian || config.consent.withdrawn) return null;
-    const carers = config.consent.carers.filter((c) => config.adultCarers.includes(c));
-    if (carers.length === 0) return null;
-    return { config, carers };
+    return { on: config.enabled && config.turnedOnByAdultAdmin && config.deviceMaySeeAndHear, carers: config.carers };
   }
 
   return {
-    /** Upright arms the next episode. Lying and still for STILL_MS after an upright asks once. */
+    /** One look at one body. Returns the words to speak or send now, if any. */
     observe(posture: "upright" | "lying" | "unknown", still: boolean, now: number): Word[] {
-      const g = gates();
-      if (!g) {
-        episode = freshEpisode();
-        return [];
-      }
-
+      const { on, carers } = gates();
+      if (!on || carers.length === 0) return [];
+      const words: Word[] = [];
       if (posture === "upright") {
-        // A fresh upright ends whatever waited and arms the next episode.
         episode = { ...freshEpisode(), sawUpright: true };
-        return [];
+        return words;
       }
-
-      if (posture !== "lying" || !episode.sawUpright) {
-        // Lying without an upright before it, or unknown, holds the episode where it is.
-        return [];
-      }
-
-      if (!still) {
-        episode.stillSince = null;
-        return [];
-      }
-
-      if (episode.stillSince === null) episode.stillSince = now;
-      if (episode.asked || now - episode.stillSince < STILL_MS) return [];
-
+      if (posture !== "lying") return words;
+      if (!episode.sawUpright) return words;
+      // Moving while lying starts the clock again: only an unbroken stretch of stillness counts.
+      if (!still) { episode.stillSince = null; return words; }
+      episode.stillSince ??= now;
+      if (now - episode.stillSince < STILL_MS) return words;
+      if (episode.asked) return words;
       episode.asked = true;
-      return [{ kind: "ask", text: "Are you okay?" }];
+      words.push({ kind: "ask", text: "Are you okay?" });
+      return words;
     },
 
-    /** Note that the question was spoken at this moment. The unanswered wait starts here, not at the ask. */
+    /** Called once the question was actually spoken, so the wait starts from the speech and not from the look. The first speech wins. */
     asked(now: number): void {
-      const g = gates();
-      if (!g) {
-        episode = freshEpisode();
-        return;
-      }
-      // Only a question that was raised and not yet spoken starts a wait, so nothing can be told without one.
-      if (episode.asked && episode.spokenAt === null) episode.spokenAt = now;
+      episode.spokenAt ??= now;
     },
 
-    /** Take one answer. A clear fine from the watched person ends the episode; help or no tells the carers at once. */
-    answer(personId: string, verdict: "fine" | "help" | "no" | "unclear", now: number): Word[] {
-      const g = gates();
-      if (!g) {
-        episode = freshEpisode();
-        return [];
-      }
-      // With no question waiting, or once told, an ordinary "no" in the room means nothing here.
-      if (personId !== g.config.personId || !episode.asked || episode.told) return [];
-
-      if (verdict === "unclear") return [];
-
+    /** A clear fine ends it; help tells the carers at once; an unclear answer waits for the tick. */
+    answer(verdict: "fine" | "help" | "no" | "unclear", now: number): Word[] {
+      const { carers } = gates();
       if (verdict === "fine") {
-        // End of the episode: a new one needs upright again.
-        episode = freshEpisode();
+        // A clear fine means they are up again, so the next look starts from upright and the question stands answered.
+        episode = { ...freshEpisode(), sawUpright: true, asked: true };
         return [];
       }
-
-      // help or no: tell every adult carer at once, then close the episode.
-      const tells = g.carers.map((to) => ({ kind: "tell" as const, to, text: "Someone may need help." }));
-      episode = freshEpisode();
-      return tells;
+      const words: Word[] = [];
+      if (verdict === "help") {
+        if (!episode.asked || episode.told) return words;
+        for (const to of carers) words.push({ kind: "tell", to, text: TELL_TEXT });
+        episode.told = true;
+        return words;
+      }
+      if (episode.spokenAt !== null && now - episode.spokenAt >= ANSWER_WAIT_MS && !episode.told) {
+        for (const to of carers) words.push({ kind: "tell", to, text: TELL_TEXT });
+        episode.told = true;
+      }
+      return words;
     },
 
-    /** After ANSWER_WAIT_MS since the question was spoken, tell the carers once per episode. */
+    /** Called on every care tick: once the wait ran out without a clear fine, the carers are told. */
     tick(now: number): Word[] {
-      const g = gates();
-      if (!g) {
-        episode = freshEpisode();
-        return [];
-      }
-      // Nothing waits until asked() ran, so a question that observe() raised stays quiet here.
-      if (episode.spokenAt === null || episode.told || now - episode.spokenAt < ANSWER_WAIT_MS) return [];
-
+      const { on, carers } = gates();
+      const words: Word[] = [];
+      if (!on || carers.length === 0 || episode.told || !episode.asked) return words;
+      if (episode.spokenAt === null || now - episode.spokenAt < ANSWER_WAIT_MS) return words;
+      for (const to of carers) words.push({ kind: "tell", to, text: TELL_TEXT });
       episode.told = true;
-      return g.carers.map((to) => ({ kind: "tell" as const, to, text: "Someone may need help." }));
+      return words;
     },
   };
 }
