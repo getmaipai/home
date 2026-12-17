@@ -98,8 +98,13 @@ export const SAVE_PROJECT_NOTE_TOOL = [
   "  },",
   "};",
 ].join("\n");
+// Custom tools make OpenCode install `@opencode-ai/plugin` from npm before the first model call. The sandbox has no network, so each turn waited about two
+// minutes for that to fail. It skips the install when node_modules exists and the lock names every declared package; the tools import nothing.
+const PLUGIN_STUB = JSON.stringify({ dependencies: { "@opencode-ai/plugin": "*" } });
+const PLUGIN_LOCK_STUB = JSON.stringify({ lockfileVersion: 3, packages: { "": { dependencies: { "@opencode-ai/plugin": "*" } } } });
+const OPENCODE_DIR = `${OPENCODE_CONFIG_HOME}/opencode`;
 /** Writes the tool files into the sandbox before the run (a heredoc keeps the content verbatim; the delimiter never appears in it). */
-export const ASK_PERSON_SETUP_SCRIPT = `mkdir -p ${OPENCODE_TOOL_DIR} && cat > ${OPENCODE_TOOL_DIR}/ask_person.ts <<'MAIPAI_ASK_PERSON_EOF'\n${ASK_PERSON_TOOL}\nMAIPAI_ASK_PERSON_EOF\ncat > ${OPENCODE_TOOL_DIR}/request_review.ts <<'MAIPAI_REQUEST_REVIEW_EOF'\n${REQUEST_REVIEW_TOOL}\nMAIPAI_REQUEST_REVIEW_EOF\ncat > ${OPENCODE_TOOL_DIR}/save_project_note.ts <<'MAIPAI_SAVE_PROJECT_NOTE_EOF'\n${SAVE_PROJECT_NOTE_TOOL}\nMAIPAI_SAVE_PROJECT_NOTE_EOF`;
+export const ASK_PERSON_SETUP_SCRIPT = `mkdir -p ${OPENCODE_TOOL_DIR} ${OPENCODE_DIR}/node_modules && printf '%s' '${PLUGIN_STUB}' > ${OPENCODE_DIR}/package.json && printf '%s' '${PLUGIN_LOCK_STUB}' > ${OPENCODE_DIR}/package-lock.json && cat > ${OPENCODE_TOOL_DIR}/ask_person.ts <<'MAIPAI_ASK_PERSON_EOF'\n${ASK_PERSON_TOOL}\nMAIPAI_ASK_PERSON_EOF\ncat > ${OPENCODE_TOOL_DIR}/request_review.ts <<'MAIPAI_REQUEST_REVIEW_EOF'\n${REQUEST_REVIEW_TOOL}\nMAIPAI_REQUEST_REVIEW_EOF\ncat > ${OPENCODE_TOOL_DIR}/save_project_note.ts <<'MAIPAI_SAVE_PROJECT_NOTE_EOF'\n${SAVE_PROJECT_NOTE_TOOL}\nMAIPAI_SAVE_PROJECT_NOTE_EOF`;
 
 export function openCodeConfig(input: { gatewayUrl: string; key: string; tier: Tier; allowEdit: boolean; allowBash: boolean; readOnly?: boolean; contextTokens?: number; voice?: string | null }): string {
   // "deny" hides a tool from the model altogether (the model then says it has no such tool and prints the script); "ask" keeps it visible and `opencode run` refuses the call
@@ -182,7 +187,11 @@ export function mapOpenCodeEvent(raw: unknown): { events: AgentEvent[]; tokens?:
 export const MAX_ROUNDS = 3;
 /** What OpenCode prints when it cannot reach the gateway at all (refused, reset, timed out, no route, an empty reply): a different fault from the agent itself failing. */
 const GATEWAY_DOWN = /ECONNREFUSED|ConnectionRefused|Unable to connect|ECONNRESET|socket connection was closed|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|fetch failed|empty reply|Cannot connect to API/i;
-const CONTINUE_MESSAGE = "You now have the permission you asked for. Continue the task.";
+/** A refused step is not retried by itself: told only to continue, a model went on to run a file it had never written (dev hub, 2026-12-17), so the allowed steps are named. */
+export function continueMessage(refused: readonly { effect: "file_write" | "command"; detail: Record<string, unknown> }[]): string {
+  const steps = refused.map((r) => (r.effect === "file_write" ? `write the file ${String(r.detail.path ?? "")}` : `run the command ${String(r.detail.command ?? "")}`).slice(0, 500));
+  return ["You now have the permission you asked for. What was refused did not happen: do it now, then continue the task.", ...steps.map((step) => `- ${step}`)].join("\n");
+}
 /** AV1: a run that stopped on a tool's result has told the person nothing, so it is asked once to close the turn. */
 const CLOSING_MESSAGE = "Tell me in a few sentences what happened, anything you got wrong, and the next step. Do not run anything.";
 
@@ -211,11 +220,11 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
       const projectKey = projectKeyOf(row.repo as { kind?: string; path?: string | null; url?: string | null } | null | undefined);
       const carriedNote = !hadEarlier && projectKey ? noteForNewSession(row.personId, projectKey) : null;
       let tokensIn = 0; let tokensOut = 0;
-      let lastKind: string | null = null; let closing = false;
+      let lastKind: string | null = null; let closing = false; let allowed: BlockedAction[] = [];
       for (let round = 0; round < MAX_ROUNDS + (closing ? 1 : 0); round++) {
         const blocked: BlockedAction[] = [];
         const continued = hadEarlier || round > 0;
-        const message = round === 0 ? (carriedNote ? `${carriedNote}\n\n${guardPrompt(input.message)}` : guardPrompt(input.message)) : closing ? CLOSING_MESSAGE : CONTINUE_MESSAGE;
+        const message = round === 0 ? (carriedNote ? `${carriedNote}\n\n${guardPrompt(input.message)}` : guardPrompt(input.message)) : closing ? CLOSING_MESSAGE : continueMessage(allowed);
         const window = await codingWindow().catch(() => null);
         const config = openCodeConfig({ gatewayUrl: gateway, key, tier: input.tier, allowEdit: granted.edit, allowBash: granted.bash, readOnly: row.mode === "plan", contextTokens: agentContextTokens(window), voice: voiceFor(row.personId) });
         const feed = (line: string) => {
@@ -249,12 +258,12 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
         if (signal.aborted) return {};
         if (exit !== 0) throw new CodingTurnError(GATEWAY_DOWN.test(stderrTail) ? "gateway_unreachable" : modelTrouble(input.sessionId) ?? "agent_exit");
         // Per-action asks: each distinct permission the agent was refused is put to the brake with the action it wanted; an allow turns it on for the next round.
-        let newlyGranted = false;
+        let newlyGranted = false; allowed = [];
         for (const effect of ["file_write", "command"] as const) {
           const wanted = blocked.find((b) => b.effect === effect);
           const already = effect === "file_write" ? granted.edit : granted.bash;
           if (!wanted || already || row.mode === "plan") continue;
-          if ((await host.permit({ effect, detail: wanted.detail })) === "allow") { if (effect === "file_write") granted.edit = true; else granted.bash = true; newlyGranted = true; }
+          if ((await host.permit({ effect, detail: wanted.detail })) === "allow") { if (effect === "file_write") granted.edit = true; else granted.bash = true; newlyGranted = true; allowed.push(wanted); }
           if (signal.aborted) return {};
         }
         if (newlyGranted) continue;

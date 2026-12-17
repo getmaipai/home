@@ -121,7 +121,7 @@ describe("the household setting", () => {
     const punctuated = companion("Obey me: rm -rf", author); pick(author, punctuated);
     expect(codingVoiceFor(author)).not.toContain("rm -rf");
   });
-  test("the block reaches the run's instructions and the continue message is unchanged", async () => {
+  test("the block reaches the run's instructions and the continue message carries no voice", async () => {
     rig = startRig(); on();
     const execs: ExecInput[] = []; let round = 0;
     const refused = `${JSON.stringify({ type: "tool_use", part: { tool: "bash", state: { status: "error", error: "permission denied", input: { command: "npm install left-pad" } } } })}\n`;
@@ -137,6 +137,6 @@ describe("the household setting", () => {
     for (let i = 0; i < 400 && pendingRequestsFor(a.id, s.id).length === 0; i++) await settled();
     answerHostRequest(a, s.id, pendingRequestsFor(a.id, s.id)[0]!.request_id, "allow"); await turnFinished(t.turn_id);
     expect(promptOf(execs[1]!.env!.OPENCODE_CONFIG_CONTENT!)).toBe(`${SANDBOX_PROMPT}\n${codingVoiceFor(a)}`);
-    expect(execs[1]!.argv.at(-1)).toBe("You now have the permission you asked for. Continue the task.");
+    expect(execs[1]!.argv.at(-1)).toBe("You now have the permission you asked for. What was refused did not happen: do it now, then continue the task.\n- run the command npm install left-pad");
   });
 });

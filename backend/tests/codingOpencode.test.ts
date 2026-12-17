@@ -153,7 +153,7 @@ describe("a turn through the driver", () => {
     const held = pendingRequestsFor(a.id, s.id); expect(held).toHaveLength(1); expect(held[0]!.effect).toBe("command");
     answerHostRequest(a, s.id, held[0]!.request_id, "allow"); await turnFinished(t.turn_id);
     expect(sbx.execs).toHaveLength(3); // the third closes the turn: it ended on a command
-    expect(sbx.execs[1]!.argv).toContain("--continue"); expect(sbx.execs[1]!.argv.at(-1)).toBe("You now have the permission you asked for. Continue the task.");
+    expect(sbx.execs[1]!.argv).toContain("--continue"); expect(sbx.execs[1]!.argv.at(-1)).toBe("You now have the permission you asked for. What was refused did not happen: do it now, then continue the task.\n- run the command npm install left-pad");
     expect(JSON.parse(sbx.execs[1]!.env!.OPENCODE_CONFIG_CONTENT!).permission).toEqual({ edit: "ask", bash: "allow", webfetch: "deny" }); // only what was allowed
     expect(listCodingEvents(a.id, s.id).map((e) => e.kind)).toEqual(["approval", "command"]);
     // a deny ends it with one round
