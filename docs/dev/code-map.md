@@ -1339,6 +1339,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/naming.ts` | parseNaming, createNaming |
 | `backend/src/lib/perception/noticeOffer.ts` | NOTICE_OFFER_PROVENANCE, noticeOffer |
 | `backend/src/lib/perception/outboundWords.ts` | buildOutboundQuery |
+| `backend/src/lib/perception/privateScreen.ts` | lookAtScreen, screenEvidence |
 | `backend/src/lib/perception/ptzAim.ts` | aimCamera |
 | `backend/src/lib/perception/robotVoiceName.ts` | VOICE_NAME_MIN_SCORE, VOICE_NAME_MARGIN, voicePrintAllowed, nameVoice |
 | `backend/src/lib/perception/scenarios.ts` | SCENARIOS, BUILT_RULES, offeredScenarios, scenarioFor |
