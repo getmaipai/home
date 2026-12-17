@@ -5,7 +5,8 @@ import { migrate } from "drizzle-orm/bun-sqlite/migrator";
 import { existsSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dataDir } from "@/lib/paths";
+import { classDir, dataDir } from "@/lib/paths";
+import { closeDataToOtherAccounts } from "@/lib/dataModes";
 import { checkSchemaVersion, stampSchemaVersion } from "@/db/schema-version";
 import { applyPendingRestore } from "@/lib/restoreStaging";
 import { applyPendingFactoryReset } from "@/lib/factoryReset";
@@ -39,6 +40,8 @@ if (resetApplied) {
 }
 
 const dbPath = join(dataDir, "hub.db");
+const ownCopies = process.env.MAIPAI_BACKUP_DIR === undefined ? [classDir("backups"), classDir("received-backups")] : [];
+closeDataToOtherAccounts(dataDir, ownCopies);
 const sqlite = new Database(dbPath);
 sqlite.exec("PRAGMA journal_mode = WAL");
 sqlite.exec("PRAGMA foreign_keys = ON");
