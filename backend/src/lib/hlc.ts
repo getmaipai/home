@@ -27,6 +27,8 @@ export { compareHlc };
 // repeating this exact bug.
 export const HLC_BEARING_TABLES = [
   "people",
+  "price_watches",
+  "errands",
   "added_models",
   "lora_people",
   "api_keys",
