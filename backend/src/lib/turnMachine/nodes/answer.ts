@@ -96,7 +96,7 @@ export const PARENT_REQUIRED_LINE = "That needs a grown-up at home to decide. As
 export const HOUSEHOLD_SUBJECT_NEVER_LINE = "I don't search the web for people in our family. I can tell you what I already know, or you can ask me about something else.";
 
 export function policyRefusalLine(reason: PolicyRefusedReason): string {
-  if (reason === "background_not_allowed") return "I can't do that while running on my own. Don't try it again in this run; I'll tell you what I couldn't do so you can ask me directly.";
+  if (reason === "background_not_allowed") return "I can't use that tool while running on my own. Don't try it again in this run. Answer without it if you can; if the task needs it, tell them what you couldn't do so they can ask you directly.";
   if (reason === "parent_required") return PARENT_REQUIRED_LINE;
   if (reason === "household_subject_never") return HOUSEHOLD_SUBJECT_NEVER_LINE;
   if (reason === "picture_not_here") return PICTURE_NOT_HERE_LINE;

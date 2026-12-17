@@ -8,9 +8,9 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 
 | Source | Working on live hub | On main, not live | Partly | Not started | Not planned |
 |---|---|---|---|---|---|
-| ChatGPT Dots | 10 of 30 | 8 | 6 | 2 | 4 |
+| ChatGPT Dots | 10 of 30 | 9 | 5 | 2 | 4 |
 | Claude Duet | 9 of 27 | 9 | 5 | 0 | 4 |
-| Meta Muse | 11 of 31 | 9 | 6 | 2 | 3 |
+| Meta Muse | 11 of 31 | 10 | 5 | 2 | 3 |
 | Friend's app | 22 of 35 | 11 | 2 | 0 | 0 |
 | Skydive note (extra) | 11 of 19 | 5 | 1 | 0 | 2 |
 
@@ -45,11 +45,11 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 8 | Get a morning note about mail and calendar, only when something changed | D M | On main (the switch and unattended runs are live; the fix that stops a mail's own words wiping the note is not. Household model: spoke when needed 16 of 18, stayed quiet when nothing needed it 12 of 18; no real account tried) | settings only (dev hub) | MN1, HEARTBEAT-01 |
 | 9 | Get the morning note on the phone through Telegram (adults) | D M | On main (goes out with the note; never tried on a real Telegram chat) | settings only (dev hub) | owner decision 2 |
 | 10 | Be told when someone replies to mail you sent | O D M | Partly (live; app-password mail accounts, no Microsoft; never tried on a real account) | settings only (dev hub) | PA1, PA2, PA5 |
-| 11 | Read a short summary of that reply, on screen or on the phone | O | On main (adults, when the model may run unattended; otherwise the alert has fixed words) | no | PA4, gap note steps 3 to 5 |
+| 11 | Read a short summary of that reply, on screen or on the phone | O | On main (adults; on the household model a bench summary named the ask 9 of 9 times; no real account tried) | no | PA4, gap note steps 3 to 5 |
 | 12 | Mute a thread or sender, or choose alert or digest | O D | On main (mute a conversation or a sender from the alert; alerts as they arrive or once in the morning) | dev hub | PA3, PA6 |
 | 13 | Let an admin allow reply alerts for a child or teen | O | Works on live hub | no | access.reply_alerts |
 | 14 | Be warned about other things it spots, such as a calendar clash | D O M | Partly (on main: calendar clash alerts; follow-ups on things you said are not started) | no | OPENLOOP-01 and none |
-| 15 | Schedule a task in words that it runs on its own | D O | On main (a Tasks screen and a result alert; unattended runs are approved on the live hub, where no run has been watched) | dev hub | SCHED-02, ST2 |
+| 15 | Schedule a task in words that it runs on its own | D O | On main (a Tasks screen and a result alert; unattended runs are approved on the live hub. On the household model 8 of 9 bench tasks answered, with a fix that is not live yet; no live run watched) | dev hub | SCHED-02, ST2 |
 | 16 | Set reminders, timers, alarms and device routines | D M | Works on live hub | no | ASSIST-REMIND-01, schedules |
 | 17 | Be followed up on something you said you would do | M O | Not started | no | OPENLOOP-01 |
 | 18 | Hand it a task that runs for days | D O M | On main (from the Errands screen: look up, compare, ask, finish; not from Chat on a hub with all media tools on) | no | ERRAND-01, PROJ-TOOLSTEP-01 |
@@ -71,7 +71,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 29 | Approve or refuse a sensitive action before it happens | D O M | Works on live hub | no | ASSIST-BRAKE-01 |
 | 30 | Undo an action it took | M | Works on live hub | no | ACTION-UNDO-01..03 |
 | 31 | Set rules for what it may do without asking | M D | On main | dev hub | ASSIST-SETTINGS-01 |
-| 32 | See one page of all work: running, waiting, done | M O | Partly (on main: the Activity page with stop for a running job; no pause or household roll-up) | dev hub | ACTIVITY-01 |
+| 32 | See one page of all work: running, waiting, done | M O | On main (running, waiting, done, stop for a running job, and household job counts for owners and admins; errands pause on their own screen) | dev hub | ACTIVITY-01 |
 | 33 | Rely on a guard that checks what may leave or act | M D O | Works on live hub | no | tool brake, taint |
 | 34 | Know stored sign-ins are used but never shown | M | Works on live hub | no | keystore |
 | 35 | Keep chats out of training and ads | M D O | Not planned (nothing leaves the home, so no switch is needed) | no | gap row 21 |
