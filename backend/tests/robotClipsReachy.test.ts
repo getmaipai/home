@@ -86,7 +86,7 @@ describe("the Reachy Mini clip set", () => {
     const { REACHY_CLIPS, clipTextPassesFloor } = await clips();
     expect(REACHY_CLIPS.map((clip) => clip.id).sort()).toEqual([
       "again", "battery-low", "brain-back", "brain-back-2", "brain-back-3", "brain-lost", "brain-lost-2", "brain-lost-3",
-      "brain-retry", "brain-retry-2", "brain-retry-3", "error-generic", "goodbye", "hello", "line-cant-see-1",
+      "brain-retry", "brain-retry-2", "brain-retry-3", "char-0", "char-1", "char-2", "char-3", "char-4", "char-5", "char-6", "char-7", "char-8", "char-9", "cmd-louder", "cmd-quieter", "cmd-stopped", "cmd-time-prefix", "cmd-timer-done", "cmd-timer-set", "error-generic", "goodbye", "hello", "line-cant-see-1",
       "line-carry-1", "line-carry-2", "line-carry-3", "line-help-1", "line-help-2", "line-help-3", "sleep-going", "wait",
     ]);
     for (const clip of REACHY_CLIPS) expect(clipTextPassesFloor(clip.text)).toBe(true);
