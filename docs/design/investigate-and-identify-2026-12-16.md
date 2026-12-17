@@ -196,6 +196,30 @@ Asked "how do I make a cake?" while you hold the salt, the robot should answer a
 
 The session ends when the task does, when told to stop or after a set time. It interrupts only for a mistake that matters or a danger (salt for sugar, a hand near heat), never to narrate. It is not a safety device.
 
+## Interactive mode: speaking first
+
+Turned on by an adult, after an admin has enabled it for the device ("keep me company", "watch me and chime in"), the robot may start a remark, as someone in the room would. It is proposed, and needs draft rules D4 (remarks during a task) and D9 (everything outside a task).
+
+It reuses the offer system Home already has (INITIATIVE-01, `robotOffers.ts`), with its may-address and quiet-hours gates: the model writes the words and never decides whether to interrupt. Plain code decides, from what was noticed. As A3 says of any proactive turn, whoever is listening is treated as an unknown speaker at the child band.
+
+| Reason to speak | Example | When |
+|---|---|---|
+| Danger | a hand near heat, a pan left on | at once, over anything but another safety line |
+| Mistake in a task you asked about | salt going in as the sugar | at the next gap, before the step is done |
+| Useful | the dog is eating something off the floor, a timer's worth of time has passed | at a gap |
+| Social | "Nice Star Wars shirt. Which film is your favorite?" | rarely, when you are free and nothing else is going on |
+
+Manners, so it behaves like a person and not a narrator:
+
+- Never talk over someone, a call or a show being watched, except for danger.
+- A social remark comes at most a few times a day, never twice about the same thing.
+- Ignored or told "not now", it backs off; "stop" ends the mode.
+- Never remark on a body, weight, age, health, mood or state of dress, and say nothing private with others present.
+- No remarks about how anyone looks. A remark about a shirt names what is printed on it, not the wearer.
+- When unsure, ask ("Is that salt?"), or stay quiet.
+
+The counts and gaps are first values, set from how often people answer. A missed danger is possible, so this is never a safety device.
+
 ## 5. Awareness
 
 "I am in a kitchen, it is night, it must be winter" is mostly existing facts, joined. The room and indoor or outdoor come from the scene and robot vision. Night comes from the clock and the light bucket. Season comes from the date and the home's location, not from pictures; a picture that disagrees (snow in July) is worth saying, not believing. The clock can jump at robot boot, so the hub's time wins. A stored still has only its own timestamp, if any.

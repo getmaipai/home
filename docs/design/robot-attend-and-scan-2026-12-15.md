@@ -181,18 +181,18 @@ Proposed. A scenario is more than a mode: it is a mode plus what is noticed, who
 
 Limits that hold in every scenario: a robot is not a smoke alarm, a fall detector or a medical or baby safety device, and the setting says so. It never reports that someone is safe. It can miss things when it is asleep, unpowered, offline from Home or facing the wrong way. Care scenarios need an adult to turn them on, A2 and A5 never let a child's device or a guest turn listening on (so a robot set up as a baby's own cannot listen), and consent for the person being looked after is not yet designed.
 
-## 13. Capability levels
+## 13. Stock and the three brains
 
-Proposed. A robot has different abilities depending on what runs it. A mode or scenario is offered only where the abilities it needs are present, declared through the shared capability registry (commons `BotIdentity`), never by a separate check per bot. The cells are intent, not tested.
+Proposed. The MaiPai Agent is not a level of its own: it is what enables everything beyond stock. With it, a person picks a brain: MaiPai Mini AI, their own model, or MaiPai Home. A mode or scenario is offered only where the abilities it needs are present, declared through the shared capability registry (commons `BotIdentity`), never by a separate check per bot. The cells are intent, not tested.
 
-| Ability | Stock robot | MaiPai Agent alone | Our own AI (MaiPai Local, not available yet) | With MaiPai Home |
+| Ability | Stock | MaiPai Mini AI | Your own model | MaiPai Home |
 |---|---|---|---|---|
 | Follow faces | yes (Pollen's) | yes | yes | yes |
 | Natural attention, modes | no | yes | yes | yes |
-| Name people and things, read, titles | what Pollen's apps do | no | yes, within its hardware | yes |
-| Household memory, telling an owner or carer | no | no | on that robot only | yes |
+| Name people and things, read, titles | what Pollen's apps do | what its small models can | what your model can | yes |
+| Household memory, telling an owner or carer | no | that robot only, no notices | that robot only, no notices | yes |
 
-"With MaiPai Home" adds to whichever robot level connects to it.
+Mini AI and your own model run on the host computer and are not available yet.
 
 ## 14. Noticing how a person is
 
