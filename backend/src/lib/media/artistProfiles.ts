@@ -13,7 +13,7 @@
 // Rule 6: a failed, slow or offline lookup never fails anything (counted, and tried again at the next pass).
 // Rule 6a: logs carry counts and timings only, never an artist, an id or a title.
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
-import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "@/db";
 import { mediaItems, musicArtistProfiles } from "@/db/schema";
@@ -24,6 +24,7 @@ import { HOME_USER_AGENT } from "@/lib/outbound";
 import { classDir } from "@/lib/paths";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { sharedMusicBrainzClient, type MusicBrainzClient } from "./musicbrainzMatch";
+import { makeDir } from "@/lib/classFolders";
 
 export const ARTIST_WIKIMEDIA_KEY = "music.artist_wikimedia";
 /** An artist with no usable page is asked about again after this long (Wikipedia gains pages). */
@@ -132,7 +133,7 @@ export async function lookupArtistProfile(artistId: string, deps: LookupDeps): P
 
 function storePhoto(artistId: string, photo: NonNullable<FoundProfile["photo"]>): string {
   const dir = photoDir();
-  mkdirSync(dir, { recursive: true });
+  makeDir(dir, { recursive: true });
   const name = `${artistId}.${PHOTO_TYPES[photo.mime]}`;
   const temp = join(dir, `${name}.tmp`);
   writeFileSync(temp, photo.bytes);

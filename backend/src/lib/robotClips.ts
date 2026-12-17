@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
@@ -16,6 +16,7 @@ import { synthesizeRecordedSpeech } from "@/lib/tts";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { floorReason } from "@/lib/robotLineFloor";
 import { poolClips, refreshHandlingPool } from "@/lib/robotHandling";
+import { makeDir } from "@/lib/classFolders";
 
 export interface RobotClip {
   id: string;
@@ -272,7 +273,7 @@ function atomicWrite(path: string, bytes: Uint8Array): void {
 
 async function render(deviceId: string): Promise<RobotClipBundle | null> {
   const folder = deviceFolder(deviceId);
-  mkdirSync(folder, { recursive: true });
+  makeDir(folder, { recursive: true });
   const voice = adultVoice(deviceId);
   const rendered: Array<{ clip: RobotClip; bytes: Uint8Array; sha256: string }> = [];
   let synthesisFailed = false;

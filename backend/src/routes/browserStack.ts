@@ -16,7 +16,7 @@ import { getStackUrl } from "@/lib/stackEngine";
 import { homeViewToken, HOME_TOKEN_HEADER } from "@/lib/stack/homeViewToken";
 import { MediaRelayGate, IDLE_MS, InputLimiter, inputAllowed, stateAllowed, OnePerPerson, sameHostOrigin, upstreamAddress } from "@/lib/browserRelay";
 import { BrowserTelemetryLog, RelayCounters, kindOfFrame, sanitizeTelemetry } from "@/lib/browserTelemetry";
-import { dataDir } from "@/lib/paths";
+import { classDir } from "@/lib/paths";
 import { join } from "node:path";
 import type { PersonRow } from "@/types";
 
@@ -105,7 +105,7 @@ const viewers = new OnePerPerson();
 
 // BROWSER-18: numbers about the picture, kept for diagnosis (lib/browserTelemetry.ts). The page posts one sample every 5 s while a session plays; the relay adds
 // its own counts for each open socket. The last 200 rows are in `<data>/logs/browser-telemetry.jsonl`. Numbers and short words only.
-export const browserTelemetry = new BrowserTelemetryLog(join(dataDir, "logs", "browser-telemetry.jsonl"), 200);
+export const browserTelemetry = new BrowserTelemetryLog(join(classDir("logs"), "browser-telemetry.jsonl"), 200);
 browserTelemetry.load();
 browserStackRoutes.post("/telemetry",
   requireRole("owner", "admin"),

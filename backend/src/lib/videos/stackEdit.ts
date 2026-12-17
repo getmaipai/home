@@ -3,12 +3,13 @@
 // one job folder under its own data directory (declared to the Stack as a read and write media root, the way the companion clips are),
 // submits the job, polls it with a deadline, reads the finished file back and deletes the folder, whatever happened. Only the local Stack
 // is called; no file name, clip or line a person typed is logged or put in an error. A failure is one plain line, never a thrown error.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { dataDir } from "@/lib/paths";
 import { newFileId } from "@/lib/id";
 import { getStackClient, isRemoteStackSelected, isStackConfigured } from "@/lib/stackEngine";
 import { SPATIAL_FAILURE_COPY, isSpatialFailureCode } from "@/lib/failureCopy";
+import { makeDir } from "@/lib/classFolders";
 
 /** The steps `media.edit` takes, as the Stack's own input schema names them (the ones Home uses). */
 export type EditOp =
@@ -134,8 +135,8 @@ export async function stageClipForStack(sourcePath: string): Promise<{ path: str
   const root = resolve(dataDir, "video-edit");
   const dir = join(root, newFileId());
   try {
-    mkdirSync(root, { recursive: true, mode: 0o700 });
-    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    makeDir(root, { recursive: true, mode: 0o700 });
+    makeDir(dir, { recursive: true, mode: 0o700 });
     await openEditRoot(root);
     const path = join(dir, "source.mp4");
     copyFileSync(sourcePath, path);
@@ -152,8 +153,8 @@ export async function stageFilesForStack(files: EditFile[]): Promise<{ paths: st
   const root = resolve(dataDir, "video-edit");
   const dir = join(root, newFileId());
   try {
-    mkdirSync(root, { recursive: true, mode: 0o700 });
-    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    makeDir(root, { recursive: true, mode: 0o700 });
+    makeDir(dir, { recursive: true, mode: 0o700 });
     await openEditRoot(root);
     const paths = files.map((file, index) => {
       const path = join(dir, `in-${index + 1}.${file.ext.replace(/[^a-z0-9]/gi, "").toLowerCase() || "bin"}`);
@@ -177,8 +178,8 @@ export async function runStackEdit(request: StackEditRequest): Promise<StackEdit
   let stackJob: string | null = null;
   try {
     // Private to this account: the Stack runs as the same user and needs no group or world access.
-    mkdirSync(root, { recursive: true, mode: 0o700 });
-    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    makeDir(root, { recursive: true, mode: 0o700 });
+    makeDir(dir, { recursive: true, mode: 0o700 });
     await openEditRoot(root);
     const paths = request.inputs.map((file, index) => {
       const path = join(dir, `in-${index + 1}.${file.ext.replace(/[^a-z0-9]/gi, "").toLowerCase() || "bin"}`);

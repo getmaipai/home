@@ -1,4 +1,4 @@
-import { readFileSync, mkdirSync, writeFileSync, renameSync, existsSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, renameSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import presetsVocab from "@maipai/spec/vocab/reference-presets.json";
 import { Referencelibrarypresets } from "@maipai/spec/gen/ts/reference-presets.js";
@@ -9,6 +9,7 @@ import { sourceById, sourceForBook, BAND_SOURCE_IDS } from "@/lib/retrieval/refe
 import { diskUsage } from "@/lib/storage";
 import { newJobId } from "@/lib/id";
 import type { DownloadProgress } from "@/lib/modelDownload";
+import { makeDir } from "@/lib/classFolders";
 
 const presetLibrary = Referencelibrarypresets.parse(presetsVocab);
 let catalogUrlOverride: string | undefined;
@@ -62,7 +63,7 @@ function loadState(): StateFile {
   return { jobs: [], order: [], selection: [], settings: {} };
 }
 function saveState(state: StateFile): void {
-  mkdirSync(referenceLibraryDir(), { recursive: true });
+  makeDir(referenceLibraryDir(), { recursive: true });
   const path = statePath();
   const incoming = `${path}.incoming`;
   writeFileSync(incoming, JSON.stringify(state), { mode: 0o600 });

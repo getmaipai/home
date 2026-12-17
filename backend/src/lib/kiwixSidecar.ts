@@ -8,7 +8,7 @@
 // one place a `reference` package's own content ever gets served from -
 // no source-specific code, every installed book is just a ZIM file
 // under the library directory.
-import { existsSync, mkdirSync, readdirSync, writeFileSync, chmodSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, writeFileSync, chmodSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -18,6 +18,7 @@ import { detectHardware } from "@/lib/hardware";
 import { selectKiwixBinary, KIWIX_READY_MARKER, type KiwixBinaryPin } from "@/lib/kiwixCatalog";
 import { kiwixToolsDir, classDir } from "@/lib/paths";
 import { registerSidecar, startSidecar, getSidecar, markSidecarStartPhase, clearSidecarStart } from "@/lib/sidecars";
+import { makeDir } from "@/lib/classFolders";
 
 const execFileAsync = promisify(execFile);
 
@@ -74,7 +75,7 @@ export async function ensureKiwixInstalled(
   const readyMarker = join(destDir, KIWIX_READY_MARKER);
   if (!existsSync(readyMarker)) {
     markSidecarStartPhase(KIWIX_SIDECAR_ID, "installing");
-    mkdirSync(destDir, { recursive: true });
+    makeDir(destDir, { recursive: true });
     const archivePath = join(destDir, ".download.tmp");
     try {
       await download(pin.archive.url, archivePath, {
@@ -118,7 +119,7 @@ export async function ensureKiwixInstalled(
  * is the item that calls this again the moment a book installs or is
  * removed. */
 export async function regenerateLibrary(manageBin: string, libraryDir: string): Promise<string> {
-  mkdirSync(libraryDir, { recursive: true });
+  makeDir(libraryDir, { recursive: true });
   const libraryPath = join(libraryDir, "library.xml");
   writeFileSync(libraryPath, '<?xml version="1.0" encoding="UTF-8" ?>\n<library version="20110515">\n</library>\n');
   const zimFiles = readdirSync(libraryDir).filter((f) => f.endsWith(".zim"));

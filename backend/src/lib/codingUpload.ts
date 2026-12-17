@@ -8,6 +8,7 @@ import { CodingSessionError, codingSessionRefusal, getSessionRow } from "@/lib/c
 import { redactCredentials } from "@/lib/codingRedact";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { PersonRow } from "@/types";
+import { makeDirAsync } from "@/lib/classFolders";
 
 export const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 export const UPLOAD_MAX_FILES = 50;
@@ -38,12 +39,12 @@ export async function uploadToWorkspace(person: PersonRow, sessionId: string, ra
   const rootInfo = await fs.lstat(root).catch(() => null);
   if (!rootInfo) {
     if ((row.repo as { kind?: string }).kind !== "none") throw new CodingSessionError("bad_input", "The workspace is not ready yet. Send your first message, then add the file.");
-    await fs.mkdir(root, { recursive: true });
+    await makeDirAsync(root, { recursive: true });
   } else if (!rootInfo.isDirectory()) throw new CodingSessionError("bad_input", "The session's workspace is not available. Reopen the session and try again.");
   const realRoot = await fs.realpath(root);
   const dir = path.join(realRoot, "uploads");
   const dirInfo = await fs.lstat(dir).catch(() => null);
-  if (!dirInfo) await fs.mkdir(dir);
+  if (!dirInfo) await makeDirAsync(dir);
   else if (!dirInfo.isDirectory()) throw new CodingSessionError("bad_input", "The uploads folder in this workspace is a link, so Home did not use it. Remove the link and try again.");
   const realDir = await fs.realpath(dir);
   if (path.dirname(realDir) !== realRoot) throw new CodingSessionError("bad_input", "The uploads folder leaves the workspace, so Home did not use it.");

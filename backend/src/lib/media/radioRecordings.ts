@@ -22,6 +22,7 @@ import { publicRecordingAddress } from "./radioStream";
 import { radioAddressDeps } from "@/routes/radioApp";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 import { trackBackgroundWork } from "@/lib/backgroundWork";
+import { makeDir } from "@/lib/classFolders";
 
 type ActiveRecording = { personId: string; station: SavedStation; jobId: string; outputDir: string; stopAt: string; timer: ReturnType<typeof setTimeout> | null; watcher: ReturnType<typeof setTimeout> | null };
 export type RadioRecordingRow = typeof radioRecordings.$inferSelect;
@@ -87,7 +88,7 @@ export async function startRadioRecording(person: PersonRow, station: SavedStati
   try {
     const client = getStackClient();
     const outputDir = resolve(dataDir, "radio-recordings", person.id);
-    ensureDataDir(outputDir);
+    makeDir(outputDir, { recursive: true, mode: 0o700 });
     await addWriteRoot(client, outputDir);
     const job: StackJob = await client.submitJob({ kind: "media.fetch", input: { url, kind: "audio", person_initiated: true, subtitles: false, quality: "best", max_items: 1, output_dir: outputDir } });
     const startedAt = new Date();
@@ -148,7 +149,7 @@ async function finishOnce(entry: { personId: string; station: SavedStation; jobI
     const fileId = `file-${crypto.randomUUID().replaceAll("-", "")}`;
     const storagePath = `people/${owner.id}/attachments/${fileId}`;
     const destination = attachmentFilePath(storagePath);
-    ensureDataDir(resolve(destination, ".."));
+    makeDir(resolve(destination, ".."), { recursive: true, mode: 0o700 });
     const temporary = resolve(dirname(destination), `.${fileId}.radio-${entry.jobId.replace(/[^a-z0-9]/gi, "")}`);
     copyFileSync(resolved, temporary);
     let stored: ReturnType<typeof storeFile>;

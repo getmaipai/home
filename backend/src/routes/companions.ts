@@ -29,7 +29,7 @@ import { addVersion, approveSheet, deleteVersion, readLook, setRest, setSheetCar
 import { LOOK_STYLE_IDS, stylesForBand, capOfStyle, type LookStyleId } from "@/lib/companionLookStyles";
 import { LOOK_EDIT_PROMPT_LINE, LOOK_JOB_BUSY_LINE, LOOK_PROMPT_REQUIRED_LINE, activeLookJob, canGenerateLook, cancelLookJob, activeLookInfo, pollLookJob, runningSheetJob, startLookEdit, startLookGeneration, startLookSheet } from "@/lib/companionLookJobs";
 import { fileTypeFromBuffer } from "file-type";
-import { readFileSync, writeFileSync, copyFileSync, mkdirSync, rmSync, existsSync, renameSync } from "node:fs";
+import { readFileSync, writeFileSync, copyFileSync, rmSync, existsSync, renameSync } from "node:fs";
 import { detectTalkAnchors, TALK_ANCHORS_UNAVAILABLE } from "@/lib/companionTalkAnchors";
 import type { CompanionTalk } from "@/lib/companionLook";
 import { cutTalkCrop } from "@/lib/companionTalkMaker";
@@ -72,6 +72,7 @@ import { PACK_TYPES, packFile, readCompanionPack } from "@/lib/companionPack";
 import { listMediaProductions } from "@/lib/mediaProductions";
 import type { PersonRow } from "@/types";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
+import { makeDir } from "@/lib/classFolders";
 
 const pendingKeyframeJobs = new Map<string, { state: string; instruction: string; style: string }>();
 let backstoryCompleteForTests: typeof complete | null = null;
@@ -1027,7 +1028,7 @@ async function publishAppearance(id: string, actor: import("@/types").PersonRow)
   all.checks = fresh.checks;
   const root = householdCompanionFolder(id)!, next = join(root, "animation.next"), look = readLook(id), animation = buildAnimationManifest(id, draft, actor.displayName), previousPublished = fresh.published;
   try {
-    rmSync(next, { recursive: true, force: true }); mkdirSync(next, { recursive: true });
+    rmSync(next, { recursive: true, force: true }); makeDir(next, { recursive: true });
     copyFileSync(versionPath(id, look.rest!)!, join(next, "rest.png")); writeFileSync(join(next, "card.json"), JSON.stringify({ text: look.sheet!.card!.text, species: look.sheet!.card!.species, colours: look.sheet!.card!.colours }, null, 2));
     for (const [state, takeId] of Object.entries(draft)) { copyFileSync(takePath(id, state, takeId, "clip.h264.mp4")!, join(next, `${state}.h264.mp4`)); copyFileSync(takePath(id, state, takeId, "still.png")!, join(next, `${state}.png`)); const keyframe = keyframePath(id, state); if (existsSync(keyframe)) copyFileSync(keyframe, join(next, `${state}-keyframe.png`)); const av1 = takePath(id, state, takeId, "clip.av1.mp4")!; if (existsSync(av1)) copyFileSync(av1, join(next, `${state}.av1.mp4`)); }
     if (!animation.states.idle) return { error: "Go back to animations and approve the idle animation.", go_back_to: "animations", status: 409 };

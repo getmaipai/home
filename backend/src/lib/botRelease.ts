@@ -3,7 +3,7 @@
 // signing keys), lists and extracts it into a staging dir, walks the tree on disk, then renames it to
 // releases/<version>-<platform>/ with a .verified marker holding the sha256. The on-disk walk is the real link guard.
 import { createHash } from "node:crypto";
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join, sep } from "node:path";
 import { open, type FileHandle } from "node:fs/promises";
 import pin from "./botReleasePin.json";
@@ -11,6 +11,7 @@ import { setRobotReleaseInstall } from "@/lib/installStatus";
 import { dataDir } from "@/lib/paths";
 import { tryConsume } from "@/lib/rateLimiter";
 import { verifyEnvelopeSignature, type SignedEnvelope } from "@/lib/storeIndex";
+import { makeDir } from "@/lib/classFolders";
 
 export interface BotReleasePin {
   version: string;
@@ -262,7 +263,7 @@ async function installAsset(opts: ReleaseOptions, selected: BotReleasePin, asset
 
   const fetcher = opts.fetch ?? fetchOverride ?? fetch;
   const partial = join(releases, ".partial");
-  mkdirSync(partial, { recursive: true });
+  makeDir(partial, { recursive: true });
   for (const entry of readdirSync(partial)) rmSync(join(partial, entry), { recursive: true, force: true });
   for (const entry of readdirSync(releases)) if (entry.startsWith(".staging-")) rmSync(join(releases, entry), { recursive: true, force: true });
   const file = join(partial, `${asset.name}.${crypto.randomUUID()}.part`);
@@ -291,7 +292,7 @@ async function installAsset(opts: ReleaseOptions, selected: BotReleasePin, asset
 
     assertSafeNames(await runTar(["-tzf", file], asset.name));
     assertNoHardlinks(await runTar(["-tvzf", file], asset.name));
-    mkdirSync(staging);
+    makeDir(staging);
     const gnu = process.platform !== "darwin";
     await runTar(["--no-same-owner", "--no-same-permissions", ...(gnu ? ["--no-overwrite-dir"] : []), "-xzf", file, "-C", staging], asset.name);
     inspectTree(staging);

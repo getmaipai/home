@@ -17,7 +17,7 @@ import { FileObject as FileRecordSchema } from "@/lib/fileRecordObject";
 import { db } from "@/db";
 import { attachments, conversationTurns, conversations, shares } from "@/db/schema";
 import { newFileId } from "@/lib/id";
-import { attachmentsDir, dataDir, ensureDataDir } from "@/lib/paths";
+import { attachmentsDir, dataDir, ensureDataDir, classDir } from "@/lib/paths";
 import { nextHlc } from "@/lib/hlc";
 import { checkStorageCap, kindForMediaType } from "@/lib/storage/usage";
 import { isGeneratedFile } from "@/lib/libraryProvenance";
@@ -28,6 +28,7 @@ import { dropCreationsForFile } from "@/lib/creations/purge";
 import type { PersonRow } from "@/types";
 import { refusal, type Result } from "@/lib/result";
 import { stampAttachmentRow } from "@/lib/filter/ratingsSweep";
+import { makeDir } from "@/lib/classFolders";
 
 export type AttachmentOpResult<T> = Result<T, 400 | 403 | 404 | 500>;
 
@@ -68,8 +69,11 @@ export function attachmentFilePath(storagePath: string): string {
   if (!parsed.success || normalized !== storagePath) {
     throw new Error("invalid attachment storage path");
   }
-  const filePath = resolve(dataDir, ...storagePath.split("/"));
-  const withinDataDir = relative(dataDir, filePath);
+  // "people/..." lives in its own data class, which may be on another drive.
+  const parts = storagePath.split("/");
+  const root = parts[0] === "people" ? classDir("people-files") : dataDir;
+  const filePath = resolve(root, ...(parts[0] === "people" ? parts.slice(1) : parts));
+  const withinDataDir = relative(root, filePath);
   if (!withinDataDir || isAbsolute(withinDataDir) || withinDataDir === ".." || withinDataDir.startsWith(`..${requireSeparator()}`)) {
     throw new Error("invalid attachment storage path");
   }
@@ -219,7 +223,7 @@ export function storeFile(actor: PersonRow, input: StoreFileInput): AttachmentOp
   // Write unless the one stored copy is really on disk and intact; a missing or damaged copy is rewritten from these
   // bytes (they hash to the same digest), so a new record never inherits a broken file.
   const needsWrite = !stored || !storedFileIntact(filePath, size, sha256);
-  if (needsWrite) ensureDataDir(dirname(filePath));
+  if (needsWrite) makeDir(dirname(filePath), { recursive: true, mode: 0o700 });
   const row = {
     id,
     ownerPersonId: actor.id,

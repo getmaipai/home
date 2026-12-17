@@ -10,8 +10,9 @@
 // It never reads the archive again and never deletes a legacy file on disk.
 import type { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { makeDir } from "@/lib/classFolders";
 
 export const LEGACY_TABLES = ["loras", "video_adapter_prefs", "picture_adapter_prefs"] as const;
 export const ARCHIVE_TABLE = "legacy_table_archive";
@@ -74,7 +75,7 @@ export async function dropLegacyLoraTables(deps: LegacyDropDeps): Promise<Legacy
   const total = tables.reduce((sum, t) => sum + rows[t]!.length, 0);
   if (total > 0) {
     try {
-      mkdirSync(deps.archiveDir, { recursive: true, mode: 0o700 });
+      makeDir(deps.archiveDir, { recursive: true, mode: 0o700 });
       file = join(deps.archiveDir, `loras-legacy-${at.replace(/[:.]/g, "-")}.json`);
       const body = JSON.stringify({ archived_at: at, note: "Home's old LoRA tables before STACK-LORAS-01 slice 6 dropped them. Restore: docs/dev/loras-legacy-drop.md", tables: rows }, null, 1);
       fileSha256 = createHash("sha256").update(body).digest("hex");

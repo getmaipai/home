@@ -12,12 +12,13 @@ import { laneOfPerson } from "@/lib/pictures/laneGate";
 import { extractKeyframes } from "@/lib/pictures/keyframes";
 import type { CheckedKind } from "@/lib/pictures/ageCheck";
 import type { Lane } from "@/lib/pictures/lane";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import media from "@maipai/spec/vocab/companion-media.json";
 import { dirname, join } from "node:path";
 import { dataDir } from "@/lib/paths";
 import { householdCompanionFolder, listHouseholdCompanionIds, holdHouseholdCompanionAudience, setHouseholdCompanionAudience, setHouseholdCompanionStatus } from "@/lib/householdCompanions";
 import { reloadPersonas } from "@/lib/persona";
+import { makeDir } from "@/lib/classFolders";
 
 export type CompanionAudience = "adult" | "teen" | "all";
 
@@ -115,7 +116,7 @@ export async function collectLiveAssets(companionId: string): Promise<FinishedAs
 function sweepMarker(): string { return join(process.env.MAIPAI_DATA_DIR || dataDir, "companions", ".art-checked.json"); }
 interface SweepRecord { at?: string; /** Companions held at a stricter audience until their art can be checked: id to the audience to restore. */ pending: Record<string, CompanionAudience>; done: boolean }
 function readSweep(): SweepRecord { try { const parsed = JSON.parse(readFileSync(sweepMarker(), "utf8")) as Partial<SweepRecord>; return { pending: parsed.pending ?? {}, done: parsed.done === true, ...(parsed.at ? { at: parsed.at } : {}) }; } catch { return { pending: {}, done: false }; } }
-function writeSweep(record: SweepRecord): void { mkdirSync(dirname(sweepMarker()), { recursive: true }); writeFileSync(sweepMarker(), JSON.stringify(record, null, 2)); }
+function writeSweep(record: SweepRecord): void { makeDir(dirname(sweepMarker()), { recursive: true }); writeFileSync(sweepMarker(), JSON.stringify(record, null, 2)); }
 
 export interface SweepOutcome { companionId: string; from: CompanionAudience; to: CompanionAudience | "draft" | "pending"; }
 const ORDER: CompanionAudience[] = ["all", "teen", "adult"];

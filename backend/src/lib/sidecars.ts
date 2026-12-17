@@ -20,15 +20,16 @@
 // from the day it ships, not a mechanism waiting for a first caller.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { raiseIssue, resolveIssue, listIssues, registerFixHandler, type RaiseIssueInput } from "@/lib/issues";
 import { hotReloadState } from "@/lib/hotReloadState";
 import { withTimeout } from "@maipai/core/src/withTimeout";
 import { createLogger } from "@maipai/core/src/log";
-import { logsDir, dataDir } from "@/lib/paths";
+import { logsDir, classDir } from "@/lib/paths";
 import { readProcessFacts, type ProcessFacts } from "@/lib/instanceLock";
 import type { EngineHealthEntry, EngineHealthKind } from "@/wire";
+import { makeDir } from "@/lib/classFolders";
 
 const execFileAsync = promisify(execFile);
 
@@ -64,7 +65,7 @@ interface OwnedPortRecord {
 // exact install's own process identity," rather than a second,
 // unrelated directory this file would otherwise invent.
 function ownedPortsFile(): string {
-  return join(dataDir, "local-app", "engine-pids.json");
+  return join(classDir("runtime"), "engine-pids.json");
 }
 
 function readOwnedPorts(): Record<string, OwnedPortRecord> {
@@ -77,7 +78,7 @@ function readOwnedPorts(): Record<string, OwnedPortRecord> {
 
 function writeOwnedPorts(record: Record<string, OwnedPortRecord>): void {
   const file = ownedPortsFile();
-  mkdirSync(join(dataDir, "local-app"), { recursive: true });
+  makeDir(classDir("runtime"), { recursive: true });
   writeFileSync(file, JSON.stringify(record, null, 2));
 }
 

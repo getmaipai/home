@@ -17,6 +17,7 @@ import { appendLogLine } from "@/lib/log";
 import { DEFAULT_MAX_REPO_BYTES, GitHostError, gitChildConfig, gitChildEnv, scanTree, SUBMODULE_REFUSAL } from "@/lib/gitHost";
 import { openZip } from "@/lib/media/parsers/zip";
 import { getSessionRow } from "@/lib/codingSessions";
+import { makeDirAsync } from "@/lib/classFolders";
 
 /** Rule 12: the limits every import runs under. A limit passed in replaces the default for that one import. */
 export const IMPORT_LIMITS = { max_files: 20_000, max_bytes: DEFAULT_MAX_REPO_BYTES, max_file_bytes: 50 * 1024 * 1024, max_depth: 20, timeout_ms: 60_000 };
@@ -113,7 +114,7 @@ export async function copyFolder(source: string, destination: string, limits: Im
   const rootStat = await fs.lstat(source).catch(() => null);
   if (!rootStat) throw new ImportRefusal("not_there", "That folder is not there any more. Pick another folder, then try again.");
   const realSource = await fs.realpath(source);
-  await fs.mkdir(destination, { recursive: true });
+  await makeDirAsync(destination, { recursive: true });
   const counts: CopyCounts = { files: 0, skipped: 0, excluded: 0, bytes: 0, manifest: [] };
   const started = Date.now();
   try {
@@ -149,7 +150,7 @@ export async function copyFolder(source: string, destination: string, limits: Im
       if (body.byteLength > maxFileBytes) throw new ImportRefusal("file_too_large", `${childRelative} is ${kb(body.byteLength)}, over the ${kb(maxFileBytes)} a single file may hold. Split it or leave it out, then try again.`);
       if (counts.bytes + body.byteLength > maxBytes) throw new ImportRefusal("too_big", `The copy needs more than ${kb(maxBytes)} in all. Leave some files out, then try again.`);
       const target = path.join(destination, childRelative);
-      await fs.mkdir(path.dirname(target), { recursive: true });
+      await makeDirAsync(path.dirname(target), { recursive: true });
       await fs.writeFile(target, body);
       counts.files++; counts.bytes += body.byteLength;
       counts.manifest.push({ relative: childRelative, sha256: createHash("sha256").update(body).digest("hex"), bytes: body.byteLength });
@@ -183,7 +184,7 @@ export async function initBaseline(work: string, options: { baseBranch: string; 
 /** Writes the manifest beside the sandbox mount, never inside it (rule 15), and returns where it went. */
 export async function writeManifest(sessionDir: string, manifest: ManifestEntry[]): Promise<string> {
   const target = path.join(sessionDir, "manifest.json");
-  await fs.mkdir(sessionDir, { recursive: true });
+  await makeDirAsync(sessionDir, { recursive: true });
   await fs.writeFile(target, JSON.stringify({ files: manifest }, null, 2));
   return target;
 }
@@ -288,7 +289,7 @@ async function unpackArchive(file: string, filename: string, into: string, budge
       if (body === null) throw new ImportRefusal("file_too_large", `${name} could not be unpacked within the ${kb(budget.maxFileBytes)} a single file may hold. Leave it out, then upload again.`);
       charge(budget, name, body.length);
       const target = path.join(into, cleanEntry(name));
-      await fs.mkdir(path.dirname(target), { recursive: true });
+      await makeDirAsync(path.dirname(target), { recursive: true });
       await fs.writeFile(target, body);
     }
     return;
@@ -332,7 +333,7 @@ export async function uploadIntoProjects(personId: string, input: { folder: stri
   const staging = path.join(codingWorkspaceRoot(), personId, `.import-staging-${randomUUID()}`);
   const unpacked = path.join(staging, "unpacked");
   const clean = path.join(staging, "clean");
-  await fs.mkdir(unpacked, { recursive: true });
+  await makeDirAsync(unpacked, { recursive: true });
   try {
     if (input.archive) {
       const file = path.join(staging, "archive.bin");
@@ -343,7 +344,7 @@ export async function uploadIntoProjects(personId: string, input: { folder: stri
       if (unsafeName(file.name)) throw ESCAPES(file.name);
       charge(budget, file.name, file.bytes.byteLength);
       const out = path.join(unpacked, cleanEntry(file.name));
-      await fs.mkdir(path.dirname(out), { recursive: true });
+      await makeDirAsync(path.dirname(out), { recursive: true });
       await fs.writeFile(out, file.bytes);
     }
     if ((await fs.readdir(unpacked)).length === 0) throw new ImportRefusal("empty_upload", "Nothing came with that upload. Choose a folder or one archive, then try again.");

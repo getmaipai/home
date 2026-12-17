@@ -3,7 +3,7 @@
 // plus a single-use pairing secret (only its sha256 is stored) that lets the Bot app pair without a code.
 import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { createServer, createConnection } from "node:net";
-import { mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync, rmSync, chmodSync, renameSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, existsSync, rmSync, chmodSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { dataDir } from "@/lib/paths";
 import { createHostedRobot, deleteDevice, getDeviceById, listDevicesByKind } from "@/lib/devices";
@@ -14,6 +14,7 @@ import { robotsEnabled } from "@/lib/robots";
 import { homePort } from "@/lib/ports";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
 import type { StatusApp } from "@/lib/statusApps";
+import { makeDir } from "@/lib/classFolders";
 
 export type HostPorts = { voice: number; avatar: number; vision: number };
 export type HostRecord = { deviceId: string; label: string; personId: string; ports: HostPorts; secretHash?: string; enrollCodeId?: string; createdAt: string };
@@ -59,7 +60,7 @@ export function updateRobotHostRecord(id: string, update: Partial<Pick<HostRecor
 export function robotHostDataDir(id: string): string { return join(roots, id); }
 function writeHost(host: HostRecord): void {
   const file = hostPath(host.deviceId);
-  mkdirSync(join(roots, host.deviceId), { recursive: true, mode: 0o700 });
+  makeDir(join(roots, host.deviceId), { recursive: true, mode: 0o700 });
   const temp = `${file}.${randomBytes(4).toString("hex")}.tmp`;
   writeFileSync(temp, JSON.stringify(host, null, 2), { mode: 0o600 });
   chmodSync(temp, 0o600);

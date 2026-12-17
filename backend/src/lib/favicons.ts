@@ -9,12 +9,13 @@
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { resolve, join } from "node:path";
 import sharp from "sharp";
-import { dataDir, ensureDataDir } from "@/lib/paths";
+import { ensureDataDir, classDir } from "@/lib/paths";
 import { fetchTryingEachAddress } from "@/lib/addressFallback";
 import { readBodyLimited } from "@/lib/net/readBody";
 import { assertNotPrivateHost, SsrfBlockedError, type DnsLookup } from "@maipai/core/src/ssrfGuard";
+import { makeDir } from "@/lib/classFolders";
 
-export const faviconsDir = resolve(dataDir, "favicons");
+export const faviconsDir = classDir("favicons");
 const indexPath = (): string => join(faviconsDir, "index.json");
 
 const FETCH_TIMEOUT_MS = 10_000;
@@ -214,7 +215,7 @@ function readIndex(): FaviconIndex {
 }
 
 function writeIndex(index: FaviconIndex): void {
-  ensureDataDir(faviconsDir);
+  makeDir(faviconsDir, { recursive: true, mode: 0o700 });
   writeFileSync(indexPath(), JSON.stringify(index), "utf-8");
 }
 
@@ -357,7 +358,7 @@ export async function getFavicon(host: string, fetchFn?: FaviconFetchFn, now: Da
   }
 
   const ext = EXT_BY_CONTENT_TYPE[outcome.contentType] ?? "img";
-  ensureDataDir(faviconsDir);
+  makeDir(faviconsDir, { recursive: true, mode: 0o700 });
   writeFileSync(filePath(key, ext), outcome.bytes);
   index[key] = { ext, contentType: outcome.contentType, bytes: outcome.bytes.byteLength, lastUsedAt: now.toISOString(), v: ICON_VERSION };
   writeIndex(index);
@@ -416,7 +417,7 @@ export function sweepFavicons(now: Date = new Date()): FaviconSweepResult {
 export function __setFaviconEntryForTests(host: string, entry: IndexEntry): void {
   const index = readIndex();
   index[host] = entry;
-  ensureDataDir(faviconsDir);
+  makeDir(faviconsDir, { recursive: true, mode: 0o700 });
   if (entry.ext) writeFileSync(filePath(host, entry.ext), "x");
   writeIndex(index);
 }

@@ -18,6 +18,7 @@ import { nextHlc } from "@/lib/hlc";
 import type { PersonRow } from "@/types";
 import { apiError, type ApiErrorBodyCode } from "@/lib/apiErrorCopy";
 import { MAX_LIBRARY_UPLOAD_BYTES, type UploadResult } from "@/lib/libraryUpload";
+import { makeDir } from "@/lib/classFolders";
 
 export const LIBRARY_CHUNK_BYTES = 8 * 1024 * 1024;
 const AGE = 60 * 60 * 1000;
@@ -64,7 +65,7 @@ export async function beginLibraryUpload(actor: PersonRow, name: string, session
   starting.set(actor.id, (starting.get(actor.id) ?? 0) + 1);
   let dir: string | undefined;
   try {
-    ensureDataDir(dataDir);
+    makeDir(dataDir, { recursive: true, mode: 0o700 });
     for (const name of await readdir(dataDir)) {
       if (!name.startsWith(".library-upload-")) continue;
       const path = join(dataDir, name);

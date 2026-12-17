@@ -3,7 +3,7 @@
 // own shot). Home runs nothing itself (E3): it builds the shot list, passes its one rule table (CLIP_RULES) in `rules`, and turns the
 // Stack's verdict into plain lines for the film's own card (S6: the progress note, no new status surface). The check is advisory: a Stack
 // that cannot answer, a remote Stack or a result whose length does not match the plan means "not checked", never "passed" and never a failure.
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { dataDir } from "@/lib/paths";
 import { newFileId } from "@/lib/id";
@@ -14,6 +14,7 @@ import { stageClipForStack } from "@/lib/videos/stackEdit";
 import type { FilmPlan } from "@/lib/films/plan";
 import { shotText } from "./lines";
 import { musicProblem, realismFor } from "./realismRules";
+import { makeDir } from "@/lib/classFolders";
 
 export interface VerifyShot { id: string; start_s: number; end_s: number; kind: "moving"; line?: string; /** How the picture joins the shot before it; absent is a hard cut (the first shot has none). */ join?: "blend" }
 export interface FilmShotList { shots: VerifyShot[]; /** Where the plan says the picture ends, before the credits. */ picture_end_s: number; total_s: number }
@@ -173,7 +174,7 @@ export async function verifyRoughCutBytes(bytes: Uint8Array, input: Omit<Paramet
 async function withStagedFile(bytes: Uint8Array, use: (path: string) => Promise<FilmVerdict>): Promise<FilmVerdict> {
   const tmp = join(dataDir, "tmp", "film-verify"); const file = join(tmp, `${newFileId()}.mp4`);
   try {
-    mkdirSync(tmp, { recursive: true, mode: 0o700 });
+    makeDir(tmp, { recursive: true, mode: 0o700 });
     writeFileSync(file, bytes, { mode: 0o600 });
     const staged = await stageClipForStack(file);
     if (!staged) return { checked: false, lines: [] };

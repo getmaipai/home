@@ -6,6 +6,7 @@ import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
 import { excludedName, IMPORT_LIMITS, type ManifestEntry } from "@/lib/codingImport";
 import { readWorkspaceFile } from "@/lib/workspaceFs";
+import { makeDirAsync } from "@/lib/classFolders";
 
 export interface ApplyPlan { added: string[]; modified: string[]; deleted: string[] }
 
@@ -104,7 +105,7 @@ async function checkNoLinks(base: string, relative: string): Promise<void> {
 /** Creates parent folders under `source` only, never above it. */
 async function ensureParents(source: string, relative: string): Promise<void> {
   const parent = path.dirname(path.join(source, relative));
-  if (parent !== source) await fs.mkdir(parent, { recursive: true });
+  if (parent !== source) await makeDirAsync(parent, { recursive: true });
 }
 
 /** Takes back only what the apply itself wrote: a file is restored or removed when it still holds exactly the bytes the apply put there (or is
@@ -127,7 +128,7 @@ async function restoreFromSnapshot(journal: Pick<Journal, "source" | "plan" | "h
 
 /** Takes the lock beside the journal. An existing lock means another apply is running, so this one refuses instead of writing over it. */
 async function takeLock(journalDir: string): Promise<void> {
-  await fs.mkdir(journalDir, { recursive: true });
+  await makeDirAsync(journalDir, { recursive: true });
   const lock = path.join(journalDir, LOCK_NAME);
   const handle = await fs.open(lock, "wx").catch((error: NodeJS.ErrnoException) => {
     if (error.code === "EEXIST") throw new ApplyRefusal("locked", "Another apply is already writing to that folder, so this one waited its turn and gave up. Wait for it to finish, then apply again.");
@@ -192,7 +193,7 @@ export async function applyPlan(source: string, workspace: string, manifest: Man
       if (body === null) continue;
       const st = await fs.lstat(target);
       const snapshot = path.join(journalDir, OLD_DIR, relative);
-      await fs.mkdir(path.dirname(snapshot), { recursive: true });
+      await makeDirAsync(path.dirname(snapshot), { recursive: true });
       await writeFsynced(snapshot, body, st.mode);
     }
     const hashes: Record<string, string> = {};

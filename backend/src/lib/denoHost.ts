@@ -31,6 +31,7 @@ import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { tier1PackageDataDir, ensureDataDir, isValidPackageId } from "@/lib/paths";
 import { resolvePackageDir } from "@/lib/packageResolve";
 import type { PersonRow } from "@/types";
+import { makeDir } from "@/lib/classFolders";
 
 const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
 const IDLE_SWEEP_INTERVAL_MS = 60 * 1000;
@@ -130,7 +131,7 @@ export function denoEnv(source: Record<string, string | undefined> = process.env
 async function startProcess(id: string, manifest: PackageManifest, actor: PersonRow): Promise<SandboxProcess> {
   const sourceDir = resolvePackageDir(id);
   const dataDir = tier1PackageDataDir(id);
-  ensureDataDir(dataDir);
+  makeDir(dataDir, { recursive: true, mode: 0o700 });
 
   const transport = new StdioClientTransport({
     command: "deno",

@@ -8,7 +8,7 @@
 // `guard()` before the next stage reads it. A check that cannot run, or a refusal, closes the job: the work folder and this job's
 // takes are removed and nothing is installed. Who may start follows the picture and video denials (`startPackJob`).
 import sharp from "sharp";
-import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, lstatSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import type { PersonRow } from "@/types";
 import { eq } from "drizzle-orm";
@@ -35,6 +35,7 @@ import { videoEngineReady, videoEngineStatus, videoNotReadyReason } from "@/lib/
 import { promptHash } from "@/lib/companionArt";
 import { TALK_SHAPES, TALK_KEEP } from "@/lib/companionTalkMaker";
 import { PACK_FRAME_PX, cropToPack, packFrameOfSource, packLandmarks, packPoint, sizeOf, type Dims, type PackFrame } from "@/lib/companionPackFrame";
+import { makeDir } from "@/lib/classFolders";
 
 // ---------------------------------------------------------------- lines (what went wrong, then what to do)
 
@@ -276,7 +277,7 @@ export function readPackJob(companionId: string): PackJobRecord | null {
 function jobState(rec: PackJobRecord): string { return rec.status === "running" ? "running" : rec.status === "waiting_approval" ? "waiting" : rec.status; }
 function save(rec: PackJobRecord): void {
   rec.updated_at = new Date().toISOString();
-  mkdirSync(jobDir(rec.companion_id), { recursive: true });
+  makeDir(jobDir(rec.companion_id), { recursive: true });
   const tmp = `${statePath(rec.companion_id)}.tmp`;
   writeFileSync(tmp, JSON.stringify(rec, null, 2)); renameSync(tmp, statePath(rec.companion_id));
   updateJob(rec.job, { state: jobState(rec), progress: { stage: rec.stage, waiting_for: rec.waiting_for }, waitingReason: rec.waiting_for ? `Waiting for approval ${rec.waiting_for}` : null, errorKind: rec.status === "failed" ? "failed" : null });
@@ -366,7 +367,7 @@ export async function startPackJob(input: { actor: PersonRow; companionId: strin
     // An older record that is not running (closed, failed, done, cancelled) is replaced; its work folder goes, its installed pack stays.
     if (existing) { await wipeAll(existing); updateJob(existing.job, { state: existing.status === "done" ? "done" : "cancelled" }); }
     rmSync(jobDir(companionId), { recursive: true, force: true });
-    mkdirSync(workDir(companionId), { recursive: true });
+    makeDir(workDir(companionId), { recursive: true });
     createJob({ id, kind: "companion_pack_job", startedBy: actor.id, forPerson: actor.id, title: "Making a companion pack", state: "running", progress: { stage: null }, conversationId: null, resultRef: null, waitingReason: null, errorKind: null, raw: null, companionId, provenance: { producer: "companion_pack_maker" } });
     save(rec); launch(rec, actor);
     return { ok: true, job: rec, resumed: false };
@@ -638,7 +639,7 @@ async function stylisedShapes(ctx: Ctx): Promise<Record<string, unknown>> {
   const box = ctx.rec.box;
   if (!box) throw Object.assign(new Error(PACK_NO_BOX_LINE), { reasons: [PACK_NO_BOX_LINE] });
   const k = await restScale(ctx), source = bytesOf(sourcePath(ctx.id)), { frame, source: frameSource } = await ensureFrame(ctx), pk = PACK_FRAME_PX / frame.size;
-  const dir = join(workDir(ctx.id), "shapes-in"); rmSync(dir, { recursive: true, force: true }); mkdirSync(join(dir, "calm"), { recursive: true });
+  const dir = join(workDir(ctx.id), "shapes-in"); rmSync(dir, { recursive: true, force: true }); makeDir(join(dir, "calm"), { recursive: true });
   let outputs = 0;
   for (const letter of STYLISED_LETTERS) {
     if (ctx.run.controller.signal.aborted) return {};
@@ -647,7 +648,7 @@ async function stylisedShapes(ctx: Ctx): Promise<Record<string, unknown>> {
     await guard(ctx, [{ label: `The mouth picture ${letter}`, bytes: edit }], "picture"); outputs++;
     writeFileSync(join(dir, "calm", `${letter}.png`), await cropToPack(edit, frame, frameSource));
   }
-  const out = join(workDir(ctx.id), "shapes-out"); rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+  const out = join(workDir(ctx.id), "shapes-out"); rmSync(out, { recursive: true, force: true }); makeDir(out, { recursive: true });
   const [bx, by, bw, bh] = box as [number, number, number, number], corner = packPoint(frame, frameSource, frameSource, [bx * k.x, by * k.y]); // the mouth box in the pack frame (480x480)
   // MAKER-F: { path: "stylised", rest, frames_dir, mouth_box, face_height_px?, sets, output_dir } -> <output_dir>/shapes/calm/..., report.json.
   const result = await deps.ops.run("media.companion_shapes", { path: "stylised", rest: restPackPath(ctx.id), frames_dir: dir, mouth_box: [Math.round(corner[0]!), Math.round(corner[1]!), Math.round(bw * k.x * pk), Math.round(bh * k.y * pk)], ...(ctx.rec.face_height_px ? { face_height_px: Math.round(ctx.rec.face_height_px * k.y * pk) } : {}), sets: ["calm"], output_dir: out }, hooks(ctx));
@@ -667,7 +668,7 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
     const key = readLook(ctx.id).sheet?.key === "#FF00FF" ? "magenta" : "green";
     const edited = await deps.ops.imageEdit({ image: still, instruction: `Place the exact same character on a flat, even ${key} chroma key background (pure ${key === "green" ? "#00FF00" : "#FF00FF"}). Keep the face, skin, hair, clothes, pose and lighting exactly as they are, with no ${key} tint on the character.`, seed: seedOf(ctx.id), imageSource: screened.imageSource, ...hooks(ctx) });
     await guard(ctx, [{ label: "The green source picture", bytes: edited }], "picture");
-    mkdirSync(workDir(ctx.id), { recursive: true });
+    makeDir(workDir(ctx.id), { recursive: true });
     writeFileSync(sourcePath(ctx.id), edited);
     ctx.rec.frame = null; ctx.rec.frame_source = null; rmSync(restPackPath(ctx.id), { force: true }); // a new source gets a new frame
     await ensureFrame(ctx);
@@ -739,13 +740,13 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
 
   async track(ctx) {
     await ensureFrame(ctx);
-    const reports: Record<string, unknown>[] = [], staging = join(workDir(ctx.id), "staging", "clips"); rmSync(join(workDir(ctx.id), "track"), { recursive: true, force: true }); mkdirSync(staging, { recursive: true });
+    const reports: Record<string, unknown>[] = [], staging = join(workDir(ctx.id), "staging", "clips"); rmSync(join(workDir(ctx.id), "track"), { recursive: true, force: true }); makeDir(staging, { recursive: true });
     // The tracker turns the rest's transparent pixels into mid grey, while the clip's colour half has a black background, so the silhouette edge flips sign and the
     // correlation collapses (every frame under the confidence, found on the first real track run). It gets the rest flattened over black, like the clip. Other ops keep the RGBA rest.
     const trackRest = join(workDir(ctx.id), "rest_track_480.png");
     writeFileSync(trackRest, await sharp(restPackPath(ctx.id)).flatten({ background: { r: 0, g: 0, b: 0 } }).png().toBuffer());
     for (const { state, take, name } of clipNames(ctx.rec)) {
-      const clip = takePath(ctx.id, state, take, "clip.h264.mp4")!, out = join(workDir(ctx.id), "track", name); mkdirSync(out, { recursive: true });
+      const clip = takePath(ctx.id, state, take, "clip.h264.mp4")!, out = join(workDir(ctx.id), "track", name); makeDir(out, { recursive: true });
       // MAKER-H: { rest, clip, output_dir } -> track.json and report.json in output_dir.
       const result = await deps.ops.run("media.companion_track", { rest: trackRest, clip, clip_stacked: true, output_dir: out }, hooks(ctx));
       reports.push({ state, take, ok: result.ok, reasons: result.reasons });
@@ -764,7 +765,7 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
     let scale = 1, outputs = 0, out = "", result: PackOpResult;
     for (let attempt = 0; ; attempt++) {
       const frames = await deps.ops.talkFrames({ image: bytesOf(sourcePath(ctx.id)), letters: TALK_LETTERS, lipScale: scale, ...hooks(ctx) });
-      const dir = join(workDir(ctx.id), "shapes-in"); rmSync(dir, { recursive: true, force: true }); mkdirSync(join(dir, "calm"), { recursive: true });
+      const dir = join(workDir(ctx.id), "shapes-in"); rmSync(dir, { recursive: true, force: true }); makeDir(join(dir, "calm"), { recursive: true });
       outputs = 0;
       const lm: Record<string, unknown> = {};
       for (const letter of TALK_LETTERS) {
@@ -781,7 +782,7 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
       if (missing.length) throw Object.assign(new Error("The face tools did not find the face in every mouth picture. Choose a starting picture where the face is clear."), { reasons: ["The face tools did not find the face in every mouth picture. Choose a starting picture where the face is clear."] });
       // landmarks.json holds the rest picture's landmarks in the pack frame (480x480 pixels): the emotion eyes and the mouth anchor read it.
       writeFileSync(join(workDir(ctx.id), "landmarks.json"), JSON.stringify(packLandmarks(frames.sourceLandmarks!, packFrameOf, frameSource, frameSource)));
-      out = join(workDir(ctx.id), "shapes-out"); rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+      out = join(workDir(ctx.id), "shapes-out"); rmSync(out, { recursive: true, force: true }); makeDir(out, { recursive: true });
       // MAKER-H: { rest, frames_dir, landmarks: { rest, calm: { B..H } }, sets, output_dir } -> <output_dir>/shapes/calm/..., report.json.
       result = await deps.ops.run("media.companion_shapes", { rest: restPackPath(ctx.id), frames_dir: dir, landmarks: { rest: packLandmarks(frames.sourceLandmarks!, packFrameOf, frameSource, frameSource), calm: lm }, sets: ["calm"], output_dir: out }, hooks(ctx));
 
@@ -798,7 +799,7 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
   },
 
   async emotion(ctx) {
-    const dir = join(workDir(ctx.id), "emotion-in"); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+    const dir = join(workDir(ctx.id), "emotion-in"); rmSync(dir, { recursive: true, force: true }); makeDir(dir, { recursive: true });
     if (ctx.rec.shapes === "stylised" && (!ctx.rec.eyes?.left.length || !ctx.rec.eyes?.right.length)) throw Object.assign(new Error(PACK_NO_EYES_LINE), { reasons: [PACK_NO_EYES_LINE] }); // before any picture is made
     const source = bytesOf(sourcePath(ctx.id)), poses: Record<string, string[]> = {}, { frame, source: frameSource } = await ensureFrame(ctx);
     for (const emotion of EMOTIONS) {
@@ -817,7 +818,7 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
       leftEye = face?.leftEye ?? face?.points?.slice(0, 24); rightEye = face?.rightEye ?? face?.points?.slice(24, 48);
       if (!leftEye?.length || !rightEye?.length) throw Object.assign(new Error("The face tools did not find the eyes. Choose a starting picture where the face is clear."), { reasons: ["The face tools did not find the eyes. Choose a starting picture where the face is clear."] });
     }
-    const out = join(workDir(ctx.id), "emotion-out"); rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+    const out = join(workDir(ctx.id), "emotion-out"); rmSync(out, { recursive: true, force: true }); makeDir(out, { recursive: true });
     // MAKER-H: { rest, landmarks: { leftEye, rightEye }, poses: { <emotion>: [path] }, output_dir } -> <output_dir>/emotion/.
     const result = await deps.ops.run("media.companion_emotion", { rest: restPackPath(ctx.id), landmarks: { leftEye, rightEye }, poses, output_dir: out }, hooks(ctx));
     if (!result.ok) opFailed("The emotions", result);
@@ -829,7 +830,7 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
     const staging = join(workDir(ctx.id), "staging"), out = join(workDir(ctx.id), "pack-out");
     cpSync(join(workDir(ctx.id), "shapes-out", "shapes", "calm"), join(staging, "mouth", "calm"), { recursive: true });
     cpSync(join(workDir(ctx.id), "emotion-out", "emotion"), join(staging, "emotion"), { recursive: true });
-    rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+    rmSync(out, { recursive: true, force: true }); makeDir(out, { recursive: true });
     const w = PACK_FRAME_PX, h = PACK_FRAME_PX, { frame, source: frameSource } = await ensureFrame(ctx); // lip points are in the pack frame, so the anchor is a share of 480
     let lips: number[][] = [];
     if (ctx.rec.shapes === "stylised" && ctx.rec.box) { const k = await restScale(ctx), [bx, by, bw, bh] = ctx.rec.box as [number, number, number, number]; lips = [packPoint(frame, frameSource, frameSource, [bx * k.x, by * k.y]), packPoint(frame, frameSource, frameSource, [(bx + bw) * k.x, (by + bh) * k.y])]; } // the mouth box stands in for the lip outline

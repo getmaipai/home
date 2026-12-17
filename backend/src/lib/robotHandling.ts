@@ -2,7 +2,7 @@
 // fresh into a rotating pool the robot keeps on board, and makes one live when that is fast enough. This module never imports
 // robotClips.ts (that would close an import cycle); the shared child floor lives in robotLineFloor.ts.
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { dataDir } from "@/lib/paths";
 import { complete } from "@/lib/llm";
@@ -10,6 +10,7 @@ import { synthesizeRecordedSpeech } from "@/lib/tts";
 import { composePersonaPrompt, resolvePersona } from "@/lib/persona";
 import { robotCompanionOf } from "@/lib/robotCompanion";
 import { clipTextPassesFloor } from "@/lib/robotLineFloor";
+import { makeDir } from "@/lib/classFolders";
 
 export const HANDLING_EVENTS = ["carry", "held", "tipped", "down"] as const;
 export type HandlingEvent = (typeof HANDLING_EVENTS)[number];
@@ -183,7 +184,7 @@ export async function refreshHandlingPool(deviceId: string, deps: { complete?: t
   }
   if (failures === HANDLING_EVENTS.length) return false;
   const pool: PoolFile = { made_at: now, companion_id: companionId, lines };
-  mkdirSync(join(ROOT, deviceId), { recursive: true });
+  makeDir(join(ROOT, deviceId), { recursive: true });
   atomicWrite(poolPath(deviceId), new TextEncoder().encode(`${JSON.stringify(pool, null, 2)}\n`));
   return changed;
 }

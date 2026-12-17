@@ -14,6 +14,7 @@ import { attachmentsDir, ensureDataDir } from "@/lib/paths";
 import { checkStorageCap } from "@/lib/storage/usage";
 import type { PersonRow } from "@/types";
 import type { Result } from "@/lib/result";
+import { makeDir } from "@/lib/classFolders";
 
 export type FetchedFile = ReturnType<typeof toRecord>;
 export type FetchedFileResult = Result<FetchedFile, 400 | 403 | 500>;
@@ -45,7 +46,7 @@ function storeRow(owner: PersonRow, input: Metadata, id: string, size: number, s
     provenance: input.note, origin: "fetched", mediaSourceId: input.mediaSourceId, deletedAt: null, trashUntil: null, name: null, createdAt: new Date().toISOString(), hlc: nextHlc(),
   };
   const record = toRecord(row);
-  if (!reuse) { ensureDataDir(dirname(filePath)); write(filePath); }
+  if (!reuse) { makeDir(dirname(filePath), { recursive: true, mode: 0o700 }); write(filePath); }
   try {
     db.transaction(() => {
       ensureContent(sha256, storagePath, size);
@@ -64,7 +65,7 @@ export function createFetchedFile(owner: PersonRow, input: FetchedFileInput): Fe
   if (existing) return { ok: true, value: existing };
   const cap = checkStorageCap(owner.role, owner.id, input.bytes.byteLength, sha256);
   if (!cap.ok) return { ok: false, status: 403, error: cap.error! };
-  ensureDataDir(resolve(attachmentsDir, owner.id, "attachments"));
+  makeDir(resolve(attachmentsDir, owner.id, "attachments"), { recursive: true, mode: 0o700 });
   return storeRow(owner, input, newFileId(), input.bytes.byteLength, sha256, (path) => writeFileSync(path, input.bytes, { mode: 0o600 }));
 }
 
@@ -85,7 +86,7 @@ export async function createFetchedFileFromResponse(owner: PersonRow, input: Met
       if (!cap.ok) return { ok: false, status: 403, error: cap.error! };
       if (declared > limit) return { ok: false, status: 400, error: "The episode is larger than 400 MB. Play it from the show's website instead." };
     }
-    ensureDataDir(directory);
+    makeDir(directory, { recursive: true, mode: 0o700 });
     fd = openSync(temporary, "wx", 0o600);
     const hash = createHash("sha256");
     let size = 0;

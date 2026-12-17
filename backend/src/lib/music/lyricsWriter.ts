@@ -10,9 +10,10 @@ import { buildReferenceProfile, genreKeyFor, ReferenceStore, type ReferenceDeps,
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { dataDir } from "@/lib/paths";
 import { HOME_USER_AGENT } from "@/lib/outbound";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { lookupLyrics } from "@/lib/media/lyricsLookup";
+import { makeDir } from "@/lib/classFolders";
 
 export interface WrittenSong { title: string; caption: string; lyrics: string; instrumental: boolean; language: string; bpm?: number; key?: string }
 export interface WriteSongInput { idea: string; seconds: number; language?: string; title?: string; lyrics?: string; bpm?: number; key?: string; instrumental?: boolean; allowReferences?: boolean; referenceDeps?: ReferenceDeps }
@@ -42,7 +43,7 @@ function referenceStoreFor(directory: string): ReferenceStore {
   if (existing) return existing;
   const store = new ReferenceStore({
     read: () => { const path = join(directory, "lyric-references.json"); return existsSync(path) ? readFileSync(path, "utf8") : null; },
-    write: (text) => { mkdirSync(directory, { recursive: true }); writeFileSync(join(directory, "lyric-references.json"), text, "utf8"); },
+    write: (text) => { makeDir(directory, { recursive: true }); writeFileSync(join(directory, "lyric-references.json"), text, "utf8"); },
   });
   referenceStores.set(directory, store);
   return store;

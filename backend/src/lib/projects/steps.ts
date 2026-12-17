@@ -7,7 +7,7 @@
 // a plain-words Error on any failure (a model failure, a missing input,
 // an unregistered assembler, an output-safety refusal); machine.ts's
 // runBatch() is the one place that catches it and marks the step failed.
-import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -22,10 +22,11 @@ import { gateText } from "./gate";
 import { getAssembler } from "./assemblers";
 import { stepStateFor } from "./types";
 import type { Project, ProjectArtifact, PlanStep, PlanTextStep, PlanAssembleStep, PlanGateStep, PlanToolStep } from "./types";
+import { makeDir } from "@/lib/classFolders";
 
 function projectDir(project: Project): string {
   const dir = join(projectsDir, project.id);
-  mkdirSync(dir, { recursive: true });
+  makeDir(dir, { recursive: true });
   return dir;
 }
 

@@ -3,16 +3,17 @@
 // Home never installs the Tailscale app or signs anyone in.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, chmodSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { dataDir } from "@/lib/paths";
+import { classDir } from "@/lib/paths";
 import { protectSecretPath } from "@/lib/secretPaths";
 import { raiseIssue, resolveIssue, registerFixHandler } from "@/lib/issues";
 import { notifyTsLeafRenewed } from "@/lib/tailscaleTls";
 import { getHouseholdSettingValue, setValue } from "@/lib/settings";
 import { listActivePeople } from "@/lib/access";
 import { encryptSecret, decryptSecret } from "@/lib/secrets";
+import { makeDir } from "@/lib/classFolders";
 
 const execFileAsync = promisify(execFile);
 const TAILSCALE_APP_STORE_CLI = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
@@ -114,8 +115,8 @@ export async function getTailscaleStatus(): Promise<TailscaleStatus> {
   }
 }
 
-const TS_CERT_PATH = join(dataDir, "keys", "tailscale-cert.pem");
-const TS_KEY_PATH = join(dataDir, "keys", "tailscale-key.pem");
+const TS_CERT_PATH = join(classDir("keys"), "tailscale-cert.pem");
+const TS_KEY_PATH = join(classDir("keys"), "tailscale-key.pem");
 let renewalActive = false;
 
 export interface TsCert { certPem: string; keyPem: string; name: string }
@@ -127,9 +128,9 @@ export function getTailscaleLeafForServer(): TsCert | null {
 export async function ensureTailscaleCert(): Promise<TsCert> {
   const status = await getTailscaleStatus();
   if (!status.installed || !status.signedIn || !status.httpsEnabled || !status.dnsName) throw new Error("Sign in to Tailscale and enable HTTPS certificates first.");
-  mkdirSync(join(dataDir, "keys"), { recursive: true, mode: 0o700 });
-  const certPath = join(dataDir, "keys", "tailscale-cert-source.pem");
-  const keyPath = join(dataDir, "keys", "tailscale-key-source.pem");
+  makeDir(classDir("keys"), { recursive: true, mode: 0o700 });
+  const certPath = join(classDir("keys"), "tailscale-cert-source.pem");
+  const keyPath = join(classDir("keys"), "tailscale-key-source.pem");
   try { await execFileAsync(tailscaleBinary(), [...tailscaleSocketArgs(), "cert", "--cert-file", certPath, "--key-file", keyPath, status.dnsName], { timeout: 30_000 }); }
   catch (error) { rmSync(certPath, { force: true }); rmSync(keyPath, { force: true }); throw error; }
   const certPem = readFileSync(certPath, "utf8");

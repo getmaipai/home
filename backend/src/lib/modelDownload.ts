@@ -14,10 +14,11 @@
 // already follows.
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync, readdirSync, statSync, unlinkSync } from "node:fs";
-import { mkdirSync, renameSync } from "node:fs";
+import { renameSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { enginesDir, modelsDir } from "@/lib/paths";
 import { withTimeout } from "@maipai/core/src/withTimeout";
+import { makeDir } from "@/lib/classFolders";
 
 export interface DownloadProgress {
   completedBytes: number;
@@ -102,7 +103,7 @@ async function downloadOnce(
   destPath: string,
   opts: DownloadOptions,
 ): Promise<void> {
-  mkdirSync(dirname(destPath), { recursive: true });
+  makeDir(dirname(destPath), { recursive: true });
   const partPath = `${destPath}.part`;
   const startAt = existsSync(partPath) ? statSync(partPath).size : 0;
 

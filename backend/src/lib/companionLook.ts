@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
@@ -10,6 +10,7 @@ import { complete } from "@/lib/llm";
 import { lookStylePhrase, type LookStyleChoice } from "@/lib/companionLookStyles";
 import { preparePicture } from "@/lib/imaging/prepare";
 import { imagingTargets } from "@/lib/imaging/targets";
+import { makeDir } from "@/lib/classFolders";
 
 const Source = z.enum(["upload", "generated", "edit"]);
 const Version = z.object({ id: z.string().regex(/^v-[0-9]+$/), created_at: z.string().datetime(), source: Source, label: z.string().max(80), width: z.number().int().positive(), height: z.number().int().positive(), from: z.string().nullable(), style: z.string().optional(), steps: z.array(z.string()).optional(), clipped: z.array(z.enum(["left", "right", "top", "bottom"])).optional(), has_original: z.boolean().optional(), model: z.string().nullable().optional(), quality: z.enum(["quick", "detailed"]).nullable().optional(), prompt_hash: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(), model_reported: z.string().nullable().optional() });
@@ -124,7 +125,7 @@ export async function describeCharacter(png: Uint8Array, lookPrompt: string): Pr
   }
 }
 
-function saveLook(id: string, look: CompanionLook): void { const path = manifestPath(id); if (!path) throw new Error("That household companion could not be found."); const dir = lookFolder(id)!; mkdirSync(dir, { recursive: true }); atomicJson(path, look); }
+function saveLook(id: string, look: CompanionLook): void { const path = manifestPath(id); if (!path) throw new Error("That household companion could not be found."); const dir = lookFolder(id)!; makeDir(dir, { recursive: true }); atomicJson(path, look); }
 export function updateSheet(id: string, sheet: CompanionSheet | null): void { saveLook(id, { ...readLook(id), ...(sheet ? { key: sheet.key } : {}), sheet }); }
 export function setSheetCard(id: string, card: { text: string; species?: string }): void { const look = readLook(id); if (!look.sheet) throw new Error("Make the character sheet before editing its card. Start the sheet job, then try again."); const nextCard = { text: card.text, species: card.species ?? look.sheet.card?.species ?? "", colours: look.sheet.card?.colours ?? [] }; saveLook(id, { ...look, sheet: { ...look.sheet, card: nextCard, state: "needs_review", approved_by: null, approved_at: null } }); }
 export function setSheetKey(id: string, key: "#00FF00" | "#FF00FF"): void { const look = readLook(id); if (!look.sheet) throw new Error("Make the character sheet before changing its key colour. Start the sheet job, then try again."); saveLook(id, { ...look, key, sheet: { ...look.sheet, key, state: "needs_review", approved_by: null, approved_at: null } }); }
@@ -239,7 +240,7 @@ export function addVersion(id: string, png: Uint8Array, meta: Omit<LookVersion, 
   if (!dir || !path || !seqPath) throw new Error("That household companion could not be found.");
   const look = readLook(id);
   if (look.versions.length >= 60) throw new Error(LOOK_LIMIT_LINE);
-  mkdirSync(dir, { recursive: true });
+  makeDir(dir, { recursive: true });
   const prior = Number(readFileSyncSafe(seqPath));
   const idNum = Math.max(Number.isSafeInteger(prior) ? prior : 0, ...look.versions.map((v) => Number(v.id.slice(2)))) + 1;
   const version: LookVersion = { id: `v-${idNum}`, created_at: new Date().toISOString(), source: meta.source, label: meta.label.slice(0, 80), width: meta.width, height: meta.height, from: meta.from, ...(meta.style !== undefined ? { style: meta.style } : {}), ...(meta.steps !== undefined ? { steps: meta.steps } : {}), ...(meta.clipped !== undefined ? { clipped: meta.clipped } : {}), ...(meta.model !== undefined ? { model: meta.model } : {}), ...(meta.quality !== undefined ? { quality: meta.quality } : {}), ...(meta.prompt_hash !== undefined ? { prompt_hash: meta.prompt_hash } : {}), ...(meta.model_reported !== undefined ? { model_reported: meta.model_reported } : {}), ...(original ? { has_original: true } : {}) };

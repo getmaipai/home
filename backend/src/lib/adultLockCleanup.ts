@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { and, eq, isNull, like, or } from "drizzle-orm";
 import { db, dbPath, sqlite } from "@/db";
@@ -12,6 +12,7 @@ import { nextHlc } from "@/lib/hlc";
 import { newAdultMarkLogId } from "@/lib/id";
 import { syncCreationMarkForFile } from "@/lib/creations/store";
 import { dataDir } from "@/lib/paths";
+import { makeDir } from "@/lib/classFolders";
 
 export interface CandidateItem { id: string; ownerPersonId: string; provenance: string }
 export interface ScanCounts { notLocked: number; otherKind: number; minorOwner: number; personSet: number; adultStyle: number; labelledSource: number; notSure: number }
@@ -133,7 +134,7 @@ export async function clearAutoLocks(input: { runId: string; byPersonId: string;
   }
   const report: ClearReport = { id: input.runId, at: new Date().toISOString(), by_person_id: input.byPersonId, changed, skipped_counts: scan.counts, undone: false };
   const dir = join(dataDir, "adult-lock-cleanups");
-  mkdirSync(dir, { recursive: true });
+  makeDir(dir, { recursive: true });
   writeFileSync(join(dir, `${input.runId}.json`), JSON.stringify(report, null, 2));
   return { changed: changed.length, report };
 }
@@ -157,7 +158,7 @@ export async function applyClearAutoLocks(scan: ScanResult, options: { outDir: s
     if (!current || currentMarks(current)?.lock !== "on") continue;
     changed.push(...clearOne({ ...candidate, provenance: current.provenance }));
   }
-  mkdirSync(options.outDir, { recursive: true });
+  makeDir(options.outDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   let path = join(options.outDir, `clearAutoLocks-${stamp}.json`);
   for (let i = 1; existsSync(path); i++) path = join(options.outDir, `clearAutoLocks-${stamp}-${i}.json`);

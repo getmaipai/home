@@ -8,13 +8,13 @@
 // `package_installs` row - nothing here ever re-downloads to roll back,
 // since an older version's own files are never deleted until a NEWER
 // install replaces them.
-import { existsSync, mkdirSync, readFileSync, rmSync, renameSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, renameSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { eq } from "drizzle-orm";
 import * as tar from "tar";
 import { db } from "@/db";
 import { packageInstalls, storeIndexState } from "@/db/schema";
-import { dataDir, installedPackageVersionDir, installStagingDir, isValidPackageId } from "@/lib/paths";
+import { dataDir, installedPackageVersionDir, installStagingDir, isValidPackageId, classDir } from "@/lib/paths";
 import { getActiveInstall } from "@/lib/packageResolve";
 import { runSmoke } from "@/lib/smoke";
 import { installRefusal } from "@/lib/capabilities";
@@ -33,6 +33,7 @@ import {
   type LastSeenVersions,
   type VerifiedIndex,
 } from "@/lib/storeIndex";
+import { makeDir } from "@/lib/classFolders";
 
 // `status` on the failure branch (matching lib/commands.ts's own
 // CommandOpResult and lib/plugins.ts's PluginOpResult) - a real gap
@@ -45,7 +46,7 @@ export type StoreResult<T> = Result<T, 400 | 404>;
 
 export function installJournalRoot(): string {
   const root = join(dataDir, "install-journal");
-  mkdirSync(root, { recursive: true });
+  makeDir(root, { recursive: true });
   return root;
 }
 
@@ -247,7 +248,7 @@ async function installLocked(opts: InstallOptions): Promise<InstallResult> {
 
   const staging = installStagingDir(opts.id);
   rmSync(staging, { recursive: true, force: true });
-  mkdirSync(staging, { recursive: true });
+  makeDir(staging, { recursive: true });
   const tarballPath = join(staging, "download.tgz");
   await Bun.write(tarballPath, tarballBytes);
   await tar.extract({ file: tarballPath, cwd: staging });
@@ -313,7 +314,7 @@ async function installLocked(opts: InstallOptions): Promise<InstallResult> {
   });
   markInstallStep(journalRoot, opts.id, "staged");
   rmSync(versionDir, { recursive: true, force: true });
-  mkdirSync(resolve(versionDir, ".."), { recursive: true });
+  makeDir(resolve(versionDir, ".."), { recursive: true });
   renameSync(staging, versionDir);
   markInstallStep(journalRoot, opts.id, "swapped");
 
@@ -428,7 +429,7 @@ export async function uninstall(id: string): Promise<StoreResult<true>> {
     const active = getActiveInstall(id);
     if (!active) return { ok: false, error: `${id} has no active store install to remove`, status: 404 };
     db.delete(packageInstalls).where(eq(packageInstalls.packageId, id)).run();
-    rmSync(resolve(dataDir, "packages", id, "versions"), { recursive: true, force: true });
+    rmSync(resolve(classDir("packages"), id, "versions"), { recursive: true, force: true });
     rmSync(installStagingDir(id), { recursive: true, force: true });
     // The files a live sandbox process might be running just disappeared
     // (or the package fell back to its bundled copy) - see

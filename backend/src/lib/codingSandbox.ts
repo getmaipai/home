@@ -9,7 +9,7 @@
 //   POST /stack/v1/sandboxes/{id}/snapshots   {label}                              -> 201 {id, files}
 //   POST /stack/v1/sandboxes/{id}/snapshots/{snapshot}/restore                     -> 200 {ok:true}
 // Rule 6a: errors and logs name ids and reason codes; the Stack's own sentence (plain words, no paths) is passed through to the person.
-import { mkdir } from "node:fs/promises";
+
 import { StackError } from "@/lib/stack/errors";
 import type { StackClient } from "@/lib/stack/client";
 import { appendLogLine } from "@/lib/log";
@@ -20,6 +20,7 @@ import { db } from "@/db";
 import { codingSessions } from "@/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import type { CodingSandbox } from "@/lib/codingTurns";
+import { makeDirAsync } from "@/lib/classFolders";
 
 export type SandboxFailure = "unavailable" | "lock_not_ready" | "bad_request" | "feature_missing" | "failed";
 export class SandboxClientError extends Error {
@@ -81,7 +82,7 @@ export function createStackSandbox(getClient: () => Pick<StackClient, "sandboxCa
       } else if (existing.status !== 404) await refuse(existing, "get");
       else await existing.body?.cancel().catch(() => undefined);
       const workspace = codingWorkspace(row.personId, sessionId);
-      await mkdir(workspace, { recursive: true });
+      await makeDirAsync(workspace, { recursive: true });
       // Rule 15: a hub folder session is copied and given its baseline before the machine exists, because the Stack mounts this very folder.
       const seeded = await seedWorkspaceForSession(row.personId, sessionId);
       if (!seeded.ok) appendLogLine(`coding.folder_refused session=${sessionId} person=${row.personId} reason=not_there`);

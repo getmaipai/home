@@ -29,6 +29,7 @@ import { transcribeClonedVoiceOnce } from "@/lib/clonedVoiceTranscript";
 import { ensureWhisperSample } from "@/lib/whisperSample";
 import { householdKeyBytes } from "@/lib/secrets";
 import type { Result } from "@/lib/result";
+import { makeDir } from "@/lib/classFolders";
 
 export type ClonedVoiceOpResult<T> = Result<T, 400 | 403 | 404>;
 
@@ -124,7 +125,7 @@ export function saveClonedVoice(
   if (temperature !== null && !inRange(temperature, TEMPERATURE_RANGE)) return { ok: false, status: 400, error: "The sampling temperature must be a number from 0.1 to 2.0." };
   if (pitchSemitones !== null && !inRange(pitchSemitones, PITCH_RANGE)) return { ok: false, status: 400, error: "The pitch offset must be a number from -12 to 12 semitones." };
 
-  ensureDataDir(clonedVoicesDir);
+  makeDir(clonedVoicesDir, { recursive: true, mode: 0o700 });
   const id = newClonedVoiceId();
   const fileName = `${id}.${extension}`;
   const filePath = join(clonedVoicesDir, fileName);

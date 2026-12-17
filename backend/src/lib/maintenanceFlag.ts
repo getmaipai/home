@@ -4,9 +4,9 @@
 // `until` time has passed is ignored, so a crashed writer can never leave chat off.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { dataDir } from "@/lib/paths";
+import { classDir } from "@/lib/paths";
 
-export const maintenanceFlagPath = (): string => process.env.MAIPAI_MAINTENANCE_FLAG ?? join(dataDir, "local-app", "maintenance.json");
+export const maintenanceFlagPath = (): string => process.env.MAIPAI_MAINTENANCE_FLAG ?? join(classDir("runtime"), "maintenance.json");
 
 /** True while a flag file names a future `until` (epoch seconds). Unreadable or malformed never blocks chat. */
 export function maintenanceActive(now = Date.now()): boolean {

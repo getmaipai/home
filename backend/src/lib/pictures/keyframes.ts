@@ -6,9 +6,10 @@
 // computer, three JPEGs come back, the folder is removed.
 import { atBackgroundPriority } from "@/lib/backgroundPriority";
 import { findFfmpeg } from "@/lib/ffmpegPath";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { makeDir } from "@/lib/classFolders";
 
 const HELPER_SOURCE = join(import.meta.dir, "keyframes.swift");
 const FRAME_SIDE = 768;
@@ -17,7 +18,7 @@ const COMPILE_DEADLINE_MS = 120_000;
 
 function workRoot(): string {
   const dir = join(tmpdir(), "maipai-agecheck");
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  makeDir(dir, { recursive: true, mode: 0o700 });
   return dir;
 }
 
@@ -48,7 +49,7 @@ async function compileHelper(): Promise<string | null> {
   const swiftc = Bun.which("swiftc");
   if (!swiftc) return null;
   const cache = join(workRoot(), "swift-cache");
-  mkdirSync(cache, { recursive: true });
+  makeDir(cache, { recursive: true });
   const building = `${target}.${process.pid}.${Date.now()}.tmp`;
   const child = Bun.spawn([swiftc, "-O", HELPER_SOURCE, "-o", building], { stdout: "ignore", stderr: "ignore", env: { ...process.env, CLANG_MODULE_CACHE_PATH: cache } });
   const timer = setTimeout(() => child.kill(), COMPILE_DEADLINE_MS);

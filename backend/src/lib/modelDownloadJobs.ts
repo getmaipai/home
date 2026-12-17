@@ -8,7 +8,7 @@
 // persisted to model_download_jobs (db/schema.ts) so a browser refresh
 // mid-download still shows real progress, and a crash mid-download
 // resumes from the .part file on the next attempt rather than restarting.
-import { existsSync, chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, chmodSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -24,6 +24,7 @@ import { CHAT_MODEL_SETTING_KEY } from "@/settings/aiKeys";
 import { getChatClient, restartChatBackend, getLastPostLoadCheck } from "@/lib/llmSupervisor";
 import { trigger } from "@/lib/notifications";
 import { trackBackgroundWork } from "@/lib/backgroundWork";
+import { makeDir } from "@/lib/classFolders";
 
 export type JobStatus =
   | "queued"
@@ -159,7 +160,7 @@ async function downloadArchiveVerified(
   destDir: string,
   onProgress: (completed: number, total: number) => void,
 ): Promise<void> {
-  mkdirSync(destDir, { recursive: true });
+  makeDir(destDir, { recursive: true });
   // Stable name, not randomized: downloadUrl's own resume-from-.part
   // support depends on this path being the same across a crash and the
   // next retry (the same reason modelPath below is stable). Safe from

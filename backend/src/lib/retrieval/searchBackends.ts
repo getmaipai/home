@@ -12,11 +12,12 @@
 //   - a small snapshot file so a restart does not reset a cooldown.
 //
 // It decides where a query goes, never who may ask: each adapter keeps its own gates (age band, guest, source mode).
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { HostError } from "@maipai/spec/emulators/ts/host-emulator.js";
 import { dataDir } from "@/lib/paths";
 import { blendWebRows, normalizeUrlKey, type WebRow, type WebRows } from "@/lib/retrieval/webSources";
+import { makeDir } from "@/lib/classFolders";
 
 export type BackendId = "searxng" | "ddgs" | "wikimedia" | "hosted";
 export type BackendOutcome = "ok" | "empty" | "junk" | "blocked" | "failed" | "busy";
@@ -134,7 +135,7 @@ function writeSnapshotNow(): void {
       if (entry && (entry.level > 0 || entry.bannedUntil > 0)) backends[id] = { level: entry.level, bannedUntil: entry.bannedUntil };
     }
     const path = snapshotPath();
-    mkdirSync(dirname(path), { recursive: true });
+    makeDir(dirname(path), { recursive: true });
     const tmp = `${path}.${process.pid}.tmp`;
     writeFileSync(tmp, JSON.stringify({ v: 1, backends }), "utf8");
     renameSync(tmp, path);

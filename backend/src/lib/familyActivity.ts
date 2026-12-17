@@ -4,11 +4,12 @@
 // path override MAIPAI_FAMILY_ACTIVITY). It says how many turns are running and until when that is true (a refresh every 20 s keeps it
 // fresh; a hub that dies mid-turn lets the claim lapse after 60 s). It never queues, caps or delays a turn: every write is advisory and a
 // failed write is ignored. The turn itself is unchanged.
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { dataDir } from "@/lib/paths";
+import { classDir } from "@/lib/paths";
+import { makeDir } from "@/lib/classFolders";
 
-export const familyActivityPath = (): string => process.env.MAIPAI_FAMILY_ACTIVITY ?? join(dataDir, "local-app", "family-active.json");
+export const familyActivityPath = (): string => process.env.MAIPAI_FAMILY_ACTIVITY ?? join(classDir("runtime"), "family-active.json");
 const CLAIM_SECONDS = 60;
 const REFRESH_MS = 20_000;
 
@@ -18,7 +19,7 @@ let timer: ReturnType<typeof setInterval> | null = null;
 function write(): void {
   try {
     const f = familyActivityPath();
-    mkdirSync(dirname(f), { recursive: true });
+    makeDir(dirname(f), { recursive: true });
     const tmp = `${f}.tmp.${process.pid}`;
     writeFileSync(tmp, JSON.stringify({ active, until: Math.floor(Date.now() / 1000) + CLAIM_SECONDS }), { mode: 0o644 });
     renameSync(tmp, f);

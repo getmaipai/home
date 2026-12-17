@@ -2,11 +2,12 @@
 // Lists SUBFOLDERS only (never a file name) of a directory on the machine Home
 // runs on. Every path is resolved through realpath before it is answered, so a
 // symlink can never carry a person into a folder this file would refuse.
-import { accessSync, constants, mkdirSync, readdirSync, realpathSync, statfsSync, statSync, type Dirent } from "node:fs";
+import { accessSync, constants, readdirSync, realpathSync, statfsSync, statSync, type Dirent } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { repoRoot } from "./paths";
 import type { Result } from "@/lib/result";
+import { makeDir } from "@/lib/classFolders";
 
 export type FolderRow = { name: string; path: string; writable: boolean };
 export type FolderListing = {
@@ -114,7 +115,7 @@ export function createFolder(parent: string, name: string): FolderResult<FolderR
   if (!resolved.ok) return resolved;
   if (!isWritable(resolved.value)) return { ok: false, status: 403, error: "That folder is read-only. Pick another folder, or fix its permissions and try again." };
   const target = join(resolved.value, name.trim());
-  try { mkdirSync(target); }
+  try { makeDir(target); }
   catch (error) {
     if ((error as NodeJS.ErrnoException).code === "EEXIST") return { ok: false, status: 409, error: "A folder with that name already exists here. Pick a different name, or open the existing folder." };
     return { ok: false, status: 403, error: "MaiPai could not create that folder. Pick another location, or fix the folder's permissions and try again." };

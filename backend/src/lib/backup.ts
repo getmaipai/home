@@ -53,7 +53,7 @@ const SNAPSHOT_PREFIX = ".snapshot-";
 // within seconds of the next backup rather than sitting until someone
 // happens to look.
 export function cleanupStaleSnapshots(): number {
-  ensureDataDir(backupDir);
+  makeDir(backupDir, { recursive: true, mode: 0o700 });
   let removed = 0;
   for (const f of readdirSync(backupDir)) {
     if (f.startsWith(SNAPSHOT_PREFIX)) {
@@ -76,7 +76,7 @@ export function cleanupStaleSnapshots(): number {
  * duration. The Worker opens its own read-only connection to the same
  * file and runs VACUUM INTO there, returning the snapshot path. */
 async function snapshotToTempFile(): Promise<string> {
-  ensureDataDir(backupDir);
+  makeDir(backupDir, { recursive: true, mode: 0o700 });
   const tmpPath = join(backupDir, `${SNAPSHOT_PREFIX}${Date.now()}-${randomSuffix(8)}.db`);
   const workerPath = join(dirname(fileURLToPath(import.meta.url)), "snapshotWorker.ts");
   const worker = new Worker(workerPath);
@@ -99,6 +99,7 @@ async function snapshotToTempFile(): Promise<string> {
 // pattern Roster/TurnValue/ConversationTurnRow/ResolvedSetting already
 // use; re-exported here since this is where callers already look for it.
 import type { BackupInfo } from "@/wire";
+import { makeDir } from "@/lib/classFolders";
 export type { BackupInfo } from "@/wire";
 
 // A random suffix, not just the timestamp: two backups started within the
@@ -117,7 +118,7 @@ function toInfo(filename: string): BackupInfo {
 /** Every real backup on the `local` target, newest first (2.5's `hub` and
  * `smb` targets don't exist: no robot or NAS integration built yet). */
 export function listBackups(): BackupInfo[] {
-  ensureDataDir(backupDir);
+  makeDir(backupDir, { recursive: true, mode: 0o700 });
   return readdirSync(backupDir)
     .filter((f) => f.endsWith(FILE_SUFFIX))
     .map(toInfo)

@@ -1,10 +1,11 @@
 // Home downloads only the small Silero VAD model used to cut streaming
 // audio into utterances. Transcription models belong to the Stack.
-import { mkdirSync } from "node:fs";
+
 import { join } from "node:path";
 import { downloadUrl } from "@/lib/modelDownload";
 import { sttDir } from "@/lib/paths";
 import { singleflight } from "@maipai/core/src/singleflight";
+import { makeDir } from "@/lib/classFolders";
 
 export const SILERO_VAD_ASSET = {
   file: "silero_vad.onnx",
@@ -18,7 +19,7 @@ export function sileroVadPath(): string {
 }
 
 export const ensureSileroVadAsset = singleflight(async (): Promise<void> => {
-  mkdirSync(sttDir, { recursive: true });
+  makeDir(sttDir, { recursive: true });
   await downloadUrl(SILERO_VAD_ASSET.url, sileroVadPath(), {
     expectedSha256: SILERO_VAD_ASSET.sha256,
     expectedBytes: SILERO_VAD_ASSET.expectedBytes,

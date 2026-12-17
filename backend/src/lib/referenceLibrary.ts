@@ -17,7 +17,7 @@
 // services: we are the user), and trusts whatever that catalog and its
 // `.meta4` currently say.
 import { DOMParser } from "linkedom";
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { downloadUrl, type DownloadProgress } from "@/lib/modelDownload";
 import { raiseIssue, resolveIssue, registerFixHandler } from "@/lib/issues";
@@ -29,6 +29,7 @@ import {
   KIWIX_SIDECAR_ID,
 } from "@/lib/kiwixSidecar";
 import { getSidecar, startSidecar, stopSidecar } from "@/lib/sidecars";
+import { makeDir } from "@/lib/classFolders";
 
 export const KIWIX_CATALOG_URL = "https://library.kiwix.org/catalog/v2/entries";
 const ISSUE_SOURCE = "reference-library";
@@ -239,7 +240,7 @@ export async function installReferenceFlavour(
   try {
     const resolved = await resolveReferenceFlavour(book, language, flavour, opts.catalogUrl);
     const libraryDir = opts.location ?? referenceLibraryDir();
-    mkdirSync(libraryDir, { recursive: true });
+    makeDir(libraryDir, { recursive: true });
     const stablePath = join(libraryDir, slotFileName(resolved.name, resolved.flavour));
     const replacedPrevious = existsSync(stablePath);
     const incomingPath = `${stablePath}.incoming`;

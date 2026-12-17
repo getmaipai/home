@@ -2,7 +2,7 @@
 // one root per person, `<coding root>/<person>/projects`, created on first use; a runtime deny list with exactly one exemption (that folder and what is
 // inside it); a parser for the stored form `projects/<relative>`; and a realpath walk that refuses a link in any component. The system-root refusal is
 // reused from lib/folderBrowse.ts, never copied. No log line here holds a name or a path (rule 6a).
-import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, type Dirent } from "node:fs";
+import { chmodSync, existsSync, lstatSync, readdirSync, realpathSync, type Dirent } from "node:fs";
 import { homedir } from "node:os";
 import { join, sep } from "node:path";
 import { classDir, dataDir, repoRoot } from "@/lib/paths";
@@ -12,6 +12,7 @@ import { listNasMounts } from "@/lib/nasMounts";
 import { refusedReason } from "@/lib/folderBrowse";
 import { stackDataDir } from "@/lib/localStackService";
 import { walkNoLinks } from "@/lib/noLinkWalk";
+import { makeDir } from "@/lib/classFolders";
 
 export interface BrowseFolderRow { name: string; has_git: boolean }
 export type BrowseTarget = { ok: true; dir: string; relative: string } | { ok: false; status: 400 | 403 | 404; error: string };
@@ -42,11 +43,11 @@ class ProjectsRootError extends Error {}
 export function ensureProjectsRoot(personId: string): string {
   const root = projectsRootFor(personId);
   // One level at a time, checked before it is used: a link in either place is refused before anything is created or changed behind it (rule 5).
-  mkdirSync(codingWorkspaceRoot(), { recursive: true });
+  makeDir(codingWorkspaceRoot(), { recursive: true });
   let dir = codingWorkspaceRoot();
   for (const part of [personId, "projects"]) {
     dir = join(dir, part);
-    try { mkdirSync(dir); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error; }
+    try { makeDir(dir); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error; }
     const st = lstatSync(dir);
     if (st.isSymbolicLink()) throw new ProjectsRootError(`The "${part}" folder is a link. Replace it with a real folder, then browse again.`);
     if (!st.isDirectory()) throw new ProjectsRootError(`The "${part}" folder is not a folder. Remove whatever sits in its place, then browse again.`);
@@ -75,7 +76,7 @@ function denyEntries(): DenyEntry[] {
   return [
     { label: "the Home data directory", path: dataDir },
     ...DATA_CLASSES.map((c) => ({ label: `the ${c.title} folder`, path: classDir(c.id) })),
-    { label: "the keystore", path: join(dataDir, "keys") },
+    { label: "the keystore", path: classDir("keys") },
     { label: "MaiPai Home's program folder", path: repoRoot },
     { label: "the Stack's data directory", path: stackDataDir() },
     { label: "the coding workspace root", path: codingWorkspaceRoot() },

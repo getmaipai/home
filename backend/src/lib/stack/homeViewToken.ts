@@ -12,14 +12,15 @@
 //      The Stack makes it at first use, and only when a full-view ask presents some token, so a Home that finds no file asks once with a
 //      placeholder on `GET /stack/v1/health` (refused 403, which is how the Stack makes the file; `/healthz` answers before that check and does not)
 //      and reads the file again.
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { dataDir } from "@/lib/paths";
+import { classDir } from "@/lib/paths";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { protectSecretPath } from "@/lib/secretPaths";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { stackDataDir } from "@/lib/localStackService";
 import { isRemoteStackSelected } from "@/lib/stackEngine";
+import { makeDir } from "@/lib/classFolders";
 
 export const MIN_TOKEN_CHARS = 16;
 export const VIEW_HEADER = "x-maipai-view";
@@ -27,7 +28,7 @@ export const HOME_TOKEN_HEADER = "x-maipai-home-token";
 const ISSUE_SOURCE = "stack";
 const ISSUE_KEY = "adult.view_key";
 
-const linkDir = join(dataDir, "keys", "stack-link");
+const linkDir = join(classDir("keys"), "stack-link");
 const remoteTokenPath = join(linkDir, "home-view-token.enc");
 const PLACEHOLDER = "home-asks-the-stack-to-make-its-key";
 
@@ -48,7 +49,7 @@ export function readRemoteViewToken(): string | null {
 export function storeRemoteViewToken(token: string): boolean {
   const key = usable(token);
   if (!key) return false;
-  mkdirSync(linkDir, { recursive: true, mode: 0o700 });
+  makeDir(linkDir, { recursive: true, mode: 0o700 });
   protectSecretPath(linkDir);
   writeFileSync(remoteTokenPath, encryptSecret(key), { mode: 0o600 });
   try { chmodSync(remoteTokenPath, 0o600); } catch { /* best effort */ }

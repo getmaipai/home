@@ -1,9 +1,10 @@
 // MEM-SPACE-08: installs the Mac app helper from the Close apps card and the setup wizard. The one definition of how is scripts/app-helper.sh
 // (user-level LaunchAgent, built on this Mac, no privileges, `remove` undoes it); install.sh calls the same script. Nothing leaves the home.
-import { appendFileSync, existsSync, mkdirSync } from "node:fs";
+import { appendFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { consoleUserHome, helperSocketPath, listHelperApps } from "@/lib/appHelperClient";
 import { homedir, tmpdir } from "node:os";
+import { makeDir } from "@/lib/classFolders";
 
 export type HelperInstallResult = "installed" | "no_toolchain" | "nobody_logged_in" | "not_mac" | "failed";
 export interface HelperInstallOutcome { result: HelperInstallResult; message: string }
@@ -28,7 +29,7 @@ type Run = (script: string) => Promise<number>;
 export const installLogPath = () => process.env.NODE_ENV === "test" ? join(tmpdir(), "maipai-test-app-helper-install.log") : join((process.getuid?.() === 0 ? consoleUserHome() : null) ?? homedir(), "Library", "Logs", "MaiPai", "app-helper-install.log");
 const runScript: Run = async (script) => {
   const log = installLogPath();
-  try { mkdirSync(join(log, ".."), { recursive: true }); } catch { /* the log is a help, never a blocker */ }
+  try { makeDir(join(log, ".."), { recursive: true }); } catch { /* the log is a help, never a blocker */ }
   const note = (text: string) => { try { appendFileSync(log, text, { mode: 0o644 }); } catch { /* same */ } };
   const child = Bun.spawn(["bash", script, "install"], { stdout: "pipe", stderr: "pipe", env: process.env });
   const timer = setTimeout(() => child.kill(), 10 * 60_000);

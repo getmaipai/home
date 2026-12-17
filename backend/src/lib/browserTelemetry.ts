@@ -1,8 +1,9 @@
 // BROWSER-18: what the hosted browser page and Home's relay saw, kept so a choppy picture can be traced to the stage that loses time.
 // Numbers and short words only: the page's report is cut down to a fixed list of fields (no address, title or page content can pass), the
 // last 200 samples are kept in memory and in one small file on this computer (beside hub.log). Nothing leaves the computer.
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { makeDir } from "@/lib/classFolders";
 
 const NUMBERS = ["fps", "arrived", "gapP95Ms", "gapMaxMs", "lateP95Ms", "lateMaxMs", "dropped", "lost", "keyAsks", "drawMeanMs", "decoderQueue", "devicePixelRatio", "canvasWidth", "canvasHeight", "paneWidth", "paneHeight", "downlinkMbps", "rttMs"] as const;
 const BOOLEANS = ["hardwareHint", "visible"] as const;
@@ -33,7 +34,7 @@ export class BrowserTelemetryLog {
     this.rows.push(row);
     if (this.rows.length > this.keep) this.rows.shift();
     try {
-      mkdirSync(dirname(this.file), { recursive: true });
+      makeDir(dirname(this.file), { recursive: true });
       appendFileSync(this.file, `${JSON.stringify(row)}\n`);
       this.written += 1;
       if (this.written >= this.keep) { // rewrite the file with the kept rows so it never grows past about twice the kept count

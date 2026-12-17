@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, statSync, writeFileSync, renameSync, readdirSync, unlinkSync, existsSync } from "node:fs";
+import { readFileSync, statSync, writeFileSync, renameSync, readdirSync, unlinkSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -13,6 +13,7 @@ import { libraryProvenance, libraryProvenanceSql } from "@/lib/libraryProvenance
 import { companionsOf } from "@/lib/libraryTrash";
 import { MAX_CHAT_IMAGE_BYTES } from "@/wire";
 import type { PersonRow } from "@/types";
+import { makeDir } from "@/lib/classFolders";
 
 export const thumbnailsDir = classDir("previews");
 export function previewStats() {
@@ -68,7 +69,7 @@ function generate(row: Row, path: string, width: number, mayRead: () => boolean)
     const bytes = await sharp(input, { failOn: "error", limitInputPixels: 64_000_000 }).rotate()
       .resize({ width, height: width, fit: "inside", withoutEnlargement: true }).webp({ quality: 75 }).toBuffer();
     if (!mayRead() || epoch !== generation) throw new Error("no preview");
-    mkdirSync(thumbnailsDir,{ recursive: true });
+    makeDir(thumbnailsDir,{ recursive: true });
     const temp = `${path}.tmp`;
     writeFileSync(temp,bytes); renameSync(temp,path);
     return bytes;

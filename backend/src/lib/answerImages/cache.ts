@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { classDir } from "@/lib/paths";
 import type { AgeBand } from "@/lib/ageBand";
+import { makeDir } from "@/lib/classFolders";
 
 export const answerImagesCacheDir = classDir("answer-images");
 const INDEX = () => join(answerImagesCacheDir, "index.json");
@@ -16,7 +17,7 @@ type CacheIndex = Record<string, CacheEntry>;
 function readIndex(): CacheIndex {
   try { return JSON.parse(readFileSync(INDEX(), "utf8")) as CacheIndex; } catch { return {}; }
 }
-function writeIndex(index: CacheIndex): void { mkdirSync(answerImagesCacheDir, { recursive: true }); writeFileSync(INDEX(), JSON.stringify(index)); }
+function writeIndex(index: CacheIndex): void { makeDir(answerImagesCacheDir, { recursive: true }); writeFileSync(INDEX(), JSON.stringify(index)); }
 function file(id: string, variant: "tile" | "full"): string { return join(answerImagesCacheDir, `${id}-${variant}.webp`); }
 
 function sweep(index: CacheIndex): void {
@@ -53,7 +54,7 @@ export async function putAnswerImage(input: PutInput): Promise<string> {
     const prior = MEMORY.get(id);
     MEMORY.set(id, { ...entry, bands: mergedBands(prior, input.band), temporaryChatId: input.temporaryChatId, memory: { tile: new Uint8Array(input.tile), full: new Uint8Array(input.full) } });
   } else {
-    mkdirSync(answerImagesCacheDir, { recursive: true });
+    makeDir(answerImagesCacheDir, { recursive: true });
     writeFileSync(file(id, "tile"), input.tile); writeFileSync(file(id, "full"), input.full);
     const index = readIndex(); index[id] = { ...entry, bands: mergedBands(index[id], input.band) }; sweep(index); writeIndex(index);
   }
@@ -73,7 +74,7 @@ export async function getAnswerImage(id: string, band: AgeBand, variant: "tile" 
     const refetched = await fetchAnswerImages([{ id, url: entry.originalUrl, leadImage: entry.leadImage }]);
     const image = refetched.images.find(candidate => candidate.id === id);
     if (!image) return null;
-    mkdirSync(answerImagesCacheDir, { recursive: true });
+    makeDir(answerImagesCacheDir, { recursive: true });
     writeFileSync(file(id, "tile"), image.tile); writeFileSync(file(id, "full"), image.full);
     entry.bytes = image.tile.byteLength + image.full.byteLength; entry.evicted = false; entry.lastUsedAt = new Date().toISOString();
     sweep(index); writeIndex(index);

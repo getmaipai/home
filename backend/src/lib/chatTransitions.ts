@@ -2,10 +2,11 @@
 // computer. Each chat transition (Reduced in and out, Max load, Max self-test, a coding-mode change) records how long it took; the median of
 // the last few runs is the estimate. With no history the measured default (Studio, 2026-11-01) stands. The line rides the existing health
 // snapshot and composer notice (RULES S6): this file is words and numbers, never a status surface of its own.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { dataDir } from "@/lib/paths";
+import { classDir } from "@/lib/paths";
 import type { ComposerNotice } from "@/lib/failureCopy";
+import { makeDir } from "@/lib/classFolders";
 
 export type TransitionKind = "enter_reduced" | "leave_reduced" | "max_load" | "self_test" | "mode_change";
 
@@ -18,7 +19,7 @@ export const RUNNING_LONG_LINE = "Taking longer than usual. Still working.";
 
 let history: Partial<Record<TransitionKind, number[]>> | null = null;
 let fileOverride: string | null = null;
-const file = () => fileOverride ?? join(dataDir, "local-app", "chat-transition-times.json");
+const file = () => fileOverride ?? join(classDir("runtime"), "chat-transition-times.json");
 export function __resetTransitionsForTests(path: string | null = null): void { history = null; fileOverride = path; active = null; modeSince = null; }
 
 function load(): Partial<Record<TransitionKind, number[]>> {
@@ -33,7 +34,7 @@ export function recordTransition(kind: TransitionKind, ms: number): void {
   const all = load();
   all[kind] = [...(all[kind] ?? []), Math.round(ms)].slice(-KEEP);
   try {
-    if (!existsSync(join(file(), ".."))) mkdirSync(join(file(), ".."), { recursive: true });
+    if (!existsSync(join(file(), ".."))) makeDir(join(file(), ".."), { recursive: true });
     writeFileSync(file(), JSON.stringify(all));
   } catch { /* the estimate still works from memory */ }
 }

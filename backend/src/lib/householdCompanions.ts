@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PackageManifest, type PackageManifest as Manifest } from "@maipai/spec/gen/ts/manifest.js";
 import { dataDir } from "@/lib/paths";
@@ -10,6 +10,7 @@ import { checkSpeechStyle } from "@maipai/spec/voice/ts/speechSounds.js";
 import { floorProblemsForStyle } from "@/lib/speechSounds";
 import { sqlite } from "@/db";
 import { tombstoneMemoryRecords } from "@/lib/memory";
+import { makeDir } from "@/lib/classFolders";
 
 function root(): string { return join(process.env.MAIPAI_DATA_DIR || dataDir, "companions"); }
 type Companion = NonNullable<Manifest["companion"]>;
@@ -75,7 +76,7 @@ function write(manifest: Manifest): WriteResult {
     if (problems.length) return { ok: false, error: problems.slice(0, 3).join(" "), fields: { speech_style: problems[0]! } };
   }
   try {
-    mkdirSync(dir, { recursive: true });
+    makeDir(dir, { recursive: true });
     const tmp = join(dir, `.manifest-${crypto.randomUUID()}.tmp`);
     writeFileSync(tmp, `${JSON.stringify(parsed.data, null, 2)}\n`, { flag: "wx" });
     renameSync(tmp, join(dir, "manifest.json"));

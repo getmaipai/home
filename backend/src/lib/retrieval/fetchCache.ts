@@ -19,10 +19,11 @@
 // only `fetch_cache_entry`.
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { cacheDir } from "@/lib/paths";
 import { getHouseholdSettingValue } from "@/lib/settings";
+import { makeDir } from "@/lib/classFolders";
 
 export type FetchCacheKind = "page" | "availability" | "archive";
 
@@ -90,7 +91,7 @@ CREATE INDEX IF NOT EXISTS fetch_cache_entry_used ON fetch_cache_entry (last_use
 export function openFetchCache(path: string): FetchCache {
   if (path !== ":memory:") {
     const dir = dirname(path);
-    if (!existsSync(dir)) mkdirSync(dir, { recursive: true, mode: 0o700 });
+    if (!existsSync(dir)) makeDir(dir, { recursive: true, mode: 0o700 });
   }
   const sqlite = new Database(path);
   sqlite.exec("PRAGMA journal_mode = WAL");

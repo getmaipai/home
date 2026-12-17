@@ -57,16 +57,21 @@ export const bootLocations = resolveLocations({ env: process.env, repoRoot });
 // the one list) resolved here, never hand-joined. `MAIPAI_BACKUP_DIR` names
 // the `backups` folder itself.
 const classDirsForTests = new Map<string, string>();
+const recordedForTests = new Set<string>();
 export function classDir(id: string): string {
   return classDirsForTests.get(id) ?? locateClass(bootLocations, id).path;
 }
 
 /** Which of `env`, `record` or `default` decided a class's folder. */
 export function classSource(id: string): ClassPathSource {
+  if (recordedForTests.has(id)) return "record";
   return locateClass(bootLocations, id).source;
 }
 
-export function __setClassDirForTests(id: string, dir: string | null): void {
+/** `recorded` makes the override count as chosen by the location record. */
+export function __setClassDirForTests(id: string, dir: string | null, recorded = false): void {
+  if (recorded && dir !== null) recordedForTests.add(id);
+  else recordedForTests.delete(id);
   if (dir === null) classDirsForTests.delete(id);
   else classDirsForTests.set(id, dir);
 }

@@ -1,7 +1,8 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { dataDir } from "@/lib/paths";
 import { randomSuffix } from "@/lib/id";
+import { makeDir } from "@/lib/classFolders";
 
 const PATH = join(dataDir, "device-id6.txt");
 
@@ -21,7 +22,7 @@ export function getDeviceId6(): string {
       return raw;
     }
   }
-  if (!existsSync(dataDir)) mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+  if (!existsSync(dataDir)) makeDir(dataDir, { recursive: true, mode: 0o700 });
   const fresh = randomSuffix(6);
   writeFileSync(PATH, fresh, { mode: 0o600 });
   cached = fresh;

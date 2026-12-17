@@ -3,10 +3,11 @@
 // string, no body, no mail, link or person data in the request) and runs only
 // when enabled. All checks against the lists happen offline on stored copies.
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { getDomain } from "tldts";
+import { makeDir } from "@/lib/classFolders";
 
 /** One mirrored public list file. */
 export const BLOCKLIST_SOURCES = [
@@ -265,7 +266,7 @@ export async function refreshBlocklists(options: {
 	}
 	const pinnedAt = (options.now ?? new Date()).toISOString();
 	const sources: Record<string, { sha256: string; count: number }> = {};
-	mkdirSync(options.dir, { recursive: true });
+	makeDir(options.dir, { recursive: true });
 	const staged: { path: string; data: string }[] = [];
 	for (const source of BLOCKLIST_SOURCES) {
 		const text = texts.get(source.kind)!;

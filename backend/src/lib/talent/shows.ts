@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { and, eq, isNull } from "drizzle-orm";
@@ -37,6 +37,7 @@ import { isPresetVoice } from "@/lib/voiceForSpeech";
 import { buildScriptedBriefing, canScriptBriefing } from "./scriptedBriefing";
 import { stampMediaById } from "@/lib/filter/ratingsSweep";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
+import { makeDir } from "@/lib/classFolders";
 
 export type ShowSource = Show["sources"][number];
 export type Schedule = NonNullable<Show["schedule"]>;
@@ -131,7 +132,7 @@ export function dueShows(now: Date): Array<{ production: Production; owner: Pers
 }
 
 function cachePath(productionId: string, episodeId: string) { return join(dataDir, "talent", productionId, `${episodeId}.json`); }
-function writeCache(productionId: string, episodeId: string, value: unknown) { const path = cachePath(productionId, episodeId); mkdirSync(join(dataDir, "talent", productionId), { recursive: true }); writeFileSync(path, JSON.stringify(value)); }
+function writeCache(productionId: string, episodeId: string, value: unknown) { const path = cachePath(productionId, episodeId); makeDir(join(dataDir, "talent", productionId), { recursive: true }); writeFileSync(path, JSON.stringify(value)); }
 function readCache<T>(productionId: string, episodeId: string): T | null { try { return JSON.parse(readFileSync(cachePath(productionId, episodeId), "utf8")) as T; } catch { return null; } }
 function stage(production: Production, episodeId: string, name: NonNullable<Show["state"]>["stage"], now: Date, patch: Record<string, unknown> = {}) { setShowState(production.owner_person_id, production.id, { ...(production.show?.state ?? {}), episode_id: episodeId, stage: name, started_at: now.toISOString(), reason: null, ...patch } as never); }
 
@@ -194,7 +195,7 @@ export async function makeEpisode(actor: PersonRow, productionId: string, opts: 
     stateCache(productionId, episodeId, { brief, outline, script, kept, madeAt: now.toISOString(), ...(savedRendered ? { rendered: savedRendered } : {}) });
     if (currentStage === "voices") {
       brief ??= await buildBrief(actor, production, format, now); script ??= { title: "Morning Update", segments: [] };
-      const outDir = join(dataDir, "talent", productionId, episodeId); mkdirSync(outDir, { recursive: true });
+      const outDir = join(dataDir, "talent", productionId, episodeId); makeDir(outDir, { recursive: true });
       const rendered = await renderLines(script, brief.cast, outDir, stack);
       (stageCache as Map<string, unknown>).set(`${episodeId}:rendered`, rendered);
       currentStage = "mix"; stage(production, episodeId, "mix", now);

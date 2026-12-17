@@ -3,7 +3,7 @@
 // confirmed on disk AND its bytes hash to the content row's sha256. If the one path is missing or damaged and a queued
 // copy has the right bytes, that copy is moved into place first, so the migration can never leave a record without
 // readable bytes. Hashing is streamed (a video can be gigabytes) and runs off the boot path.
-import { createReadStream, existsSync, mkdirSync, renameSync, unlinkSync } from "node:fs";
+import { createReadStream, existsSync, renameSync, unlinkSync } from "node:fs";
 import { dirname } from "node:path";
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
@@ -11,6 +11,7 @@ import { db } from "@/db";
 import { attachments, fileBlobRemovals, fileContents } from "@/db/schema";
 import { attachmentFilePath } from "@/lib/attachments";
 import { syncAllFileReferences } from "@/lib/fileContent";
+import { makeDir } from "@/lib/classFolders";
 
 export interface ReclaimResult { removed: number; promoted: number; kept: number; dropped: number }
 
@@ -50,7 +51,7 @@ export async function reclaimQueuedBlobs(): Promise<ReclaimResult> {
     const canonicalIntact = existsSync(canonical) && (await digestOfFile(canonical)) === content.sha256;
     if (!canonicalIntact) {
       // The one stored file is missing or damaged and this copy has the right bytes: it becomes the stored file.
-      mkdirSync(dirname(canonical), { recursive: true });
+      makeDir(dirname(canonical), { recursive: true });
       renameSync(queuedFile, canonical);
       result.promoted += 1;
       drop();

@@ -8,12 +8,13 @@
 import { Database } from "bun:sqlite";
 import { enrichmentStore, ENRICHMENT_SCHEMA, type Enrichment } from "@/lib/news/enrichmentStore";
 import { prefetchBudget, PREFETCH_SCHEMA } from "@/lib/news/prefetchBudget";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { cacheDir } from "@/lib/paths";
 import type { AgeBand } from "@/lib/ageBand";
 import { NewsItem } from "@maipai/spec/gen/ts/news-item.js";
 import { stampShelfItem } from "@/lib/filter/shelfStamp";
+import { makeDir } from "@/lib/classFolders";
 
 export type ShelfItem = NewsItem;
 
@@ -140,7 +141,7 @@ function toItem(row: Row): ShelfItem | null {
 export function openShelfStore(path: string): ShelfStore {
   if (path !== ":memory:") {
     const dir = dirname(path);
-    if (!existsSync(dir)) mkdirSync(dir, { recursive: true, mode: 0o700 });
+    if (!existsSync(dir)) makeDir(dir, { recursive: true, mode: 0o700 });
   }
   const sqlite = new Database(path);
   sqlite.exec("PRAGMA journal_mode = WAL");

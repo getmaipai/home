@@ -9,6 +9,7 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { markGitConnectionFailing, type GitCredential } from "@/lib/gitConnections";
+import { makeDirAsync } from "@/lib/classFolders";
 
 export class GitHostError extends Error {}
 
@@ -139,7 +140,7 @@ export async function cloneIntoWorkspace(input: CloneInput): Promise<{ baseBranc
   const url = resolveRemote(input.credential, input.remote ?? { owner: input.owner, repo: input.repo });
   const file = allowFileForTests;
   if (await fs.lstat(input.destination).then(() => true, () => false)) throw new GitHostError("The session's workspace folder already exists. Start a new session instead.");
-  await fs.mkdir(path.dirname(input.destination), { recursive: true });
+  await makeDirAsync(path.dirname(input.destination), { recursive: true });
   const common = { token: input.credential.token, credentialUser: userFor(input.credential), credentialHost: input.credential.host, allowFile: file };
   const cloned = await runGit(["clone", "--no-checkout", "--no-tags", "--no-recurse-submodules", "--template=", "--", url, input.destination], { ...common, timeoutMs: NETWORK_MS });
   try {
@@ -252,7 +253,7 @@ async function copyWorkingFiles(from: string, to: string): Promise<void> {
       if (SKIP_DIRS.has(entry.name) || entry.isSymbolicLink()) continue;
       if (++entries > COPY_MAX_ENTRIES) throw new GitHostError("The workspace holds too many files for Home to compare. Remove generated files and try again.");
       const at = path.join(rel, entry.name);
-      if (entry.isDirectory()) { await fs.mkdir(path.join(to, at), { recursive: true }); await walk(at); continue; }
+      if (entry.isDirectory()) { await makeDirAsync(path.join(to, at), { recursive: true }); await walk(at); continue; }
       if (!entry.isFile()) continue;
       const info = await fs.lstat(path.join(from, at));
       if (info.size > COPY_MAX_FILE) continue;

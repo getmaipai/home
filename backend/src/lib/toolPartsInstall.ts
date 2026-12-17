@@ -4,12 +4,13 @@
 // Rules: never before a voice model has landed (chat and voice come first), each part is requested once per
 // hub (a person who removes it later is not overruled), a licence needing a yes is left to the person, and a
 // failure is the Stack's Repairs item, not a retry loop here. Progress rides the install strip (component.install jobs).
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { dataDir } from "@/lib/paths";
 import { isStackConfigured } from "@/lib/stackEngine";
 import { installStackComponent, listStackComponents, type StackComponent, type StackComponentList } from "@/lib/stackComponents";
 import { resetInstallStatusCache } from "@/lib/installStatus";
+import { makeDir } from "@/lib/classFolders";
 
 const RECORD = () => join(dataDir, "tool-parts-requested.json");
 
@@ -17,7 +18,7 @@ function readRequested(): string[] {
   try { const value = JSON.parse(readFileSync(RECORD(), "utf8")); return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : []; } catch { return []; }
 }
 function writeRequested(ids: string[]): void {
-  mkdirSync(dirname(RECORD()), { recursive: true });
+  makeDir(dirname(RECORD()), { recursive: true });
   writeFileSync(RECORD(), JSON.stringify(ids));
 }
 

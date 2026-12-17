@@ -5,10 +5,11 @@
 // book and path, valid for one snapshot of the book. When a book's
 // snapshot date changes (the ZIM swapped) its rows are dropped.
 import { Database } from "bun:sqlite";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { cacheDir } from "@/lib/paths";
 import type { ExtractedArticle } from "@/lib/retrieval/extractArticle";
+import { makeDir } from "@/lib/classFolders";
 
 export interface CachedArticle {
   article: ExtractedArticle;
@@ -38,7 +39,7 @@ CREATE INDEX IF NOT EXISTS extracted_article_book ON extracted_article (book);
 export function openKnowledgeDb(path: string): KnowledgeDb {
   if (path !== ":memory:") {
     const dir = dirname(path);
-    if (!existsSync(dir)) mkdirSync(dir, { recursive: true, mode: 0o700 });
+    if (!existsSync(dir)) makeDir(dir, { recursive: true, mode: 0o700 });
   }
   const sqlite = new Database(path);
   sqlite.exec("PRAGMA journal_mode = WAL");

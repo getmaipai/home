@@ -29,13 +29,14 @@ import { and, eq, inArray, isNotNull, isNull, or, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { attachments, people, shares } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
-import { copyFileSync, linkSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, linkSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { attachmentsDir } from "@/lib/paths";
 import * as tar from "tar";
 import { attachmentFilePath, purgeFileRecord, removeTemporaryChatImagesForPerson, toRecord } from "@/lib/attachments";
 import { syncFileReferences } from "@/lib/fileContent";
 import { pruneUnreachableShares } from "@/lib/shares";
+import { makeDir } from "@/lib/classFolders";
 
 /** A pointer that still gives a living person other than the departing
  * one a way to see the file: to the household, or to an active person. A
@@ -183,7 +184,7 @@ export function exportPersonFiles(personId: string): ReadableStream<Uint8Array> 
   // only works within one filesystem, and /tmp is often a separate one
   // (or RAM), where every link would fall back to a full copy.
   const staging = mkdtempSync(join(dirname(attachmentsDir), ".maipai-files-export-"));
-  mkdirSync(join(staging, "files"));
+  makeDir(join(staging, "files"));
   const records = rows.map((row) => {
     const record = toRecord(row);
     const name = `files/${row.id}.${EXTENSIONS[row.mediaType] ?? "bin"}`;

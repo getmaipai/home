@@ -2,10 +2,11 @@
 // names from a fixed list and numbers only: never audio, never a transcript, never a word); the hub keeps the last few in
 // `local-app/voice-trace.json` beside the voice timing record, so the real sequence from the owner's room can be read from the
 // record folder. Owner or admin only (the route checks); counts only (rule 6a).
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import { dataDir } from "./paths";
+import { classDir } from "./paths";
+import { makeDir } from "@/lib/classFolders";
 
 export const VOICE_TRACE_EVENTS = [
   "session_open", "mic_settings", "mic_echo", "mic_gate", "output", "ready", "grant", "pool", "mode",
@@ -27,7 +28,7 @@ export type VoiceTraceUpload = z.infer<typeof VoiceTraceUploadSchema>;
 export interface StoredVoiceTrace extends VoiceTraceUpload { received_at: string; actor_role: string }
 
 const CAPACITY = 20;
-const storePath = join(dataDir, "local-app", "voice-trace.json");
+const storePath = join(classDir("runtime"), "voice-trace.json");
 let traces: StoredVoiceTrace[] | null = null;
 
 function load(): StoredVoiceTrace[] {
@@ -42,7 +43,7 @@ function load(): StoredVoiceTrace[] {
 
 function persist(): void {
   try {
-    mkdirSync(dirname(storePath), { recursive: true, mode: 0o700 });
+    makeDir(dirname(storePath), { recursive: true, mode: 0o700 });
     const temp = `${storePath}.tmp`;
     writeFileSync(temp, JSON.stringify({ traces: load() }, null, 1), { mode: 0o644 });
     renameSync(temp, storePath);

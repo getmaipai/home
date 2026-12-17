@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { RobotAssetManifest, type RobotAssetManifest as RobotAsset } from "@maipai/spec/gen/ts/robot-asset-manifest.js";
@@ -9,6 +9,7 @@ import { raiseIssue, resolveIssue, registerFixHandler } from "@/lib/issues";
 import { downloadUrl } from "@/lib/modelDownload";
 import { modelsDir } from "@/lib/paths";
 import { SPEC_DIR } from "@/lib/specDir";
+import { makeDir } from "@/lib/classFolders";
 
 const MANIFEST_PATH = join(SPEC_DIR, "assets", "robot-assets.json");
 const ASSET_DIR = join(modelsDir, "robot-assets");
@@ -66,7 +67,7 @@ function ensureOneRobotAsset(asset: RobotAsset): Promise<string | null> {
   const flight = (async (): Promise<string | null> => {
     const path = robotAssetPath(asset.id);
     try {
-      mkdirSync(ASSET_DIR, { recursive: true });
+      makeDir(ASSET_DIR, { recursive: true });
       if (await verifyRobotAssetFile(path, asset)) {
         setJob(asset.id, "ready", "ready", asset.bytes, asset.bytes);
         resolveIssue("robot-asset", `asset:${asset.id}`);

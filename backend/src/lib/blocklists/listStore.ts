@@ -6,7 +6,7 @@
 //
 // A list file is trusted only while its bytes hash to the sha256 in its name AND in the state; boot re-hashes
 // (`reverifyStoredLists`). The previous good copy stays for rollback; anything older is removed after a swap.
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseHostList, type HostListFormat, type HostListParse } from "@maipai/spec/interpreters/ts/hostList.js";
 import { blockListsDir } from "@/lib/paths";
@@ -14,6 +14,7 @@ import { sha256OfFile } from "@/lib/modelDownload";
 import type { AgeBand } from "@/lib/ageBand";
 import { currentBlockViewer } from "@/lib/blocklists/blockViewer";
 import { enabledListIds } from "@/lib/blocklists/policy";
+import { makeDir } from "@/lib/classFolders";
 
 export interface StoredList {
   sha256: string;
@@ -86,7 +87,7 @@ export function stateStamp(): string {
 }
 
 export function writeState(state: ListSyncState): void {
-  mkdirSync(blockListsDir, { recursive: true });
+  makeDir(blockListsDir, { recursive: true });
   const tmp = `${statePath()}.tmp`;
   writeFileSync(tmp, JSON.stringify(state, null, 2));
   renameSync(tmp, statePath());

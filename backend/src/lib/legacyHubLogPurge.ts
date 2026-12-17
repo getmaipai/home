@@ -1,6 +1,7 @@
-import { lstatSync, mkdirSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { lstatSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { logsDir } from "@/lib/paths";
+import { makeDir } from "@/lib/classFolders";
 
 const PURGE_MARKER = ".legacy-hub-log-purge-v1";
 
@@ -16,7 +17,7 @@ export interface HubLogPurgeResult {
 
 /** Remove the free-text hub log files left by versions before typed logging. */
 export function purgeLegacyHubLogs(directory: string = logsDir): HubLogPurgeResult {
-  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  makeDir(directory, { recursive: true, mode: 0o700 });
   const markerPath = join(directory, PURGE_MARKER);
   try {
     const markerStats = lstatSync(markerPath);

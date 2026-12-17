@@ -33,20 +33,21 @@
 // is never rotated in the ordinary case (rotating it would require every
 // trusting device to re-install a new CA certificate) - rotation is a
 // real Repairs item this file wires up, not a routine operation.
-import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, chmodSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { generateKeyPair as generateKeyPairCb } from "node:crypto";
 import { promisify } from "node:util";
 import forge from "node-forge";
-import { dataDir } from "@/lib/paths";
+import { classDir } from "@/lib/paths";
 import { detectLanIps } from "@/lib/hubEndpoints";
 import { raiseIssue, resolveIssue, registerFixHandler } from "@/lib/issues";
 import { encryptSecret, decryptSecret } from "@/lib/secrets";
 import { singleflight } from "@maipai/core/src/singleflight";
+import { makeDir } from "@/lib/classFolders";
 
 const generateRsaKeyPair = promisify(generateKeyPairCb);
 
-const KEYS_DIR = join(dataDir, "keys");
+const KEYS_DIR = classDir("keys");
 const CA_CERT_PATH = join(KEYS_DIR, "household-ca-cert.pem");
 const CA_KEY_PATH = join(KEYS_DIR, "household-ca-key.pem");
 const LEAF_CERT_PATH = join(KEYS_DIR, "hub-leaf-cert.pem");
@@ -201,7 +202,7 @@ async function generateLeaf(caCertPem: string, caKeyPem: string, altNames: strin
 /** Encrypts before writing (lib/secrets, AES-256-GCM) - the private key
  * file never holds plaintext PEM on disk. */
 function writeKeyFile(path: string, plainPem: string): void {
-  mkdirSync(KEYS_DIR, { recursive: true, mode: 0o700 });
+  makeDir(KEYS_DIR, { recursive: true, mode: 0o700 });
   writeFileSync(path, encryptSecret(plainPem), { mode: 0o600 });
   chmodSync(path, 0o600); // writeFileSync's mode is masked by umask on some platforms; re-assert
 }
@@ -212,7 +213,7 @@ function readKeyFile(path: string): string {
 }
 
 function writeCertFile(path: string, contents: string): void {
-  mkdirSync(KEYS_DIR, { recursive: true, mode: 0o700 });
+  makeDir(KEYS_DIR, { recursive: true, mode: 0o700 });
   writeFileSync(path, contents, { mode: 0o644 });
 }
 

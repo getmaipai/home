@@ -30,6 +30,7 @@ import { createHash } from "node:crypto";
 import type { PackageManifest } from "@maipai/spec/gen/ts/manifest.js";
 import { cacheDir, dataDir, ensureDataDir } from "@/lib/paths";
 import { effectiveTtlSeconds } from "@/lib/httpCachePolicy";
+import { makeDir } from "@/lib/classFolders";
 
 export interface CacheFetchOptions {
   method?: string;
@@ -124,7 +125,7 @@ function writeEntry(packageId: string, key: string, entry: CacheEntryFile, maxBy
   const serialized = JSON.stringify(entry);
   if (Buffer.byteLength(serialized, "utf-8") > maxBytes) return; // per-entry ceiling: never cached, not truncated
   const dir = packageDir(packageId);
-  ensureDataDir(dir);
+  makeDir(dir, { recursive: true, mode: 0o700 });
   const path = entryPath(packageId, key);
   // PERF-5 (code review, 2026-09-06): evictIfOverBudget() below used to
   // walk and stat every entry in the cache on every single write just to
@@ -161,7 +162,7 @@ function freeDiskBytes(): number {
   // statfsSync needs an existing path; cacheDir may not exist yet on a
   // fresh install (nothing has been cached at all), so this falls back to
   // dataDir, created at boot by every other lib/*.ts's own
-  // ensureDataDir() call long before packageCache.ts's first write.
+  // first-use create call long before packageCache.ts's first write.
   const target = existsSync(cacheDir) ? cacheDir : dataDir;
   try {
     return diskSpace(target).freeBytes;

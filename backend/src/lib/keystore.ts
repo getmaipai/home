@@ -5,11 +5,17 @@
 // (core-v0.1.0); this file is just Home's own instantiation of it.
 import { join } from "node:path";
 import { createKeystore } from "@maipai/core/src/keystore";
-import { dataDir } from "@/lib/paths";
+import { assertClassFolder } from "@/lib/classFolders";
+import { classDir } from "@/lib/paths";
 
-const keystore = createKeystore({ keysDir: join(dataDir, "keys"), appId: "maipai-home" });
+const keystore = createKeystore({ keysDir: classDir("keys"), appId: "maipai-home" });
 
-export const getOrCreateHexKey = keystore.getOrCreateHexKey;
+/** Never mints into a `keys` folder whose drive is missing: a replacement key
+ * would leave every secret made with the real one unreadable. */
+export function getOrCreateHexKey(...args: Parameters<typeof keystore.getOrCreateHexKey>): string {
+  assertClassFolder(join(classDir("keys"), args[0]));
+  return keystore.getOrCreateHexKey(...args);
+}
 export const markKeychainProvisioned = keystore.markKeychainProvisioned;
 export const wasKeychainProvisioned = keystore.wasKeychainProvisioned;
 export { KeystoreUnavailableError, KeystoreProtectionFailedError } from "@maipai/core/src/keystore";

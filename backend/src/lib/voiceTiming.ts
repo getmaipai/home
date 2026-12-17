@@ -1,10 +1,11 @@
 /** Counts-only timings for recent spoken turns. No utterance or reply content is accepted here. */
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
 import { cpus, loadavg } from "node:os";
 import { z } from "zod";
-import { dataDir } from "./paths";
+import { classDir } from "./paths";
+import { makeDir } from "@/lib/classFolders";
 
 export interface VoiceTimingRecord {
   turn_id: string;
@@ -89,7 +90,7 @@ export function setVoiceOutcome(record: VoiceTimingRecord | undefined, fields: {
 }
 
 const CAPACITY = 200;
-const storePath = join(dataDir, "local-app", "voice-timing.json");
+const storePath = join(classDir("runtime"), "voice-timing.json");
 let records: VoiceTimingRecord[] = loadRecords();
 let prewarms: PrewarmTimingRecord[] = loadPrewarms();
 let nextId = 1;
@@ -108,7 +109,7 @@ function loadPrewarms(): PrewarmTimingRecord[] {
 
 function persist(): void {
   try {
-    mkdirSync(dirname(storePath), { recursive: true, mode: 0o700 });
+    makeDir(dirname(storePath), { recursive: true, mode: 0o700 });
     const temp = `${storePath}.tmp`;
     // Counts only (no text, no audio, no ids of people), so the report command can read it without the hub's account; the folder above is 0700 only where the hub makes it.
     writeFileSync(temp, JSON.stringify({ records, prewarms }), { mode: 0o644 });

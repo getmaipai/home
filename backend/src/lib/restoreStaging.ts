@@ -35,6 +35,7 @@ const PRE_RESTORE_DB = "hub.db.pre-restore";
 // Defined in @/wire (alias-free) so the frontend imports the real shape,
 // the same pattern BackupInfo already uses.
 import type { PendingRestore } from "@/wire";
+import { makeDir } from "@/lib/classFolders";
 export type { PendingRestore } from "@/wire";
 
 /** A refusal written for the person reading it. Anything else that goes
@@ -204,7 +205,7 @@ export async function stageRestore(
       "a restore is already waiting for the next restart. Cancel it first if you want to choose a different backup.",
     );
   }
-  ensureDataDir(dir);
+  makeDir(dir, { recursive: true, mode: 0o700 });
 
   // Straight to the pending path, then verified in place: a separate
   // temp file would only move the same cleanup problem somewhere else,

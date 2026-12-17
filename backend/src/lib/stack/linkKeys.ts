@@ -1,17 +1,18 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isIP } from "node:net";
-import { dataDir } from "@/lib/paths";
+import { classDir } from "@/lib/paths";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { protectExistingSecretPaths, protectSecretPath } from "@/lib/secretPaths";
 import { utils as sshUtils } from "ssh2";
+import { makeDir } from "@/lib/classFolders";
 
 const CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const PAIR_TTL_MS = 10 * 60_000;
-const linkDir = join(dataDir, "keys", "stack-link");
-const keysDir = join(dataDir, "keys");
+const linkDir = join(classDir("keys"), "stack-link");
+const keysDir = classDir("keys");
 const privateKeyPath = join(linkDir, "id_ed25519");
 const publicKeyPath = `${privateKeyPath}.pub`;
 const knownHostsPath = join(linkDir, "known_hosts");
@@ -34,7 +35,7 @@ function secureEqual(a: Buffer, b: Buffer): boolean { return a.length === b.leng
 function constantStringEqual(a: string, b: string): boolean { const aa = Buffer.from(a); const bb = Buffer.from(b); return secureEqual(aa, bb); }
 
 function ensurePrivateDir(): void {
-  mkdirSync(keysDir, { recursive: true, mode: 0o700 }); mkdirSync(linkDir, { recursive: true, mode: 0o700 });
+  makeDir(keysDir, { recursive: true, mode: 0o700 }); makeDir(linkDir, { recursive: true, mode: 0o700 });
   protectSecretPath(keysDir); protectSecretPath(linkDir);
 }
 function newCode(): string {

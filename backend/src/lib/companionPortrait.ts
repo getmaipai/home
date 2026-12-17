@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 import { dataDir } from "@/lib/paths";
 import { readLook, versionPath } from "@/lib/companionLook";
 import { getHouseholdCompanion } from "@/lib/householdCompanions";
 import { loadManifestOnly } from "@/lib/plugins";
+import { makeDir } from "@/lib/classFolders";
 
 const portraitRoot = () => join(process.env.MAIPAI_DATA_DIR || dataDir, "companion-portraits");
 const safePart = (value: string) => /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(value);
@@ -36,7 +37,7 @@ export async function retainCompanionPortrait(companionId: string, versionId: st
     const bytes = await sharp(sourceBytes, { failOn: "error", limitInputPixels: 40_000_000 })
       .resize({ width: Math.round((metadata.width ?? 192) * 192 / shortSide), height: Math.round((metadata.height ?? 192) * 192 / shortSide), fit: "inside" })
       .webp({ quality: 78 }).toBuffer();
-    mkdirSync(join(portraitRoot(), companionId), { recursive: true });
+    makeDir(join(portraitRoot(), companionId), { recursive: true });
     // wx makes concurrent turn starts idempotent too.
     try { writeFileSync(destination, bytes, { flag: "wx" }); } catch (error) { if (!existsSync(destination)) throw error; }
     return `${companionId}/${versionId}`;

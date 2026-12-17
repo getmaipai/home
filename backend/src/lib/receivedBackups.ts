@@ -7,12 +7,13 @@
 // never listed alongside, decrypted with, or restorable through this
 // hub's own `local`/`smb` backups.
 import { eq } from "drizzle-orm";
-import { existsSync, mkdirSync, writeFileSync, statSync, rmSync } from "node:fs";
+import { existsSync, writeFileSync, statSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "@/db";
 import { receivedBackups } from "@/db/schema";
 import { receivedBackupsDir } from "@/lib/paths";
 import { newReceivedBackupId } from "@/lib/id";
+import { makeDir } from "@/lib/classFolders";
 
 export interface ReceivedBackupInfo {
   id: string;
@@ -49,7 +50,7 @@ export function storeReceivedBackup(deviceId: string, filename: string, contents
     throw new ReceivedBackupRefused(`not a valid filename: ${filename}`);
   }
   const dir = deviceDir(deviceId);
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  makeDir(dir, { recursive: true, mode: 0o700 });
   writeFileSync(join(dir, safeFilename), contents, { mode: 0o600 });
   const now = new Date().toISOString();
   const row = { id: newReceivedBackupId(), deviceId, filename: safeFilename, bytes: contents.byteLength, createdAt: now };

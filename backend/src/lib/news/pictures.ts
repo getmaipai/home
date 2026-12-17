@@ -13,7 +13,7 @@ import { urlAllowedFor } from "@/lib/blocklists/hostLists";
 import { enrichItem } from "./enrich";
 import { newsHostQuiet, quietNewsHost, __resetNewsHostBackoffForTests } from "./hostBackoff";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 import { lookup as defaultLookup } from "node:dns/promises";
@@ -28,6 +28,7 @@ import { NEWS_IMAGES_KEY, NEWS_IMAGE_CACHE_MB_DEFAULT, NEWS_IMAGE_CACHE_MB_KEY, 
 import { bumpNewsCounter, type NewsCounterName } from "./newsCounters";
 import { focalPointOf, type FocalPoint } from "./focal";
 import { sharedShelfStore, type ShelfItem } from "@/lib/shelf/shelfStore";
+import { makeDir } from "@/lib/classFolders";
 
 export const NEWS_PICTURE_WIDTHS = [480, 1280] as const;
 export type NewsPictureWidth = (typeof NEWS_PICTURE_WIDTHS)[number];
@@ -80,7 +81,7 @@ export function newsPictureFocal(itemId: string): FocalPoint | null {
   } catch { return null; }
 }
 function writeIndex(index: PictureIndex): void {
-  mkdirSync(newsPictureDir(), { recursive: true });
+  makeDir(newsPictureDir(), { recursive: true });
   const tmp = `${indexPath()}.tmp`;
   writeFileSync(tmp, JSON.stringify(index));
   renameSync(tmp, indexPath());
@@ -324,7 +325,7 @@ async function ensure(item: ShelfItem, band: AgeBand, lane: Lane): Promise<boole
 
 /** Writes both sizes under one cache key and records them in the index. */
 function persist(ref: string, sizes: Record<NewsPictureWidth, Uint8Array>, focal: FocalPoint | null = null): void {
-  mkdirSync(newsPictureDir(), { recursive: true });
+  makeDir(newsPictureDir(), { recursive: true });
   let total = 0;
   for (const width of NEWS_PICTURE_WIDTHS) {
     writeFileSync(fileOf(ref, width), sizes[width]);

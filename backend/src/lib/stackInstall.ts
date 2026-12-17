@@ -10,13 +10,14 @@
 //
 // Only state, stage and a plain-words problem leave this module. The
 // script's pid and the account the Stack runs as stay inside it.
-import { existsSync, mkdirSync, openSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, openSync, readFileSync, rmSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { dataDir } from "@/lib/paths";
+import { dataDir, classDir } from "@/lib/paths";
 import { installRoot } from "@/lib/localStackService";
 import { invalidateScopeCache } from "@/lib/settings";
 import { resetInstallStatusCache } from "@/lib/installStatus";
+import { makeDir } from "@/lib/classFolders";
 
 export type EngineInstallState = "none" | "running" | "failed" | "ready";
 export type EngineInstallStage = "preflight" | "fetching" | "building" | "starting";
@@ -43,12 +44,12 @@ const START_GRACE_MS = 90_000;
 
 export type EngineInstallRunner = (installDir: string) => void;
 
-function logFile(): string { return join(dataDir, "logs", "stack-install.log"); }
+function logFile(): string { return join(classDir("logs"), "stack-install.log"); }
 function statusFile(): string { return join(dataDir, "stack-install.json"); }
 
 /** macOS: Home is root, so run the step directly and let it outlive Home. */
 function runDirect(installDir: string): void {
-  mkdirSync(join(dataDir, "logs"), { recursive: true });
+  makeDir(classDir("logs"), { recursive: true });
   const fd = openSync(logFile(), "a");
   const child = spawn("/bin/bash", [join(installDir, "scripts", "install.sh"), "--stack-only"], {
     detached: true, stdio: ["ignore", fd, fd], env: { ...process.env, MAIPAI_INSTALL_ROOT: installDir },

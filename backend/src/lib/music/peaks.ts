@@ -1,12 +1,13 @@
 // MP-10: waveform peaks for the Studio, made on the hub so the browser never has to decode a long song (decoding is the fragile part).
 // One ffmpeg run per song file turns it into mono 8000 Hz raw samples; about 600 max-abs buckets (loudest scaled to 1) are cached as
 // JSON beside the data, keyed by file id and the file's sha256, so a changed file gets fresh peaks. No title, lyric or path is logged.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dataDir } from "@/lib/paths";
 import { estimateSeconds, ffmpegTimeoutMs, runFfmpeg } from "./ffmpegRun";
 import { musicAudioTools } from "./mixParts";
+import { makeDir } from "@/lib/classFolders";
 
 export const PEAK_COUNT = 600;
 const RATE = 8000;
@@ -72,7 +73,7 @@ export function cachedPeaks(fileId: string, sha256: string): SongPeaks | null {
 }
 export function savePeaks(fileId: string, sha256: string, peaks: SongPeaks): void {
   try {
-    mkdirSync(cacheDir(), { recursive: true });
+    makeDir(cacheDir(), { recursive: true });
     const path = cachePath(fileId, sha256), temp = `${path}.${process.pid}.tmp`;
     writeFileSync(temp, JSON.stringify(peaks)); renameSync(temp, path);
   } catch { /* a cache that cannot be written only costs one more decode next time */ }

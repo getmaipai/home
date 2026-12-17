@@ -10,7 +10,7 @@
 // Rule 6: a failed, slow or offline request never fails anything (counted, tried again at the next pass). A missing file (the cache was
 // cleared) is fetched again. Rule 6a: logs carry counts and timings only, never an id or a title.
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
-import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "@/db";
 import { mediaItems, musicAlbumCovers } from "@/db/schema";
@@ -18,6 +18,7 @@ import { trackBackgroundWork } from "@/lib/backgroundWork";
 import { nextHlc } from "@/lib/hlc";
 import { HOME_USER_AGENT } from "@/lib/outbound";
 import { albumArtEnabled, COVER_TYPES, coverDir, forgetAlbumCovers } from "./albumCoverStore";
+import { makeDir } from "@/lib/classFolders";
 
 /** A release group with no cover is asked about again after this long (the archive gains covers). */
 const RECHECK_MS = 90 * 24 * 60 * 60 * 1000;
@@ -63,7 +64,7 @@ function saveCover(releaseGroupId: string, cover: { bytes: Uint8Array; mime: str
   let file: string | null = null;
   if (cover) {
     const dir = coverDir();
-    mkdirSync(dir, { recursive: true });
+    makeDir(dir, { recursive: true });
     file = `${releaseGroupId}.${COVER_TYPES[cover.mime]}`;
     const temp = join(dir, `${file}.tmp`);
     writeFileSync(temp, cover.bytes);
