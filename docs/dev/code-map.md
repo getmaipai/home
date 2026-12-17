@@ -798,7 +798,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/dataClasses.ts` | DATA_CLASSES, dataClassById |
 | `backend/src/lib/dataLocation.ts` | describeFolder |
 | `backend/src/lib/dataModes.ts` | closeDataToOtherAccounts |
-| `backend/src/lib/dataMove.ts` | preflightMove, runMove, recoverMove, deleteOldCopy, readMove, isLiveFolder |
+| `backend/src/lib/dataMove.ts` | preflightMove, runMove, recoverMove, deleteOldCopy, planMove, unprovenSteps |
 | `backend/src/lib/dataRecord.ts` | resolveLocations, locateClass, unavailableClasses, checkClasses, initNewClasses, markEnvFolders |
 | `backend/src/lib/deliveryChoice.ts` | DELIVERY_DEADLINE_MS, parseDelivery, chooseDelivery, __setDeliveryRunnerForTests |
 | `backend/src/lib/deliveryTags.ts` | planDelivery, deliveryNote |
@@ -922,8 +922,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/hearStack.ts` | classifyWindow |
 | `backend/src/lib/heldBack.ts` | heldBackView |
 | `backend/src/lib/hlc.ts` | nextHlc, seedHlc, __resetHlcForTests, HLC_BEARING_TABLES, seedHlcFromDatabase |
-| `backend/src/lib/holdMode.ts` | HOLD_RESTART_CODE, HOLD_FILE, missingClasses, relinkByVolume, isFromThisMachine, holdResponse |
+| `backend/src/lib/holdMode.ts` | HOLD_RESTART_CODE, HOLD_FILE, missingClasses, relinkByVolume, holdResponse, clearHoldNote |
 | `backend/src/lib/holdNotice.ts` | reportStorageWait |
+| `backend/src/lib/holdServer.ts` | escapeHtml, isFromThisMachine, holdPage, startHoldServer |
 | `backend/src/lib/homeCardQueries.ts` | isFixedHomeCardQuery |
 | `backend/src/lib/homeKeeper.ts` | KEEPER_SILENT_AFTER_S, KEEPER_POLL_MS, syncHomeKeeperIssues, startHomeKeeperSync |
 | `backend/src/lib/homeListeners.ts` | startHomeListeners, attachHouseholdTlsRebind |
@@ -1196,6 +1197,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/modelCatalog.ts` | CATALOG, kvCacheBytes, weightsBytes, usableChatBudgetBytes, fitsWithin, recommend |
 | `backend/src/lib/modelDownload.ts` | __setDownloadIdleTimeoutForTests, __setDownloadRetryDelayScaleForTests, sweepStaleDownloads, sha256OfFile, downloadUrl |
 | `backend/src/lib/modelDownloadJobs.ts` | getJob, listJobs, recoverInterruptedJobsAtBoot, extractDownloadedArchive, startSelectJob |
+| `backend/src/lib/moveControl.ts` | MOVE_EXIT_CODE, stopForMove, __setMoveControlForTests, preflightFromSettings, startMove, moveStatus |
+| `backend/src/lib/moveMode.ts` | MOVE_RESTART_CODE, ROLLBACK_AFTER_BOOTS, moveResponse, runMoveMode |
+| `backend/src/lib/movePlan.ts` | MOVE_PLAN_FILE, movePlanPath, readMovePlan, writeMovePlan, updateMovePlan, clearMovePlan |
 | `backend/src/lib/music/album.ts` | MAKE_ALBUM_TOOL_ID, EDIT_ALBUM_TOOL_ID, ALBUM_NOT_HERE_LINE, ALBUM_MODEL_LINE, albumPrompt, parseAlbumDraft |
 | `backend/src/lib/music/audioProbe.ts` | __setAudioProbeForTests, progressSeconds, audioSeconds |
 | `backend/src/lib/music/band.ts` | MAKE_BAND_TOOL_ID, BAND_NOT_HERE_LINE, BAND_MODEL_LINE, briefFor, bandPrompt, parseDraft |
