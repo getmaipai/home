@@ -918,9 +918,11 @@ rollback_restore_data() {
 # ---- Home keeper (HOME-KEEPER-01, docs/plans/home-keeper-2026-12-16.md) ----
 # The lock names the live installer, so the keeper and a second installer stand back. A dead pid is not a lock.
 install_lock_holder() {
-  local pid
+  local pid boot
   pid=$(read_marker "$1/.install.lock")
-  [[ "$pid" =~ ^[0-9]+$ ]] && [ "$pid" != "$$" ] && [ "$pid" != "${MAIPAI_INSTALL_LOCK_PID:-}" ] && ps -p "$pid" >/dev/null 2>&1 && echo "$pid"
+  # A lock from before the last start is stale: another process may have that pid now.
+  boot=$(boot_time); [ "$(file_mtime "$1/.install.lock")" -ge "${boot:-0}" ] || return 1
+  [[ "$pid" =~ ^[0-9]+$ ]]&& [ "$pid" != "$$" ] && [ "$pid" != "${MAIPAI_INSTALL_LOCK_PID:-}" ] && ps -p "$pid" >/dev/null 2>&1 && echo "$pid"
 }
 # <root> <seconds to wait>. Fails only when another live installer holds it; a folder that cannot be written fails later anyway.
 install_lock_take() {
@@ -1010,12 +1012,24 @@ repair_database_version() {
   [ -f "$root/data/hub.db" ] || { echo 0; return 0; }
   database_value "$root/data/hub.db" 'PRAGMA user_version' "$root/.bun/bin/bun" | grep -E '^[0-9]+$'
 }
-# Installs <tag> on <port> in a subshell, so its exits and traps stay its own. MAIPAI_PORT holds the configured port in every installer.
+# Installs <tag> on <port> as its own bash process: inside an `if`, a called function ignores `set -e`, so a failed build would
+# carry on and be marked installed. It runs from a copy, because the install rewrites the tree. MAIPAI_PORT holds the
+# configured port in every installer.
 repair_install() {
-  local which="--version" value="$1"
+  local which="--version" value="$1" self status=0
   if [[ "$value" == sha-* ]]; then which="--commit"; value="${value#sha-}"; fi
-  (MAIPAI_REPAIR=1 MAIPAI_PORT="$2" APP_PORT="$2" main "$which" "$value")
+  self=$(mktemp "${TMPDIR:-/tmp}/maipai-repair.XXXXXX") || return 1
+  cp "${MAIPAI_REPAIR_SCRIPT:-${BASH_SOURCE[0]}}" "$self" || return 1
+  MAIPAI_REPAIR=1 MAIPAI_PORT="$2" bash "$self" "$which" "$value" || status=$?
+  rm -f "$self"
+  return "$status"
 }
+# When this computer started, in Unix seconds; 0 when it cannot be told.
+boot_time() {
+  if [ -r /proc/stat ]; then awk '$1 == "btime" { print $2 }' /proc/stat
+  else sysctl -n kern.boottime 2>/dev/null | sed -n 's/^{ sec = \([0-9]*\),.*/\1/p'; fi
+}
+file_mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || echo 0; }
 
 # The verified data copy and the reinstall. Sets REPAIR_RESULT and REPAIR_REINSTALLED; 0 healthy, 1 still down, 3 nothing changed.
 repair_reinstall() {
@@ -3509,10 +3523,15 @@ main() {
   # An earlier install that already has a Stack rebuilds it in this run (an
   # upgrade, a rollback or a resume), so it needs the desktop session and the
   # room for the build. A fresh install has neither: Home only.
-  local has_stack="no"
+  local has_stack="no" stack_skipped="no"
   if [ -f "${install_root}/stack/.user" ]; then
     has_stack="yes"
-    check_console_session "$os" || exit 1
+    if ! check_console_session "$os"; then
+      # A repair must not wait for a login: Home starts without one. The AI engine is left as it is.
+      [ "${MAIPAI_REPAIR:-}" = "1" ] || exit 1
+      has_stack="no" stack_skipped="yes"
+      log "Repair: nobody is logged in, so only Home is repaired and the AI engine is left as it is."
+    fi
   fi
   # Free disk, sized by the disk plan table (INSTALL-DISK-01): a fresh install
   # for the whole plan (Home, the AI engine, its models, plus 20 percent and
@@ -3570,7 +3589,7 @@ main() {
     # below runs: if the rebuild fails, engines.stack.url still points
     # at the process just stopped, and needs clearing rather than being
     # left to point at something no longer running.
-    if [ -f "${install_root}/stack/.user" ]; then
+    if [ -f "${install_root}/stack/.user" ] && [ "$stack_skipped" = "no" ]; then
       had_existing_stack="yes"
       local existing_stack_user
       existing_stack_user=$(cat "${install_root}/stack/.user")
@@ -3684,7 +3703,8 @@ main() {
   # Records for the wizard's Stack step, which runs later with a clean
   # environment: the Stack port base and, on Linux, the person to run the
   # Stack as.
-  [ -z "${MAIPAI_PORT:-}" ] || printf '%s\n' "$MAIPAI_PORT" > "${install_root}/.port-chosen"
+  # A repair passes the port only to keep it; nobody chose it.
+  [ -z "${MAIPAI_PORT:-}" ] || [ "${MAIPAI_REPAIR:-}" = "1" ] || printf '%s\n' "$MAIPAI_PORT" > "${install_root}/.port-chosen"
   printf '%s\n' "$STACK_PORT_BASE" > "${install_root}/.stack-port-base"
   if [ "$os" = "linux" ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ "$SUDO_USER" != "$SERVICE_USER" ]; then
     printf '%s\n' "$SUDO_USER" > "${install_root}/.install-user"
@@ -3702,6 +3722,8 @@ main() {
       log "The MaiPai Stack could not be rebuilt. Home's service was not started."
       exit 1
     fi
+    stack_port=$(read_marker "${install_root}/stack/.port")
+  elif [ "$stack_skipped" = "yes" ]; then
     stack_port=$(read_marker "${install_root}/stack/.port")
   else
     stack_port="$STACK_PORT_BASE"
@@ -3750,6 +3772,8 @@ main() {
   fi
   INSTALL_STAGE="done"
   record_known_good "$install_root"
+  # Home was just started, so an earlier `maipai stop` no longer holds the keeper back.
+  [ "${MAIPAI_REPAIR:-}" = "1" ] || rm -f "${install_root}/.keeper/paused-until"
   install_keeper "$install_root" "$os" || true
   install_lock_release "$install_root"
   prune_rolled_back_copies "$install_root" || log "Could not prune old rollback copies in ${install_root}"

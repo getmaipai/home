@@ -45,27 +45,35 @@ keeper_disabled() {
   else [ "$(systemctl is-enabled maipai-home.service 2>/dev/null)" = "disabled" ]; fi
 }
 
+keeper_boot_time() {
+  if [ -r /proc/stat ]; then awk '$1 == "btime" { print $2 }' /proc/stat
+  else sysctl -n kern.boottime 2>/dev/null | sed -n 's/^{ sec = \([0-9]*\),.*/\1/p'; fi
+}
+keeper_mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || echo 0; }
+
 # True while something else owns the hub: never fight a ship, an install or a person.
 keeper_stand_down() {
-  local pid until now
+  local pid until now boot
   now=$(keeper_now)
+  boot=$(keeper_boot_time)
   pid=$(tr -cd '0-9' 2>/dev/null < "${root}/.install.lock" || true)
-  if [ -n "$pid" ] && ps -p "$pid" >/dev/null 2>&1; then return 0; fi
+  # A lock or a pause from before the last start no longer counts: Home was started again since.
+  if [ -n "$pid" ] && [ "$(keeper_mtime "${root}/.install.lock")" -ge "${boot:-0}" ] && ps -p "$pid" >/dev/null 2>&1; then return 0; fi
   until=$(sed -n 's/.*"until":\([0-9]*\).*/\1/p' "${root}/data/local-app/maintenance.json" 2>/dev/null | head -n1)
   if [ -n "$until" ] && [ "$until" -gt "$now" ]; then return 0; fi
   until=$(tr -cd '0-9' 2>/dev/null < "${root}/.keeper/paused-until" || true)
-  if [ -n "$until" ] && [ "$until" -gt "$now" ]; then return 0; fi
+  if [ -n "$until" ] && [ "$until" -gt "$now" ] && [ "$(keeper_mtime "${root}/.keeper/paused-until")" -ge "${boot:-0}" ]; then return 0; fi
   keeper_installing || keeper_disabled
 }
 
 keeper_load() {
   state=ok since=0 down_since=0 misses=0 healthy_since=0 episode=0 episodes="" restarts=0 reinstalls=0 needs=0 last_good=0
-  step="" result=ok db_schema="" t_cleanup=0 t_restart=0 t_reinstall=0
+  step="" result=ok db_schema="" t_cleanup=0 t_restart=0 t_reinstall=0 failing_since=0
   local key value
   [ -f "${status_dir}/state" ] || return 0
   while IFS='=' read -r key value; do
     case "$key" in
-      state|since|down_since|misses|healthy_since|episode|episodes|restarts|reinstalls|needs|last_good|step|result|db_schema|t_cleanup|t_restart|t_reinstall)
+      failing_since|state|since|down_since|misses|healthy_since|episode|episodes|restarts|reinstalls|needs|last_good|step|result|db_schema|t_cleanup|t_restart|t_reinstall)
         printf -v "$key" '%s' "$value" ;;
     esac
   done < "${status_dir}/state"
@@ -73,7 +81,7 @@ keeper_load() {
 keeper_save() {
   local key
   mkdir -p "$status_dir"
-  for key in state since down_since misses healthy_since episode episodes restarts reinstalls needs last_good step result db_schema t_cleanup t_restart t_reinstall; do
+  for key in failing_since state since down_since misses healthy_since episode episodes restarts reinstalls needs last_good step result db_schema t_cleanup t_restart t_reinstall; do
     printf '%s=%s\n' "$key" "${!key}"
   done > "${status_dir}/state.tmp" && chmod 0600 "${status_dir}/state.tmp" && mv -f "${status_dir}/state.tmp" "${status_dir}/state"
 }
@@ -117,6 +125,8 @@ keeper_run_repair() {
   [ "$rc" -ne 75 ] || return 0
   restarts=$((restarts + 1))
   step=$(keeper_field step "$out"); result=$(keeper_field result "$out")
+  # 69: the helper found no installer to run.
+  [ "$rc" -ne 69 ] || result=install_failed
   [ -n "$result" ] || result=still_down
   [ "$(keeper_field reinstalled "$out")" != "1" ] || reinstalls=$((reinstalls + 1))
   db_schema=$(keeper_field db_schema "$out")
@@ -143,11 +153,12 @@ keeper_tick() {
   now=$(keeper_now)
   [ "$since" != 0 ] || since="$now"
   if keeper_stand_down; then
-    misses=0 healthy_since=0
+    misses=0 healthy_since=0 failing_since=0
   elif keeper_probe; then
-    misses=0
+    misses=0 failing_since=0
     [ "$healthy_since" != 0 ] || healthy_since="$now"
-    case "$state" in down|repairing|needs_you) keeper_set_state repaired; result=ok ;; esac
+    # `result` keeps why the keeper gave up, so a recovery it did not make is not reported as its own.
+    case "$state" in down|repairing|needs_you) keeper_set_state repaired; [ "$needs" = 1 ] || result=ok ;; esac
     if [ $((now - healthy_since)) -ge "$HEALTHY_END" ]; then
       episode=0 restarts=0 reinstalls=0 needs=0 down_since=0 step="" result=ok
       keeper_set_state ok
@@ -156,7 +167,9 @@ keeper_tick() {
   else
     age=$(keeper_home_age)
     healthy_since=0
-    if [ -z "$age" ] || [ "$age" -ge 120 ]; then
+    [ "$failing_since" != 0 ] || failing_since="$now"
+    # A young process gets time to boot, but one that keeps dying and restarting is down all the same.
+    if [ -z "$age" ] || [ "$age" -ge 120 ] || [ $((now - failing_since)) -ge 300 ]; then
       misses=$((misses + 1))
       if [ "$misses" -ge 3 ]; then
         misses=0

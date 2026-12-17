@@ -64,6 +64,25 @@ describe("K4 the keeper loop", () => {
     expect(repairs(root)).toEqual([]);
   });
 
+  test("a process that keeps restarting young is still repaired after five minutes", () => {
+    const root = fixture();
+    writeFileSync(join(root, "age"), "30\n");
+    run(root, "misses 1000 1100 1200 1300 1320 1340");
+    expect(repairs(root)).toHaveLength(1);
+  });
+
+  test("a recovery after giving up keeps why, and a pause or lock from before the last start is ignored", () => {
+    const root = fixture();
+    writeFileSync(join(root, "repair-result"), "step=restart result=port_held reinstalled=0\n");
+    run(root, `misses 1000 1020 1040 1060 1080 1100 1120 1140 1160; touch "${root}/up"; at 1180`);
+    expect(status(root)).toMatchObject({ state: "repaired", result: "port_held" });
+    mkdirSync(join(root, ".keeper"));
+    writeFileSync(join(root, ".keeper/paused-until"), "4102444800\n");
+    writeFileSync(join(root, ".install.lock"), `${process.pid}\n`);
+    run(root, `keeper_boot_time() { echo 9999999999; }; rm -f "${root}/up" "${root}/repairs"; rm -f "${root}/status/state"; misses 1000 1020 1040`);
+    expect(repairs(root)).toHaveLength(1);
+  });
+
   test("one cleanup, two restarts, one reinstall per outage, then needs_you", () => {
     const root = fixture();
     writeFileSync(join(root, "repair-result"), "step=reinstall result=still_down reinstalled=1\n");

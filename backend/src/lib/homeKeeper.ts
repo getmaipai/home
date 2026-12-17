@@ -47,7 +47,9 @@ export async function syncHomeKeeperIssues(nowSeconds = Math.floor(Date.now() / 
   resolveIssue("keeper", "keeper.silent");
   if (status.state === "repaired") {
     await raiseIssue({ source: "keeper", key: "keeper.repaired", severity: "error", title: "Home stopped answering and was restarted",
-      detail: `Home stopped answering at ${clock(status.downSince)}. The keeper repaired it and it is back. Nothing was deleted.`, fix: null });
+      detail: status.result === "ok" || status.result === null
+        ? `Home stopped answering at ${clock(status.downSince)}. The keeper repaired it and it is back. Nothing was deleted.`
+        : `Home stopped answering at ${clock(status.downSince)}. The keeper could not repair it: ${WHY[status.result] ?? WHY.still_down} It is answering again. Nothing was deleted.`, fix: null });
   } else if (status.state === "needs_you") {
     await raiseIssue({ source: "keeper", key: "keeper.needs-you", severity: "error", title: "Home stopped answering and needs you",
       detail: `Home stopped answering at ${clock(status.downSince)}. ${WHY[status.result ?? ""] ?? WHY.still_down} Nothing was deleted. Run the installer again, or read the install log.`, fix: null });

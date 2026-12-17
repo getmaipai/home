@@ -2,7 +2,7 @@
 // Everything runs against temporary folders with fake launchctl, curl and ps. Nothing touches /usr/local, /Library or launchd.
 import { describe, test, expect, setDefaultTimeout, afterAll } from "bun:test";
 import { Database } from "bun:sqlite";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -184,6 +184,31 @@ describe("K3 install.sh --repair", () => {
     writeFileSync(join(root, "port-held"), "");
     expect(repair(root).code).toBe(1);
     expect(result(root)).toContain("result=port_held");
+  });
+
+  test("a failing step stops a repair install, even inside an if", () => {
+    const root = fakeRoot();
+    writeFileSync(join(root, "broken.sh"), `set -euo pipefail\nfalse\ntouch "${root}/carried-on"\n`);
+    const r = run(root, `export MAIPAI_REPAIR_SCRIPT="${root}/broken.sh"; if repair_install v0.1.6 4567; then echo installed; else echo failed; fi`);
+    expect(r.out).toContain("failed");
+    expect(existsSync(join(root, "carried-on"))).toBe(false);
+  });
+
+  test("a lock from before the last start is not a lock", () => {
+    const root = fakeRoot();
+    const live = Bun.spawn(["sleep", "20"]);
+    try {
+      writeFileSync(join(root, ".install.lock"), `${live.pid}\n`);
+      utimesSync(join(root, ".install.lock"), new Date(0), new Date(0));
+      expect(run(root, `install_lock_take "${root}" 0`).code).toBe(0);
+    } finally { live.kill(); }
+  });
+
+  test("a repair neither waits for a login nor records the port as chosen, and an install lifts a stop's pause", () => {
+    const src = readFileSync(INSTALL_SH, "utf8");
+    expect(src).toContain('[ "${MAIPAI_REPAIR:-}" = "1" ] || exit 1');
+    expect(src).toContain('[ "${MAIPAI_REPAIR:-}" = "1" ] || printf');
+    expect(src).toContain('rm -f "${install_root}/.keeper/paused-until"');
   });
 
   test("a repair reinstall keeps the configured port and takes no second copy", () => {
