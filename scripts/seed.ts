@@ -102,6 +102,8 @@ export async function seedDemoHousehold(options: SeedOptions): Promise<SeedResul
   }
 
   const db = new Database(join(options.dataDir, "hub.db"));
+  // The running hub writes at the same time; wait for its lock instead of failing the whole seed.
+  db.exec("PRAGMA busy_timeout = 10000");
   try {
     seedToursDisabledForCapture(db, Object.values(people));
     seedPodcastSkipPreview(db, people.sage);
