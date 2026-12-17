@@ -206,8 +206,8 @@ A guest has no account, so all of this works by voice, with no screen. It is pro
 2. Nothing is kept when Home first meets someone. After a name is said, it asks that person: "Nice to meet you, Sam. Should I remember your face and voice?"
 3. Only a clear yes keeps anything. No answer, a no or an unclear answer keeps nothing.
 4. After a no, Home does not ask again during that visit. It keeps no print of the refusal.
-5. For a child, the yes comes from a parent in the household, never from the child.
-6. "Forget me" works for anyone at any time. It removes the face and voice prints and the link between them. Memories recorded under the name go too, unless the household member who told Home something asks to keep their own note.
+5. For a child, the yes comes from that child's own parent or guardian, never from the child, and never from a parent of another family. A household child needs a parent in the household. Without that yes the child is not learned. Someone whose age is unsure is treated as a child.
+6. "Forget me" works at any time for anyone learned this way. A household member's enrolled prints and memories are not removed by voice; they follow today's account controls. It removes the face and voice prints and the link between them. Memories recorded under the name go too, unless the household member who told Home something asks to keep their own note.
 7. "Don't learn anyone today" pauses learning for guests.
 8. An admin sees every person learned this way, with when, and can forget any of them. A guest not seen for 12 months is forgotten (a first value).
 
