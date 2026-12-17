@@ -173,7 +173,7 @@ A performer print is matched only against a face on a screen or in published med
 Open before any build:
 
 - **Headshot source.** None is chosen. The source's terms must allow this use, and V1 bars any live video service.
-- **Consent for people met at home.** Proposed above ("Saying yes, saying no, being forgotten"); it still needs a safety review before a build.
+- **Consent for people met at home.** Not asked, by the owner's decision of 2026-12-17 (RULES.md I12). The "Saying yes" steps in section 8 no longer apply; "forget me" and the admin switch stay.
 - **Law.** Face prints are biometric data, and some places regulate keeping them (Illinois and the European Union, for example). The owner should decide whether that needs advice before other homes get this.
 
 ### Getting to know a person
@@ -199,6 +199,8 @@ The ladder:
 Recognition only names. It never raises an age band, opens anyone's memories or authorizes an action. A wrong merge of two people can be split, and forgetting a person removes their prints and the link. A household member's prints follow today's opt-in. A child is learned only with a parent's yes.
 
 ### Saying yes, saying no, being forgotten
+
+Superseded on 2026-12-17: no consent is asked (RULES.md I12). Only the switch, "forget me" and expiry below still apply.
 
 A guest has no account, so all of this works by voice, with no screen. It is how rule I12 works.
 

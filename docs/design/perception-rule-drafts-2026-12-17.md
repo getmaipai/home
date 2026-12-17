@@ -22,7 +22,7 @@ RULES.md holds the wording in force; this table is the record of what was propos
 | D3 | (in force as I10) A robot may run detection and tracking itself on its camera, keeping no picture | the camera is being read all the time it is on |
 | D4 | (in force as I11) During a task a person asked for, the robot may look again and speak first about a mistake or danger | it interrupts, sometimes wrongly |
 | D5 | (in force as I15) Named people may be told of a person seen while away, a baby crying, stillness or night wandering, and a fall or no answer | false alarms, and missed events someone relied on |
-| D6 | (in force as I16) A carer who is not an owner may receive those notices, with the cared-for person's consent or their guardian's | someone outside the owners learns about your home |
+| D6 | (in force as I16) A carer who is not an owner may receive those notices, named by an admin, with no consent step | someone outside the owners learns about your home |
 | D7 | (in force as I18, narrowed to stills of published media on a screen) A crop of a face or logo from published media may be sent to one named service when local matching fails, never from a private screen, a home photo or video, a live person or a child's face | a picture leaves your home, and the service may keep it |
 | D8 | (turned down 2026-12-17) A security camera may record to the hub, encrypted, for a set number of days, then delete | footage of your family exists on disk |
 | D9 | (in force as I17) In a mode an adult turns on, the robot may speak first outside a task: a danger, something useful or a short social remark about what it sees, never about a body, age, health, mood or dress state | unwanted or awkward comments, and it is plainly watching you |

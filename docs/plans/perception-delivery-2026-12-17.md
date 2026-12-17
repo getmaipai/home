@@ -85,7 +85,7 @@ All allowed by rules I1 to I8 unless marked.
 | PERCEPT-26 | Video in chat: attach, split, answer | 15, 25 | `bun test tests/perception/chatVideo.test.ts`, and a preview screenshot of the composer taking a video |
 | PERCEPT-27 | Logo memory: recall, word search, compare at home, and "teach this logo". The picture is dropped | 08, 12, 19 | `bun test tests/perception/logoMemory.test.ts`; first a bench of 20 household logos |
 | PERCEPT-28 | Performer recall: cast by words, compare on the hub, keep a print. Waits on the headshot source decision | 09, 24 | `bun test tests/perception/performer.test.ts`, a child or teen ask passes the rating and search gates, nothing from a private screen is said, and a measured false name rate in `docs/reports/` |
-| PERCEPT-29 | People met at home: a face and a spoken name, no enrollment. Follows the consent design in investigate and identify, section 8. Waits on a safety review and an architect verdict | 09 | `bun test tests/perception/metAtHome.test.ts`: no print without a spoken yes; a child's print needs that child's own parent; unsure age counts as a child; an admin can forget it |
+| PERCEPT-29 | People met at home: a face and a spoken name, no enrollment. No consent step (RULES.md I12) | 09 | `bun test tests/perception/metAtHome.test.ts`: no consent step is asked; an admin can forget it |
 | PERCEPT-30 | Languages in Home: a `pt-BR` locale, reply language on spoken turns, language carried on transcripts and read text | 13, 14 | `bun test tests/perception/languages.test.ts` |
 | PERCEPT-48 | Name an enrolled, opted-in speaker by voice on a robot (is ROBOT-VOICE-ID-01; build it once, under that ID) | | | `bun test tests/perception/robotVoiceName.test.ts`: an opted-in voice is named, any other is unknown, and the age band does not change |
 | PERCEPT-49 | An unnamed face seen again is recognized as the same one, held in memory only and gone on restart; nothing is written until a name is learned (I4) | 09 | | `bun test tests/perception/unnamedPerson.test.ts`: the same face returns as the same unnamed person, a restart forgets it, and no print of an unnamed face or voice reaches disk |
@@ -132,7 +132,7 @@ PTZ tracking on its own is allowed by I9 and has no deliverable yet.
 - **At once, in parallel:** the six benches (01 to 06), the four shapes (07 to 10), and PERCEPT-12, 15, 21, 22, 32, 39 and 40.
 - **Next, as their inputs land:** the rest of phases C and D, then 31, 33, 36, 41, 43 and 44.
 - **Also at once:** 48 (enrolled voices).
-- **Blocked on a decision, not a rule:** 28 (headshot source) and 29 (consent design).
+- **Blocked on a decision, not a rule:** 28 (headshot source).
 - **No delivery waits on a rule.** All needed rules are RULES.md I9 to I17; dependencies and the listed decisions still apply.
 
 Order of value: PERCEPT-24 with 20 and 21 gives "what is that?" on the robot and in chat. PERCEPT-40 to 42 give the buddy behavior. Care scenarios come last and need the most proof.

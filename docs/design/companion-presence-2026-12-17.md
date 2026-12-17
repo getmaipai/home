@@ -118,7 +118,7 @@ Posture comes from the pose bench in [perception, section 11](investigate-and-id
 - It never reports that someone is safe.
 - It can miss things when it is asleep, unpowered, offline from Home or facing the wrong way.
 - An adult turns a care scenario on. A child's device or a guest never turns listening on (A2), so a robot set up as a baby's own cannot listen.
-- Consent of the person being looked after, or their guardian, is not yet designed. No care scenario is built before it is.
+- No consent step is asked (RULES.md I12 and I16, Owner-approved 2026-12-17); an admin names who is told.
 
 ## 9. Stock and the three brains
 
