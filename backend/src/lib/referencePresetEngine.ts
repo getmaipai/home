@@ -229,3 +229,23 @@ export function referenceDisk(location?: string): { totalBytes: number; freeByte
   const finite = (n: number) => Number.isFinite(n) ? n : 0;
   return { totalBytes: finite(disk.totalBytes), freeBytes: finite(disk.freeBytes), booksBytes };
 }
+
+// DATA-LOCATION-02d: the job list lives in the reference folder itself, so a
+// move reads it before the switch. After a copy or a rename the recorded
+// location follows the class; with "download again" the chosen sets are
+// queued into the new, empty folder.
+export function referenceSelection(): { selection: Selection; location: string | undefined } {
+  const state = loadState();
+  return { selection: state.selection, location: state.location };
+}
+export function referenceJobsActive(): boolean {
+  return loadState().jobs.some((j) => ["queued", "downloading"].includes(j.state));
+}
+export function followReferenceFolder(oldFolder: string): void {
+  if (!existsSync(statePath())) return;
+  const state = loadState();
+  if (state.location === undefined || state.location === oldFolder) saveState({ ...state, location: referenceLibraryDir() });
+}
+export async function downloadReferenceAgain(selection: Selection): Promise<void> {
+  if (selection.length > 0) await applyReference("custom", selection, referenceLibraryDir());
+}

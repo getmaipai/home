@@ -32,6 +32,7 @@ import { encryptFile, decryptFile } from "@/lib/backupCrypto";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { trigger } from "@/lib/notifications";
 import { getSmbTarget } from "@/lib/backupTargets";
+import { isMoving } from "@/lib/moveUsers";
 
 const FILE_SUFFIX = ".db.enc";
 const SNAPSHOT_PREFIX = ".snapshot-";
@@ -99,7 +100,7 @@ async function snapshotToTempFile(): Promise<string> {
 // pattern Roster/TurnValue/ConversationTurnRow/ResolvedSetting already
 // use; re-exported here since this is where callers already look for it.
 import type { BackupInfo } from "@/wire";
-import { makeDir } from "@/lib/classFolders";
+import { ClassUnavailableError, makeDir } from "@/lib/classFolders";
 export type { BackupInfo } from "@/wire";
 
 // A random suffix, not just the timestamp: two backups started within the
@@ -375,18 +376,30 @@ function mirrorToSmbTarget(): void {
  * that). Skipping prune here only defers it, since the next real
  * scheduled run still catches up normally. */
 export async function runBackupAndMirror(opts: { prune?: boolean } = {}): Promise<BackupInfo> {
+  // DATA-LOCATION-02d: while the backups folder moves, no backup starts (and
+  // none is recorded as failed): it runs on the new folder next time.
+  if (isMoving("backups")) throw new ClassUnavailableError("backups", backupDir, true);
   const prune = opts.prune ?? true;
   let info: BackupInfo;
+  backupsRunning += 1;
   try {
     info = await runBackup();
   } catch (err) {
     await recordBackupFailure("local", err instanceof Error ? err.message : String(err));
     throw err;
+  } finally {
+    backupsRunning -= 1;
   }
   recordBackupSuccess("local");
   if (prune) pruneBackups();
   mirrorToSmbTarget();
   return info;
+}
+
+let backupsRunning = 0;
+/** True while a backup is being written (a backups move waits for it). */
+export function backupInProgress(): boolean {
+  return backupsRunning > 0;
 }
 
 // Restore lives in lib/restoreStaging.ts (it must not import the live

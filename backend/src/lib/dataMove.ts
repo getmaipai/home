@@ -67,13 +67,18 @@ export type MoveFaultPoint = "planned" | "copying" | "copied" | "staged" | "plac
 export type MoveFault = (point: MoveFaultPoint, classId: string) => void;
 
 /** How one class moves: a directory rename on one filesystem, a verified copy
- * through staging, or (an `empty` class) a new empty folder. */
-export type MoveKind = "rename" | "copy" | "empty";
+ * through staging, (an `empty` class) a new empty folder, or (DATA-LOCATION-02d,
+ * "download again" for a class whose `refetch` flag is set) a new empty folder
+ * the pinned set downloads into after the switch, the old copy kept until the
+ * person deletes it. */
+export type MoveKind = "rename" | "copy" | "empty" | "refetch";
 
 export interface MoveRequest {
   classId: string;
   /** Absolute folder the class moves to. It must be absent or empty. */
   to: string;
+  /** "Download again instead of copying" (only for a class declared `refetch`). */
+  refetch?: boolean;
 }
 
 export interface PreflightSize {
@@ -87,6 +92,8 @@ export interface PreflightSize {
   sameVolume: boolean;
   /** How the move will run for this class. */
   kind: MoveKind;
+  /** True when the class may download again instead of copying. */
+  refetchable: boolean;
 }
 
 export interface PreflightResult {
@@ -106,6 +113,15 @@ export interface MoveSeams {
   freeBytes?: (path: string) => number;
 }
 
+/** The users of each class while the hub is up (DATA-LOCATION-02d). With
+ * these, runMove pauses a class's users before touching its folder and
+ * resumes them on the folder the record names afterwards: the new one after
+ * a switch, the old one when the class's move did not finish. */
+export interface OnlineUsers {
+  pause: (classId: string) => Promise<void>;
+  resume: (classId: string, how: { refetch: boolean }) => Promise<void>;
+}
+
 export interface RunMoveOptions extends MoveSeams {
   locations: BootLocations;
   moves: MoveRequest[];
@@ -115,6 +131,9 @@ export interface RunMoveOptions extends MoveSeams {
   moveId?: string;
   /** Test seam for the volume reading a step records. */
   volumeOf?: (path: string) => { id: string; label: string; relativePath: string };
+  /** Present for an online move (the hub stays up). Each class's step is
+   * `healthy` once its users resumed on the new folder. */
+  online?: OnlineUsers;
 }
 
 export interface RunMoveResult {
@@ -291,6 +310,8 @@ const COPY = {
   copyRefused: /*i18n*/ { id: "dataMove.copyRefused", message: "{path} in {title} is a link or a special file, which a move cannot copy. Remove or replace it, then move again." },
   refused: /*i18n*/ { id: "dataMove.refused", message: "The move did not start: {problems}" },
   targetNotEmpty: /*i18n*/ { id: "dataMove.targetNotEmpty", message: "The folder at {to} was filled while {title} was copying. Nothing changed; clear that folder or choose another, then move again." },
+  noRefetch: /*i18n*/ { id: "dataMove.noRefetch", message: "{title} cannot be downloaded again, so it has to be copied. Turn off \"Download again\" for it." },
+  refetchNote: /*i18n*/ { id: "dataMove.refetchNote", message: "{title} starts empty on the new drive and downloads again ({bytes}). The old copy stays until you delete it." },
 } satisfies Record<string, Line>;
 
 function text(line: Line, values: Record<string, string | number>): string {
@@ -403,9 +424,10 @@ function recordsNames(folder: string, locations: BootLocations): string[] {
 
 // ── Preflight ────────────────────────────────────────────────────────────
 
-function kindFor(classId: string, from: string, to: string, seams: MoveSeams): { kind: MoveKind; sameVolume: boolean } {
+function kindFor(classId: string, from: string, to: string, seams: MoveSeams, refetch = false): { kind: MoveKind; sameVolume: boolean } {
   const sameVolume = (seams.sameVolume ?? sameFilesystem)(from, to);
   if (dataClassById(classId).move === "empty") return { kind: "empty", sameVolume };
+  if (refetch && dataClassById(classId).refetch) return { kind: "refetch", sameVolume };
   // The records class holds the root, so a rename would take every other
   // class's folder with it: records always copies what it holds.
   if (sameVolume && classId !== "records") return { kind: "rename", sameVolume };
@@ -466,12 +488,14 @@ export function preflightMove(input: { locations: BootLocations; moves: MoveRequ
     if (overlaps(from, to)) problems.push(text(COPY.selfNesting, { title, from }));
     const twin = caseTwin(from, to);
     if (twin) problems.push(text(COPY.caseClash, { title, to, existing: twin }));
-    const { kind, sameVolume } = kindFor(move.classId, from, to, input);
+    if (move.refetch && !decl.refetch) problems.push(text(COPY.noRefetch, { title }));
+    const { kind, sameVolume } = kindFor(move.classId, from, to, input, move.refetch);
     let bytes = 0;
     if (kind !== "empty" && isDirectory(from)) {
       bytes = move.classId === "records" ? recordsNames(from, locations).reduce((sum, name) => sum + folderBytes(join(from, name)), 0) : folderBytes(from);
     }
-    const size = { classId: move.classId, title: decl.title, from, to, bytes, sameVolume, kind };
+    if (kind === "refetch") notes.push(text(COPY.refetchNote, { title: decl.title, bytes: humanBytes(bytes) }));
+    const size = { classId: move.classId, title: decl.title, from, to, bytes, sameVolume, kind, refetchable: Boolean(decl.refetch) && decl.move !== "empty" };
     sizes.push(size);
     resolved.set(move.classId, size);
   }
@@ -609,7 +633,20 @@ function placeAt(source: string, to: string, title: string): void {
  * steps stay in the record after the switch: the first boot proves them
  * (`healthy`), and deleteOldCopy() reads the old folder from them. */
 export async function runMove(input: RunMoveOptions): Promise<RunMoveResult> {
-  const { locations, moves, fault } = input;
+  const { locations, moves, online } = input;
+  // A fault is a simulated kill: nothing after it runs, not even the online
+  // path's own clean-up, exactly as after a power cut.
+  let killed = false;
+  const fault: MoveFault | undefined = input.fault
+    ? (point, classId) => {
+        try {
+          input.fault!(point, classId);
+        } catch (err) {
+          killed = true;
+          throw err;
+        }
+      }
+    : undefined;
   const current = requireRecord(locations);
   if (input.moveId && current.move?.id === input.moveId) {
     // The plan written before the hub stopped: nothing was touched yet, so
@@ -626,6 +663,37 @@ export async function runMove(input: RunMoveOptions): Promise<RunMoveResult> {
   const result: RunMoveResult = { moveId, steps: [] };
 
   for (const size of preflight.sizes) {
+    if (!online) {
+      result.steps.push(await moveOneClass(size));
+      continue;
+    }
+    // Online: only this class's users pause, and they resume whatever
+    // happens: on the new folder after the switch, on the old one when the
+    // class's move stopped (recovery puts the old folder back first).
+    await online.pause(size.classId);
+    let step: RunMoveResult["steps"][number];
+    try {
+      step = await moveOneClass(size);
+    } catch (err) {
+      if (killed) throw err;
+      try {
+        recoverMove({ locations });
+      } finally {
+        await online.resume(size.classId, { refetch: false });
+      }
+      throw err;
+    }
+    updateRecord(locations, (record) => {
+      stepFor(record, size.classId)!.state = "healthy";
+    });
+    step.stages.push("healthy");
+    await online.resume(size.classId, { refetch: step.mode === "refetch" });
+    result.steps.push(step);
+  }
+
+  return result;
+
+  async function moveOneClass(size: PreflightSize): Promise<RunMoveResult["steps"][number]> {
     const { classId, from, to, kind } = size;
     const decl = dataClassById(classId);
     const title = decl.title.toLowerCase();
@@ -640,7 +708,7 @@ export async function runMove(input: RunMoveOptions): Promise<RunMoveResult> {
     // The first step starts this move's record; a finished, proven move
     // before it is replaced.
     updateRecord(locations, (record) => {
-      const step = { class: classId, from, to, mode: decl.move, staging, state: "planned" as const, previous };
+      const step = { class: classId, from, to, mode: kind === "refetch" ? ("refetch" as const) : decl.move, staging, state: "planned" as const, previous };
       if (record.move?.id === moveId) record.move.steps.push(step);
       else record.move = { id: moveId, bootAttempts: 0, steps: [step] };
     });
@@ -661,6 +729,7 @@ export async function runMove(input: RunMoveOptions): Promise<RunMoveResult> {
       fault?.("staged", classId);
       fault?.("placed", classId);
     } else {
+      // empty and refetch: the target starts empty with its marker.
       if (kind === "copy") await copyIntoStaging(classId, from, staging!, locations);
       else makeDir(staging!, { recursive: true });
       fault?.("copied", classId);
@@ -696,10 +765,22 @@ export async function runMove(input: RunMoveOptions): Promise<RunMoveResult> {
     if (kind !== "rename") retireOld(from, to, classId, moveId, before.householdFolderId);
     fault?.("retired", classId);
 
-    result.steps.push({ classId, from, to, mode: kind, stages });
+    return { classId, from, to, mode: kind, stages };
   }
+}
 
-  return result;
+/** Switched steps of classes that move online (`online`, `empty` or
+ * `refetch`) become `healthy`: their users start on the new folder with this
+ * boot, which is all an online class needs (step 8). Offline classes keep
+ * waiting for the first boot's proof. Returns the classes marked. */
+export function markOnlineStepsHealthy(locations: BootLocations): string[] {
+  const online = unprovenSteps(locations.record).filter((step) => step.mode !== "offline").map((step) => step.class);
+  if (online.length === 0) return [];
+  updateRecord(locations, (record) => {
+    for (const step of record.move!.steps) if (online.includes(step.class) && step.state === "switched") step.state = "healthy";
+    if (record.move!.steps.every((step) => step.state !== "switched")) record.move!.bootAttempts = 0;
+  });
+  return online;
 }
 
 /** Retires the old folder when its marker is this class's, for this

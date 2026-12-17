@@ -105,7 +105,7 @@ const viewers = new OnePerPerson();
 
 // BROWSER-18: numbers about the picture, kept for diagnosis (lib/browserTelemetry.ts). The page posts one sample every 5 s while a session plays; the relay adds
 // its own counts for each open socket. The last 200 rows are in `<data>/logs/browser-telemetry.jsonl`. Numbers and short words only.
-export const browserTelemetry = new BrowserTelemetryLog(join(classDir("logs"), "browser-telemetry.jsonl"), 200);
+export const browserTelemetry = new BrowserTelemetryLog(() => join(classDir("logs"), "browser-telemetry.jsonl"), 200);
 browserTelemetry.load();
 browserStackRoutes.post("/telemetry",
   requireRole("owner", "admin"),

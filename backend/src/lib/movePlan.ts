@@ -20,7 +20,7 @@ export type MovePlanState = "stopping" | "ready" | "running" | "switched" | "pro
 export interface MovePlan {
   moveId: string;
   state: MovePlanState;
-  requests: Array<{ classId: string; to: string }>;
+  requests: Array<{ classId: string; to: string; refetch?: boolean }>;
   requestedAt: string;
   updatedAt: string;
   /** The backup taken before the hub stopped. */

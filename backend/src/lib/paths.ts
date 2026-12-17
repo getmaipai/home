@@ -87,7 +87,7 @@ export const dataDir = classDir("records");
 // throwaway directory, so a test run's backups can never collide with
 // another's in the same way a shared `../backups` off two different
 // temp data dirs would.
-export const backupDir = classDir("backups");
+export let backupDir = classDir("backups");
 
 // Step 8: "hub as the interface a robot will use" - a paired device's own
 // already-encrypted backup archive, pushed here for cold storage. A
@@ -101,13 +101,13 @@ export const backupDir = classDir("backups");
 // backup key) - one bug away from being swept into this household's own
 // retention/prune math if it ever sat in the same flat directory, quite
 // apart from the directory-vs-file cleanup hazard.
-export const receivedBackupsDir = classDir("received-backups");
+export let receivedBackupsDir = classDir("received-backups");
 
 // Reserved paths for the former Home chat downloader and supervisor.
 // They stay declared until STACK16-G-chat removes the dead importers, but
 // Home no longer downloads or runs chat files there.
-export const modelsDir = classDir("models");
-export const enginesDir = classDir("engines");
+export let modelsDir = classDir("models");
+export let enginesDir = classDir("engines");
 
 // KIWIX-SIDECAR-01: the kiwix-tools binary (kiwix-serve/kiwix-manage),
 // Kiwix is a pinned download, not household data, and stays outside the retired engines path.
@@ -128,15 +128,15 @@ export const enginesDir = classDir("engines");
 // re-provisionable cache like every other engine/model directory), but
 // which the location record may put on an external drive or a NAS mount - the
 // tool binary never moves with it.
-export const kiwixToolsDir = resolve(classDir("sidecars"), "kiwix-tools");
-export const defaultReferenceLibraryDir = classDir("reference");
+export let kiwixToolsDir = resolve(classDir("sidecars"), "kiwix-tools");
+export let defaultReferenceLibraryDir = classDir("reference");
 
 // Fix A5 (docs/dev.md's 2026-09-07 incident note): the hub's own
 // structured logs (lib/log.ts), rotated by size and days. Not synced or
 // backed up - operational history, not household data - so this stays a
 // plain subdirectory of dataDir rather than getting its own env-var
 // override the way modelsDir/enginesDir's genuinely large downloads do.
-export const logsDir = classDir("logs");
+export let logsDir = classDir("logs");
 
 // The wake-word pipeline's shared feature models (melspectrogram +
 // embedding) plus per-phrase detectors (2026-09-04, the wake-word plan
@@ -144,17 +144,17 @@ export const logsDir = classDir("logs");
 // matching the legacy hub's own directory name exactly (`home-legacy.git`
 // download.ts's `WAKEWORD_DIR_REL`) since nothing about that path is
 // legacy-specific.
-export const wakewordDir = classDir("wakeword-models");
+export let wakewordDir = classDir("wakeword-models");
 
 // Downloaded face detection and embedding models, served to browser clients.
-export const visionDir = classDir("vision-models");
+export let visionDir = classDir("vision-models");
 
 // MINOR-SEARCH-01e-4: the synced blocked-site lists (verified files plus sync state).
-export const blockListsDir = classDir("block-lists");
+export let blockListsDir = classDir("block-lists");
 
 // Silero VAD for utterance endpointing in the Home streaming path.
 // Transcription models are owned and downloaded by the Stack.
-export const sttDir = classDir("stt-models");
+export let sttDir = classDir("stt-models");
 
 // PROJECT-RUN-01: each project's own artifact files, one subdirectory per
 // project id under here. Never synced/backed up on its own - the artifact
@@ -169,7 +169,7 @@ export const projectsDir = classDir("projects");
 // here, never a spec-shaped record and never synced or backed up - a cache
 // entry is, by definition, reconstructible from the third-party service it
 // came from.
-export const cacheDir = classDir("cache");
+export let cacheDir = classDir("cache");
 
 // A Tier 1 package's own writable state (session-d-packages-and-store.md
 // step 5, `lib/denoHost.ts`) - node:sqlite files, anything the sandboxed
@@ -222,6 +222,31 @@ export const clonedVoicesDir = classDir("cloned-voices");
 // directory. The complete relative path is validated by lib/attachments.ts
 // before it is resolved or used.
 export const attachmentsDir = classDir("people-files");
+
+// DATA-LOCATION-02d: the folders above that an online move can switch while
+// the hub runs are `let`, and ES modules export live bindings, so every
+// importer reads the new folder once a move calls this after its switch.
+// (Records, keys and the other offline classes only change across a restart.)
+// A module that keeps its own copy of a class folder registers a listener.
+const pathListeners: Array<() => void> = [];
+export function onClassPathsRefreshed(listener: () => void): void {
+  pathListeners.push(listener);
+}
+export function refreshClassPaths(): void {
+  backupDir = classDir("backups");
+  receivedBackupsDir = classDir("received-backups");
+  modelsDir = classDir("models");
+  enginesDir = classDir("engines");
+  kiwixToolsDir = resolve(classDir("sidecars"), "kiwix-tools");
+  defaultReferenceLibraryDir = classDir("reference");
+  logsDir = classDir("logs");
+  wakewordDir = classDir("wakeword-models");
+  visionDir = classDir("vision-models");
+  blockListsDir = classDir("block-lists");
+  sttDir = classDir("stt-models");
+  cacheDir = classDir("cache");
+  for (const listener of pathListeners) listener();
+}
 
 // ensureDataDir and statMtimeMs themselves live in @maipai/core/src/paths
 // now (core-v0.1.0, since neither reads a product's data layout);

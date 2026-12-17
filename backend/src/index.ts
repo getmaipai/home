@@ -4,6 +4,7 @@
 import { instanceLock } from "@/lib/bootGuard";
 import { reportStorageWait } from "@/lib/holdNotice";
 import { startStorageWatch } from "@/lib/storageWatch";
+import { registerHomeMoveUsers } from "@/lib/moveUsersHome";
 import { MOVE_EXIT_CODE, proveMoveAtBoot, reportMoveOutcome } from "@/lib/moveControl";
 import { bootLocations } from "@/lib/paths";
 import { startInboundLoop } from "@/lib/inbound/service";
@@ -159,6 +160,8 @@ void syncStackRequirementIssue();
 void reportStorageWait(bootLocations.recordPath).catch((err: unknown) => console.warn("could not report the storage wait:", err));
 // DATA-LOCATION-01e: a drive unplugged after boot is invisible until the next restart, so the recorded folders are re-read on a timer and each missing class keeps one Repairs row.
 startStorageWatch(bootLocations);
+// DATA-LOCATION-02d: the users of each class that can move with the hub up.
+registerHomeMoveUsers();
 // STACK-WARM-01: ask the Stack to have chat, memory and voice loaded so the first message is not a cold start.
 void warmStack();
 // LAT-GATE-01: the first chat after a start waited up to 2 s for the picture, video and music engine checks (each is cached after its first read,

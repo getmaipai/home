@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { classDir } from "@/lib/paths";
+import { classDir, onClassPathsRefreshed } from "@/lib/paths";
 import type { AgeBand } from "@/lib/ageBand";
 import { makeDir } from "@/lib/classFolders";
 
-export const answerImagesCacheDir = classDir("answer-images");
+export let answerImagesCacheDir = classDir("answer-images");
+onClassPathsRefreshed(() => { answerImagesCacheDir = classDir("answer-images"); });
 const INDEX = () => join(answerImagesCacheDir, "index.json");
 const CACHE_CAP = 300 * 1024 * 1024;
 let cacheCap = CACHE_CAP;

@@ -17,7 +17,7 @@
 // class paths changed. Exit 1: the boot is refused.
 import { readDataLocation } from "@maipai/core/src/dataLocation";
 import { DATA_CLASSES } from "./dataClasses";
-import { noteBootAttempt, recoverMove, rollbackMove, runMove, unprovenSteps, type MoveFaultPoint } from "./dataMove";
+import { markOnlineStepsHealthy, noteBootAttempt, recoverMove, rollbackMove, runMove, unprovenSteps, type MoveFaultPoint } from "./dataMove";
 import { resolveLocations, type BootLocations } from "./dataRecord";
 import { escapeHtml, holdPage, startHoldServer } from "./holdServer";
 import { readMovePlan, updateMovePlan, type MovePlan } from "./movePlan";
@@ -97,7 +97,22 @@ export async function runMoveMode(locations: BootLocations): Promise<number> {
     }
   }
 
-  if (unprovenSteps(locations.record).length === 0) return 0;
+  // DATA-LOCATION-02d: an online class switched before a kill (or in an
+  // offline move) needs no proof: its users start on the new folder now.
+  // A kill between its switch and its retire left the old folder unretired:
+  // recovery finishes the retire first (it changes nothing else once switched).
+  const online = unprovenSteps(locations.record).filter((step) => step.mode !== "offline");
+  if (online.length > 0) {
+    recoverMove({ locations });
+    reread(locations);
+    markOnlineStepsHealthy(locations);
+  }
+  if (unprovenSteps(locations.record).length === 0) {
+    const plan = readMovePlan(recordPath);
+    // An abandoned class keeps its message for Repairs; otherwise it is done.
+    if (plan?.moveId === move.id && (plan.state === "running" || plan.state === "switched")) updateMovePlan(recordPath, move.id, { state: plan.message ? "abandoned" : "proved" });
+    return 0;
+  }
   if ((locations.record!.move!.bootAttempts ?? 0) >= ROLLBACK_AFTER_BOOTS) {
     const result = rollbackMove({ locations });
     console.error(`[move] two starts on the new folders did not finish; moved back: ${result.rolledBack.join(", ") || "nothing"}.`);

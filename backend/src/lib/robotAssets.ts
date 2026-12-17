@@ -7,12 +7,13 @@ import { db } from "@/db";
 import { modelDownloadJobs } from "@/db/schema";
 import { raiseIssue, resolveIssue, registerFixHandler } from "@/lib/issues";
 import { downloadUrl } from "@/lib/modelDownload";
-import { modelsDir } from "@/lib/paths";
+import { modelsDir, onClassPathsRefreshed } from "@/lib/paths";
 import { SPEC_DIR } from "@/lib/specDir";
 import { makeDir } from "@/lib/classFolders";
 
 const MANIFEST_PATH = join(SPEC_DIR, "assets", "robot-assets.json");
-const ASSET_DIR = join(modelsDir, "robot-assets");
+let ASSET_DIR = join(modelsDir, "robot-assets");
+onClassPathsRefreshed(() => { ASSET_DIR = join(modelsDir, "robot-assets"); });
 
 export const ROBOT_ASSETS: RobotAsset[] = (JSON.parse(readFileSync(MANIFEST_PATH, "utf8")) as unknown[])
   .map((entry) => RobotAssetManifest.parse(entry));

@@ -28,7 +28,9 @@ export interface TelemetryRow { kind: "page" | "relay"; at: number; data: Record
 export class BrowserTelemetryLog {
   private rows: TelemetryRow[] = [];
   private written = 0;
-  constructor(private readonly file: string, private readonly keep = 200) {}
+  // The file may be a function: the logs folder can move while the hub runs (DATA-LOCATION-02d).
+  constructor(private readonly where: string | (() => string), private readonly keep = 200) {}
+  private get file(): string { return typeof this.where === "string" ? this.where : this.where(); }
 
   add(row: TelemetryRow): void {
     this.rows.push(row);

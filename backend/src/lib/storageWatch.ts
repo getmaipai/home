@@ -7,6 +7,7 @@
 import { HOLD_RESTART_CODE, missingClasses, type MissingClass } from "@/lib/holdMode";
 import { DATA_CLASSES } from "@/lib/dataClasses";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
+import { isMoving } from "@/lib/moveUsers";
 import type { BootLocations } from "@/lib/dataRecord";
 
 /** One source for every class this watch reports on: lib/issues.ts keys a
@@ -64,7 +65,9 @@ export async function checkStorageOnce(deps: StorageWatchDeps): Promise<void> {
  * folders to compare against). */
 export function startStorageWatch(locations: BootLocations, intervalMs = 30_000): void {
   if (!locations.record) return;
-  const deps: StorageWatchDeps = { missing: () => missingClasses(locations), exit: (code) => process.exit(code) };
+  // A class an online move has paused is between folders on purpose
+  // (DATA-LOCATION-02d): it is not missing.
+  const deps: StorageWatchDeps = { missing: () => missingClasses(locations).filter((entry) => !isMoving(entry.id)), exit: (code) => process.exit(code) };
   void checkStorageOnce(deps).catch((err: unknown) => console.warn("could not check the storage folders:", err));
   const timer = setInterval(() => {
     void checkStorageOnce(deps).catch((err: unknown) => console.warn("could not check the storage folders:", err));

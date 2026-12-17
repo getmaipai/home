@@ -152,14 +152,22 @@ export interface StorageLocations {
   }>;
 }
 
-/** DATA-LOCATION-02c: the move routes under /api/storage/move (owner/admin only). */
+/** DATA-LOCATION-02c: the move routes under /api/storage/move (owner/admin only). `online` (02d): the move runs with
+ * MaiPai up, pausing only the moving folders' users; `refetch` asks a folder that can download again to start empty. */
+export interface StorageMoveRequest {
+  classId: string;
+  to: string;
+  refetch?: boolean;
+}
 export interface StorageMovePreflight {
   ok: boolean;
   problems: string[];
   notes: string[];
-  sizes: Array<{ classId: string; title: string; from: string; to: string; bytes: number; sameVolume: boolean; kind: "rename" | "copy" | "empty" }>;
+  online: boolean;
+  sizes: Array<{ classId: string; title: string; from: string; to: string; bytes: number; sameVolume: boolean; kind: "rename" | "copy" | "empty" | "refetch"; refetchable: boolean }>;
 }
 export interface StorageMoveStatus {
+  plan: { moveId: string; state: string; message?: string } | null;
   oldCopies: Array<{ classId: string; moveId: string; path: string; deletable: boolean; reason: string | null }>;
 }
 
@@ -1686,8 +1694,8 @@ export const api = {
   // GET /api/storage/locations (DATA-LOCATION-02a): owner/admin only - one row per class of stored data
   // plus one row per mounted disk, so the storage page can say where the data actually sits.
   storageLocations: () => request<StorageLocations>("/api/storage/locations"),
-  storageMovePreflight: (moves: Array<{ classId: string; to: string }>) => request<StorageMovePreflight>("/api/storage/move/preflight", { method: "POST", body: JSON.stringify({ moves }) }),
-  storageMove: (moves: Array<{ classId: string; to: string }>) => request<{ moveId: string }>("/api/storage/move", { method: "POST", body: JSON.stringify({ moves }) }),
+  storageMovePreflight: (moves: StorageMoveRequest[]) => request<StorageMovePreflight>("/api/storage/move/preflight", { method: "POST", body: JSON.stringify({ moves }) }),
+  storageMove: (moves: StorageMoveRequest[]) => request<{ moveId: string; online: boolean }>("/api/storage/move", { method: "POST", body: JSON.stringify({ moves }) }),
   storageMoveStatus: () => request<StorageMoveStatus>("/api/storage/move"),
   storageDeleteOldCopy: (moveId: string, classId: string) => request<{ deleted: string[] }>("/api/storage/move/delete-old-copy", { method: "POST", body: JSON.stringify({ moveId, classId }) }),
   packageCacheSources: () => request<PackageCacheSourceRow[]>("/api/storage/package-cache"),

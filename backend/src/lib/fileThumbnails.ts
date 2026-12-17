@@ -8,14 +8,15 @@ import { attachments, musicJobs } from "@/db/schema";
 import { canAccessFile } from "@/lib/access";
 import { lockItemOfProvenance, lockState } from "@/lib/adultLock";
 import { attachmentFilePath } from "@/lib/attachments";
-import { classDir } from "@/lib/paths";
+import { classDir, onClassPathsRefreshed } from "@/lib/paths";
 import { libraryProvenance, libraryProvenanceSql } from "@/lib/libraryProvenance";
 import { companionsOf } from "@/lib/libraryTrash";
 import { MAX_CHAT_IMAGE_BYTES } from "@/wire";
 import type { PersonRow } from "@/types";
 import { makeDir } from "@/lib/classFolders";
 
-export const thumbnailsDir = classDir("previews");
+export let thumbnailsDir = classDir("previews");
+onClassPathsRefreshed(() => { thumbnailsDir = classDir("previews"); });
 export function previewStats() {
   let bytes = 0; let removed = 0;
   if (existsSync(thumbnailsDir)) for (const name of readdirSync(thumbnailsDir)) {

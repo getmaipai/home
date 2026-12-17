@@ -1684,7 +1684,7 @@ msgid "{title} will be marked as cancelled."
 msgstr "{title} se marcará como cancelado."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:87
+#: src/shell/pages/StorageMove.tsx:107
 msgid "{title}: {size} to {to}"
 msgstr ""
 
@@ -5908,7 +5908,7 @@ msgstr ""
 #: src/shell/pages/settings/SettingsRenderer.tsx:179
 #: src/shell/pages/status/StatusBoard.tsx:72
 #: src/shell/pages/status/StatusComponents.tsx:161
-#: src/shell/pages/StorageMove.tsx:106
+#: src/shell/pages/StorageMove.tsx:134
 #: src/shell/pages/StoragePage.tsx:238
 #: src/shell/pages/TrashPage.tsx:67
 #: src/shell/pages/UpdatesPage.tsx:318
@@ -6601,7 +6601,7 @@ msgid "Chat works, but a part is down."
 msgstr "El chat funciona, pero una parte está caída."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:75
+#: src/shell/pages/StorageMove.tsx:89
 msgid "Check"
 msgstr ""
 
@@ -10884,8 +10884,8 @@ msgid "Delete list"
 msgstr "Eliminar lista"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:96
-#: src/shell/pages/StorageMove.tsx:119
+#: src/shell/pages/StorageMove.tsx:122
+#: src/shell/pages/StorageMove.tsx:147
 msgid "Delete old copy"
 msgstr ""
 
@@ -10908,7 +10908,7 @@ msgid "Delete task: {what}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:114
+#: src/shell/pages/StorageMove.tsx:142
 msgid "Delete the old copy?"
 msgstr ""
 
@@ -11556,6 +11556,11 @@ msgstr ""
 #, needs-review
 msgid "Download {name}'s files"
 msgstr "Descargar los archivos de {name}"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:102
+msgid "Download again instead of copying"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:403
@@ -13268,8 +13273,8 @@ msgid "Folder on that computer"
 msgstr "Carpeta en ese equipo"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:66
-#: src/shell/pages/StorageMove.tsx:67
+#: src/shell/pages/StorageMove.tsx:80
+#: src/shell/pages/StorageMove.tsx:81
 msgid "Folder to move"
 msgstr ""
 
@@ -13846,7 +13851,7 @@ msgid "setting.robot.barge_in.open_mic.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:73
+#: src/shell/pages/StorageMove.tsx:87
 msgid "Full path of the new folder"
 msgstr ""
 
@@ -15231,7 +15236,7 @@ msgid "Home could not delete this item forever. Refresh Trash and try again."
 msgstr "Home no pudo borrar este elemento para siempre. Actualiza la Papelera y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:31
+#: src/shell/pages/StorageMove.tsx:44
 msgid "Home could not do that. Check that Home is running and try again."
 msgstr ""
 
@@ -17595,7 +17600,7 @@ msgstr ""
 #: src/shell/pages/MusicStudioPages.tsx:189
 #: src/shell/pages/settings/WebSearchSettings.tsx:130
 #: src/shell/pages/status/StatusBoard.tsx:73
-#: src/shell/pages/StorageMove.tsx:118
+#: src/shell/pages/StorageMove.tsx:146
 msgid "Keep it"
 msgstr "Conservar"
 
@@ -20285,7 +20290,7 @@ msgid "MaiPai is checking on it."
 msgstr "MaiPai lo está revisando."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:91
+#: src/shell/pages/StorageMove.tsx:114
 msgid "MaiPai is stopping to move the folder. It starts again by itself; reload this page in a few minutes."
 msgstr ""
 
@@ -20312,7 +20317,22 @@ msgid "setting.engines.stack.url.label"
 msgstr "Dirección de MaiPai Stack"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:103
+#: src/shell/pages/StorageMove.tsx:130
+msgid "MaiPai stays on and moves the folder. What uses it pauses until the move is done. The old copy stays until you delete it."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:110
+msgid "MaiPai stays on. Only what uses this folder pauses while it moves."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:111
+msgid "MaiPai stops while this folder moves, then starts again by itself."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:131
 msgid "MaiPai stops, moves the folder and starts again. The old copy stays until you delete it."
 msgstr ""
 
@@ -21761,7 +21781,7 @@ msgid "motors"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:76
+#: src/shell/pages/StorageMove.tsx:90
 msgid "Move"
 msgstr ""
 
@@ -21803,8 +21823,13 @@ msgid "Move an EQ band in the EQ panel first."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:107
+#: src/shell/pages/StorageMove.tsx:135
 msgid "Move and restart"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:135
+msgid "Move now"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -21818,7 +21843,7 @@ msgid "Move section {title} up"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:102
+#: src/shell/pages/StorageMove.tsx:128
 msgid "Move this folder?"
 msgstr ""
 
@@ -21854,6 +21879,11 @@ msgstr ""
 #, needs-review
 msgid "Moving"
 msgstr "Moviendo"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:115
+msgid "Moving the folder now. MaiPai stays on; this page updates when the move is done."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/composerAddMenu.tsx:135
@@ -22513,7 +22543,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/ProjectFolder.tsx:30
 #: src/apps/setup/StorageStep.tsx:29
-#: src/shell/pages/StorageMove.tsx:73
+#: src/shell/pages/StorageMove.tsx:87
 #, needs-review
 msgid "New folder"
 msgstr "Nueva carpeta"
@@ -24575,7 +24605,7 @@ msgid "setting.companion.speech_rate.tutor.option.lively"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:94
+#: src/shell/pages/StorageMove.tsx:120
 msgid "Old copy of {title}"
 msgstr ""
 
@@ -34775,7 +34805,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/shell/pages/status/StatusBoard.tsx:133
 #: src/shell/pages/status/StatusComponents.tsx:125
 #: src/shell/pages/StatusPage.tsx:100
-#: src/shell/pages/StorageMove.tsx:78
+#: src/shell/pages/StorageMove.tsx:92
 #: src/shell/pages/StoragePage.tsx:200
 #: src/shell/pages/StoragePage.tsx:219
 #: src/shell/pages/UpdatesPage.tsx:256
@@ -35609,6 +35639,11 @@ msgid "setting.safety.alarm.voice.help"
 msgstr "La voz fija de la alarma; la ruta determinista de la alarma no usa un modelo."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:116
+msgid "The folder moved. Everything that uses it works from the new folder now."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:117
 msgid "The full set of protections. Every subject is gentle and replies are checked sentence by sentence."
 msgstr ""
@@ -35963,6 +35998,11 @@ msgstr ""
 #: src/apps/settings/ComputersAdmin.tsx:140
 msgid "The most this computer allows is set on the computer itself: {level}."
 msgstr "Lo máximo que permite esta computadora se fija en la propia computadora: {level}."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:117
+msgid "The move did not finish"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/library/AddMusicDialog.tsx:32
@@ -37092,7 +37132,7 @@ msgid "This month"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:81
+#: src/shell/pages/StorageMove.tsx:95
 msgid "This move cannot start yet"
 msgstr ""
 
@@ -37183,7 +37223,7 @@ msgid "This removes it for the whole home."
 msgstr "Esto lo elimina para todo el hogar."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageMove.tsx:115
+#: src/shell/pages/StorageMove.tsx:143
 msgid "This removes the files at {path} for good. The new folder is not touched."
 msgstr ""
 

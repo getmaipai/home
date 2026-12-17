@@ -9,13 +9,14 @@
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { resolve, join } from "node:path";
 import sharp from "sharp";
-import { ensureDataDir, classDir } from "@/lib/paths";
+import { ensureDataDir, classDir, onClassPathsRefreshed } from "@/lib/paths";
 import { fetchTryingEachAddress } from "@/lib/addressFallback";
 import { readBodyLimited } from "@/lib/net/readBody";
 import { assertNotPrivateHost, SsrfBlockedError, type DnsLookup } from "@maipai/core/src/ssrfGuard";
 import { makeDir } from "@/lib/classFolders";
 
-export const faviconsDir = classDir("favicons");
+export let faviconsDir = classDir("favicons");
+onClassPathsRefreshed(() => { faviconsDir = classDir("favicons"); });
 const indexPath = (): string => join(faviconsDir, "index.json");
 
 const FETCH_TIMEOUT_MS = 10_000;

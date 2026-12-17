@@ -25,8 +25,9 @@ import { join } from "node:path";
 import { raiseIssue, resolveIssue, listIssues, registerFixHandler, type RaiseIssueInput } from "@/lib/issues";
 import { hotReloadState } from "@/lib/hotReloadState";
 import { withTimeout } from "@maipai/core/src/withTimeout";
-import { createLogger } from "@maipai/core/src/log";
-import { logsDir, classDir } from "@/lib/paths";
+import type { Logger } from "@maipai/core/src/log";
+import { classDir } from "@/lib/paths";
+import { followingLogger } from "@/lib/log";
 import { readProcessFacts, type ProcessFacts } from "@/lib/instanceLock";
 import type { EngineHealthEntry, EngineHealthKind } from "@/wire";
 import { makeDir } from "@/lib/classFolders";
@@ -742,7 +743,7 @@ export interface SpawnAndWaitOptions {
 // instant on DIFFERENT streams lands first in the file - each stream's
 // own line order is preserved, cross-stream order is not, a cosmetic
 // limit nothing here reads programmatically.
-async function pipeAndLog(stream: ReadableStream<Uint8Array>, terminal: NodeJS.WriteStream, logger: ReturnType<typeof createLogger>): Promise<void> {
+async function pipeAndLog(stream: ReadableStream<Uint8Array>, terminal: NodeJS.WriteStream, logger: Logger): Promise<void> {
   const decoder = new TextDecoder();
   let buffered = "";
   try {
@@ -784,7 +785,7 @@ export async function spawnAndWaitHealthy(
   });
   if (proc.pid) opts.onSpawn?.(proc.pid);
   if (opts.logName) {
-    const logger = createLogger(logsDir, opts.logName);
+    const logger = followingLogger(opts.logName);
     void pipeAndLog(proc.stdout as ReadableStream<Uint8Array>, process.stdout, logger);
     void pipeAndLog(proc.stderr as ReadableStream<Uint8Array>, process.stderr, logger);
   }

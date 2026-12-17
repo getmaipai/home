@@ -4,8 +4,13 @@
 // as `planned`; the stop (engines, WAL checkpoint, database closed) and exit
 // 75, after which the boot guard's move-mode child does the copy. Then, on the
 // first boot on the new folders, the proof that sets `healthy`, and later the
-// delete of the old copy. Every class takes the offline path for now (the hub
-// stops); online moves are DATA-LOCATION-02d.
+// delete of the old copy.
+//
+// DATA-LOCATION-02d: when every class in the move is declared `online` or
+// `empty` and Home has registered its users (lib/moveUsers.ts), the move runs
+// with the hub up instead: no backup (nothing irreplaceable moves offline),
+// no restart, only those classes' users pause. Any other class in the move
+// sends the whole move down the offline path.
 import { createPrivateKey } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -16,7 +21,8 @@ import { biometricPrints, jobs, modelDownloadJobs } from "@/db/schema";
 import { runBackupAndMirror, listBackups } from "@/lib/backup";
 import { decryptSecret } from "@/lib/secrets";
 import { DATA_CLASSES, dataClassById } from "@/lib/dataClasses";
-import { deleteOldCopy, markMoveHealthy, planMove, preflightMove, readMove, unprovenSteps, type MoveRequest, type MoveSeams, type PreflightResult } from "@/lib/dataMove";
+import { deleteOldCopy, markMoveHealthy, planMove, preflightMove, readMove, runMove, unprovenSteps, type MoveRequest, type MoveSeams, type OnlineUsers, type PreflightResult } from "@/lib/dataMove";
+import { classUsers, pauseClass, resumeClass } from "@/lib/moveUsers";
 import { locateClass, type BootLocations } from "@/lib/dataRecord";
 import { shutdownEngines } from "@/lib/hubShutdown";
 import { chatActivity } from "@/lib/jobs/householdQueue";
@@ -42,12 +48,19 @@ export interface MoveControlDeps {
   /** When the newest backup was made, or null when there is none. */
   latestBackupAt: () => string | null;
   seams?: MoveSeams;
+  /** Pauses and resumes a class's users for an online move. */
+  online?: OnlineUsers;
+  /** Whether a class can move with the hub up (declared online or empty,
+   * and its users registered). */
+  canMoveOnline?: (classId: string) => boolean;
 }
 
 // ── Defaults ─────────────────────────────────────────────────────────────
 
 let backupRunning = false;
 let starting = false;
+/** The online move running in this process, if any. */
+let onlineRun: Promise<void> | null = null;
 
 function defaultBusy(): string[] {
   const reasons: string[] = [];
@@ -99,7 +112,29 @@ const defaults = (): MoveControlDeps => ({
   // Let the response reach the person before the hub stops.
   stop: (recordPath, moveId) => void setTimeout(() => void stopForMove(recordPath, moveId), 200),
   latestBackupAt: () => listBackups()[0]?.createdAt ?? null,
+  online: { pause: pauseClass, resume: resumeClass },
+  canMoveOnline: defaultCanMoveOnline,
 });
+
+function defaultCanMoveOnline(classId: string): boolean {
+  const decl = DATA_CLASSES.find((cls) => cls.id === classId);
+  return Boolean(decl && decl.move !== "offline" && classUsers(classId));
+}
+
+/** True when the whole move can run with the hub up. */
+function movesOnline(d: MoveControlDeps, moves: MoveRequest[]): boolean {
+  const can = d.canMoveOnline ?? defaultCanMoveOnline;
+  return moves.length > 0 && moves.every((move) => can(move.classId));
+}
+
+/** What keeps an online move from starting now: a run already going, and
+ * each moving class's own users' reasons. */
+function onlineBusy(moves: MoveRequest[]): string[] {
+  const reasons: string[] = [];
+  if (onlineRun) reasons.push("A move is already running. Wait until it finishes, then move again.");
+  for (const move of moves) reasons.push(...(classUsers(move.classId)?.busy?.() ?? []));
+  return reasons;
+}
 
 let overrides: Partial<MoveControlDeps> | null = null;
 function deps(): MoveControlDeps {
@@ -112,6 +147,11 @@ export function __setMoveControlForTests(next: Partial<MoveControlDeps> | null):
   starting = false;
 }
 
+/** Resolves when the online move this process started has ended. */
+export async function onlineMoveSettled(): Promise<void> {
+  await onlineRun;
+}
+
 function reread(locations: BootLocations): void {
   const fresh = readDataLocation(locations.recordPath, { knownClassIds: DATA_CLASSES.map((cls) => cls.id) });
   if (fresh) locations.record = fresh;
@@ -122,6 +162,8 @@ function reread(locations: BootLocations): void {
 export interface MovePreflight extends PreflightResult {
   supervised: boolean;
   busy: string[];
+  /** True when the move runs with the hub up (only these classes pause). */
+  online: boolean;
 }
 
 const NOT_SUPERVISED = "MaiPai is running without its restart loop (for example `bun run dev`), so it cannot stop and start itself for a move. Start it with `bun start` or as the installed service, then move again.";
@@ -132,13 +174,15 @@ export function preflightFromSettings(moves: MoveRequest[]): MovePreflight {
   reread(d.locations);
   const result = preflightMove({ locations: d.locations, moves, ...d.seams });
   const supervised = d.supervised();
-  const busy = d.busy();
-  const problems = [...(supervised ? [] : [NOT_SUPERVISED]), ...busy, ...result.problems];
-  return { ...result, ok: problems.length === 0, problems, supervised, busy };
+  const online = movesOnline(d, moves);
+  // An online move needs no restart loop and only its own classes idle.
+  const busy = online ? onlineBusy(moves) : d.busy();
+  const problems = [...(supervised || online ? [] : [NOT_SUPERVISED]), ...busy, ...result.problems];
+  return { ...result, ok: problems.length === 0, problems, supervised, busy, online };
 }
 
 export type StartMoveResult =
-  | { ok: true; moveId: string; backup: { filename: string; createdAt: string }; preflight: MovePreflight }
+  | { ok: true; moveId: string; backup: { filename: string; createdAt: string } | null; online: boolean; preflight: MovePreflight }
   | { ok: false; problems: string[] };
 
 /** Steps 1 to 3: preflight, the backup, the plan, then the stop. Nothing on
@@ -151,6 +195,7 @@ export async function startMove(moves: MoveRequest[]): Promise<StartMoveResult> 
     const d = deps();
     const first = preflightFromSettings(moves);
     if (!first.ok) return { ok: false, problems: first.problems };
+    if (first.online) return startOnlineMove(d, moves, first);
     let backup: { filename: string; createdAt: string };
     try {
       backup = await d.backup();
@@ -165,11 +210,39 @@ export async function startMove(moves: MoveRequest[]): Promise<StartMoveResult> 
     writeMovePlan(d.locations.recordPath, { moveId, state: "stopping", requests: moves.map((m) => ({ classId: m.classId, to: second.sizes.find((s) => s.classId === m.classId)?.to ?? m.to })), requestedAt: now, updatedAt: now, backup });
     handedOver = true;
     d.stop(d.locations.recordPath, moveId);
-    return { ok: true, moveId, backup, preflight: second };
+    return { ok: true, moveId, backup, online: false, preflight: second };
   } finally {
     // Once the stop is scheduled the hub is going away: refuse a second start.
     if (!handedOver) starting = false;
   }
+}
+
+/** The online path: the plan is recorded as `planned`, then the move runs in
+ * this process while the hub serves. Each class's users pause just for that
+ * class. A failure abandons the unfinished class (recovery inside runMove)
+ * and goes into Repairs at once. */
+function startOnlineMove(d: MoveControlDeps, moves: MoveRequest[], preflight: MovePreflight): StartMoveResult {
+  const moveId = planMove({ locations: d.locations, moves, ...d.seams });
+  const now = new Date().toISOString();
+  const requests = moves.map((m) => ({ classId: m.classId, to: preflight.sizes.find((s) => s.classId === m.classId)?.to ?? m.to, ...(m.refetch ? { refetch: true } : {}) }));
+  writeMovePlan(d.locations.recordPath, { moveId, state: "running", requests, requestedAt: now, updatedAt: now, backup: null });
+  const online = d.online ?? { pause: pauseClass, resume: resumeClass };
+  onlineRun = (async () => {
+    try {
+      await runMove({ locations: d.locations, moves: requests, moveId, online, ...d.seams });
+      updateMovePlan(d.locations.recordPath, moveId, { state: "proved" });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`[move] the online move stopped: ${message}`);
+      updateMovePlan(d.locations.recordPath, moveId, { state: "failed", reported: false, message: `The move did not finish, so nothing changed for the folders that had not moved yet. ${message}` });
+      await reportMoveOutcome(d.locations.recordPath).catch(() => {});
+    } finally {
+      reread(d.locations);
+      onlineRun = null;
+      starting = false;
+    }
+  })();
+  return { ok: true, moveId, backup: null, online: true, preflight };
 }
 
 // ── Status ───────────────────────────────────────────────────────────────

@@ -208,11 +208,13 @@ storageRoutes.openapi(locationsRoute, async (c) => c.json(await listLocations(bo
 // DATA-LOCATION-02c: the move from Settings > Storage. Owner or admin only.
 // Preflight changes nothing; a move takes a backup, records the plan, and
 // stops the hub (exit 75) so the boot guard's move-mode child can copy.
+// DATA-LOCATION-02d: a move of online classes only runs with the hub up
+// (`online` in the answer); `refetch` asks a refetch class to download again.
 const MoveRequestsSchema = z.object({
-  moves: z.array(z.object({ classId: z.string().min(1), to: z.string().min(1) })).min(1).max(DATA_CLASSES.length),
+  moves: z.array(z.object({ classId: z.string().min(1), to: z.string().min(1), refetch: z.boolean().optional() })).min(1).max(DATA_CLASSES.length),
 });
-const MoveSizeSchema = z.object({ classId: z.string(), title: z.string(), from: z.string(), to: z.string(), bytes: z.number(), sameVolume: z.boolean(), kind: z.enum(["rename", "copy", "empty"]) });
-const MovePreflightSchema = z.object({ ok: z.boolean(), problems: z.array(z.string()), notes: z.array(z.string()), sizes: z.array(MoveSizeSchema), supervised: z.boolean(), busy: z.array(z.string()) });
+const MoveSizeSchema = z.object({ classId: z.string(), title: z.string(), from: z.string(), to: z.string(), bytes: z.number(), sameVolume: z.boolean(), kind: z.enum(["rename", "copy", "empty", "refetch"]), refetchable: z.boolean() });
+const MovePreflightSchema = z.object({ ok: z.boolean(), problems: z.array(z.string()), notes: z.array(z.string()), sizes: z.array(MoveSizeSchema), supervised: z.boolean(), busy: z.array(z.string()), online: z.boolean() });
 const absoluteTargets = (moves: Array<{ to: string }>) => moves.every((m) => isAbsolute(m.to));
 const RELATIVE_TARGET = "Each target must be a full folder path, for example /Volumes/Mirror/MaiPai.";
 
@@ -229,11 +231,11 @@ storageRoutes.openapi(movePreflightRoute, (c) => {
 });
 
 const moveStartRoute = createRoute({
-  method: "post", path: "/move", tags: ["Storage"], summary: "Back up, then stop MaiPai and move the chosen data classes",
+  method: "post", path: "/move", tags: ["Storage"], summary: "Move the chosen data classes: with MaiPai up when all of them can, else back up, stop and move",
   middleware: [requireRole("owner", "admin")] as const,
   request: { body: { content: { "application/json": { schema: MoveRequestsSchema } } } },
   responses: {
-    202: { content: { "application/json": { schema: z.object({ moveId: z.string(), backup: z.object({ filename: z.string(), createdAt: z.string() }), preflight: MovePreflightSchema }) } }, description: "The backup succeeded and the move is planned; MaiPai stops in a moment and starts again when the move is done." },
+    202: { content: { "application/json": { schema: z.object({ moveId: z.string(), backup: z.object({ filename: z.string(), createdAt: z.string() }).nullable(), online: z.boolean(), preflight: MovePreflightSchema }) } }, description: "Offline: the backup succeeded and the move is planned; MaiPai stops in a moment and starts again when the move is done. Online: the move is running with MaiPai up; follow it on GET /move." },
     409: { content: { "application/json": { schema: z.object({ error: z.string(), problems: z.array(z.string()) }) } }, description: "Refused; nothing changed." },
     ...errorResponses({ 400: "A target is not a full path", 403: "Not owner/admin" }),
   },
@@ -243,7 +245,7 @@ storageRoutes.openapi(moveStartRoute, async (c) => {
   if (!absoluteTargets(moves)) return c.json({ error: RELATIVE_TARGET }, 400);
   const result = await startMove(moves);
   if (!result.ok) return c.json({ error: result.problems[0] ?? "The move did not start.", problems: result.problems }, 409);
-  return c.json({ moveId: result.moveId, backup: result.backup, preflight: result.preflight }, 202);
+  return c.json({ moveId: result.moveId, backup: result.backup, online: result.online, preflight: result.preflight }, 202);
 });
 
 const MoveStepSchema = z.object({ class: z.string(), from: z.string(), to: z.string(), mode: z.string(), staging: z.string().nullable(), state: z.string() }).passthrough();
@@ -257,7 +259,7 @@ const moveStatusRoute = createRoute({
           schema: z.object({
             supervised: z.boolean(),
             move: z.object({ id: z.string(), bootAttempts: z.number(), steps: z.array(MoveStepSchema) }).nullable(),
-            plan: z.object({ moveId: z.string(), state: z.string(), requests: z.array(z.object({ classId: z.string(), to: z.string() })), requestedAt: z.string(), updatedAt: z.string(), backup: z.object({ filename: z.string(), createdAt: z.string() }).nullable(), message: z.string().optional() }).passthrough().nullable(),
+            plan: z.object({ moveId: z.string(), state: z.string(), requests: z.array(z.object({ classId: z.string(), to: z.string(), refetch: z.boolean().optional() })), requestedAt: z.string(), updatedAt: z.string(), backup: z.object({ filename: z.string(), createdAt: z.string() }).nullable(), message: z.string().optional() }).passthrough().nullable(),
             oldCopies: z.array(z.object({ classId: z.string(), moveId: z.string(), path: z.string(), retiredAt: z.string().nullable(), deletable: z.boolean(), reason: z.string().nullable() })),
           }),
         },

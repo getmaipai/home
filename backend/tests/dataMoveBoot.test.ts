@@ -17,7 +17,7 @@ import { readMovePlan, writeMovePlan, type MovePlan } from "@/lib/movePlan";
 import { OPT_OUT_ENV } from "@/lib/instanceLock";
 
 const HOUSEHOLD = "01J9ZZZZZZZZZZZZZZZZZZZZZZ";
-const LIB = ["bootGuard", "paths", "instanceLock", "dataRecord", "dataClasses", "holdMode", "holdServer", "moveMode", "movePlan", "dataMove", "classFolders"];
+const LIB = ["bootGuard", "paths", "instanceLock", "dataRecord", "dataClasses", "holdMode", "holdServer", "moveMode", "movePlan", "dataMove", "classFolders", "moveUsers"];
 const dirs: string[] = [];
 const children: Array<ReturnType<typeof Bun.spawn>> = [];
 afterEach(async () => {
