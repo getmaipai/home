@@ -747,9 +747,11 @@ different below. The camera and listening settings (`robot.vision`, `device.ambi
 I1. **Home identifies without being asked.** On a source whose camera or listening setting allows it, Home may read screens, name
     performers, and turn dialogue into text to work out what is playing. It never moves a camera or body unasked beyond what the
     scan rules allow.
-I2. **What is taken in is dropped.** Apart from the face memory of I4, frames, audio, transcripts, screen text and evidence stay in
+I2. **What is taken in is dropped.** Apart from the face memory of I4 and the logo memory below, frames, audio, transcripts, screen text and evidence stay in
     memory and are dropped as robot vision R1 and ambient sensing A1 drop theirs. Nothing from them is written to disk or a log. A
     spoken answer is stored as any reply is.
+    Logo memory (Owner-approved 2026-12-16): Home may also keep a brand name and a fingerprint of its logo, encrypted like a face
+    print, which an admin can see and forget. It never keeps the picture or crop, and nothing read off a private screen.
 I3. **Screens may be read.** Place records still keep nothing shown on a screen, and paper and mail stay unread in surveys.
 I4. **Home remembers faces as a person does.** People met at home, learned from what is said with no enrollment, and performers in
     published media may be kept as face prints, encrypted like today's, under the same age protections, and an admin can see and
