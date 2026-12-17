@@ -42370,6 +42370,75 @@
         }
       }
     },
+    "/api/devices/me/handling": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Speak one line for the moment a robot is being handled",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "event": {
+                    "type": "string",
+                    "enum": [
+                      "carry",
+                      "held",
+                      "tipped",
+                      "down"
+                    ]
+                  }
+                },
+                "required": [
+                  "event"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded speech for that moment."
+          },
+          "204": {
+            "description": "No line was ready in time; say nothing."
+          },
+          "400": {
+            "description": "Unknown handling event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a robot device session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices/{id}/commands": {
       "post": {
         "tags": [
