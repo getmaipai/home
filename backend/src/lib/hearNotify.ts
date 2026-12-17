@@ -1,18 +1,26 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { devices } from "@/db/schema";
-import { SOUND_CLASSES } from "@maipai/spec/sound/ts/soundEvents.js";
+import { devices, people } from "@/db/schema";
 import { trigger } from "@/lib/notifications";
 import type { HearEvent } from "@/lib/hear";
 import { noticeOffer } from "@/lib/perception/noticeOffer";
+
+/** Rule A5: these classes may also wake a robot and send each owner one fixed notice, whatever tier they carry. */
+const SAFETY_CLASSES: ReadonlySet<string> = new Set(["smoke_alarm", "siren", "glass_breaking", "shouting"]);
 
 export async function notifySoundEvent(event: HearEvent, deviceId: string): Promise<void> {
   // A3: an ambient (tier A) sound is context only and never notifies.
   if (event.tier === "A") return;
   const device = db.select({ name: devices.name }).from(devices).where(eq(devices.id, deviceId)).get();
-  const label = SOUND_CLASSES.classes.find((item) => item.id === event.class)?.label;
   // PERCEPT-32: the same event also earns one robot offer for the device's own adult person.
   noticeOffer(event, deviceId);
-  if (!device || !label) return;
-  await trigger(event.tier === "E" ? "house.sound_event_alarm" : "house.sound_event", { label, device: device.name });
+  if (!device) return;
+  if (SAFETY_CLASSES.has(event.class)) {
+    // One notice per owner per event, with no class or label stored anywhere (rule A1).
+    const owners = db.select({ id: people.id }).from(people)
+      .where(and(eq(people.role, "owner"), isNull(people.deletedAt))).all();
+    for (const owner of owners) await trigger("house.sound_event_alarm", { device: device.name }, { recipientId: owner.id });
+    return;
+  }
+  await trigger("house.sound_event", { device: device.name });
 }

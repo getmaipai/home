@@ -29,8 +29,8 @@ describe("notifySoundEvent", () => {
     log.mockRestore(); warn.mockRestore(); info.mockRestore();
     expect(seen).not.toContain("doorbell");
     expect(seen).not.toContain(robot.deviceId);
-    expect(listPending(owner).some((n) => n.text.includes("Doorbell heard by Kitchen robot"))).toBe(true);
-    expect(listPending(adult).some((n) => n.text.includes("Doorbell heard by Kitchen robot"))).toBe(true);
+    expect(listPending(owner).some((n) => n.text.includes("Kitchen robot heard something"))).toBe(true);
+    expect(listPending(adult).some((n) => n.text.includes("Kitchen robot heard something"))).toBe(true);
     expect(listPending(teen)).toHaveLength(0);
     expect(listPending(child)).toHaveLength(0);
   });

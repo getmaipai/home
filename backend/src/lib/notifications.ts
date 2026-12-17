@@ -231,7 +231,8 @@ export async function trigger(typeId: string, vars: Record<string, string> = {},
   }
 }
 
-const RINGS_THROUGH_QUIET_HOURS = new Set(["alarm.due"]);
+// Rule A5: a safety sound rings through quiet hours, so an alarm at 3:00 is not held until morning.
+const RINGS_THROUGH_QUIET_HOURS = new Set(["alarm.due", "house.sound_event_alarm"]);
 const QUIET_FROM = "quiet_hours.from";
 const QUIET_TO = "quiet_hours.to";
 function validTime(value: unknown): number | undefined {

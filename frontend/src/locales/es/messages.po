@@ -817,12 +817,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/lib/notificationCopy.ts:8
 msgid "notification.house.sound_event"
-msgstr ""
+msgstr "{device} escuchó algo."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/notificationCopy.ts:9
 msgid "notification.house.sound_event_alarm"
-msgstr ""
+msgstr "Puede que algo esté mal. Revisa la habitación."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/notificationCopy.ts:32
