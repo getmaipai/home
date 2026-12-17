@@ -382,6 +382,8 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
       .run(tombstonedAt, tombstonedAt, nextHlc(), row.id);
   }
   const biometricPrintRows = printIds.length;
+  // A deleted person's care consent stops counting at once; the row stays as evidence of who agreed and when.
+  sqlite.query("UPDATE care_consents SET withdrawn_at = ? WHERE person_id = ? AND withdrawn_at IS NULL").run(tombstonedAt, personId);
   // MEM-03: a person's verbatim episodes carry a real FK to their turns
   // (and their embeddings to the episodes), so they go first, through the
   // same helper forget() uses. Really gone, not tombstoned: the turns

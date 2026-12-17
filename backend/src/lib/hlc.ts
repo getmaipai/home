@@ -76,6 +76,7 @@ export const HLC_BEARING_TABLES = [
   "feeds",
   "shares",
   "biometric_prints",
+  "care_consents",
   "robot_offers",
   "picture_jobs",
   "video_jobs",
