@@ -1552,6 +1552,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/shelf/shelfPoller.ts` | MAX_BACKOFF_S, MAX_FEEDS_PER_TICK, MAX_FEEDS_PER_HOST_PER_TICK, backoffSeconds, guardedGet, extractEntries |
 | `backend/src/lib/shelf/shelfRead.ts` | __resetFloorMemoForTests, visibleFeedIds, feedIsOfferedTo, releaseShelfItems, releaseShelfItem |
 | `backend/src/lib/shelf/shelfStore.ts` | openShelfStore, sharedShelfStore, __resetSharedShelfStoreForTests |
+| `backend/src/lib/shipHealth.ts` | shipHealth |
 | `backend/src/lib/sidecars.ts` | blockedPortReason, stopBlockedPortHolder, blockedPortHolderAlive, __recordOwnedPortForTests, __blockPortForTests, __failEngineForTests |
 | `backend/src/lib/sileroVad.ts` | getSileroStream, SileroVadStream |
 | `backend/src/lib/skills.ts` | listSkillIds, __resetSkillCacheForTests, loadSkill, loadAllSkills |
