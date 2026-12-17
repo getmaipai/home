@@ -14,7 +14,7 @@ import { tailnetServeAllows } from "@/lib/tailnetNode";
 import { tryConsume } from "@/lib/rateLimiter";
 import { getClientIp } from "@maipai/core/src/secretThrottle";
 import { isOwnerOrAdmin } from "@/lib/access";
-import { audienceBand, isAdultBand } from "@/lib/audience";
+import { audienceBand, isAdultBand, isGuestRole } from "@/lib/audience";
 import {
   canPair, computerById, computerByKey, createPairingCode, dropChannel, isFolderName, listAllComputers, listOwnComputers, openChannel, pairComputer, PAIRING_REFUSAL,
   revokeComputer, SHUT_REASON, reportComputer, type Channel, type ShutCode,
@@ -192,7 +192,7 @@ codingComputersRoutes.get("/desktop", async (c) => {
   const away = isTailnetAddress(getClientIp(c, { trustProxy: false }) ?? "");
   // And nobody who is not an adult has been given this computer: the pairer is an admin, who may not be the one sitting at it.
   const adultsOnly = liveGrants(who.computerId).every((g) => { const p = db.select().from(people).where(eq(people.id, g.personId)).get() as PersonRow | undefined; return !!p && isAdultBand(audienceBand(p)); });
-  const may = !!person && person.role !== "guest" && isAdultBand(audienceBand(person)) && mayUseComputers(person) && adultsOnly && !codingKilled() && (!away || getHouseholdSettingValue("coding.api.away") === true);
+  const may = !!person && !isGuestRole(person.role) && isAdultBand(audienceBand(person)) && mayUseComputers(person) && adultsOnly && !codingKilled() && (!away || getHouseholdSettingValue("coding.api.away") === true);
   return may ? c.json({ ok: true }) : c.json({ error: "Desktop control is not available. Ask an admin." }, 403);
 });
 
