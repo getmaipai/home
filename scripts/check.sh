@@ -448,7 +448,7 @@ export MAIPAI_STANDARDS_DIR="$STANDARDS_DIR"
 if [ "$SCOPE" != "docs" ]; then
   CORE_TAG="core-v0.1.8"
   UI_TAG="ui-v0.5.966"
-  SPEC_TAG="spec-v0.1.566"
+  SPEC_TAG="spec-v0.1.567"
   SHARED_REPO="${MAIPAI_COMMONS_DIR:-../commons}"
   if [ ! -d "$SHARED_REPO" ]; then
     echo "getmaipai/commons is missing at $SHARED_REPO (set MAIPAI_COMMONS_DIR); backend and frontend import @maipai/core, @maipai/ui and @maipai/spec from its workspaces."
