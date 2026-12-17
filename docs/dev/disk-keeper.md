@@ -24,8 +24,8 @@ product that deletes files in `data-scratch` is the 2026-11-19 incident, a clean
   under `/usr/local/maipai-home`) and never writes to the product.
 - **Claude-side rule and hook:** prevention is cheaper than cleanup, and only the session knows an experiment is finished. A hook
   catches the download at the moment it happens; the Stack cannot.
-- **Scheduled removal, narrowly (2026-12-17):** the first version built no deleting job. Disk use then reached 1442 GB, so two launchd
-  jobs now remove worktrees and nothing else (see "Scheduled runs"). No Stack API for developer disk and no second Repairs item.
+- **Scheduled removal, narrowly (2026-12-17):** the first version built no deleting job. Disk use then reached 1442 GB, so the launchd
+  job now also sweeps merged worktrees, and removes nothing else (see "Scheduled runs"). No Stack API for developer disk and no second Repairs item.
 
 ## Commands (all dry run unless `--apply`; every removal is appended to `~/.local/share/maipai/disk-keeper/removed.tsv`: epoch, bytes, kind, path, reason)
 
@@ -69,14 +69,11 @@ That cleanup found 580 folders in `getmaipai/wt` (most merged, held only by igno
 
 ## Scheduled runs
 
-Both use the installed copy `~/.claude/hooks/disk-keeper.sh` (refresh it after a change here); both log to `~/.local/share/maipai/disk-keeper/`.
+One launchd job, `com.maipai.archived-cleanup`, runs the installed copy `~/.claude/hooks/disk-keeper.sh` (refresh it after a change here)
+every 15 minutes with `worktrees --archived --apply`. That removes safe worktrees of archived sessions. When the last sweep is 6 hours old
+(`MAIPAI_DISK_SWEEP_EVERY_SECS`) the same run also does `sweep --apply`. Output: `~/.local/share/maipai/disk-keeper/archived-cleanup.log`.
 
-| launchd label | Runs | Removes |
-|---|---|---|
-| `com.maipai.archived-cleanup` | every 15 minutes, `worktrees --archived --apply` | safe worktrees of archived sessions |
-| `com.maipai.disk-sweep` | every 6 hours, `sweep --apply` | merged, idle worktrees under `getmaipai/wt` |
-
-To stop the sweep: `launchctl bootout gui/$(id -u)/com.maipai.disk-sweep`, then delete `~/Library/LaunchAgents/com.maipai.disk-sweep.plist`.
+To stop only the sweep, set `MAIPAI_DISK_SWEEP_EVERY_SECS` very high in the job's environment or restore the previous installed copy.
 
 ## Rule for Claude sessions (in `AGENTS.md`, enforced by `scripts/hooks/scratch-weights-guard.sh`)
 

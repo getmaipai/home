@@ -179,3 +179,13 @@ test("abandoned experiments and orphaned uv cache holders are listed", () => {
   sh(root, `pkill -f '${root}/fifo'`);
   expect(dev).toMatch(/orphaned.*tail -f/);
 });
+
+test("the archived-session job also sweeps, at most once per interval", () => {
+  const f = ignoredFixture();
+  const env = `${f.env} HOME=${f.root}/nohome MAIPAI_DISK_SWEEP_IDLE_SECS=0`;
+  sh(f.home, `${env} bash ${f.script} worktrees --archived --apply`);
+  expect(existsSync(f.t.done)).toBe(false);
+  expect(existsSync(f.t.ahead)).toBe(true);
+  const again = out(sh(f.home, `${env} bash ${f.script} worktrees --archived --apply`));
+  expect(again).not.toContain("Scheduled sweep");
+});

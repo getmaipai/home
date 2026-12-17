@@ -10,9 +10,10 @@
 #   disk-keeper.sh worktrees --archived [--apply]
 #                                              only worktrees whose Claude sessions are all archived (the app's session files say so);
 #                                              the 2 hour "recently touched" wait is skipped, every other safety check stays. Run by
-#                                              launchd every 15 minutes (com.maipai.archived-cleanup) so an archived session leaves nothing behind
-#   disk-keeper.sh sweep [--apply]             the scheduled run: merged, clean, idle worktrees under <org>/wt only (launchd job
-#                                              com.maipai.disk-sweep). Ignored data/ and data-scratch/ do not hold such a tree; small
+#                                              launchd every 15 minutes (com.maipai.archived-cleanup) so an archived session leaves nothing behind.
+#                                              With --apply it also runs the sweep when the last one is 6 hours old
+#   disk-keeper.sh sweep [--apply]             what the schedule runs: merged, clean, idle worktrees under <org>/wt only.
+#                                              Ignored data/ and data-scratch/ do not hold such a tree; small
 #                                              text files from data-scratch are copied to ~/Developer/cleanup-notes-<date>/ first
 #   disk-keeper.sh esp [--apply] [--older-days N]      ESP-IDF build folders and managed_components under ~/esp untouched for N days (14)
 #   disk-keeper.sh experiments [--older-days N]        experiment folders with no RESULTS.md, untouched for N days (report only)
@@ -275,6 +276,15 @@ cmd_sweep() {
   cmd_worktrees --merged-only --wt-only "$@"
 }
 
+# The archived-session job runs every 15 minutes and is already loaded, so the sweep rides on it instead of a job of its own.
+sweep_if_due() {
+  local stamp="$(dirname "$LOG")/sweep.stamp" last
+  last="$(stat -f %m "$stamp" 2>/dev/null || echo 0)"
+  (( $(now) - last >= ${MAIPAI_DISK_SWEEP_EVERY_SECS:-21600} )) || return 0
+  mkdir -p "$(dirname "$stamp")" && touch "$stamp"
+  echo "Scheduled sweep:"; cmd_sweep --apply
+}
+
 # ---------------------------------------------------------------- ESP-IDF build output
 # true when nothing inside <dir> changed in <days> days
 stale() { [[ -z "$(find "$1" -mtime "-${2}d" -print 2>/dev/null | head -1)" ]]; }
@@ -387,7 +397,9 @@ cmd_report() {
 case "${1:-}" in
   check) cmd_check;;
   report) cmd_report;;
-  worktrees) shift; cmd_worktrees "$@";;
+  worktrees) shift; cmd_worktrees "$@"; rc=$?
+    case " $* " in *" --archived "*) case " $* " in *" --apply "*) sweep_if_due;; esac;; esac
+    exit $rc;;
   weights) shift; cmd_weights "$@";;
   sweep) shift; cmd_sweep "$@";;
   esp) shift; cmd_esp "$@";;
