@@ -269,7 +269,7 @@ Bench body landmarks against the vision model before choosing: one robot app's a
 | Cameras through Home Assistant | allowed by I7 |
 | Moving a camera or body unasked to watch | allowed by I9 |
 | A window of frames, posture kept between looks | allowed by I14 |
-| Sending a crop out when local matching fails | turned down by the owner (D7) |
+| Sending a crop out when local matching fails | stills of a TV only, under I18; other crops turned down |
 | Camera recording by Home | turned down by the owner (D8) |
 
 Rules that bound all of it: V1 (no live video service), `robot.vision` and `device.ambient` decide what may see and hear, and child and teen gates apply to what is fetched and said (I6).
