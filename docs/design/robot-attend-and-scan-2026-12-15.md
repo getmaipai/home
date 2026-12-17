@@ -3,9 +3,9 @@ title: "Robot attends to sounds and scans the room (design, 2026-12-15)"
 type: reference
 audience: developer
 ---
-The robot should turn toward sounds that matter and scan the room, not face a corner. Home ranks the Stack's 12 sound classes and decides; the robot only moves and sends facts. Safety sounds are alert-only. Owner decisions are in section 7; rule A5 (section 8) is drafted and nothing is built.
+The robot should turn toward sounds that matter and scan the room, not face a corner. Home ranks the Stack's 12 sound classes and decides; the robot only moves and sends facts. Safety sounds are alert-only. Owner decisions are in section 7; rule A5 (section 8) is in RULES.md and natural attention (section 9) is a proposal; nothing is built.
 
-Design note, never published. Status: decided by the owner 2026-12-15 (relayed by the coordinator session), rule A5 pending his commit.
+Design note, never published. Status: decided by the owner 2026-12-15 (relayed by the coordinator session); rule A5 is in RULES.md. Section 9, added 2026-12-17, is not approved.
 
 ## 1. Sounds and what each one does
 
@@ -80,3 +80,51 @@ Draft of rule A5, for the "Ambient sensing" area of `docs/design/RULES.md`. Not 
 Backlog row (added to `docs/BACKLOG.md`, status: waiting on rule A5):
 
 > - [ ] **ATTENTIVE-03: the robot looks toward heard sounds and scans the room** (M, Home and bot; record [robot-attend-and-scan-2026-12-15.md](robot-attend-and-scan-2026-12-15.md)). Objective: Home ranks heard events and sends `look_at`, `scan`, `recenter`; the robot only moves and sends facts. Acceptance: replayed traces in section 5 pass; doorbell gives one look and no speech; a safety-class event sends one owner notification with the fixed wording and never imports the alarm module; nothing inside quiet hours except safety; no class on disk. Reuse check: SCENE-02c to 02e, `quietHours()`, `search`. Out of scope: promoting sound to the alarm path (decision 17). Needs rule A5 and SCENE-02c. Exit: named tests. Status: design decided; rule A5 awaits owner commit.
+
+## 9. Natural attention
+
+The owner's ask (2026-12-17): the robot should behave like company in the room. It watches what is interesting, loses interest in what is not changing, and comes back when something happens. This section is a proposal: none of it is approved or built. A5 allows only its listed sound looks, and identification rule I1 allows no other unasked movement.
+
+### The story it must pass
+
+| What happens | The robot |
+|---|---|
+| You sit down and look at it | looks at you |
+| You settle, barely moving, facing the TV, sound coming from there | drifts to the TV |
+| You move a lot or make a noise | looks back at you |
+| You settle again | returns to the TV |
+| The dog walks in | turns and follows the dog |
+| The dog lies down and chews a bone | goes back to the TV |
+
+### How it chooses
+
+One thing holds attention at a time. Each candidate (a person, a pet, a screen, a sound direction) has an interest score.
+
+- **Start value by kind:** someone talking to the robot is highest, then a moving person or pet, then a playing screen, then a still person or pet.
+- **Change raises it:** new in the room, coming closer, moving faster, a new sound from that direction.
+- **Sameness lowers it:** the longer nothing changes, the less interesting it gets. This is why a chewing dog loses to the TV.
+- **A screen stays interesting** while its sound and picture keep changing, up to a limit, after which the robot glances back at the person.
+- **No twitching:** a new target must beat the current one by a margin, and each gets a minimum look of a few seconds.
+- **Interrupts:** the robot's name, speech to it and safety sounds win at once.
+
+Looking where a person looks (head direction toward the TV) adds to that direction's score. All values are first values, tuned on recorded traces.
+
+It should look alive: a small glance before a full turn, slow eased moves inside the motion gate, and a check back on the person now and then. It never speaks because of what it is watching.
+
+### Where it runs
+
+The choice must be fast and work without a hub, so it runs on the robot: positions, movement and sound direction only, held in memory and dropped. No picture is stored or sent for this. Naming what it is watching still goes through Home and its rules. Detecting a dog or a screen on the robot's computer is not yet benched; if it is too slow, the first version follows faces, movement and sound direction only.
+
+The setting and quiet hours that gate scans gate this too, and turning the camera off stops it.
+
+### Rules and changes it needs (owner only)
+
+- A new rule allowing unasked head and body movement from what the robot sees and hears, on a robot an admin set to allow it.
+- That rule carries the A2 and A5 limits: off by default, never enabled by a child's device or a guest, and no movement while the robot is held or lying down (place memory P7).
+- It replaces two rows of section 1: pets ("look once") and music_tv ("ignore").
+- The robot-side choice changes section 3, where Home decides and the robot only moves.
+
+### Proof
+
+Record the story above as a trace of positions and sounds. The test expects the robot's target to follow the table, and fails today. The last proof is on the robot with a person in the room.
+

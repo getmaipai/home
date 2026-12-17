@@ -92,7 +92,7 @@ This is for cameras an admin has added (I7). The robot is not part of it: robot 
 1. Motion check on a low-resolution stream.
 2. Object detection where something moved.
 3. Tracking, so a person or car keeps one identity and its position over time.
-4. A simple rule on positions: in a zone, lingering, or touching another object.
+4. A simple rule on positions: in a zone, lingering, or touching another object. An interest score from class, zone, nearness, speed and dwell orders what is looked at first. It is not a threat rating: a knife in a kitchen is usually cooking.
 5. The alert goes out through the existing gated paths (ambient sensing A3), with repeats held back until the thing leaves or changes.
 6. A description comes later, only when asked or when an approved rule allows it.
 
@@ -219,6 +219,7 @@ A proof of concept for step 1 is retired when the loop in step 2 replaces it.
 
 Needs the owner:
 
+- Natural attention: the robot moving on its own to watch what is interesting ([attend and scan](robot-attend-and-scan-2026-12-15.md), section 9).
 - A short frame window for actions over time.
 - Sending a face or logo crop out when local matching fails.
 - Whether security cameras may record (I2, I7).
@@ -228,7 +229,7 @@ Not yet designed or checked:
 
 - Who receives an alert, and the default alert rules.
 - The robot complete without a hub: this note puts the judgment in Home, and the org rule says the robot stands alone.
-- Following an object of interest with the robot's head.
+- Object tracking on the robot (a tracker such as ByteTrack or OC-SORT, license checked on the exact code), needed by natural attention.
 - The shared record shapes (thing, face, logo, evidence) in commons `spec`, defined before anything is stored.
 - The chat upload screen, camera adapters, and Spanish and Portuguese spoken voices.
 - License of every model weight, checked on the exact file. A permissive code license does not cover the weights.
