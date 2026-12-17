@@ -28,7 +28,7 @@ import { dropCreationsForFile } from "@/lib/creations/purge";
 import type { PersonRow } from "@/types";
 import { refusal, type Result } from "@/lib/result";
 import { stampAttachmentRow } from "@/lib/filter/ratingsSweep";
-import { makeDir } from "@/lib/classFolders";
+import { assertClassFolder, makeDir } from "@/lib/classFolders";
 
 export type AttachmentOpResult<T> = Result<T, 400 | 403 | 404 | 500>;
 
@@ -288,6 +288,7 @@ export function getAttachment(actor: PersonRow, id: string): AttachmentOpResult<
 export function readAttachment(actor: PersonRow, id: string): AttachmentOpResult<{ record: FileRecord; bytes: Uint8Array }> {
   const found = getAttachment(actor, id);
   if (!found.ok) return found;
+  assertClassFolder(attachmentFilePath(found.value.storage_path));
   try {
     const bytes = new Uint8Array(readFileSync(attachmentFilePath(found.value.storage_path)));
     const digest = createHash("sha256").update(bytes).digest("hex");
@@ -308,6 +309,7 @@ export function readAttachmentForConversation(actor: PersonRow, conversationId: 
   const conversation = db.select({ personId: conversations.personId }).from(conversations).where(eq(conversations.id, conversationId)).get();
   if (!conversation || !canAccessPerson(actor, conversation.personId)) return { ok: false, status: 404, error: "attachment not found" };
   const filePath = attachmentFilePath(row.storagePath);
+  assertClassFolder(filePath);
   if (!existsSync(filePath)) return { ok: false, status: 404, error: "attachment bytes not found" };
   const bytes = readFileSync(filePath);
   if (bytes.byteLength !== row.size || createHash("sha256").update(bytes).digest("hex") !== row.sha256) return { ok: false, status: 500, error: "attachment integrity check failed" };

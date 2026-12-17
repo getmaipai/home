@@ -41,6 +41,17 @@ export function assertClassFolder(path: string): void {
   if (!existsSync(join(found.folder, "maipai-folder.json"))) throw new ClassUnavailableError(found.id, found.folder);
 }
 
+/** For work that only loses a cached or optional copy when its drive is away: skip it rather than fail. */
+export function classFolderMissing(path: string): boolean {
+  try {
+    assertClassFolder(path);
+    return false;
+  } catch (err) {
+    if (err instanceof ClassUnavailableError) return true;
+    throw err;
+  }
+}
+
 export function makeDir(path: string, options?: MakeDirectoryOptions): void {
   assertClassFolder(path);
   mkdirSync(path, options);

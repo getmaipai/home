@@ -51,13 +51,14 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { applyWidenedAssist } from "@/lib/assistWidened";
 import { PACKAGES_DIR, statMtimeMs, isValidPackageId } from "@/lib/paths";
 import { cachedMtimeMs, invalidateManifestStats } from "@/lib/manifestStat";
-import { resolvePackageDir, listInstalledPackageIds } from "@/lib/packageResolve";
+import { resolvePackageDir, listInstalledPackageIds, getActiveInstall } from "@/lib/packageResolve";
 import { promptNow, seededOutcomeFor } from "@/lib/benchSampling";
 import { cardMoon, moonTile } from "@/lib/weatherMoon";
 import { weatherAlerts, notifyWeatherAlertsForHome } from "@/lib/weatherAlerts";
 import { mayUse } from "@/lib/filter/pass";
 import { ROLE_LADDER, type Role } from "@/middleware/auth";
 import type { PersonRow } from "@/types";
+import { assertClassFolder, ClassUnavailableError } from "@/lib/classFolders";
 
 // Same engine and dialect spec/tests/ts/ui-schema.test.ts uses for a
 // JSON-Schema-2020-12 body: manifest.schema.json's own `args` field is
@@ -200,6 +201,18 @@ export function loadManifestOnly(id: string): PluginOpResult<PackageManifest> {
   return loaded.ok ? { ok: true, value: applyWidenedAssist(loaded.value) } : loaded;
 }
 
+/** A store install whose drive is missing is unavailable, never "no such package" (DATA-LOCATION-01e). */
+function installedPackageAway(id: string): { ok: false; status: 404; error: string; code: string } | null {
+  if (!getActiveInstall(id)) return null;
+  try {
+    assertClassFolder(resolvePackageDir(id));
+    return null;
+  } catch (err) {
+    if (err instanceof ClassUnavailableError) return { ok: false, status: 404, error: err.message, code: err.code };
+    throw err;
+  }
+}
+
 function loadManifestFromDisk(id: string): PluginOpResult<PackageManifest> {
   if (!isValidPackageId(id)) {
     return { ok: false, status: 400, error: `${id} is not a valid package id` };
@@ -208,6 +221,8 @@ function loadManifestFromDisk(id: string): PluginOpResult<PackageManifest> {
   const mtimeMs = cachedMtimeMs(manifestPath);
   if (mtimeMs === null) {
     manifestCache.delete(id);
+    const away = installedPackageAway(id);
+    if (away) return away;
     return { ok: false, status: 404, error: `no bundled package ${id}` };
   }
   const cached = manifestCache.get(id);
@@ -271,7 +286,7 @@ export function loadPackage(id: string): PluginOpResult<LoadedPackage> {
   const recipeMtimeMs = cachedMtimeMs(recipePath);
   if (manifestMtimeMs === null || recipeMtimeMs === null) {
     packageCache.delete(id);
-    return { ok: false, status: 404, error: `no bundled package ${id}` };
+    return installedPackageAway(id) ?? { ok: false, status: 404, error: `no bundled package ${id}` };
   }
   const cached = packageCache.get(id);
   if (cached && cached.manifestMtimeMs === manifestMtimeMs && cached.recipeMtimeMs === recipeMtimeMs) {

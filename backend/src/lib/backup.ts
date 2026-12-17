@@ -54,6 +54,8 @@ const SNAPSHOT_PREFIX = ".snapshot-";
 // within seconds of the next backup rather than sitting until someone
 // happens to look.
 export function cleanupStaleSnapshots(): number {
+  // Runs at boot: a missing backups drive must not stop the hub (DATA-LOCATION-01e).
+  if (classFolderMissing(backupDir)) return 0;
   makeDir(backupDir, { recursive: true, mode: 0o700 });
   let removed = 0;
   for (const f of readdirSync(backupDir)) {
@@ -100,7 +102,7 @@ async function snapshotToTempFile(): Promise<string> {
 // pattern Roster/TurnValue/ConversationTurnRow/ResolvedSetting already
 // use; re-exported here since this is where callers already look for it.
 import type { BackupInfo } from "@/wire";
-import { ClassUnavailableError, makeDir } from "@/lib/classFolders";
+import { ClassUnavailableError, classFolderMissing, makeDir } from "@/lib/classFolders";
 export type { BackupInfo } from "@/wire";
 
 // A random suffix, not just the timestamp: two backups started within the

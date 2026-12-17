@@ -58,6 +58,7 @@ function bookRows(xml: string, band: ReturnType<typeof speakerAgeBand>) {
 }
 
 referenceRoutes.openapi(BOOKS_ROUTE, async (c) => {
+  assertClassFolder(referenceLibraryDir()); // drive away: say so, never an empty library
   const base = kiwixBaseUrl(); if (!base) return c.json([], 200);
   try {
     const res = await libraryRequest(base, "/catalog/v2/entries?count=200"); if (!res.ok) return c.json([], 200);
@@ -73,6 +74,7 @@ referenceRoutes.openapi(BOOKS_ROUTE, async (c) => {
 });
 
 referenceRoutes.openapi(SUGGEST_ROUTE, async (c) => {
+  assertClassFolder(referenceLibraryDir()); // drive away: say so, never an empty library
   const { book, q } = c.req.valid("query"); const band = speakerAgeBand(c.get("person"), new Date()); const base = kiwixBaseUrl();
   if (!base) return c.json([], 200);
   try {
@@ -85,6 +87,7 @@ referenceRoutes.openapi(SUGGEST_ROUTE, async (c) => {
 });
 
 referenceRoutes.openapi(SEARCH_ROUTE, async (c) => {
+  assertClassFolder(referenceLibraryDir()); // drive away: say so, never an empty library
   const { q, book } = c.req.valid("query");
   const { hits, total } = await searchReference(c.get("person"), q, book);
   c.header("X-Total-Results", String(total));
@@ -162,6 +165,8 @@ referenceRoutes.openapi(DELETE_SAVE_ROUTE, (c) => {
 });
 import { applyReference, controlReferenceJob, getReferenceState, planReference, type PresetId, type Selection, installOneReference, removeOneReference, listReferenceCatalog, referenceDisk } from "@/lib/referencePresetEngine";
 import { requireRole } from "@/middleware/auth";
+import { assertClassFolder } from "@/lib/classFolders";
+import { referenceLibraryDir } from "@/lib/kiwixSidecar";
 
 
 const SelectionSchema = z.array(z.object({ source: z.string().min(1).max(80), flavour: z.enum(["mini", "maxi", "nopic", "default"]) }).strict()).max(20);

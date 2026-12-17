@@ -13,7 +13,7 @@ import { libraryProvenance, libraryProvenanceSql } from "@/lib/libraryProvenance
 import { companionsOf } from "@/lib/libraryTrash";
 import { MAX_CHAT_IMAGE_BYTES } from "@/wire";
 import type { PersonRow } from "@/types";
-import { makeDir } from "@/lib/classFolders";
+import { classFolderMissing, makeDir } from "@/lib/classFolders";
 
 export let thumbnailsDir = classDir("previews");
 onClassPathsRefreshed(() => { thumbnailsDir = classDir("previews"); });
@@ -70,6 +70,7 @@ function generate(row: Row, path: string, width: number, mayRead: () => boolean)
     const bytes = await sharp(input, { failOn: "error", limitInputPixels: 64_000_000 }).rotate()
       .resize({ width, height: width, fit: "inside", withoutEnlargement: true }).webp({ quality: 75 }).toBuffer();
     if (!mayRead() || epoch !== generation) throw new Error("no preview");
+    if (classFolderMissing(thumbnailsDir)) return bytes;
     makeDir(thumbnailsDir,{ recursive: true });
     const temp = `${path}.tmp`;
     writeFileSync(temp,bytes); renameSync(temp,path);

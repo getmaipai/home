@@ -9,6 +9,7 @@
 // there. A line is never written into a folder that is being copied.
 import { format } from "node:util";
 import { createLogger, type Logger } from "@maipai/core/src/log";
+import { classFolderMissing } from "@/lib/classFolders";
 import { logsDir } from "@/lib/paths";
 
 /** Lines kept per log while the folder is moving; older ones are dropped. */
@@ -36,6 +37,10 @@ function write(name: string, line: string): void {
     held.set(name, lines);
     return;
   }
+  // DATA-LOCATION-01e: core's logger makes its folder itself, which would start
+  // a second logs folder on the boot disk while the drive is away. Lines written
+  // then are dropped from the file (the console still has them).
+  if (classFolderMissing(logsDir)) return;
   loggerFor(name).appendLine(line);
 }
 
@@ -48,7 +53,10 @@ export function followingLogger(name: string): Logger {
       secrets.add(secret);
       for (const { logger } of loggers.values()) logger.registerSecret(secret);
     },
-    redact: (value) => loggerFor(name).redact(value),
+    redact: (value) => {
+      if (!classFolderMissing(logsDir)) return loggerFor(name).redact(value);
+      return [...secrets].reduce((text, secret) => text.replaceAll(secret, "[redacted]"), value);
+    },
     installConsoleMirror: () => installMirror(name),
     installFatalErrorHandlers: (shutdown) => installFatal(name, shutdown),
   };
@@ -95,7 +103,7 @@ export function resumeLogFiles(): void {
   paused = false;
   const pending = [...held];
   held.clear();
-  for (const [name, lines] of pending) for (const line of lines) loggerFor(name).appendLine(line);
+  for (const [name, lines] of pending) for (const line of lines) write(name, line);
 }
 
 const hub = followingLogger("hub");

@@ -22,7 +22,7 @@ import { gateText } from "./gate";
 import { getAssembler } from "./assemblers";
 import { stepStateFor } from "./types";
 import type { Project, ProjectArtifact, PlanStep, PlanTextStep, PlanAssembleStep, PlanGateStep, PlanToolStep } from "./types";
-import { makeDir } from "@/lib/classFolders";
+import { assertClassFolder, makeDir } from "@/lib/classFolders";
 
 function projectDir(project: Project): string {
   const dir = join(projectsDir, project.id);
@@ -39,6 +39,7 @@ function artifactFor(project: Project, stepId: string): ProjectArtifact {
 }
 
 function artifactText(project: Project, stepId: string): string {
+  assertClassFolder(projectsDir);
   return readFileSync(artifactFor(project, stepId).path, "utf8");
 }
 
@@ -108,6 +109,7 @@ function runAssembleStep(project: Project, step: PlanAssembleStep): void {
 function runGateStep(project: Project, step: PlanGateStep): void {
   const target = stepStateFor(project, step.params.target);
   if (target.artifactIds.length === 0) throw new Error(`the "${step.id}" gate step's target ("${step.params.target}") has no artifact to check`);
+  assertClassFolder(projectsDir);
   let refusedReason: string | undefined;
   for (const artifactId of target.artifactIds) {
     const artifact = project.artifacts.find((a) => a.id === artifactId);

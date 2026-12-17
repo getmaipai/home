@@ -30,7 +30,7 @@ import { classDir } from "@/lib/paths";
 import { followingLogger } from "@/lib/log";
 import { readProcessFacts, type ProcessFacts } from "@/lib/instanceLock";
 import type { EngineHealthEntry, EngineHealthKind } from "@/wire";
-import { makeDir } from "@/lib/classFolders";
+import { classFolderMissing, makeDir } from "@/lib/classFolders";
 
 const execFileAsync = promisify(execFile);
 
@@ -79,6 +79,7 @@ function readOwnedPorts(): Record<string, OwnedPortRecord> {
 
 function writeOwnedPorts(record: Record<string, OwnedPortRecord>): void {
   const file = ownedPortsFile();
+  if (classFolderMissing(classDir("runtime"))) return; // only the orphan sweep is lost
   makeDir(classDir("runtime"), { recursive: true });
   writeFileSync(file, JSON.stringify(record, null, 2));
 }

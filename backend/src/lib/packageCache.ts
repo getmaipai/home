@@ -30,7 +30,7 @@ import { createHash } from "node:crypto";
 import type { PackageManifest } from "@maipai/spec/gen/ts/manifest.js";
 import { cacheDir, dataDir, ensureDataDir } from "@/lib/paths";
 import { effectiveTtlSeconds } from "@/lib/httpCachePolicy";
-import { makeDir } from "@/lib/classFolders";
+import { classFolderMissing, makeDir } from "@/lib/classFolders";
 
 export interface CacheFetchOptions {
   method?: string;
@@ -124,6 +124,7 @@ function readEntry(packageId: string, key: string): CacheEntryFile | null {
 function writeEntry(packageId: string, key: string, entry: CacheEntryFile, maxBytes: number): void {
   const serialized = JSON.stringify(entry);
   if (Buffer.byteLength(serialized, "utf-8") > maxBytes) return; // per-entry ceiling: never cached, not truncated
+  if (classFolderMissing(cacheDir)) return; // the drive is away: serve without caching
   const dir = packageDir(packageId);
   makeDir(dir, { recursive: true, mode: 0o700 });
   const path = entryPath(packageId, key);

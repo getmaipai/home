@@ -29,7 +29,7 @@ import { transcribeClonedVoiceOnce } from "@/lib/clonedVoiceTranscript";
 import { ensureWhisperSample } from "@/lib/whisperSample";
 import { householdKeyBytes } from "@/lib/secrets";
 import type { Result } from "@/lib/result";
-import { makeDir } from "@/lib/classFolders";
+import { assertClassFolder, makeDir } from "@/lib/classFolders";
 
 export type ClonedVoiceOpResult<T> = Result<T, 400 | 403 | 404>;
 
@@ -232,6 +232,7 @@ export function renameClonedVoice(actor: PersonRow, id: string, label: string): 
  * recording and the old whisper sample is dropped so it is made again from the new one; temperature and pitch are owner and admin only, as at
  * creation. Creator or owner/admin. Returns the old files so a caller whose check fails can put them back with `restoreClonedVoice`. */
 export function updateClonedVoice(actor: PersonRow, id: string, change: { clip?: Uint8Array; temperature?: number | null; pitchSemitones?: number | null }): ClonedVoiceOpResult<{ info: ClonedVoiceInfo; undo: () => void }> {
+  assertClassFolder(clonedVoicesDir);
   const row = db.select().from(clonedVoices).where(eq(clonedVoices.id, id)).get();
   if (!row) return { ok: false, status: 404, error: "cloned voice not found" };
   if (row.creatorId !== actor.id && !isOwnerOrAdmin(actor)) return { ok: false, status: 403, error: "Only the person who made this voice, or an owner or admin, can edit it." };
@@ -268,6 +269,7 @@ export function updateClonedVoice(actor: PersonRow, id: string, change: { clip?:
 
 /** Creator or owner/admin may remove a household recording. */
 export function deleteClonedVoice(actor: PersonRow, id: string): ClonedVoiceOpResult<true> {
+  assertClassFolder(clonedVoicesDir);
   const row = db.select().from(clonedVoices).where(eq(clonedVoices.id, id)).get();
   if (!row) return { ok: false, status: 404, error: "cloned voice not found" };
   if (row.creatorId !== actor.id && !isOwnerOrAdmin(actor)) {
@@ -324,6 +326,7 @@ export function angerSamplePath(id: string): string {
 
 /** Saves a person's own whisper or angry recording for a voice. A real whisper replaces the one the engine would have made. */
 export function saveStyleSample(id: string, style: "whisper" | "anger", wav: Uint8Array): void {
+  assertClassFolder(clonedVoicesDir);
   writeFileSync(style === "whisper" ? whisperSamplePath(id) : angerSamplePath(id), wav, { mode: 0o600 });
   appendLogLine(`voice.style_sample style=${style} source=recording`);
 }
@@ -356,6 +359,7 @@ export function whisperDefaultVoiceSpeech(): { voiceUrl: string } | null {
  * `Bun.file()` instead of the clean 404 a missing voice should always
  * produce). */
 export function getClonedVoiceFile(id: string): { path: string; mimeType: string } | null {
+  assertClassFolder(clonedVoicesDir);
   const row = db.select().from(clonedVoices).where(eq(clonedVoices.id, id)).get();
   if (!row) return null;
   const path = join(clonedVoicesDir, row.fileName);
@@ -365,6 +369,7 @@ export function getClonedVoiceFile(id: string): { path: string; mimeType: string
 
 /** Read the reference bytes for an existing household voice without making a second clip copy on disk. */
 export function readClonedVoiceClip(id: string): { bytes: Uint8Array; mimeType: string; label: string; transcript: string | null } | null {
+  assertClassFolder(clonedVoicesDir);
   const row = db.select().from(clonedVoices).where(eq(clonedVoices.id, id)).get();
   if (!row) return null;
   const path = join(clonedVoicesDir, row.fileName);

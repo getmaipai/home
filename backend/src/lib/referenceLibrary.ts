@@ -29,7 +29,7 @@ import {
   KIWIX_SIDECAR_ID,
 } from "@/lib/kiwixSidecar";
 import { getSidecar, startSidecar, stopSidecar } from "@/lib/sidecars";
-import { makeDir } from "@/lib/classFolders";
+import { assertClassFolder, makeDir } from "@/lib/classFolders";
 
 export const KIWIX_CATALOG_URL = "https://library.kiwix.org/catalog/v2/entries";
 const ISSUE_SOURCE = "reference-library";
@@ -176,6 +176,7 @@ export interface InstallResult {
  * installer. Unknown ZIM files are left untouched. */
 export async function removeInstalledReferenceFlavour(id: string): Promise<{ removed: boolean; freedBytes: number }> {
   const libraryDir = referenceLibraryDir();
+  assertClassFolder(libraryDir);
   if (!existsSync(libraryDir)) return { removed: false, freedBytes: 0 };
   for (const installed of listInstalledReferenceFlavours()) {
     if (installed.id !== id && `${installed.name}:${installed.flavour}` !== id) continue;
@@ -290,6 +291,7 @@ export async function installReferenceFlavour(
  * record preserves the exact Kiwix snapshot that the slot currently holds. */
 export function listInstalledReferenceFlavours(): InstalledReferenceFlavour[] {
   const libraryDir = referenceLibraryDir();
+  assertClassFolder(libraryDir);
   if (!existsSync(libraryDir)) return [];
   return readdirSync(libraryDir)
     .filter((file) => file.endsWith(".zim"))

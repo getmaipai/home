@@ -33,7 +33,7 @@ import {
   type LastSeenVersions,
   type VerifiedIndex,
 } from "@/lib/storeIndex";
-import { makeDir } from "@/lib/classFolders";
+import { assertClassFolder, classFolderMissing, makeDir } from "@/lib/classFolders";
 
 // `status` on the failure branch (matching lib/commands.ts's own
 // CommandOpResult and lib/plugins.ts's PluginOpResult) - a real gap
@@ -51,6 +51,8 @@ export function installJournalRoot(): string {
 }
 
 export function recoverInterruptedPackageInstalls(): { handled: number; repairNeeded: string[] } {
+  // With the packages drive away every version looks gone; recovery would undo good installs.
+  if (classFolderMissing(classDir("packages"))) return { handled: 0, repairNeeded: [] };
   try {
     const result = recoverInterruptedInstalls(join(dataDir, "install-journal"), {
       activeVersionOf: (id) => getActiveInstall(id)?.version ?? null,
@@ -392,6 +394,7 @@ export async function rollback(id: string): Promise<StoreResult<{ version: strin
     const active = getActiveInstall(id);
     if (!active) return { ok: false, error: `${id} has no active store install to roll back`, status: 404 };
     if (!active.previousVersion) return { ok: false, error: `${id} has no previous version recorded to roll back to`, status: 400 };
+    assertClassFolder(installedPackageVersionDir(id, active.previousVersion));
     if (!existsSync(installedPackageVersionDir(id, active.previousVersion))) {
       return { ok: false, error: `${id}'s previous version (${active.previousVersion}) is no longer on disk`, status: 400 };
     }

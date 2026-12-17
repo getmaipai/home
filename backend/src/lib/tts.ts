@@ -12,6 +12,8 @@ import { ensureDefaultWhisperSample, ensureWhisperSample } from "@/lib/whisperSa
 import { fetchRecordedSpeech, recordedSpeechReferenceForTest, submitRecordedSpeech, waitForRecordedSpeech } from "@/lib/recordedSpeech";
 import { getStackClient, isStackConfigured, resolveStackOffline, stackFailureResult } from "@/lib/stackEngine";
 import { transcribeClonedVoiceOnce } from "@/lib/clonedVoiceTranscript";
+import { classFolderMissing } from "@/lib/classFolders";
+import { clonedVoicesDir } from "@/lib/paths";
 
 const TTS_UNAVAILABLE_COPY = "Home can't speak right now. Read the reply on screen and try again in a minute. If it keeps happening, an owner or admin can check Repairs.";
 
@@ -108,6 +110,8 @@ export async function synthesizeSpeech(rawText: string, voiceUrl?: string, opts:
     // VOICE-PICK-01: a saved voice the engine in use does not offer, or "default", is not sent; the engine speaks its own default.
     // A voice an admin made from a clip is not on the Stack's list: Home sends its clip address and its own settings.
     // WHISPER-01: a whispered reply is spoken from the voice's whisper sample. A voice without one yet speaks normally, and one is made in the background.
+    // DATA-LOCATION-01e: with the cloned voices' drive away, speech uses the engine's default voice.
+    if (householdVoiceSpeech(voiceUrl) && classFolderMissing(clonedVoicesDir)) voiceUrl = undefined;
     let household = householdVoiceSpeech(voiceUrl);
     if (household && !household.voiceText) fillMissingVoiceText(voiceUrl);
     if (opts.whisper) {

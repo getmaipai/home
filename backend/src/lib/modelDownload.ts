@@ -18,7 +18,7 @@ import { renameSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { enginesDir, modelsDir } from "@/lib/paths";
 import { withTimeout } from "@maipai/core/src/withTimeout";
-import { makeDir } from "@/lib/classFolders";
+import { ClassUnavailableError, makeDir } from "@/lib/classFolders";
 
 export interface DownloadProgress {
   completedBytes: number;
@@ -183,6 +183,7 @@ export async function downloadUrl(url: string, destPath: string, opts: DownloadO
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") throw err;
       if (opts.signal?.aborted) throw new DOMException("Cancelled", "AbortError");
+      if (err instanceof ClassUnavailableError) throw err; // the drive is away: retrying changes nothing
       if (err instanceof DownloadVerificationError) {
         // One immediate retry from scratch (no backoff, doesn't count
         // against MAX_ATTEMPTS): worth ruling out a one-off corrupted

@@ -3,7 +3,7 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { classDir, onClassPathsRefreshed } from "@/lib/paths";
 import type { AgeBand } from "@/lib/ageBand";
-import { makeDir } from "@/lib/classFolders";
+import { classFolderMissing, makeDir } from "@/lib/classFolders";
 
 export let answerImagesCacheDir = classDir("answer-images");
 onClassPathsRefreshed(() => { answerImagesCacheDir = classDir("answer-images"); });
@@ -51,7 +51,7 @@ export async function putAnswerImage(input: PutInput): Promise<string> {
   const digest = createHash("sha256").update(input.tile).update(input.full).digest("hex");
   const id = `ai_${digest.slice(0, 32)}`;
   const entry: CacheEntry = { band: input.band, tile: `${id}-tile.webp`, full: `${id}-full.webp`, bytes: input.tile.byteLength + input.full.byteLength, lastUsedAt: new Date().toISOString(), originalUrl: input.originalUrl, leadImage: input.leadImage };
-  if (input.temporary) {
+  if (input.temporary || classFolderMissing(answerImagesCacheDir)) {
     const prior = MEMORY.get(id);
     MEMORY.set(id, { ...entry, bands: mergedBands(prior, input.band), temporaryChatId: input.temporaryChatId, memory: { tile: new Uint8Array(input.tile), full: new Uint8Array(input.full) } });
   } else {

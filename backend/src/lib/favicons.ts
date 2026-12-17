@@ -13,7 +13,7 @@ import { ensureDataDir, classDir, onClassPathsRefreshed } from "@/lib/paths";
 import { fetchTryingEachAddress } from "@/lib/addressFallback";
 import { readBodyLimited } from "@/lib/net/readBody";
 import { assertNotPrivateHost, SsrfBlockedError, type DnsLookup } from "@maipai/core/src/ssrfGuard";
-import { makeDir } from "@/lib/classFolders";
+import { classFolderMissing, makeDir } from "@/lib/classFolders";
 
 export let faviconsDir = classDir("favicons");
 onClassPathsRefreshed(() => { faviconsDir = classDir("favicons"); });
@@ -216,6 +216,7 @@ function readIndex(): FaviconIndex {
 }
 
 function writeIndex(index: FaviconIndex): void {
+  if (classFolderMissing(faviconsDir)) return;
   makeDir(faviconsDir, { recursive: true, mode: 0o700 });
   writeFileSync(indexPath(), JSON.stringify(index), "utf-8");
 }
@@ -359,6 +360,7 @@ export async function getFavicon(host: string, fetchFn?: FaviconFetchFn, now: Da
   }
 
   const ext = EXT_BY_CONTENT_TYPE[outcome.contentType] ?? "img";
+  if (classFolderMissing(faviconsDir)) return { found: true, bytes: outcome.bytes, contentType: outcome.contentType };
   makeDir(faviconsDir, { recursive: true, mode: 0o700 });
   writeFileSync(filePath(key, ext), outcome.bytes);
   index[key] = { ext, contentType: outcome.contentType, bytes: outcome.bytes.byteLength, lastUsedAt: now.toISOString(), v: ICON_VERSION };
