@@ -484,7 +484,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       let failed = false;
       try {
         if (!identifyThingAllowed(state.actor, band, true)) text = "Only an adult can ask what a thing is this way. Have an adult ask instead.";
-        else text = await identifyThingInChat({ actor: state.actor, rememberAs: typeof args.remember_as === "string" ? args.remember_as.trim() : "", conversationId: state.conversationId, temporary: state.temporary || state.ephemeral === true });
+        else text = await identifyThingInChat({ actor: state.actor, logo: args.logo === true, rememberAs: typeof args.remember_as === "string" ? args.remember_as.trim() : "", conversationId: state.conversationId, temporary: state.temporary || state.ephemeral === true });
       } catch {
         text = "I could not look at that picture just now. Try again in a moment.";
         failed = true;

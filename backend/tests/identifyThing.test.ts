@@ -92,3 +92,17 @@ test("the tool is offered only to an adult with a picture, and a temporary chat 
   expect(await identifyThingInChat({ actor, rememberAs: "kettle", conversationId: "conv-none01", temporary: false }, depsFor())).toContain("Send a picture");
   expect(rows()).toHaveLength(0);
 });
+
+test("a taught logo is recognised, and a searched one only from words on a media screen", async () => {
+  const actor = owner();
+  await runIdentifyThing({ actor, picture: await pictureBytes(), rememberAs: "Juniper Records", logo: true }, depsFor({}, 5));
+  expect(await runIdentifyThing({ actor, picture: await pictureBytes(), logo: true }, depsFor({}, 5))).toContain("Juniper Records");
+
+  const asked: string[] = [];
+  const logoCandidates = async (_actor: unknown, query: string) => { asked.push(query); return [{ brand: query, fingerprint: print(7) }]; };
+  const media = depsFor({ readText: async () => ({ lines: [{ text: "Marlow" }], language: "en" }), logoCandidates }, 7);
+  expect(await runIdentifyThing({ actor, picture: await pictureBytes(), logo: true }, media)).toContain("Marlow");
+  asked.length = 0;
+  await runIdentifyThing({ actor, picture: await pictureBytes(), logo: true }, depsFor({ classify: async () => "private", logoCandidates }, 8));
+  expect(asked).toEqual([]);
+});

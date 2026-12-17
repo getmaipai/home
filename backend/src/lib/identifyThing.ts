@@ -10,6 +10,10 @@ import type { PersonRow } from "@/types";
 import { askPictureBytes } from "@/lib/chatPictures";
 import { PLACE_MODEL_ID, PLACE_MODEL_SHA256 } from "@/lib/placeSurvey";
 import { answerUpload } from "@/lib/perception/chatUpload";
+import { identifyLogo, teachLogo } from "@/lib/perception/logoMemory";
+import { lookAtScreen } from "@/lib/perception/privateScreen";
+import { answerImageSearch } from "@/lib/packageHost";
+import { fetchAnswerImages } from "@/lib/answerImages/fetch";
 import type { ScreenVerdict } from "@/lib/perception/privateScreen";
 import { rememberThing, type ThingFingerprint } from "@/lib/perception/thingMemory";
 import { getStackClient } from "@/lib/stackEngine";
@@ -87,6 +91,8 @@ export interface IdentifyThingDeps {
   readText(jpeg: Uint8Array): Promise<{ lines: { text: string }[]; language: string }>;
   /** The screen's kind in one word: media, private or unsure. Anything else counts as private. */
   classify(picture: Uint8Array): Promise<string | null>;
+  /** Pictures found by words, each with the name searched and its fingerprint. Absent means no logo is searched for. */
+  logoCandidates?(actor: PersonRow, query: string): Promise<{ brand: string; fingerprint: ThingFingerprint }[]>;
 }
 
 /** One JPEG out of any picture format, longest side at most MAX_SIDE. Throws when the bytes are not a picture at all. */
@@ -130,6 +136,17 @@ function defaultDeps(): IdentifyThingDeps {
         .map((entry) => ({ text: entry.text }));
       return { lines, language: typeof body.language === "string" ? body.language : "und" };
     },
+    logoCandidates: async (actor, query) => {
+      const rows = (await answerImageSearch(`${query} logo`, actor, "adult")).slice(0, 6);
+      if (rows.length === 0) return [];
+      const fetched = await fetchAnswerImages(rows.map((row, i) => ({ id: `c${i}`, url: row.image })));
+      const found: { brand: string; fingerprint: ThingFingerprint }[] = [];
+      for (const image of fetched.images) {
+        const decoded = decodeFingerprint(await getStackClient().thingFingerprint(stackForm(await toJpeg(image.full), { source: SOURCE }), { signal: AbortSignal.timeout(STACK_TIMEOUT_MS) }));
+        if (decoded) found.push({ brand: query, fingerprint: decoded });
+      }
+      return found;
+    },
     classify: async (picture) => askPictureBytes(picture, "image/jpeg", CLASSIFY_SYSTEM, CLASSIFY_QUESTION),
   };
 }
@@ -151,7 +168,7 @@ function sortVerdict(said: string | null): ScreenVerdict {
 /** Identifies one uploaded picture. With `rememberAs` the thing is kept under that kind and answered by name next time; without it the loop runs
  * and nothing is written. Read screen text stays out of the sentence said back. */
 export async function runIdentifyThing(
-  input: { actor: PersonRow; picture: Uint8Array; rememberAs?: string },
+  input: { actor: PersonRow; picture: Uint8Array; rememberAs?: string; logo?: boolean },
   deps: IdentifyThingDeps = defaultDeps(),
 ): Promise<string> {
   const lang = langFor(input.actor);
@@ -163,6 +180,15 @@ export async function runIdentifyThing(
   }
 
   const wanted = input.rememberAs?.trim();
+  if (wanted && input.logo) {
+    let saved: ThingRecord | null = null;
+    try {
+      saved = await teachLogo({ name: wanted, picture: jpeg.slice(), source: SOURCE, at: new Date().toISOString() }, deps.fingerprint);
+    } catch (error) {
+      return failureLine(error, lang);
+    }
+    return saved ? line("taught", { name: wanted }, lang) : line("refused", {}, lang);
+  }
   if (wanted) {
     let fingerprint: ThingFingerprint;
     try {
@@ -197,6 +223,19 @@ export async function runIdentifyThing(
   if (looked.answer) return line("named", { name: looked.answer }, lang);
   // A fingerprint that failed means the Stack never answered, which is worth saying rather than passing off as an unknown thing.
   if (looked.failed.includes("fingerprint")) return line("stack_down", {}, lang);
+  if (input.logo) {
+    // Words are searched only when the picture is positively published media (rule I5).
+    try {
+      const screen = await lookAtScreen(jpeg, { classify: async (picture) => sortVerdict(await deps.classify(picture)), readText: deps.readText });
+      const logo = await identifyLogo(
+        { fingerprint: await deps.fingerprint(jpeg), words: screen.lines, screen: screen.screen, source: SOURCE, at: new Date().toISOString() },
+        { search: async (query) => (deps.logoCandidates ? deps.logoCandidates(input.actor, query) : []) },
+      );
+      if (logo?.brand) return line("named", { name: logo.brand }, lang);
+    } catch (error) {
+      return failureLine(error, lang);
+    }
+  }
   return line("unknown", {}, lang);
 }
 
@@ -213,7 +252,7 @@ export function identifyThingAllowed(actor: PersonRow, band: AgeBand, hasPicture
 
 /** One `identify_thing` tool call, on the newest picture of this chat. */
 export async function identifyThingInChat(
-  input: { actor: PersonRow; rememberAs: string; conversationId: string; temporary: boolean },
+  input: { actor: PersonRow; rememberAs: string; logo?: boolean; conversationId: string; temporary: boolean },
   deps?: IdentifyThingDeps,
 ): Promise<string> {
   const id = latestPictureId(input.actor, input.conversationId, input.temporary);
@@ -223,5 +262,5 @@ export async function identifyThingInChat(
   if (!url) return "I could not open that picture. Send it again.";
   // A temporary chat leaves no trace, so nothing is taught from one.
   const rememberAs = input.temporary ? "" : input.rememberAs;
-  return runIdentifyThing({ actor: input.actor, picture: new Uint8Array(Buffer.from(url.slice(url.indexOf(",") + 1), "base64")), rememberAs }, deps);
+  return runIdentifyThing({ actor: input.actor, picture: new Uint8Array(Buffer.from(url.slice(url.indexOf(",") + 1), "base64")), rememberAs, logo: input.logo }, deps);
 }

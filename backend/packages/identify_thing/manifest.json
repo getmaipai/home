@@ -21,7 +21,9 @@
       "what is this object of ours",
       "this is the garage remote, remember it",
       "have you seen this before",
-      "which of our things is this"
+      "which of our things is this",
+      "whose logo is this",
+      "remember this logo as Juniper Records"
     ],
     "patterns": []
   },
@@ -30,6 +32,10 @@
     "properties": {
       "remember_as": {
         "type": "string"
+      },
+      "logo": {
+        "type": "boolean",
+        "description": "True when the picture is a logo or brand mark."
       }
     },
     "additionalProperties": false
