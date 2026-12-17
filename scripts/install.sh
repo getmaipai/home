@@ -691,13 +691,13 @@ snapshot_data() {
     printf -v skipped_text '%s, ' "${skipped[@]}"
     log "Skipped in the data copy (downloaded again when needed): ${skipped_text%, }"
   fi
-  ( cd "$root" && find data \( -path 'data/logs' "${prune_paths[@]}" \) -prune -o -type f -size "+${MAIPAI_SNAPSHOT_SKIP_MIN:-512M}" -print 2>/dev/null ) > "${dest}/excluded.txt" || : > "${dest}/excluded.txt"
+  ( cd "$root" && find data \( -path 'data/logs' "${prune_paths[@]}" \) -prune -o -type f ! -path 'data/hub.db*' -size "+${MAIPAI_SNAPSHOT_SKIP_MIN:-512M}" -print 2>/dev/null ) > "${dest}/excluded.txt" || : > "${dest}/excluded.txt"
   ( cd "$root" && for d in data/engines data/models data/cache; do [ -e "$d" ] && echo "$d"; done; true ) >> "${dest}/excluded.txt"
   # Still over the budget: leave out the biggest remaining files until what is left fits.
   ( cd "$root" && find data \( -path 'data/logs' "${prune_paths[@]}" \) -prune -o -type f -exec du -k {} + 2>/dev/null ) \
     | awk -F'\t' -v budget="$(( ${MAIPAI_SNAPSHOT_MAX_MB:-4096} * 1024 ))" -v skip="${dest}/excluded.txt" '
         BEGIN { while ((getline line < skip) > 0) out[line] = 1 }
-        !($2 in out) { kb[$2] = $1; total += $1 }
+        !($2 in out) { total += $1; if ($2 !~ /^data\/hub\.db/) kb[$2] = $1 }
         END { while (total > budget) { big = ""; for (f in kb) if (big == "" || kb[f] > kb[big]) big = f; if (big == "") break; print big; total -= kb[big]; delete kb[big] } }' >> "${dest}/excluded.txt" || true
   if ! tar -cf "${dest}/data.tar" --exclude='data/logs' "${skip_args[@]}" -X "${dest}/excluded.txt" -C "$root" data; then
     rm -rf "$dest"
@@ -778,12 +778,118 @@ restore_snapshot() {
   log "Restored your data from ${snap}"
 }
 
+# SHIP-FIX-2 (2026-12-16): a rollback put schema-185 code over a schema-187 database, which refuses to open it. A rollback across a
+# migration restores a copy proven to fit the older release, or changes nothing; an upgrade that carries a migration always takes the copy.
+# Prints "<schema version> <migration count>" of a release; fails when it cannot be read.
+release_schema() {
+  local tag="$1" root="$2" tmp="" mirror src version count
+  local file=backend/src/db/schema-version.ts journal=backend/src/db/migrations/meta/_journal.json
+  tmp=$(mktemp -d) || return 1
+  if [[ "$tag" == sha-* ]]; then
+    mirror=$(source_mirror_path "$root")
+    [ -d "$mirror" ] || (ensure_source_mirror "${tag#sha-}" "$root") >&2 || true
+    mkdir -p "$tmp/$(dirname "$journal")"
+    git -C "$mirror" show "${tag#sha-}:${file}" > "$tmp/$file" 2>/dev/null || true
+    git -C "$mirror" show "${tag#sha-}:${journal}" > "$tmp/$journal" 2>/dev/null || true
+    src="$tmp"
+  else
+    src="$tmp/src"
+    (fetch_release_source "$tag" "$src") >&2 || true
+  fi
+  version=$(sed -n 's/^export const CURRENT_SCHEMA_VERSION = \([0-9]*\);.*/\1/p' "$src/$file" 2>/dev/null | head -n1)
+  count=$(grep -o '"tag"' "$src/$journal" 2>/dev/null | wc -l | tr -d ' ')
+  rm -rf "$tmp"
+  [ -n "$version" ] || return 1
+  echo "$version ${count:-0}"
+}
+# The same two numbers for a database file.
+# One value from a database: sqlite3 when the computer has it (a Mac does), else the install's own Bun.
+database_value() {
+  local db="$1" sql="$2" bun="${3:-}"
+  if command -v sqlite3 >/dev/null 2>&1; then sqlite3 "$db" "$sql" 2>/dev/null; return; fi
+  [ -x "$bun" ] || return 1
+  "$bun" -e 'import { Database } from "bun:sqlite"; const row = new Database(process.argv[1]).query(process.argv[2]).get(); console.log(Object.values(row)[0]);' "$db" "$sql" 2>/dev/null
+}
+database_schema() {
+  local db="$1" bun="${2:-}" version count
+  version=$(database_value "$db" 'PRAGMA user_version' "$bun") || return 1
+  count=$(database_value "$db" 'select count(*) from __drizzle_migrations' "$bun" || echo 0)
+  [[ "$version" =~ ^[0-9]+$ && "$count" =~ ^[0-9]+$ ]] || return 1
+  echo "$version $count"
+}
+# 0: the database is newer than the release ("upgrade": the release is newer than the database); 1: not; 2: cannot tell.
+schema_differs() {
+  local root="$1" tag="$2" direction="${3:-rollback}" have want hv hm wv wm
+  [ -f "${root}/data/hub.db" ] || return 1
+  have=$(database_schema "${root}/data/hub.db" "${root}/.bun/bin/bun") || return 2
+  want=$(release_schema "$tag" "$root") || return 2
+  read -r hv hm <<< "$have"; read -r wv wm <<< "$want"
+  if [ "$direction" = "upgrade" ]; then
+    [ "$wv" -gt "$hv" ] || [ "$wm" -gt "$hm" ]
+  else
+    [ "$hv" -gt "$wv" ] || { [ "$wm" -gt 0 ] && [ "$hm" -gt "$wm" ]; }
+  fi
+}
+# True when the copy taken from <tag> holds a sound database that <tag> can open.
+verified_snapshot() {
+  local root="$1" tag="$2" snap tmp tarfile want have ok=1 hv hm wv wm
+  [ "$(read_marker "${root}/.snapshot-skipped")" != "$tag" ] || return 1
+  snap=$(find_snapshot "$root" "$tag")
+  [ -n "$snap" ] || return 1
+  tarfile="${root}/upgrade-backups/${snap}/data.tar"
+  [ -f "$tarfile" ] || tarfile="${tarfile}.gz"
+  want=$(release_schema "$tag" "$root") || return 1
+  tmp=$(mktemp -d "${root}/upgrade-backups/.verify.XXXXXX") || return 1
+  if tar -xf "$tarfile" -C "$tmp" data/hub.db 2>/dev/null; then
+    tar -xf "$tarfile" -C "$tmp" data/hub.db-wal 2>/dev/null || true
+    if [ "$(database_value "$tmp/data/hub.db" 'PRAGMA integrity_check' "${root}/.bun/bin/bun")" = "ok" ] && have=$(database_schema "$tmp/data/hub.db" "${root}/.bun/bin/bun"); then
+      read -r hv hm <<< "$have"; read -r wv wm <<< "$want"
+      if [ "$hv" -le "$wv" ] && { [ "$wm" -eq 0 ] || [ "$hm" -le "$wm" ]; }; then ok=0; fi
+    fi
+  fi
+  rm -rf "$tmp"
+  return "$ok"
+}
+# Runs before anything is stopped. Exit 3 (ship.sh reads it) means refused: nothing was changed.
+rollback_guard() {
+  local root="$1" tag="$2" status=0
+  schema_differs "$root" "$tag" || status=$?
+  [ "$status" -ne 1 ] || return 0
+  if [ "$status" -eq 0 ] && verified_snapshot "$root" "$tag"; then
+    ROLLBACK_CROSSES="yes"
+    return 0
+  fi
+  log "Rollback refused: ${tag} cannot open the data as it is now, and there is no verified copy of the data from before the upgrade. The newer version is left in place and nothing was changed. Fix the newer version and install it again."
+  exit 3
+}
+
+# SHIP-FIX-3 (2026-12-16): placeholders left behind held 3000 and 3001. Only this install's own, matched by its full script path.
+stop_stale_progress_servers() {
+  local root="$1" pid
+  for pid in $(ps -axww -o pid=,command= 2>/dev/null | awk -v p="${root}/scripts/lib/install-progress/server.ts" 'index($0, p) {print $1}'); do
+    kill "$pid" 2>/dev/null || true
+  done
+  return 0
+}
+# Waits for the old service (or a placeholder) to let go of the port.
+wait_for_port_free() {
+  local port="$1" tries=0
+  while port_in_use "$port"; do
+    tries=$((tries + 1))
+    [ "$tries" -lt "${PORT_WAIT_TRIES:-30}" ] || return 1
+    sleep 0.5
+  done
+}
+port_taken_message() {
+  printf 'Port %s is in use by another program, so Home was not moved to a different address. See what holds it with: sudo lsof -nP -iTCP:%s -sTCP:LISTEN. Stop that program, then run the installer again.' "$1" "$1"
+}
+
 # SHIP-ROLLBACK-02: the data copy is put back only when the failed upgrade got as far as starting the hub (the migrations).
 # A failure before that never touched the data, so the live data stays as it is.
 mark_migrations_started() { date +%s > "${1}/.migrations-started"; }
 rollback_restore_data() {
   local root="$1" tag="$2"
-  if [ ! -f "${root}/.migrations-started" ]; then
+  if [ ! -f "${root}/.migrations-started" ] && [ "${ROLLBACK_CROSSES:-no}" != "yes" ]; then
     log "The failed upgrade stopped before the migrations began, so your data was not changed and stays as it is."
     return 0
   fi
@@ -2918,19 +3024,19 @@ on_install_exit() {
   local code=$? root="$INSTALL_ROOT_FOR_TRAP" os="$INSTALL_OS_FOR_TRAP"
   trap - EXIT
   [ "$code" -ne 0 ] || return 0
+  # No placeholder outlives the installer, on any path: one left holding a port moved Home on the next run.
+  if [ "$INSTALL_PROGRESS_ON" = "yes" ]; then progress_fail "Run the installer again; it picks up where it stopped."; hp_release; fi
+  stop_stale_progress_servers "$root"
   maintenance_flag_clear "$root"
   case "$INSTALL_STAGE" in
     "")
       log "The install stopped before changing anything on this computer. Read the error above, fix it, then run the installer again."
       ;;
     stopped)
-      hp_release
       restart_home_service "$os"
       log "The upgrade stopped before any file was replaced. Home was started again on the version it had before. Your data was not touched. Read the error above, fix it, then run the installer again."
       ;;
     replaced)
-      # A failed update leaves the placeholder up (it ends itself in an hour) so the page says so instead of going blank.
-      if [ "$INSTALL_PROGRESS_ON" = "yes" ]; then progress_fail "Run the installer again; it picks up where it stopped."; fi
       log "The install stopped part way. Your data is safe: it is in ${root}/data, and a copy from before the upgrade is in ${root}/upgrade-backups."
       log "To finish, fix what the error above names and run the same installer command again; it resumes where it stopped."
       if [ -f "${root}/.previous-tag" ]; then
@@ -3106,6 +3212,10 @@ main() {
   elif [ -d "${install_root}/backend" ]; then kind="resume"
   fi
 
+  stop_stale_progress_servers "$install_root"
+  ROLLBACK_CROSSES="no"
+  if [ "$rollback" = "yes" ]; then rollback_guard "$install_root" "$tag"; fi
+
   # An earlier install that already has a Stack rebuilds it in this run (an
   # upgrade, a rollback or a resume), so it needs the desktop session and the
   # room for the build. A fresh install has neither: Home only.
@@ -3132,6 +3242,7 @@ main() {
   INSTALL_ROOT_FOR_TRAP="$install_root"
   INSTALL_OS_FOR_TRAP="$os"
   trap on_install_exit EXIT
+  trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
 
   local had_existing_stack="no"
   local previous_port=""
@@ -3157,6 +3268,9 @@ main() {
     else launchctl bootout system /Library/LaunchDaemons/com.maipai.home.plist 2>/dev/null || true
     fi
     INSTALL_STAGE="stopped"
+    # SHIP-FIX-3: an address people use never changes on its own. Checked while the old Home can still be started again.
+    local kept_port="${MAIPAI_PORT:-$previous_port}"
+    if [ -n "$kept_port" ] && ! wait_for_port_free "$kept_port"; then die "$(port_taken_message "$kept_port")"; fi
     # The Stack's own service stops too, for the same reason Home's
     # does: its binary lives inside the tree the rsync below replaces.
     # had_existing_stack, set here, is read again after setup_stack
@@ -3182,7 +3296,14 @@ main() {
     # not mid-write. A rollback keeps the newer data aside instead.
     phase "stopped; data copy next"
     if [ "$kind" = "upgrade" ] && [ "$rollback" = "no" ]; then
+      local copy_needed="yes" migrates=0
       if [ "$direct_install" = "yes" ]; then
+        schema_differs "$install_root" "$tag" upgrade || migrates=$?
+        if [ "$migrates" -eq 1 ]; then copy_needed="no"
+        else log "Direct mode, but this upgrade changes the database (or that could not be checked), so the data is copied first."
+        fi
+      fi
+      if [ "$copy_needed" = "no" ]; then
         log "Direct mode: the data copy before this upgrade is skipped (data is disposable in direct mode)."
         printf '%s\n' "$installed_tag" > "${install_root}/.snapshot-skipped"
       else
@@ -3240,6 +3361,7 @@ main() {
   if [ -z "${MAIPAI_PORT:-}" ] && [ -n "$previous_port" ]; then want_port="$previous_port"; fi
   local port
   port=$(find_free_port "$want_port")
+  if [ "$port" != "$want_port" ] && [ -n "${MAIPAI_PORT:-$previous_port}" ]; then die "$(port_taken_message "$want_port")"; fi
   if [ "$port" != "$want_port" ]; then
     log "Port ${want_port} is already in use - using ${port} instead."
   fi

@@ -101,13 +101,15 @@ describe("main() step order (Mac Studio install audit, 2026-10-16)", () => {
       launchctl() { t "launchctl $1"; }
       rsync() { t rsync; }
       fetch_release_source() { t "fetch_release_source $1"; mkdir -p "$2/backend"; }
-      find_free_port() { t find_free_port; echo 3000; }
+      find_free_port() { t find_free_port; echo "$1"; }
+      previous_home_port() { :; }
       ensure_bun_system_wide() { t ensure_bun_system_wide; }
       build_app() { t "build_app $1 $2"; }
       run_install_preflight() { t "run_install_preflight $1 $2 $3"; }
       setup_stack() { t setup_stack; mkdir -p "$1/stack"; echo 8771 > "$1/stack/.port"; }
       install_launchd_daemon() { t "install_launchd_daemon $3 $4"; }
       install_app_helper() { t "install_app_helper $1"; }
+      wait_for_port_free() { :; }
       ${extra}
     `;
     const result = Bun.spawnSync(["bash", "-c", `source "${INSTALL_SH}"; ${stubs}
@@ -227,6 +229,54 @@ main ${args.join(" ")}`]);
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
+  // SHIP-FIX-3 (2026-12-16): failed runs left progress servers on 3000 and 3001, and the next install moved Home to 3001.
+  async function fakeProgressServer(root: string) {
+    const dir = join(root, "install", "scripts", "lib", "install-progress");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "server.ts"), "setInterval(() => {}, 1000);\n");
+    const child = Bun.spawn([process.execPath, join(dir, "server.ts")], { stdout: "ignore", stderr: "ignore" });
+    await Bun.sleep(300);
+    return child;
+  }
+  const ended = async (child: ReturnType<typeof Bun.spawn>) => Promise.race([child.exited.then(() => true), Bun.sleep(3000).then(() => false)]);
+
+  test.each([
+    ["found at start, on a run that succeeds", "", 0],
+    ["on a failed run", 'build_app() { die "the build failed"; }', 1],
+  ] as const)("our progress server is stopped %s", async (_name, extra, code) => {
+    const root = mkdtempSync(join(tmpdir(), "maipai-main-order-"));
+    mkdirSync(join(root, "install"));
+    writeFileSync(join(root, "install", ".installed-tag"), "v0.0.9\n");
+    const ours = await fakeProgressServer(root);
+    const otherRoot = mkdtempSync(join(tmpdir(), "maipai-other-"));
+    const theirs = await fakeProgressServer(otherRoot);
+    try {
+      const { result } = runMain(root, `find_free_port() { echo "$1"; }; ${extra}`);
+      expect(result.exitCode).toBe(code);
+      expect(await ended(ours)).toBe(true);
+      expect(theirs.exitCode).toBeNull();
+    } finally {
+      ours.kill(); theirs.kill();
+      rmSync(root, { recursive: true, force: true }); rmSync(otherRoot, { recursive: true, force: true });
+    }
+  });
+
+  test.each([
+    ["while the old Home is being stopped", 'wait_for_port_free() { return 1; }'],
+    ["after the files were replaced", 'find_free_port() { echo 3011; }'],
+  ] as const)("a configured port that is taken %s fails the upgrade instead of moving Home", (_name, extra) => {
+    const root = mkdtempSync(join(tmpdir(), "maipai-main-order-"));
+    mkdirSync(join(root, "install"));
+    writeFileSync(join(root, "install", ".installed-tag"), "v0.0.9\n");
+    try {
+      const { result, lines } = runMain(root, `previous_home_port() { echo 3010; }; find_free_port() { echo "$1"; }; ${extra}`);
+      expect(result.exitCode).toBe(1);
+      expect(lines.some((line) => line.startsWith("install_launchd_daemon"))).toBe(false);
+      const out = result.stdout.toString() + result.stderr.toString();
+      expect(out).toContain("Port 3010 is in use by another program");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
   test("an upgrade keeps the port the last install used, unless MAIPAI_PORT is set", () => {
     const root = mkdtempSync(join(tmpdir(), "maipai-main-order-"));
     mkdirSync(join(root, "install"));
@@ -295,7 +345,7 @@ main ${args.join(" ")}`]);
         fetch_release_source() { t "fetch $1"; mkdir -p "$2/backend"; }
         snapshot_data() { t snapshot_data; }
         restore_snapshot() { t "restore_snapshot $2"; }
-        find_free_port() { echo "$1"; }; ensure_bun_system_wide() { :; }; clear_quarantine_and_sign() { :; }
+        find_free_port() { echo "$1"; }; previous_home_port() { :; }; ensure_bun_system_wide() { :; }; clear_quarantine_and_sign() { :; }
         build_app() { :; }; run_install_preflight() { :; }
         setup_stack() { :; }; install_launchd_daemon() { :; }; install_log_rotation() { :; }; install_app_helper() { :; }
         wait_for_url() { :; }; print_reboot_note() { :; }

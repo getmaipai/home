@@ -103,5 +103,6 @@ test("install.sh holds the chosen port, steps aside for the preflight, and lets 
   expect(begin).toBeLessThan(preflight);
   expect(release).toBeGreaterThan(preflight);
   expect(release).toBeLessThan(daemon);    // the real service needs the port
-  expect(src).toContain('hp_release\n      restart_home_service "$os"'); // a stopped-stage failure restarts the old Home on that port
+  // Every failing exit releases it before anything else, so the restarted old Home finds its port and no placeholder outlives the run.
+  expect(src).toContain('progress_fail "Run the installer again; it picks up where it stopped."; hp_release; fi');
 });

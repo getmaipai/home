@@ -625,7 +625,7 @@ describe("kept dependencies in direct installs (DIRECT-FAST-04)", () => {
     const text = readFileSync(INSTALL_SH, "utf8");
     for (const keep of ["--exclude=/.deno", "--exclude=/node_modules", "--exclude=/.deps-hash"]) expect(text).toContain(keep);
     expect(text).toContain('if [ "$direct_install" = "yes" ] && deps_reusable');
-    expect(text).toContain('if [ "$direct_install" = "yes" ]; then\n        log "Direct mode: the data copy');
+    expect(text).toContain('if [ "$copy_needed" = "no" ]; then\n        log "Direct mode: the data copy');
   });
 
   test("DIRECT-FAST-05: a direct build runs build:app (no type check); gated, rollback and a tree without the script run the full build", () => {
