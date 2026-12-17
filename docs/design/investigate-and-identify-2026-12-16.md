@@ -173,7 +173,7 @@ A performer print is matched only against a face on a screen or in published med
 Open before any build:
 
 - **Headshot source.** None is chosen. The source's terms must allow this use, and V1 bars any live video service.
-- **Consent for people met at home.** I4 keeps today's age protections, but nothing yet says how a guest or a child's parent agrees to, sees or removes a print. This needs its own design and a safety review.
+- **Consent for people met at home.** Proposed above ("Saying yes, saying no, being forgotten"); it still needs a safety review before a build.
 - **Law.** Face prints are biometric data, and some places regulate keeping them (Illinois and the European Union, for example). The owner should decide whether that needs advice before other homes get this.
 
 ### Getting to know a person
@@ -197,6 +197,21 @@ The ladder:
 5. **Known.** What they say about themselves becomes memories on that person, through the memory system Home already has. No second memory store.
 
 Recognition only names. It never raises an age band, opens anyone's memories or authorizes an action. A wrong merge of two people can be split, and forgetting a person removes their prints and the link. A household member's prints follow today's opt-in. A child is learned only with a parent's yes.
+
+### Saying yes, saying no, being forgotten
+
+A guest has no account, so all of this works by voice, with no screen. It is proposed for draft D10.
+
+1. Learning new people is a household switch, off until an admin turns it on.
+2. Nothing is kept when Home first meets someone. After a name is said, it asks that person: "Nice to meet you, Sam. Should I remember your face and voice?"
+3. Only a clear yes keeps anything. No answer, a no or an unclear answer keeps nothing.
+4. After a no, Home does not ask again during that visit. It keeps no print of the refusal.
+5. For a child, the yes comes from a parent in the household, never from the child.
+6. "Forget me" works for anyone at any time. It removes the face and voice prints and the link between them. Memories recorded under the name go too, unless the household member who told Home something asks to keep their own note.
+7. "Don't learn anyone today" pauses learning for guests.
+8. An admin sees every person learned this way, with when, and can forget any of them. A guest not seen for 12 months is forgotten (a first value).
+
+A yes is not enrollment: there is no photo session and no voice script. A television or a phone call is never asked and never learned.
 
 ## 9. Logos
 
