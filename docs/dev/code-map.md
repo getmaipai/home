@@ -679,6 +679,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/canary/wav.ts` | decodeWav |
 | `backend/src/lib/capabilities.ts` | unavailableCapabilities, missingRequired, missingOptional, capabilityWords, installRefusal |
 | `backend/src/lib/capabilityReconcile.ts` | packagesLosingCapability, removalConfirmation, reconcileCapabilities |
+| `backend/src/lib/careConsent.ts` | CARE_SCENARIOS, giveConsent, withdrawConsent, activeConsent, listConsents |
 | `backend/src/lib/cast.ts` | MAX_CAST, REAL_REFUSED_LINE, listCast, TEMPORARY_CAST_LINE, resolveCast, castRefsOf |
 | `backend/src/lib/castLook.ts` | MAX_LOOK_SOURCES, LOOK_MINOR_LINE, LOOK_OWNER_LINE, LOOK_NO_PHOTOS_LINE, LOOK_FAILED_LINE, __setLookSheetMakerForTests |
 | `backend/src/lib/castLookKey.ts` | LOOK_KEY_VERSION, SHEET_PROVENANCE_PREFIX, sheetNote, plainReferences, synthLookParts, lookSourceKey |

@@ -63177,6 +63177,285 @@
         }
       }
     },
+    "/api/care-consents": {
+      "get": {
+        "tags": [
+          "Care consents"
+        ],
+        "summary": "Every consent the signed-in person has given, withdrawn or not",
+        "responses": {
+          "200": {
+            "description": "One row per recorded yes, each naming its carers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "scenario": {
+                        "type": "string",
+                        "enum": [
+                          "posture",
+                          "no_answer",
+                          "door_night",
+                          "stove_on"
+                        ]
+                      },
+                      "person_id": {
+                        "type": "string"
+                      },
+                      "given_by": {
+                        "type": "string"
+                      },
+                      "carers": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "given_at": {
+                        "type": "string"
+                      },
+                      "withdrawn_at": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "hlc": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "scenario",
+                      "person_id",
+                      "given_by",
+                      "carers",
+                      "given_at",
+                      "withdrawn_at",
+                      "hlc"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Care consents"
+        ],
+        "summary": "Give a yes for one care scenario, naming the carers to be told",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scenario": {
+                    "type": "string",
+                    "enum": [
+                      "posture",
+                      "no_answer",
+                      "door_night",
+                      "stove_on"
+                    ]
+                  },
+                  "carers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "scenario",
+                  "carers"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored. A previous yes for the same scenario was withdrawn in the same call.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "scenario": {
+                      "type": "string",
+                      "enum": [
+                        "posture",
+                        "no_answer",
+                        "door_night",
+                        "stove_on"
+                      ]
+                    },
+                    "person_id": {
+                      "type": "string"
+                    },
+                    "given_by": {
+                      "type": "string"
+                    },
+                    "carers": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "given_at": {
+                      "type": "string"
+                    },
+                    "withdrawn_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "hlc": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "scenario",
+                    "person_id",
+                    "given_by",
+                    "carers",
+                    "given_at",
+                    "withdrawn_at",
+                    "hlc"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown scenario, no carers named, or a carer is not an adult household profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The signed-in person is a child, teen or guest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/care-consents/{scenario}": {
+      "delete": {
+        "tags": [
+          "Care consents"
+        ],
+        "summary": "Withdraw the signed-in person's active yes for one scenario",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "posture",
+                "no_answer",
+                "door_night",
+                "stove_on"
+              ]
+            },
+            "required": true,
+            "name": "scenario",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Withdrawn at once: waiting questions drop and held notices are deleted unsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No active yes for that scenario",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/places/resolve": {
       "post": {
         "tags": [
