@@ -54,7 +54,7 @@ afterEach(() => {
   for (const s of listCodingSessions(people.owner)) stopCodingSession(people.owner, s.id);
   __resetCodingTurnsForTests();
   __setCodingReadinessForTests(null);
-  __setClaimJudgeForTests(null);
+  __setClaimJudgeForTests(undefined);
   restoreProviders();
   __resetLlmSupervisorForTests();
   __resetPortOwnershipForTests();
