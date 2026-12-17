@@ -28,6 +28,12 @@ function cosine(a: number[], b: number[]): number {
 
 /** Name the speaker behind one embedding: the best-matching enrolled, opted-in person, or null when nobody clears both bars. Samples of another length never join the comparison, so a wrong-sized vector matches nobody. */
 export function nameVoice(vector: number[]): { personId: string; displayName: string } | null {
+  const named = scoreVoice(vector);
+  return named ? { personId: named.personId, displayName: named.displayName } : null;
+}
+
+/** The same naming with how sure it was, for the one caller that keeps something only above its own higher bar (lib/perception/heardFact.ts). */
+export function scoreVoice(vector: number[]): { personId: string; displayName: string; score: number } | null {
   if (!vector.length) return null;
   const candidates = db.select().from(people).where(and(isNull(people.deletedAt))).all() as PersonRow[];
   const scored: Array<{ person: PersonRow; score: number }> = [];
@@ -45,5 +51,5 @@ export function nameVoice(vector: number[]): { personId: string; displayName: st
   if (!winner || winner.score < VOICE_NAME_MIN_SCORE) return null;
   const runnerUp = scored[1];
   if (runnerUp && winner.score - runnerUp.score < VOICE_NAME_MARGIN) return null;
-  return { personId: winner.person.id, displayName: winner.person.displayName };
+  return { personId: winner.person.id, displayName: winner.person.displayName, score: winner.score };
 }

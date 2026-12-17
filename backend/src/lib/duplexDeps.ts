@@ -30,6 +30,7 @@ import { summarizeEvidence } from "@/lib/robotSourceEvidence";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
 import { hearForMeeting } from "@/lib/perception/meetVoice";
 import { parseNaming } from "@/lib/perception/naming";
+import { noteHeardFact, saysSomethingLasting } from "@/lib/perception/heardFact";
 
 type RunTurn = typeof runTurnNextStream;
 
@@ -198,6 +199,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         const metEmbedding = await embedClip(input.clip);
         if (metEmbedding) void hearForMeeting({ text: input.text, embedding: metEmbedding, actor });
       } catch { /* learning a name never blocks a turn */ }
+    }
+    // PERCEPT-52: something lasting said by another household member whose voice is known goes into their own memory, not the robot's person's.
+    if (saysSomethingLasting(input.text)) {
+      void embedClip(input.clip).then((heard) => { if (heard) noteHeardFact({ text: input.text, embedding: heard, actorId: actor.id }); }).catch(() => undefined);
     }
     // The safety pass sets `learn`; a line it took over is never judged for address.
     if (!decision.learn || !addressed) return "allow";
