@@ -15,14 +15,14 @@ export type ScreenLook = {
   language: string;
 };
 
-const VERDICTS: readonly string[] = ["media", "private", "unsure"];
+const VERDICTS: readonly ScreenVerdict[] = ["media", "private", "unsure"];
 
 /** Sorts the screen first. Anything but exactly "media" means nothing is read, and a throwing classifier is "unsure". */
 export async function lookAtScreen(picture: Uint8Array, deps: ScreenDeps): Promise<ScreenLook> {
-  let verdict: string;
+  let verdict: ScreenVerdict;
   try {
     const said = await deps.classify(picture);
-    verdict = typeof said === "string" && VERDICTS.includes(said) ? said : "private";
+    verdict = VERDICTS.includes(said) ? said : "private";
   } catch {
     verdict = "unsure";
   }
