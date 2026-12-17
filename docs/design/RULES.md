@@ -797,7 +797,8 @@ I14. **A few seconds of frames may be held to understand an action, a fall or a 
     vision R1, which drop a picture after one look and send no crop of a person.
 I15. **Named people may be told what a person would tell them:** a person seen while the home is meant to be empty, a baby crying,
     stillness or night wandering, a fall, no answer to "Are you okay?", or, from a sensor Home Assistant already reports, a door opened at night, a door
-    left open or a stove left on (Home only tells; it never locks, unlocks or switches anything for this). A notice says what was noticed, never that someone is
+    left open or a stove left on (Home only tells; it never locks, unlocks or switches anything for this; an admin may let these sensor notices through
+    quiet hours). A notice says what was noticed, never that someone is
     safe or hurt for certain. The notice text alone is stored as any notification is; no frame, audio, class or evidence is
     (this widens I2 and A1 for that text only). This widens A3 and A5, including a look toward a crying baby or a pet.
 I16. **A carer who is not an owner may receive those notices,** with consent: the cared-for adult's own, or their guardian's. For a
