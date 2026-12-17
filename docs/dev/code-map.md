@@ -1334,12 +1334,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/interactive.ts` | REMARK_LIMITS, newRemarkState, noteRemark, mayRemark |
 | `backend/src/lib/perception/knowOnce.ts` | KNOW_ONCE_TTL_MS, knowOnce, __resetKnowOnceForTests |
 | `backend/src/lib/perception/linkVoiceFace.ts` | newLinkState, observeSpeech, linkedFace |
+| `backend/src/lib/perception/logoMemory.ts` | identifyLogo, teachLogo |
 | `backend/src/lib/perception/noticeOffer.ts` | NOTICE_OFFER_PROVENANCE, noticeOffer |
 | `backend/src/lib/perception/outboundWords.ts` | buildOutboundQuery |
 | `backend/src/lib/perception/scenarios.ts` | SCENARIOS, BUILT_RULES, offeredScenarios, scenarioFor |
 | `backend/src/lib/perception/seenBefore.ts` | SEEN_BEFORE_TTL_MS, seenBefore, __resetSeenBeforeForTests |
 | `backend/src/lib/perception/taskSession.ts` | TASK_TIMEOUT_MS, TASK_LOOK_EVERY_MS, startTask, activeTask, endTask, heardDuringTask |
-| `backend/src/lib/perception/thingMemory.ts` | THING_MATCH_THRESHOLD, rememberThing, recallThing, listThings, forgetThing, forgetAllThings |
+| `backend/src/lib/perception/thingMemory.ts` | THING_MATCH_THRESHOLD, cosine, rememberThing, recallThing, listThings, forgetThing |
 | `backend/src/lib/perception/whatIsPlaying.ts` | whatIsPlaying |
 | `backend/src/lib/perfWatch.ts` | markBusy, markIdle, getPerfSnapshot, slowRequestMiddleware, startPerfWatch, __resetPerfWatchForTests |
 | `backend/src/lib/performance.ts` | median, recentTurnStats, getPerformance |
