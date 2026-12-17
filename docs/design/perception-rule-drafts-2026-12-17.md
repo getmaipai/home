@@ -3,15 +3,17 @@ title: "Draft rules for perception and attention (2026-12-17)"
 type: reference
 audience: developer
 ---
-Nine draft rules would unblock the proposed parts of the perception and attention designs. None is in force: RULES.md changes only with the owner's approval of this wording.
+Nine draft rules would unblock the proposed parts of the perception, attention and companion designs. None is in force: RULES.md changes only with the owner's approval of this wording. A review on 2026-12-17 recommends approving four first, holding three and turning two down.
 
-Design note, never published. Records: [investigate and identify](investigate-and-identify-2026-12-16.md) and [attend and scan](robot-attend-and-scan-2026-12-15.md).
+Design note, never published. Records: [perception](investigate-and-identify-2026-12-16.md), [attention and the body](robot-attend-and-scan-2026-12-15.md) and [companion presence](companion-presence-2026-12-17.md). What each draft unblocks, by deliverable: [perception delivery plan](../plans/perception-delivery-2026-12-17.md).
 
 ## Limits every draft keeps
 
 Each is off until an admin turns it on. A minor, a child's device or a guest never turns on a camera or listening for it. Quiet hours and the camera setting still apply, except that safety sounds and an away watch the admin starts run through quiet hours. The robot does not move while held or lying down. Crisis handling, child ratings and gates do not change.
 
 ## The drafts
+
+The wording in "Allows" is unchanged from the first draft.
 
 | # | Allows | What you risk |
 |---|---|---|
@@ -26,3 +28,18 @@ Each is off until an admin turns it on. A minor, a child's device or a guest nev
 | D9 | In a mode an adult turns on, the robot may speak first outside a task: a danger, something useful or a short social remark about what it sees, never about a body, age, health, mood or dress state | unwanted or awkward comments, and it is plainly watching you |
 
 No draft allows detecting breathing, naming a stranger, or presenting the robot as a safety or medical device.
+
+## Review notes, 2026-12-17
+
+| # | Recommendation | Reason |
+|---|---|---|
+| D1 | approve first | the buddy behavior the owner asked for cannot ship without it; following a face and searching for a speaker already exist |
+| D3 | approve with D1 | the robot already finds faces this way; the draft makes the same handling explicit for pets and screens |
+| D4 | approve first | a small step past the look that already rides with an ask |
+| D9 | approve after D4 has run in the home | the riskiest for trust; its manners need real answer rates |
+| D2 | hold until the pose and action bench reports | no evidence yet that a window of frames beats single pictures; the wording should then also cover a posture kept between looks |
+| D5, D6 | hold until consent for the cared-for person is designed | a notice someone relies on is a safety promise; D6 names consent but no design says how it is given or withdrawn |
+| D7 | turn down | "nothing leaves the home" is the product's promise; Amazon's service may keep and reuse what it is sent unless an organization opts out |
+| D8 | turn down for Home | a household that wants recordings already has them in Frigate; Home storing footage adds risk and no new ability |
+
+The designs found two needs no draft covers. Rule A5 has no row for a baby crying or a pet (D5 and D1 would cover them only if their wording names A5). Rule I4 allows learning a person met at home, and nothing yet says how a guest or a child's parent agrees to it.

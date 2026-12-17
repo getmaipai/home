@@ -1,232 +1,167 @@
 ---
-title: "Robot attends to sounds and scans the room (design, 2026-12-15)"
+title: "Attention and the body: sounds, scanning and where a robot looks (design, 2026-12-15)"
 type: reference
 audience: developer
 ---
-The robot should turn toward sounds that matter and scan the room, not face a corner. Home ranks the Stack's 12 sound classes and decides; the robot only moves and sends facts. Safety sounds are alert-only. Owner decisions are in section 7; rule A5 (section 8) is in RULES.md and natural attention (section 9) is a proposal; nothing is built.
+A robot turns toward sounds that matter, scans the room and, as a proposal, watches what is interesting the way company in a room does. Home decides what matters and who is told; one shared scorer on the robot picks where to look. The sound and scan parts are decided (rule A5); natural attention waits on draft rule D1.
 
-Design note, never published. Status: decided by the owner 2026-12-15 (relayed by the coordinator session); rule A5 is in RULES.md. Sections 9 to 14, added 2026-12-17, are not approved.
+Design note, never published. Status: sections 1 to 4 decided by the owner 2026-12-15, with rule A5 in [RULES.md](RULES.md); sections 6 to 8 proposed 2026-12-17 and not approved; reviewed against the code and restructured 2026-12-17. Build order and proofs: [perception delivery plan](../plans/perception-delivery-2026-12-17.md). Behavior (modes chosen, speaking, scenarios): [companion presence](companion-presence-2026-12-17.md).
 
 ## 1. Sounds and what each one does
 
-The Stack's `POST /v1/audio/events` (at most 4 s of mono audio, kept only in memory, threshold 0.5, not yet benched: `SCENE-SOUND-BENCH-01`) returns one of 12 classes. Home's `hearStack.ts` calls it today. The chip's direction reading says where the sound came from.
+The Stack's `POST /v1/audio/events` takes at most 4 s of mono audio, keeps it only in memory and returns typed events from 12 classes at a 0.5 threshold. The threshold is not yet benched (`SCENE-SOUND-BENCH-01`). Speech and the robot's name are not sound classes: they come from voice activity and the wake word. The microphone chip's direction reading says where a sound came from. It cannot tell front from back.
 
-| Priority | Classes | Robot does | Home does |
-|---|---|---|---|
-| 1 Safety | smoke_alarm, siren, glass_breaking, shouting | Look toward the sound, hold 5 s | Notify owners only: "Something may be wrong, check the room." No claim about fire. Uses the existing hint path (`house.sound_event`), never the safety-alarm path |
-| 2 People | speech (voice activity), own name, doorbell, door_knock | Turn toward it, stop on a face (doorbell and knock: one slow look, no spoken line) | Existing speak gate decides whether to answer |
-| 3 Care | baby_crying | Look toward it | Notify owners only |
-| 4 Pets | dog_barking, cat | Look once, no notice | Nothing kept (rule A1: no class on disk) |
-| 5 Other | appliance_beep, water_running, music_tv | Ignore | music_tv also marks the direction as a loudspeaker (feeds [hear-over-media](hear-over-media-2026-12-15.md)) |
+| Priority | Heard | Robot does | Home does | Rule state |
+|---|---|---|---|---|
+| 1 Safety | smoke_alarm, siren, glass_breaking, shouting | wakes if asleep, looks toward it, holds 5 s | sends each owner one notice: "Something may be wrong, check the room." | A5 |
+| 2 People | speech, own name | turns toward it, stops on a face | the existing speak gate decides whether to answer | built in part (speaker search) |
+| 2 People | doorbell, door_knock | one slow look, no spoken line | nothing | A5 |
+| 3 Care | baby_crying | looks toward it | notice | not in A5; waits on draft D5 |
+| 4 Pets | dog_barking, cat | looks once | nothing kept | not in A5; waits on draft D1 |
+| 5 Other | appliance_beep, water_running, music_tv | ignores | music_tv marks the direction as a loudspeaker ([hear over media](hear-over-media-2026-12-15.md)) | allowed |
 
 A higher priority interrupts a lower one. One look per class per direction per 15 s, so a barking dog does not swing the head all afternoon.
 
 ## 2. The scan
 
-When nothing holds attention the robot may look around: a slow, eased sweep of body and head across the room, and a stop when a face is found (the existing `search` finds faces).
-- Speed comes from the motion gate (the handling-watch and head limits already in `spark/`), never faster than it allows.
-- At most once per 15 s. Never while a speaker, the chat app or a call is active, never while the robot is held or lying down.
-- Idle recenter: after 20 s with no sound and no face, the head returns to center and stays.
-- The scan is Home's decision ("scan now", with a bounded path); the robot runs it and reports faces and bearings. It decides nothing itself.
+When nothing holds attention the robot may look around: a slow, eased sweep of body and head, stopping on a face.
 
-## 3. Layers
+- Speed comes from the motion gate and governor, never faster than they allow.
+- At most once per 15 s. Never while a speaker, the chat app or a call is active. Never while the robot is held or lying down.
+- After 20 s with no sound and no face, the head returns to center and stays.
+- No looks and no scans inside quiet hours. Safety sounds are excluded from that.
 
-1. **Stack models:** sound tagging (installed), voice activity, vision tags. They return facts and keep nothing.
-2. **Home:** ranks the facts in the table above, applies the household's rules (quiet hours, who may be notified, child and guest gates), and sends a short command: `look_at(bearing, hold_s)`, `scan(path)`, `recenter`.
-3. **Robot:** moves within its own safety limits and sends facts: bearing, faces, `source_evidence`. No sound classification of its own, no stored audio.
+## 3. Who decides
 
-## 4. Fire, smoke and safety
+| Layer | Does |
+|---|---|
+| Stack | tags sounds and pictures; returns facts and keeps nothing |
+| Home | ranks the facts (section 1), applies the household's rules (quiet hours, who is told, child and guest gates) and sends short commands: `look_at(bearing, hold_s)`, `scan(path)`, `recenter`, and an attention profile |
+| Shared scorer (commons `bot-host`) | picks where to look from positions, movement and sound direction, using the profile; runs on the robot because it must react in under half a second |
+| Robot body | moves inside its own safety limits and sends facts: bearing, faces, evidence. It classifies no sound and stores no audio |
 
-- Wording is fixed: "Something may be wrong, check." Never "fire detected" or "safe". The home's smoke alarm remains the detector; the robot is a second pair of ears, not a safety device. The note says so in the setting's text.
-- Listening for these sounds all day is always-on microphone use. It needs an owner rule and an architect verdict before any build (PRIVACY and SAFETY rules; a child's profile and guests must not change what is listened to). It must also say whether it works when the robot sleeps.
-- Rule A1 stands: audio is classified and dropped; the class is held in memory for at most 10 minutes and never written to disk, a log or a stored offer. No day log of classes. (This replaces an earlier draft of this note that kept a day log.)
+An earlier draft said the robot decides nothing, then put the attention choice on the robot. Both hold once split this way: Home owns meaning and permission, the robot owns the reflex. With no Home, the scorer runs on its default profile.
 
-## 5. Testing without a person
+## 4. Safety sounds and the owner's decisions
 
-- Replay traces: the robot's own `turn-trace` and direction logs, plus a list of (time, class, bearing) events, fed to Home's ranking; the expected command list is the test.
-- Synthetic sounds: generate files (tones, short clips from the Stack's 12 fixture classes once `SCENE-02b` fixtures exist). Write them to files; play nothing.
-- Failing-first tests: smoke_alarm beats speech; a dog bark never turns the head twice in 15 s; no scan while the speaker is active; scan stops on a face; recenter at 20 s.
-- Robot-side proof comes last and needs a person and sound allowed (a session that has that approval).
+Decided by the owner on 2026-12-15 and written into rule A5:
 
-## 6. Build order
+1. Smoke alarm, siren, glass break and shouting are alert only. The wording is fixed and makes no detection or safety claim. The home's smoke alarm stays the detector.
+2. A sleeping robot wakes for safety sounds only.
+3. Owners are told, nobody else.
+4. A doorbell or knock gets one slow look and no spoken line.
+5. Quiet hours default to 22:00 to 07:00, per home and per robot.
 
-1. Home ranking and command rules with replayed traces (no robot, no rule change; priorities 2 to 5 only).
-2. Robot `look_at` and `scan` in `spark/` behind the motion gate; proven on the robot when allowed.
-3. Sound-tagging bench on fixture clips (`SCENE-SOUND-BENCH-01`), then thresholds.
-4. Safety class notices, only after the decisions below.
+The event never reaches the safety-alarm module, which only a real sensor uses (A3, decision 17). No class, score or bearing is stored (A1). A child's device or a guest never enables listening (A2).
 
-## 7. Decisions (owner, 2026-12-15)
+Architect verdicts, 2026-12-15: ATTENTIVE-03 fits A5 once the baby and pet rows are cut, as the table above marks. ATTENTIVE-04 (voice cue) is approved under A6 and A2.
 
-1. **Safety sounds** (smoke, glass, siren; shouting joins them): yes, alert only: "Something may be wrong, check the room." Never a detection claim.
-2. **While asleep:** the robot wakes for safety sounds only. Everything else is heard awake only.
-3. **Who is told:** owners only.
-4. **Doorbell and knock:** yes, one slow look toward it, no spoken line.
-5. **Quiet hours:** no scans and no looks inside the window; safety sounds are excluded. Default 22:00 to 07:00, configurable per home and per robot.
+## 5. What exists today
 
-Settings shape: reuse `household.quiet_hours.from` and `.to` (exist, default 21:00 and 07:00 today; one definition). Open choices that follow: change the household default to 22:00, and add a device-scoped override `robot.quiet_hours.from` and `.to` that falls back to the household value. Both are settings-registry rows (`robotSettingsKeys.json`); no spec record changes, so no spec-first step.
+Checked on `origin/main`, 2026-12-17. The robot's kit moved from `spark/` to `agent/` in reachy-mini.
 
-## 8. Architect verdict and the rule to commit
+| Piece | State |
+|---|---|
+| Face following, speaker search, recenter after 20 s, a wake scan | built in `agent/home_body.py` |
+| Scans | the `scan` command exists; the shipped example settings turn scanning off (`AGENT_SCAN=0`) because the search moved too fast before the speed governor |
+| Motion gate, governor, handling watch (held or lying down) | built |
+| `look_at_speaker` from Home | built |
+| `look_at(bearing)`, `scan(path)`, `recenter` from Home | not built (ATTENTIVE-03) |
+| The A5 notice | not built. Today's sound notice goes to all adults and reads "{label} heard by {device}", which names the class |
+| Hearing while no conversation is open | not built. Home classifies sound only while the voice socket is open |
+| An attention scorer | two exist: `presence/attention.py` in `bot-host` (used by MaiPai Local) and the kit's own steering. Section 6 keeps one |
+| Quiet hours | `household.quiet_hours` exists with a 21:00 default; the per-robot override and the 22:00 default are not built |
 
-Supersedes: nothing. It extends [scene awareness](scene-awareness-2026-11-13.md) (decision 17: sound is a hint, never a safety input) and `sound-events-2026-11-28.md`.
+The stored sound notice needs an architect check against A1, which says no class is written to disk.
 
-Verdict (architect agent, 2026-12-15, files `data-scratch/architect/ATTENTIVE-03.verdict` and `ATTENTIVE-04.verdict`):
-- **ATTENTIVE-03: NEEDS-RULE-CHANGE.** Rule A5 allows only a doorbell or knock look and the wake, look and owner notice for smoke, siren, glass and shouting. Table rows for baby crying and for pets (look once), and speech turns, are not in A5. Fix chosen: cut those rows from this item until A5 is extended (an owner decision); the safety and doorbell parts fit. A1, A2 and decision 17 are met.
-- **ATTENTIVE-04 (voice cue): APPROVED** under A6 and A2. Non-blocking: a child's or guest's voice can reach "person", so keep the test that age and role stay out of the gate, and never let `knownVoice` loosen the strict child and unknown-voice test of ATTENTIVE-01. The 0.55 threshold is unmeasured.
+## 6. Natural attention
 
-Draft of rule A5, for the "Ambient sensing" area of `docs/design/RULES.md`. Not edited here: only Jesse commits it, with `Owner-approved: 2026-12-15`.
+Proposed. The owner's ask (2026-12-17): the robot behaves like company in the room. It watches what is interesting, loses interest in what is not changing and comes back when something happens.
 
-> A5. **A heard sound may move a robot's head and wake it, never speak for it.** A robot an admin has set to `continual` (A2) may act on a typed event from the closed list: a doorbell or knock gets one slow look toward the sound; a smoke alarm, siren, glass break or shouting event may wake a sleeping robot, make it look toward the sound, and send owners one notification, "Something may be wrong, check the room." That wording is fixed. The robot says nothing aloud, makes no detection or safety claim, and the event never reaches the safety-alarm module, which only a real sensor alarm uses (A3, decision 17). No class, score or bearing is stored (A1). A look or scan is held inside quiet hours; a safety-class event is not. A child's own device and a guest never enable it. A robot's own microphone while asleep is read only by the sound tagger, and only after an admin turned `continual` on for that robot.
-
-Backlog row (added to `docs/BACKLOG.md`, status: waiting on rule A5):
-
-> - [ ] **ATTENTIVE-03: the robot looks toward heard sounds and scans the room** (M, Home and bot; record [robot-attend-and-scan-2026-12-15.md](robot-attend-and-scan-2026-12-15.md)). Objective: Home ranks heard events and sends `look_at`, `scan`, `recenter`; the robot only moves and sends facts. Acceptance: replayed traces in section 5 pass; doorbell gives one look and no speech; a safety-class event sends one owner notification with the fixed wording and never imports the alarm module; nothing inside quiet hours except safety; no class on disk. Reuse check: SCENE-02c to 02e, `quietHours()`, `search`. Out of scope: promoting sound to the alarm path (decision 17). Needs rule A5 and SCENE-02c. Exit: named tests. Status: design decided; rule A5 awaits owner commit.
-
-## 9. Natural attention
-
-The owner's ask (2026-12-17): the robot should behave like company in the room. It watches what is interesting, loses interest in what is not changing, and comes back when something happens. This section is a proposal: none of it is approved or built. A5 allows only its listed sound looks, and identification rule I1 allows no other unasked movement.
-
-### The story it must pass
+The story it must pass:
 
 | What happens | The robot |
 |---|---|
 | You sit down and look at it | looks at you |
-| You settle, barely moving, facing the TV, sound coming from there | drifts to the TV |
+| You settle, facing the TV, sound coming from there | drifts to the TV |
 | You move a lot or make a noise | looks back at you |
 | You settle again | returns to the TV |
 | The dog walks in | turns and follows the dog |
 | The dog lies down and chews a bone | goes back to the TV |
 
-### How it chooses
-
 One thing holds attention at a time. Each candidate (a person, a pet, a screen, a sound direction) has an interest score.
 
-- **Start value by kind:** someone talking to the robot is highest, then a moving person or pet, then a playing screen, then a still person or pet.
-- **Change raises it:** new in the room, coming closer, moving faster, a new sound from that direction.
-- **Sameness lowers it:** the longer nothing changes, the less interesting it gets. This is why a chewing dog loses to the TV.
-- **A screen stays interesting** while its sound and picture keep changing, up to a limit, after which the robot glances back at the person.
-- **No twitching:** a new target must beat the current one by a margin, and each gets a minimum look of a few seconds.
-- **Interrupts:** the robot's name, speech to it and safety sounds win at once.
+- **Start value by kind.** Someone talking to the robot is highest, then a moving person or pet, then a playing screen, then a still person or pet.
+- **Change raises it.** New in the room, coming closer, moving faster, a new sound from that direction.
+- **Sameness lowers it.** The longer nothing changes, the less interesting it gets. This is why a chewing dog loses to the TV.
+- **Who is talking.** Lip movement and sound direction together pick the speaker.
+- **Where people look.** A person's head direction adds to that direction's score.
+- **No twitching.** A new target must beat the current one by a margin, and each gets a minimum look of a few seconds.
+- **Interrupts.** The robot's name, speech to it and safety sounds win at once.
 
-Looking where a person looks (head direction toward the TV) adds to that direction's score. All values are first values, tuned on recorded traces.
+It should look alive: a small glance before a full turn, slow eased moves inside the motion gate and a check back on the person now and then. It never speaks because of what it is watching; speaking is the companion's choice.
 
-It should look alive: a small glance before a full turn, slow eased moves inside the motion gate, and a check back on the person now and then. It never speaks because of what it is watching.
+Following a face and searching for a speaker exist today. Drifting to a screen, a pet or movement is new unasked movement, which I1 and A5 do not allow. That part waits on draft D1. All values are first values, tuned on recorded traces.
 
-### Where it runs
+## 7. Modes
 
-The choice must be fast and work without a hub, so it runs on the robot: positions, movement and sound direction only, held in memory and dropped. No picture is stored or sent for this. Naming what it is watching still goes through Home and its rules. Detecting a dog or a screen on the robot's computer is not yet benched; if it is too slow, the first version follows faces, movement and sound direction only.
-
-The setting and quiet hours that gate scans gate this too, and turning the camera off stops it.
-
-### Rules and changes it needs (owner only)
-
-- A new rule allowing unasked head and body movement from what the robot sees and hears, on a robot an admin set to allow it.
-- That rule carries the A2 and A5 limits: off by default, never enabled by a child's device or a guest, and no movement while the robot is held or lying down (place memory P7).
-- It replaces two rows of section 1: pets ("look once") and music_tv ("ignore").
-- The robot-side choice changes section 3, where Home decides and the robot only moves.
-
-### Proof
-
-Record the story above as a trace of positions and sounds. The test expects the robot's target to follow the table, and fails today. The last proof is on the robot with a person in the room.
-
-## 10. Attention modes
-
-One scorer, several modes. A mode is only a set of values (what counts, how fast interest fades, how long to stay, where to rest), so there is no second attention system. Proposed, like section 9.
+One scorer, several modes. A mode is only a set of values (what counts, how fast interest fades, how long to stay, where to rest), defined once in commons `spec`. There is no second attention system.
 
 | Mode | Looks for | Fades with sameness | Rests on | Default for |
 |---|---|---|---|---|
-| Company | people, pets, screens (section 9) | yes, quickly | the person | robot |
-| Watch | large movement, zones, people arriving | no for people | a set home view | PTZ camera |
-| Viewing | the screen | no | the screen | asked: "watch this with me" |
-| Find | one named thing, sweeping | not used | home, when found or given up | asked |
-| Quiet | sound direction only | not used | center | quiet hours, per A5 |
+| Company | people, pets, screens | yes, quickly | the person | a robot |
+| Watch | large movement, zones, people arriving | not for people | a set home view | a PTZ camera |
+| Viewing | the screen | no | the screen | "watch this with me" |
+| Find | one named thing, sweeping | not used | home, when found or given up | an ask |
+| Quiet | sound direction only | not used | center | quiet hours (A5) |
 
-The source sets the default, an admin can change it, and a person can ask ("keep watch"). Safety sounds behave the same in every mode. A fixed camera uses the same modes without the movement.
+The source sets the default. A person can ask for a mode ("keep watch"), and the companion and the household's scenario choose among the modes an admin allows. Safety sounds behave the same in every mode. A fixed camera uses the same modes without the movement.
 
-For a PTZ camera, try Frigate's own auto-tracking first, so Home writes no tracking code. It is unasked camera movement, so identification rule I1 means it needs an owner rule too. Mode values are defined once in commons and tuned on recorded traces.
+For a PTZ camera, try Frigate's own tracking first, so Home writes no tracking code. It is unasked camera movement, so it waits on D1 too.
 
-## 11. What runs on the robot and what runs in Home
+## 8. What runs on the robot and what runs in Home
 
-Proposed. A job runs on the robot when it must react in under half a second, runs all the time, or works from data that should not leave the robot. It runs in Home when it needs a large model, household memory or the web.
+A job runs on the robot when it must react in under half a second, runs all the time, or works from data that should stay on the robot. It runs in Home when it needs a large model, household memory or the web.
 
 | Job | Robot | Home |
 |---|---|---|
 | Motion, sound direction, attention choice, movement limits | yes | no |
-| Face finding (already on the robot, YuNet), following | yes | no |
-| Wake word (already on the robot) | yes | no |
+| Face finding (YuNet), following | yes, built | no |
+| Wake word | yes, built | no |
 | Person, pet and screen detection, tracking | to be benched | no |
-| Sound type, speech to text | no | yes |
+| Sound class, speech to text | no | yes |
 | Who someone is, what a thing is, titles, logos, reading | no | yes |
 | Memory, search, rules, who is told | no | yes |
 
-Home cannot drive the fast loop from video: robot vision R1 allows one picture at a time, not a stream. So the robot chooses where to look, and sends Home one picture when something needs a name.
+Home cannot drive the fast loop from video: R1 allows one picture at a time. So the robot chooses where to look, and Home names things from single pictures.
 
-What a robot can do without Home depends on its level (section 13).
+The robot's computer is a Raspberry Pi Compute Module 4: four Cortex-A72 cores at 1.5 GHz. The stock-robot notes in reachy-mini measured about 2.5 cores and 2.4 GB of memory free with the chat app awake, and warn that a second heavy process competes with the 60 Hz movement loop. An earlier figure here, 58% idle, had no source and is removed.
 
-### Does detection fit
+Detection on the robot is unproven. One published test ran YOLOX nano at 7 frames a second on a Pi 4, but that board was likely overclocked and the figure covers the model alone. Bench before building: YOLOX nano at 320 pixels, on the robot, chat app running. Pass is at least 3 frames a second on no more than one core, with no throttling and no dropped movement frames. If it fails, the first version follows faces, movement and sound direction only.
 
-The robot's computer has four Cortex-A72 cores. One sample on 2026-12-09 showed about 58% idle with the chat app running. A published Pi 4 test, the same chip, ran [YOLOX nano](https://github.com/Qengineering/YoloX-ncnn-Raspberry-Pi-4) at 416 pixels at 7 frames a second, model time only. That suggests 3 to 5 frames a second may fit. It is not proven.
+## 9. Testing without a person
 
-Bench before building: YOLOX nano at 320, on the robot, with the chat app running. Pass is at least 3 frames a second on no more than one core, without throttling. If it fails, the first version uses faces, movement and sound direction only.
+- Replay traces: a list of (time, class, bearing, positions) events fed to Home's ranking and to the scorer. The expected command list is the test.
+- Synthetic sounds: files generated from the Stack's fixture classes. Nothing is played aloud.
+- Failing-first tests: a smoke alarm beats speech; a dog bark never turns the head twice in 15 s; no scan while the speaker is active; the scan stops on a face; recenter at 20 s; the section 6 story.
+- Proof on the robot comes last and needs a person in the room.
 
-## 12. Scenarios
-
-Proposed. A scenario is more than a mode: it is a mode plus what is noticed, who is told and what the robot may say. Choosing one is a setting, never a second attention system.
-
-| Scenario | Mode | Told or noticed | Today's rules |
-|---|---|---|---|
-| Hang out, be a buddy (default) | Company | nothing is sent | unasked movement needs a rule |
-| Away, keep watch | Watch, plus Quiet's sound listening | owners: glass break, smoke alarm, siren, shouting, a person seen | sounds are allowed by A5; a person seen is not; quiet hours must not stop it |
-| Companion for a senior with dementia | Company, calmer: stays with the person, little drifting to the TV | a named carer: shouting or smoke, later long stillness or night wandering | A5 notices go to owners only, so a carer who is not an owner needs a rule; so do stillness and wandering, with consent |
-| Baby monitor | Watch on the crib, never loses interest | parents: crying | crying is cut from A5, so it needs a rule; live video to a phone is not designed |
-
-Limits that hold in every scenario: a robot is not a smoke alarm, a fall detector or a medical or baby safety device, and the setting says so. It never reports that someone is safe. It can miss things when it is asleep, unpowered, offline from Home or facing the wrong way. Care scenarios need an adult to turn them on, A2 and A5 never let a child's device or a guest turn listening on (so a robot set up as a baby's own cannot listen), and consent for the person being looked after is not yet designed.
-
-## 13. Stock and the three brains
-
-Proposed. The MaiPai Agent is not a level of its own: it is what enables everything beyond stock. With it, a person picks a brain: MaiPai Mini AI, their own model, or MaiPai Home. A mode or scenario is offered only where the abilities it needs are present, declared through the shared capability registry (commons `BotIdentity`), never by a separate check per bot. The cells are intent, not tested.
-
-| Ability | Stock | MaiPai Mini AI | Your own model | MaiPai Home |
-|---|---|---|---|---|
-| Follow faces | yes (Pollen's) | yes | yes | yes |
-| Natural attention, modes | no | yes | yes | yes |
-| Name people and things, read, titles | what Pollen's apps do | what its small models can | what your model can | yes |
-| Household memory, telling an owner or carer | no | that robot only, no notices | that robot only, no notices | yes |
-
-Mini AI and your own model run on the host computer and are not available yet.
-
-## 14. Noticing how a person is
-
-Proposed. None of this is built or tested. The robot notices signs and says what it saw. It does not diagnose.
-
-| State | Signs it could use | How far to trust it |
-|---|---|---|
-| Asleep | lying or slumped, still for minutes, eyes closed when visible, quiet room | a guess, fine for going quiet |
-| Feelings | voice tone, words, face | weak; used only to soften how it talks, never reported to others |
-| Hurt or needs help | a fall (standing to lying fast), staying on the floor, a cry, "help", no answer when asked | misses many and raises false alarms; ask first, then tell a carer |
-| Not breathing | none from the robot | never claimed |
-
-When it sees a worrying sign it asks "Are you okay?". No answer, or a call for help, goes to the named carer. Speaking first and sending that notice need rules, and so does keeping the few seconds of movement a fall needs. Crisis resources and answers to a call for help stay as the safety standard requires, whatever this table says; asking, or telling a carer, never replaces them.
-
-Body position can come from a small pose model. TensorFlow [lists MoveNet Lightning](https://blog.tensorflow.org/2021/08/pose-estimation-and-classification-on-edge-devices-with-MoveNet-and-TensorFlow-Lite.html) at 95 ms a frame on a Raspberry Pi 4 using all four cores, which is too heavy to run all the time beside everything else.
-
-**Breathing.** A robot camera that moves, in the dark, looking at a person under a blanket, cannot be relied on to see breathing. The US FDA [warns against unauthorized infant monitors](https://www.fda.gov/medical-devices/safety-communications/do-not-use-unauthorized-infant-devices-monitoring-vital-signs-fda-safety-communication), camera ones included. Home should not offer breathing detection. For that need, use an authorized medical device with its own alarm. Home could later repeat that device's alarm as a sensor event; the device's alarm stays the one to rely on.
-
-## 15. Prior art: the Reachy Mini app store
+## 10. Prior art: the Reachy Mini app store
 
 Surveyed 2026-12-17: 732 apps screened by script, 40 read in part, none run. Numbers are each author's own and unchecked. An app with no license gives ideas only, no code.
 
 | Take | From | License |
 |---|---|---|
-| Combine lip movement (weight .65) and sound direction (.35), 1 s of evidence, 2 s minimum look, capped turn speed, idle glances every 5 to 10 s | [look_whos_talking](https://huggingface.co/spaces/EryriLabs/look_whos_talking) | MIT |
-| Interest that decays: a face settles after 90 s, curiosity fades over 180 s, loud sounds wake it | [desk_pet_bird](https://huggingface.co/spaces/Ramadurga/desk_pet_bird) | none |
-| On-robot pet detection every 2 s, a remark about the cat at most every 10 minutes, quiet hours | [k3-droid](https://huggingface.co/spaces/Polkat/k3-droid), [reachy_cat](https://huggingface.co/spaces/bubenkoff/reachy_cat) | Apache 2.0, MIT |
-| A noise floor that falls fast and rises slowly; antennas show it is on watch or listening | [reachy-on-watch](https://huggingface.co/spaces/Anne-Charlotte/reachy-on-watch), [hermes_voice](https://huggingface.co/spaces/parichai/hermes_voice) | none |
-| Cry detection and danger checks that skip the language model on the way to an alert | [baby-reachy-mini-companion](https://huggingface.co/spaces/ravediamond/baby-reachy-mini-companion) | Apache 2.0 |
-| Face, hand and body models converted to ONNX run on the robot where MediaPipe crashed | [medcare_reachy](https://huggingface.co/spaces/pearlyjam21/medcare_reachy) | none |
-| Actions from body landmarks in about 50 ms; small vision models scored at chance in the author's 24-frame test | [focus_buddy](https://huggingface.co/spaces/idormoy/focus_buddy) | Apache 2.0 |
+| Lip movement (weight .65) with sound direction (.35), 1 s of evidence, 2 s minimum look, capped turn speed | [look_whos_talking](https://huggingface.co/spaces/EryriLabs/look_whos_talking) | MIT |
+| Interest that decays: a face settles after 90 s, curiosity fades over 180 s | [desk_pet_bird](https://huggingface.co/spaces/Ramadurga/desk_pet_bird) | none |
+| Pet detection every 2 s, a remark about the cat at most every 10 minutes | [k3-droid](https://huggingface.co/spaces/Polkat/k3-droid), [reachy_cat](https://huggingface.co/spaces/bubenkoff/reachy_cat) | Apache 2.0, MIT |
+| A noise floor that falls fast and rises slowly | [reachy-on-watch](https://huggingface.co/spaces/Anne-Charlotte/reachy-on-watch) | none |
+| Cry and danger checks that skip the language model on the way to an alert | [baby-reachy-mini-companion](https://huggingface.co/spaces/ravediamond/baby-reachy-mini-companion) | Apache 2.0 |
+| Actions from body landmarks in about 50 ms; small vision models scored at chance | [focus_buddy](https://huggingface.co/spaces/idormoy/focus_buddy) | Apache 2.0 |
 | One owner of the robot's pose at 50 Hz | [YRobot](https://huggingface.co/spaces/thomas-yanxin/YRobot) | Apache 2.0 |
 
-What this changes here: the action bench compares body landmarks with a vision model before choosing one, and section 9's scorer should take lip movement as a sign of who to watch.
+The screening found no dementia mode, no real fall or sleep detection, no logo or TV recognition and no single attention system across modes.
 
-The screening found no dementia mode, no real fall or sleep detection, no logo or TV recognition, and no single attention system across modes.
+## Supersedes
 
+Nothing. It extends [scene awareness](scene-awareness-2026-11-13.md) (decision 17: sound is a hint, never a safety input). The scenario, brain and "how a person is" sections that were here moved to [companion presence](companion-presence-2026-12-17.md).
