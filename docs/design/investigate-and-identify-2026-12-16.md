@@ -85,6 +85,22 @@ Most of this is already in the Stack or Home. Speeds published for these models 
 
 Turned down: [MobileCLIP2](https://arxiv.org/html/2508.20691v1), whose model files do not allow use in a product.
 
+## Actions over time
+
+Not approved and not to be built: it needs an owner rule. Robot vision R1 drops each picture after one look and sends no crop of a person, and I2 grants no frame buffer. The rule would have to allow a window of a few seconds in memory, with person-and-object crops used only to describe the action.
+
+Some answers are not in any one frame. Getting into a car, washing it and breaking into it look alike in a still; the order of movements tells them apart.
+
+1. The object detector watches for a person with something of interest (a car, a door, a can).
+2. The last few seconds of frames are held in memory only and dropped when the answer is given.
+3. When the two interact, or someone asks, 4 to 8 frames are picked from 3 to 5 seconds, cropped to the person and the object.
+4. The vision model returns what happened in order, then the action and the cues for it.
+5. A worrying action needs two windows in a row to agree, then is reported as "check this", never as fact: in answer to an ask, or through the gated offer and notification paths of ambient sensing A3. Repeats are not re-announced.
+
+A stored still cannot answer this, and Home says so. On a screen, a cut between scenes ends the window. Frame counts are first values, to be benched.
+
+Turned down: [VideoMAE](https://huggingface.co/MCG-NJU/videomae-base-finetuned-kinetics) action weights, which are licensed for non-commercial use.
+
 ## 3. The investigate loop
 
 Home reads screens, names performers and listens for titles on its own, without being asked (owner, 2026-12-16). An ask ("turn to the TV, what is this?") adds aiming and the full loop. Each pass:
@@ -93,6 +109,8 @@ Home reads screens, names performers and listens for titles on its own, without 
 2. Run it and add the result to an evidence list held in memory.
 3. State a guess with its confidence and what supports it.
 4. Stop when confident, or at 6 passes or 45 seconds (first values, to be benched). Otherwise repeat.
+
+A screen is cropped and straightened before anything reads it. The vision model is not asked for a title: it lists what is visible ("a table covered in VHS tapes, a review show set") and writes a search query, and Home searches with those words through its own search. The query never describes a person (I5, place memory P4). Small models guess titles badly when asked outright.
 
 Check order, cheapest first:
 
@@ -167,7 +185,7 @@ Existing rules that stay as they are and bound the loop:
 
 ## 7. Build order
 
-1. Bench on recorded clips whether the local vision and speech models can name a title from on-screen text and dialogue. Stop here if they cannot.
+1. Bench on about 20 recorded clips whether the local vision and speech models can name a title from on-screen text, visible clues and dialogue, comparing Qwen3-VL 4B with Gemma 4. Stop here if they cannot.
 2. The loop on the robot, TV only, with checks 1 to 5.
 3. Performer lookup, after I4 is approved, with a measured false-name rate.
 4. A PTZ or fixed camera as a second source.
