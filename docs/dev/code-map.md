@@ -798,6 +798,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/dataClasses.ts` | DATA_CLASSES, dataClassById |
 | `backend/src/lib/dataLocation.ts` | describeFolder |
 | `backend/src/lib/dataModes.ts` | closeDataToOtherAccounts |
+| `backend/src/lib/dataMove.ts` | preflightMove, runMove, recoverMove, deleteOldCopy, readMove, isLiveFolder |
 | `backend/src/lib/dataRecord.ts` | resolveLocations, locateClass, unavailableClasses, checkClasses, initNewClasses, markEnvFolders |
 | `backend/src/lib/deliveryChoice.ts` | DELIVERY_DEADLINE_MS, parseDelivery, chooseDelivery, __setDeliveryRunnerForTests |
 | `backend/src/lib/deliveryTags.ts` | planDelivery, deliveryNote |
