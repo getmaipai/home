@@ -208,10 +208,16 @@ export async function runIdentifyThing(
     return saved ? line("taught", { name: nameOf(saved) }, lang) : line("refused", {}, lang);
   }
 
+  // A logo ask searches the words on the picture, so it is always looked at afresh.
+  if (input.logo) {
+    try { return await lookAtPicture(input, jpeg, lang, deps); }
+    catch (error) { if (error instanceof Unsettled) return error.message; throw error; }
+  }
+
   // PERCEPT-18: the very same picture asked about again is answered from the last look, without another pass over it. Only a name is kept:
   // a failure or a "not known" is thrown past the store so the next ask tries again.
   try {
-    const looked = await knowOnce<string>(`${known}${input.logo ? "logo" : "thing"}:${lang}`, jpeg, {
+    const looked = await knowOnce<string>(`${known}${lang}`, jpeg, {
       fingerprint: async () => { throw new Error("recall runs inside the look itself"); },
       recall: async () => null,
       costly: () => lookAtPicture(input, jpeg, lang, deps),
