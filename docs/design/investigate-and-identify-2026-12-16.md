@@ -1,0 +1,117 @@
+---
+title: "Investigate and identify: one perception loop for robots and cameras (design, 2026-12-16)"
+type: reference
+audience: developer
+---
+Home should answer "what is that?" from any camera or microphone: aim, collect evidence, guess, check, and repeat until it knows or runs out of budget. It adds media, logo and performer identification on top of the scene, sight and place records Home already has.
+
+Design note, never published. Status: proposed; nothing is built. Architect verdict 2026-12-16: NEEDS-RULE-CHANGE. Section 6 needs the owner's ruling first.
+
+## 1. What this adds
+
+| Already designed (reuse, do not copy) | New here |
+|---|---|
+| Who is here, room, indoor or outdoor, weather, light: [scene awareness](scene-awareness-2026-11-13.md) | A source that is not a robot |
+| One look at a robot's picture: [robot vision](robot-vision-2026-10-21.md) | A loop that asks a follow-up question of the world |
+| Rooms and things: [place memory](place-memory-2026-12-15.md) | TV, film, printed and on-screen content, logos |
+| 12 sound classes, attend and scan: [attend and scan](robot-attend-and-scan-2026-12-15.md) | Performer lookup, fire seen by camera |
+
+## 2. Sources
+
+A source says what it can do, and the loop plans only with that.
+
+| Source | See | Hear | Aim | Over time |
+|---|---|---|---|---|
+| Robot | yes | yes | head and body | yes |
+| PTZ camera | yes | if fitted | pan, tilt, zoom | yes |
+| Fixed camera | yes | if fitted | no | yes |
+| Stored still | yes | no | no | no |
+
+`look_at(bearing, hold_s)` from the attend design is the one aim command; a PTZ adapter maps it to pan and tilt. Camera adapters are body halves; all judgment stays in Home, models stay in the Stack.
+
+## 3. The investigate loop
+
+It starts only when a person asks ("turn to the TV, what is this?"). Each pass:
+
+1. Pick the cheapest check that could change the answer.
+2. Run it and add the result to an evidence list held in memory.
+3. State a guess with its confidence and what supports it.
+4. Stop when confident, or at 6 passes or 45 seconds (first values, to be benched). Otherwise repeat.
+
+Check order, cheapest first:
+
+1. Ask what is playing: Home's now-playing report (MUSIC-ID-06, not yet built) or Home Assistant.
+2. Read on-screen text, captions, logos.
+3. Transcribe a few seconds of dialogue.
+4. Classify the content from several frames and the audio (film, sport, news, code, document).
+5. Search the web with words only.
+6. Look for a performer (section 4).
+
+An answer may be partial: "An action film. I think the lead is Tom Hanks, but I could not get the title." It never presents a guess as a fact, and it says what it could not do.
+
+| Target | Evidence | Limit |
+|---|---|---|
+| Film or show | player state, title card, dialogue search | a short clip may not be enough |
+| Music | player state, then Home's one song service ([music identify](music-identify-2026-11-13.md)) | library first; an outside lookup only when `music.identify.online` allows it |
+| Printed or screen content | text reading, then type ("a Python script") | small or angled text fails |
+| Logo or brand | vision model, then a word search | say "looks like" |
+| Fire or smoke | several frames, smoke alarm sound | a warning to check, never "fire" or "safe" |
+
+## 4. Performers on screen
+
+For a face in a film or show, never send the face out.
+
+1. Narrow the title with the checks above.
+2. Fetch the cast list and public headshots by searching the title in words.
+3. Compare the face on screen with those headshots on the hub, in memory.
+4. Report a name only above a benched threshold, and drop every face and headshot when the request ends.
+
+With no title, the loop tries other clues (a channel logo, a character name in dialogue). If none works, it says it cannot tell who that is.
+
+This applies only to a performer in published media. A live person in a room or at a door is named only by the enrolled household match Home already has. Turned down: sending a face crop to a reverse face search. It sends a picture out of the home, and it works just as well on a neighbor at the door.
+
+## 5. Awareness
+
+"I am in a kitchen, it is night, it must be winter" is mostly existing facts, joined. The room and indoor or outdoor come from the scene and robot vision. Night comes from the clock and the light bucket. Season comes from the date and the home's location, not from pictures; a picture that disagrees (snow in July) is worth saying, not believing. The clock can jump at robot boot, so the hub's time wins. A stored still has only its own timestamp, if any.
+
+## 6. Rules this needs (owner only)
+
+Today's rules block parts of this: place memory P1 and P3 say nothing shown on a screen is kept or read in a survey, and that nothing identifies anyone from how they look. Robot vision R1 names only enrolled faces. Draft, for the owner to approve, change or reject:
+
+- I1. An investigation runs only when a person asks, on the source they can see it using.
+- I2. Frames, audio, transcripts, read text and evidence stay in memory and are dropped when the request ends. Only the spoken answer is stored, as any reply is.
+- I3. Screens and printed matter may be read for that request. Place surveys keep masking them.
+- I4. A performer in published media may be named by section 4. No other stranger is ever identified from appearance.
+- I5. Only words leave the home, and never words describing a person. No picture or crop leaves it (place memory P4). Song lookup keeps its own existing setting and sends a fingerprint, never audio.
+- I6. Child and teen ratings and search gates apply to what an investigation fetches and says.
+- I7. A camera that is not a robot needs an admin to add it, and follows the same data rules.
+
+Existing rules that stay as they are and bound the loop:
+
+- No request to a live video service (V1). Cast, headshot and title lookups never go to one.
+- `robot.vision` set to `none` refuses any look, and `on_demand` allows one only for the ask (robot vision R2).
+- Listening needs `device.ambient` turned on for that device by an admin (ambient sensing A2). Transcribing room audio is not covered by it and needs the owner's ruling with I2.
+
+## 7. Build order
+
+1. Bench on recorded clips whether the local vision and speech models can name a title from on-screen text and dialogue. Stop here if they cannot.
+2. The loop on the robot, TV only, with checks 1 to 5.
+3. Performer lookup, after I4 is approved, with a measured false-name rate.
+4. A PTZ or fixed camera as a second source.
+
+A proof of concept for step 1 is retired when the loop in step 2 replaces it.
+
+## 8. Open questions
+
+- Which cameras should the second source support first? Default: whatever Home Assistant already exposes.
+- May an investigation of a camera run on a motion or sound event with nobody asking? Default: no, until a rule says so.
+
+## Reuse check
+
+- [Frigate](https://github.com/blakeblackshear/frigate) covers camera detection, sound events and PTZ tracking. It is the first candidate for the camera source in step 4, through Home Assistant or its own API, before any camera code of ours. It does not run a directed investigation.
+- The loop uses Home's existing tool calling and web search. Look, sound tagging, speech to text and face matching are the Stack and Home parts already built.
+- Music: the loop calls `identifySong` (MUSIC-ID-01) and adds no second identifier.
+
+## Supersedes
+
+Nothing.
