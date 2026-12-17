@@ -12510,6 +12510,77 @@
         }
       }
     },
+    "/api/activity/household": {
+      "get": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "Count current jobs for other household members",
+        "responses": {
+          "200": {
+            "description": "Counts only, grouped by display name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "people": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "person": {
+                            "type": "string"
+                          },
+                          "running": {
+                            "type": "number"
+                          },
+                          "waiting": {
+                            "type": "number"
+                          },
+                          "failed": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "person",
+                          "running",
+                          "waiting",
+                          "failed"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "people"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner or an admin can view household activity.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/activity/seen": {
       "post": {
         "tags": [
