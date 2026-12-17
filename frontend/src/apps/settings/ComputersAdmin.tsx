@@ -1,5 +1,6 @@
 // Settings > Computers (owners and admins; PC-GRANTS-01 slice 6): who may reach which computer and at what level, who is running a session there now,
 // and the command audit (RULES 6a's exception for coding on another computer). Data: /api/code/computers and the hub's people.
+import { isGuestRole } from "@/lib/audience";
 import { i18n } from "@lingui/core";
 import { useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -58,7 +59,7 @@ export function ComputersAdmin({ person }: { person: Roster }) {
 
   const refresh = () => client.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("admin-computer") });
   const act = (work: Promise<unknown>) => { setError(null); void work.then(refresh).catch((reason: unknown) => setError(errorLine(reason, i18n._({ id: "Home could not do that. Try again.", message: "Home could not do that. Try again." })))); };
-  const household = (people.data ?? []).filter((p) => p.role !== "guest" && !p.deleted_at);
+  const household = (people.data ?? []).filter((p) => !isGuestRole(p.role) && !p.deleted_at);
   const accessOf = (computerIndex: number, personId: string) => grants[computerIndex]?.data?.filter((r) => r.person_id === personId).at(-1);
   const loading = { data: computers.data && people.data && grants.every((g) => g.data) ? list : undefined, error: computers.isError || people.isError || grants.some((g) => g.isError) };
 
