@@ -32,7 +32,7 @@ export const REFERENCE_SETTINGS_KEYS: SettingsKey[] = [
     selector: "text",
     default: "",
     label: "Reference library location",
-    help: "Where the household's offline knowledge archives live: a local folder, an external drive, or a NAS mount. Empty uses Home's own data folder. Moving this later moves the files and updates the library records.",
+    help: "Where the household's offline knowledge archives live: a local folder, an external drive, or a NAS mount. The folder must already hold the downloaded books; Home does not move them yet. Empty uses Home's own data folder.",
     level: "basic",
     lives_in: "household.reference",
     honoured_by: ["home"],

@@ -92,3 +92,13 @@ test("turning companions off requires confirmation and cancel changes nothing", 
   fireEvent.click(await view.findByRole("button", { name: "Turn off" }));
   await waitFor(() => expect(onChange).toHaveBeenCalledWith(false));
 });
+
+test("a text setting whose default is empty can be saved blank", async () => {
+  const def = SettingsKey.parse({ key: "test.blank_text", scope: "household", selector: "text", default: "", label: "Folder", level: "basic", lives_in: "household.test", honoured_by: ["home"] });
+  const onChange = mock(async () => true);
+  const view = render(<SettingField setting={{ def, resolved: { key: def.key, value: "/tmp/books", source: "user", label: def.label, level: "basic", secret: false } } as MergedSetting} onChange={onChange} onReset={() => {}} />);
+  const input = view.getByRole("textbox", { name: "Folder" });
+  fireEvent.change(input, { target: { value: "" } });
+  fireEvent.blur(input);
+  await waitFor(() => expect(onChange).toHaveBeenCalledWith(""));
+});

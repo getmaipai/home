@@ -80,7 +80,10 @@ export function SettingField({ setting, onChange, onReset, disabled, selfPersonI
 
   async function commitDraft() {
     const trimmed = draft.trim();
-    if (trimmed === "") {
+    // A text setting whose default is empty can be saved blank (the folder
+    // and address fields, where blank means "use the built-in one").
+    const blankAllowed = def.selector === "text" && def.default === "" && String(resolved.value ?? "") !== "";
+    if (trimmed === "" && !blankAllowed) {
       setDraft(String(resolved.value ?? ""));
       return;
     }
