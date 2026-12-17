@@ -36,10 +36,10 @@ const give = async (id: string, by: PersonRow, to: PersonRow = by) => { await un
 const until = async (check: () => unknown) => { for (let i = 0; i < 400; i++) { if (check()) return; await new Promise((r) => setTimeout(r, 5)); } throw new Error("timed out"); };
 
 /** A hub that sees every caller as a tailnet device over https. */
-const tailnetHome = () => Bun.serve({ port: 0, websocket, fetch: (req, server) => app.fetch(new Request(req.url.replace(/^http:/, "https:"), req), { requestIP: () => ({ address: "100.64.0.5", family: "IPv4", port: 1 }), upgrade: (_r: Request, options: never) => server.upgrade(req, options) }) });
+const tailnetHome = () => Bun.serve({ port: 0, hostname: "127.0.0.1", websocket, fetch: (req, server) => app.fetch(new Request(req.url.replace(/^http:/, "https:"), req), { requestIP: () => ({ address: "100.64.0.5", family: "IPv4", port: 1 }), upgrade: (_r: Request, options: never) => server.upgrade(req, options) }) });
 
 async function connect(key: string, folders = ["site"]) {
-  home ??= Bun.serve({ port: 0, fetch: (req, server) => app.fetch(req, server), websocket });
+  home ??= Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: (req, server) => app.fetch(req, server), websocket });
   const ws = new WebSocket(`ws://127.0.0.1:${home.port}/api/code/computers/channel`, { headers: { "x-api-key": key } } as never);
   sockets.push(ws);
   const frames: Array<Record<string, unknown>> = []; const closed: number[] = [];

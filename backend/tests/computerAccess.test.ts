@@ -38,7 +38,7 @@ const call = (who: PersonRow, method: string, path: string, body?: unknown) => a
 
 async function computer(boss: PersonRow, hello: Record<string, unknown> = {}) {
   const { computer_id: id, key } = pairComputer({ code: createPairingCode(boss).code, name: "Studio", platform: "macos" })!;
-  home ??= Bun.serve({ port: 0, fetch: (req, server) => app.fetch(req, server), websocket });
+  home ??= Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: (req, server) => app.fetch(req, server), websocket });
   const ws = new WebSocket(`ws://127.0.0.1:${home.port}/api/code/computers/channel`, { headers: { "x-api-key": key } } as never);
   sockets.push(ws);
   const frames: Array<Record<string, unknown>> = [];
