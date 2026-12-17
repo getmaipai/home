@@ -184,6 +184,18 @@ The owner approved this memory on 2026-12-16 (RULES.md I2): a brand name and a l
 
 Turned down as the recognizer: training on a logo dataset. [LogoDet-3K](https://arxiv.org/html/2008.05359v1) covers 3,000 brands and its copies list different licenses. [WebLogo-2M](https://weblogo2m.github.io/) covers 194 and is for academic research only.
 
+## Helping in a conversation
+
+Asked "how do I make a cake?" while you hold the salt, the robot should answer and also speak to what it sees: "Is that salt? The cake takes a pinch. If you meant it as the sugar, swap it." It asks rather than asserts, since salt and sugar look alike and only a label settles it.
+
+| Level | What happens | Rules |
+|---|---|---|
+| With the question | one look goes with the ask and informs the answer | robot vision R1 to R3 allow it |
+| While you work | "help me bake this" starts a session: it looks now and then, and speaks when a step is about to go wrong | repeated looks and speaking first need a rule |
+| Uninvited | it notices and comments with no task asked | not proposed |
+
+The session ends when the task does, when told to stop or after a set time. It interrupts only for a mistake that matters or a danger (salt for sugar, a hand near heat), never to narrate. It is not a safety device.
+
 ## 5. Awareness
 
 "I am in a kitchen, it is night, it must be winter" is mostly existing facts, joined. The room and indoor or outdoor come from the scene and robot vision. Night comes from the clock and the light bucket. Season comes from the date and the home's location, not from pictures; a picture that disagrees (snow in July) is worth saying, not believing. The clock can jump at robot boot, so the hub's time wins. A stored still has only its own timestamp, if any.
