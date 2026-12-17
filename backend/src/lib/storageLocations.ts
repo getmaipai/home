@@ -98,7 +98,8 @@ export async function listLocations(
 
   let placement: PlacementRow[] = [];
   try {
-    placement = await checkPlacement(layout, { facts: readOnce });
+    // Refusals judge a folder someone is about to choose; a folder already in use only gets warnings.
+    placement = (await checkPlacement(layout, { facts: readOnce })).filter((row) => row.kind === "warning");
   } catch { /* a broken placement check costs the warnings, never the rows */ }
 
   const factsByClass = new Map<string, DiskFacts>();

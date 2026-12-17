@@ -127,6 +127,31 @@ import { ADULT_PROOF_HEADER, getAdultProof, revokeAdultBlobs, setAdultProof, unl
 // (withSessionLock()) - visible to every signed-in household member the
 // same as role already is, editable only by owner/admin (routes/
 // people.ts's own pre-check, settings.ts's assertCanSetSessionLock()).
+/** DATA-LOCATION-02a: where each class of stored data lives (GET /api/storage/locations, owner/admin only).
+ * `level` is how much a person needs to know about the folder: "basic" is drawn by default, "advanced" and
+ * "expert" behind the section's own reveal button. `drive` names the disk the folder sits on (`null` when the
+ * folder is not on any mounted drive). */
+export interface StorageLocations {
+  classes: Array<{
+    id: string;
+    title: string;
+    level: "basic" | "advanced" | "expert";
+    folder: string;
+    source: "env" | "record" | "default";
+    available: boolean;
+    sizeBytes: number;
+    drive: string | null;
+  }>;
+  disks: Array<{
+    mountPoint: string;
+    label: string;
+    filesystem: string;
+    kind: string;
+    freeBytes: number | null;
+    warnings: string[];
+  }>;
+}
+
 export interface SiteBlocksView {
   band: "child" | "teen" | "adult";
   label: string;
@@ -1647,6 +1672,9 @@ export const api = {
   // null household. The row-visibility rule lives on the backend
   // (storageUsageOverview()), not re-applied here.
   storageUsage: () => request<StorageUsageOverview>("/api/storage/usage"),
+  // GET /api/storage/locations (DATA-LOCATION-02a): owner/admin only - one row per class of stored data
+  // plus one row per mounted disk, so the storage page can say where the data actually sits.
+  storageLocations: () => request<StorageLocations>("/api/storage/locations"),
   packageCacheSources: () => request<PackageCacheSourceRow[]>("/api/storage/package-cache"),
   clearPackageCache: (source?: string) => request<{ removed: number; bytes: number }>("/api/storage/package-cache/clear", {
     method: "POST",

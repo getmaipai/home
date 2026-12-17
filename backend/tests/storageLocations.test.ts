@@ -102,7 +102,7 @@ describe("listLocations()", () => {
     expect(recordsRow.drive).toBe("/");
   });
 
-  test("two folders on one volume give one disk row carrying both classes' warnings", async () => {
+  test("two folders on one volume give one disk row and no install-time refusals", async () => {
     const { root, locations } = checkout("one-disk");
     const records = join(root, "repo", "data");
     mkdirSync(join(records, "keys"), { recursive: true });
@@ -121,9 +121,8 @@ describe("listLocations()", () => {
     expect(shared[0]?.label).toBe("Internal");
     expect(shared[0]?.filesystem).toBe("apfs");
     expect(shared[0]?.freeBytes).toBe(500_000_000_000);
-    // Both classes sit on "/", so both contribute their rows to the one disk.
-    expect(shared[0]?.warnings.some((text) => text.includes("keys"))).toBe(true);
-    expect(shared[0]?.warnings.some((text) => text.includes("models"))).toBe(true);
+    // Refusals are for a folder being chosen, never for the ones in use.
+    expect(shared[0]?.warnings.some((text) => text.includes("overlap") || text.includes("already holds files"))).toBe(false);
   });
 
   test("a class whose drive cannot be read has no drive and adds no disk", async () => {
