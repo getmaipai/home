@@ -219,6 +219,7 @@ A proof of concept for step 1 is retired when the loop in step 2 replaces it.
 
 Needs the owner:
 
+- Attention modes, including PTZ auto-tracking ([attend and scan](robot-attend-and-scan-2026-12-15.md), sections 10 and 11 say what runs on the robot).
 - Natural attention: the robot moving on its own to watch what is interesting ([attend and scan](robot-attend-and-scan-2026-12-15.md), section 9).
 - A short frame window for actions over time.
 - Sending a face or logo crop out when local matching fails.

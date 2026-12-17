@@ -5,7 +5,7 @@ audience: developer
 ---
 The robot should turn toward sounds that matter and scan the room, not face a corner. Home ranks the Stack's 12 sound classes and decides; the robot only moves and sends facts. Safety sounds are alert-only. Owner decisions are in section 7; rule A5 (section 8) is in RULES.md and natural attention (section 9) is a proposal; nothing is built.
 
-Design note, never published. Status: decided by the owner 2026-12-15 (relayed by the coordinator session); rule A5 is in RULES.md. Section 9, added 2026-12-17, is not approved.
+Design note, never published. Status: decided by the owner 2026-12-15 (relayed by the coordinator session); rule A5 is in RULES.md. Sections 9 to 11, added 2026-12-17, are not approved.
 
 ## 1. Sounds and what each one does
 
@@ -127,4 +127,44 @@ The setting and quiet hours that gate scans gate this too, and turning the camer
 ### Proof
 
 Record the story above as a trace of positions and sounds. The test expects the robot's target to follow the table, and fails today. The last proof is on the robot with a person in the room.
+
+## 10. Attention modes
+
+One scorer, several modes. A mode is only a set of values (what counts, how fast interest fades, how long to stay, where to rest), so there is no second attention system. Proposed, like section 9.
+
+| Mode | Looks for | Fades with sameness | Rests on | Default for |
+|---|---|---|---|---|
+| Company | people, pets, screens (section 9) | yes, quickly | the person | robot |
+| Watch | large movement, zones, people arriving | no for people | a set home view | PTZ camera |
+| Viewing | the screen | no | the screen | asked: "watch this with me" |
+| Find | one named thing, sweeping | not used | home, when found or given up | asked |
+| Quiet | sound direction only | not used | center | quiet hours, per A5 |
+
+The source sets the default, an admin can change it, and a person can ask ("keep watch"). Safety sounds behave the same in every mode. A fixed camera uses the same modes without the movement.
+
+For a PTZ camera, try Frigate's own auto-tracking first, so Home writes no tracking code. It is unasked camera movement, so identification rule I1 means it needs an owner rule too. Mode values are defined once in commons and tuned on recorded traces.
+
+## 11. What runs on the robot and what runs in Home
+
+Proposed. A job runs on the robot when it must react in under half a second, runs all the time, or works from data that should not leave the robot. It runs in Home when it needs a large model, household memory or the web.
+
+| Job | Robot | Home |
+|---|---|---|
+| Motion, sound direction, attention choice, movement limits | yes | no |
+| Face finding (already on the robot, YuNet), following | yes | no |
+| Wake word (already on the robot) | yes | no |
+| Person, pet and screen detection, tracking | to be benched | no |
+| Sound type, speech to text | no | yes |
+| Who someone is, what a thing is, titles, logos, reading | no | yes |
+| Memory, search, rules, who is told | no | yes |
+
+Home cannot drive the fast loop from video: robot vision R1 allows one picture at a time, not a stream. So the robot chooses where to look, and sends Home one picture when something needs a name.
+
+Without Home the robot still wakes, follows faces and turns to sound, and names nothing. Running the naming jobs on or beside the robot is the MaiPai Local work, which is not available yet.
+
+### Does detection fit
+
+The robot's computer has four Cortex-A72 cores. One sample on 2026-12-09 showed about 58% idle with the chat app running. A published Pi 4 test, the same chip, ran [YOLOX nano](https://github.com/Qengineering/YoloX-ncnn-Raspberry-Pi-4) at 416 pixels at 7 frames a second, model time only. That suggests 3 to 5 frames a second may fit. It is not proven.
+
+Bench before building: YOLOX nano at 320, on the robot, with the chat app running. Pass is at least 3 frames a second on no more than one core, without throttling. If it fails, the first version uses faces, movement and sound direction only.
 
