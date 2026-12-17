@@ -24,8 +24,8 @@ product that deletes files in `data-scratch` is the 2026-11-19 incident, a clean
   under `/usr/local/maipai-home`) and never writes to the product.
 - **Claude-side rule and hook:** prevention is cheaper than cleanup, and only the session knows an experiment is finished. A hook
   catches the download at the moment it happens; the Stack cannot.
-- **Not built:** a launchd job that deletes on a schedule (a surprise deletion is worse than a warning), a Stack API for developer disk,
-  a second Repairs item. The warning reaches Jesse through the session-start line below.
+- **Scheduled removal, narrowly (2026-12-17):** the first version built no deleting job. Disk use then reached 1442 GB, so two launchd
+  jobs now remove worktrees and nothing else (see "Scheduled runs"). No Stack API for developer disk and no second Repairs item.
 
 ## Commands (all dry run unless `--apply`; every removal is appended to `~/.local/share/maipai/disk-keeper/removed.tsv`: epoch, bytes, kind, path, reason)
 
@@ -47,6 +47,36 @@ product that deletes files in `data-scratch` is the 2026-11-19 incident, a clean
   can be read, the command refuses to propose anything (exit 4). Unassigned files are deleted with `--apply` only when their experiment folder
   holds `RESULTS.md` (or, in the scratch root, when untouched for N days) and no process has them open. RESULTS.md and everything else stay.
   Name matching is deliberately generous (it errs toward keeping); the cost of a false keep is disk, the cost of a false delete is a model.
+
+## Added after the 2026-12-16 cleanup (1442 GB down to about 800 GB)
+
+That cleanup found 580 folders in `getmaipai/wt` (most merged, held only by ignored folders), 207 GB of firmware build output in
+162 clones under `~/esp/stackchan-rebuild`, and experiment bulk left after runs.
+
+- **Ignored data folders:** under `getmaipai/wt`, ignored `data/`, `data-scratch/` and `data-test/` no longer make a tree DIRTY when every
+  commit is on `origin/main` (ancestor, or `git cherry` with no `+`). Before removal, text files under 1 MB in any `data-scratch` are
+  copied to `~/Developer/cleanup-notes-<date>/<repo>/<worktree>/`; a failed copy keeps the tree. Binaries, large files and `data/` are
+  not copied. Recent writes in those folders count as activity. Any other ignored file (an `.env`, say) still keeps the tree.
+  `.venv` and `.eslintcache` now count as caches.
+- **`sweep [--apply]`:** merged trees under `getmaipai/wt` only, idle for 24 hours (`MAIPAI_DISK_SWEEP_IDLE_SECS`). A pushed but unmerged
+  branch is listed as UNMERGED and kept. `worktrees --merged-only` applies the same merged rule to every repo's worktrees.
+- **`esp [--apply] [--older-days N]`:** `build*` folders (with `CMakeCache.txt`, `build.ninja` or `flasher_args.json`) and
+  `managed_components` under `~/esp` with nothing written for 14 days. Skipped: `esp-idf*`, `stackchan-backups`, anything git tracks, and
+  projects a process is working in. `idf.py build` recreates both. Not scheduled: run it when `report` shows it is worth it.
+- **`experiments`** and **`devservers`** (both also in `report`, report only): experiment folders of 100 MB or more with no `RESULTS.md`
+  and nothing written for 14 days; and processes holding the uv cache lock, with "orphaned" marking those whose parent is gone. A launchd
+  service also has that parent, so check before killing one.
+
+## Scheduled runs
+
+Both use the installed copy `~/.claude/hooks/disk-keeper.sh` (refresh it after a change here); both log to `~/.local/share/maipai/disk-keeper/`.
+
+| launchd label | Runs | Removes |
+|---|---|---|
+| `com.maipai.archived-cleanup` | every 15 minutes, `worktrees --archived --apply` | safe worktrees of archived sessions |
+| `com.maipai.disk-sweep` | every 6 hours, `sweep --apply` | merged, idle worktrees under `getmaipai/wt` |
+
+To stop the sweep: `launchctl bootout gui/$(id -u)/com.maipai.disk-sweep`, then delete `~/Library/LaunchAgents/com.maipai.disk-sweep.plist`.
 
 ## Rule for Claude sessions (in `AGENTS.md`, enforced by `scripts/hooks/scratch-weights-guard.sh`)
 
