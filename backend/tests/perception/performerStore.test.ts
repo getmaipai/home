@@ -142,3 +142,9 @@ test("a forgotten print is not recalled", () => {
   expect(row.embeddingEncrypted).toBeNull();
   expect(row.deletedAt).not.toBeNull();
 });
+test("a guest cannot save a performer, even with adult controls", () => {
+  const guest = person("guest", "Clover");
+  const saved = rememberPerformerPrint({ ...guest, controls: "adult" } as typeof guest, { name: "Nova Reed", embedding: vec(3) });
+  expect(saved.ok).toBe(false);
+  expect(recallPerformerPrint(vec(3))).toBeNull();
+});

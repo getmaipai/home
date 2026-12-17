@@ -136,17 +136,31 @@ export async function visionPicturesAllowed(actor: PersonRow, turn?: { band: Age
 
 const DESCRIBE_SYSTEM = "You describe one picture for someone who cannot see it. Say in one to three plain sentences what it shows: the main subject, colours, objects, setting, and any writing you can read. Describe only what is there. Never say who a real person is and never guess a name.";
 
-async function describeOne(dataUrl: string): Promise<string> {
-  if (describeForTests) return describeForTests(dataUrl);
+/** One picture asked one question under one system text: the same request the description uses, so every
+ * picture reader shares one call shape and one test seam. */
+async function askVision(dataUrl: string, system: string, question: string): Promise<string> {
   const result = await completeViaStackRequest("vision", {
     model: "vision", stream: false, temperature: 0, max_tokens: 220,
-    messages: [{ role: "system", content: DESCRIBE_SYSTEM }, { role: "user", content: "Describe this picture.", images: [{ id: "describe", name: "picture", url: dataUrl, reservedTokens: VISION_PICTURE_TOKENS }] }],
+    messages: [{ role: "system", content: system }, { role: "user", content: question, images: [{ id: "describe", name: "picture", url: dataUrl, reservedTokens: VISION_PICTURE_TOKENS }] }],
     chat_template_kwargs: { enable_thinking: false },
   } as never, AbortSignal.timeout(45_000));
   if (!result.ok) throw new Error(result.failure.error);
   const content = (result.data as { choices?: Array<{ message?: { content?: string | null } }> }).choices?.[0]?.message?.content;
   if (typeof content !== "string" || !content.trim()) throw new Error("no answer");
   return content.trim().slice(0, 600);
+}
+
+async function describeOne(dataUrl: string): Promise<string> {
+  if (describeForTests) return describeForTests(dataUrl);
+  return askVision(dataUrl, DESCRIBE_SYSTEM, "Describe this picture.");
+}
+
+/** PERCEPT-28: one picture's bytes answered by the vision model under a caller's own system text and question,
+ * or null when the vision model is not up or cannot answer it. Uses the same test seam as describeOne. */
+export async function askPictureBytes(bytes: Uint8Array, mediaType: string, system: string, question: string): Promise<string | null> {
+  const dataUrl = `data:${mediaType};base64,${Buffer.from(bytes).toString("base64")}`;
+  if (!describeForTests && !(await visionModelReadsPictures())) return null;
+  try { return describeForTests ? await describeForTests(dataUrl) : await askVision(dataUrl, system, question); } catch { return null; }
 }
 
 /** One picture's bytes described in words by the vision model, or null when the vision model is not up or cannot read it (CREATOR-17 Next shot). */

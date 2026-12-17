@@ -479,6 +479,7 @@ function livePerformerRows(modelId: string): PrintRow[] {
 export function rememberPerformerPrint(actor: PersonRow, input: PerformerPrintInput): OpResult<BiometricPrintSummary> {
   const gate = requireAdultActor(actor);
   if (!gate.ok) return { ok: false, status: 403, error: gate.error };
+  if (actor.role === "guest") return { ok: false, status: 403, error: "A guest cannot save a performer. Ask someone who lives here." };
   const name = input.name.trim();
   if (!name) return { ok: false, status: 400, error: "A performer needs a name - the name the companion says when it recognizes them" };
 
