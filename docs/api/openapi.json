@@ -70913,7 +70913,7 @@
         "tags": [
           "Code"
         ],
-        "summary": "Make a one-time code to pair a computer to me (10 minutes, one live code)",
+        "summary": "Make a one-time code to pair a computer (admins; 10 minutes, one live code)",
         "responses": {
           "201": {
             "description": "The code, shown once.",
@@ -71060,7 +71060,7 @@
         "tags": [
           "Code"
         ],
-        "summary": "My paired computers (an admin sees all)",
+        "summary": "The computers I may work on (an admin sees all)",
         "responses": {
           "200": {
             "description": "Paired computers.",
@@ -71102,6 +71102,27 @@
                       "set_up_by": {
                         "type": "string",
                         "nullable": true
+                      },
+                      "level": {
+                        "type": "string",
+                        "nullable": true,
+                        "enum": [
+                          "look",
+                          "folders",
+                          "machine",
+                          null
+                        ]
+                      },
+                      "ceiling": {
+                        "type": "string",
+                        "enum": [
+                          "look",
+                          "folders",
+                          "machine"
+                        ]
+                      },
+                      "hub_host": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -71113,7 +71134,10 @@
                       "last_seen_at",
                       "online",
                       "folders",
-                      "set_up_by"
+                      "set_up_by",
+                      "level",
+                      "ceiling",
+                      "hub_host"
                     ]
                   }
                 }
@@ -71174,6 +71198,429 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/computers/{id}/access": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Who may work on this computer (admins)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^pc[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Live grants.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "person_id": {
+                        "type": "string"
+                      },
+                      "computer_id": {
+                        "type": "string"
+                      },
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "look",
+                          "folders",
+                          "machine"
+                        ]
+                      },
+                      "folders": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "approval": {
+                        "type": "string",
+                        "enum": [
+                          "ask_each",
+                          "no_ask"
+                        ]
+                      },
+                      "hub_data": {
+                        "type": "boolean"
+                      },
+                      "granted_by_person_id": {
+                        "type": "string"
+                      },
+                      "valid_from": {
+                        "type": "string"
+                      },
+                      "valid_to": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "revoked_at": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "provenance": {
+                        "type": "string"
+                      },
+                      "hlc": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "person_id",
+                      "computer_id",
+                      "level",
+                      "folders",
+                      "approval",
+                      "hub_data",
+                      "granted_by_person_id",
+                      "valid_from",
+                      "provenance",
+                      "hlc"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admins only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Give a person a level on this computer (admins); clipped to what the computer offers",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^pc[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "person_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "look",
+                      "folders",
+                      "machine"
+                    ]
+                  },
+                  "folders": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "maxItems": 50
+                  },
+                  "approval": {
+                    "type": "string",
+                    "enum": [
+                      "ask_each",
+                      "no_ask"
+                    ]
+                  },
+                  "hub_data": {
+                    "type": "boolean"
+                  },
+                  "valid_to": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "person_id",
+                  "level"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The grant as stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "person_id": {
+                      "type": "string"
+                    },
+                    "computer_id": {
+                      "type": "string"
+                    },
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "look",
+                        "folders",
+                        "machine"
+                      ]
+                    },
+                    "folders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "approval": {
+                      "type": "string",
+                      "enum": [
+                        "ask_each",
+                        "no_ask"
+                      ]
+                    },
+                    "hub_data": {
+                      "type": "boolean"
+                    },
+                    "granted_by_person_id": {
+                      "type": "string"
+                    },
+                    "valid_from": {
+                      "type": "string"
+                    },
+                    "valid_to": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "revoked_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "provenance": {
+                      "type": "string"
+                    },
+                    "hlc": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "person_id",
+                    "computer_id",
+                    "level",
+                    "folders",
+                    "approval",
+                    "hub_data",
+                    "granted_by_person_id",
+                    "valid_from",
+                    "provenance",
+                    "hlc"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admins only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/computers/{id}/access/{accessId}": {
+      "delete": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Take a person's access to this computer away and stop their sessions there (admins)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^pc[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^cacc-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "accessId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Taken away.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admins only",
             "content": {
               "application/json": {
                 "schema": {

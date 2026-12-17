@@ -708,7 +708,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingApplySession.ts` | applyPlanFor, applyFor, undoFor |
 | `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, detailOf, isSessionTainted, markSessionTainted, startTaint, pendingRequestsFor |
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
-| `backend/src/lib/codingComputerAgent.ts` | createComputerCodingAgent |
+| `backend/src/lib/codingComputerAgent.ts` | endRunsWithoutAccess, createComputerCodingAgent |
 | `backend/src/lib/codingComputers.ts` | PAIRING_MINUTES, PAIRING_TRIES, createPairingCode, PAIRING_REFUSAL, pairComputer, computerByKey |
 | `backend/src/lib/codingContext.ts` | __resetCodingWindowCacheForTests, codingWindow, codingModelName, sessionContext |
 | `backend/src/lib/codingDriver.ts` | AGENT_IN_TERMINAL, agentInTerminal, setAgentInTerminal |
@@ -768,6 +768,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/composer.ts` | COMPOSE_FALLBACK_LINE, COMPOSER_MAX_CALLS, COMPOSE_FAILURE_LINE, DEFAULT_MOVES, groundedIn, emptyLookupLine |
 | `backend/src/lib/composer/modes.ts` | qualityFor, composerModesFor, composerHintSpec |
 | `backend/src/lib/composerHint.ts` | composerHintAllowed, resolveComposerHint, composerHintItem, fillComposerDefaults |
+| `backend/src/lib/computerAccess.ts` | LEVELS, rank, lower, isLevel, mayUseComputers, liveGrants |
 | `backend/src/lib/computerMemory.ts` | describeComputerMemory |
 | `backend/src/lib/connectors/instances.ts` | DEFAULT_INSTANCE, listInstances, resolveInstance, instanceLanFetch, addressLanFetch |
 | `backend/src/lib/connectors/manage.ts` | ADDABLE_TYPE, MAX_INSTANCES, LABEL_MAX, listConnectors, addConnector, removeConnector |
@@ -1520,7 +1521,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/session.ts` | generateSessionToken, hashSessionToken, sessionExpiresAt, sessionSignInSource, pruneExpiredSessions, issueSession |
 | `backend/src/lib/settings.ts` | parseScope, assertCanAccessScope, assertCanSetTtsVoice, validateSelectorValue, resolveForResponse, listValues |
 | `backend/src/lib/settingsAreas.ts` | getSettingsAreas, settingsViewerFor, placeSetting, settingHref |
-| `backend/src/lib/settingsAudit.ts` | newSettingsChangeId, recordSettingsChange, listSettingsChanges |
+| `backend/src/lib/settingsAudit.ts` | newSettingsChangeId, recordSettingsChange, recordComputerAccessChange, listSettingsChanges |
 | `backend/src/lib/settingsLayers.ts` | SELF, FILTERS_KEY, userDefaultItems, globalDefaultItems, layeredListKeys, resolveUnion |
 | `backend/src/lib/settingsMediaMigration.ts` | OLD_PICTURE_ADULT_KEY, OLD_VIDEO_ADULT_KEY, NEW_ADULT_STYLES_KEY, OLD_PICTURE_QUALITY_KEY, OLD_VIDEO_QUALITY_KEY, mappedMediaSettings |
 | `backend/src/lib/settingsMinorSnapshot.ts` | EASE_SETTING_KEYS, ALARM_SETTING_KEYS, CHILD_VISIBLE_SETTING_KEYS, TEEN_VISIBLE_SETTING_KEYS, minorVisibleSettingKeys |
