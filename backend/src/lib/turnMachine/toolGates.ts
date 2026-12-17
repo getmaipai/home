@@ -59,6 +59,8 @@ export interface TurnToolGateInput {
   ephemeral: boolean;
   text: string;
   hasPictureInConversation?: boolean;
+  /** A video is attached to this chat: the looking tool that reads a screen or camera cannot open it, so it is not offered. */
+  hasVideoInConversation?: boolean;
   musicEditAvailable: () => boolean;
   /** VIDEO-CHAT-01: whether the chat already holds a finished video (left out: no). */
   videoEditAvailable?: () => boolean;
@@ -218,7 +220,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const lookNowOk = !input.bare && input.surface === "robot" && !!input.deviceId && safeGate(() => lookNowAllowed(input.deviceId!));
   // PERCEPT-WIRED: an adult on a home that added at least one camera may look through it.
   const lookCameraOk = !input.bare && safeGate(() => lookCameraAllowed(input.actor, input.band));
-  const investigateOk = !input.bare && safeGate(() => investigateScreenAllowed(input.actor, input.band, input.hasPictureInConversation === true));
+  const investigateOk = !input.bare && input.hasVideoInConversation !== true && safeGate(() => investigateScreenAllowed(input.actor, input.band, input.hasPictureInConversation === true));
   const identifyThingOk = !input.bare && safeGate(() => identifyThingAllowed(input.actor, input.band, input.hasPictureInConversation === true));
   const whoIsThatOk = !input.bare && safeGate(() => whoIsThatAllowed(input.actor, input.band, input.hasPictureInConversation === true));
   const inspiredVoiceOk = !input.bare && !input.spoken && input.surface === "chat" && input.surfaceClass === "written" && mayUseClipVoices(input.actor);
@@ -250,7 +252,8 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   // FILM-ROUTING-02: one clip starts from one picture and refuses several (found 2026-11-12: the model kept choosing it for a commercial from four
   // photos). With several pictures attached and the film tool on offer, the single-clip tool is not offered, so the film tool is the video tool.
   const severalPictures = (input.imageCount ?? 0) > 1 && filmOk;
-  const offered = severalPictures ? { ...gated, tools_offered: gated.tools_offered.filter((id) => id !== "generate_video") } : gated;
+  const trimmed = severalPictures ? { ...gated, tools_offered: gated.tools_offered.filter((id) => id !== "generate_video") } : gated;
+  const offered = input.hasVideoInConversation === true && identifyThingOk ? { ...trimmed, tools_offered: withVideoLooker(trimmed.tools_offered, trimmed.max_tools ?? 0) } : trimmed;
   return {
     budget: offered,
     writingFormatOk,
@@ -347,4 +350,11 @@ async function readiness(check: () => Promise<boolean>): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** A video can only be looked at through `identify_thing`, so a full tool set must not be what drops it: the film maker, then the last tool, gives way. */
+export function withVideoLooker(ids: string[], cap: number): string[] {
+  if (ids.includes("identify_thing") || cap < 1) return ids;
+  const kept = ids.length < cap ? ids : ids.includes("make_film") ? ids.filter((id) => id !== "make_film") : ids.slice(0, cap - 1);
+  return [...kept, "identify_thing"];
 }

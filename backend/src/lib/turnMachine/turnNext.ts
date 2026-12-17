@@ -758,6 +758,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     text,
     imageCount: opts.images?.length ?? 0,
     hasPictureInConversation: (opts.images?.length ?? 0) > 0 || latestPictureId(actor, conversation.id, temporary || opts.ephemeral === true) !== null || hasVideoInChat(actor, conversation.id),
+    hasVideoInConversation: hasVideoInChat(actor, conversation.id),
     musicEditAvailable: () => (opts.audio?.length ?? 0) > 0 || conversationHasMusic(actor, conversation.id, temporary || opts.ephemeral === true),
     videoEditAvailable: () => conversationHasVideo(actor, conversation.id, temporary || opts.ephemeral === true),
     referenceVideoAvailable: () => !temporary && opts.ephemeral !== true && conversationHasReferenceVideo(actor, conversation.id),

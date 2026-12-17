@@ -4,7 +4,7 @@
   "kind": "plugin",
   "category": "Utilities",
   "display": "What is this thing?",
-  "description": "Recognise a thing in a picture or video from what this home has been taught, or keep its name for next time.",
+  "description": "Say what is in an attached video or name a thing this home was taught, since you cannot see a video without this.",
   "offer": {
     "mode": "conditional",
     "gate": "identifyThingAllowed",
@@ -19,6 +19,8 @@
       "remember this is my kettle",
       "do you recognise this thing",
       "what is this object of ours",
+      "what is in this video",
+      "what does this video show",
       "this is the garage remote, remember it",
       "have you seen this before",
       "which of our things is this",
