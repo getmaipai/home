@@ -33,6 +33,40 @@ A source says what it can do, and the loop plans only with that.
 
 `look_at(bearing, hold_s)` from the attend design is the one aim command; a PTZ adapter maps it to pan and tilt. Camera adapters are body halves; all judgment stays in Home, models stay in the Stack.
 
+One pipeline serves every source. A source hands it frames, pictures or sound with a time, and nothing downstream knows whether that came from a robot, a camera, a file or a chat upload. A video is split into changed frames and its sound track.
+
+A chat upload works the same way: the person asks a question about their picture or video, and only what the question needs is run.
+
+## Know it once
+
+Work goes up a ladder and stops at the first rung that answers:
+
+1. Nothing changed since the last frame (picture hash): do nothing.
+2. The same thing is still in the same spot: keep the answer.
+3. Its fingerprint matches something remembered: recall the facts.
+4. Only an unknown thing gets reading, description and search.
+
+Each fact carries when it was learned. A fixed fact ("that is a PlayStation 5") is never researched again. A changing one (price, latest update, what is on now) is checked again only when asked and old. A person's correction replaces what Home thought.
+
+Keeping things outside a place record needs an owner rule (RULES.md I2 allows faces and logos). Chat uploads also need one. Proposed: an upload is examined when its owner asks, may use what Home remembers, and teaches Home nothing unless the person says it.
+
+## Small, fast parts
+
+Most of this is already in the Stack or Home. Speeds published for these models are mostly from NVIDIA GPUs, so each choice is benched on the hub before it is kept.
+
+| Job | Start with | Try if it falls short |
+|---|---|---|
+| Changed frames | ffmpeg scene filter and a picture hash, no model | |
+| Objects | YOLOX nano or small (in use) | [RF-DETR nano](https://arxiv.org/pdf/2511.09554), Apache 2.0 |
+| Known-thing fingerprint | DINOv2 (base in use); bench the 21 million parameter small one | SigLIP 2 B/16 to match words to pictures |
+| Sounds | the current small sound tagger | [CED-tiny](https://huggingface.co/mispeech/ced-tiny), about 6 MB |
+| Speech, songs | Parakeet, Chromaprint (in use) | |
+| Text | Apple Vision on the Mac | PaddleOCR elsewhere |
+| Faces | SFace (in use) | |
+| Describing | Qwen3-VL 4B, only on rung 4 | |
+
+Turned down: [MobileCLIP2](https://arxiv.org/html/2508.20691v1), whose model files do not allow use in a product.
+
 ## 3. The investigate loop
 
 Home reads screens, names performers and listens for titles on its own, without being asked (owner, 2026-12-16). An ask ("turn to the TV, what is this?") adds aiming and the full loop. Each pass:
