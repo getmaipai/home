@@ -18923,6 +18923,24 @@
                       },
                       "bytes": {
                         "type": "number"
+                      },
+                      "incomplete": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "classId": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "classId",
+                            "reason"
+                          ]
+                        }
                       }
                     },
                     "required": [
@@ -18970,6 +18988,24 @@
                     },
                     "bytes": {
                       "type": "number"
+                    },
+                    "incomplete": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "classId": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "classId",
+                          "reason"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -19030,6 +19066,24 @@
                         },
                         "stagedByPersonId": {
                           "type": "string"
+                        },
+                        "classes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "classId": {
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "classId",
+                              "path"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -19132,6 +19186,24 @@
                         },
                         "stagedByPersonId": {
                           "type": "string"
+                        },
+                        "classes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "classId": {
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "classId",
+                              "path"
+                            ]
+                          }
                         }
                       },
                       "required": [
