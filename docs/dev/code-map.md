@@ -1347,6 +1347,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/naming.ts` | parseNaming, createNaming |
 | `backend/src/lib/perception/noticeOffer.ts` | NOTICE_OFFER_PROVENANCE, noticeOffer |
 | `backend/src/lib/perception/outboundWords.ts` | buildOutboundQuery |
+| `backend/src/lib/perception/performer.ts` | PERFORMER_THRESHOLD, PERFORMER_MARGIN, identifyPerformer |
 | `backend/src/lib/perception/personMemory.ts` | MIN_SPEAKER_CONFIDENCE, rememberForSpeaker |
 | `backend/src/lib/perception/posture.ts` | STILL_MS, ANSWER_WAIT_MS, createPostureCare |
 | `backend/src/lib/perception/privateScreen.ts` | lookAtScreen, screenEvidence |
