@@ -48,18 +48,14 @@ export const SANDBOX_PROMPT = codingInstructions();
 /** W2-A: the OpenCode config lives in the sandbox's /tmp, never in /workspace, so it can not show up as a change in the person's project. */
 export const OPENCODE_CONFIG_HOME = "/tmp/maipai-config";
 export const OPENCODE_TOOL_DIR = `${OPENCODE_CONFIG_HOME}/opencode/tool`;
-/** The ask_person custom tool (W2-A), written into the sandbox's OpenCode config dir before the run. OpenCode loads it from `<XDG_CONFIG_HOME>/opencode/tool/ask_person.ts`; the name is the file name. No package import works in the sandbox (no network), so it is a plain default export. */
+/** The ask_person custom tool (W2-A), written into the sandbox's OpenCode config dir before the run. OpenCode loads it from `<XDG_CONFIG_HOME>/opencode/tool/ask_person.ts`; the name is the file name. No package import works in the sandbox (no network), so it is a plain default export. Each key of `args` is one parameter (not a whole JSON schema), and OpenCode requires all of them. */
 export const ASK_PERSON_TOOL = [
   "export default {",
   "  description: \"Ask the person one question with numbered options when a fact only they have is missing. Then stop and wait for their answer.\",",
   "  args: {",
-  "    type: \"object\",",
-  "    properties: {",
-  "      question: { type: \"string\", description: \"The question, one short sentence.\" },",
-  "      options: { type: \"array\", items: { type: \"string\" }, description: \"Two to nine short options the person can pick between.\" },",
-  "      suggested: { type: \"number\", description: \"Optional: the 1-based number of the option you would pick, when one is clearly better.\" },",
-  "    },",
-  "    required: [\"question\", \"options\"],",
+  "    question: { type: \"string\", description: \"The question, one short sentence.\" },",
+  "    options: { type: \"array\", items: { type: \"string\" }, description: \"Two to nine short options the person can pick between.\" },",
+  "    suggested: { type: \"number\", description: \"The 1-based number of the option you would pick, when one is clearly better, else 0.\" },",
   "  },",
   "  async execute(input) {",
   "    return \"Question sent to the person. Stop here and wait for their answer; it arrives as your next message.\";",
@@ -71,11 +67,7 @@ export const REQUEST_REVIEW_TOOL = [
   "export default {",
   "  description: \"Ask the person for a look at what you have done so far, then carry on working without waiting.\",",
   "  args: {",
-  "    type: \"object\",",
-  "    properties: {",
-  "      summary: { type: \"string\", description: \"One short sentence on what to look at.\" },",
-  "    },",
-  "    required: [\"summary\"],",
+  "    summary: { type: \"string\", description: \"One short sentence on what to look at.\" },",
   "  },",
   "  async execute(input) {",
   "    return \"Noted. Keep working.\";",
@@ -87,11 +79,7 @@ export const SAVE_PROJECT_NOTE_TOOL = [
   "export default {",
   "  description: \"Save one short note about where this project stands, for the next session in it. Replaces the earlier note.\",",
   "  args: {",
-  "    type: \"object\",",
-  "    properties: {",
-  "      text: { type: \"string\", description: \"The note itself, one or two short sentences.\" },",
-  "    },",
-  "    required: [\"text\"],",
+  "    text: { type: \"string\", description: \"The note itself, one or two short sentences.\" },",
   "  },",
   "  async execute(input) {",
   "    return \"Noted.\";",

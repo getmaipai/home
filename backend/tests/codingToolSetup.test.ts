@@ -4,7 +4,7 @@ import { afterAll, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ASK_PERSON_SETUP_SCRIPT, OPENCODE_CONFIG_HOME } from "@/lib/codingOpencode";
+import { ASK_PERSON_SETUP_SCRIPT, ASK_PERSON_TOOL, OPENCODE_CONFIG_HOME, REQUEST_REVIEW_TOOL, SAVE_PROJECT_NOTE_TOOL } from "@/lib/codingOpencode";
 
 const temp = mkdtempSync(join(tmpdir(), "mph-oc-"));
 afterAll(() => rmSync(temp, { recursive: true, force: true }));
@@ -18,4 +18,16 @@ test("the setup script leaves nothing for OpenCode to install", () => {
   const json = (name: string) => JSON.parse(readFileSync(join(dir, name), "utf8"));
   expect(Object.keys(json("package.json").dependencies)).toContain("@opencode-ai/plugin");
   expect(Object.keys(json("package-lock.json").packages[""].dependencies)).toContain("@opencode-ai/plugin");
+});
+
+// OpenCode reads each key of `args` as one parameter. A whole JSON schema there showed the model a single parameter named "properties",
+// so no question card, review or note ever came through from a real run (seen on a dev hub, 2026-12-17).
+test.each([
+  ["ask_person", ASK_PERSON_TOOL, ["question", "options", "suggested"]],
+  ["request_review", REQUEST_REVIEW_TOOL, ["summary"]],
+  ["save_project_note", SAVE_PROJECT_NOTE_TOOL, ["text"]],
+])("%s declares one args key for each parameter", (name, source, params) => {
+  const tool = new Function(source.replace("export default", "return"))() as { args: Record<string, { type?: string }> };
+  expect(Object.keys(tool.args)).toEqual(params);
+  for (const param of params) expect(typeof tool.args[param]!.type).toBe("string");
 });
