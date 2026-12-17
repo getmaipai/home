@@ -3,9 +3,11 @@
 // own order), plus one row per distinct volume those folders sit on. Nothing
 // here creates a folder: a class whose drive is away reads as unavailable
 // with a size of 0, which is the whole point of the row.
-import { statSync } from "node:fs";
+import { readdirSync, realpathSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { diskFacts as readDiskFacts, type DiskFacts } from "@maipai/core/src/diskFacts";
 import { DATA_CLASSES } from "@/lib/dataClasses";
+import { accessMessage, isAccessError, type AccessSeams } from "@/lib/folderAccess";
 import { locateClass, unavailableClasses, type BootLocations } from "@/lib/dataRecord";
 import { checkPlacement, type PlacementRow } from "@/lib/placement";
 import { walkFiles } from "@/lib/storage";
@@ -72,6 +74,31 @@ function diskKey(facts: DiskFacts): string {
   return facts.identity.mountPoint;
 }
 
+/** The drives plugged into or mounted on a Mac, whether or not they hold
+ * anything of MaiPai's. The startup disk's entry is a link to / and is left to
+ * the class rows. Other systems list only the drives in use. */
+export function mountedVolumes(): string[] {
+  if (process.platform !== "darwin") return [];
+  try {
+    return readdirSync("/Volumes")
+      .filter((name) => !name.startsWith("."))
+      .map((name) => join("/Volumes", name))
+      .filter((path) => {
+        try {
+          return realpathSync(path) === path;
+        } catch {
+          return true;
+        }
+      });
+  } catch {
+    return [];
+  }
+}
+
+export interface ListSeams extends AccessSeams {
+  volumes?: () => string[];
+}
+
 /** Every class of DATA_CLASSES, in order, with its folder, size and disk, and
  * one row per distinct volume those folders sit on. `facts` reads the volume a
  * folder is on; a call that throws leaves that class without a drive and adds
@@ -79,7 +106,19 @@ function diskKey(facts: DiskFacts): string {
 export async function listLocations(
   locations: BootLocations,
   facts: (path: string) => Promise<DiskFacts> = readDiskFacts,
+  seams: ListSeams = {},
 ): Promise<StorageLocations> {
+  const readDir = seams.readDir ?? ((path: string) => readdirSync(path));
+  /** Why MaiPai cannot read a folder, or null when the OS does not refuse it. */
+  const refusal = (path: string): string | null => {
+    try {
+      readDir(path);
+    } catch (err) {
+      if (isAccessError(err)) return accessMessage(err, path, seams);
+    }
+    return null;
+  };
+  const refusals = new Map<string, string>();
   const refused = unavailableClasses();
   const located = DATA_CLASSES.map((cls) => ({ cls, ...locateClass(locations, cls.id) }));
   const layout: Record<string, string> = Object.fromEntries(located.map(({ cls, path }) => [cls.id, path]));
@@ -108,7 +147,13 @@ export async function listLocations(
     try {
       factsByClass.set(cls.id, await readOnce(path));
     } catch { /* the OS cannot name this folder's volume */ }
-    measuredSizes.set(cls.id, folderBytes(path));
+    try {
+      measuredSizes.set(cls.id, folderBytes(path));
+    } catch (err) {
+      // A refused drive costs its sizes and says why, never the whole list.
+      if (!isAccessError(err)) throw err;
+      refusals.set(cls.id, accessMessage(err, path, seams));
+    }
   }));
 
   const classes: StorageLocationClass[] = located.map(({ cls, path, source }) => {
@@ -119,7 +164,7 @@ export async function listLocations(
       level: cls.level,
       folder: path,
       source,
-      available: !refused.has(cls.id) && isDirectory(path),
+      available: !refused.has(cls.id) && !refusals.has(cls.id) && isDirectory(path),
       sizeBytes: measuredSizes.get(cls.id) ?? 0,
       drive: value ? value.identity.mountPoint : null,
     };
@@ -148,6 +193,11 @@ export async function listLocations(
         if (!warnings.includes(row.text)) warnings.push(row.text);
       }
     }
+    for (const other of located) {
+      const why = refusals.get(other.cls.id);
+      const otherFacts = factsByClass.get(other.cls.id);
+      if (why && otherFacts && diskKey(otherFacts) === key && !warnings.includes(why)) warnings.push(why);
+    }
     disks.push({
       mountPoint: value.identity.mountPoint,
       label: value.identity.label,
@@ -155,6 +205,29 @@ export async function listLocations(
       kind: value.kind,
       freeBytes: value.freeBytes === "unknown" ? null : value.freeBytes,
       warnings,
+    });
+  }
+
+  // Mounted drives that hold nothing yet: a person picking where to move a
+  // folder sees them here, with the fix when MaiPai is not allowed to read one.
+  for (const volume of seams.volumes?.() ?? []) {
+    let value: DiskFacts | null = null;
+    try {
+      value = await readOnce(volume);
+    } catch { /* the OS cannot name it; the refusal below may still */ }
+    // A network share that stopped answering would block this read, so only drives are probed.
+    const why = value?.identity.network ? null : refusal(volume);
+    if (!value && !why) continue;
+    const key = value ? diskKey(value) : volume;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    disks.push({
+      mountPoint: key,
+      label: value?.identity.label || volume.split("/").pop() || volume,
+      filesystem: value?.filesystem ?? "unknown",
+      kind: value?.kind ?? "unknown",
+      freeBytes: !value || value.freeBytes === "unknown" ? null : value.freeBytes,
+      warnings: why ? [why] : [],
     });
   }
 

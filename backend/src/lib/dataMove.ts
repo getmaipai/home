@@ -44,6 +44,7 @@ import { copyVerified, verifyAgainstManifest } from "@maipai/core/src/copyVerifi
 import { toRecordVolume } from "@maipai/core/src/volumeIdentity";
 import { makeDir } from "./classFolders";
 import { DATA_CLASSES, dataClassById } from "./dataClasses";
+import { accessMessage, isAccessError, type AccessSeams } from "./folderAccess";
 import { locateClass, type BootLocations } from "./dataRecord";
 
 const GB = 1_000_000_000;
@@ -106,7 +107,7 @@ export interface PreflightResult {
 }
 
 /** Test seams shared by preflight and the move. */
-export interface MoveSeams {
+export interface MoveSeams extends AccessSeams {
   /** Whether two folders are one filesystem (default: same device number). */
   sameVolume?: (a: string, b: string) => boolean;
   /** Free bytes on the volume holding `path` (default: statfs). */
@@ -435,12 +436,12 @@ function kindFor(classId: string, from: string, to: string, seams: MoveSeams, re
 }
 
 /** A sibling of `to` whose name differs from it only by case. */
-function caseTwin(from: string, to: string): string | null {
+function caseTwin(from: string, to: string, readDir: (path: string) => string[]): string | null {
   if (from !== to && from.toLowerCase() === to.toLowerCase()) return from;
   const parent = dirname(to);
   if (!isDirectory(parent)) return null;
   const name = basename(to);
-  const twin = readdirSync(parent).find((other) => other !== name && other.toLowerCase() === name.toLowerCase());
+  const twin = readDir(parent).find((other) => other !== name && other.toLowerCase() === name.toLowerCase());
   return twin ? join(parent, twin) : null;
 }
 
@@ -459,6 +460,14 @@ export function preflightMove(input: { locations: BootLocations; moves: MoveRequ
   const pending = locations.record?.move?.steps.find((step) => step.state !== "healthy");
   if (pending) problems.push(text(COPY.alreadyMoving, { title: titleOf(pending.class), to: pending.to }));
   if (!locations.record) problems.push(text(COPY.noRecord, { title: "the household" }));
+
+  const readDir = input.readDir ?? ((path: string) => readdirSync(path));
+  // A refused folder is a reason the move cannot start, never a crash.
+  const refused = (err: unknown, path: string): void => {
+    if (!isAccessError(err)) throw err;
+    const problem = accessMessage(err, path, input);
+    if (!problems.includes(problem)) problems.push(problem);
+  };
 
   const seen = new Set<string>();
   const resolved = new Map<string, PreflightSize>();
@@ -479,25 +488,33 @@ export function preflightMove(input: { locations: BootLocations; moves: MoveRequ
     const located = locateClass(locations, move.classId);
     const from = resolve(located.path);
     const to = resolve(move.to);
-    if (located.source === "env") problems.push(text(COPY.envSource, { title, from }));
-    if (!isDirectory(from)) problems.push(text(COPY.missingSource, { title, from }));
-    if (existsSync(to) && !isDirectory(to)) problems.push(text(COPY.targetIsFile, { title, to }));
-    const held = isDirectory(to) ? readdirSync(to) : [];
-    if (held.length > 0) problems.push(text(COPY.targetHolds, { title, to, names: held.join(", ") }));
-    if (markerOrNull(to)?.retired) problems.push(text(COPY.retiredTarget, { title, to }));
-    if (overlaps(from, to)) problems.push(text(COPY.selfNesting, { title, from }));
-    const twin = caseTwin(from, to);
-    if (twin) problems.push(text(COPY.caseClash, { title, to, existing: twin }));
-    if (move.refetch && !decl.refetch) problems.push(text(COPY.noRefetch, { title }));
-    const { kind, sameVolume } = kindFor(move.classId, from, to, input, move.refetch);
-    let bytes = 0;
-    if (kind !== "empty" && isDirectory(from)) {
-      bytes = move.classId === "records" ? recordsNames(from, locations).reduce((sum, name) => sum + folderBytes(join(from, name)), 0) : folderBytes(from);
+    try {
+      // Read the target (or the folder it will be made in) before anything
+      // judges it: a refused folder otherwise looks missing or like a file.
+      const probe = nearestExisting(to);
+      if (isDirectory(probe)) readDir(probe);
+      if (located.source === "env") problems.push(text(COPY.envSource, { title, from }));
+      if (!isDirectory(from)) problems.push(text(COPY.missingSource, { title, from }));
+      if (existsSync(to) && !isDirectory(to)) problems.push(text(COPY.targetIsFile, { title, to }));
+      const held = isDirectory(to) ? readDir(to) : [];
+      if (held.length > 0) problems.push(text(COPY.targetHolds, { title, to, names: held.join(", ") }));
+      if (markerOrNull(to)?.retired) problems.push(text(COPY.retiredTarget, { title, to }));
+      if (overlaps(from, to)) problems.push(text(COPY.selfNesting, { title, from }));
+      const twin = caseTwin(from, to, readDir);
+      if (twin) problems.push(text(COPY.caseClash, { title, to, existing: twin }));
+      if (move.refetch && !decl.refetch) problems.push(text(COPY.noRefetch, { title }));
+      const { kind, sameVolume } = kindFor(move.classId, from, to, input, move.refetch);
+      let bytes = 0;
+      if (kind !== "empty" && isDirectory(from)) {
+        bytes = move.classId === "records" ? recordsNames(from, locations).reduce((sum, name) => sum + folderBytes(join(from, name)), 0) : folderBytes(from);
+      }
+      if (kind === "refetch") notes.push(text(COPY.refetchNote, { title: decl.title, bytes: humanBytes(bytes) }));
+      const size = { classId: move.classId, title: decl.title, from, to, bytes, sameVolume, kind, refetchable: Boolean(decl.refetch) && decl.move !== "empty" };
+      sizes.push(size);
+      resolved.set(move.classId, size);
+    } catch (err) {
+      refused(err, to);
     }
-    if (kind === "refetch") notes.push(text(COPY.refetchNote, { title: decl.title, bytes: humanBytes(bytes) }));
-    const size = { classId: move.classId, title: decl.title, from, to, bytes, sameVolume, kind, refetchable: Boolean(decl.refetch) && decl.move !== "empty" };
-    sizes.push(size);
-    resolved.set(move.classId, size);
   }
 
   // Nesting is checked against the resulting layout: where every class will
@@ -532,8 +549,12 @@ export function preflightMove(input: { locations: BootLocations; moves: MoveRequ
   const freeAt = input.freeBytes ?? ((path: string) => diskSpace(nearestExisting(path)).freeBytes);
   for (const group of byVolume.values()) {
     const need = Math.ceil(group.bytes * (1 + HEADROOM_PERCENT / 100)) + HEADROOM_BYTES;
-    const free = freeAt(group.probe);
-    if (free < need) problems.push(text(COPY.space, { to: group.probe, free: humanBytes(free), need: humanBytes(need), bytes: humanBytes(group.bytes) }));
+    try {
+      const free = freeAt(group.probe);
+      if (free < need) problems.push(text(COPY.space, { to: group.probe, free: humanBytes(free), need: humanBytes(need), bytes: humanBytes(group.bytes) }));
+    } catch (err) {
+      refused(err, group.probe);
+    }
   }
   if (sizes.some((size) => size.kind === "copy")) notes.push(text(COPY.planNote, {}));
 
@@ -662,9 +683,16 @@ export async function runMove(input: RunMoveOptions): Promise<RunMoveResult> {
   const moveId = input.moveId ?? newMoveId();
   const result: RunMoveResult = { moveId, steps: [] };
 
+  const explained = (err: unknown, size: PreflightSize): unknown =>
+    !killed && isAccessError(err) ? new Error(accessMessage(err, size.to, input), { cause: err }) : err;
+
   for (const size of preflight.sizes) {
     if (!online) {
-      result.steps.push(await moveOneClass(size));
+      try {
+        result.steps.push(await moveOneClass(size));
+      } catch (err) {
+        throw explained(err, size);
+      }
       continue;
     }
     // Online: only this class's users pause, and they resume whatever
@@ -681,7 +709,7 @@ export async function runMove(input: RunMoveOptions): Promise<RunMoveResult> {
       } finally {
         await online.resume(size.classId, { refetch: false });
       }
-      throw err;
+      throw explained(err, size);
     }
     updateRecord(locations, (record) => {
       stepFor(record, size.classId)!.state = "healthy";

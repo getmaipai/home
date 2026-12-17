@@ -718,3 +718,49 @@ describe("the record around a move", () => {
     expect(readFolderMarker(first)?.retired).toBeTruthy();
   });
 });
+
+/** What macOS privacy protection does to a background program on a removable
+ * drive: the folder is there, and reading it is refused. */
+function refusing(prefix: string, code = "EPERM") {
+  return (path: string): string[] => {
+    if (path.startsWith(prefix)) throw Object.assign(new Error(`${code}: operation not permitted, scandir '${path}'`), { code, path });
+    return readdirSync(path);
+  };
+}
+
+describe("a drive MaiPai is not allowed to read", () => {
+  test("preflight says so, with the fix, instead of throwing", async () => {
+    const h = checkout("denied");
+    adopt(h);
+    const drive = base("denied-drive");
+    const seams = { ...acrossDrives, readDir: refusing(drive), platform: "darwin" as const };
+    for (const to of [join(drive, "new", "library"), drive]) {
+      const result = preflightMove({ locations: h.locations, moves: [{ classId: "reference", to }], ...seams });
+      expect(result.ok).toBe(false);
+      expect(result.problems).toHaveLength(1);
+      expect(result.problems[0]).toContain("Full Disk Access");
+      expect(result.problems[0]).toContain(process.execPath);
+      expect(result.problems[0]).toContain(drive);
+    }
+  });
+
+  test("other systems, and plain permissions, are not sent to Full Disk Access", async () => {
+    const h = checkout("denied-plain");
+    adopt(h);
+    const drive = base("denied-plain-drive");
+    for (const extra of [{ platform: "linux" as const, readDir: refusing(drive) }, { platform: "darwin" as const, readDir: refusing(drive, "EACCES") }]) {
+      const result = preflightMove({ locations: h.locations, moves: [{ classId: "reference", to: join(drive, "library") }], ...acrossDrives, ...extra });
+      expect(result.ok).toBe(false);
+      expect(result.problems[0]).toContain("not allowed to use");
+      expect(result.problems[0]).not.toContain("Full Disk Access");
+    }
+  });
+
+  test("the move itself refuses with the same words and records nothing", async () => {
+    const h = checkout("denied-run");
+    adopt(h);
+    const drive = base("denied-run-drive");
+    await expect(runMove({ locations: h.locations, moves: [{ classId: "reference", to: join(drive, "library") }], ...acrossDrives, readDir: refusing(drive), platform: "darwin" })).rejects.toThrow("Full Disk Access");
+    expect(h.locations.record?.move).toBeNull();
+  });
+});

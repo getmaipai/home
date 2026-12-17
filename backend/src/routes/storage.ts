@@ -6,7 +6,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireRoleOrGrant, requireRole, requireAuth } from "@/middleware/auth";
 import { storageSummary, storageImpact } from "@/lib/storage";
-import { listLocations } from "@/lib/storageLocations";
+import { listLocations, mountedVolumes } from "@/lib/storageLocations";
 import { bootLocations } from "@/lib/paths";
 import { storageUsageOverview } from "@/lib/storage/usage";
 import { listNasMounts, createNasMount, deleteNasMount } from "@/lib/nasMounts";
@@ -203,7 +203,7 @@ const locationsRoute = createRoute({
     ...errorResponses({ 403: "Not owner/admin" }),
   },
 });
-storageRoutes.openapi(locationsRoute, async (c) => c.json(await listLocations(bootLocations), 200));
+storageRoutes.openapi(locationsRoute, async (c) => c.json(await listLocations(bootLocations, undefined, { volumes: mountedVolumes }), 200));
 
 // DATA-LOCATION-02c: the move from Settings > Storage. Owner or admin only.
 // Preflight changes nothing; a move takes a backup, records the plan, and

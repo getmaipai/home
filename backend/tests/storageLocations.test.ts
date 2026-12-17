@@ -152,3 +152,32 @@ describe("GET /api/storage/locations", () => {
     expect(body.classes.map((row) => row.id)).toEqual(DATA_CLASSES.map((cls) => cls.id));
   });
 });
+
+describe("listLocations() and mounted drives", () => {
+  test("lists a mounted drive that holds nothing yet, with why MaiPai cannot read it", async () => {
+    const { locations, root } = checkout("volumes");
+    const open = join(root, "open");
+    const shut = join(root, "shut");
+    mkdirSync(open);
+    mkdirSync(shut);
+    const { disks } = await listLocations(
+      locations,
+      reader([
+        [open, factsFor({ id: "disk2", label: "Open", mountPoint: open }, { kind: "external" })],
+        [shut, factsFor({ id: "disk3", label: "Shut", mountPoint: shut }, { kind: "external" })],
+        ["/", factsFor({ id: "disk1", label: "Internal", mountPoint: "/" })],
+      ]),
+      {
+        volumes: () => [open, shut],
+        platform: "darwin",
+        readDir: (path) => {
+          if (path === shut) throw Object.assign(new Error("EPERM"), { code: "EPERM", path });
+          return [];
+        },
+      },
+    );
+    expect(disks.map((disk) => disk.label)).toEqual(["Open", "Shut"]);
+    expect(disks[0]!.warnings).toEqual([]);
+    expect(disks[1]!.warnings.join(" ")).toContain("Full Disk Access");
+  });
+});

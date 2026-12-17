@@ -15,7 +15,25 @@ MaiPai checks the move first, and keeps your old copy until you say otherwise.
 3. Find **Where your data is kept**.
 
 You'll see your drives with their free space, and each folder with its size.
+On a Mac, plugged-in drives are listed even when they hold nothing of MaiPai's.
 **Show all folders** adds the less common ones.
+
+## Let MaiPai use an external drive on a Mac
+
+macOS can block MaiPai from an external or network drive. **Check** then says
+MaiPai is not allowed to use the folder. To allow it, on the Mac that runs
+MaiPai:
+
+1. Open **System Settings**, then **Privacy & Security**, then
+   **Full Disk Access**.
+2. Press **+**, press **Command-Shift-G**, and enter the program path from
+   MaiPai's message.
+3. Switch it on, then restart the Mac.
+4. Go back to **Settings**, **Storage**, and press **Check** again.
+
+Full Disk Access lets MaiPai's program read every file on that Mac, not only
+the drive. The path points to the program that runs MaiPai, so an update can
+change it. If the message comes back, add it again.
 
 ## Move a folder
 
