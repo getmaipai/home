@@ -637,6 +637,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/askForm.ts` | ASK_FORM_TTL_MS, ASK_SUBMITTED_LINE, RESUMED_ASK_CALL_PREFIX, validateAskValues |
 | `backend/src/lib/askNames.ts` | subjectsForTurn, answerWhoTurn, NO_ASK_APPEND, askAppendFor |
 | `backend/src/lib/assistWidened.ts` | WIDENED_SETTING_KEY, WIDENED_PACKAGE_IDS, readWidenedFile, widenedAssistOn, applyWidenedAssist |
+| `backend/src/lib/assistant/tool.ts` | ASSISTANT_TOOL_ID, assistantToolSpec, assistantVerdict, runAssistantTool |
 | `backend/src/lib/assistantName.ts` | ASSISTANT_NAME_MAX, assistantNameFor |
 | `backend/src/lib/assistantStreamWire.ts` | createAssistantStreamSink |
 | `backend/src/lib/attachments.ts` | checkAttachmentCapacity, attachmentFilePath, storedFileIntact, toRecord, createAttachment, storeFile |
@@ -916,7 +917,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/grants.ts` | grantActionClassificationIsComplete, createGrant, listGrants, revokeGrant, isGrantActive, personIsGranted |
 | `backend/src/lib/guards.ts` | EMPTIED_LINES, MALFORMED, CLOSER_RE, isCloserSentence, trimClosers, OBJECTION_RE |
 | `backend/src/lib/guestControlsNotice.ts` | noticeGuestsWithoutControls |
-| `backend/src/lib/handoff.ts` | PRESENCE_STALE_MS, mayCastTo, ownScreens, ownBrowserScreen, sweepStalePresence, setMediaPresence |
+| `backend/src/lib/handoff.ts` | playOnScreen, PRESENCE_STALE_MS, mayCastTo, ownScreens, ownBrowserScreen, sweepStalePresence |
 | `backend/src/lib/healthSnapshot.ts` | __resetChatPauseTrackingForTests, collectHealth |
 | `backend/src/lib/hear.ts` | createHearState, decideSoundEvent |
 | `backend/src/lib/hearNotify.ts` | notifySoundEvent |
