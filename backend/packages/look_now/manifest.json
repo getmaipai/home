@@ -1,0 +1,56 @@
+{
+  "id": "look_now",
+  "version": "0.1.0",
+  "kind": "plugin",
+  "category": "Utilities",
+  "display": "Look now",
+  "description": "One fresh picture from the robot's camera. Call it when the answer depends on what it sees now: can you see me, what am I holding, what color is this.",
+  "offer": {
+    "mode": "conditional",
+    "gate": "lookNowAllowed",
+    "bench_row": "look-now",
+    "priority": 20
+  },
+  "author": "MaiPai",
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/getmaipai/home",
+  "routing": {
+    "examples": [
+      "can you see me",
+      "what am I holding",
+      "what do you see",
+      "what color is my shirt",
+      "is anyone else in the room",
+      "look at this cup and tell me what it is"
+    ],
+    "patterns": []
+  },
+  "args": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "incognito": "ephemeral",
+  "requires": [],
+  "optional": [],
+  "platforms": [
+    "home"
+  ],
+  "min_role": "child",
+  "consequential": false,
+  "offline": "full",
+  "config": [],
+  "data_sources": [],
+  "permissions": [],
+  "notifications": [],
+  "backup": "hot",
+  "background": false,
+  "contributes": {},
+  "smoke": {
+    "kind": "recipe_fixture",
+    "fixture": "tests/smoke.json"
+  },
+  "min_app": "0.1.0",
+  "tier": 0,
+  "quality_scale": "bronze"
+}

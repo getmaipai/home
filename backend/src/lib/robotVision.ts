@@ -34,6 +34,11 @@ export function robotVisionMode(deviceId: string): RobotVisionMode {
   return value === "on_demand" || value === "none" ? value : "continual";
 }
 
+/** ROBOT-LOOK-NOW-01: whether this robot's turn may be offered `look_now`: robots are on and its camera is not off. */
+export function lookNowAllowed(deviceId: string): boolean {
+  return getHouseholdSettingValue("home.robots.enabled") !== false && robotVisionMode(deviceId) !== "none";
+}
+
 export interface RobotScene {
   /** Two or three plain sentences, at most 70 words. Never a name; never an identity. */
   caption: string;
@@ -147,11 +152,19 @@ export const FRESH_PICTURE_MS = 10_000;
 /** When each robot was last asked for the picture that goes with a question. */
 const askedAt = new Map<string, number>();
 
-/** The person finished asking: the answer waits for a picture taken from now on. False when this robot does not look. */
+/** The person finished asking: the answer is built from a picture taken from now on. False when this robot does not look. */
 export function askForPicture(deviceId: string, now = Date.now()): boolean {
   if (robotVisionMode(deviceId) === "none") return false;
   askedAt.set(deviceId, now);
   return true;
+}
+
+/** ROBOT-LOOK-NOW-01: the turn no longer waits, so the picture that goes with a question has to be accepted while the turn runs. Only
+ * until it has arrived, and only for as long as look_now would wait: after that a background look is dropped as busy again. */
+function wantsPicture(deviceId: string, now: number): boolean {
+  if (wanted.has(deviceId)) return true;
+  const asked = askedAt.get(deviceId);
+  return asked !== undefined && now - asked <= LOOK_NOW_WAIT_MS && !usable(deviceId, sceneFor(deviceId, now), now);
 }
 
 /** The one rule for a robot's answer: the picture, and what is said about it, are from after the question. */
@@ -381,7 +394,53 @@ const OLD_PICTURE_S = 15; // older than this no longer says what is in front of 
 export function noPictureLine(deviceId: string, now = Date.now()): string | null {
   const scene = sceneFor(deviceId, now);
   if (robotVisionMode(deviceId) === "none" || usable(deviceId, scene, now)) return null;
-  return "You have no picture of the room right now. If asked what you see, say you are still looking. Do not describe anything seen or said earlier as what is in front of you.";
+  return "You have no picture of the room right now. Call look_now to take one before you answer. If asked what you see, say you are still looking. Do not describe anything seen or said earlier as what is in front of you.";
+}
+
+/** ROBOT-LOOK-NOW-01: the one camera block a robot turn carries. It never waits: it hands over the last description that is still valid,
+ * with its age, and says plainly when that description came before the question so the model calls look_now first. */
+export function robotSceneBlock(deviceId: string, now = Date.now()): string | null {
+  if (robotVisionMode(deviceId) === "none") return null;
+  const scene = sceneFor(deviceId, now);
+  if (!scene) return noPictureLine(deviceId, now);
+  const line = sceneContextLine(deviceId, now);
+  if (!line) return null;
+  if (usable(deviceId, scene, now)) return line;
+  return `${line}\nThis description is from before the question was asked, so it is not what you see now. Call look_now before saying what is in front of you.`;
+}
+
+/** The longest a look_now call waits for its picture. */
+export const LOOK_NOW_WAIT_MS = 8_000;
+const slowLookListeners = new Map<string, (line: string) => void>();
+/** The spoken path hears about a slow look_now here, so it can say the short line. Returns the unsubscribe. */
+export function onSlowLook(deviceId: string, listener: (line: string) => void): () => void {
+  slowLookListeners.set(deviceId, listener);
+  return () => { if (slowLookListeners.get(deviceId) === listener) slowLookListeners.delete(deviceId); };
+}
+/** How long into a look_now wait the person hears one short line. */
+export const LOOK_NOW_FILLER_MS = 1_000;
+export const LOOK_NOW_FILLER_LINE = "Let me look.";
+const NO_PICTURE_TEXT = "I have no picture of the room right now, so I am still looking.";
+
+/** Runs one look_now call: waits for the picture that goes with the question, then hands back the fresh description. `onSlow`, when
+ * given, is called once with the short spoken line after LOOK_NOW_FILLER_MS of waiting. Logs counts and milliseconds only. */
+export async function runLookNow(deviceId: string, maxMs = LOOK_NOW_WAIT_MS, onSlow?: (line: string) => void): Promise<{ text: string; waitedMs: number }> {
+  const started = Date.now();
+  let spoke = false;
+  const watch = setInterval(() => {
+    if (!spoke && Date.now() - started >= LOOK_NOW_FILLER_MS) { spoke = true; onSlow?.(LOOK_NOW_FILLER_LINE); slowLookListeners.get(deviceId)?.(LOOK_NOW_FILLER_LINE); }
+  }, 100);
+  try {
+    await waitForFreshLook(deviceId, maxMs);
+  } finally {
+    clearInterval(watch);
+  }
+  const waitedMs = Date.now() - started;
+  const scene = sceneFor(deviceId);
+  console.info(`[robot-vision] look_now wait_ms=${waitedMs} objects=${scene?.look?.objects.length ?? 0} people=${scene?.people ?? "unknown"} caption_chars=${scene?.caption.length ?? 0}`);
+  // A picture from before the question is never handed back as the answer to "what do you see now".
+  const text = usable(deviceId, scene, Date.now()) ? sceneContextLine(deviceId) : null;
+  return { text: text ?? NO_PICTURE_TEXT, waitedMs };
 }
 
 /** A description this much older than its look is marked with its own age, so the model does not read it as what is happening now. */
@@ -539,7 +598,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   // An asked picture joins the look already in flight instead of being refused: the person gets the answer from the picture that is
   // being described now. A background look is still dropped rather than queued.
   if (!scene && captioning.has(input.deviceId)) await waitForLook(input.deviceId);
-  const busy = (scene && activeTurnCount() > 0 && !wanted.has(input.deviceId)) || captioning.has(input.deviceId);
+  const busy = (scene && activeTurnCount() > 0 && !wantsPicture(input.deviceId, now)) || captioning.has(input.deviceId);
   if (busy) return { ok: false, status: 503, code: "busy", error: "Home is busy with something else right now, so the robot skipped this look. It will try again later." };
   (scene ? lastSceneFrameAt : lastFrameAt).set(input.deviceId, now);
   captioning.add(input.deviceId);

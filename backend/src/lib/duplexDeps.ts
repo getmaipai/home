@@ -12,7 +12,7 @@ import { safetyRefusalLine } from "@/lib/failureCopy";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { isVoicePrintRoleAllowed } from "@/lib/audience";
 import { getDeviceById } from "@/lib/devices";
-import { askForPicture } from "@/lib/robotVision";
+import { askForPicture, onSlowLook } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
 import { getDeviceSettingValue, getHouseholdSettingValue, getSettingValueForPerson, setValue } from "@/lib/settings";
@@ -208,8 +208,22 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   ): AsyncIterable<string> {
     if (addressed) addressed.robotReplying();
     let spoken = "";
+    // ROBOT-LOOK-NOW-01: while look_now waits on the camera the person hears one short line. It is not part of the logged reply.
+    let filler: string | null = null;
+    let wake: () => void = () => {};
+    const slow = new Promise<void>((resolve) => { wake = resolve; });
+    const stopListening = robotDeviceId ? onSlowLook(robotDeviceId, (line) => { filler = line; wake(); }) : () => {};
+    async function* orFiller<T>(pending: Promise<T>): AsyncGenerator<string, T> {
+      await Promise.race([pending.then(() => {}, () => {}), slow]);
+      if (filler !== null) {
+        const line = filler;
+        filler = null;
+        yield line;
+      }
+      return pending;
+    }
     try {
-      const result = await runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}) });
+      const result = yield* orFiller(runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}) }));
       if (!result.ok) {
         spoken = "I could not answer that. Please try again.";
         yield spoken;
@@ -233,7 +247,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       let fullText = "";
       try {
         for (;;) {
-          const step = await iterator.next();
+          const step = yield* orFiller(iterator.next());
           if (step.done) {
             finalizeOnce(fullText.trim(), step.value);
             break;
@@ -256,6 +270,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         finalizeOnce(fullText.trim());
       }
     } finally {
+      stopListening();
       if (addressed) addressed.robotReplied(spoken);
     }
   }

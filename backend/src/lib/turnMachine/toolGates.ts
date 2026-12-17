@@ -1,4 +1,5 @@
 import type { PersonRow } from "@/types";
+import { lookNowAllowed } from "@/lib/robotVision";
 import type { Surface } from "@/lib/turnShared";
 import type { SurfaceClass } from "@/lib/surfaceClass";
 import type { AgeBand } from "@/lib/ageBand";
@@ -208,6 +209,8 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const impressionOk = !input.bare && input.surface === "robot" && input.surfaceClass === "spoken" && !!input.deviceId && impressionAvailable(input.actor, input.band, input.deviceId);
   const robotState = input.surface === "robot" && input.deviceId ? getDeviceState(input.deviceId) : null;
   const songNameOk = sceneOk && input.surface === "robot" && !!input.deviceId && isDeviceConnected(input.deviceId) && !!robotState?.reachable && !robotState.muted;
+  // ROBOT-LOOK-NOW-01: only a turn on a robot that has its camera on can look.
+  const lookNowOk = !input.bare && input.surface === "robot" && !!input.deviceId && safeGate(() => lookNowAllowed(input.deviceId!));
   const inspiredVoiceOk = !input.bare && !input.spoken && input.surface === "chat" && input.surfaceClass === "written" && mayUseClipVoices(input.actor);
   let houseContext: { visible: HouseEntity[]; areas: HouseArea[] } | undefined;
   const registry = peekHouseRegistries();
@@ -231,7 +234,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   // person's wording is never read (rule 1). budget.ts keeps it past the sixteen-tool cap.
   // REFVIDEO-01: a short video from the person's pictures: the film floor (adult, own written chat screen, video on) and pictures attached, or an earlier video of this chat made from sheets.
   const referenceVideoOk = filmOk && ((input.imageCount ?? 0) > 0 || safeGate(input.referenceVideoAvailable ?? (() => false)));
-  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds, codeOk);
+  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds, codeOk, lookNowOk);
   // FILM-ROUTING-02: one clip starts from one picture and refuses several (found 2026-11-12: the model kept choosing it for a commercial from four
   // photos). With several pictures attached and the film tool on offer, the single-clip tool is not offered, so the film tool is the video tool.
   const severalPictures = (input.imageCount ?? 0) > 1 && filmOk;

@@ -42,6 +42,7 @@ import answerImageRows from "./datasets/answer-images.json";
 import bandToolRows from "./datasets/band-tool.json";
 import studioToolRows from "./datasets/music-studio-tool.json";
 import songNameRows from "./datasets/song-name.json";
+import lookNowRows from "./datasets/look-now.json";
 import writingFormatRows from "./datasets/writing-format.json";
 import codeToolRows from "./datasets/code-tool.json";
 import { CODE_TOOL_ID, codeToolSpec } from "@/lib/coding/chatTool";
@@ -200,6 +201,11 @@ async function main(): Promise<{ executed: number; engine: string }> {
     const songOnly = await songNamePass();
     return { executed: songOnly, engine };
   }
+  // ROBOT-LOOK-NOW-01: MAIPAI_BENCH_PASS=look-now runs only the look_now rows.
+  if (process.env.MAIPAI_BENCH_PASS === "look-now") {
+    const lookOnly = await lookNowPass();
+    return { executed: lookOnly, engine };
+  }
   console.log(`Running ${corpus.length} tool-call-corpus rows, ${REPEATS} repeats each...\n`);
 
   let falseCallAttempts = 0; // every repeat of a negative row (expect_calls: [])
@@ -236,9 +242,10 @@ async function main(): Promise<{ executed: number; engine: string }> {
   const bandExecuted = await bandToolPass();
   const studioExecuted = await studioToolPass();
   const songNameExecuted = await songNamePass();
+  const lookNowExecuted = await lookNowPass();
   const writingExecuted = await writingFormatPass();
   const codeExecuted = await codeToolPass();
-  return { executed: corpus.length * REPEATS + budgetExecuted + imageExecuted + bandExecuted + studioExecuted + songNameExecuted + writingExecuted + codeExecuted, engine };
+  return { executed: corpus.length * REPEATS + budgetExecuted + imageExecuted + bandExecuted + studioExecuted + songNameExecuted + lookNowExecuted + writingExecuted + codeExecuted, engine };
 }
 
 interface RouteItem { id: string; prompt: string; kind: string; family?: string; split?: string; gold?: "must" | "must_not" | "may"; age_row?: string; acceptable_tools: string[]; expected_terms?: string[]; }
@@ -545,6 +552,38 @@ async function songNamePass(): Promise<number> {
   console.log(`Song-name score: ${JSON.stringify(score)}`);
   const heldoutScore = songNameScore(runs.filter((run) => run.split === "heldout3"));
   console.log(`Song-name held-out score: ${JSON.stringify(heldoutScore)}`);
+  return executed;
+}
+
+/** ROBOT-LOOK-NOW-01: the look_now rows (datasets/look-now.json, the offer's bench_row `look-now`) as a bare `complete()` over the offered
+ * set. An L row passes when `look_now` is among the calls, an N row when it is not. A row with a `scene` field carries the robot turn's own
+ * description line as a system message, so the model is measured against a turn that already holds an older description. */
+async function lookNowPass(): Promise<number> {
+  const tools = budgetOfferedTools();
+  if (!tools.some((t) => t.id === "look_now")) {
+    console.log("\nLook-now rows skipped: look_now is not offered (set MAIPAI_BENCH_OFFER=look_now to measure it before it ships).");
+    return 0;
+  }
+  type Row = { id: string; label: "L" | "N"; text: string; scene?: string };
+  const rows = lookNowRows.rows as Row[];
+  console.log(`\nLook-now pass: ${rows.length} rows, ${REPEATS} repeats each...\n`);
+  let executed = 0, wantRuns = 0, wantCalls = 0, otherRuns = 0, otherCalls = 0;
+  for (const row of rows) {
+    const outcomes: string[] = [];
+    let called = 0;
+    for (let i = 0; i < REPEATS; i++) {
+      const messages: LlmMessage[] = row.scene ? [{ role: "system", content: row.scene }, { role: "user", content: row.text }] : [{ role: "user", content: row.text }];
+      const result = await completeWithTimeout("chat", messages, { tools, tool_choice: "auto" });
+      if (!result.ok) { outcomes.push("no reply"); continue; }
+      executed++;
+      const ids = (result.value.tool_calls ?? []).map((c) => c.tool).sort();
+      if (ids.includes("look_now")) called++;
+      outcomes.push(ids.length === 0 ? "[]" : `[${ids.join(", ")}]`);
+    }
+    if (row.label === "L") { wantRuns += REPEATS; wantCalls += called; } else { otherRuns += REPEATS; otherCalls += called; }
+    console.log(`${row.label} ${called}/${REPEATS} look_now  "${row.id}" -> ${outcomes.join(" | ")}`);
+  }
+  console.log(`\nLook-now pass: look_now on ${wantCalls}/${wantRuns} looking runs, ${otherCalls}/${otherRuns} other runs`);
   return executed;
 }
 

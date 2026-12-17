@@ -1,0 +1,15 @@
+{
+  "description": "A look_now call on a robot with no picture yet answers plainly instead of guessing.",
+  "inputs": {},
+  "host_setup": {},
+  "expected": {
+    "reply": {
+      "text": "I have no picture of the room right now, so I am still looking.",
+      "speech": "I have no picture of the room right now, so I am still looking."
+    },
+    "actions": [],
+    "scheduled_jobs": [],
+    "home_calls": [],
+    "memory_added": []
+  }
+}

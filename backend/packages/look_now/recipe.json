@@ -1,0 +1,5 @@
+{
+  "id": "look_now",
+  "inputs": [],
+  "steps": [{ "op": "format", "as": "reply", "text": "I have no picture of the room right now, so I am still looking.", "speech": "I have no picture of the room right now, so I am still looking." }]
+}

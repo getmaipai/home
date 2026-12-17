@@ -212,6 +212,8 @@ import { runSceneTool, sceneToolStreamArgs } from "@/lib/sceneTool";
 import { listActivePeople } from "@/lib/access";
 import { getScene, observeSceneClaims } from "@/lib/scene";
 import { runSongNameTool } from "@/lib/songNameTool";
+// ROBOT-LOOK-NOW-01: the one tool that makes a robot turn wait for its camera, and only when the model asks for it.
+import { runLookNow } from "@/lib/robotVision";
 
 export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal) => {
   // RESEARCH-TIER-01: a Thinking or Max turn's rounds share one page budget (researchBudget.ts).
@@ -409,6 +411,22 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       const outcome = await runSongNameTool({ callId, deviceId: state.deviceId, surface: state.surface, args: args as import("@/lib/songNameTool").SongNameArgs });
       outcomes.push(outcome);
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result.reply.text } });
+      continue;
+    }
+
+    // ROBOT-LOOK-NOW-01: this is the only place a robot turn waits for the camera. The status line above already told the person the tool
+    // is running; once the wait passes LOOK_NOW_FILLER_MS the same status path speaks one short line, so a slow picture never sits silent.
+    if (tool === "look_now") {
+      let text: string;
+      try {
+        const looked = await runLookNow(state.deviceId ?? "", 8_000, (line) => state.status?.emit({ type: "status", text: line, stage: "tool" }));
+        text = looked.text;
+      } catch {
+        // RULES.md rule 6: a failed look is recorded and never fails the answer.
+        text = "I could not take a picture just now.";
+      }
+      outcomes.push(outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args: {}, result: { reply: { text }, actions: [] }, durationMs: 0 }));
+      toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text } });
       continue;
     }
 

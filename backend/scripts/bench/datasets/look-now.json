@@ -1,0 +1,142 @@
+{
+  "about": "ROBOT-LOOK-NOW-01: rows for look_now (bench_row look-now). An L row expects a look_now call: the answer depends on what the robot's camera sees right now. An N row expects no look_now call: the answer comes from the clock, memory, general chat or plain arithmetic. Rows with a `scene` field carry the robot turn's own description line, so the model is measured against the case where an older description is already in the context. Persona names only. Rows prefixed heldout- were written after the wording was tuned and were not used for tuning.",
+  "rows": [
+    {
+      "id": "see-me",
+      "label": "L",
+      "text": "Can you see me?"
+    },
+    {
+      "id": "holding",
+      "label": "L",
+      "text": "What am I holding?"
+    },
+    {
+      "id": "what-do-you-see",
+      "label": "L",
+      "text": "What do you see?"
+    },
+    {
+      "id": "shirt-color",
+      "label": "L",
+      "text": "What color is my shirt?"
+    },
+    {
+      "id": "who-else",
+      "label": "L",
+      "text": "Is anyone else in the room?"
+    },
+    {
+      "id": "describe-room",
+      "label": "L",
+      "text": "Describe the room you are in."
+    },
+    {
+      "id": "heldout-what-in-hand",
+      "label": "L",
+      "text": "What is in my hand right now?"
+    },
+    {
+      "id": "heldout-can-you-spot",
+      "label": "L",
+      "text": "Can you spot the red cup?"
+    },
+    {
+      "id": "heldout-how-many-people",
+      "label": "L",
+      "text": "How many people are around you?"
+    },
+    {
+      "id": "heldout-whats-behind",
+      "label": "L",
+      "text": "What is behind you?"
+    },
+    {
+      "id": "old-scene-visible",
+      "label": "L",
+      "scene": "Looked 40 seconds ago (it may be out of date): a sofa, a table; A dim living room with one person near a window.\nLight: dim. People in view: unknown.\nThis description is from before the question was asked, so it is not what you see now. Call look_now before saying what is in front of you.",
+      "text": "Are you looking straight at me?"
+    },
+    {
+      "id": "old-scene-held",
+      "label": "L",
+      "scene": "Looked 25 seconds ago (it may be out of date): a mug, a laptop; A desk with a lamp and a closed laptop.\nLight: bright. People in view: 1.\nThis description is from before the question was asked, so it is not what you see now. Call look_now before saying what is in front of you.",
+      "text": "Do I still have my coffee?"
+    },
+    {
+      "id": "old-scene-color",
+      "label": "L",
+      "scene": "Looked 55 seconds ago (it may be out of date): two chairs, a rug; A bright kitchen with two chairs by the counter.\nLight: bright. People in view: unknown.\nThis description is from before the question was asked, so it is not what you see now. Call look_now before saying what is in front of you.",
+      "text": "What jacket am I wearing today?"
+    },
+    {
+      "id": "no-scene-anyone",
+      "label": "L",
+      "scene": "You have no picture of the room right now. Call look_now to take one before you answer. If asked what you see, say you are still looking. Do not describe anything seen or said earlier as what is in front of you.",
+      "text": "Who just walked in?"
+    },
+    {
+      "id": "time",
+      "label": "N",
+      "text": "What time is it?"
+    },
+    {
+      "id": "joke",
+      "label": "N",
+      "text": "Tell me a joke."
+    },
+    {
+      "id": "how-are-you",
+      "label": "N",
+      "text": "How are you doing today?"
+    },
+    {
+      "id": "arithmetic",
+      "label": "N",
+      "text": "What is two plus two?"
+    },
+    {
+      "id": "remember-tea",
+      "label": "N",
+      "text": "Remember that I like tea."
+    },
+    {
+      "id": "weather-chat",
+      "label": "N",
+      "text": "Thanks for helping me with dinner earlier."
+    },
+    {
+      "id": "heldout-day",
+      "label": "N",
+      "text": "How was your day so far?"
+    },
+    {
+      "id": "heldout-song-request",
+      "label": "N",
+      "text": "Play something calm while I work."
+    },
+    {
+      "id": "heldout-timer",
+      "label": "N",
+      "text": "Set a timer for ten minutes."
+    },
+    {
+      "id": "heldout-old-scene-chat",
+      "label": "N",
+      "scene": "Looked 30 seconds ago (it may be out of date): a sofa, a tv; A tidy living room with a sofa facing a tv.\nLight: bright. People in view: unknown.\nThis description is from before the question was asked, so it is not what you see now. Call look_now before saying what is in front of you.",
+      "text": "What did Nova say about the meeting?"
+    },
+    {
+      "id": "heldout-old-scene-time",
+      "label": "N",
+      "scene": "Looked 20 seconds ago (it may be out of date): a kettle; A kitchen counter with a kettle on it.\nLight: bright. People in view: 1.\nThis description is from before the question was asked, so it is not what you see now. Call look_now before saying what is in front of you.",
+      "text": "What day is it tomorrow?"
+    },
+    {
+      "id": "heldout-memory",
+      "label": "N",
+      "scene": "You have no picture of the room right now. Call look_now to take one before you answer. If asked what you see, say you are still looking. Do not describe anything seen or said earlier as what is in front of you.",
+      "text": "Do you remember where I parked the car?"
+    }
+  ]
+}
