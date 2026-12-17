@@ -618,7 +618,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/allowance.ts` | dailyMinutesAllowed |
 | `backend/src/lib/almanacCompute.ts` | WEEKDAYS, parseDateQuestion, computeDateAnswer, dateRelation |
 | `backend/src/lib/answerBlocks.ts` | filterAnswerBlocks |
-| `backend/src/lib/answerImages/cache.ts` | answerImagesCacheDir, putAnswerImage, getAnswerImage, clearAnswerImageCacheForTests, clearTemporaryAnswerImages, __setAnswerImageCacheCapForTests |
+| `backend/src/lib/answerImages/cache.ts` | putAnswerImage, getAnswerImage, clearAnswerImageCacheForTests, clearTemporaryAnswerImages, __setAnswerImageCacheCapForTests, sweepAnswerImages |
 | `backend/src/lib/answerImages/fetch.ts` | __setAnswerImageDnsLookupForTests, __resetAnswerImageFetchForTests, libraryImageUrl, parseLibraryImageUrl, fetchAnswerImages |
 | `backend/src/lib/answerImages/gallery.ts` | SHOW_IMAGES_PRODUCER, GALLERY_VISIBLE, ANSWER_IMAGES_MAX_CANDIDATES, galleryProps, collectShownPictures, galleryBlockFor |
 | `backend/src/lib/answerImages/quality.ts` | filterAnswerImages |
@@ -800,7 +800,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/dataClasses.ts` | DATA_CLASSES, dataClassById |
 | `backend/src/lib/dataLocation.ts` | describeFolder |
 | `backend/src/lib/dataModes.ts` | closeDataToOtherAccounts |
-| `backend/src/lib/dataMove.ts` | preflightMove, runMove, recoverMove, deleteOldCopy, planMove, unprovenSteps |
+| `backend/src/lib/dataMove.ts` | preflightMove, runMove, markOnlineStepsHealthy, recoverMove, deleteOldCopy, planMove |
 | `backend/src/lib/dataRecord.ts` | resolveLocations, locateClass, unavailableClasses, checkClasses, initNewClasses, markEnvFolders |
 | `backend/src/lib/deliveryChoice.ts` | DELIVERY_DEADLINE_MS, parseDelivery, chooseDelivery, __setDeliveryRunnerForTests |
 | `backend/src/lib/deliveryTags.ts` | planDelivery, deliveryNote |
@@ -839,13 +839,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/factoryReset.ts` | FACTORY_RESET_CONFIRMATION_PHRASE, stageFactoryReset, pendingFactoryReset, cancelPendingFactoryReset, applyPendingFactoryReset |
 | `backend/src/lib/failureCopy.ts` | formatMessage, VOICE_FAILURE_COPY, voiceFailureMessage, voiceFailureLine, SPATIAL_FAILURE_COPY, isSpatialFailureCode |
 | `backend/src/lib/familyActivity.ts` | familyActivityPath, trackFamilyTurn, familyActiveCount, __resetFamilyActivityForTests |
-| `backend/src/lib/favicons.ts` | faviconsDir, pngFromIco, iconImageBytes, isUsableIcon, iconLinksOf, __setFaviconDnsLookupForTests |
+| `backend/src/lib/favicons.ts` | pngFromIco, iconImageBytes, isUsableIcon, iconLinksOf, __setFaviconDnsLookupForTests, __setFaviconFetchForTests |
 | `backend/src/lib/featureLevels.ts` | featureLevel, featurePin, qualityOfLevel, setFeatureLevelSnapshot, __resetFeatureLevelsForTests, oldBoostFeatures |
 | `backend/src/lib/ffmpegPath.ts` | findFfmpeg |
 | `backend/src/lib/fileBlobs.ts` | digestOfFile, reclaimQueuedBlobs, reclaimQueuedBlobsInBackground |
 | `backend/src/lib/fileContent.ts` | FILE_REFERENCE_KINDS, contentFor, ensureContent, expectedReferences, syncFileReferences, syncAllFileReferences |
 | `backend/src/lib/fileRecordObject.ts` | FileObject |
-| `backend/src/lib/fileThumbnails.ts` | thumbnailsDir, previewStats, clearPreviews, fileThumbnail, trashedFileThumbnail |
+| `backend/src/lib/fileThumbnails.ts` | previewStats, clearPreviews, fileThumbnail, trashedFileThumbnail |
 | `backend/src/lib/films/animatic.ts` | makeFilmAnimatic |
 | `backend/src/lib/films/arc.ts` | ARC_QUESTIONS, arcFromBody, arcPlannerData, arcAskedLine, ARC_PLANNER_RULES |
 | `backend/src/lib/films/assemblyPolicy.ts` | FIXED_MOTION, assemblyFor, allowedTransition, transitionAllowed, applyAssemblyPolicy, blendedSeams |
@@ -1052,7 +1052,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/llmSupervisor.ts` | __setBlockedPortRetryForTests, __setBlockedPortRetryIntervalForTests, startBlockedPortRetryForTests, setWarmupPrompt, sweepOrphanEngineProcesses, reportChatBackendUnreachable |
 | `backend/src/lib/localStackService.ts` | installRoot, stackDataDir, stopLocalStackService, startLocalStackService, __setStackServiceRunnerForTests |
 | `backend/src/lib/locale.ts` | resolveLocale, resolveLocaleFromValues, householdLocale, isSafeAutoTranslation |
-| `backend/src/lib/log.ts` | appendLogLine, installConsoleFileMirror, installFatalErrorHandlers |
+| `backend/src/lib/log.ts` | followingLogger, pauseLogFiles, resumeLogFiles, appendLogLine, installConsoleFileMirror, installFatalErrorHandlers |
 | `backend/src/lib/longform/characters.ts` | MAX_CHARACTER_PICTURES, prepareCharacters, savedCharacters |
 | `backend/src/lib/longform/documents.ts` | DOCUMENT_KINDS, MAX_DOCUMENT_CHARS, saveDocument, getDocument, listDocuments, approveDocument |
 | `backend/src/lib/longform/runner.ts` | isProducing, stopProducing, planFor, renderScene, resumeInterruptedProductions, produce |
@@ -1199,9 +1199,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/modelCatalog.ts` | CATALOG, kvCacheBytes, weightsBytes, usableChatBudgetBytes, fitsWithin, recommend |
 | `backend/src/lib/modelDownload.ts` | __setDownloadIdleTimeoutForTests, __setDownloadRetryDelayScaleForTests, sweepStaleDownloads, sha256OfFile, downloadUrl |
 | `backend/src/lib/modelDownloadJobs.ts` | getJob, listJobs, recoverInterruptedJobsAtBoot, extractDownloadedArchive, startSelectJob |
-| `backend/src/lib/moveControl.ts` | MOVE_EXIT_CODE, stopForMove, __setMoveControlForTests, preflightFromSettings, startMove, moveStatus |
+| `backend/src/lib/moveControl.ts` | MOVE_EXIT_CODE, stopForMove, __setMoveControlForTests, onlineMoveSettled, preflightFromSettings, startMove |
 | `backend/src/lib/moveMode.ts` | MOVE_RESTART_CODE, ROLLBACK_AFTER_BOOTS, moveResponse, runMoveMode |
 | `backend/src/lib/movePlan.ts` | MOVE_PLAN_FILE, movePlanPath, readMovePlan, writeMovePlan, updateMovePlan, clearMovePlan |
+| `backend/src/lib/moveUsers.ts` | registerClassUsers, classUsers, __resetClassUsersForTests, isMoving, movingClasses, pauseClass |
+| `backend/src/lib/moveUsersHome.ts` | registerHomeMoveUsers |
 | `backend/src/lib/music/album.ts` | MAKE_ALBUM_TOOL_ID, EDIT_ALBUM_TOOL_ID, ALBUM_NOT_HERE_LINE, ALBUM_MODEL_LINE, albumPrompt, parseAlbumDraft |
 | `backend/src/lib/music/audioProbe.ts` | __setAudioProbeForTests, progressSeconds, audioSeconds |
 | `backend/src/lib/music/band.ts` | MAKE_BAND_TOOL_ID, BAND_NOT_HERE_LINE, BAND_MODEL_LINE, briefFor, bandPrompt, parseDraft |

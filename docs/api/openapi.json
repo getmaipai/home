@@ -74579,6 +74579,9 @@
                         "to": {
                           "type": "string",
                           "minLength": 1
+                        },
+                        "refetch": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -74648,8 +74651,12 @@
                             "enum": [
                               "rename",
                               "copy",
-                              "empty"
+                              "empty",
+                              "refetch"
                             ]
+                          },
+                          "refetchable": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -74659,7 +74666,8 @@
                           "to",
                           "bytes",
                           "sameVolume",
-                          "kind"
+                          "kind",
+                          "refetchable"
                         ]
                       }
                     },
@@ -74671,6 +74679,9 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "online": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -74679,7 +74690,8 @@
                     "notes",
                     "sizes",
                     "supervised",
-                    "busy"
+                    "busy",
+                    "online"
                   ]
                 }
               }
@@ -74713,7 +74725,7 @@
         "tags": [
           "Storage"
         ],
-        "summary": "Back up, then stop MaiPai and move the chosen data classes",
+        "summary": "Move the chosen data classes: with MaiPai up when all of them can, else back up, stop and move",
         "requestBody": {
           "content": {
             "application/json": {
@@ -74732,6 +74744,9 @@
                         "to": {
                           "type": "string",
                           "minLength": 1
+                        },
+                        "refetch": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -74752,7 +74767,7 @@
         },
         "responses": {
           "202": {
-            "description": "The backup succeeded and the move is planned; MaiPai stops in a moment and starts again when the move is done.",
+            "description": "Offline: the backup succeeded and the move is planned; MaiPai stops in a moment and starts again when the move is done. Online: the move is running with MaiPai up; follow it on GET /move.",
             "content": {
               "application/json": {
                 "schema": {
@@ -74763,6 +74778,7 @@
                     },
                     "backup": {
                       "type": "object",
+                      "nullable": true,
                       "properties": {
                         "filename": {
                           "type": "string"
@@ -74775,6 +74791,9 @@
                         "filename",
                         "createdAt"
                       ]
+                    },
+                    "online": {
+                      "type": "boolean"
                     },
                     "preflight": {
                       "type": "object",
@@ -74822,8 +74841,12 @@
                                 "enum": [
                                   "rename",
                                   "copy",
-                                  "empty"
+                                  "empty",
+                                  "refetch"
                                 ]
+                              },
+                              "refetchable": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -74833,7 +74856,8 @@
                               "to",
                               "bytes",
                               "sameVolume",
-                              "kind"
+                              "kind",
+                              "refetchable"
                             ]
                           }
                         },
@@ -74845,6 +74869,9 @@
                           "items": {
                             "type": "string"
                           }
+                        },
+                        "online": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -74853,13 +74880,15 @@
                         "notes",
                         "sizes",
                         "supervised",
-                        "busy"
+                        "busy",
+                        "online"
                       ]
                     }
                   },
                   "required": [
                     "moveId",
                     "backup",
+                    "online",
                     "preflight"
                   ]
                 }
@@ -75004,6 +75033,9 @@
                               },
                               "to": {
                                 "type": "string"
+                              },
+                              "refetch": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
