@@ -7,7 +7,7 @@ import { biometricPrints, people } from "@/db/schema";
 import { newPersonId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
-import { controlsForNewPerson } from "@/lib/audience";
+import { controlsForNewPerson, isGuestRole } from "@/lib/audience";
 import { parsePersonCandidate, personToDbValues } from "@/lib/personShape";
 import { decryptBiometricPrintEmbedding, enrollMetVoicePrint } from "@/lib/biometricPrints";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -84,7 +84,7 @@ function forgetPerson(personId: string): void {
 /** The first names and nicknames of everyone in the household who is not a guest, lower case. */
 function householdNames(): Set<string> {
   const rows = db.select({ name: people.displayName, nickname: people.nickname, role: people.role }).from(people).where(isNull(people.deletedAt)).all();
-  return new Set(rows.filter((r) => r.role !== "guest").flatMap((r) => [r.name.split(/\s+/)[0] ?? "", r.nickname ?? ""]).map((n) => n.toLowerCase()).filter(Boolean));
+  return new Set(rows.filter((r) => !isGuestRole(r.role)).flatMap((r) => [r.name.split(/\s+/)[0] ?? "", r.nickname ?? ""]).map((n) => n.toLowerCase()).filter(Boolean));
 }
 
 /** The met-at-home store over the database: one guest profile per name, one encrypted voice print each. */
