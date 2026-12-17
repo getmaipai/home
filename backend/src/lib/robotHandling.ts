@@ -11,6 +11,7 @@ import { composePersonaPrompt, resolvePersona } from "@/lib/persona";
 import { robotCompanionOf } from "@/lib/robotCompanion";
 import { clipTextPassesFloor } from "@/lib/robotLineFloor";
 import { makeDir } from "@/lib/classFolders";
+import { topicBlockFor, withTopicBlock } from "@/lib/topicPrompt";
 
 export const HANDLING_EVENTS = ["carry", "held", "tipped", "down"] as const;
 export type HandlingEvent = (typeof HANDLING_EVENTS)[number];
@@ -140,8 +141,9 @@ function personaPromptFor(deviceId: string): string {
   return composePersonaPrompt(resolvePersona(robotCompanionOf(deviceId)?.id), "spoken");
 }
 
+// Anyone in the room can hear these lines, so both calls are written under the child topic block.
 async function askForLines(event: HandlingEvent, voicePrompt: string, previous: readonly string[], completion: typeof complete): Promise<string[]> {
-  const result = await completion("chat", [
+  const result = await completion("chat", withTopicBlock(topicBlockFor("child"), [
     { role: "system", content: `${voicePrompt}\nYou write short spoken lines for a small home robot. Plain speech, no emoji, no lists inside a line.` },
     {
       role: "user",
@@ -152,7 +154,7 @@ async function askForLines(event: HandlingEvent, voicePrompt: string, previous: 
         ...(previous.length ? previous.map((text) => `- ${text}`) : ["- none yet"]),
       ].join("\n"),
     },
-  ], { max_tokens: 300, thinking: false });
+  ]), { max_tokens: 300, thinking: false });
   if (!result.ok) return [];
   return cleanLines(result.value.text).filter(clipTextPassesFloor);
 }
@@ -206,7 +208,7 @@ export async function liveHandlingLine(
   const deadline = new Promise<null>((resolve) => { timer = setTimeout(() => { abort.abort(); resolve(null); }, budgetMs); });
   const work = (async (): Promise<{ text: string; bytes: Uint8Array; contentType: string; voice?: string } | null> => {
     const voicePrompt = personaPromptFor(deviceId);
-    const result = await completion("chat", [
+    const result = await completion("chat", withTopicBlock(topicBlockFor("child"), [
       { role: "system", content: `${voicePrompt}\nYou write short spoken lines for a small home robot. Plain speech, no emoji.` },
       {
         role: "user",
@@ -215,7 +217,7 @@ export async function liveHandlingLine(
           "The listener may be a child. One line only, nothing else.",
         ].join("\n"),
       },
-    ], { max_tokens: 120, thinking: false, signal: abort.signal });
+    ]), { max_tokens: 120, thinking: false, signal: abort.signal });
     if (!result.ok || abort.signal.aborted) return null;
     const text = cleanLines(result.value.text)[0];
     if (!text || !clipTextPassesFloor(text)) return null;

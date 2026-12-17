@@ -168,9 +168,13 @@ const CARRIES: Record<string, RegExp> = {
   "routes/companions.ts": /topicMessages\(actor,/,
   "lib/projects/steps.ts": /topicMessagesForId\(/,
   "lib/quickReaction.ts": /topicMessagesForId\(/,
+  "lib/errands/errand.ts": /topicMessagesForId\(personId,/,
+  "lib/robotHandling.ts": /withTopicBlock\(topicBlockFor\("child"\),/,
 };
 
 const EXEMPT: Record<string, string> = {
+  "lib/picturedRegions.ts": "returns JSON boxes around screens and framed pictures so they can be painted black before face matching; it names nothing and no text reaches a person",
+  "lib/placeLookup.ts": "reads labels, brands and models from a masked survey frame as strict JSON, sanitized and stored as background data; never a reply, and a turn that reads it carries the topic block and passes the output gate",
   "lib/turnMachine/bareCompare.ts": "bare mode is owner and admin only and refused for a minor (routes/turn.ts)",
   "lib/longform/stages.ts": "writes the treatment, bible and outline of an adult's own long production (make_production is offered to adults on their own written screen only); shown only to that adult, nothing is searched or looked up",
   "lib/films/plan.ts": "writes a JSON shot list for an adult's own film (make_film is offered to adults on their own written screen only); the plan is shown only to that adult, and every picture, clip and the finished film made from it passes the delivery checks before anyone sees it",
