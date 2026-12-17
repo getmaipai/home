@@ -1626,6 +1626,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/storage.ts` | walkFiles, diskUsage, storageSummary, storageImpact, checkPersonQuota, levelOfDisk |
 | `backend/src/lib/storage/personFiles.ts` | personFilesFate, releaseFilesOfDeletedPerson, exportPersonFiles |
 | `backend/src/lib/storage/usage.ts` | kindForMediaType, personUsageBytes, householdUsageBytes, householdInheritedUsage, personUsageByKind, storageUsageOverview |
+| `backend/src/lib/storageLocations.ts` | listLocations |
 | `backend/src/lib/storageWatch.ts` | STORAGE_CLASS_ISSUE_SOURCE, checkStorageOnce, startStorageWatch |
 | `backend/src/lib/store.ts` | installJournalRoot, recoverInterruptedPackageInstalls, fetchVerifiedIndex, install, rollback, uninstall |
 | `backend/src/lib/storeIndex.ts` | verifyEnvelopeSignature, fetchRawIndex, verifyIndex, verifyTargetHash |

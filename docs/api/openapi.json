@@ -74428,6 +74428,133 @@
         }
       }
     },
+    "/api/storage/locations": {
+      "get": {
+        "tags": [
+          "Storage"
+        ],
+        "summary": "Where each data class lives, how big it is, and which disks hold them",
+        "responses": {
+          "200": {
+            "description": "One row per data class in DATA_CLASSES' order, then one row per distinct volume those folders sit on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "classes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "level": {
+                            "type": "string",
+                            "enum": [
+                              "basic",
+                              "advanced",
+                              "expert"
+                            ]
+                          },
+                          "folder": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "env",
+                              "record",
+                              "default"
+                            ]
+                          },
+                          "available": {
+                            "type": "boolean"
+                          },
+                          "sizeBytes": {
+                            "type": "number"
+                          },
+                          "drive": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "level",
+                          "folder",
+                          "source",
+                          "available",
+                          "sizeBytes",
+                          "drive"
+                        ]
+                      }
+                    },
+                    "disks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "mountPoint": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "filesystem": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "freeBytes": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "warnings": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "mountPoint",
+                          "label",
+                          "filesystem",
+                          "kind",
+                          "freeBytes",
+                          "warnings"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "classes",
+                    "disks"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not owner/admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/storage/impact": {
       "get": {
         "tags": [
