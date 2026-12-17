@@ -197,6 +197,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/ApplyBar.tsx` | ApplyBar |
 | `frontend/src/apps/code/CodePage.tsx` | sessionIdOf, CodePage |
 | `frontend/src/apps/code/CodeThread.tsx` | isPendingCard, pendingCards, toThreadMessages, RunsOnFacts, ModelWords, mentionItems |
+| `frontend/src/apps/code/ComputerNotice.tsx` | ComputerNotice |
 | `frontend/src/apps/code/ContextRing.tsx` | ContextRing |
 | `frontend/src/apps/code/NewSession.tsx` | CODE_TIERS_KEY, CODE_SESSIONS_KEY, CODE_ENVIRONMENTS_KEY, environmentWords, tierOptions, NewSession |
 | `frontend/src/apps/code/NewSessionChoices.tsx` | newSessionChoicesHref, NewSessionChoices |
@@ -769,6 +770,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/composer/modes.ts` | qualityFor, composerModesFor, composerHintSpec |
 | `backend/src/lib/composerHint.ts` | composerHintAllowed, resolveComposerHint, composerHintItem, fillComposerDefaults |
 | `backend/src/lib/computerAccess.ts` | LEVELS, rank, lower, isLevel, mayUseComputers, liveGrants |
+| `backend/src/lib/computerAudit.ts` | AUDIT_DAYS, recordComputerAudit, pruneComputerAudit, eraseComputerAudit, listOwnAudit, adminComputerView |
 | `backend/src/lib/computerMemory.ts` | describeComputerMemory |
 | `backend/src/lib/connectors/instances.ts` | DEFAULT_INSTANCE, listInstances, resolveInstance, instanceLanFetch, addressLanFetch |
 | `backend/src/lib/connectors/manage.ts` | ADDABLE_TYPE, MAX_INSTANCES, LABEL_MAX, listConnectors, addConnector, removeConnector |

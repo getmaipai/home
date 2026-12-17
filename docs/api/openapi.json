@@ -64363,6 +64363,14 @@
                           },
                           "online": {
                             "type": "boolean"
+                          },
+                          "level": {
+                            "type": "string",
+                            "enum": [
+                              "look",
+                              "folders",
+                              "machine"
+                            ]
                           }
                         },
                         "required": [
@@ -71631,6 +71639,224 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/computers/audit": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "What was asked and run for me on other computers",
+        "responses": {
+          "200": {
+            "description": "My own rows, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "computer_id": {
+                        "type": "string"
+                      },
+                      "computer": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "level": {
+                        "type": "string",
+                        "nullable": true,
+                        "enum": [
+                          "look",
+                          "folders",
+                          "machine",
+                          null
+                        ]
+                      },
+                      "command": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "at": {
+                        "type": "string"
+                      },
+                      "reported_by_computer": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "computer_id",
+                      "computer",
+                      "kind",
+                      "level",
+                      "command",
+                      "at",
+                      "reported_by_computer"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/computers/audit/all": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Who is running what on other computers, and the command audit (admins; RULES 6a exception)",
+        "responses": {
+          "200": {
+            "description": "Person, level and commands. No title, folder or file of a session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "running": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "person_id": {
+                            "type": "string"
+                          },
+                          "person": {
+                            "type": "string"
+                          },
+                          "computer_id": {
+                            "type": "string"
+                          },
+                          "computer": {
+                            "type": "string"
+                          },
+                          "level": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "look",
+                              "folders",
+                              "machine",
+                              null
+                            ]
+                          }
+                        },
+                        "required": [
+                          "person_id",
+                          "person",
+                          "computer_id",
+                          "computer",
+                          "level"
+                        ]
+                      }
+                    },
+                    "audit": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "computer_id": {
+                            "type": "string"
+                          },
+                          "computer": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "level": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "look",
+                              "folders",
+                              "machine",
+                              null
+                            ]
+                          },
+                          "command": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "at": {
+                            "type": "string"
+                          },
+                          "reported_by_computer": {
+                            "type": "boolean"
+                          },
+                          "person_id": {
+                            "type": "string"
+                          },
+                          "person": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "computer_id",
+                          "computer",
+                          "kind",
+                          "level",
+                          "command",
+                          "at",
+                          "reported_by_computer",
+                          "person_id",
+                          "person"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "running",
+                    "audit"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admins only",
             "content": {
               "application/json": {
                 "schema": {
