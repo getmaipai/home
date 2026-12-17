@@ -87,7 +87,7 @@ The same memory covers people met at home: see a face, hear a name, remember bot
 5. It compares the logo images that come back with the crop, on the hub.
 6. On a match it remembers the brand and a fingerprint of the logo, so next time there is no search. Without one it says it does not recognize the logo.
 
-The memory keeps a brand fingerprint, never the picture, and never a logo read off a private screen. A plain symbol that is hard to put into words is the weak case. Bench about 20 household logos before building past step 3.
+Steps 2 and 6 need the owner's rule change first: RULES.md I2 keeps nothing but face memory, and today a brand and fingerprint may be kept only in a place record (place memory P1). If approved, the memory keeps a brand fingerprint, never the picture, and never a logo read off a private screen. A plain symbol that is hard to put into words is the weak case. Bench about 20 household logos before building past step 3.
 
 Turned down as the recognizer: training on a logo dataset. [LogoDet-3K](https://arxiv.org/html/2008.05359v1) covers 3,000 brands and its copies list different licenses. [WebLogo-2M](https://weblogo2m.github.io/) covers 194 and is for academic research only.
 
