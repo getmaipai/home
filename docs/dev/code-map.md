@@ -1351,7 +1351,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/linkVoiceFace.ts` | newLinkState, observeSpeech, linkedFace |
 | `backend/src/lib/perception/logoMemory.ts` | identifyLogo, teachLogo |
 | `backend/src/lib/perception/lookQuestion.ts` | LOOK_QUESTION_NOTE |
-| `backend/src/lib/perception/mediaDialogue.ts` | DIALOGUE_LISTEN_MS, DIALOGUE_KEEP_MS, createMediaDialogue |
+| `backend/src/lib/perception/mediaDialogue.ts` | DIALOGUE_LISTEN_MS, DIALOGUE_KEEP_MS, createMediaDialogue, MEDIA_HEARD_MS, noteMediaSound, mediaHeardRecently |
 | `backend/src/lib/perception/meetVoice.ts` | MET_VOICE_MODEL_ID, LEARN_AT_HOME_KEY, metVoiceStore, hearForMeeting |
 | `backend/src/lib/perception/metAtHome.ts` | MET_EXPIRY_MS, createMetAtHome |
 | `backend/src/lib/perception/naming.ts` | parseNaming, createNaming |
