@@ -21,7 +21,7 @@ beforeAll(() => {
   chmodSync(promote, 0o755);
   writeFileSync(join(scratch, "health-check"), "#!/usr/bin/env bash\n[[ ! -f '" + join(scratch, "health.fail") + "' ]]\n"); chmodSync(join(scratch, "health-check"), 0o755);
   writeFileSync(join(scratch, "publish"), "#!/usr/bin/env bash\nprintf '%s\\n' \"$@\" >> '" + join(scratch, "publish.calls") + "'\nwhile (($#)); do if [[ \"$1\" == --notes-file ]]; then echo \"$2\" > '" + join(scratch, "publish.notes.path") + "'; cat \"$2\" > '" + join(scratch, "publish.notes") + "'; shift 2; else shift; fi; done\n"); chmodSync(join(scratch, "publish"), 0o755);
-  Object.assign(baseEnv, { MAIPAI_SHIP_BUSY_CMD: "echo 0", MAIPAI_SHIP_GUI_CHECK: "true", MAIPAI_SHIP_DATA: data, MAIPAI_WATCH_DATA: watch, MAIPAI_SHIP_LIVE: live, MAIPAI_PROMOTE_BIN: promote, MAIPAI_SHIP_SUDO: "", MAIPAI_SHIP_STOP_DEV_CMD: "true", MAIPAI_SHIP_HEALTH_CMD: join(scratch, "health-check"), MAIPAI_SHIP_HEALTH_TIMEOUT: "1", MAIPAI_SHIP_MIGRATIONS_CMD: "echo 3", MAIPAI_PUBLISH_CMD: join(scratch, "publish") + " TAG NOTES", MAIPAI_LAND_GIT_ENV: "", MAIPAI_HUB_LOCK_PATH: join(scratch, "not-running.lock"), MAIPAI_SHIP_WEB_PORT: "45991" });
+  Object.assign(baseEnv, { MAIPAI_SHIP_BUSY_CMD: "echo 0", MAIPAI_SHIP_GUI_CHECK: "true", MAIPAI_SHIP_DATA: data, MAIPAI_WATCH_DATA: watch, MAIPAI_SHIP_LIVE: live, MAIPAI_PROMOTE_BIN: promote, MAIPAI_SHIP_SUDO: "", MAIPAI_SHIP_STOP_DEV_CMD: "true", MAIPAI_SHIP_HEALTH_CMD: join(scratch, "health-check"), MAIPAI_SHIP_HEALTH_TIMEOUT: "1", MAIPAI_SHIP_MIGRATIONS_CMD: "echo 3", MAIPAI_PUBLISH_CMD: join(scratch, "publish") + " TAG NOTES", MAIPAI_LAND_GIT_ENV: "", MAIPAI_HUB_LOCK_PATH: join(scratch, "not-running.lock"), MAIPAI_SHIP_WEB_PORT: "45991", MAIPAI_SHIP_PLIST: join(scratch, "no-plist") });
 });
 describe("ship pipeline", () => {
   // Each test starts from a hub on the previous release, so a test that promotes does not make the next one a no-op "already live".
@@ -46,6 +46,21 @@ describe("ship pipeline", () => {
       expect(out.status).toBe(status);
       expect(readFileSync(join(closedLive, ".installed-tag"), "utf8").trim()).toBe(status === 0 ? `sha-${sha.slice(0, 7)}` : "v0.0.1");
     } finally { server.kill(); if (existsSync(dir)) chmodSync(dir, 0o755); }
+  }, 60_000);
+  test("a new version that answers on another port than expected is up: no rollback, and the mismatch is reported", async () => {
+    const server = Bun.spawn(["bun", "-e", `const s = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch(r) { const p = new URL(r.url).pathname; if (p === "/api/health/ship") return new Response('{"migrations":3,"apps_refused":0}'); return new Response(p === "/healthz" ? '{"ok":true}' : "home"); } }); console.log(s.port);`], { stdout: "pipe" });
+    const port = new TextDecoder().decode((await server.stdout.getReader().read()).value).trim();
+    const plist = join(scratch, "drift.plist"), calls = join(scratch, "drift.calls");
+    const xml = (p: string) => `<dict><key>PORT</key><string>${p}</string></dict>`;
+    writeFileSync(plist, xml("1"));
+    const promote = join(scratch, "drifting-promote");
+    writeFileSync(promote, `#!/usr/bin/env bash\nif [[ "$1" == --check ]]; then echo ok; exit 0; fi\necho "$*" >> '${calls}'\necho "sha-\${1:0:7}" > '${join(live, ".installed-tag")}'\necho '${xml(port)}' > '${plist}'\n`); chmodSync(promote, 0o755);
+    try {
+      const out = run([sha, "--before-green"], { MAIPAI_PROMOTE_BIN: promote, MAIPAI_SHIP_PLIST: plist, MAIPAI_SHIP_WEB_URL: "", MAIPAI_SHIP_HEALTH_CMD: "", MAIPAI_SHIP_MIGRATIONS_CMD: "", MAIPAI_SHIP_STACK_URL: `http://127.0.0.1:${port}/healthz`, MAIPAI_SHIP_LOCK: join(scratch, "drift-lock.d") });
+      expect(out.status).toBe(0);
+      expect(out.stdout).toContain(`Home is up on port ${port}, not 3000`);
+      expect(readFileSync(calls, "utf8")).not.toContain("--rollback");
+    } finally { server.kill(); }
   }, 60_000);
   test("a refused rollback says the new version was left in place", () => {
     const promote = join(scratch, "refusing-promote");

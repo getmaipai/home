@@ -267,6 +267,7 @@ main ${args.join(" ")}`]);
   ] as const)("a configured port that is taken %s fails the upgrade instead of moving Home", (_name, extra) => {
     const root = mkdtempSync(join(tmpdir(), "maipai-main-order-"));
     mkdirSync(join(root, "install"));
+    writeFileSync(join(root, "install", ".port-chosen"), "3010\n");
     writeFileSync(join(root, "install", ".installed-tag"), "v0.0.9\n");
     try {
       const { result, lines } = runMain(root, `previous_home_port() { echo 3010; }; find_free_port() { echo "$1"; }; ${extra}`);
@@ -277,11 +278,38 @@ main ${args.join(" ")}`]);
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
+  // SHIP-FIX-5: each failed run had pushed Home one port up (3004 on the live hub). The default port comes back when nothing but our own pages holds it.
+  test.each([
+    ["nothing holds it", "none", 0],
+    ["only our own stale page holds it", "ours", 0],
+    ["another program holds it", "other", 4],
+  ] as const)("a drifted port goes back to the default when %s", async (_name, holder, drift) => {
+    const root = mkdtempSync(join(tmpdir(), "maipai-main-order-"));
+    mkdirSync(join(root, "install"));
+    writeFileSync(join(root, "install", ".installed-tag"), "v0.0.9\n");
+    const probe = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response("x") });
+    const base = probe.port!; probe.stop(true);
+    const script = holder === "ours" ? join(root, "install", "scripts", "lib", "install-progress", "server.ts") : join(root, "other.ts");
+    let child: ReturnType<typeof Bun.spawn> | null = null;
+    if (holder !== "none") {
+      mkdirSync(join(script, ".."), { recursive: true });
+      writeFileSync(script, `Bun.serve({ port: ${base}, hostname: "127.0.0.1", fetch: () => new Response("x") }); console.log("up");\n`);
+      child = Bun.spawn([process.execPath, script], { stdout: "pipe", stderr: "ignore" });
+      await child.stdout.getReader().read();
+    }
+    try {
+      const { result, lines } = runMain(root, `DEFAULT_APP_PORT=${base}; APP_PORT=${base}; PORT_WAIT_TRIES=6; previous_home_port() { echo ${base + 4}; }; find_free_port() { echo "$1"; }; eval "$(sed -n '/^wait_for_port_free()/,/^}/p' "${INSTALL_SH}")"`);
+      expect(result.exitCode).toBe(0);
+      expect(lines).toContain(`install_launchd_daemon ${base + drift} 8770`);
+    } finally { child?.kill(); rmSync(root, { recursive: true, force: true }); }
+  });
+
   test("an upgrade keeps the port the last install used, unless MAIPAI_PORT is set", () => {
     const root = mkdtempSync(join(tmpdir(), "maipai-main-order-"));
     mkdirSync(join(root, "install"));
     writeFileSync(join(root, "install", ".installed-tag"), "v0.0.9\n");
     try {
+      writeFileSync(join(root, "install", ".port-chosen"), "3010\n");
       const stubs = 'previous_home_port() { echo 3010; }; find_free_port() { t "find_free_port $1"; echo "$1"; }';
       const { lines } = runMain(root, stubs);
       expect(lines).toContain("find_free_port 3010");

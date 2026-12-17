@@ -24,13 +24,29 @@ stop_cmd="${MAIPAI_SHIP_STOP_DEV_CMD:-bash scripts/stop-dev-home.sh --live $live
 health_cmd="${MAIPAI_SHIP_HEALTH_CMD:-}"
 # The Stack's launchd service installs into this login's GUI domain; from a session without one the install stops with "Bootstrap failed: 5" (2026-10-28).
 if [[ -n "${MAIPAI_SHIP_GUI_CHECK+x}" ]]; then gui_check="$MAIPAI_SHIP_GUI_CHECK"; elif [[ "$(uname)" == Darwin ]]; then gui_check='launchctl print "gui/$(id -u)" >/dev/null 2>&1'; else gui_check=""; fi
-web_url="${MAIPAI_SHIP_WEB_URL:-http://localhost:3000/}"
+# SHIP-FIX-5: the hub is wherever its service file says, not where it should be. A working Home on another port is up: never a rollback.
+expected_port=3000
+service_plist="${MAIPAI_SHIP_PLIST:-/Library/LaunchDaemons/com.maipai.home.plist}"
+configured_port() {
+  local p; p="$(sed -n 's#.*<key>PORT</key><string>\([0-9]*\)</string>.*#\1#p' "$service_plist" 2>/dev/null | head -n1 || true)"
+  echo "${p:-$expected_port}"
+}
+web_url="${MAIPAI_SHIP_WEB_URL:-http://localhost:$(configured_port)/}"
 # The installer records the port it gave the Stack; 8770 only when nothing was recorded.
 stack_port="$({ tr -dc '0-9' < "$live/stack/.port"; } 2>/dev/null || true)"; stack_port="${stack_port:-8770}"
 stack_url="${MAIPAI_SHIP_STACK_URL:-http://127.0.0.1:${stack_port}/healthz}"
 # SHIP-FIX-1 (2026-12-16): the install closes data/ to other accounts, so hub.db and the launchd log cannot be read from here. The running
 # hub reports the same facts on this endpoint; never loosen the data folder to make a check pass.
 facts_url="${MAIPAI_SHIP_FACTS_URL:-${web_url%/}/api/health/ship}"
+# The install may move the port, so it is read again after.
+refresh_urls() {
+  [[ -n "${MAIPAI_SHIP_WEB_URL:-}" ]] || web_url="http://localhost:$(configured_port)/"
+  facts_url="${MAIPAI_SHIP_FACTS_URL:-${web_url%/}/api/health/ship}"
+}
+port_note() {
+  local p; p="$(configured_port)"
+  [[ "$p" == "$expected_port" ]] || echo "Home is up on port $p, not $expected_port: its service file ($service_plist) names $p. The next install puts it back on $expected_port when that port is free."
+}
 hub_fact() { curl -fsS -m 5 "$facts_url" 2>/dev/null | python3 -c 'import json,sys; print(int(json.load(sys.stdin)[sys.argv[1]]))' "$1" 2>/dev/null; }
 migrations_cmd="${MAIPAI_SHIP_MIGRATIONS_CMD:-hub_fact migrations}"
 refused_cmd="${MAIPAI_SHIP_REFUSED_CMD:-hub_fact apps_refused}"
@@ -51,6 +67,7 @@ if [[ "${1:-}" == status ]]; then
     echo "deploy: IN PROGRESS (an install is running outside ship.sh); live tag $status_tag; hub answering: $status_hub; pending safety tests: ${pending_t2_count:-0}. Wait for it to finish."
   else
     echo "deploy: none running; live tag $status_tag; hub answering: $status_hub; pending safety tests: ${pending_t2_count:-0}."
+    [[ "$status_hub" != yes ]] || port_note
   fi
   exit 0
 fi
@@ -176,7 +193,7 @@ fi
 pid_alive=0; [[ "$lock_pid" =~ ^[0-9]+$ ]] && kill -0 "$lock_pid" 2>/dev/null && pid_alive=1 || true
 web_listening=0
 if [[ -n "${MAIPAI_SHIP_TEST_WEB_LISTENER:-}" ]]; then web_listening=1
-elif command -v lsof >/dev/null && lsof -nP -iTCP:"${MAIPAI_SHIP_WEB_PORT:-3000}" -sTCP:LISTEN >/dev/null 2>&1; then web_listening=1; fi
+elif command -v lsof >/dev/null && lsof -nP -iTCP:"${MAIPAI_SHIP_WEB_PORT:-$(configured_port)}" -sTCP:LISTEN >/dev/null 2>&1; then web_listening=1; fi
 if [[ -n "${MAIPAI_SHIP_TEST_PID_ALIVE:-}" ]]; then pid_alive=1; fi
 other_data=0
 if (( pid_alive || web_listening )); then
@@ -333,6 +350,7 @@ if (( tag_after == 0 )) || [[ "$before_tag" != "$label" ]]; then
   expected_live_tag="$label"
   health_ok() {
     if [[ -n "$health_cmd" ]]; then eval "$health_cmd"; return $?; fi
+    refresh_urls
     [[ "$(curl -sS -o /dev/null -w '%{http_code}' "$web_url" 2>/dev/null || true)" == 200 ]] || return 1
     curl -sS "$stack_url" 2>/dev/null | grep -q '"ok":true' || return 1
     if (( has_facts )); then
@@ -380,6 +398,7 @@ if (( tag_after == 0 )) || [[ "$before_tag" != "$label" ]]; then
   fi
   finish="$(date +%s)"; seconds=$((finish-start)); printf '{"ts":%s,"sha":"%s","label":"%s","before_tag":"%s","result":"shipped","before_green":%s,"seconds":%s}\n' "$finish" "$sha" "$label" "$before_tag" "$([[ $before_green == 1 ]] && echo true || echo false)" "$seconds" >> "$data/shipped.jsonl"
   echo "shipped: $label live ($seconds s)"
+  port_note
 fi
 if (( tag_after )); then
   latest="$(gitnet ls-remote --tags origin 'refs/tags/v[0-9]*' | awk -F/ '{print $NF}' | sed 's/\^{}//' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"

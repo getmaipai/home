@@ -75,13 +75,15 @@ if [[ -z "$INSTALL" ]]; then
   git push origin "$TAG" || { git tag -d "$TAG" >/dev/null; echo "Pushing $TAG failed; the local tag was removed so the next run starts clean." >&2; exit 1; }
 fi
 # data/ is closed to this account (SHIP-FIX-1), so the running hub reports its own facts.
-hub_fact() { curl -fsS -m 5 localhost:3000/api/health/ship 2>/dev/null | python3 -c 'import json,sys; print(int(json.load(sys.stdin)[sys.argv[1]]))' "$1" 2>/dev/null; }
+home_port() { local p; p="$(sed -n 's#.*<key>PORT</key><string>\([0-9]*\)</string>.*#\1#p' /Library/LaunchDaemons/com.maipai.home.plist 2>/dev/null | head -n1)"; echo "${p:-3000}"; }
+hub_fact() { curl -fsS -m 5 "localhost:$(home_port)/api/health/ship" 2>/dev/null | python3 -c 'import json,sys; print(int(json.load(sys.stdin)[sys.argv[1]]))' "$1" 2>/dev/null; }
 BEFORE_MIGRATIONS="$(hub_fact migrations || echo 0)"
 sudo -n /usr/local/libexec/maipai-install "$TAG"
 sleep 5
 ok=1
 [[ "$(cat "$LIVE/.installed-tag")" == "$TAG" ]] || { echo "FAIL: installed tag is not $TAG"; ok=0; }
-[[ "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/)" == 200 ]] || { echo "FAIL: web page is not 200"; ok=0; }
+[[ "$(curl -s -o /dev/null -w '%{http_code}' "localhost:$(home_port)/")" == 200 ]] || { echo "FAIL: web page is not 200"; ok=0; }
+[[ "$(home_port)" == 3000 ]] || echo "Note: Home is on port $(home_port), not 3000."
 STACK_PORT="$(tr -dc 0-9 < "$LIVE/stack/.port" 2>/dev/null)"; STACK_PORT="${STACK_PORT:-8770}"
 curl -s -m 5 "127.0.0.1:${STACK_PORT}/healthz" | grep -q '"ok":true' || { echo "FAIL: Stack health check is not ok"; ok=0; }
 AFTER_MIGRATIONS="$(hub_fact migrations || true)"

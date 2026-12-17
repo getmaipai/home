@@ -880,6 +880,19 @@ wait_for_port_free() {
     sleep 0.5
   done
 }
+# SHIP-FIX-5: the port an upgrade should use. MAIPAI_PORT wins. A service port just above the default that nobody chose is drift from failed
+# runs (each one moved Home up a port), and goes back to the default when that is free. Otherwise the service's own port stays.
+upgrade_port() {
+  local root="$1" previous="$2"
+  if [ -n "${MAIPAI_PORT:-}" ]; then echo "$MAIPAI_PORT"; return 0; fi
+  [ -n "$previous" ] || return 0
+  if [ "$previous" != "$(read_marker "${root}/.port-chosen")" ] && [ "$previous" -gt "$DEFAULT_APP_PORT" ] && [ "$previous" -lt $((DEFAULT_APP_PORT + 50)) ] \
+    && wait_for_port_free "$DEFAULT_APP_PORT"; then
+    echo "$DEFAULT_APP_PORT"
+  else
+    echo "$previous"
+  fi
+}
 port_taken_message() {
   printf 'Port %s is in use by another program, so Home was not moved to a different address. See what holds it with: sudo lsof -nP -iTCP:%s -sTCP:LISTEN. Stop that program, then run the installer again.' "$1" "$1"
 }
@@ -3245,7 +3258,7 @@ main() {
   trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
 
   local had_existing_stack="no"
-  local previous_port=""
+  local previous_port="" kept_port=""
   # DIRECT-FAST-03/04: one decision for everything direct mode skips (the data copy, kept dependencies). The one-shot request from
   # ship.sh is read exactly once, here. Only an upgrade can be direct; gated and unset modes never write the request.
   if [ "$kind" = "upgrade" ] && [ "$rollback" = "no" ]; then
@@ -3269,7 +3282,10 @@ main() {
     fi
     INSTALL_STAGE="stopped"
     # SHIP-FIX-3: an address people use never changes on its own. Checked while the old Home can still be started again.
-    local kept_port="${MAIPAI_PORT:-$previous_port}"
+    kept_port=$(upgrade_port "$install_root" "$previous_port")
+    if [ -n "$previous_port" ] && [ -n "$kept_port" ] && [ "$kept_port" != "$previous_port" ] && [ -z "${MAIPAI_PORT:-}" ]; then
+      log "Home was on port ${previous_port}, left there by an install that failed. It goes back to port ${kept_port}."
+    fi
     if [ -n "$kept_port" ] && ! wait_for_port_free "$kept_port"; then die "$(port_taken_message "$kept_port")"; fi
     # The Stack's own service stops too, for the same reason Home's
     # does: its binary lives inside the tree the rsync below replaces.
@@ -3338,7 +3354,7 @@ main() {
       --exclude=/data --exclude=/data.rolled-back-* --exclude=/backups --exclude=/received-backups \
       --exclude=/stack --exclude=/.bun --exclude=/.deno --exclude=/upgrade-backups \
       --exclude=/node_modules --exclude=/backend/node_modules --exclude=/frontend/node_modules --exclude=/.deps-hash \
-      --exclude=/.installed-tag --exclude=/.previous-tag --exclude=/.migrations-started --exclude=/.stack-port-base --exclude=/.install-user \
+      --exclude=/.installed-tag --exclude=/.previous-tag --exclude=/.migrations-started --exclude=/.stack-port-base --exclude=/.port-chosen --exclude=/.install-user \
       "${install_root}.new/" "${install_root}/"
     rm -rf "${install_root}.new"
     INSTALL_STAGE="replaced"
@@ -3358,10 +3374,10 @@ main() {
   # every bookmark changed with it. An upgrade keeps the port the last
   # install used unless MAIPAI_PORT says otherwise.
   local want_port="$APP_PORT"
-  if [ -z "${MAIPAI_PORT:-}" ] && [ -n "$previous_port" ]; then want_port="$previous_port"; fi
+  if [ -n "$kept_port" ]; then want_port="$kept_port"; fi
   local port
   port=$(find_free_port "$want_port")
-  if [ "$port" != "$want_port" ] && [ -n "${MAIPAI_PORT:-$previous_port}" ]; then die "$(port_taken_message "$want_port")"; fi
+  if [ "$port" != "$want_port" ] && [ -n "${MAIPAI_PORT:-$kept_port}" ]; then die "$(port_taken_message "$want_port")"; fi
   if [ "$port" != "$want_port" ]; then
     log "Port ${want_port} is already in use - using ${port} instead."
   fi
@@ -3388,6 +3404,7 @@ main() {
   # Records for the wizard's Stack step, which runs later with a clean
   # environment: the Stack port base and, on Linux, the person to run the
   # Stack as.
+  [ -z "${MAIPAI_PORT:-}" ] || printf '%s\n' "$MAIPAI_PORT" > "${install_root}/.port-chosen"
   printf '%s\n' "$STACK_PORT_BASE" > "${install_root}/.stack-port-base"
   if [ "$os" = "linux" ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ "$SUDO_USER" != "$SERVICE_USER" ]; then
     printf '%s\n' "$SUDO_USER" > "${install_root}/.install-user"
