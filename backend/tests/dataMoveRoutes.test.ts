@@ -207,6 +207,17 @@ async function provenMove(h: Household, classId: string, to: string): Promise<st
 }
 
 describe("POST /api/storage/move/delete-old-copy", () => {
+  test("a move that left nothing behind shows no old copy", async () => {
+    const h = household("gone");
+    const old = locateClass(h.locations, "people-files").path;
+    await provenMove(h, "people-files", join(h.drive, "people"));
+    rmSync(old, { recursive: true, force: true });
+    control(h);
+    const client = await owner();
+    const status = (await (await client.get("/api/storage/move")).json()) as { oldCopies: unknown[] };
+    expect(status.oldCopies).toEqual([]);
+  });
+
   test("an irreplaceable folder the backup does not hold keeps its old copy, even after a backup", async () => {
     const h = household("delete");
     const to = join(h.drive, "people");

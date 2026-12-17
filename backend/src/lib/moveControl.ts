@@ -261,6 +261,8 @@ export function moveStatus(): MoveStatus {
   const move = readMove(d.locations);
   const oldCopies = (move?.steps ?? [])
     .filter((step) => step.state === "healthy" || step.state === "deleting-old")
+    // A rename leaves nothing behind, so there is no old copy to show.
+    .filter((step) => existsSync(step.from))
     .map((step) => {
       const retiredAt = retiredAtOf(step.from);
       const reason = retiredAt ? deleteBlocker(d, step.class, retiredAt) : "There is no old copy to delete.";
