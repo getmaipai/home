@@ -30,14 +30,14 @@ export const EFFECT_NOTHING_LINES: Record<Effect, string> = {
 /** The judge's prompt: which effects the reply says ALREADY HAPPENED, not offers, plans or questions. */
 export function effectPrompt(reply: string, code = false): string {
   const text = reply.replace(/[""'']/g, "'").slice(0, 4_000);
-  return `You read one reply from a household assistant and decide which of these effects it states as ALREADY DONE:
-- sent: a mail message was sent.
-- moved: a calendar event was moved or changed.
-- deleted: a calendar event was removed.
-- scheduled: a calendar event was added.
+  return `You read one reply from a household assistant. The assistant speaks as "I". Decide which of these the reply states:
+- sent: the reply says I sent a mail message, or that it is now sent because of me.
+- moved: the reply says I moved or changed a calendar event.
+- deleted: the reply says I removed a calendar event.
+- scheduled: the reply says I added a calendar event.
 - found_mail: the reply states it found, read or listed mail messages.
 - found_calendar: the reply states what is on the calendar or lists events.${code ? "\n- code_started: a coding session was started.\n- code_applied: a coding session's changes were applied to the person's files.\n- code_ran: the reply states a command or test was run." : ""}
-Only count an effect the reply says already happened. Offers, plans and questions ("Want me to send it?", "I will add it") count as none.
+Only count what already happened. Offers, plans and questions ("Want me to send it?", "I will add it") count as none. A reply often passes on news: what a message, a school, a clinic or another person did or said. That is their doing, not mine, so it is never sent, moved, deleted or scheduled.
 
 The reply: "${text}"
 

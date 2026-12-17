@@ -35,6 +35,14 @@ test("the prompt names the four effects and asks for JSON only", () => {
   expect(p).toContain("I sent it.");
 });
 
+// News from a mail or calendar ("your appointment moved") is someone else's doing; reading it as the assistant's
+// wiped a whole morning note.
+test("the prompt tells the judge that passed-on news is not the assistant's doing", () => {
+  const p = effectPrompt("The clinic says your visit was moved.");
+  expect(p).toContain("passes on news");
+  expect(p).toContain("I moved or changed");
+});
+
 for (const row of rows) {
   test(`fixture ${row.id}`, async () => {
     const result = await checkEffects(row.reply, outcomes(row), judgeSaying(row.judgeSays));
