@@ -48,7 +48,7 @@ Work goes up a ladder and stops at the first rung that answers:
 
 Each fact carries when it was learned. A fixed fact ("that is a PlayStation 5") is never researched again. A changing one (price, latest update, what is on now) is checked again only when asked and old. A person's correction replaces what Home thought.
 
-Keeping things outside a place record needs an owner rule (RULES.md I2 allows faces and logos). Chat uploads also need one. Proposed: an upload is examined when its owner asks, may use what Home remembers, and teaches Home nothing unless the person says it.
+The owner approved both on 2026-12-16: the thing memory (RULES.md I2) and chat uploads (I8). An upload is examined when its owner asks, may use what Home remembers, and teaches Home nothing unless the person says it.
 
 ## Small, fast parts
 

@@ -747,11 +747,14 @@ different below. The camera and listening settings (`robot.vision`, `device.ambi
 I1. **Home identifies without being asked.** On a source whose camera or listening setting allows it, Home may read screens, name
     performers, and turn dialogue into text to work out what is playing. It never moves a camera or body unasked beyond what the
     scan rules allow.
-I2. **What is taken in is dropped.** Apart from the face memory of I4 and the logo memory below, frames, audio, transcripts, screen text and evidence stay in
+I2. **What is taken in is dropped.** Apart from the face memory of I4 and the logo and thing memory below, frames, audio, transcripts, screen text and evidence stay in
     memory and are dropped as robot vision R1 and ambient sensing A1 drop theirs. Nothing from them is written to disk or a log. A
     spoken answer is stored as any reply is.
     Logo memory (Owner-approved 2026-12-16): Home may also keep a brand name and a fingerprint of its logo, encrypted like a face
     print, which an admin can see and forget. It never keeps the picture or crop, and nothing read off a private screen.
+    Thing memory (Owner-approved 2026-12-16): Home may also keep, for a thing outside a place record, its kind, brand, model,
+    facts with the date each was learned, and a fingerprint, encrypted like a face print, never written to a log, which an admin
+    can see and forget. It never keeps a picture or crop, never a person, and nothing from a private screen.
 I3. **Screens may be read.** Place records still keep nothing shown on a screen, and paper and mail stay unread in surveys.
 I4. **Home remembers faces as a person does.** People met at home, learned from what is said with no enrollment, and performers in
     published media may be kept as face prints, encrypted like today's, under the same age protections, and an admin can see and
@@ -762,6 +765,9 @@ I5. **Only words leave the home,** never words describing a person or copied fro
 I6. **Ratings and gates apply.** Child and teen ratings and search gates apply to what is fetched and said. Private screen content
     is never said aloud.
 I7. **Another camera is added by an admin.** A camera that is not a robot needs an admin to add it, and follows the same data rules.
+I8. **An upload is examined when its owner asks** (Owner-approved 2026-12-16). A picture, video or sound a person uploads in
+    chat may be examined to answer their question, using what Home already remembers. Home learns nothing new from it (no face,
+    logo or thing memory) unless the person says it. I2 to I6 apply.
 
 ## Words in pictures
 
