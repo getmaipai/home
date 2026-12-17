@@ -435,6 +435,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/SoundExtras.tsx` | SoundTakes, AddSoundToSong |
 | `frontend/src/shell/pages/StatusPage.tsx` | StatusIcon, StatusPage |
 | `frontend/src/shell/pages/StorageLocationsSection.tsx` | StorageLocationsSection |
+| `frontend/src/shell/pages/StorageMove.tsx` | StorageMove |
 | `frontend/src/shell/pages/StoragePage.tsx` | StorageIcon, StoragePage |
 | `frontend/src/shell/pages/TrashPage.tsx` | TrashPage |
 | `frontend/src/shell/pages/TurnErrorDetails.tsx` | hasErrorFacts, detailAsText, TurnErrorDetails |
