@@ -4,7 +4,7 @@
   "kind": "plugin",
   "category": "Utilities",
   "display": "Look into what is on",
-  "description": "Work out what a video or show on screen is: read it here, listen for names and clues while it runs, and search the web with words.",
+  "description": "Work out what a video or show on screen is, then search the web with words.",
   "offer": {
     "mode": "conditional",
     "gate": "investigateScreenAllowed",

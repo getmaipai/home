@@ -4,7 +4,7 @@
   "kind": "plugin",
   "category": "Utilities",
   "display": "Who is that?",
-  "description": "Name an actor on a film or TV screen, from the cast of the show. Needs the title of the show.",
+  "description": "Name an actor on a film or show screen from its cast, when you know the title.",
   "offer": {
     "mode": "conditional",
     "gate": "whoIsThatAllowed",

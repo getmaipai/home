@@ -310,7 +310,7 @@ describe("GET /api/plugins", () => {
     const childClient = await child(ownerClient);
     const childResponse = await childClient.get("/api/plugins");
     const childPackages = (await childResponse.json()) as Array<{ id: string }>;
-    expect(childPackages.map((manifest) => manifest.id).sort()).toEqual(allIds.filter((id) => !["lock-doors", "feeds-household", "book-lookup", "place-lookup", "make_sound", "make_band", "make_album", "make_song_style", "edit_band", "edit_album", "edit_song_style", "edit_video", "make_film", "make_reference_video", "format-email", "uptime", "mail", "calendar", "code"].includes(id)));
+    expect(childPackages.map((manifest) => manifest.id).sort()).toEqual(allIds.filter((id) => !["lock-doors", "feeds-household", "book-lookup", "place-lookup", "make_sound", "make_band", "make_album", "make_song_style", "edit_band", "edit_album", "edit_song_style", "edit_video", "make_film", "make_reference_video", "format-email", "uptime", "mail", "calendar", "code", "identify_thing", "investigate_screen", "look_camera", "who_is_that"].includes(id)));
 
     const teenClient = await teen(ownerClient);
     const teenResponse = await teenClient.get("/api/plugins");
