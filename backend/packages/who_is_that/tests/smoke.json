@@ -1,0 +1,15 @@
+{
+  "description": "A who_is_that call on a home with no camera added answers plainly instead of guessing.",
+  "inputs": {},
+  "host_setup": {},
+  "expected": {
+    "reply": {
+      "text": "I have no picture from that camera yet, so I am still looking.",
+      "speech": "I have no picture from that camera yet, so I am still looking."
+    },
+    "actions": [],
+    "scheduled_jobs": [],
+    "home_calls": [],
+    "memory_added": []
+  }
+}

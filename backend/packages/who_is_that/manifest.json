@@ -1,0 +1,66 @@
+{
+  "id": "who_is_that",
+  "version": "0.1.0",
+  "kind": "plugin",
+  "category": "Utilities",
+  "display": "Who is that?",
+  "description": "Name an actor on a film or TV screen, from the cast of the show. Needs the title of the show.",
+  "offer": {
+    "mode": "conditional",
+    "gate": "whoIsThatAllowed",
+    "bench_row": "who-is-that",
+    "priority": 31
+  },
+  "author": "MaiPai",
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/getmaipai/home",
+  "routing": {
+    "examples": [
+      "who is that actor in this show",
+      "who's on screen in Film X",
+      "who plays the person in this picture from the show",
+      "what actor is that in the movie we're watching",
+      "name the actor on the TV",
+      "who is that in this scene from Show Y"
+    ],
+    "patterns": []
+  },
+  "args": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "camera": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "title"
+    ],
+    "additionalProperties": false
+  },
+  "incognito": "ephemeral",
+  "requires": [],
+  "optional": [],
+  "platforms": [
+    "home"
+  ],
+  "min_role": "adult",
+  "consequential": false,
+  "offline": "full",
+  "config": [],
+  "data_sources": [],
+  "permissions": [],
+  "notifications": [],
+  "backup": "hot",
+  "background": false,
+  "contributes": {},
+  "smoke": {
+    "kind": "recipe_fixture",
+    "fixture": "tests/smoke.json"
+  },
+  "min_app": "0.1.0",
+  "tier": 0,
+  "quality_scale": "bronze"
+}

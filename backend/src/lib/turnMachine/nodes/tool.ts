@@ -219,6 +219,7 @@ import { runLookNow } from "@/lib/robotVision";
 // PERCEPT-WIRED: the one tool that looks through a camera an admin added.
 import { listCameras, lookCameraAllowed, pictureFrom } from "@/lib/perception/cameraSource";
 import { aimCamera } from "@/lib/perception/ptzAim";
+import { runWhoIsThat, whoIsThatAllowed } from "@/lib/perception/whoIsThat";
 import { describePictureBytes } from "@/lib/chatPictures";
 
 export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal) => {
@@ -437,6 +438,25 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     }
 
     // PERCEPT-WIRED: a named camera is looked through when it was added, otherwise the only camera this home added is used.
+    if (tool === "who_is_that") {
+      const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
+      let text: string;
+      let failed = false;
+      try {
+        // The model only reaches here when offered, but the gate is read again: a forced or stale call never gets past it.
+        if (!whoIsThatAllowed(state.actor, band, true)) text = "Only an adult can ask who is on a screen. Have an adult ask instead.";
+        else text = await runWhoIsThat({ actor: state.actor, band, title: typeof args.title === "string" ? args.title.trim() : "", camera: typeof args.camera === "string" ? args.camera.trim() : "", conversationId: state.conversationId, temporary: state.temporary || state.ephemeral === true });
+      } catch {
+        text = "I could not check who that is just now. Try again in a moment.";
+        failed = true;
+      }
+      outcomes.push(failed
+        ? outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "who_is_that_failed", failureKind: "unavailable", userMessage: text, durationMs: 0 })
+        : outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args, result: { reply: { text }, actions: [] }, durationMs: 0 }));
+      toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: failed ? { text, error_code: "unavailable" } : { text } });
+      continue;
+    }
+
     if (tool === "look_camera") {
       const asked = typeof args.camera === "string" ? args.camera.trim() : "";
       const cameras = listCameras();

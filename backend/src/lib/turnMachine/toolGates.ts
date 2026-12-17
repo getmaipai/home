@@ -1,6 +1,7 @@
 import type { PersonRow } from "@/types";
 import { lookNowAllowed } from "@/lib/robotVision";
 import { lookCameraAllowed } from "@/lib/perception/cameraSource";
+import { whoIsThatAllowed } from "@/lib/perception/whoIsThat";
 import type { Surface } from "@/lib/turnShared";
 import type { SurfaceClass } from "@/lib/surfaceClass";
 import type { AgeBand } from "@/lib/ageBand";
@@ -215,6 +216,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const lookNowOk = !input.bare && input.surface === "robot" && !!input.deviceId && safeGate(() => lookNowAllowed(input.deviceId!));
   // PERCEPT-WIRED: an adult on a home that added at least one camera may look through it.
   const lookCameraOk = !input.bare && safeGate(() => lookCameraAllowed(input.actor, input.band));
+  const whoIsThatOk = !input.bare && safeGate(() => whoIsThatAllowed(input.actor, input.band, input.hasPictureInConversation === true));
   const inspiredVoiceOk = !input.bare && !input.spoken && input.surface === "chat" && input.surfaceClass === "written" && mayUseClipVoices(input.actor);
   let houseContext: { visible: HouseEntity[]; areas: HouseArea[] } | undefined;
   const registry = peekHouseRegistries();
@@ -240,7 +242,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const referenceVideoOk = filmOk && ((input.imageCount ?? 0) > 0 || safeGate(input.referenceVideoAvailable ?? (() => false)));
   // CHAT-ASSIST-01: an identified adult on their own chat, never temporary (input.bare), never a robot or shared surface.
   const assistantOk = !input.bare && !input.temporary && isAdultBand(input.band) && isAdultRole(input.actor.role) && input.surface === "chat";
-  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds, codeOk, lookNowOk, assistantOk, lookCameraOk);
+  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds, codeOk, lookNowOk, assistantOk, lookCameraOk, whoIsThatOk);
   // FILM-ROUTING-02: one clip starts from one picture and refuses several (found 2026-11-12: the model kept choosing it for a commercial from four
   // photos). With several pictures attached and the film tool on offer, the single-clip tool is not offered, so the film tool is the video tool.
   const severalPictures = (input.imageCount ?? 0) > 1 && filmOk;

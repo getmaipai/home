@@ -10,6 +10,10 @@ import { detectFaces, embedFace } from "@/lib/pictures/likeness/faces";
 import { recallPerformerPrint, rememberPerformerPrint } from "@/lib/biometricPrints";
 import { identifyPerformer } from "@/lib/perception/performer";
 import { castOf, headshot } from "@/lib/perception/castSource";
+import { listCameras, pictureFrom, requireAdultActor } from "@/lib/perception/cameraSource";
+import { loadPictureParts, VISION_PICTURE_TOKENS } from "@/lib/chatPictures";
+import { latestPictureId } from "@/lib/pictures/editTool";
+import { getHouseholdSettingValue } from "@/lib/settings";
 
 export interface WhoIsThatInput {
   /** The person asking: only an adult may work with a camera, so only an adult gets an answer. */
@@ -59,7 +63,8 @@ function defaultDeps(input: WhoIsThatInput): WhoIsThatDeps {
     headshot,
     faceOf: largestFace,
     remember: (name, face) => { rememberPerformerPrint(input.actor, { name, embedding: face }); },
-    maySearch: () => true,
+    // A home that turned web search off sends no title out: only performers already remembered can be named.
+    maySearch: () => getHouseholdSettingValue("chat.search_assist") !== "off",
   };
 }
 
@@ -95,4 +100,31 @@ export async function whoIsThat(input: WhoIsThatInput, deps: WhoIsThatDeps = def
     },
   );
   return match ? `That looks like ${match.name}.` : "I cannot tell who that is.";
+}
+
+/** The `who_is_that` offer gate: an adult on an adult turn who has something to look at. */
+export function whoIsThatAllowed(actor: PersonRow, band: AgeBand, hasPicture: boolean): boolean {
+  return isAdultBand(band) && requireAdultActor(actor).ok && (hasPicture || listCameras().length > 0);
+}
+
+/** One `who_is_that` tool call. A camera's picture may be remembered; an upload teaches Home nothing (rule I8). */
+export async function runWhoIsThat(
+  input: { actor: PersonRow; band: AgeBand; title: string; camera: string; conversationId: string; temporary: boolean },
+  look: (seen: WhoIsThatInput) => Promise<string> = (seen) => whoIsThat(seen),
+): Promise<string> {
+  if (!input.title) return "Say which show or film is on, and I can check its cast.";
+  const cameras = listCameras();
+  const pictureId = input.camera ? null : latestPictureId(input.actor, input.conversationId, input.temporary);
+  const camera = input.camera || (!pictureId && cameras.length === 1 ? cameras[0]! : "");
+  if (camera) {
+    if (!cameras.includes(camera)) return `There is no camera called ${camera}. An owner or admin can add one in Settings, then Integrations.`;
+    const taken = await pictureFrom(input.actor, camera);
+    if (!taken.ok) return taken.error;
+    return look({ actor: input.actor, band: input.band, title: input.title, picture: taken.value.bytes, keep: true });
+  }
+  if (!pictureId) return cameras.length > 1 ? `Name which camera to look through. This home has these: ${cameras.join(", ")}.` : "Send a picture of the screen, then ask again.";
+  const loaded = loadPictureParts(input.actor, input.conversationId, input.temporary, [{ id: pictureId, name: "picture", media_type: "image/jpeg", width: 1, height: 1 }], VISION_PICTURE_TOKENS);
+  const url = loaded.parts[0]?.url;
+  if (!url) return "I could not open that picture. Send it again.";
+  return look({ actor: input.actor, band: input.band, title: input.title, picture: new Uint8Array(Buffer.from(url.slice(url.indexOf(",") + 1), "base64")), keep: false });
 }
