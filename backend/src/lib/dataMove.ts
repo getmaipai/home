@@ -292,8 +292,8 @@ interface Line {
 }
 
 const COPY = {
-  envSource: /*i18n*/ { id: "dataMove.envSource", message: "{title} is set by MAIPAI_DATA_DIR ({from}). Clear that variable before moving a class." },
-  noRecord: /*i18n*/ { id: "dataMove.noRecord", message: "There is no location record yet, so {title} has no folder to move. Start MaiPai once so it adopts this household, then move again." },
+  envSource: /*i18n*/ { id: "dataMove.envSource", message: "{title} is fixed to {from} by how MaiPai was started (the MAIPAI_DATA_DIR setting), so it cannot be moved from here. Start MaiPai without that setting, then try again." },
+  noRecord: /*i18n*/ { id: "dataMove.noRecord", message: "MaiPai has not saved where {title} is kept yet. Restart MaiPai once, then try the move again." },
   missingSource: /*i18n*/ { id: "dataMove.missingSource", message: "There is no folder for {title} at {from}. Reconnect the drive that holds it, then move again." },
   unknownClass: /*i18n*/ { id: "dataMove.unknownClass", message: "{classId} is not a data class MaiPai knows. Pick a class from Settings > Storage." },
   alreadyMoving: /*i18n*/ { id: "dataMove.alreadyMoving", message: "An earlier move of {title} to {to} is not finished or not yet proven by a restart. Restart MaiPai so it finishes that move, then move again." },
