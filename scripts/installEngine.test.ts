@@ -30,6 +30,28 @@ describe("run_install_preflight", () => {
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
+  // 2026-12-16: a ship stopped the hub, then this preflight asked for the 209 GB of a whole fresh setup, and the rollback hit it too.
+  const FULL_SETUP_DISK = JSON.stringify([{ id: "install.disk.low", severity: "error", title: "This computer is low on disk space", text: "Needs 209 GB free.", fix: { label: "Free up space" } }]);
+  test.each([["installed", 0], ["", 1]] as const)("the full-setup disk row with mode '%s' exits %i", (mode, exit) => {
+    const root = mkdtempSync(join(tmpdir(), "maipai-preflight-"));
+    mkdirSync(join(root, "backend"));
+    try {
+      const bun = fakeBun(root, FULL_SETUP_DISK);
+      const result = Bun.spawnSync(["bash", "-c", `source "${INSTALL_SH}"; run_install_preflight "${bun}" "${root}/backend" 3000 ${mode}`]);
+      expect(result.exitCode).toBe(exit);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  test("an installed hub is still stopped by a blocker that is not the disk row", () => {
+    const root = mkdtempSync(join(tmpdir(), "maipai-preflight-"));
+    mkdirSync(join(root, "backend"));
+    try {
+      const bun = fakeBun(root, JSON.stringify([{ id: "install.memory.low", severity: "error", title: "Memory", text: "Too little." }]));
+      const result = Bun.spawnSync(["bash", "-c", `source "${INSTALL_SH}"; run_install_preflight "${bun}" "${root}/backend" 3000 installed`]);
+      expect(result.exitCode).toBe(1);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
   test("warnings alone let the install go on", () => {
     const root = mkdtempSync(join(tmpdir(), "maipai-preflight-"));
     mkdirSync(join(root, "backend"));
@@ -178,6 +200,20 @@ main ${args.join(" ")}`]);
       expect(out).toContain("The install stopped part way");
       expect(out).not.toContain("before any file was replaced");
       expect(out).toContain("--rollback");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  test.each([["upgrade", [] as string[]], ["rollback", ["--rollback"]]] as const)("%s: disk is checked before the service stops, and the preflight does not ask for a fresh setup again", (_name, args) => {
+    const root = mkdtempSync(join(tmpdir(), "maipai-main-order-"));
+    mkdirSync(join(root, "install"));
+    writeFileSync(join(root, "install", ".installed-tag"), "v0.0.9\n");
+    writeFileSync(join(root, "install", ".previous-tag"), "v0.0.8\n");
+    try {
+      const { result, lines } = runMain(root, 'run_install_preflight() { t "preflight_mode $4"; }; restore_snapshot() { :; }', [...args]);
+      expect(result.exitCode).toBe(0);
+      expect(lines.indexOf("check_plan_disk recommended home")).toBeGreaterThanOrEqual(0);
+      expect(lines.indexOf("check_plan_disk recommended home")).toBeLessThan(lines.indexOf("launchctl bootout"));
+      expect(lines).toContain("preflight_mode installed");
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 

@@ -143,14 +143,20 @@ latest_tag() {
 # `bun` from PATH and `../backend` next to this script: under `sudo` (a
 # reset PATH) or `curl ... | bash` (no script directory) neither exists,
 # so every real install died before doing anything.
+# mode "installed" (an upgrade or --rollback of a finished install) leaves out
+# the disk rows: they size a whole fresh setup, and this runs with the hub
+# already stopped. check_plan_disk has checked the room an upgrade needs before
+# the stop (2026-12-16: a 209 GB demand stopped an upgrade and its rollback).
+# The filter is here, not in the TypeScript, because a rollback runs the older
+# release's preflight.
 run_install_preflight() {
-  local bun_bin="$1" backend_dir="$2" port="$3"
+  local bun_bin="$1" backend_dir="$2" port="$3" mode="${4:-}"
   local preflight_json blockers
   [ -x "$bun_bin" ] || die "Could not check this computer before install: the Bun runtime at ${bun_bin} is missing. Run the installer again."
   [ -d "$backend_dir" ] || die "Could not check this computer before install: ${backend_dir} is missing. Run the installer again."
   preflight_json=$(cd "$backend_dir" && PORT="$port" "$bun_bin" -e 'import { checkInstallPreflight } from "./src/lib/installPreflight.ts"; console.log(JSON.stringify(await checkInstallPreflight()));') \
     || die "Could not check this computer before install. Check that Bun runs (${bun_bin} --version), then run the installer again."
-  blockers=$(printf '%s' "$preflight_json" | "$bun_bin" -e 'const rows = JSON.parse(await Bun.stdin.text()); const blocked = rows.filter((row) => row.severity === "critical" || row.severity === "error"); for (const row of blocked) console.error(`${row.title}: ${row.text} Fix: ${row.fix?.label ?? "Check the system and try again."}`); console.log(blocked.length);')
+  blockers=$(printf '%s' "$preflight_json" | PREFLIGHT_MODE="$mode" "$bun_bin" -e 'const rows = JSON.parse(await Bun.stdin.text()); const installed = process.env.PREFLIGHT_MODE === "installed"; const blocked = rows.filter((row) => (row.severity === "critical" || row.severity === "error") && !(installed && String(row.id).startsWith("install.disk."))); for (const row of blocked) console.error(`${row.title}: ${row.text} Fix: ${row.fix?.label ?? "Check the system and try again."}`); console.log(blocked.length);')
   [ "$blockers" = "0" ] || die "This computer did not pass the install checks. Follow the fixes above, then run the installer again."
 }
 
@@ -3251,7 +3257,9 @@ main() {
   build_app "$install_root" "$bun_bin" "$reuse_deps" "$deps_now" "$direct_install"
   phase "app built; preflight"
   hp_release   # the preflight looks at the port, so the placeholder steps aside for it
-  run_install_preflight "$bun_bin" "${install_root}/backend" "$port"
+  local preflight_mode=""
+  if [ -n "$installed_tag" ] || [ "$rollback" = "yes" ]; then preflight_mode="installed"; fi
+  run_install_preflight "$bun_bin" "${install_root}/backend" "$port" "$preflight_mode"
   if [ "$INSTALL_PROGRESS_ON" = "yes" ]; then progress_hold "$port" 0.0.0.0; fi
   phase "preflight done"
 

@@ -8,7 +8,7 @@ description: Put MaiPai Home on a Mac, update it, go back a version, remove it, 
 Use the Mac itself. You need three things:
 
 - A Mac with Apple silicon or Intel, and an internet connection.
-- Free disk space for the plan you choose. The installer checks it first, with the table below.
+- Free disk space for the plan you choose. The installer checks it first, with the table below. An update or a go-back on an installed Home needs only a few GB.
 - An account that can use `sudo` (an administrator).
 
 The installer and the setup wizard size the disk from one table. It adds up what each part takes once installed, 20 percent more, and the room an install uses while it runs (downloads being unpacked, Python tools being built), plus 2 GB for Home's own records. The installer checks the disk that holds Home, the disk that holds Home's data folder and the disk that holds the AI, so a data folder on another disk is judged by that disk. If there is not enough room it stops before it changes anything and says how much it needs and how much you have. If the room is enough but close, it warns and goes on.
