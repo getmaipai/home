@@ -1345,7 +1345,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/intake.ts` | takeIn |
 | `backend/src/lib/perception/interactive.ts` | REMARK_LIMITS, newRemarkState, noteRemark, mayRemark |
 | `backend/src/lib/perception/investigate.ts` | investigate |
-| `backend/src/lib/perception/knowOnce.ts` | KNOW_ONCE_TTL_MS, knowOnce, __resetKnowOnceForTests |
+| `backend/src/lib/perception/knowOnce.ts` | KNOW_ONCE_TTL_MS, knowOnce, forgetKnown, __resetKnowOnceForTests |
 | `backend/src/lib/perception/linkVoiceFace.ts` | newLinkState, observeSpeech, linkedFace |
 | `backend/src/lib/perception/logoMemory.ts` | identifyLogo, teachLogo |
 | `backend/src/lib/perception/lookQuestion.ts` | LOOK_QUESTION_NOTE |
