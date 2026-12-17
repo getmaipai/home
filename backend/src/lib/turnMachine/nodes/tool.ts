@@ -219,7 +219,7 @@ import { runLookNow } from "@/lib/robotVision";
 // PERCEPT-WIRED: the one tool that looks through a camera an admin added.
 import { listCameras, lookCameraAllowed, pictureFrom } from "@/lib/perception/cameraSource";
 import { aimCamera } from "@/lib/perception/ptzAim";
-import { runWhoIsThat, whoIsThatAllowed } from "@/lib/perception/whoIsThat";
+import { whoIsThatAllowed } from "@/lib/perception/whoIsThatGate";
 import { identifyThingAllowed, identifyThingInChat } from "@/lib/identifyThing";
 import { describePictureBytes } from "@/lib/chatPictures";
 
@@ -446,7 +446,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       try {
         // The model only reaches here when offered, but the gate is read again: a forced or stale call never gets past it.
         if (!whoIsThatAllowed(state.actor, band, true)) text = "Only an adult can ask who is on a screen. Have an adult ask instead.";
-        else text = await runWhoIsThat({ actor: state.actor, band, title: typeof args.title === "string" ? args.title.trim() : "", camera: typeof args.camera === "string" ? args.camera.trim() : "", conversationId: state.conversationId, temporary: state.temporary || state.ephemeral === true });
+        else text = await (await import("@/lib/perception/whoIsThat")).runWhoIsThat({ actor: state.actor, band, title: typeof args.title === "string" ? args.title.trim() : "", camera: typeof args.camera === "string" ? args.camera.trim() : "", conversationId: state.conversationId, temporary: state.temporary || state.ephemeral === true });
       } catch {
         text = "I could not check who that is just now. Try again in a moment.";
         failed = true;

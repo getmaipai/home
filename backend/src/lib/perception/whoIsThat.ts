@@ -4,6 +4,7 @@
 import sharp from "sharp";
 import type { PersonRow } from "@/types";
 import type { AgeBand } from "@/lib/ageBand";
+import { whoIsThatAllowed } from "@/lib/perception/whoIsThatGate";
 import { isAdultBand } from "@/lib/audience";
 import { askPictureBytes } from "@/lib/chatPictures";
 import { detectFaces, embedFace } from "@/lib/pictures/likeness/faces";
@@ -102,10 +103,7 @@ export async function whoIsThat(input: WhoIsThatInput, deps: WhoIsThatDeps = def
   return match ? `That looks like ${match.name}.` : "I cannot tell who that is.";
 }
 
-/** The `who_is_that` offer gate: an adult on an adult turn who has something to look at. */
-export function whoIsThatAllowed(actor: PersonRow, band: AgeBand, hasPicture: boolean): boolean {
-  return isAdultBand(band) && requireAdultActor(actor).ok && (hasPicture || listCameras().length > 0);
-}
+export { whoIsThatAllowed };
 
 /** One `who_is_that` tool call. A camera's picture may be remembered; an upload teaches Home nothing (rule I8). */
 export async function runWhoIsThat(

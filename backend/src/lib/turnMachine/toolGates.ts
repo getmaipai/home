@@ -1,7 +1,7 @@
 import type { PersonRow } from "@/types";
 import { lookNowAllowed } from "@/lib/robotVision";
 import { lookCameraAllowed } from "@/lib/perception/cameraSource";
-import { whoIsThatAllowed } from "@/lib/perception/whoIsThat";
+import { whoIsThatAllowed } from "@/lib/perception/whoIsThatGate";
 import { identifyThingAllowed } from "@/lib/identifyThing";
 import type { Surface } from "@/lib/turnShared";
 import type { SurfaceClass } from "@/lib/surfaceClass";
