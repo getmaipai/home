@@ -9,8 +9,12 @@ import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { NOTIFICATIONS_QUERY_KEY } from "@/shell/NotificationBell";
 import { JOBS_KEY } from "@/lib/sharedReads";
 import { bandOf } from "@/lib/audience";
+import { codeApi } from "@/apps/code/codeApi";
+import { approvalWords, computerWords } from "@/apps/code/codeTranscript";
+import { useHeld } from "@/apps/chat/chatCodeCards";
 import {
   runningNowView,
+  withHeldRequest,
   type RunningNowActionKey,
 
   type RunningNowRow,
@@ -85,7 +89,12 @@ export function useChatActivity() {
     onSettled: refresh,
   });
 
-  const pick = view ? pickActivity(view, conversationId, now, dismissed) : null;
+  const picked = view ? pickActivity(view, conversationId, now, dismissed) : null;
+  // PC-CHATCODE-01: a waiting coding row reads its held request from the Code routes (owner only) and answers it there.
+  const sessionId = picked?.kind === "waiting" && picked.row.id.startsWith("code:") ? picked.row.id.slice("code:".length) : "";
+  const held = useHeld(sessionId);
+  const words = held ? [approvalWords(held.effect).title, held.approval.where ? computerWords(held.approval.where) : "", held.approval.detail ?? ""].filter(Boolean).join(" · ") : "";
+  const pick = picked && held ? { ...picked, row: withHeldRequest(picked.row, { requestId: held.requestId, words }) } : picked;
   const backgroundRuns: BackgroundRun[] = view?.running
     .filter((row) => pick?.kind !== "running" || row.id !== pick.row.id)
     .map((row) => ({
@@ -95,11 +104,18 @@ export function useChatActivity() {
       elapsed: row.status,
       ...(row.detail ? { summary: row.detail } : {}),
     })) ?? [];
-  const busy = stop.isPending || decide.isPending;
+  const answer = useMutation({
+    mutationFn: ({ session, request, decision }: { session: string; request: string; decision: "allow" | "deny" }) => codeApi.answer(session, request, decision, "once"),
+    onMutate: () => setProblem(""),
+    onError: () => setProblem(i18n._({ id: "Could not save that answer. Try again.", message: "Could not save that answer. Try again." })),
+    onSettled: () => Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] })]),
+  });
+  const busy = stop.isPending || decide.isPending || answer.isPending;
 
   const act = (key: RunningNowActionKey) => {
     if (!pick) return;
     if (key === "stop") stop.mutate(pick.row.id);
+    else if (held && (key === "approve" || key === "deny")) answer.mutate({ session: sessionId, request: held.requestId, decision: key === "approve" ? "allow" : "deny" });
     else if (key === "approve" || key === "deny") decide.mutate({ id: pick.row.id, decision: key });
     else if (key === "open" && pick.row.href) navigate(pick.row.href);
   };

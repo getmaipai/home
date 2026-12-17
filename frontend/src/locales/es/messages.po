@@ -202,6 +202,7 @@ msgid "{checksErrorMessage} Refresh this page and try again."
 msgstr "{checksErrorMessage} Recarga esta página e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatThreadSlots.tsx:201
 #: src/apps/settings/ComputersAdmin.tsx:91
 msgid "{count, plural, =0 {No session running} one {# session running} other {# sessions running}}"
 msgstr "{count, plural, =0 {Ninguna sesión en marcha} one {# sesión en marcha} other {# sesiones en marcha}}"
@@ -934,7 +935,7 @@ msgid "{minutes, plural, one {# minute} other {# minutes}} behind"
 msgstr "{minutes, plural, one {# minuto} other {# minutos}} por detrás"
 
 #. js-lingui-explicit-id
-#: src/shell/runningNow.ts:71
+#: src/shell/runningNow.ts:83
 #, needs-review
 msgid "{minutes, plural, one {About a minute left} other {About # minutes left}}"
 msgstr "{minutes, plural, one {Falta un minuto} other {Faltan # minutos}}"
@@ -1683,7 +1684,7 @@ msgid "{title} will be marked as cancelled."
 msgstr "{title} se marcará como cancelado."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:803
+#: src/apps/chat/chatThreadSlots.tsx:841
 #, needs-review
 msgid "{tokens} tokens"
 msgstr "{tokens} tokens"
@@ -3768,6 +3769,11 @@ msgid "setting.robot.initiative.allowed_here.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatThreadSlots.tsx:219
+msgid "Allow once"
+msgstr "Permitir una vez"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1352
 msgid "setting.person.robot.playful_clips.label"
 msgstr ""
@@ -4098,7 +4104,7 @@ msgid "Animate Character"
 msgstr "Animar personaje"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:494
+#: src/apps/chat/chatThreadSlots.tsx:532
 #, needs-review
 msgid "Animate this picture"
 msgstr "Anima esta imagen"
@@ -4361,7 +4367,7 @@ msgid "Applies to the whole song. Drag on the ruler to pick a part."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:110
+#: src/apps/chat/chatCodeCards.tsx:116
 #: src/apps/code/ApplyBar.tsx:76
 #: src/apps/settings/HostTuneSettings.tsx:52
 #: src/apps/settings/ReferenceLibrarySettings.tsx:232
@@ -5113,7 +5119,7 @@ msgid "Bare mode is on"
 msgstr "Modo base activado"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:847
+#: src/apps/chat/chatThreadSlots.tsx:885
 #: src/shell/pages/ChatPage.tsx:1661
 #, needs-review
 msgid "Bare model"
@@ -5852,6 +5858,7 @@ msgid "Can use it now"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatThreadSlots.tsx:207
 #: src/apps/code/ApplyBar.tsx:77
 #: src/apps/code/ProjectFolder.tsx:33
 #: src/apps/code/SessionTabs.tsx:34
@@ -9721,7 +9728,8 @@ msgid "Could not save Home's default voice. Try again."
 msgstr "No se pudo guardar la voz predeterminada de Home. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatActivity.ts:84
+#: src/apps/chat/chatActivity.ts:88
+#: src/apps/chat/chatActivity.ts:110
 #, needs-review
 msgid "Could not save that answer. Try again."
 msgstr "No se pudo guardar esa respuesta. Inténtalo de nuevo."
@@ -9966,7 +9974,8 @@ msgid "Could not stop {name}."
 msgstr "No se pudo detener {name}."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatActivity.ts:78
+#: src/apps/chat/chatActivity.ts:82
+#: src/apps/chat/chatThreadSlots.tsx:198
 #, needs-review
 msgid "Could not stop that. Try again."
 msgstr "No se pudo detener eso. Inténtalo de nuevo."
@@ -10964,6 +10973,11 @@ msgid "Denied"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatThreadSlots.tsx:220
+msgid "Deny"
+msgstr "Denegar"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:258
 #, needs-review
 msgid "Describe"
@@ -11098,7 +11112,7 @@ msgid "setting.generation.picture_detailed.enabled.label"
 msgstr "Imágenes detalladas"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:334
+#: src/apps/chat/chatThreadSlots.tsx:372
 #: src/shell/components/SearchTestResultBody.tsx:23
 #: src/shell/InstallStrip.tsx:122
 #: src/shell/pages/dashboard/TodaySection.tsx:197
@@ -11326,7 +11340,7 @@ msgid "Disk space"
 msgstr "Espacio en disco"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:199
+#: src/apps/chat/chatThreadSlots.tsx:236
 #: src/shell/library/LibraryUploads.tsx:75
 #: src/shell/library/LibraryUploads.tsx:76
 #: src/shell/pages/RepairsPage.tsx:160
@@ -17429,7 +17443,7 @@ msgid "just now"
 msgstr "ahora mismo"
 
 #. js-lingui-explicit-id
-#: src/shell/runningNow.ts:75
+#: src/shell/runningNow.ts:87
 #, needs-review
 msgid "Just started"
 msgstr "Acaba de empezar"
@@ -18262,7 +18276,7 @@ msgid "less than 1 minute"
 msgstr "menos de 1 minuto"
 
 #. js-lingui-explicit-id
-#: src/shell/runningNow.ts:69
+#: src/shell/runningNow.ts:81
 #, needs-review
 msgid "Less than a minute left"
 msgstr "Falta menos de un minuto"
@@ -20353,7 +20367,7 @@ msgid "Make a talking character"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:453
+#: src/apps/chat/chatThreadSlots.tsx:491
 #, needs-review
 msgid "Make a variation"
 msgstr "Crea una variación"
@@ -25055,7 +25069,7 @@ msgid "failure.voice.microphone_insecure.adultNoRepairs"
 msgstr "Abre Home en http://localhost:3000 o en una dirección https para usar el micrófono."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:115
+#: src/apps/chat/chatCodeCards.tsx:121
 msgid "Open in Code"
 msgstr "Abrir en Code"
 
@@ -27297,8 +27311,8 @@ msgid "Queue"
 msgstr "Cola"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:93
-#: src/apps/chat/chatThreadSlots.tsx:93
+#: src/apps/chat/chatThreadSlots.tsx:95
+#: src/apps/chat/chatThreadSlots.tsx:95
 #, needs-review
 msgid "Queue message"
 msgstr "Coloca el mensaje en cola"
@@ -28779,7 +28793,7 @@ msgid "failure.advice.engine_computer.next_step"
 msgstr "Inténtalo de nuevo cuando vuelva la conexión. Si sigue caído, revisa Reparaciones."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:530
+#: src/apps/chat/chatThreadSlots.tsx:568
 #, needs-review
 msgid "Retry with current companion"
 msgstr "Reintenta con la compañía actual"
@@ -33146,19 +33160,19 @@ msgid "Started"
 msgstr "Iniciado"
 
 #. js-lingui-explicit-id
-#: src/shell/runningNow.ts:79
+#: src/shell/runningNow.ts:91
 #, needs-review
 msgid "Started {count, plural, one {# hour} other {# hours}} ago"
 msgstr "Empezó hace {count, plural, one {# hora} other {# horas}}"
 
 #. js-lingui-explicit-id
-#: src/shell/runningNow.ts:78
+#: src/shell/runningNow.ts:90
 #, needs-review
 msgid "Started {count, plural, one {# minute} other {# minutes}} ago"
 msgstr "Empezó hace {count, plural, one {# minuto} other {# minutos}}"
 
 #. js-lingui-explicit-id
-#: src/shell/runningNow.ts:76
+#: src/shell/runningNow.ts:88
 #, needs-review
 msgid "Started {count, plural, one {# second} other {# seconds}} ago"
 msgstr "Empezó hace {count, plural, one {# segundo} other {# segundos}}"
@@ -33270,7 +33284,7 @@ msgid "failure.composer.starting.teen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:594
+#: src/apps/chat/chatThreadSlots.tsx:632
 #, needs-review
 msgid "Starting your AI…"
 msgstr "Iniciando tu IA..."
@@ -33434,7 +33448,7 @@ msgid "setting.ui.look.option_label.stone"
 msgstr "Piedra"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:113
+#: src/apps/chat/chatCodeCards.tsx:119
 #: src/apps/clock/StopwatchTab.tsx:66
 #: src/apps/code/SessionView.tsx:185
 #: src/apps/settings/StackChanInstallDialog.tsx:146
@@ -33471,6 +33485,7 @@ msgid "Stop after this one"
 msgstr "Detener después de esta"
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatThreadSlots.tsx:195
 #: src/apps/settings/ComputersAdmin.tsx:95
 #: src/apps/settings/ComputersAdmin.tsx:122
 msgid "Stop all"
@@ -33496,6 +33511,7 @@ msgid "Stop all coding now?"
 msgstr "¿Detener todo el código ahora?"
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatThreadSlots.tsx:202
 #: src/apps/settings/ComputersAdmin.tsx:95
 msgid "Stop all on {computer}"
 msgstr "Detener todo en {computer}"
@@ -33507,6 +33523,7 @@ msgid "setting.storage.critical_free_gb.label"
 msgstr "Avisar si el espacio libre baja de (GB)"
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatThreadSlots.tsx:205
 #: src/apps/settings/ComputersAdmin.tsx:119
 msgid "Stop every session on {computer}?"
 msgstr "¿Detener todas las sesiones en {computer}?"
@@ -34551,7 +34568,8 @@ msgid "That did not send. Try again."
 msgstr "No se envió. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:218
+#: src/apps/chat/chatThreadSlots.tsx:198
+#: src/apps/chat/chatThreadSlots.tsx:255
 #: src/apps/chat/chatToolUis.tsx:324
 #: src/apps/chat/chatToolUis.tsx:341
 #: src/apps/clock/AlarmsTab.tsx:71
@@ -35072,6 +35090,7 @@ msgid "The agent stopped because of a problem on this computer. Send your messag
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatThreadSlots.tsx:206
 #: src/apps/settings/ComputersAdmin.tsx:120
 msgid "The agent stops at once for everyone working there. What it already changed stays."
 msgstr "El agente se detiene de inmediato para todos los que trabajan ahí. Lo que ya cambió se queda."
@@ -36665,7 +36684,7 @@ msgid "Things made"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:263
+#: src/apps/chat/chatThreadSlots.tsx:301
 #: src/apps/code/codeTranscript.ts:152
 #: src/apps/settings/RobotBody.tsx:21
 msgid "Thinking"
@@ -36776,7 +36795,7 @@ msgid "This chat made {media}. Delete them too, or keep them in your Library? De
 msgstr "Este chat creó {media}. ¿Los eliminas también o los conservas en tu Biblioteca? Los archivos eliminados esperan en la Papelera durante 30 días."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:609
+#: src/apps/chat/chatThreadSlots.tsx:647
 #, needs-review
 msgid "This chat won't be saved to your history."
 msgstr "Este chat no se guardará en tu historial."
@@ -37928,7 +37947,7 @@ msgid "Turn this feature off?"
 msgstr "¿Apagar esta función?"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:385
+#: src/apps/chat/chatThreadSlots.tsx:423
 #: src/shell/Routes.tsx:305
 #, needs-review
 msgid "Turn trace"
@@ -38224,7 +38243,7 @@ msgid "Understood the request"
 msgstr "Entendió la solicitud"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:111
+#: src/apps/chat/chatCodeCards.tsx:117
 #: src/apps/code/ActivityTab.tsx:57
 #: src/apps/code/sessionActions.ts:63
 #: src/apps/settings/AutoLocksSection.tsx:73
@@ -38760,7 +38779,7 @@ msgid "Use as a reference"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:114
+#: src/apps/chat/chatCodeCards.tsx:120
 msgid "Use Auto edit"
 msgstr "Usar Edición automática"
 

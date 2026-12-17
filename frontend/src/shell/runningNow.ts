@@ -35,6 +35,18 @@ export interface RunningNowRow {
   failed?: boolean;
 }
 
+/** PC-CHATCODE-01: the request a coding session holds, with its own words (never offered without them). */
+export interface HeldRequest {
+  requestId: string;
+  words: string;
+}
+
+/** Adds Allow once and Deny to the viewer's own coding row. The answer goes to the Code route, not to the jobs or approvals routes. */
+export function withHeldRequest(row: RunningNowRow, held: HeldRequest | null): RunningNowRow {
+  if (!held || !row.own) return row;
+  return { ...row, actions: ["approve", "deny", ...row.actions], detail: held.words };
+}
+
 export interface RunningNowView {
   running: RunningNowRow[];
   waiting: RunningNowRow[];

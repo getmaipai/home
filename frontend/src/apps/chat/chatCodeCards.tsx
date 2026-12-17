@@ -25,7 +25,7 @@ const interval = (state: CodeState | undefined): number | false => (state === un
 
 /** The session as its owner sees it; anyone else gets 404 and every card draws nothing. */
 function useSession(id: string) {
-  return useQuery({ queryKey: ["code-session", id], queryFn: () => codeApi.view(id), retry: false, refetchInterval: (q) => interval(q.state.data?.session.state) });
+  return useQuery({ queryKey: ["code-session", id], queryFn: () => codeApi.view(id), enabled: id !== "", retry: false, refetchInterval: (q) => interval(q.state.data?.session.state) });
 }
 function useMessages(id: string, state: CodeState | undefined) {
   return useQuery({ queryKey: ["code-chat-messages", id, state], queryFn: () => codeApi.messages(id), retry: false, enabled: state !== undefined, refetchInterval: () => interval(state) });
@@ -56,21 +56,27 @@ export const CodePlanRender: DataMessagePartComponent<CodeSessionPart> = ({ data
   return <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((i) => i.text)} activeIndex={next === -1 ? plan.items.length : next} />;
 };
 
-/** The oldest held request; the next appears once it is answered. A request on a computer is never offered "always". */
-export const CodeRequestRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
-  const view = useSession(data.session_id);
-  const messages = useMessages(data.session_id, view.data?.session.state);
-  const refresh = useRefresh(data.session_id);
+/** The oldest held request of a session and the words that say what it is; null while there is none or the words are not there yet. */
+export function useHeld(id: string) {
+  const view = useSession(id);
+  const messages = useMessages(id, view.data?.session.state);
   const held = view.data?.requests[0];
   if (!held) return null;
   const part = parts(messages.data).find((p) => p.type === "approval" && p.request_id === held.request_id);
-  const approval = part?.type === "approval" ? part : undefined;
   // Without the request's own words there is nothing safe to say yes to.
-  if (!approval) return null;
+  return part?.type === "approval" ? { requestId: held.request_id, effect: held.effect, approval: part } : null;
+}
+
+/** The oldest held request; the next appears once it is answered. A request on a computer is never offered "always". */
+export const CodeRequestRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
+  const refresh = useRefresh(data.session_id);
+  const held = useHeld(data.session_id);
+  if (!held) return null;
+  const { approval } = held;
   const words = approvalWords(held.effect);
   return <ApprovalCard state="request" icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={approval.where ? computerWords(approval.where) : words.subtitle} {...(approval.detail ? { detail: approval.detail } : {})} numbered
     scopes={approval.session_scope === true && !approval.where ? ["once", "session"] : ["once"]}
-    onDecide={(decision, scope) => { void codeApi.answer(data.session_id, held.request_id, decision, scope).then(refresh, failed); }} />;
+    onDecide={(decision, scope) => { void codeApi.answer(data.session_id, held.requestId, decision, scope).then(refresh, failed); }} />;
 };
 
 export const CodeQuestionRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {

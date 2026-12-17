@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { runningNowAnnouncement, runningNowView, type RunningNowViewer } from "@/shell/runningNow";
+import { runningNowAnnouncement, runningNowView, withHeldRequest, type RunningNowViewer } from "@/shell/runningNow";
 import type { HomeJobView } from "@/lib/api";
 
 const NOW = Date.parse("2026-10-06T12:00:00.000Z");
@@ -153,5 +153,19 @@ describe("runningNowAnnouncement", () => {
     const sweep = job({ id: "schedule:j1", kind: "routine", startedBy: "system", forPerson: null, title: "memory.judge", state: "running" });
     const download = job({ id: "model:1", kind: "model_download", startedBy: "system", forPerson: null, title: "qwen3-8b-q4", state: "running" });
     expect(runningNowView({ jobs: [sweep, download], viewer: admin, now: NOW }).running.map((r) => r.id)).toEqual(["model:1"]);
+  });
+});
+
+describe("a coding session's held request", () => {
+  const row = () => runningNowView({ jobs: [{ id: "code:cs-1", kind: "coding_session", state: "waiting_for_you", startedBy: "marlow", forPerson: "marlow", title: "Fix the build", actions: ["stop", "open"] }], viewer: { id: "marlow", band: "adult", admin: false }, now: Date.now() }).waiting[0]!;
+
+  test("offers approve (once) and deny with the request's own words", () => {
+    const held = withHeldRequest(row(), { requestId: "creq-1", words: "Run a command? · ls" });
+    expect(held.actions).toEqual(["approve", "deny", "stop", "open"]);
+    expect(held.detail).toBe("Run a command? · ls");
+  });
+
+  test("offers nothing without a held request", () => {
+    expect(withHeldRequest(row(), null).actions).toEqual(["stop", "open"]);
   });
 });
