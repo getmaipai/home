@@ -60,6 +60,7 @@ import { mediaBandOf } from "@/lib/media/band";
 import { MAX_CLIP_BYTES, MAX_CLIP_SECONDS, deviceGate, identifySong, type IdentifyOutcome } from "@/lib/music/identify";
 import { recordIdentifyOutcome } from "@/lib/music/identifyLast";
 import { resolveListen } from "@/lib/music/listenRequests";
+import { takeDialogueClip } from "@/lib/music/dialogueClips";
 import { addHeardCandidates, noteHeardSong } from "@/lib/music/heardSong";
 import { reportNowPlaying } from "@/lib/music/nowPlaying";
 export const musicRoutes = apiRouter();
@@ -916,8 +917,10 @@ musicRoutes.openapi(identifyRoute, async (c) => {
   const kind = query.kind === "pcm16" ? { kind: "pcm16" as const, rate: query.rate! } : { kind: "container" as const };
   const clipSeconds = kind.kind === "pcm16" ? bytes.byteLength / 2 / kind.rate : null;
   if (clipSeconds !== null && clipSeconds > MAX_CLIP_SECONDS) { finish("failed", "too_long", clipSeconds); return c.json({ error: IDENTIFY_REFUSAL_LINE }, 413, NO_STORE) as never; }
-  // One clip a minute for each device (memory only). A person on the web with no device id is counted as themselves.
   const requestId = typeof query.request === "string" && /^[A-Za-z0-9]{1,64}$/.test(query.request) ? query.request : undefined;
+  // A clip Home asked for to hear a screen's dialogue: it is not a song question, so it is neither rate counted nor identified.
+  if (deviceId && requestId && takeDialogueClip(deviceId, requestId, { bytes, pcmRate: query.kind === "pcm16" ? query.rate! : null })) return c.json({ status: "no_match" as const }, 200, NO_STORE) as never;
+  // One clip a minute for each device (memory only). A person on the web with no device id is counted as themselves.
   const gateKey = deviceId || `person:${c.get("person").id}`;
   const gate = deviceGate(gateKey);
   if (!gate.ok) {

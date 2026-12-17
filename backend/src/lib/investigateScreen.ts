@@ -1,0 +1,229 @@
+// PERCEPT-24/25: work out what is on a screen for someone who asked. The still is read on this machine only: its words,
+// what it shows, and pictures found by searching those words, compared here. What the screen says is listened to while the
+// task runs, and names, titles and clues from it join the search. Only words leave the home (rule I5), built by
+// buildOutboundQuery. A private or unsure screen records nothing and searches nothing. Picture and transcript live in
+// memory for this call and are never stored or logged.
+import sharp from "sharp";
+import type { PersonRow } from "@/types";
+import type { AgeBand } from "@/lib/ageBand";
+import { db } from "@/db";
+import { people } from "@/db/schema";
+import { askPictureBytes, describePictureBytes, loadPictureParts, VISION_PICTURE_TOKENS } from "@/lib/chatPictures";
+import { completeViaStackRequest } from "@/lib/llm";
+import { transcribeAudioClip } from "@/lib/stt";
+import { encodeWav } from "@/lib/sttSession";
+import { getStackClient } from "@/lib/stackEngine";
+import { answerImageSearch } from "@/lib/packageHost";
+import { fetchAnswerImages } from "@/lib/answerImages/fetch";
+import { runPlugin } from "@/lib/plugins";
+import { requestDialogueClip, type DialogueClip } from "@/lib/music/dialogueClips";
+import { latestPictureId } from "@/lib/pictures/editTool";
+import { lookAtScreen, screenEvidence, type ScreenVerdict } from "@/lib/perception/privateScreen";
+import { buildOutboundQuery, type Evidence } from "@/lib/perception/outboundWords";
+import { whatIsPlaying } from "@/lib/perception/whatIsPlaying";
+import { listCameras, pictureFrom } from "@/lib/perception/cameraSource";
+import { isAdultBand } from "@/lib/audience";
+
+const MAX_CLIPS = 6;
+const LISTEN_MS = 60_000;
+const MAX_SEARCHES = 3;
+const COMPARE_IMAGES = 6;
+/** Cosine at which a found picture counts as the same frame. Not measured. */
+const SAME_PICTURE = 0.8;
+
+export type SearchRow = { title: string; url: string; text: string };
+export type Cues = { names: string[]; titles: string[]; clues: string[] };
+export interface InvestigateDeps {
+  now(): number;
+  classify(jpeg: Uint8Array): Promise<ScreenVerdict>;
+  readText(jpeg: Uint8Array): Promise<{ lines: { text: string }[]; language: string }>;
+  describe(jpeg: Uint8Array): Promise<string | null>;
+  playingTitle(deviceId: string): Promise<string | null>;
+  clip(deviceId: string): Promise<DialogueClip | null>;
+  transcribe(clip: DialogueClip): Promise<string>;
+  cues(heard: string): Promise<Cues>;
+  /** Titles of pictures found by these words that match the still, compared on this machine. */
+  matchingPictures(query: string, still: Uint8Array): Promise<string[]>;
+  search(query: string): Promise<SearchRow[]>;
+  synopsis(evidence: string[], rows: SearchRow[]): Promise<string | null>;
+  householdNames(): string[];
+}
+export type Investigation = { screen: ScreenVerdict; synopsis: string | null; queries: string[]; results: SearchRow[] };
+
+/** Room talk can reach the microphone while a screen plays: nothing naming someone of this home is searched. */
+export function withoutHousehold(words: string[], household: string[]): string[] {
+  const parts = household.flatMap((name) => name.toLowerCase().split(/\s+/)).filter((part) => part.length > 1);
+  if (parts.length === 0) return words;
+  const named = new RegExp(`(^|[^\\p{L}])(${parts.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})($|[^\\p{L}])`, "iu");
+  return words.filter((word) => !named.test(word));
+}
+
+export async function investigate(input: { title: string; picture: Uint8Array; deviceId: string | null }, deps: InvestigateDeps): Promise<Investigation> {
+  const look = await lookAtScreen(input.picture, { classify: deps.classify, readText: deps.readText });
+  if (look.screen !== "media") return { screen: look.screen, synopsis: null, queries: [], results: [] };
+
+  const household = deps.householdNames();
+  const media = (kind: Evidence["kind"], texts: string[]): Evidence[] => withoutHousehold(texts, household).map((text) => ({ kind, text, screen: "media" as const }));
+  const title = input.title || (input.deviceId ? (await deps.playingTitle(input.deviceId)) ?? "" : "");
+  const scene = await deps.describe(input.picture).catch(() => null);
+  const evidence: Evidence[] = [...(title ? media("title", [title]) : []), ...screenEvidence(look).filter((entry) => withoutHousehold([entry.text], household).length > 0)];
+
+  const queries: string[] = [];
+  let results: SearchRow[] = [];
+  const searchNow = async (): Promise<void> => {
+    if (queries.length >= MAX_SEARCHES) return;
+    const query = buildOutboundQuery(evidence);
+    if (!query || queries.includes(query)) return;
+    queries.push(query);
+    results = [...results, ...(await deps.search(query).catch(() => []))].filter((row, i, all) => all.findIndex((other) => other.url === row.url) === i);
+  };
+  await searchNow();
+
+  if (queries[0]) evidence.push(...media("screen_text", await deps.matchingPictures(queries[0], input.picture).catch(() => [])));
+
+  if (input.deviceId) {
+    const started = deps.now();
+    const seen = new Set<string>();
+    let quiet = 0;
+    for (let i = 0; i < MAX_CLIPS && quiet < 2 && deps.now() - started < LISTEN_MS; i += 1) {
+      const clip = await deps.clip(input.deviceId).catch(() => null);
+      if (!clip) break;
+      const heard = await deps.transcribe(clip).catch(() => "");
+      const cues = heard ? await deps.cues(heard).catch(() => null) : null;
+      const fresh = cues
+        ? [...media("media_name", cues.names), ...media("screen_text", [...cues.titles, ...cues.clues])].filter((entry) => !seen.has(entry.text.toLowerCase()))
+        : [];
+      for (const entry of fresh) seen.add(entry.text.toLowerCase());
+      evidence.push(...fresh);
+      quiet = fresh.length > 0 ? 0 : quiet + 1;
+      // The first cues are searched at once; later ones are gathered into the next search.
+      if (fresh.length > 0 && queries.length < MAX_SEARCHES - 1) await searchNow();
+    }
+  }
+  await searchNow();
+
+  const words = [...evidence.map((entry) => entry.text), ...(scene ? [`The picture shows: ${scene}`] : [])];
+  const synopsis = await deps.synopsis(words, results.slice(0, 6)).catch(() => null);
+  return { screen: "media", synopsis, queries, results: results.slice(0, 6) };
+}
+
+const stackForm = (jpeg: Uint8Array, source?: string): FormData => {
+  const form = new FormData();
+  form.set("image", new Blob([jpeg], { type: "image/jpeg" }), "still.jpg");
+  if (source) form.set("source", source);
+  return form;
+};
+
+async function fingerprint(jpeg: Uint8Array): Promise<Float32Array | null> {
+  const raw = (await getStackClient().thingFingerprint(stackForm(jpeg, "investigate"), { signal: AbortSignal.timeout(20_000) })) as { vector_b64?: unknown };
+  if (typeof raw.vector_b64 !== "string") return null;
+  const bytes = Buffer.from(raw.vector_b64, "base64");
+  return new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+}
+
+const cosine = (a: Float32Array, b: Float32Array): number => {
+  let dot = 0; let na = 0; let nb = 0;
+  for (let i = 0; i < a.length; i += 1) { dot += a[i]! * (b[i] ?? 0); na += a[i]! ** 2; nb += (b[i] ?? 0) ** 2; }
+  return na && nb ? dot / Math.sqrt(na * nb) : 0;
+};
+
+async function ask(system: string, user: string, schema: object, name: string): Promise<Record<string, unknown> | null> {
+  const result = await completeViaStackRequest("chat", {
+    model: "chat", stream: false, temperature: 0, max_tokens: 300, // answer-budget
+    messages: [{ role: "system", content: system }, { role: "user", content: user }],
+    response_format: { type: "json_schema", json_schema: { name, strict: true, schema } }, chat_template_kwargs: { enable_thinking: false },
+  }, AbortSignal.timeout(30_000), { timeoutMs: 30_000 });
+  if (!result.ok) return null;
+  const content = (result.data as { choices?: Array<{ message?: { content?: string | null } }> }).choices?.[0]?.message?.content;
+  return typeof content === "string" ? (JSON.parse(content) as Record<string, unknown>) : null;
+}
+
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && v.trim().length > 0).slice(0, 6) : []);
+const LIST = { type: "array", items: { type: "string" }, maxItems: 6 } as const;
+
+export function defaultDeps(actor: PersonRow, band: AgeBand): InvestigateDeps {
+  return {
+    now: Date.now,
+    classify: async (jpeg) => {
+      const said = (await askPictureBytes(jpeg, "image/jpeg", "You sort one picture. Answer with exactly one word: media only when the picture is a frame from a film, television show or published video, or shows a screen playing one; private when it shows messages, mail, accounts, documents or passwords, or a person or room that is not part of such a work; unsure when you cannot tell.", "What kind of picture is this? Answer with one word."))?.trim().toLowerCase().replace(/\.$/, "");
+      return said === "media" || said === "unsure" ? said : "private";
+    },
+    readText: async (jpeg) => {
+      const body = (await getStackClient().readPictureText(stackForm(jpeg), { signal: AbortSignal.timeout(20_000) })) as { lines?: unknown; language?: unknown };
+      const lines = (Array.isArray(body.lines) ? body.lines : []).filter((l): l is { text: string } => typeof (l as { text?: unknown }).text === "string");
+      return { lines, language: typeof body.language === "string" ? body.language : "und" };
+    },
+    describe: (jpeg) => describePictureBytes(jpeg, "image/jpeg"),
+    playingTitle: async (deviceId) => {
+      const playing = await whatIsPlaying(deviceId);
+      return playing ? [playing.series, playing.title].filter(Boolean).join(" ") : null;
+    },
+    clip: (deviceId) => requestDialogueClip(deviceId),
+    transcribe: async (clip) => {
+      if (clip.pcmRate === null) return transcribeAudioClip(clip.bytes, "audio/wav");
+      const view = new DataView(clip.bytes.buffer, clip.bytes.byteOffset, clip.bytes.byteLength);
+      const samples = Float32Array.from({ length: Math.floor(clip.bytes.byteLength / 2) }, (_, i) => view.getInt16(i * 2, true) / 32768);
+      return transcribeAudioClip(encodeWav(samples, clip.pcmRate), "audio/wav");
+    },
+    cues: async (heard) => {
+      const got = await ask("From these words spoken in a video, list the people's names said, the titles of works said, and other short clues about what the video is (subject, format, brand). Copy them as said. Leave a list empty when there is nothing.", heard, { type: "object", properties: { names: LIST, titles: LIST, clues: LIST }, required: ["names", "titles", "clues"], additionalProperties: false }, "cues");
+      return { names: strings(got?.names), titles: strings(got?.titles), clues: strings(got?.clues) };
+    },
+    matchingPictures: async (query, still) => {
+      const rows = (await answerImageSearch(query, actor, band)).slice(0, COMPARE_IMAGES);
+      if (rows.length === 0) return [];
+      const wanted = await fingerprint(still);
+      if (!wanted) return [];
+      const fetched = await fetchAnswerImages(rows.map((row, i) => ({ id: `c${i}`, url: row.image })));
+      const titles: string[] = [];
+      for (const image of fetched.images) {
+        const jpeg = new Uint8Array(await sharp(image.full).jpeg().toBuffer());
+        const vector = await fingerprint(jpeg).catch(() => null);
+        const row = rows[Number(image.id.slice(1))];
+        if (row && vector && cosine(wanted, vector) >= SAME_PICTURE) titles.push(row.title);
+      }
+      return titles.slice(0, 2);
+    },
+    search: async (query) => {
+      const result = await runPlugin("websearch", actor, { expression: query });
+      if (!result.ok) return [];
+      const rows = (result.value.data as { rows?: unknown } | undefined)?.rows;
+      return (Array.isArray(rows) ? (rows as Record<string, unknown>[]) : [])
+        .map((row) => ({ title: String(row.title ?? ""), url: String(row.url ?? ""), text: String(row.snippet ?? row.content ?? row.text ?? "").slice(0, 400) }))
+        .filter((row) => row.url.startsWith("http"));
+    },
+    synopsis: async (evidence, rows) => {
+      const got = await ask("Say in at most 40 words what this video or show is, from the evidence and search results. Say what you are unsure of. Do not invent names.", `Evidence:\n${evidence.join("\n")}\n\nSearch results:\n${rows.map((r) => `${r.title}: ${r.text}`).join("\n")}`, { type: "object", properties: { synopsis: { type: "string" } }, required: ["synopsis"], additionalProperties: false }, "synopsis");
+      return typeof got?.synopsis === "string" ? got.synopsis : null;
+    },
+    householdNames: () => db.select({ name: people.displayName }).from(people).all().map((row) => row.name),
+  };
+}
+
+/** One `investigate_screen` tool call: the newest picture of the chat, else the named or only camera. */
+export async function investigateInChat(
+  input: { actor: PersonRow; band: AgeBand; title: string; camera: string; deviceId: string | null; conversationId: string; temporary: boolean },
+  deps?: InvestigateDeps,
+): Promise<string> {
+  if (!isAdultBand(input.band)) return "Only an adult can ask me to look into what is on a screen.";
+  let picture: Uint8Array | null = null;
+  const id = latestPictureId(input.actor, input.conversationId, input.temporary);
+  if (id && !input.camera) {
+    const loaded = loadPictureParts(input.actor, input.conversationId, input.temporary, [{ id, name: "picture", media_type: "image/jpeg", width: 1, height: 1 }], VISION_PICTURE_TOKENS);
+    const url = loaded.parts[0]?.url;
+    if (url) picture = new Uint8Array(Buffer.from(url.slice(url.indexOf(",") + 1), "base64"));
+  } else {
+    const camera = input.camera || (listCameras().length === 1 ? listCameras()[0]! : "");
+    if (camera) {
+      const shot = await pictureFrom(input.actor, camera);
+      if (!shot.ok) return shot.error;
+      picture = shot.value.bytes;
+    }
+  }
+  if (!picture) return "Send a picture of the screen, or tell me which camera can see it, then ask again.";
+  const jpeg = new Uint8Array(await sharp(picture).resize({ width: 1280, height: 1280, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer());
+  const found = await investigate({ title: input.title, picture: jpeg, deviceId: input.deviceId }, deps ?? defaultDeps(input.actor, input.band));
+  if (found.screen !== "media") return "I did not look into that: I could not tell it is a film, show or published video, so nothing was recorded or searched.";
+  const links = found.results.slice(0, 3).map((row) => `- ${row.title} (${row.url})`);
+  return [found.synopsis ?? "I could not work out what this is.", ...links].join("\n");
+}

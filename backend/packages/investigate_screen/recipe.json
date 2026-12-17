@@ -1,0 +1,5 @@
+{
+  "id": "investigate_screen",
+  "inputs": [],
+  "steps": [{ "op": "format", "as": "reply", "text": "I have no picture from that camera yet, so I am still looking.", "speech": "I have no picture from that camera yet, so I am still looking." }]
+}

@@ -1,0 +1,63 @@
+{
+  "id": "investigate_screen",
+  "version": "0.1.0",
+  "kind": "plugin",
+  "category": "Utilities",
+  "display": "Look into what is on",
+  "description": "Work out what a video or show on screen is: read it here, listen for names and clues while it runs, and search the web with words.",
+  "offer": {
+    "mode": "conditional",
+    "gate": "investigateScreenAllowed",
+    "bench_row": "investigate-screen",
+    "priority": 31
+  },
+  "author": "MaiPai",
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/getmaipai/home",
+  "routing": {
+    "examples": [
+      "what is this video we're watching",
+      "look into what's on the tv",
+      "find out what this show is",
+      "these guys are reviewing old tapes, what is this",
+      "search up what we are watching",
+      "investigate what's on the screen"
+    ],
+    "patterns": []
+  },
+  "args": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "camera": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": false
+  },
+  "incognito": "ephemeral",
+  "requires": [],
+  "optional": [],
+  "platforms": [
+    "home"
+  ],
+  "min_role": "adult",
+  "consequential": false,
+  "offline": "full",
+  "config": [],
+  "data_sources": [],
+  "permissions": [],
+  "notifications": [],
+  "backup": "hot",
+  "background": false,
+  "contributes": {},
+  "smoke": {
+    "kind": "recipe_fixture",
+    "fixture": "tests/smoke.json"
+  },
+  "min_app": "0.1.0",
+  "tier": 0,
+  "quality_scale": "bronze"
+}

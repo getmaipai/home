@@ -3,7 +3,7 @@
 // or copied from a private screen, so every caller funnels its evidence through here.
 
 export type Evidence = {
-  kind: "title" | "brand" | "object" | "logo_text" | "printed_text" | "screen_text" | "heard_title" | "person";
+  kind: "title" | "brand" | "object" | "logo_text" | "printed_text" | "screen_text" | "heard_title" | "media_name" | "person";
   text: string;
   screen?: "media" | "private" | "unsure";
 };
@@ -34,6 +34,8 @@ function cleanEntry(text: string): string {
 
 function keep(entry: Evidence): boolean {
   if (entry.kind === "person") return false;
+  // A name heard in published media may be searched; only when the screen it came with is positively media.
+  if (entry.kind === "media_name" && entry.screen !== "media") return false;
   if (entry.screen === "private" || entry.screen === "unsure") return false;
   if (entry.kind === "screen_text" && entry.screen !== "media") return false;
   return true;

@@ -221,6 +221,8 @@ import { listCameras, lookCameraAllowed, pictureFrom } from "@/lib/perception/ca
 import { aimCamera } from "@/lib/perception/ptzAim";
 import { whoIsThatAllowed } from "@/lib/perception/whoIsThatGate";
 import { identifyThingAllowed, identifyThingInChat } from "@/lib/identifyThing";
+import { investigateScreenAllowed } from "@/lib/investigateScreenGate";
+import { investigateInChat } from "@/lib/investigateScreen";
 import { describePictureBytes } from "@/lib/chatPictures";
 
 export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal) => {
@@ -453,6 +455,24 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       }
       outcomes.push(failed
         ? outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "who_is_that_failed", failureKind: "unavailable", userMessage: text, durationMs: 0 })
+        : outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args, result: { reply: { text }, actions: [] }, durationMs: 0 }));
+      toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: failed ? { text, error_code: "unavailable" } : { text } });
+      continue;
+    }
+
+    if (tool === "investigate_screen") {
+      const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
+      let text: string;
+      let failed = false;
+      try {
+        if (!investigateScreenAllowed(state.actor, band, true)) text = "Only an adult can ask me to look into what is on. Have an adult ask instead.";
+        else text = await investigateInChat({ actor: state.actor, band, title: typeof args.title === "string" ? args.title.trim() : "", camera: typeof args.camera === "string" ? args.camera.trim() : "", deviceId: state.deviceId ?? null, conversationId: state.conversationId, temporary: state.temporary || state.ephemeral === true });
+      } catch {
+        text = "I could not look into that just now. Try again in a moment.";
+        failed = true;
+      }
+      outcomes.push(failed
+        ? outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "investigate_screen_failed", failureKind: "unavailable", userMessage: text, durationMs: 0 })
         : outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args, result: { reply: { text }, actions: [] }, durationMs: 0 }));
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: failed ? { text, error_code: "unavailable" } : { text } });
       continue;
