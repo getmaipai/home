@@ -200,6 +200,8 @@ describe("uninstall.sh sets data folders aside", () => {
     const run = runUninstall(root, "DELETE MY DATA");
 
     expect(run.exitCode).toBe(0);
+    // A sandboxed run never reaches for this machine's own Home keeper (HOME-KEEPER-01).
+    expect(run.stdout).not.toContain("Found the Home keeper");
     // The inventory comes before the confirmation summary and before any
     // folder is renamed.
     const describedAt = run.stdout.indexOf(`Describing ${join(root, "data")}`);
