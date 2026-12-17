@@ -128,6 +128,7 @@ import {
   passkeyCredentials,
   totpSecrets,
   biometricPrints,
+  thingMemory,
   placeViews,
   placeLandmarks,
   deviceStates,
@@ -198,6 +199,7 @@ export function resetDb(): void {
   db.delete(toolUndo).run();
   db.delete(memoryConsolidationCursor).run();
   db.delete(grants).run();
+  db.delete(thingMemory).run(); // PERCEPT-19
   db.delete(integrations).run(); // CONN-INSTANCES-01
   db.delete(scheduledTasks).run(); // SCHED-02
   db.delete(openQuestions).run(); // ASK-01: references people
