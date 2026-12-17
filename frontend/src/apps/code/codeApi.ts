@@ -90,10 +90,26 @@ export interface CodeReady { ready: boolean; first_missing: { id: string; say: s
 export interface CodeEnvironment { id: string; name: string; computer: string; folders?: string[]; online?: boolean; level?: "look" | "folders" | "machine" }
 export interface CodeEvent { id: string; at: string; kind: string; detail: Record<string, unknown> }
 export interface PairedComputer { id: string; name: string; online: boolean; folders: string[] }
+export type ComputerLevel = "look" | "folders" | "machine";
+/** An admin's row of GET /api/code/computers: `folders` is what the computer offers, `ceiling` the most that was set on it. */
+export interface AdminComputer extends PairedComputer { platform: string; ceiling: ComputerLevel; hub_host: boolean }
+export interface ComputerAccessRow { id: string; person_id: string; computer_id: string; level: ComputerLevel; folders: string[]; approval: "ask_each" | "no_ask"; hub_data: boolean }
+export interface ComputerGrantInput { person_id: string; level: ComputerLevel; folders?: string[]; approval?: "ask_each" | "no_ask"; hub_data?: boolean }
+export interface ComputerOverview {
+  running: { person_id: string; person: string; computer_id: string; computer: string; level: ComputerLevel | null }[];
+  audit: { id: string; computer_id: string; computer: string; person_id: string; person: string; kind: string; level: ComputerLevel | null; command: string | null; at: string; reported_by_computer: boolean }[];
+}
 export const computersApi = {
   list: () => request<(PairedComputer & { person_id: string })[]>("/api/code/computers"),
   pairingCode: () => request<{ code: string; expires_at: string }>("/api/code/computers/pairing", { method: "POST" }),
   unpair: (id: string) => request<{ ok: true }>(`/api/code/computers/${id}`, { method: "DELETE" }),
+  /** Admins only, as are the four below. */
+  listForAdmin: () => request<AdminComputer[]>("/api/code/computers"),
+  access: (id: string) => request<ComputerAccessRow[]>(`/api/code/computers/${id}/access`),
+  grant: (id: string, input: ComputerGrantInput) => request<ComputerAccessRow>(`/api/code/computers/${id}/access`, { method: "POST", body: JSON.stringify(input) }),
+  revoke: (id: string, accessId: string) => request<{ ok: true }>(`/api/code/computers/${id}/access/${accessId}`, { method: "DELETE" }),
+  overview: () => request<ComputerOverview>("/api/code/computers/audit/all"),
+  stopAll: (id: string) => request<{ stopped: number }>(`/api/code/computers/${id}/stop`, { method: "POST" }),
 };
 export interface CodeEnvironments { environments: CodeEnvironment[]; default_id: string }
 

@@ -39,7 +39,7 @@ function spendCode(entered: string, now: number): string | null {
 
 export const PAIRING_REFUSAL = "That code did not work. Make a new code in Home, under Code settings, and type it within 10 minutes.";
 
-export function pairComputer(input: { code: string; name: string; platform: "macos" }, now = Date.now()): { computer_id: string; key: string } | null {
+export function pairComputer(input: { code: string; name: string; platform: "macos" | "linux" }, now = Date.now()): { computer_id: string; key: string } | null {
   const personId = spendCode(input.code, now);
   const person = personId ? db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined : undefined;
   // Read again now: a person who lost access after making the code pairs nothing (P2).

@@ -54,7 +54,7 @@ codingComputersRoutes.openapi(pairingR, (c) => {
 
 const pairR = createRoute({
   method: "post", path: "/pair", tags: ["Code"], summary: "A computer redeems a pairing code for its helper key (no session; home network only)",
-  request: { body: { content: { "application/json": { schema: z.object({ code: z.string().min(1).max(32), name: z.string().trim().min(1).max(60), platform: z.literal("macos") }).strict() } } } },
+  request: { body: { content: { "application/json": { schema: z.object({ code: z.string().min(1).max(32), name: z.string().trim().min(1).max(60), platform: z.enum(["macos", "linux"]) }).strict() } } } },
   responses: { 201: { content: { "application/json": { schema: z.object({ computer_id: z.string(), key: z.string() }) } }, description: "The helper key, returned once." }, ...errorResponses({ 400: "Not valid", 403: "Refused", 429: "Too many tries" }) },
 });
 codingComputersRoutes.openapi(pairR, async (c) => {
@@ -158,12 +158,22 @@ const adminAuditR = createRoute({
 });
 codingComputersRoutes.openapi(adminAuditR, (c) => (isOwnerOrAdmin(c.get("person")) ? c.json(adminComputerView(), 200) : c.json({ error: NOT_ADMIN }, 403)));
 
-/** Stops this person's running sessions on this computer. */
-function stopOn(computer: string, personId: string): void {
-  const person = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined;
-  if (!person) return;
-  const rows = db.select().from(codingSessions).where(and(eq(codingSessions.personId, personId), eq(codingSessions.environmentId, `cenv-${computer}`), isNull(codingSessions.deletedAt))).all();
-  for (const row of rows) if (["queued", "starting", "working", "needs_you", "paused"].includes(row.state)) stopCodingSession(person, row.id, { keepQueue: false });
+const stopAllR = createRoute({
+  method: "post", path: "/{id}/stop", tags: ["Code"], summary: "Stop every session running on this computer, whoever's it is (admins; RULES 6a exception)", middleware: [requireAuth] as const,
+  request: { params: z.object({ id: computerId }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ stopped: z.number() }) } }, description: "How many sessions were stopped." }, ...accessErrors },
+});
+codingComputersRoutes.openapi(stopAllR, (c) => {
+  if (!isOwnerOrAdmin(c.get("person"))) return c.json({ error: NOT_ADMIN }, 403);
+  const row = computerById(c.req.valid("param").id);
+  if (!row || row.revokedAt) return c.json({ error: NOT_PAIRED }, 404);
+  return c.json({ stopped: stopOn(row.id) }, 200);
+});
+
+/** Stops the running sessions on this computer: one person's, or with no person everyone's. Returns how many. */
+function stopOn(computer: string, personId?: string): number {
+  const rows = db.select().from(codingSessions).where(and(eq(codingSessions.environmentId, `cenv-${computer}`), isNull(codingSessions.deletedAt), ...(personId ? [eq(codingSessions.personId, personId)] : []))).all();
+  return rows.filter((row) => ["queued", "starting", "working", "needs_you", "paused"].includes(row.state) && stopCodingSession({ id: row.personId }, row.id, { keepQueue: false })).length;
 }
 
 /** Whether a caller is this very computer: loopback or one of its own addresses, with nothing in between. */

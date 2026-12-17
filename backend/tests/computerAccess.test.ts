@@ -157,6 +157,17 @@ describe("taking it away ends the work", () => {
     await until(() => pc.frames.some((f) => f.t === "stop" && f.session_id === s.id));
     expect(Date.now() - began).toBeLessThan(5000);
   });
+  test("an admin stops every session on a computer at once; anyone else is refused", async () => {
+    const { boss, adult, pc, s, turn_id } = await running();
+    expect((await call(adult, "POST", `/api/code/computers/${pc.id}/stop`)).status).toBe(403);
+    const answer = await call(boss, "POST", `/api/code/computers/${pc.id}/stop`);
+    expect(await answer.json()).toEqual({ stopped: 1 });
+    await turnFinished(turn_id);
+    await until(() => pc.frames.some((f) => f.t === "stop" && f.session_id === s.id));
+  });
+  test("a Linux computer can pair", () => {
+    expect(pairComputer({ code: createPairingCode(owner()).code, name: "Box", platform: "linux" })).not.toBeNull();
+  });
   test("access lost any other way ends it on the channel's next check, within 5 seconds", async () => {
     const { pc, grant, s, turn_id } = await running();
     db.update(computerAccess).set({ validTo: new Date(Date.now() - 1000).toISOString() }).where(eq(computerAccess.id, grant.id)).run();

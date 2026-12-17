@@ -29,6 +29,12 @@ export const SETTINGS_AREAS = [...(areasFile.areas as unknown as SettingsAreaDef
 
 SETTINGS_AREAS.push({ id: "house", title: "House", audience: { min_role: "admin" }, groups: [{ label: "House", sections: ["house"] }], sections: [{ id: "house", label: "House", icon: "house", kind: "view", view: "home.house_admin", min_role: "admin" }] } as SettingsAreaDef);
 
+// PC-GRANTS-01 slice 6: who may reach which computer, for owners and admins: a page of The home, after the household.
+for (const area of SETTINGS_AREAS.filter((candidate) => candidate.id === "settings")) {
+  area.sections.push({ id: "computers", label: "Computers", icon: "laptop", scope: "household", kind: "view", view: "home.computers_admin", min_role: "admin" } as SettingsAreaDef["sections"][number]);
+  area.groups = area.groups.map((group) => ({ ...group, sections: group.sections.flatMap((id) => (id === "household" ? [id, "computers"] : [id])) }));
+}
+
 // SCHEDULED-JOBS-01 part C: Routines, the person's own scheduled and standing jobs. For a household adult: a teen or
 // a child does not see the area at all (areaAllows reads `audience.min_role`).
 SETTINGS_AREAS.push({ id: "routines", title: "Routines", audience: { min_role: "adult" }, groups: [{ label: "Routines", sections: ["routines"] }], sections: [{ id: "routines", label: "Routines", icon: "clock", kind: "view", view: "home.routines", min_role: "adult" }] } as SettingsAreaDef);
