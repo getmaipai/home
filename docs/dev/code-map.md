@@ -1011,6 +1011,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/integrations/homeAssistant.ts` | isLanHomeAssistantUrl, subscribeHomeAssistantEntities, homeAssistantEventsHealth, readHomeAssistantEntityState, refreshHomeAssistantEvents, __resetHomeAssistantEventsForTests |
 | `backend/src/lib/internetProbe.ts` | classifyInternetFailures, probeInternet, runConfiguredInternetProbe, __resetInternetProbeForTests |
 | `backend/src/lib/interruptedReply.ts` | noteInterruptedReply, takeInterruptedReply, mayCarryInterruptedReply, dropInterruptedReply, __clearInterruptedRepliesForTests |
+| `backend/src/lib/investigateScreen.ts` | withoutHousehold, investigate, defaultDeps, investigateInChat |
+| `backend/src/lib/investigateScreenGate.ts` | investigateScreenAllowed |
 | `backend/src/lib/issueStillTrue.ts` | issueStillTrue |
 | `backend/src/lib/issues.ts` | __setReminderTimingForTests, __resetReminderTimersForTests, raiseIssue, resolveIssue, listIssues, registerFixHandler |
 | `backend/src/lib/items/tool.ts` | READ_ITEM_TOOL_ID, ITEM_REF_PATTERN, ITEM_READERS, itemRefsIn, readItemToolSpec, runReadItemTool |
@@ -1215,6 +1217,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/music/commercial.ts` | COMMERCIAL_REFUSAL_LINE, provenanceFor, commercialUseOf |
 | `backend/src/lib/music/cover.ts` | coverPromptFor, finishSongCover, startSongCover |
 | `backend/src/lib/music/coverBackfill.ts` | backfillMissingCovers, maybeBackfillCovers, __resetCoverBackfillForTests |
+| `backend/src/lib/music/dialogueClips.ts` | requestDialogueClip, takeDialogueClip |
 | `backend/src/lib/music/djLines.ts` | DJ_ANGLES, DJ_LINE_PROMPT, writeDjLine, synthesizeDjLine, saveDjLine, pruneDjLines |
 | `backend/src/lib/music/effects.ts` | EFFECT_CHANGES, isEffectChange, EQ_PRESETS, EQ_BANDS_HZ, EFFECT_LABELS, COMPRESSOR_BOUNDS |
 | `backend/src/lib/music/exportFormat.ts` | EXPORT_FORMATS, EXPORT_MEDIA_TYPE, EXPORT_UNAVAILABLE_LINE, EXPORT_FAILED_LINE, convertSong |
