@@ -7,6 +7,7 @@ import { createDuplexSession, type DuplexDeps, type DuplexSession } from "@/lib/
 import { makeDuplexDeps } from "@/lib/duplexDeps";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
+import { registerClipLink } from "@/lib/music/dialogueClips";
 
 export const voiceDuplexRoutes = apiRouter();
 
@@ -148,12 +149,14 @@ voiceDuplexRoutes.get(
     const deviceId = c.get("deviceId");
     const deps = makeDeps(c.get("person") as PersonRow, deviceId);
     let handle: ReturnType<typeof createDuplexSocket> | null = null;
+    let unlinkClips: (() => void) | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
     return {
       onOpen(_e, ws) {
         try {
           if (deviceId) forgetScene(deviceId);   // a new conversation never sees an earlier one's pictures
           handle = createDuplexSocket(deps, ws);
+          if (deviceId) unlinkClips = registerClipLink(deviceId, (message) => ws.send(JSON.stringify(message)));
           timer = setInterval(() => {
             try {
               handle?.tick();
@@ -185,6 +188,7 @@ voiceDuplexRoutes.get(
       onClose() {
         if (timer) clearInterval(timer);
         timer = null;
+        unlinkClips?.();
         handle?.close();
         handle = null;
       },

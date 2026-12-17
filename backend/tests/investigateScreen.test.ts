@@ -1,7 +1,7 @@
 // The investigate loop with injected engines: what reaches the search is the real buildOutboundQuery's output.
 import { expect, test } from "bun:test";
 import { investigate, investigateInChat, withoutHousehold, type Cues, type InvestigateDeps } from "@/lib/investigateScreen";
-import { requestDialogueClip, takeDialogueClip } from "@/lib/music/dialogueClips";
+import { registerClipLink, requestDialogueClip, takeDialogueClip } from "@/lib/music/dialogueClips";
 import { buildOutboundQuery } from "@/lib/perception/outboundWords";
 
 const clip = { bytes: new Uint8Array(4), pcmRate: 16_000 };
@@ -74,4 +74,14 @@ test("a clip Home asked for reaches the asker, from that robot only", async () =
 test("a child is refused before anything is looked at", async () => {
   const said = await investigateInChat({ actor: {} as never, band: "child", title: "", camera: "", deviceId: null, conversationId: "c", temporary: false });
   expect(said).toContain("adult");
+});
+
+test("a robot in a voice conversation is asked over that connection", async () => {
+  const sent: { name: string; request_id: string }[] = [];
+  const unlink = registerClipLink("device-3", (message) => sent.push(message));
+  const waiting = requestDialogueClip("device-3", (() => { throw new Error("the event stream must not be used"); }) as never);
+  expect(sent[0]?.name).toBe("send_clip");
+  expect(takeDialogueClip("device-3", sent[0]!.request_id, clip)).toBe(true);
+  expect(await waiting).toEqual(clip);
+  unlink();
 });
