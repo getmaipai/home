@@ -1812,20 +1812,6 @@ export const placeLandmarks = sqliteTable(
 
 // PERCEPT-19 (rules I2, I4): things the household showed Home. What names a thing and its fingerprint are encrypted at rest; no
 // picture is kept, and forgetting one is a real delete.
-// PERCEPT-37/38: the recorded yes of a person being looked after. One row per yes: scenario, who, by whom, the carers,
-// when, and when withdrawn. Never anything seen or heard.
-export const careConsents = sqliteTable("care_consents", {
-  id: text("id").primaryKey(),
-  scenario: text("scenario").notNull(),
-  personId: text("person_id").notNull().references(() => people.id),
-  givenBy: text("given_by").notNull().references(() => people.id),
-  // JSON array of carer person ids.
-  carers: text("carers").notNull(),
-  givenAt: text("given_at").notNull(),
-  withdrawnAt: text("withdrawn_at"),
-  hlc: text("hlc").notNull(),
-});
-
 export const thingMemory = sqliteTable("thing_memory", {
   id: text("id").primaryKey(),
   // JSON of { kind, brand, model, facts, provenance }, encrypted.
