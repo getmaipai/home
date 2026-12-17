@@ -533,6 +533,11 @@ msgid "{detail}, otherwise fine."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:8
+msgid "notification.house.sound_event"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:773
 msgid "{display_name} is now enrolled for face recognition."
 msgstr ""
@@ -721,16 +726,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/PackageAppPage.tsx:352
 msgid "{label} did not load. Check your connection, then try again."
-msgstr ""
-
-#. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:8
-msgid "notification.house.sound_event"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:9
-msgid "notification.house.sound_event_alarm"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -29372,6 +29367,11 @@ msgstr ""
 #: src/shell/statusApps.ts:64
 #: src/shell/statusSummary.ts:48
 msgid "Something is down"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:9
+msgid "notification.house.sound_event_alarm"
 msgstr ""
 
 #. js-lingui-explicit-id

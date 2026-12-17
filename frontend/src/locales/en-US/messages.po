@@ -537,6 +537,11 @@ msgid "{detail}, otherwise fine."
 msgstr "{detail}, otherwise fine."
 
 #. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:8
+msgid "notification.house.sound_event"
+msgstr "{device} heard something."
+
+#. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:773
 msgid "{display_name} is now enrolled for face recognition."
 msgstr "{display_name} is now enrolled for face recognition."
@@ -726,16 +731,6 @@ msgstr "{label} clip"
 #: src/shell/pages/PackageAppPage.tsx:352
 msgid "{label} did not load. Check your connection, then try again."
 msgstr "{label} did not load. Check your connection, then try again."
-
-#. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:8
-msgid "notification.house.sound_event"
-msgstr "{label} heard by {device}"
-
-#. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:9
-msgid "notification.house.sound_event_alarm"
-msgstr "{label} heard by {device}"
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/notificationCopy.ts:32
@@ -29386,6 +29381,11 @@ msgstr "Something is being made."
 #: src/shell/statusSummary.ts:48
 msgid "Something is down"
 msgstr "Something is down"
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:9
+msgid "notification.house.sound_event_alarm"
+msgstr "Something may be wrong, check the room."
 
 #. js-lingui-explicit-id
 #: src/shell/activity.ts:58

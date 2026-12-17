@@ -594,6 +594,11 @@ msgid "{detail}, otherwise fine."
 msgstr "{detail}, lo demás está bien."
 
 #. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:8
+msgid "notification.house.sound_event"
+msgstr "{device} escuchó algo."
+
+#. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:773
 #, needs-review
 msgid "{display_name} is now enrolled for face recognition."
@@ -813,16 +818,6 @@ msgstr ""
 #: src/shell/pages/PackageAppPage.tsx:352
 msgid "{label} did not load. Check your connection, then try again."
 msgstr ""
-
-#. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:8
-msgid "notification.house.sound_event"
-msgstr "{device} escuchó algo."
-
-#. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:9
-msgid "notification.house.sound_event_alarm"
-msgstr "Puede que algo esté mal. Revisa la habitación."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/notificationCopy.ts:32
@@ -32596,6 +32591,11 @@ msgstr ""
 #, needs-review
 msgid "Something is down"
 msgstr "Algo no funciona"
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:9
+msgid "notification.house.sound_event_alarm"
+msgstr "Puede que algo esté mal. Revisa la habitación."
 
 #. js-lingui-explicit-id
 #: src/shell/activity.ts:58
