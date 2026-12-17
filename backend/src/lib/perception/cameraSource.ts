@@ -28,6 +28,43 @@ function doFetch(url: string, init?: RequestInit): Promise<Response> {
   return testFetch ? testFetch(url, init) : fetch(url, init);
 }
 
+/** Ask Home Assistant through the same seam pictures use, so tests stub one place. */
+export function cameraFetch(url: string, init?: RequestInit): Promise<Response> {
+  return doFetch(url, init);
+}
+
+/** Five seconds, shared by every camera call so a slow hub either answers or is not there right now. */
+export const CAMERA_TIMEOUT_MS = TIMEOUT_MS;
+
+/** The adult-only gate: only an adult may drive a camera. Returns a refusal a caller can hand back as-is. */
+export function requireAdultActor(actor: PersonRow): { ok: true } | { ok: false; error: string } {
+  if (speakerAgeBand(actor, new Date()) !== "adult") {
+    return { ok: false, error: "Only an adult can work with a camera. Have an adult ask instead." };
+  }
+  return { ok: true };
+}
+
+/** Check that an entity id is on this home's camera list. Returns a refusal naming the entity when it is not. */
+export function requireCameraAdded(entityId: string): { ok: true } | { ok: false; error: string } {
+  if (!listCameras().includes(entityId)) {
+    return { ok: false, error: `${entityId} is not one of this home's cameras yet. An owner or admin has to add it first.` };
+  }
+  return { ok: true };
+}
+
+/** The saved Home Assistant URL and access token, trimmed, with refusals that say where to fix them. */
+export function homeConnection(): { ok: true; baseUrl: string; accessToken: string } | { ok: false; error: string } {
+  const baseUrl = getHouseholdSettingValue("home.base_url");
+  const accessToken = getHouseholdSettingValue("home.access_token");
+  if (typeof baseUrl !== "string" || baseUrl.trim().length === 0) {
+    return { ok: false, error: "Home Assistant has no URL saved, so its camera cannot be reached. Open Settings, then Integrations, and save the Home Assistant URL." };
+  }
+  if (typeof accessToken !== "string" || accessToken.trim().length === 0) {
+    return { ok: false, error: "Home Assistant has no access token saved, so its camera cannot be reached. Open Settings, then Integrations, and save the Home Assistant access token." };
+  }
+  return { ok: true, baseUrl: baseUrl.trim().replace(/\/+$/, ""), accessToken: accessToken.trim() };
+}
+
 /** The entity ids an admin added, in the order they typed them. Empty until someone adds one. */
 export function listCameras(): string[] {
   const raw = getHouseholdSettingValue(CAMERAS_KEY);
@@ -59,26 +96,17 @@ export function removeCamera(actor: PersonRow, entityId: string): { ok: true } |
 /** One picture from an added camera, taken because an adult asked. Refused for a child or teen, for a camera nobody added, and for any
  * answer Home Assistant gives that is not an image under four megabytes. */
 export async function pictureFrom(actor: PersonRow, entityId: string): Promise<{ ok: true; value: Observation } | { ok: false; error: string }> {
-  if (speakerAgeBand(actor, new Date()) !== "adult") {
-    return { ok: false, error: "Only an adult can ask for a picture from a camera. Have an adult ask instead." };
-  }
-  const cameras = listCameras();
-  if (!cameras.includes(entityId)) {
-    return { ok: false, error: `${entityId} is not one of this home's cameras yet. An owner or admin has to add it first.` };
-  }
-  const baseUrl = getHouseholdSettingValue("home.base_url");
-  const accessToken = getHouseholdSettingValue("home.access_token");
-  if (typeof baseUrl !== "string" || baseUrl.trim().length === 0) {
-    return { ok: false, error: "Home Assistant has no URL saved, so its camera cannot be reached. Open Settings, then Integrations, and save the Home Assistant URL." };
-  }
-  if (typeof accessToken !== "string" || accessToken.trim().length === 0) {
-    return { ok: false, error: "Home Assistant has no access token saved, so its camera cannot be reached. Open Settings, then Integrations, and save the Home Assistant access token." };
-  }
+  const adultGate = requireAdultActor(actor);
+  if (!adultGate.ok) return adultGate;
+  const added = requireCameraAdded(entityId);
+  if (!added.ok) return added;
+  const connection = homeConnection();
+  if (!connection.ok) return connection;
 
-  const url = `${baseUrl.trim().replace(/\/+$/, "")}/api/camera_proxy/${entityId}`;
+  const url = `${connection.baseUrl}/api/camera_proxy/${entityId}`;
   let response: Response;
   try {
-    response = await doFetch(url, { headers: { authorization: `Bearer ${accessToken.trim()}` }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    response = await doFetch(url, { headers: { authorization: `Bearer ${connection.accessToken}` }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error);
     return { ok: false, error: `Home Assistant did not answer at ${url}: ${why}. Check that the instance is running and reachable, then ask again.` };
