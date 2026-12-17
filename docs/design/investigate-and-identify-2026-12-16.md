@@ -191,7 +191,7 @@ A person learns someone over time: a face, then a voice, then a name, then what 
 The ladder:
 
 1. **Stranger.** A face or voice with no match. Nothing is named.
-2. **Seen again.** The same unnamed face or voice comes back. Home knows that much and no more. A voice like this is forgotten as A6 says.
+2. **Seen again.** The same unnamed face or voice comes back. Home knows that much and no more, in memory only: nothing about an unnamed person is written to disk, and a voice is forgotten as A6 says. A face print is kept only once a name is learned (I4).
 3. **Linked.** A face and a voice are one person only when they are seen speaking, more than once.
 4. **Named.** Someone says the name ("this is Sam"). The person can correct it, and the correction wins.
 5. **Known.** What they say about themselves becomes memories on that person, through the memory system Home already has. No second memory store.

@@ -26,7 +26,7 @@ The wording in "Allows" is unchanged from the first draft.
 | D7 | A crop of a face or logo from published media may be sent to one named service when local matching fails, never from a private screen, a home photo or video, a live person or a child's face | a picture leaves your home, and the service may keep it |
 | D8 | A security camera may record to the hub, encrypted, for a set number of days, then delete | footage of your family exists on disk |
 | D9 | In a mode an adult turns on, the robot may speak first outside a task: a danger, something useful or a short social remark about what it sees, never about a body, age, health, mood or dress state | unwanted or awkward comments, and it is plainly watching you |
-| D10 | Home may keep a voice print for a person met at home, link it to their face print when it sees them speak, and take their name from what is said, with no enrollment. A child only with a parent's yes. Recognition only names and unlocks nothing | guests and visitors have voice and face data kept without having signed up |
+| D10 | Home may keep a voice print for a person met at home, link it to their face print when it sees them speak, and take their name from what is said, with no enrollment. Prints are encrypted, and an admin can see and forget them. Never a voice from a television or a call. A child only with a parent's yes. Recognition only names and unlocks nothing. It narrows A2 and A6 | guests and visitors have voice and face data kept without having signed up |
 
 No draft allows detecting breathing, naming a stranger, or presenting the robot as a safety or medical device.
 
