@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { cpus, loadavg } from "node:os";
 import { z } from "zod";
 import { classDir } from "./paths";
-import { makeDir } from "@/lib/classFolders";
+import { makeDir } from "./classFolders";
 
 export interface VoiceTimingRecord {
   turn_id: string;

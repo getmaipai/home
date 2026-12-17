@@ -6,7 +6,7 @@ import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 import { classDir } from "./paths";
-import { makeDir } from "@/lib/classFolders";
+import { makeDir } from "./classFolders";
 
 export const VOICE_TRACE_EVENTS = [
   "session_open", "mic_settings", "mic_echo", "mic_gate", "output", "ready", "grant", "pool", "mode",
