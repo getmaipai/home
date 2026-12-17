@@ -9,7 +9,10 @@
 # layout: local backups and backups a paired device pushed here are never
 # nested inside `data/`). Honors MAIPAI_DATA_DIR/MAIPAI_BACKUP_DIR the
 # same way the backend itself does, for an install that relocated them.
-# Never destroys anything silently: the default on every prompt is "keep."
+# Never destroys anything silently: the default on every prompt is "keep.",
+# and a confirmed answer renames each data folder to <name>.set-aside-<date>
+# beside itself rather than deleting it, so a wrong answer costs one rename
+# back instead of a household's records.
 #
 # Also removes the MaiPai Stack (HOME-STACK-01), if scripts/install.sh
 # installed one: reads the account it runs as back from stack/.user (the
@@ -17,8 +20,12 @@
 # below rather than a second prompt of its own - "delete my data" means
 # every directory listed, stack/data included, or none of them.
 set -euo pipefail
-cd "$(dirname "$0")/.."
-ROOT="$(pwd)"
+# SCRIPT_DIR is where this script lives; ROOT is the install being removed.
+# MAIPAI_HOME_ROOT overrides ROOT so a test (or an unusual layout) can point
+# the whole run at another folder without moving the repo.
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT="${MAIPAI_HOME_ROOT:-$(cd "${SCRIPT_DIR}/.." && pwd)}"
+DATA_LOCATION=(bun "${SCRIPT_DIR}/../backend/scripts/data-location.ts")
 
 # Sourced, not copied: detect_os/detect_arch/render_stack_binary_name
 # below are install.sh's own (one definition - a code review found an
@@ -27,7 +34,7 @@ ROOT="$(pwd)"
 # and not the other). Safe to source: install.sh only runs its own
 # main() when executed or piped, never when sourced (see its own
 # comment at the bottom for why that guard is written the way it is).
-source "${ROOT}/scripts/install.sh"
+source "${SCRIPT_DIR}/install.sh"
 
 echo "MaiPai Home uninstaller"
 echo "Repo root: $ROOT"
@@ -36,16 +43,22 @@ echo
 # --- Service (the exact names/locations scripts/install.sh registers) ---
 SERVICE_NAME="maipai-home"
 removed_service=false
+# Every system location below has an override, so a run against a temp folder
+# touches nothing outside it.
+SYSTEMD_UNIT_DIR="${MAIPAI_SYSTEMD_UNIT_DIR:-/etc/systemd/system}"
+SUDOERS_FILE="${MAIPAI_SUDOERS_FILE:-/etc/sudoers.d/maipai-home}"
+LAUNCHD_DIR="${MAIPAI_LAUNCHD_DIR:-/Library/LaunchDaemons}"
+LOCAL_BIN_DIR="${MAIPAI_LOCAL_BIN_DIR:-/usr/local/bin}"
 
 if command -v systemctl >/dev/null 2>&1 && systemctl list-unit-files 2>/dev/null | grep -q "^${SERVICE_NAME}\.service"; then
   echo "== Found a systemd unit: ${SERVICE_NAME}.service"
   sudo systemctl stop "${SERVICE_NAME}.service" 2>/dev/null || true
   sudo systemctl disable "${SERVICE_NAME}.service" 2>/dev/null || true
-  sudo rm -f "/etc/systemd/system/${SERVICE_NAME}.service"
+  sudo rm -f "${SYSTEMD_UNIT_DIR}/${SERVICE_NAME}.service"
   # The one-shot unit the setup wizard starts to install the AI engine, and
   # the rule that lets Home start it.
   sudo systemctl stop "${STACK_STEP_UNIT}" 2>/dev/null || true
-  sudo rm -f "/etc/systemd/system/${STACK_STEP_UNIT}" /etc/sudoers.d/maipai-home
+  sudo rm -f "${SYSTEMD_UNIT_DIR}/${STACK_STEP_UNIT}" "${SUDOERS_FILE}"
   sudo systemctl daemon-reload
   echo "   Removed."
   removed_service=true
@@ -56,7 +69,7 @@ if command -v launchctl >/dev/null 2>&1; then
   # registers it that way deliberately, so the hub keeps running with no
   # one logged in, the same reason systemd's unit above targets
   # multi-user.target rather than a per-user session.
-  PLIST="/Library/LaunchDaemons/com.maipai.home.plist"
+  PLIST="${LAUNCHD_DIR}/com.maipai.home.plist"
   if [ -f "$PLIST" ]; then
     echo "== Found a launchd daemon: $PLIST"
     sudo launchctl bootout system "$PLIST" 2>/dev/null || true
@@ -65,7 +78,7 @@ if command -v launchctl >/dev/null 2>&1; then
     removed_service=true
   fi
   # The daily log trimmer install.sh adds next to it.
-  LOGROTATE_PLIST="/Library/LaunchDaemons/com.maipai.logrotate.plist"
+  LOGROTATE_PLIST="${LAUNCHD_DIR}/com.maipai.logrotate.plist"
   if [ -f "$LOGROTATE_PLIST" ]; then
     echo "== Found the log rotation daemon: $LOGROTATE_PLIST"
     sudo launchctl bootout system "$LOGROTATE_PLIST" 2>/dev/null || true
@@ -75,9 +88,10 @@ if command -v launchctl >/dev/null 2>&1; then
 fi
 
 # The maipai start/stop command install.sh adds (MAIPAI-CLI-01).
-if [ -f /usr/local/bin/maipai ]; then
-  echo "== Found the maipai command: /usr/local/bin/maipai"
-  sudo rm -f /usr/local/bin/maipai
+MAIPAI_COMMAND="${LOCAL_BIN_DIR}/maipai"
+if [ -f "${MAIPAI_COMMAND}" ]; then
+  echo "== Found the maipai command: ${MAIPAI_COMMAND}"
+  sudo rm -f "${MAIPAI_COMMAND}"
   echo "   Removed."
 fi
 
@@ -147,6 +161,37 @@ echo
 # override first, the documented default otherwise), and all three are
 # offered together under one confirmation, since "delete my data" means
 # all of it or none of it, not two out of three directories.
+# DATA-LOCATION-03b: describe before delete, and set aside instead of
+# deleting. Nothing below is removed with rm -rf: each folder that survives
+# the confirmation is renamed to <name>.set-aside-<YYYYMMDD> beside itself,
+# so a wrong answer costs a rename back instead of a household's records.
+SET_ASIDE_STAMP="$(date +%Y%m%d)"
+
+# Prints what one folder holds through data-location.ts describe, indented so
+# it reads as part of this listing. A folder describe cannot read is reported,
+# never fatal: the uninstall still has to reach its prompt.
+describe_data_folder() {
+  local dir="$1"
+  echo "   --- What ${dir} holds ---"
+  if ! "${DATA_LOCATION[@]}" describe "$dir" 2>&1 | sed 's/^/   /'; then
+    echo "   Could not describe ${dir}. Look at it by hand before answering."
+  fi
+}
+
+# Renames a data folder aside and says where it went. An existing target gets
+# a number, so two runs on the same day do not fight over one name.
+set_aside() {
+  local dir="$1"
+  local base="${dir%/}"
+  local target="${base}.set-aside-${SET_ASIDE_STAMP}"
+  local n=1
+  while [ -e "$target" ]; do
+    n=$((n + 1))
+    target="${base}.set-aside-${SET_ASIDE_STAMP}-${n}"
+  done
+  mv "$base" "$target" && echo "   Set aside ${base} -> ${target}. Put it back with: mv \"${target}\" \"${base}\""
+}
+
 DATA_DIR="${MAIPAI_DATA_DIR:-$ROOT/data}"
 BACKUP_DIR="${MAIPAI_BACKUP_DIR:-$ROOT/backups}"
 RECEIVED_BACKUPS_DIR="$(dirname "$BACKUP_DIR")/received-backups"
@@ -163,12 +208,14 @@ for D in "$DATA_DIR" "$BACKUP_DIR" "$RECEIVED_BACKUPS_DIR" "${UPGRADE_DIRS[@]}";
     FOUND_ANY=true
     SIZE=$(du -sh "$D" 2>/dev/null | cut -f1)
     echo "== Found: $D ($SIZE)"
+    describe_data_folder "$D"
   fi
 done
 if [ -n "$STACK_USER" ] && [ -d "$STACK_DATA_DIR" ]; then
   FOUND_ANY=true
   SIZE=$(du -sh "$STACK_DATA_DIR" 2>/dev/null | cut -f1)
   echo "== Found: $STACK_DATA_DIR ($SIZE) - the Stack's own models and settings"
+  describe_data_folder "$STACK_DATA_DIR"
 fi
 
 CONFIRM=""
@@ -177,7 +224,9 @@ if $FOUND_ANY; then
   read -r -p "   Delete all of it? Type exactly \"DELETE MY DATA\" to confirm, anything else keeps everything: " CONFIRM
   if [ "$CONFIRM" = "DELETE MY DATA" ]; then
     for D in "$DATA_DIR" "$BACKUP_DIR" "$RECEIVED_BACKUPS_DIR" "${UPGRADE_DIRS[@]}"; do
-      [ -d "$D" ] && rm -rf "$D" && echo "   Deleted $D."
+      if [ -d "$D" ]; then
+        set_aside "$D"
+      fi
     done
   else
     echo "   Kept - nothing above was touched. Move these somewhere safe if you're removing this directory too."
@@ -191,20 +240,28 @@ echo
 if [ -n "$STACK_USER" ]; then
   if $STACK_BINARY_USABLE; then
     if [ "$CONFIRM" = "DELETE MY DATA" ]; then
-      echo "== Removing the Stack's service and data..."
-      run_as_console_user "$STACK_OS" "$STACK_USER" STACK_DATA_DIR="$STACK_DATA_DIR" "$STACK_BINARY" uninstall-service --remove-data
+      echo "== Removing the Stack's service and setting its data aside..."
+      # The service goes first, then this script renames stack/data itself:
+      # one set-aside rule for every folder here, whether or not the binary is
+      # usable, so no branch can delete household data.
+      run_as_console_user "$STACK_OS" "$STACK_USER" STACK_DATA_DIR="$STACK_DATA_DIR" "$STACK_BINARY" uninstall-service
+      if [ -d "$STACK_DATA_DIR" ]; then
+        set_aside "$STACK_DATA_DIR"
+      fi
     else
       echo "== Removing the Stack's service (data kept)..."
       run_as_console_user "$STACK_OS" "$STACK_USER" STACK_DATA_DIR="$STACK_DATA_DIR" "$STACK_BINARY" uninstall-service
     fi
   else
     # No usable binary to call uninstall-service through, so this
-    # script deletes stack/data itself when confirmed (it is a plain
+    # script sets stack/data aside itself when confirmed (it is a plain
     # directory under $STACK_DATA_DIR, not something only the binary
-    # can remove) - but the service registration needs a person to
+    # can move) - but the service registration needs a person to
     # remove it, since this script has no way to run one as $STACK_USER.
     if [ "$CONFIRM" = "DELETE MY DATA" ]; then
-      [ -d "$STACK_DATA_DIR" ] && rm -rf "$STACK_DATA_DIR" && echo "   Deleted $STACK_DATA_DIR."
+      if [ -d "$STACK_DATA_DIR" ]; then
+        set_aside "$STACK_DATA_DIR"
+      fi
     fi
     echo "== Could not run uninstall-service (no usable binary) - remove its service registration by hand as ${STACK_USER}:"
     echo "   macOS:  sudo -u ${STACK_USER} launchctl bootout gui/\$(id -u ${STACK_USER})/com.maipai.stack"
@@ -214,7 +271,7 @@ if [ -n "$STACK_USER" ]; then
 fi
 
 if [ "$CONFIRM" = "DELETE MY DATA" ]; then
-  echo "== Your data is deleted."
+  echo "== Your data folders were set aside, not deleted. Delete the *.set-aside-${SET_ASIDE_STAMP} folders yourself once you are sure."
 else
   echo "== Your data was kept: $DATA_DIR and the folders listed above."
 fi

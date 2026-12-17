@@ -15,7 +15,6 @@ import { Database } from "bun:sqlite";
 import { readFolderMarker } from "@maipai/core/src/dataLocation";
 import type { DataFolder } from "@maipai/core/src/dataLocation";
 import { DATA_CLASSES } from "./dataClasses";
-import { walkFiles } from "./storage";
 
 /** How deep below the described folder subfolders are still scanned for
  * markers. Three levels covers every default class layout Home declares
@@ -74,6 +73,23 @@ export interface FolderDescription {
    * of the records sidecar names. */
   unknown: string[];
   database: DatabaseDescription | { error: string } | null;
+}
+
+/** Every regular file under `dir`, links not followed. Kept here on purpose:
+ * lib/storage.ts's walker lives beside an import of the household database,
+ * and a describe must never open (or create) one. */
+function walkFiles(dir: string, onFile: (path: string) => void): void {
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(path, onFile);
+    else if (entry.isFile()) onFile(path);
+  }
 }
 
 /** Every directory at or below `root`, up to `depth` levels down, nearest
