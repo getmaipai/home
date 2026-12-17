@@ -1454,14 +1454,16 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotAddressedTuner.ts` | TUNER_LABELS_USED, TUNER_STEP_MS, TUNER_MIN_OFFSET_MS, TUNER_MAX_OFFSET_MS, FOLLOW_UP_FLOOR_MS, FOLLOW_UP_CEILING_MS |
 | `backend/src/lib/robotAssets.ts` | ROBOT_ASSETS, robotAssetPath, verifyRobotAssetFile, isRobotAssetAvailable, ensureRobotAssets, ensureRobotAssetIds |
 | `backend/src/lib/robotCheckin.ts` | ROBOT_CHECKIN_ONLINE_MS, recordRobotCheckin, getRobotCheckin, getRobotUnitOnlineAt, forgetRobotCheckin, __forgetRobotCheckinsForTests |
-| `backend/src/lib/robotClips.ts` | REACHY_BOARD, REACHY_CLIPS, buildRobotClips, clipTextPassesFloor, robotClipBundlePath, robotClipBundleExists |
+| `backend/src/lib/robotClips.ts` | REACHY_BOARD, REACHY_CLIPS, buildRobotClips, robotClipBundlePath, robotClipBundleExists, readRobotClipBundle |
 | `backend/src/lib/robotCommands.ts` | ROBOT_COMMAND_IDS, VOLUME_STEP, VOLUME_FLOOR, VOLUME_CEILING, MAX_TURN_DEG_PER_S, parseRobotCommand |
 | `backend/src/lib/robotCompanion.ts` | ROBOT_CONTROLS_KEY, ROBOT_COMPANION_KEY, ROBOT_GUISE_KEY, companionAudienceOf, companionFloor, companionInfo |
 | `backend/src/lib/robotCredentials.ts` | storeRobotCredential, getRobotCredential, getRobotCredentialForHostKey, hasRotatedRobotCredential, robotNeedsPasswordRotation |
 | `backend/src/lib/robotDemoMode.ts` | parseDemoCommand, demoModeOn, setDemoMode, noteRobotActivity, runDemoCommand, __resetDemoModeForTests |
 | `backend/src/lib/robotDiscovery.ts` | discoverRobots |
 | `backend/src/lib/robotFaces.ts` | FACE_MATCH_THRESHOLD, namedUnder, robotCameraWatchLevel, enrolledFaces, stillNameable, __setFaceModelForTests |
+| `backend/src/lib/robotHandling.ts` | HANDLING_EVENTS, poolClips, refreshHandlingPool, liveHandlingLine, __resetHandlingForTests |
 | `backend/src/lib/robotHost.ts` | __setRobotHostReleaseForTests, robotHostRelease, robotHostRunningVersion, __resetRobotHostsForTests, getRobotHostRecord, updateRobotHostRecord |
+| `backend/src/lib/robotLineFloor.ts` | floorReason, clipTextPassesFloor |
 | `backend/src/lib/robotOffers.ts` | OFFER_SNOOZE_MS, OFFER_BACKOFF_MS, OFFER_BACKOFF_AFTER_IGNORED, DEFAULT_OFFER_TTL_MS, createRobotOffer, personMayBeAddressed |
 | `backend/src/lib/robotOfflineWatch.ts` | ROBOT_OFFLINE_AFTER_MS, ROBOT_OFFLINE_POLL_MS, __setRobotOfflineNotifierForTests, __setRobotOfflineHubStartForTests, pollRobotOffline, startRobotOfflineWatch |
 | `backend/src/lib/robotPeople.ts` | followUpAllowed, listRobotPeople |

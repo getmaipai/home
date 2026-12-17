@@ -28,7 +28,8 @@ import { discoverRobots } from "@/lib/robotDiscovery";
 import { rotateRobotPassword, readRobotHostKey, RobotPasswordRotationError } from "@/lib/robotSsh";
 import { storeRobotCredential, hasRotatedRobotCredential, getRobotCredential, getRobotCredentialForHostKey } from "@/lib/robotCredentials";
 import { ensureRobotAssets, isRobotAssetAvailable, readVerifiedRobotAsset, robotAssetById, ROBOT_ASSETS } from "@/lib/robotAssets";
-import { ensureBoardClips, readRobotClipBundle, readVerifiedRobotClipAsset, robotClipAssetForDevice, robotClipBundleExists } from "@/lib/robotClips";
+import { ensureBoardClips, readRobotClipBundle, readVerifiedRobotClipAsset, robotClipAssetForDevice, robotClipBundleExists, adultVoice } from "@/lib/robotClips";
+import { HANDLING_EVENTS, liveHandlingLine } from "@/lib/robotHandling";
 import { noteRobotActivity } from "@/lib/robotDemoMode";
 import { closeDeviceCommandChannel, deviceCommandWebSocket, issueDeviceCommand, sendEphemeralDeviceCommand } from "@/lib/deviceCommands";
 import { listHubEndpoints } from "@/lib/hubEndpoints";
@@ -540,6 +541,25 @@ devicesRoutes.openapi(robotAssetBytesRoute, async (c) => {
     status: 200,
     headers: { "Content-Type": "application/octet-stream", "Content-Length": String(asset.bytes), ETag: `"${asset.sha256}"`, "Cache-Control": "private, max-age=31536000, immutable" },
   });
+});
+
+const robotHandlingRoute = createRoute({
+  method: "post", path: "/me/handling", tags: ["Devices"], summary: "Speak one line for the moment a robot is being handled",
+  middleware: [requireDeviceSession("robot")] as const,
+  request: { body: { content: { "application/json": { schema: z.object({ event: z.enum(HANDLING_EVENTS) }) } } } },
+  responses: {
+    200: { description: "Recorded speech for that moment." },
+    204: { description: "No line was ready in time; say nothing." },
+    ...errorResponses({ 400: "Unknown handling event", 401: "Not signed in", 403: "Not a robot device session" }),
+  },
+});
+devicesRoutes.openapi(robotHandlingRoute, async (c) => {
+  const parsed = z.object({ event: z.enum(HANDLING_EVENTS) }).safeParse(c.req.valid("json"));
+  if (!parsed.success) return c.json({ error: `Send an event of ${HANDLING_EVENTS.join(", ")}.` }, 400);
+  const deviceId = c.get("deviceId");
+  const line = await liveHandlingLine(deviceId, parsed.data.event, { voice: adultVoice(deviceId) });
+  if (!line) return c.body(null, 204);
+  return new Response(line.bytes, { status: 200, headers: { "Content-Type": line.contentType, "Content-Length": String(line.bytes.byteLength) } });
 });
 
 const sendCommandRoute = createRoute({

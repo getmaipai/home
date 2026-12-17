@@ -7,7 +7,6 @@ import { devices, issues, people } from "@/db/schema";
 import { publishAssetChanged } from "@/lib/deviceCommands";
 import { registerFixHandler, raiseIssue, resolveIssue } from "@/lib/issues";
 import { dataDir } from "@/lib/paths";
-import { evaluateReply } from "@/lib/safety";
 import { safetySensorMappings, type SafetyAlarmKind } from "@/lib/safetyAlarm";
 import { getDeviceSettingValue } from "@/lib/settings";
 import { getRobotCheckin } from "@/lib/robotCheckin";
@@ -15,6 +14,8 @@ import { speakerAgeBand } from "@/lib/ageBand";
 import { VOICE_SETTINGS_KEYS, VOICE_ENGINE_DEFAULT } from "@/settings/voiceKeys";
 import { synthesizeRecordedSpeech } from "@/lib/tts";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
+import { floorReason } from "@/lib/robotLineFloor";
+import { poolClips, refreshHandlingPool } from "@/lib/robotHandling";
 
 export interface RobotClip {
   id: string;
@@ -95,7 +96,7 @@ export function buildRobotClips(deviceId?: string): RobotClip[] {
     const text = area ? `${label} in the ${area}.` : `${label}.`;
     return { id, class: "alarm-area", text };
   });
-  const reachy = deviceId !== undefined && wantsReachyClips(deviceId) ? [...REACHY_CLIPS] : [];
+  const reachy = deviceId !== undefined && wantsReachyClips(deviceId) ? [...REACHY_CLIPS, ...poolClips(deviceId)] : [];
   return [...FIXED_CLIPS, ...alarms, ...reachy].sort((a, b) => a.id.localeCompare(b.id));
 }
 
@@ -106,19 +107,7 @@ function wantsReachyClips(deviceId: string): boolean {
   return bundle !== null && bundle.clips.some((entry) => entry.id === "line-carry-1");
 }
 
-function floorReason(text: string): string | null {
-  if (!text.trim()) return "the line is empty";
-  if (text.length > 120) return "the line is longer than 120 characters";
-  if (/(?:https?:\/\/|ftp:\/\/|www\.)\S+|\b[a-z0-9-]+\.[a-z]{2,}(?:\/\S*)?/i.test(text)) return "the line contains a web address";
-  if (/[`*_~#>{}\[\]()|!\\]/.test(text)) return "the line contains markdown formatting";
-  if (/\d/.test(text)) return "the line contains a digit";
-  if (evaluateReply({ text }, "child").effective.action !== "allow") return "the safety check did not allow this line for a child";
-  return null;
-}
-
-export function clipTextPassesFloor(text: string): boolean {
-  return floorReason(text) === null;
-}
+export { clipTextPassesFloor } from "@/lib/robotLineFloor";
 
 function deviceFolder(deviceId: string): string {
   if (!/^[a-z0-9-]+$/.test(deviceId)) throw new Error("invalid robot device id");
@@ -253,7 +242,7 @@ async function raiseClipIssue(deviceId: string, clip: RobotClip, reason: string,
   });
 }
 
-function adultVoice(deviceId: string): string {
+export function adultVoice(deviceId: string): string {
   const robot = db.select({ personId: devices.personId }).from(devices)
     .where(and(eq(devices.id, deviceId), eq(devices.kind, "robot"))).get();
   const defaultVoice = String(VOICE_SETTINGS_KEYS.find((key) => key.key === "tts.voice_id")?.default ?? "");
@@ -338,15 +327,24 @@ export function renderClipBundle(deviceId: string): Promise<RobotClipBundle | nu
 
 const boardCheckAt = new Map<string, number>();
 const BOARD_CHECK_GAP_MS = 10 * 60_000;
+/** Whether the recorded bundle already carries every on-board line, by id and by text. */
+function bundleCarriesBoardSet(deviceId: string): boolean {
+  const bundle = safeBundle(deviceId);
+  if (!bundle) return false;
+  const wanted = [...REACHY_CLIPS, ...poolClips(deviceId)];
+  return wanted.every((clip) => bundle.clips.some((entry) => entry.id === clip.id && entry.text === clip.text));
+}
 /** Called on every robot check-in: a Reachy Mini whose bundle lacks its on-board lines gets the bundle recorded, at most once every ten minutes. */
 export function ensureBoardClips(deviceId: string, now = Date.now()): void {
   if (getRobotCheckin(deviceId)?.board !== REACHY_BOARD) return;
-  const bundle = safeBundle(deviceId);
-  if (bundle && REACHY_CLIPS.every((clip) => bundle.clips.some((entry) => entry.id === clip.id))) return;
   const last = boardCheckAt.get(deviceId);
   if (last !== undefined && now - last < BOARD_CHECK_GAP_MS) return;
   boardCheckAt.set(deviceId, now);
-  void renderClipBundle(deviceId).catch(() => { console.error("[robot-clips] check-in render failed; check Repairs to retry the bundle"); });
+  // The handling pool is written fresh once a day, so a check-in may find new lines before it renders.
+  void refreshHandlingPool(deviceId, { now }).then((changed) => {
+    if (changed || !bundleCarriesBoardSet(deviceId)) return renderClipBundle(deviceId);
+    return null;
+  }).catch(() => { console.error("[robot-clips] check-in render failed; check Repairs to retry the bundle"); });
 }
 export function clipRenderRunning(deviceId: string): boolean { return renderFlights.has(deviceId); }
 export function __resetBoardClipChecksForTests(): void { boardCheckAt.clear(); }

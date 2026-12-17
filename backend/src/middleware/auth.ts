@@ -215,6 +215,7 @@ const ROBOT_SESSION_ROUTES: ReadonlyArray<readonly [string, RegExp]> = [
   ["POST", /^\/api\/tts\/?$/],
   ["PUT", /^\/api\/devices\/me\/state\/?$/],
   ["PUT", /^\/api\/devices\/me\/checkin\/?$/],
+  ["POST", /^\/api\/devices\/me\/handling\/?$/],
   ["GET", /^\/api\/devices\/me\/assets\/?$/],
   ["GET", /^\/api\/devices\/me\/assets\/[^/]+\/?$/],
   ["GET", /^\/api\/devices\/me\/hub-endpoints\/?$/],

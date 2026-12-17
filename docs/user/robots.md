@@ -113,6 +113,10 @@ A robot set to child or teen can use any voice in the list, including a voice ma
 
 A Reachy Mini also keeps a few short lines on board, such as what it says when you pick it up and its call for help after a fall. Home records those lines in the same voice and records them again when you change the voice or the companion. The robot picks up the new set within a few minutes, or the next time it turns on, and can say them with Home off.
 
+## What a robot says when you handle it
+
+A Reachy Mini comments when you pick it up, keep carrying it, tilt or shake it, and put it down. Home writes these lines in the robot's companion voice and writes new ones about once a day. When your Home computer is quick enough, the robot says a brand new line. Otherwise it uses one it already has, so it still talks with Home off. It waits between lines and does not repeat one until it has used the others.
+
 To rename a voice you made, open **Settings**, **Voice**, **Voices**, find the voice, and choose **Rename**.
 
 For what the robot does, its lights, touch and voice commands, see the StackChan guide in the Bot repository.
