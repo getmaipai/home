@@ -1,0 +1,55 @@
+# Assistant work from Chat (CHAT-ASSIST-01)
+
+## In short
+
+Errands, scheduled tasks, price watches, moving media and the permission rules can be done from their screens but not from Chat. This adds one chat tool, `assistant`, with an `action` enum, that calls the same service functions and keeps the same gates.
+
+## The tool
+
+One virtual tool (registered like `start_project`), so it costs one slot of the measured budget, not six.
+
+| Action | Calls | Card before it runs |
+|---|---|---|
+| `status` | errands, turn schedules, price watches, waiting approvals of this person | none (read, own rows only) |
+| `errand_start`, `errand_answer`, `errand_stop` | `lib/errands/errand.ts` | stop only |
+| `task_add`, `task_stop` | `lib/schedules/turnSchedules.ts` | stop only |
+| `watch_add`, `watch_stop` | `lib/priceWatch/watch.ts` | add shows the price it read and asks (the screen's own confirm step); stop asks |
+| `media_move` | `lib/handoff.ts` screens, then the screen's play route function | none |
+| `rules_list`, `rule_set` | the settings keys `tools.<name>.mode` and `mail.send_allowlist` | `rule_set` always asks, naming the old and new value |
+
+## Gates
+
+- Offered only to an identified adult, on their own chat surface, outside a temporary conversation. Never to a child, a teen, an unknown speaker, a robot or a shared screen.
+- Offer mode `conditional`, gate `assistantAllowed`, with its own bench row. It is the first tool to give way when a turn would pass the model's cap, so no existing offer set changes.
+- Every action acts on the asking person's own rows. `rule_set` goes through `setSettingValue` with the person as actor, so a key they may not write is refused there.
+- Arguments are grounded like any write tool: the policy node's existing untrusted-content (taint) rule applies, so text from a web page or mail cannot start a task or change a rule.
+- A failed action never fails the answer (rule 6). No reply may claim an effect without a receipt.
+- The model chooses the tool and the action (rule 1). No word list.
+
+## Rule change needed
+
+Rule 1 names the conditional set. This adds: "the conditional set also holds one assistant tool (errands, scheduled tasks, price watches, screen handoff and the person's own permission rules), offered to an identified adult on their own surface, with its own bench row; the cap of 16 still holds and this tool gives way first."
+
+## Supersedes
+
+Nothing. The screens stay as they are.
+
+## Not in this slice
+
+Project start (already a tool). Device schedules (the house tool). Creating a browser session.
+
+## Done when
+
+A bench on the household model shows the tool called for a plain request of each action group, not called on the existing negative set, and the ten base tools do not regress; each action has a test through the real tool path; a minor's turn is never offered it.
+
+## Architect verdict, 2026-12-16: NEEDS-RULE-CHANGE
+
+Waiting on the owner for the rule 1 amendment. These amend the text above before any code:
+
+1. Supersedes the "no starting from chat" line of `errands-2026-12-16.md` and that part of ERRAND-02.
+2. The `assistant` call gets its own policy branch: `decide()`, grounding, refuse every write when the turn is tainted, and refuse unless an identified adult, not temporary, not background or inbound.
+3. Add an `assistantOk` offer gate and drop the tool before `video.frame_to_picture` in the cap shrink.
+4. `tools.*.mode` are household settings: a change needs an admin and the card says it applies to everyone. Writes use `setValue(actor, scope, key, value)`.
+5. Move the adult checks of errands and price watches, and the play checks of `routes/handoff.ts`, into the shared functions.
+6. A watch address passes grounding and taint before `createWatch` fetches it.
+7. `status` reads errands, turn schedules and price watches; waiting approvals come from the approvals table for this person, or are left out.
