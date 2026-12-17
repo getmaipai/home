@@ -317,7 +317,7 @@ describe("GET /api/plugins", () => {
     const teenPackages = (await teenResponse.json()) as Array<{ id: string }>;
     // Owner ruling 2026-10-17: teens make pictures and videos, so the teen lists generate_image and generate_video (a child does not, above).
     // CONTENT-POLICY-04: a teen and a child list generate_music and edit_music (the song lane); sounds, bands, albums and styles stay adult only.
-    expect(teenPackages.map((manifest) => manifest.id).sort()).toEqual(allIds.filter((id) => id !== "make_sound" && id !== "make_band" && !["make_album", "make_song_style", "edit_band", "edit_album", "edit_song_style"].includes(id) && id !== "edit_video" && id !== "make_film" && id !== "make_reference_video" && id !== "uptime" && id !== "mail" && id !== "calendar" && id !== "code"));
+    expect(teenPackages.map((manifest) => manifest.id).sort()).toEqual(allIds.filter((id) => id !== "make_sound" && id !== "make_band" && !["make_album", "make_song_style", "edit_band", "edit_album", "edit_song_style"].includes(id) && id !== "edit_video" && id !== "make_film" && id !== "make_reference_video" && id !== "uptime" && id !== "mail" && id !== "calendar" && id !== "code" && !["identify_thing", "investigate_screen", "look_camera", "who_is_that"].includes(id)));
     expect(teenPackages.map((manifest) => manifest.id)).toContain("lock-doors");
   });
 });
