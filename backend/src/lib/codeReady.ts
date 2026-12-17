@@ -132,7 +132,7 @@ export async function codeReady(deps: CodeReadyDeps = realDeps): Promise<CodeRea
   if (runtime.kind === "unreachable") add("sandbox", false, "Home could not ask the engine about the sandbox system. Open this page again when the engine answers.", "the computer's owner");
   else if (runtime.kind === "old_engine") add("sandbox", false, "The engine is too old to say whether the sandbox system is ready. Update the engine, then open this page again.", "the computer's owner");
   else if (runtime.container_system !== "running") add("sandbox", false, "The sandbox system (Apple container) is not running. The engine starts it when a session starts; if it still fails, run container system start on this computer.", "the computer's owner");
-  else if (!runtime.image_built) add("sandbox", false, `The sandbox image ${runtime.image} is not built. Build it from the engine's sandbox folder with container build, then open this page again.`, "the computer's owner");
+  else if (!runtime.image_built) add("sandbox", false, `The sandbox image ${runtime.image} is not ready. The engine builds it by itself: wait a few minutes, then open this page again.${runtime.detail ? ` The engine says: ${runtime.detail}` : ""}`, "the computer's owner");
   else if (!runtime.network) add("sandbox", true, "The sandbox system is running and its image is built. Its network is made when the first session starts.");
   else add("sandbox", true, "The sandbox system is running, its image is built and its network exists.");
 
