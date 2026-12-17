@@ -211,3 +211,22 @@ Body position can come from a small pose model. TensorFlow [lists MoveNet Lightn
 
 **Breathing.** A robot camera that moves, in the dark, looking at a person under a blanket, cannot be relied on to see breathing. The US FDA [warns against unauthorized infant monitors](https://www.fda.gov/medical-devices/safety-communications/do-not-use-unauthorized-infant-devices-monitoring-vital-signs-fda-safety-communication), camera ones included. Home should not offer breathing detection. For that need, use an authorized medical device with its own alarm. Home could later repeat that device's alarm as a sensor event; the device's alarm stays the one to rely on.
 
+## 15. Prior art: the Reachy Mini app store
+
+Surveyed 2026-12-17: 732 apps screened by script, 40 read in part, none run. Numbers are each author's own and unchecked. An app with no license gives ideas only, no code.
+
+| Take | From | License |
+|---|---|---|
+| Combine lip movement (weight .65) and sound direction (.35), 1 s of evidence, 2 s minimum look, capped turn speed, idle glances every 5 to 10 s | [look_whos_talking](https://huggingface.co/spaces/EryriLabs/look_whos_talking) | MIT |
+| Interest that decays: a face settles after 90 s, curiosity fades over 180 s, loud sounds wake it | [desk_pet_bird](https://huggingface.co/spaces/Ramadurga/desk_pet_bird) | none |
+| On-robot pet detection every 2 s, a remark about the cat at most every 10 minutes, quiet hours | [k3-droid](https://huggingface.co/spaces/Polkat/k3-droid), [reachy_cat](https://huggingface.co/spaces/bubenkoff/reachy_cat) | Apache 2.0, MIT |
+| A noise floor that falls fast and rises slowly; antennas show it is on watch or listening | [reachy-on-watch](https://huggingface.co/spaces/Anne-Charlotte/reachy-on-watch), [hermes_voice](https://huggingface.co/spaces/parichai/hermes_voice) | none |
+| Cry detection and danger checks that skip the language model on the way to an alert | [baby-reachy-mini-companion](https://huggingface.co/spaces/ravediamond/baby-reachy-mini-companion) | Apache 2.0 |
+| Face, hand and body models converted to ONNX run on the robot where MediaPipe crashed | [medcare_reachy](https://huggingface.co/spaces/pearlyjam21/medcare_reachy) | none |
+| Actions from body landmarks in about 50 ms; small vision models scored at chance in the author's 24-frame test | [focus_buddy](https://huggingface.co/spaces/idormoy/focus_buddy) | Apache 2.0 |
+| One owner of the robot's pose at 50 Hz | [YRobot](https://huggingface.co/spaces/thomas-yanxin/YRobot) | Apache 2.0 |
+
+What this changes here: the action bench compares body landmarks with a vision model before choosing one, and section 9's scorer should take lip movement as a sign of who to watch.
+
+The screening found no dementia mode, no real fall or sleep detection, no logo or TV recognition, and no single attention system across modes.
+
