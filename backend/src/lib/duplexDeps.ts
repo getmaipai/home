@@ -31,6 +31,8 @@ import { judgeAddressed } from "@/lib/robotAddressedJudge";
 import { hearForMeeting } from "@/lib/perception/meetVoice";
 import { parseNaming } from "@/lib/perception/naming";
 import { noteHeardFact, saysSomethingLasting } from "@/lib/perception/heardFact";
+import { heardDuringTask, startTask } from "@/lib/perception/taskSession";
+import { parseWatchRequest } from "@/lib/perception/watchTask";
 
 type RunTurn = typeof runTurnNextStream;
 
@@ -192,6 +194,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       return "calibrated";
     }
     if (decision.drop) return "drop";
+    // PERCEPT-34: during a live task, hearing "stop" ends it and nothing else is needed; otherwise a "watch me <task>" line starts a
+    // task on this robot. startTask refuses children itself. The reply never changes and nothing here blocks.
+    if (robotDeviceId && !heardDuringTask(robotDeviceId, input.text)) {
+      const what = parseWatchRequest(input.text);
+      if (what) startTask({ deviceId: robotDeviceId, personId: actor.id, what });
+    }
     // PERCEPT-29 (rule I12): a naming line heard in this speaker's own voice is learned here, behind one household switch. Errors are swallowed
     // and the gate result never changes.
     if (parseNaming(input.text) !== null) {

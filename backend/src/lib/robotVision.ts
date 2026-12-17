@@ -13,6 +13,8 @@ import { activeTurnCount } from "@/lib/turnActivity";
 import { getStackClient } from "@/lib/stackEngine";
 import { ROBOT_VISION_KEY } from "@/settings/robotVisionKeys";
 import { maskPictured } from "@/lib/picturedRegions";
+import { activeTask } from "@/lib/perception/taskSession";
+import { onScene } from "@/lib/perception/watchTask";
 import type { LookResult } from "@maipai/spec/gen/ts/look-result.js";
 
 export type RobotVisionMode = "continual" | "on_demand" | "none";
@@ -677,6 +679,9 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   if (now >= (forgottenAt.get(input.deviceId) ?? 0)) {
     scenes.set(input.deviceId, result);
     if (caption) noteHistory(input.deviceId, caption, now);
+    // PERCEPT-34: while a task runs on this device, each newly described scene is judged. Only with a live task, so no model call
+    // otherwise. Fire and forget; errors are swallowed.
+    if (caption && activeTask(input.deviceId, now)) void onScene(input.deviceId, caption, now).catch(() => undefined);
   }
   else lastDescription.delete(input.deviceId);   // this look began in the conversation before
   return { ok: true, scene: result };
