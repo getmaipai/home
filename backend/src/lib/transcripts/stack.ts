@@ -1,3 +1,4 @@
+import { StackError } from "@/lib/stack/errors";
 import { createHash } from "node:crypto";
 import { getStackClient } from "@/lib/stackEngine";
 import { readAttachment } from "@/lib/attachments";
@@ -42,7 +43,8 @@ export function __setTranscriptStackClientForTests(client: TranscriptStackClient
 export function isSupportedTranscriptLanguage(lang?: string): boolean {
   if (!lang) return true;
   const primary = lang.toLowerCase().split(/[-_]/, 1)[0];
-  return primary === "en" || primary === "auto" || primary === "und";
+  // PERCEPT-13: Spanish and Portuguese are the Stack's to accept or refuse, by the speech model it runs.
+  return ["en", "es", "pt", "auto", "und"].includes(primary ?? "");
 }
 
 /** The audio or video bytes of a media item or of an uploaded or generated file the person can see. */
@@ -65,7 +67,7 @@ export async function transcribeJob(
   signal?: AbortSignal,
 ): Promise<TranscriptJobResult> {
   if (input.language && !isSupportedTranscriptLanguage(input.language)) {
-    throw new TranscriptError("Transcripts are only available in English for now. Other languages are not available yet.", 400);
+    throw new TranscriptError("Transcripts are available in English, Spanish and Portuguese. Pick one of those, or leave the language empty.", 400);
   }
   if (scripted) return scripted.transcribeJob(input, signal);
   const bytes = await itemBytes(actor, input.item_id);
@@ -76,14 +78,21 @@ export async function transcribeJob(
     throw new Error("The Stack does not support timed transcript jobs yet. Update Stack and try again.");
   }
 
-  const response = await client.transcriptionJob({
-    source,
-    source_sha256,
-    ...(input.language ? { language: input.language } : {}),
-    ...(input.vocabulary ? { vocabulary: input.vocabulary } : {}),
-    ...(input.from_s !== undefined && input.to_s !== undefined ? { from_s: input.from_s, to_s: input.to_s } : {}),
-    ...(input.diarize ? { diarize: true, ...(input.num_speakers ? { num_speakers: input.num_speakers } : {}) } : {}),
-  }, { signal });
+  let response: Awaited<ReturnType<NonNullable<typeof client.transcriptionJob>>>;
+  try {
+    response = await client.transcriptionJob({
+      source,
+      source_sha256,
+      ...(input.language ? { language: input.language } : {}),
+      ...(input.vocabulary ? { vocabulary: input.vocabulary } : {}),
+      ...(input.from_s !== undefined && input.to_s !== undefined ? { from_s: input.from_s, to_s: input.to_s } : {}),
+      ...(input.diarize ? { diarize: true, ...(input.num_speakers ? { num_speakers: input.num_speakers } : {}) } : {}),
+    }, { signal });
+  } catch (error) {
+    // The speech model the Stack runs may transcribe English only; its own sentence says what to send instead.
+    if (error instanceof StackError && error.status === 422) throw new TranscriptError(error.message, 400);
+    throw error;
+  }
   if (!response.data.data) {
     throw new Error("Transcription is still running. Check the job status and try again when it finishes.");
   }

@@ -101,17 +101,17 @@ afterEach(() => {
 });
 
 describe("transcript routes", () => {
-  test("English and automatic transcript requests work, while other languages fail before creating a transcript", async () => {
+  test("English and automatic transcript requests work, while a language nobody supports fails before creating a transcript", async () => {
     const token = person("person-sage0001", "adult");
     item("person-sage0001");
-    const message = "Transcripts are only available in English for now. Other languages are not available yet.";
+    const message = "Transcripts are available in English, Spanish and Portuguese. Pick one of those, or leave the language empty.";
 
-    const unsupported = await req("/library/media-caption01/transcript", token, "POST", { language: "es" });
+    const unsupported = await req("/library/media-caption01/transcript", token, "POST", { language: "fr" });
     expect(unsupported.status).toBe(400);
     expect(await unsupported.json()).toEqual({ error: message });
     expect((await req("/library/media-caption01/transcript", token)).status).toBe(404);
 
-    for (const [index, language] of ["en", "en-US", undefined].entries()) {
+    for (const [index, language] of ["en", "en-US", "es", undefined].entries()) {
       const itemId = `media-caption0${index + 2}`;
       db.insert(mediaItems).values({
         id: itemId, kind: "video", title: "Sample clip", sourceId: "msrc-sage0001", locRootId: "msrc-sage0001",
