@@ -1,0 +1,57 @@
+---
+title: Move your files to another drive
+description: See where MaiPai keeps your data, move a folder to a bigger drive, and what to do if a drive is unplugged.
+---
+
+# Move your files to another drive
+
+You can move MaiPai's folders to a bigger or second drive from Settings.
+MaiPai checks the move first, and keeps your old copy until you say otherwise.
+
+## See where things are
+
+1. Sign in as a parent.
+2. Open **Settings**, then **Storage**.
+3. Find **Where your data is kept**.
+
+You'll see your drives with their free space, and each folder with its size.
+**Show all folders** adds the less common ones.
+
+## Move a folder
+
+The new drive needs room for the folder, plus a tenth more, plus 2 GB.
+
+1. Under the folder list, pick the folder in **Folder to move**.
+2. Type the full path of the new place in **New folder**.
+3. Press **Check**. Nothing changes yet. If MaiPai says the move cannot
+   start, the lines below say why.
+4. Press **Move**, then **Move and restart**.
+
+MaiPai stops, moves the folder and starts again. Give it a few minutes, then
+reload the page. A big folder takes longer.
+
+On a brand new install, restart MaiPai once before your first move.
+
+## The old copy
+
+Your old copy stays on the old drive. Under the move form you'll see it, with
+**Delete old copy** when MaiPai can safely remove it.
+
+For encryption keys, people's files, cloned voices and projects, MaiPai keeps
+the old copy. Backups do not hold those files yet, so check the new folder
+before you remove anything yourself.
+
+## If a drive is unplugged
+
+MaiPai never makes an empty folder in its place.
+
+- If the drive holds your household records or keys, MaiPai shows a page
+  saying it is waiting for the drive. Plug it back in and it starts again.
+- If it holds something else, MaiPai keeps running and adds a warning under
+  **Repairs**. What is kept on that drive will not work until you plug it in.
+
+## If a move did not finish
+
+If the power goes out during a move, MaiPai goes back to the old folder or
+finishes the move when it starts. It adds a note under **Repairs**. Try the
+move again from **Storage**.

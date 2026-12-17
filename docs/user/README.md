@@ -73,6 +73,7 @@ day the hub arrives; the rest are for when you need them.
 - [The news shelf](news-shelf.md): how MaiPai keeps recent headlines for the news answer, and how to choose which lists each person sees.
 - [Sensitive subjects](sensitive-subjects.md): choose how MaiPai talks with a child about bodies, health, risk and violence.
 - [Install, upgrade, uninstall and fix the install](install-upgrade-uninstall.md): put MaiPai Home on a Mac, update it, go back a version, remove it, and fix install problems.
+- [Move your files to another drive](choose-where-files-live.md): see where MaiPai keeps things, move a folder, and handle an unplugged drive.
 - [Make a backup and bring one back](backups.md): make a backup, save your backup key and restore an older backup.
 - [See what has an update](updates.md): see which parts of Home have a newer version, and update or go back an engine part.
 - [See how much space your home is using](storage.md): see each person's storage use, set the limits, open Trash and clear saved online data.
