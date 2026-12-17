@@ -53,14 +53,14 @@ Asked "how do I make a cake?" while you hold the salt, the robot should answer a
 | Level | What happens | Rule state |
 |---|---|---|
 | With the question | one look goes with the ask and informs the answer | allowed (R1 to R3); the robot already sends a picture on an ask |
-| While you work | "help me bake this" starts a session: it looks now and then and speaks when a step is about to go wrong | waits on draft D4 |
+| While you work | "help me bake this" starts a session: it looks now and then and speaks when a step is about to go wrong | allowed by I11 |
 | Uninvited | it notices and comments with no task asked | interactive mode, below |
 
 A session ends when the task does, when told to stop or after a set time. It interrupts only for a mistake that matters or a danger, never to narrate.
 
 ## 5. Interactive mode: speaking first
 
-Turned on by an adult ("keep me company"), after an admin has allowed it for the device, the robot may start a remark as someone in the room would. It waits on draft D9, and on D4 for remarks during a task.
+Turned on by an adult ("keep me company"), after an admin has allowed it for the device, the robot may start a remark as someone in the room would. It is allowed by I17, and remarks during a task are allowed by I11.
 
 | Reason to speak | Example | When |
 |---|---|---|
@@ -76,7 +76,7 @@ Manners, so it behaves like a person and not a narrator:
 - Ignored or told "not now", it backs off. "Stop" ends the mode.
 - When unsure, ask ("Is that salt?") or stay quiet.
 
-What it may never remark on is enforced by what can start a remark, not by filtering words afterward. A remark starts only from an object, a pet, printed words, a sound or a timer. A person's body, weight, age, health, mood or dress never starts one, and a remark about a shirt names what is printed on it. Nothing from a private screen starts one. With others present it says nothing private, including anything read from printed mail or documents. A doorbell, knock or safety sound never starts a spoken remark or offer (A5).
+What it may never remark on is enforced by what can start a remark, not by filtering words afterward. A remark starts only from an object, a pet, printed words, a sound or a timer. A person's body, weight, age, health, mood or dress never starts one, and a remark about a shirt names what is printed on it. Nothing from a private screen starts one. With others present it says nothing private, including anything read from printed mail or documents. A doorbell, knock or safety sound starts a spoken remark only in interactive mode (I17); A5's fixed notice is unchanged.
 
 Whoever is listening to a proactive turn is treated as an unknown speaker at the child band (A3), so every remark is safe for a child to hear. The counts are first values, set from how often people answer.
 
@@ -86,10 +86,10 @@ A scenario is an admin's setting: one attention mode, a set of things to notice,
 
 | Scenario | Mode | Noticed and told | Rule state |
 |---|---|---|---|
-| Hang out, be a buddy (default) | Company | nothing is sent | movement beyond faces and speakers waits on D1 |
-| Away, keep watch | Watch, with sound listening | owners: glass break, smoke alarm, siren, shouting, a person seen | sounds are A5; a person seen waits on D5; running through quiet hours waits on D5 |
-| Companion for a senior with dementia | Company at a calm pace, staying with the person | a named carer: shouting or smoke; later stillness, night wandering | a carer who is not an owner waits on D6; stillness and wandering wait on D2 and D5 |
-| Baby monitor | Watch on the crib, never losing interest | parents: crying | crying waits on D5; live video to a phone is not designed |
+| Hang out, be a buddy (default) | Company | nothing is sent | movement beyond faces and speakers allowed by I9 |
+| Away, keep watch | Watch, with sound listening | owners: glass break, smoke alarm, siren, shouting, a person seen | sounds are A5; a person seen is I15 |
+| Companion for a senior with dementia | Company at a calm pace, staying with the person | a named carer: shouting or smoke; later stillness, night wandering | A5 sounds; other notices are I15, a carer who is not an owner is I16, with consent |
+| Baby monitor | Watch on the crib, never losing interest | parents: crying | crying is I15; live video to a phone is not designed |
 
 A scenario is offered only where the abilities it needs are present, read from the shared capability registry in commons `bot-host`. A new ability name goes into that registry first.
 
@@ -104,7 +104,7 @@ Proposed. The robot notices signs and says what it saw. It does not diagnose.
 | Feelings | voice tone and words only | weak; used only to soften how it talks, never reported, never read from a face |
 | Not breathing | none | never claimed |
 
-On a worrying sign it asks "Are you okay?". No answer, or a call for help, goes to the named carer. Speaking first waits on D9, the notice on D5 and D6, and any posture kept between looks on D2. Crisis resources and answers to a call for help stay as the safety standard requires.
+On a worrying sign it asks "Are you okay?". No answer, or a call for help, goes to the named carer. Speaking first is allowed by I17, the notice by I15 and I16, and the movement a fall needs by I14.
 
 Posture comes from the pose bench in [perception, section 11](investigate-and-identify-2026-12-16.md#11-actions-and-posture-over-time). A fall read from drop speed and torso angle, as one outside suggestion proposed, needs a camera stream and does not work from a robot's single pictures.
 

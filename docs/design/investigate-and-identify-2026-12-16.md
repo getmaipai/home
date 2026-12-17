@@ -186,12 +186,12 @@ A person learns someone over time: a face, then a voice, then a name, then what 
 | Voice enrollment and a "same voice" check in a signed-in session | partly built (`voicePrints.ts`, `voiceMatch.ts`; VOICE-MATCH-01 is still open) |
 | A voice heard before, with no name | built (A6, ATTENTIVE-04) |
 | Naming an enrolled person by voice on a robot | not built (ROBOT-VOICE-ID-01) |
-| Learning a new person with no enrollment | not built; I4 covers faces, nothing covers voices (draft D10) |
+| Learning a new person with no enrollment | not built; I4 covers faces, voices are covered by I12 |
 
 The ladder:
 
 1. **Stranger.** A face or voice with no match. Nothing is named.
-2. **Seen again.** The same unnamed face or voice comes back. Home knows that much and no more. Today that lasts only as long as the scene, because a face is dropped within seconds (I2, robot vision R1); remembering an unnamed face for longer needs draft D11. Nothing about an unnamed person is written to disk, and a voice is forgotten as A6 says. A face print is kept only once a name is learned (I4).
+2. **Seen again.** The same unnamed face or voice comes back. Home knows that much and no more. Today that lasts only as long as the scene, because a face is dropped within seconds (I2, robot vision R1); remembering an unnamed face for longer is allowed by I13. Nothing about an unnamed person is written to disk, and a voice is forgotten as A6 says. A face print is kept only once a name is learned (I4).
 3. **Linked.** A face and a voice are one person only when they are seen speaking, more than once.
 4. **Named.** Someone says the name ("this is Sam"). The person can correct it, and the correction wins.
 5. **Known.** What they say about themselves becomes memories on that person, through the memory system Home already has. No second memory store.
@@ -200,7 +200,7 @@ Recognition only names. It never raises an age band, opens anyone's memories or 
 
 ### Saying yes, saying no, being forgotten
 
-A guest has no account, so all of this works by voice, with no screen. It is proposed for draft D10.
+A guest has no account, so all of this works by voice, with no screen. It is how rule I12 works.
 
 1. Learning new people is a household switch, off until an admin turns it on.
 2. Nothing is kept when Home first meets someone. After a name is said, it asks that person: "Nice to meet you, Sam. Should I remember your face and voice?"
@@ -267,10 +267,10 @@ Bench body landmarks against the vision model before choosing: one robot app's a
 |---|---|
 | Sections 3 to 9 | allowed by I1 to I8 |
 | Cameras through Home Assistant | allowed by I7 |
-| Moving a camera or body unasked to watch | waits on draft D1 |
-| A window of frames, posture kept between looks | waits on draft D2 |
-| Sending a crop out when local matching fails | waits on draft D7; this review recommends against it |
-| Camera recording by Home | waits on draft D8 |
+| Moving a camera or body unasked to watch | allowed by I9 |
+| A window of frames, posture kept between looks | allowed by I14 |
+| Sending a crop out when local matching fails | turned down by the owner (D7) |
+| Camera recording by Home | turned down by the owner (D8) |
 
 Rules that bound all of it: V1 (no live video service), `robot.vision` and `device.ambient` decide what may see and hear, and child and teen gates apply to what is fetched and said (I6).
 

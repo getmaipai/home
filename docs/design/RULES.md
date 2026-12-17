@@ -769,6 +769,40 @@ I8. **An upload is examined when its owner asks** (Owner-approved 2026-12-16). A
     chat may be examined to answer their question, using what Home already remembers. Home learns nothing new from it (no face,
     logo or thing memory) unless the person says it. I2 to I6 apply.
 
+I9 to I13 (Owner-approved 2026-12-17, chat: "add them all") share these limits: each is off until an admin turns it on; a minor,
+a child's device or a guest never turns on a camera or listening for it; the camera setting and quiet hours still apply, except
+for safety sounds and an away watch the admin starts; a robot does not move while held or lying down; crisis handling, child
+ratings and gates do not change. None allows detecting breathing, naming a stranger, or presenting a device as a safety or
+medical device.
+
+I9. **A robot or PTZ camera may move on its own to watch.** It may follow people, pets, screens and movement using positions held
+    in memory and dropped. This widens I1 and A5 and changes nothing about what is kept or said.
+I10. **A robot may detect and track on its own camera.** It may read its camera continuously on the robot to detect and follow
+    things, keeping no picture and sending none for this. Robot vision R1 still governs any picture sent to Home.
+I11. **During a task a person asked for, Home may look again and speak first** about a mistake or a danger, through the existing
+    offer and proactive gates (A3). The task session ends when the task does, on "stop" or after a set time.
+I12. **Home may get to know a person met at home by voice and face.** It may keep a voice print, link it to their face print when
+    it sees them speak, and take their name from what is said, with no enrollment, and keeps any of it only after that person says
+    yes (for a child, that child's own parent or guardian; unsure age counts as a child). Prints are encrypted; an admin can see
+    and forget them; anyone learned this way may say "forget me". Never a voice from a television or a call. Recognition only names
+    and unlocks nothing. This widens I4 and narrows A2 and A6.
+I13. **An unnamed face may be remembered as seen before.** Its print is held in memory only, for up to 30 days and cleared by a
+    restart, only to say it has been seen before, never who it is. This widens I2 and robot vision R1 for that print alone.
+I14 to I17 (Owner-approved 2026-12-17, chat: "add them all", then "modify any rule you need to to create this human perception
+ability") share the same limits as I9 to I13.
+I14. **A few seconds of frames may be held to understand an action, a fall or a posture.** They stay in memory, cropped to the
+    person and object, are used only to describe what is happening, and are dropped when that is done. This widens I2 and robot
+    vision R1, which drop a picture after one look and send no crop of a person.
+I15. **Named people may be told what a person would tell them:** a person seen while the home is meant to be empty, a baby crying,
+    stillness or night wandering, a fall, or no answer to "Are you okay?". A notice says what was noticed, never that someone is
+    safe or hurt for certain. This widens A3 and A5, including a look toward a crying baby or a pet.
+I16. **A carer who is not an owner may receive those notices,** with the cared-for person's consent or their guardian's, which
+    either can withdraw at any time by saying so.
+I17. **In a mode an adult turns on, Home may speak first outside a task:** a danger, something useful, a sound such as a doorbell
+    or an alarm, or a short social remark about what it sees, never about a body, age, health, mood or dress state, and nothing
+    private with others present. It goes through the offer gates and treats listeners as A3 does. This widens A3 and A5; the
+    sensor safety-alarm path and A5's fixed notice wording are unchanged.
+
 ## Words in pictures
 
 Record: the owner's rule of 2026-11-13, design in the link [text in pictures](text-in-pictures-2026-11-14.md).

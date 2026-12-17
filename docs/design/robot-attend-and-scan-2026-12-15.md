@@ -16,8 +16,8 @@ The Stack's `POST /v1/audio/events` takes at most 4 s of mono audio, keeps it on
 | 1 Safety | smoke_alarm, siren, glass_breaking, shouting | wakes if asleep, looks toward it, holds 5 s | sends each owner one notice: "Something may be wrong, check the room." | A5 |
 | 2 People | speech, own name | turns toward it, stops on a face | the existing speak gate decides whether to answer | built in part (speaker search) |
 | 2 People | doorbell, door_knock | one slow look, no spoken line | nothing | A5 |
-| 3 Care | baby_crying | looks toward it | notice | not in A5; waits on draft D5 |
-| 4 Pets | dog_barking, cat | looks once | nothing kept | not in A5; waits on draft D1 |
+| 3 Care | baby_crying | looks toward it | notice | not in A5; allowed by I15 |
+| 4 Pets | dog_barking, cat | looks once | nothing kept | not in A5; allowed by I9 |
 | 5 Other | appliance_beep, water_running, music_tv | ignores | music_tv marks the direction as a loudspeaker ([hear over media](hear-over-media-2026-12-15.md)) | allowed |
 
 A higher priority interrupts a lower one. One look per class per direction per 15 s, so a barking dog does not swing the head all afternoon.
@@ -101,7 +101,7 @@ One thing holds attention at a time. Each candidate (a person, a pet, a screen, 
 
 It should look alive: a small glance before a full turn, slow eased moves inside the motion gate and a check back on the person now and then. It never speaks because of what it is watching; speaking is the companion's choice.
 
-Following a face and searching for a speaker exist today. Drifting to a screen, a pet or movement is new unasked movement, which I1 and A5 do not allow. That part waits on draft D1. All values are first values, tuned on recorded traces.
+Following a face and searching for a speaker exist today. Drifting to a screen, a pet or movement is new unasked movement, which I1 and A5 do not allow. That part is allowed by I9, within its limits. All values are first values, tuned on recorded traces.
 
 ## 7. Modes
 
@@ -117,7 +117,7 @@ One scorer, several modes. A mode is only a set of values (what counts, how fast
 
 The source sets the default. A person can ask for a mode ("keep watch"), and the companion and the household's scenario choose among the modes an admin allows. Safety sounds behave the same in every mode. A fixed camera uses the same modes without the movement.
 
-For a PTZ camera, try Frigate's own tracking first, so Home writes no tracking code. It is unasked camera movement, so it waits on D1 too.
+For a PTZ camera, try Frigate's own tracking first, so Home writes no tracking code. It is unasked camera movement, so it needs I9 turned on.
 
 ## 8. What runs on the robot and what runs in Home
 

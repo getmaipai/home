@@ -27,11 +27,11 @@ and a proposed design; otherwise the household IP gets blocked.
 |---|---|---|
 | [investigate-and-identify-2026-12-16.md](investigate-and-identify-2026-12-16.md) | owner rules I1 to I8 approved (RULES.md), not built; reviewed and restructured 2026-12-17, architect has not ruled on that version; one pipeline to see, hear, read and recall for robots, cameras, stills and chat uploads | none yet; PERCEPT-01 to -30 and -43 to -47 proposed in the [delivery plan](../plans/perception-delivery-2026-12-17.md) |
 | [companion-presence-2026-12-17.md](companion-presence-2026-12-17.md) | proposed 2026-12-17, nothing built, architect has not ruled; the companion owns the manner of noticing, helping and speaking first; scenarios; parts wait on drafts D2, D4 to D6 and D9 | none yet; PERCEPT-31 to -38 proposed in the delivery plan |
-| [perception-rule-drafts-2026-12-17.md](perception-rule-drafts-2026-12-17.md) | draft rule wording D1 to D11, not approved; review recommendations added 2026-12-17 | none |
+| [perception-rule-drafts-2026-12-17.md](perception-rule-drafts-2026-12-17.md) | approved drafts are RULES.md I9 to I17; D7, D8 turned down | none |
 | [grounded-answers-2026-12-09.md](grounded-answers-2026-12-09.md) | current; the quote-backed support verdict after a search | GROUNDED-ANSWERS-01 |
 | [attentive-listening-2026-12-08.md](attentive-listening-2026-12-08.md) | current; the no-wake-word speak gate | ATTENTIVE-01 |
 | [hear-over-media-2026-12-15.md](hear-over-media-2026-12-15.md) | proposed; hearing a person over a video or TV, offline bench | ATTENTIVE-01 |
-| [robot-attend-and-scan-2026-12-15.md](robot-attend-and-scan-2026-12-15.md) | sounds and scan decided (RULES.md A5), not built; natural attention and modes proposed, waiting on draft D1; reviewed and restructured 2026-12-17 | ATTENTIVE-01, -03, -04; PERCEPT-39 to -42 proposed in the delivery plan |
+| [robot-attend-and-scan-2026-12-15.md](robot-attend-and-scan-2026-12-15.md) | sounds and scan decided (RULES.md A5), not built; natural attention and modes proposed, movement allowed by I9; reviewed and restructured 2026-12-17 | ATTENTIVE-01, -03, -04; PERCEPT-39 to -42 proposed in the delivery plan |
 | [voice-v1-v2-build-2026-11-05.md](voice-v1-v2-build-2026-11-05.md) | current; how V1 Voiceover and V2 Change voice are built | AUDIO-PARITY-01 (V1, V2) |
 | [DESIGN-chat-memory-yields-to-generators-2026-10-27.md](DESIGN-chat-memory-yields-to-generators-2026-10-27.md) | owner-approved 2026-10-27; video jobs only | RULES.md rule 4 owner decision |
 | [tier-evals-2026-10-30/](tier-evals-2026-10-30/) | raw evaluation data | TIER-EVAL-01 to -08 |

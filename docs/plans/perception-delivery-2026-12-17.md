@@ -88,9 +88,9 @@ All allowed by rules I1 to I8 unless marked.
 | PERCEPT-29 | People met at home: a face and a spoken name, no enrollment. Follows the consent design in investigate and identify, section 8. Waits on a safety review and an architect verdict | 09 | `bun test tests/perception/metAtHome.test.ts`: no print without a spoken yes; a child's print needs that child's own parent; unsure age counts as a child; an admin can forget it |
 | PERCEPT-30 | Languages in Home: a `pt-BR` locale, reply language on spoken turns, language carried on transcripts and read text | 13, 14 | `bun test tests/perception/languages.test.ts` |
 | PERCEPT-48 | Name an enrolled, opted-in speaker by voice on a robot (is ROBOT-VOICE-ID-01; build it once, under that ID) | | | `bun test tests/perception/robotVoiceName.test.ts`: an opted-in voice is named, any other is unknown, and the age band does not change |
-| PERCEPT-49 | An unnamed face seen again is recognized as the same one, held in memory only and gone on restart; nothing is written until a name is learned (I4) | 09 | D11 | `bun test tests/perception/unnamedPerson.test.ts`: the same face returns as the same unnamed person, a restart forgets it, and no print of an unnamed face or voice reaches disk |
-| PERCEPT-50 | Link a voice to a face when the person is seen speaking more than once; split a wrong link | 49 | D10 | `bun test tests/perception/linkVoiceFace.test.ts`, and a measured wrong-link rate with two people and a television |
-| PERCEPT-51 | Name an unnamed person from speech, correct it, and forget them | 49, 29 | D10 for voice | `bun test tests/perception/naming.test.ts`: "this is Sam" names, a correction wins, nothing is kept without a yes, "forget me" removes prints and link |
+| PERCEPT-49 | An unnamed face seen again is recognized as the same one, held in memory only and gone on restart; nothing is written until a name is learned (I4) | 09 | | `bun test tests/perception/unnamedPerson.test.ts`: the same face returns as the same unnamed person, a restart forgets it, and no print of an unnamed face or voice reaches disk |
+| PERCEPT-50 | Link a voice to a face when the person is seen speaking more than once; split a wrong link | 49 | | `bun test tests/perception/linkVoiceFace.test.ts`, and a measured wrong-link rate with two people and a television |
+| PERCEPT-51 | Name an unnamed person from speech, correct it, and forget them | 49, 29 | | `bun test tests/perception/naming.test.ts`: "this is Sam" names, a correction wins, nothing is kept without a yes, "forget me" removes prints and link |
 | PERCEPT-52 | Memories attach to a named person through the existing memory system (uses MEM-SPEAKER-01's confidence) | 51 | | `bun test tests/perception/personMemory.test.ts`: a low-confidence speaker writes nothing; naming someone opens no one's memories |
 
 ## Phase E: companion behavior in Home
@@ -98,13 +98,13 @@ All allowed by rules I1 to I8 unless marked.
 | ID | Deliverable | After | Waits on | Proof |
 |---|---|---|---|---|
 | PERCEPT-31 | Resolve a companion's presence block for a robot or a chat, with defaults | 10 | | `bun test tests/companionPresence.test.ts`: two companions on one robot give two profiles and the same permissions |
-| PERCEPT-32 | The first real offer: a noticed event becomes a robot offer through the existing gates, storing no sound class (finishes SCENE-02e). A doorbell, knock or safety sound never makes the robot speak (A5) | | | `bun test tests/perception/noticeOffer.test.ts`: an offer row exists, holds no class, is refused in quiet hours, and a doorbell, knock, smoke, glass, siren or shouting event creates none |
+| PERCEPT-32 | The first real offer: a noticed event becomes a robot offer through the existing gates, storing no sound class (finishes SCENE-02e). A doorbell, knock or safety sound never makes the robot speak outside interactive mode (A5, I17) | | | `bun test tests/perception/noticeOffer.test.ts`: an offer row exists, holds no class, is refused in quiet hours, and a doorbell, knock, smoke, glass, siren or shouting event creates none |
 | PERCEPT-33 | The look that rides with a question: 10 cases where the answer must ask, not assert ("Is that salt?") | 17 | | `bun scripts/bench/lookWithQuestion.ts --verify`; the last check is on a robot |
-| PERCEPT-34 | A task session: looks again and speaks up about a mistake or danger | 31, 32 | D4 | `bun test tests/perception/taskSession.test.ts`: ends on stop, on timeout and when the task ends |
-| PERCEPT-35 | Interactive mode: remarks start only from allowed kinds of evidence, with the manners counters | 31, 32 | D9 | `bun test tests/perception/interactive.test.ts`: a replayed day gives no remark over media or a call, none from a person's body, nothing private (private screen, printed mail, documents) with others present, at most the set count |
+| PERCEPT-34 | A task session: looks again and speaks up about a mistake or danger | 31, 32 | | `bun test tests/perception/taskSession.test.ts`: ends on stop, on timeout and when the task ends |
+| PERCEPT-35 | Interactive mode: remarks start only from allowed kinds of evidence, with the manners counters | 31, 32 | | `bun test tests/perception/interactive.test.ts`: a replayed day gives no remark over media or a call, none from a person's body, nothing private (private screen, printed mail, documents) with others present, at most the set count |
 | PERCEPT-36 | The scenario setting, with "be a buddy" only. Others stay hidden until their rules exist | 10, 31 | | `bun test tests/perception/scenario.test.ts`: a scenario whose ability or rule is missing is not offered |
-| PERCEPT-37 | Care notices from sensors: a door opened at night, a stove left on. Architect verdict first | 36 | D5, D6 for a carer | `bun test tests/perception/careSensors.test.ts` with fake sensor events |
-| PERCEPT-38 | Posture signs and "Are you okay?" | 16, 35 | D2, D5, D9 | `bun test tests/perception/posture.test.ts`: upright then lying and still asks once; no answer notifies the named person |
+| PERCEPT-37 | Care notices from sensors: a door opened at night, a stove left on. Architect verdict first | 36 | | `bun test tests/perception/careSensors.test.ts` with fake sensor events |
+| PERCEPT-38 | Posture signs and "Are you okay?" | 16, 35 | | `bun test tests/perception/posture.test.ts`: upright then lying and still asks once; no answer notifies the named person |
 
 ## Phase F: attention and the body
 
@@ -113,7 +113,7 @@ All allowed by rules I1 to I8 unless marked.
 | PERCEPT-39 | ATTENTIVE-03 as designed, plus the A5 notice: each owner, the fixed sentence, no class stored. Needs hearing with no conversation open (SCENE-02c, SCENE-02d) | Home | | | `bun test tests/attentiveRanking.test.ts`: a smoke alarm beats speech; one owner notice with the fixed words; nothing in quiet hours but safety | |
 | PERCEPT-40 | One attention scorer with modes as values, and the story trace as its test | commons, `bot-host` | 10 | | `uv run --python 3.13 pytest -q tests/test_attention_story.py` | |
 | PERCEPT-41 | The robot kit uses the shared scorer for faces and speakers, replacing its own steering | reachy-mini, `agent/` | 40 | | `python -m pytest -q agent/tests/test_shared_scorer.py`, then `bash scripts/robot-drift.sh` | the robot and a person in the room |
-| PERCEPT-42 | Natural attention on the robot: screens, pets and movement | reachy-mini, `agent/` | 03, 41 | D1, D3 | `bash scripts/verify.sh robot-attention-story` | the robot, a TV, a person |
+| PERCEPT-42 | Natural attention on the robot: screens, pets and movement | reachy-mini, `agent/` | 03, 41 | | `bash scripts/verify.sh robot-attention-story` | the robot, a TV, a person |
 
 ## Phase G: cameras
 
@@ -122,10 +122,10 @@ All allowed by rules I1 to I8 unless marked.
 | PERCEPT-43 | A camera as a source: an admin adds one that Home Assistant exposes, and Home takes one picture on an ask (rule I7) | 17 | | `bun test tests/perception/cameraSource.test.ts` with a fake Home Assistant: a non-admin cannot add one; no frame is written to disk | a real camera for the last check |
 | PERCEPT-44 | Aim a PTZ camera on an ask through `look_at` | 43 | | `bun test tests/perception/ptzAim.test.ts` | a PTZ camera |
 | PERCEPT-45 | Design who receives a camera alert and which alerts exist by default. A design note, then an architect verdict | | | `test -f docs/design/camera-alerts-*.md` | |
-| PERCEPT-46 | Frigate events as gated notices | 06, 43, 45 | D5 | `bun test tests/perception/frigateEvents.test.ts`: a repeat is held until the thing leaves | a Frigate install |
-| PERCEPT-47 | An action window on a camera stream: a few seconds in memory, "check this" after two windows agree | 04, 43 | D2 | `bun test tests/perception/actionWindow.test.ts`: frames are gone when the answer returns | |
+| PERCEPT-46 | Frigate events as gated notices | 06, 43, 45 | | `bun test tests/perception/frigateEvents.test.ts`: a repeat is held until the thing leaves | a Frigate install |
+| PERCEPT-47 | An action window on a camera stream: a few seconds in memory, "check this" after two windows agree | 04, 43 | | `bun test tests/perception/actionWindow.test.ts`: frames are gone when the answer returns | |
 
-PTZ tracking on its own waits on D1 and has no deliverable yet.
+PTZ tracking on its own is allowed by I9 and has no deliverable yet.
 
 ## What can start now
 
@@ -133,18 +133,16 @@ PTZ tracking on its own waits on D1 and has no deliverable yet.
 - **Next, as their inputs land:** the rest of phases C and D, then 31, 33, 36, 41, 43 and 44.
 - **Also at once:** 48 (enrolled voices).
 - **Blocked on a decision, not a rule:** 28 (headshot source) and 29 (consent design).
-- **Blocked on a draft rule:** 34 (D4), 35 (D9), 37 (D5, D6), 38 (D2, D5, D9), 42 (D1, D3), 46 (D5), 47 (D2), and 50 and 51 (D10), 49 (D11); 52 follows 51.
+- **No delivery waits on a rule.** All needed rules are RULES.md I9 to I17; dependencies and the listed decisions still apply.
 
 Order of value: PERCEPT-24 with 20 and 21 gives "what is that?" on the robot and in chat. PERCEPT-40 to 42 give the buddy behavior. Care scenarios come last and need the most proof.
 
 ## Decisions for the owner
 
-1. **Approve D1 and D3 (the robot watches what is interesting) and D4 (it speaks up during a task you asked for)?** These unblock the buddy behavior and the baking example.
-2. **Hold D9 (speaking first outside a task) until D4 has run at home?** Recommended, so its limits come from real use.
-3. **Turn down D7 (sending a face or logo crop out) and D8 (Home recording cameras)?** Recommended. D7 breaks "nothing leaves the home", and Frigate already records for a household that wants it.
-4. **Hold D2, D5 and D6 (frame windows, notices to named people, carers) until the pose bench and a consent design exist?** Recommended.
-5. **Where do performer headshots come from, and do face prints of performers and guests need legal advice before other homes get this?** Face prints are regulated in some places.
-6. **AcoustID's free song lookup is for non-commercial use.** Keep it, pay for it, or turn outside song lookup off by default?
-7. **The face model's training data includes a set its publisher withdrew.** Accept it, or bench a replacement?
-8. **May sessions use the robot for PERCEPT-03, 41 and 42, and who records the bench clips?** Three benches need a person on camera.
-9. **Which camera comes first, and does the household run Frigate?** PERCEPT-06 and 46 need one.
+Decided 2026-12-17: D1 to D6 and D9 to D11 are RULES.md I9 to I17; D7 and D8 are turned down.
+
+1. **Where do performer headshots come from, and do face prints of performers and guests need legal advice before other homes get this?** Face prints are regulated in some places.
+2. **AcoustID's free song lookup is for non-commercial use.** Keep it, pay for it, or turn outside song lookup off by default?
+3. **The face model's training data includes a set its publisher withdrew.** Accept it, or bench a replacement?
+4. **May sessions use the robot for PERCEPT-03, 41 and 42, and who records the bench clips?** Three benches need a person on camera.
+5. **Which camera comes first, and does the household run Frigate?** PERCEPT-06 and 46 need one.
