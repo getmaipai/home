@@ -37,6 +37,24 @@ One pipeline serves every source. A source hands it frames, pictures or sound wi
 
 A chat upload works the same way: the person asks a question about their picture or video, and only what the question needs is run.
 
+## Languages
+
+Reading and hearing detect the language on their own. English, Spanish and Brazilian Portuguese are required; others come as the models allow.
+
+1. Every transcript or piece of read text is tagged with its language.
+2. The original words are kept for the answer and translated only when needed.
+3. Home answers in the asker's language: "That sign is Japanese. It says no entry."
+4. When detection is unsure (two words, mixed speech), it says so.
+
+| Job | Spanish and Brazilian Portuguese |
+|---|---|
+| Speech | [Parakeet v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) covers both with automatic detection. No Brazilian figure is published |
+| Speech fallback | Whisper large v3 turbo (in the Stack), for weak results and languages outside Europe |
+| Text | Apple Vision supports `es-ES` and `pt-BR`. Automatic detection needs its accurate mode; pin the language when already known |
+| Spoken reply | Check that the household voice speaks each language; not verified |
+
+Bench with Brazilian speakers, not European Portuguese, and with Latin American Spanish as well as Spain's. The Whisper fallback is used only if Parakeet fails that bench.
+
 ## Know it once
 
 Work goes up a ladder and stops at the first rung that answers:
