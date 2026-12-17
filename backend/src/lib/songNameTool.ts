@@ -3,6 +3,11 @@ import { getDeviceState } from "@/lib/deviceStates";
 import { requestListen, type ListenOutcome } from "@/lib/music/listenRequests";
 import { confirmHeardSong, findHeardCandidate, heardSongFor, rejectHeardSong } from "@/lib/music/heardSong";
 import { issueDeviceCommand } from "@/lib/deviceCommands";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { devices, people } from "@/db/schema";
+import { speakerAgeBand } from "@/lib/ageBand";
+import { whatIsPlaying } from "@/lib/perception/whatIsPlaying";
 
 export const SONG_NAME_TOOL_ID = "song_name";
 export type SongNameArgs = { action?: "listen" | "playback" | "reject" | "suggest" | "confirm"; title?: string; question?: string };
@@ -26,6 +31,19 @@ export function songNameText(outcome: ListenOutcome): string {
   if (outcome.status === "timeout") return "The robot did not answer in time.";
   if (outcome.status === "rate_limited") return "I could not listen again yet.";
   return "I could not identify the song just now.";
+}
+
+/** Titles from the house's own screens carry no rating, so only an adult's robot is told them (rule I6). Home's own player is handled before this. */
+async function houseTitle(deviceId: string): Promise<string | null> {
+  const device = db.select({ personId: devices.personId }).from(devices).where(eq(devices.id, deviceId)).get();
+  const person = device ? db.select().from(people).where(eq(people.id, device.personId)).get() : undefined;
+  if (!person || speakerAgeBand(person, new Date()) !== "adult") return null;
+  const playing = await whatIsPlaying(deviceId);
+  if (!playing) return null;
+  const by = playing.artist ? ` by ${playing.artist}` : "";
+  const from = playing.series ? `, from ${playing.series}` : "";
+  const on = playing.player ? `, on ${playing.player}` : "";
+  return `That is ${playing.title}${by}${from}${on}.`;
 }
 
 export async function runSongNameTool(input: { callId: string; deviceId?: string | null; surface: string; args?: SongNameArgs; command?: (deviceId: string, text: string) => void }) {
@@ -57,9 +75,13 @@ export async function runSongNameTool(input: { callId: string; deviceId?: string
         if (heard?.source === "home" && heard.nowPlaying) {
           text = `That is ${heard.title}${heard.artist ? ` by ${heard.artist}` : ""}.`;
         } else {
-        const state = getDeviceState(input.deviceId);
-        if (isDeviceConnected(input.deviceId) && state && state.reachable && !state.muted) text = songNameText(await requestListen(input.deviceId));
-        else text = "The robot is not ready to listen right now.";
+          const named = await houseTitle(input.deviceId);
+          if (named) text = named;
+          else {
+            const state = getDeviceState(input.deviceId);
+            if (isDeviceConnected(input.deviceId) && state && state.reachable && !state.muted) text = songNameText(await requestListen(input.deviceId));
+            else text = "The robot is not ready to listen right now.";
+          }
         }
       }
     }
