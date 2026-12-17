@@ -196,7 +196,9 @@ The ladder:
 4. **Named.** Someone says the name ("this is Sam"). The person can correct it, and the correction wins.
 5. **Known.** What they say about themselves becomes memories on that person, through the memory system Home already has. No second memory store.
 
-Recognition only names. It never raises an age band, opens anyone's memories or authorizes an action. A wrong merge of two people can be split, and forgetting a person removes their prints and the link. A household member's prints follow today's opt-in. ### Saying yes, saying no, being forgotten
+Recognition only names. It never raises an age band, opens anyone's memories or authorizes an action. A wrong merge of two people can be split, and forgetting a person removes their prints and the link. A household member's prints follow today's opt-in.
+
+### Saying yes, saying no, being forgotten
 
 Superseded on 2026-12-17: no consent is asked (RULES.md I12). Only the switch, "forget me" and expiry below still apply.
 
