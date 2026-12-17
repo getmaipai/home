@@ -21429,6 +21429,7 @@ msgid "Nothing is running or waiting."
 msgstr "Nothing is running or waiting."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/ComputersAdmin.tsx:87
 #: src/shell/ActivityBell.tsx:119
 #: src/shell/pages/CompanionsPage.tsx:339
 msgid "Nothing is running."

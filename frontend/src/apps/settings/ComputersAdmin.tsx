@@ -84,7 +84,7 @@ export function ComputersAdmin({ person }: { person: Roster }) {
 
     <Card><CardHeader><CardTitle>{i18n._({ id: "Running now", message: "Running now" })}</CardTitle></CardHeader><CardContent>
       <AsyncState data={computers.data && overview.data ? { list, running: overview.data.running } : undefined} error={computers.isError || overview.isError} isFetching={overview.isFetching} onRetry={() => void overview.refetch()} errorMessage={i18n._({ id: "Could not load what is running.", message: "Could not load what is running." })} loadingLabel={i18n._({ id: "Loading what is running", message: "Loading what is running" })}>
-        {({ list: rows, running }) => <ItemGroup variant="card" aria-label={i18n._({ id: "Running now", message: "Running now" })}>{rows.map((c) => {
+        {({ list: rows, running }) => rows.length === 0 ? <p className="text-supporting text-muted-foreground">{i18n._({ id: "Nothing is running.", message: "Nothing is running." })}</p> : <ItemGroup variant="card" aria-label={i18n._({ id: "Running now", message: "Running now" })}>{rows.map((c) => {
           const here = running.filter((r) => r.computer_id === c.id);
           return <Item key={c.id}>
             <ItemContent><ItemTitle>{c.name}</ItemTitle><ItemDescription>
