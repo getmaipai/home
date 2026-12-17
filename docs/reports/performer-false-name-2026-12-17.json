@@ -1,0 +1,19 @@
+{
+  "threshold": 0.45,
+  "margin": 0.05,
+  "gallery_size": 30,
+  "probes": 97,
+  "false_names": 0,
+  "false_name_rate": 0,
+  "titles": [
+    "Friends",
+    "The Matrix",
+    "Titanic",
+    "Inception",
+    "Breaking Bad",
+    "The Office",
+    "Forrest Gump",
+    "Jurassic Park"
+  ],
+  "hit_rate": null
+}

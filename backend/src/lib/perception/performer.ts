@@ -3,7 +3,8 @@
 import { buildOutboundQuery } from "@/lib/perception/outboundWords";
 import { faceCosine } from "@/lib/pictures/likeness/faces";
 
-export const PERFORMER_THRESHOLD = 0.4;
+// 0.45, not the 0.4 of household faces: at 0.4 the bench (scripts/bench/performerFalseName.ts) named 2 of 97 faces that were not in the cast.
+export const PERFORMER_THRESHOLD = 0.45;
 export const PERFORMER_MARGIN = 0.05;
 
 const MAX_CAST = 30;

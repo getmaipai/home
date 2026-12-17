@@ -40,7 +40,7 @@ function depsFor(calls: Calls, options: { cast?: Array<{ name: string; face: Flo
 }
 
 test("the thresholds are exported numbers", () => {
-  expect(PERFORMER_THRESHOLD).toBe(0.4);
+  expect(PERFORMER_THRESHOLD).toBe(0.45);
   expect(PERFORMER_MARGIN).toBe(0.05);
 });
 

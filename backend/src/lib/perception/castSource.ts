@@ -14,7 +14,7 @@ const HEADSHOT_TIMEOUT_MS = 5_000;
 const PACE = { capacity: 6, refillPerSecond: 1 };
 
 /** A Wikidata description that reads as a film or a television series. */
-const SERIES_DESCRIPTION = /\b(films?|movies?|motion pictures?|television series|tv series|miniseries|documentary)\b/i;
+const SERIES_DESCRIPTION = /\b(films?|movies?|motion pictures?|television series|tv series|television sitcom|sitcom|miniseries|documentary)\b/i;
 
 /** Each remembered name's P18 file, so headshot() needs no second lookup. */
 const filesByName = new Map<string, string>();
@@ -26,14 +26,17 @@ export async function castOf(title: string, fetchJson: FetchJson = wikimediaFetc
   const search = await fetchJson(`${WD}?action=wbsearchentities&search=${encodeURIComponent(title)}&language=en&type=item&format=json&limit=10`) as {
     search?: Array<{ id?: string; description?: string }>;
   };
-  const show = (search.search ?? []).find((row) => typeof row.id === "string" && /^Q\d+$/.test(row.id) && typeof row.description === "string" && SERIES_DESCRIPTION.test(row.description));
-  if (!show?.id) return [];
-
-  const item = await fetchJson(`${WD}?action=wbgetentities&ids=${show.id}&props=claims&format=json`) as { entities?: Record<string, { claims?: Record<string, unknown[]> }> };
-  const ids = (item.entities?.[show.id]?.claims?.P161 ?? [])
-    .map(entityId)
-    .filter((id): id is string => typeof id === "string" && /^Q\d+$/.test(id))
-    .slice(0, MAX_CAST);
+  const shows = (search.search ?? []).filter((row): row is { id: string; description: string } => typeof row.id === "string" && /^Q\d+$/.test(row.id) && typeof row.description === "string" && SERIES_DESCRIPTION.test(row.description));
+  // A soundtrack or a spin-off can read like the film and list nobody, so the first hit that has a cast wins.
+  let ids: string[] = [];
+  for (const show of shows.slice(0, 3)) {
+    const item = await fetchJson(`${WD}?action=wbgetentities&ids=${show.id}&props=claims&format=json`) as { entities?: Record<string, { claims?: Record<string, unknown[]> }> };
+    ids = (item.entities?.[show.id]?.claims?.P161 ?? [])
+      .map(entityId)
+      .filter((id): id is string => typeof id === "string" && /^Q\d+$/.test(id))
+      .slice(0, MAX_CAST);
+    if (ids.length > 0) break;
+  }
   if (ids.length === 0) return [];
 
   const people = await fetchJson(`${WD}?action=wbgetentities&ids=${ids.join("%7C")}&props=claims%7Clabels&languages=en&format=json`) as {
@@ -57,23 +60,40 @@ export async function castOf(title: string, fetchJson: FetchJson = wikimediaFetc
   return names;
 }
 
+const FILE_HOSTS = new Set([COMMONS_HOST, "upload.wikimedia.org", "thumb.wikimedia.org"]);
+
+/** Commons answers a file path with redirects to its upload host. Each hop is followed by hand and only to a Wikimedia file host over https. */
+export async function fetchCommonsFile(url: string, fetcher: (url: string, init: RequestInit) => Promise<Response> = fetch): Promise<Response | null> {
+  let next = url;
+  for (let hop = 0; hop < 4; hop++) {
+    const response = await fetcher(next, {
+      headers: { "User-Agent": HOME_USER_AGENT },
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      redirect: "manual",
+      signal: AbortSignal.timeout(HEADSHOT_TIMEOUT_MS),
+    });
+    if (response.status < 300 || response.status >= 400) return response;
+    const location = response.headers.get("location");
+    if (!location) return null;
+    const target = new URL(location, next);
+    if (target.protocol !== "https:" || !FILE_HOSTS.has(target.hostname)) return null;
+    next = target.href;
+  }
+  return null;
+}
+
 /** One performer's picture as bytes: their remembered P18 file served by Commons at 400 pixels wide, with Home's User-Agent, no cookies, no
  * referrer and a short timeout. Null when the name has no remembered file or the fetch fails. */
 export async function headshot(name: string, fetchBytes?: (url: string) => Promise<Uint8Array | null>): Promise<Uint8Array | null> {
   const file = filesByName.get(name.trim().toLowerCase());
   if (!file) return null;
-  const url = `${COMMONS_FILE}${encodeURIComponent(file.replace(/ /g, "_"))}?width=400`;
+  const url = `${COMMONS_FILE}${encodeURIComponent(file.replace(/ /g, "_"))}?width=500`;
   try {
     if (fetchBytes) return await fetchBytes(url);
     if (!tryConsume(`net:${COMMONS_HOST}`, PACE)) return null;
-    const response = await fetch(url, {
-      headers: { "User-Agent": HOME_USER_AGENT },
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-      redirect: "error",
-      signal: AbortSignal.timeout(HEADSHOT_TIMEOUT_MS),
-    });
-    if (response.status !== 200) return null;
+    const response = await fetchCommonsFile(url);
+    if (!response || response.status !== 200) return null;
     return new Uint8Array(await response.arrayBuffer());
   } catch {
     return null;

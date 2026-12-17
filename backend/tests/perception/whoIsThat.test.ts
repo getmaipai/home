@@ -1,3 +1,4 @@
+import { fetchCommonsFile } from "@/lib/perception/castSource";
 // PERCEPT-28 part 3: who is that? Every dependency is injected, so these tests need no network and no models.
 import { expect, test } from "bun:test";
 import sharp from "sharp";
@@ -146,4 +147,13 @@ test("castOf reads a fake Wikidata answer and drops a minor", async () => {
 test("castOf keeps an adult born long ago and skips a show whose hit is not a series", async () => {
   const { fetchJson } = wikidataStub(1962);
   expect(await castOf("Severance", fetchJson)).toEqual(["Nova Reed", "Marlow Quinn"]);
+});
+test("a headshot follows Commons redirects to the upload host and nowhere else", async () => {
+  const hops: string[] = [];
+  const to = (location: string) => new Response(null, { status: 302, headers: { location } });
+  const good = await fetchCommonsFile("https://commons.wikimedia.org/wiki/Special:FilePath/a.jpg", async (url) => (hops.push(url), url.includes("thumb.") ? new Response("x") : to(url.includes("upload.") ? "https://thumb.wikimedia.org/a.jpg" : "https://upload.wikimedia.org/a.jpg")));
+  expect(good?.status).toBe(200);
+  expect(hops).toEqual(["https://commons.wikimedia.org/wiki/Special:FilePath/a.jpg", "https://upload.wikimedia.org/a.jpg", "https://thumb.wikimedia.org/a.jpg"]);
+  expect(await fetchCommonsFile("https://commons.wikimedia.org/x", async () => to("https://example.com/a.jpg"))).toBeNull();
+  expect(await fetchCommonsFile("https://commons.wikimedia.org/x", async () => to("http://upload.wikimedia.org/a.jpg"))).toBeNull();
 });
