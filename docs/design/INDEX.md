@@ -26,6 +26,7 @@ and a proposed design; otherwise the household IP gets blocked.
 | Record | Status | Owner row(s) in `docs/BACKLOG.md` |
 |---|---|---|
 | [investigate-and-identify-2026-12-16.md](investigate-and-identify-2026-12-16.md) | owner rules I1 to I8 approved (RULES.md), not built; reviewed and restructured 2026-12-17, architect has not ruled on that version; one pipeline to see, hear, read and recall for robots, cameras, stills and chat uploads | none yet; PERCEPT-01 to -30 and -43 to -47 proposed in the [delivery plan](../plans/perception-delivery-2026-12-17.md) |
+| [camera-alerts-2026-12-17.md](camera-alerts-2026-12-17.md) | 2026-12-17, proposed; which camera alerts exist, none on by default, who is told and what is stored; only the safety-sound notice is built | none yet; PERCEPT-45, then PERCEPT-46 |
 | [companion-presence-2026-12-17.md](companion-presence-2026-12-17.md) | 2026-12-17, nothing built; the companion owns the manner of noticing, helping and speaking first; scenarios; allowed by RULES.md I9 to I17 | none yet; PERCEPT-31 to -38 proposed in the delivery plan |
 | [perception-rule-drafts-2026-12-17.md](perception-rule-drafts-2026-12-17.md) | approved drafts are RULES.md I9 to I17; D7, D8 turned down | none |
 | [grounded-answers-2026-12-09.md](grounded-answers-2026-12-09.md) | current; the quote-backed support verdict after a search | GROUNDED-ANSWERS-01 |
