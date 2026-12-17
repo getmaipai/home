@@ -741,7 +741,8 @@ Nothing here is built yet.
 Governs: backend/src/lib/robotVision.ts, backend/src/lib/robotFaces.ts, backend/src/lib/hear.ts, backend/src/lib/placeMemory*.ts,
 and every module that identifies what a camera or microphone takes in.
 
-These rules override robot vision R1 and R3, place memory P1 and P3 and ambient sensing A1 and A2 only where they say something
+These rules override robot vision R1 and R3, place memory P1 and P3 and ambient sensing A1, A2, A3, A5
+and A6 only where they say something
 different below. The camera and listening settings (`robot.vision`, `device.ambient`) still decide what may see and hear.
 
 I1. **Home identifies without being asked.** On a source whose camera or listening setting allows it, Home may read screens, name
@@ -780,12 +781,13 @@ I9. **A robot or PTZ camera may move on its own to watch.** It may follow people
 I10. **A robot may detect and track on its own camera.** It may read its camera continuously on the robot to detect and follow
     things, keeping no picture and sending none for this. Robot vision R1 still governs any picture sent to Home.
 I11. **During a task a person asked for, Home may look again and speak first** about a mistake or a danger, through the existing
-    offer and proactive gates (A3). The task session ends when the task does, on "stop" or after a set time.
+    offer and proactive gates. This widens A3. The task session ends when the task does, on "stop" or after a set time.
 I12. **Home may get to know a person met at home by voice and face.** It may keep a voice print, link it to their face print when
     it sees them speak, and take their name from what is said, with no enrollment, and keeps any of it only after that person says
     yes (for a child, that child's own parent or guardian; unsure age counts as a child). Prints are encrypted; an admin can see
     and forget them; anyone learned this way may say "forget me". Never a voice from a television or a call. Recognition only names
-    and unlocks nothing. This widens I4 and narrows A2 and A6.
+    and unlocks nothing. Any print of a person met at home, face or voice, needs that yes, I4's face memory included. This
+    widens I4 for voices, narrows it for faces, and narrows A2 and A6.
 I13. **An unnamed face may be remembered as seen before.** Its print is held in memory only, for up to 30 days and cleared by a
     restart, only to say it has been seen before, never who it is. This widens I2 and robot vision R1 for that print alone.
 I14 to I17 (Owner-approved 2026-12-17, chat: "add them all", then "modify any rule you need to to create this human perception
@@ -795,9 +797,10 @@ I14. **A few seconds of frames may be held to understand an action, a fall or a 
     vision R1, which drop a picture after one look and send no crop of a person.
 I15. **Named people may be told what a person would tell them:** a person seen while the home is meant to be empty, a baby crying,
     stillness or night wandering, a fall, or no answer to "Are you okay?". A notice says what was noticed, never that someone is
-    safe or hurt for certain. This widens A3 and A5, including a look toward a crying baby or a pet.
-I16. **A carer who is not an owner may receive those notices,** with the cared-for person's consent or their guardian's, which
-    either can withdraw at any time by saying so.
+    safe or hurt for certain. The notice text alone is stored as any notification is; no frame, audio, class or evidence is
+    (this widens I2 and A1 for that text only). This widens A3 and A5, including a look toward a crying baby or a pet.
+I16. **A carer who is not an owner may receive those notices,** with consent: the cared-for adult's own, or their guardian's. For a
+    child (unsure age counts as a child) only the guardian can give it. Whoever gave it can withdraw it at any time by saying so.
 I17. **In a mode an adult turns on, Home may speak first outside a task:** a danger, something useful, a sound such as a doorbell
     or an alarm, or a short social remark about what it sees, never about a body, age, health, mood or dress state, and nothing
     private with others present. It goes through the offer gates and treats listeners as A3 does. This widens A3 and A5; the

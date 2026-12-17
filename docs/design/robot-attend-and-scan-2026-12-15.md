@@ -3,9 +3,9 @@ title: "Attention and the body: sounds, scanning and where a robot looks (design
 type: reference
 audience: developer
 ---
-A robot turns toward sounds that matter, scans the room and, as a proposal, watches what is interesting the way company in a room does. Home decides what matters and who is told; one shared scorer on the robot picks where to look. The sound and scan parts are decided (rule A5); natural attention waits on draft rule D1.
+A robot turns toward sounds that matter, scans the room and, watches what is interesting the way company in a room does. Home decides what matters and who is told; one shared scorer on the robot picks where to look. The sound and scan parts are decided (rule A5) and rule I9 allows natural attention; nothing is built.
 
-Design note, never published. Status: sections 1 to 4 decided by the owner 2026-12-15, with rule A5 in [RULES.md](RULES.md); sections 6 to 8 proposed 2026-12-17 and not approved; reviewed against the code and restructured 2026-12-17. Build order and proofs: [perception delivery plan](../plans/perception-delivery-2026-12-17.md). Behavior (modes chosen, speaking, scenarios): [companion presence](companion-presence-2026-12-17.md).
+Design note, never published. Status: sections 1 to 4 decided by the owner 2026-12-15, with rule A5 in [RULES.md](RULES.md); sections 6 to 8 added 2026-12-17 and allowed by rules I9 and I10, not built; reviewed against the code and restructured 2026-12-17. Build order and proofs: [perception delivery plan](../plans/perception-delivery-2026-12-17.md). Behavior (modes chosen, speaking, scenarios): [companion presence](companion-presence-2026-12-17.md).
 
 ## 1. Sounds and what each one does
 

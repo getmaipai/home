@@ -240,7 +240,7 @@ The robot is not a camera for this: R1 allows it one picture at a time.
 
 ## 11. Actions and posture over time
 
-Proposed. It needs draft rule D2, because R1 drops each robot picture after one look and I2 grants no window of frames.
+Not built. Rule I14 allows a few seconds of frames in memory for this, which R1 and I2 otherwise drop.
 
 Some answers are not in one picture: getting into a car and breaking into it look alike in a still. The plan is a window of a few seconds held in memory, 4 to 8 frames cropped to the person and the object, described by the vision model, then dropped. A worrying action needs two windows in a row to agree, and is reported as "check this", never as fact.
 

@@ -3,7 +3,7 @@ title: "Perception delivery plan (2026-12-17)"
 type: reference
 audience: developer
 ---
-The perception, attention and companion designs break into 47 small deliverables across Stack, commons, Home and reachy-mini. 38 can start under today's rules, 2 wait on an owner decision and 7 wait on draft rules. Each has a proof that fails today. Six benches come first, because several model choices are unproven.
+The perception, attention and companion designs break into 47 small deliverables across Stack, commons, Home and reachy-mini. The rules they need are in RULES.md (I9 to I17); some still wait on an owner decision or an earlier deliverable. Each has a proof that fails today. Six benches come first, because several model choices are unproven.
 
 Plan, never published. Written from a review of the three designs on 2026-12-17: [perception](../design/investigate-and-identify-2026-12-16.md), [attention and the body](../design/robot-attend-and-scan-2026-12-15.md) and [companion presence](../design/companion-presence-2026-12-17.md), with the [draft rules](../design/perception-rule-drafts-2026-12-17.md). The architect has not ruled on the restructured designs, and no code was written.
 
