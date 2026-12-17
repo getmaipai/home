@@ -4,6 +4,7 @@
 import sharp from "sharp";
 import type { PersonRow } from "@/types";
 import type { AgeBand } from "@/lib/ageBand";
+import { isAdultBand } from "@/lib/audience";
 import { askPictureBytes } from "@/lib/chatPictures";
 import { detectFaces, embedFace } from "@/lib/pictures/likeness/faces";
 import { recallPerformerPrint, rememberPerformerPrint } from "@/lib/biometricPrints";
@@ -65,7 +66,7 @@ function defaultDeps(input: WhoIsThatInput): WhoIsThatDeps {
 /** Answers who is on the screen. A child is told an adult has to ask; a private or unsure screen gets no naming and nothing else happens;
  * a media screen ends in the person's name or in a plain "cannot tell". */
 export async function whoIsThat(input: WhoIsThatInput, deps: WhoIsThatDeps = defaultDeps(input)): Promise<string> {
-  if (input.band !== "adult") return "Only an adult can ask this one. Ask a grown-up in the house to look with you.";
+  if (!isAdultBand(input.band)) return "Only an adult can ask this one. Ask a grown-up in the house to look with you.";
 
   let png: Uint8Array;
   try {
