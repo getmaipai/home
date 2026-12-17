@@ -3,7 +3,7 @@
 // picture lives only in the caller's hands, so a household that never saves a frame keeps none.
 import { getHouseholdSettingValue, setHouseholdSettingValue } from "@/lib/settings";
 import { isOwnerOrAdmin } from "@/lib/access";
-import { speakerAgeBand } from "@/lib/ageBand";
+import { speakerAgeBand, type AgeBand } from "@/lib/ageBand";
 import type { PersonRow } from "@/types";
 import { takeIn, type Observation } from "./intake";
 
@@ -42,6 +42,11 @@ export function requireAdultActor(actor: PersonRow): { ok: true } | { ok: false;
     return { ok: false, error: "Only an adult can work with a camera. Have an adult ask instead." };
   }
   return { ok: true };
+}
+
+/** The `look_camera` offer gate: an adult speaker on an adult turn with at least one camera added. */
+export function lookCameraAllowed(actor: PersonRow, band: AgeBand): boolean {
+  return requireAdultActor(actor).ok && band === "adult" && listCameras().length > 0;
 }
 
 /** Check that an entity id is on this home's camera list. Returns a refusal naming the entity when it is not. */

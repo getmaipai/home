@@ -1,0 +1,58 @@
+{
+  "id": "look_camera",
+  "version": "0.1.0",
+  "kind": "plugin",
+  "category": "Utilities",
+  "display": "Look through a camera",
+  "description": "Look through a camera an admin added and say what is there.",
+  "offer": {
+    "mode": "conditional",
+    "gate": "lookCameraAllowed",
+    "bench_row": "look-camera",
+    "priority": 30
+  },
+  "author": "MaiPai",
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/getmaipai/home",
+  "routing": {
+    "examples": [
+      "what's on the porch camera",
+      "look through the garage camera",
+      "check the driveway camera for me",
+      "is anyone at the front door camera",
+      "what does the backyard camera see right now",
+      "look through the kitchen camera and describe it"
+    ],
+    "patterns": []
+  },
+  "args": {
+    "type": "object",
+    "properties": {
+      "camera": { "type": "string" }
+    },
+    "additionalProperties": false
+  },
+  "incognito": "ephemeral",
+  "requires": [],
+  "optional": [],
+  "platforms": [
+    "home"
+  ],
+  "min_role": "adult",
+  "consequential": false,
+  "offline": "full",
+  "config": [],
+  "data_sources": [],
+  "permissions": [],
+  "notifications": [],
+  "backup": "hot",
+  "background": false,
+  "contributes": {},
+  "smoke": {
+    "kind": "recipe_fixture",
+    "fixture": "tests/smoke.json"
+  },
+  "min_app": "0.1.0",
+  "tier": 0,
+  "quality_scale": "bronze"
+}

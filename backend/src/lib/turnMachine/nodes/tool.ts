@@ -216,6 +216,10 @@ import { runSongNameTool } from "@/lib/songNameTool";
 // ROBOT-LOOK-NOW-01: the one tool that makes a robot turn wait for its camera, and only when the model asks for it.
 import { runLookNow } from "@/lib/robotVision";
 
+// PERCEPT-WIRED: the one tool that looks through a camera an admin added.
+import { listCameras, lookCameraAllowed, pictureFrom } from "@/lib/perception/cameraSource";
+import { describePictureBytes } from "@/lib/chatPictures";
+
 export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal) => {
   // RESEARCH-TIER-01: a Thinking or Max turn's rounds share one page budget (researchBudget.ts).
   const researchRun = state.answerStyle !== undefined && state.answerStyle !== "instant" && state.budget.rounds > 1 ? (state.researchBudget ??= newResearchBudget(state.answerStyle === "max" && state.researchLibraryOnly === true)) : undefined;
@@ -428,6 +432,39 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       }
       outcomes.push(outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args: {}, result: { reply: { text }, actions: [] }, durationMs: 0 }));
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text } });
+      continue;
+    }
+
+    // PERCEPT-WIRED: a named camera is looked through when it was added, otherwise the only camera this home added is used.
+    if (tool === "look_camera") {
+      const asked = typeof args.camera === "string" ? args.camera.trim() : "";
+      const cameras = listCameras();
+      const chosen = asked && cameras.includes(asked) ? asked : cameras.length === 1 ? cameras[0] : "";
+      const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
+      let text: string;
+      let failed = false;
+      try {
+        if (!lookCameraAllowed(state.actor, band)) text = "Only an adult can look through a camera. Have an adult ask instead.";
+        else if (!chosen) text = cameras.length > 1 ? `Name which camera to look through. This home has these: ${cameras.join(", ")}.` : "No camera has been added yet. An owner or admin can add one in Settings, then Integrations.";
+        else {
+          const taken = await pictureFrom(state.actor, chosen);
+          if (!taken.ok) text = taken.error;
+          else {
+            const bytes = taken.value.bytes;
+            const mediaType = bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : bytes[0] === 0x89 ? "image/png" : bytes.slice(0, 4).join(" ") === "231 119 80 114" ? "image/webp" : "image/jpeg";
+            const described = await describePictureBytes(bytes, mediaType);
+            text = described ?? `I have a picture from ${chosen} but no description of it right now.`;
+          }
+        }
+      } catch {
+        // RULES.md rule 6: a failed look is recorded and never fails the answer.
+        text = "I could not reach that camera just now. Check the Home Assistant connection and ask again.";
+        failed = true;
+      }
+      outcomes.push(failed
+        ? outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "camera_unreachable", failureKind: "unavailable", userMessage: text, durationMs: 0 })
+        : outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args, result: { reply: { text }, data: { camera: chosen }, actions: [] }, durationMs: 0 }));
+      toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: failed ? { text, error_code: "unavailable" } : { text } });
       continue;
     }
 
