@@ -76,7 +76,7 @@ Manners, so it behaves like a person and not a narrator:
 - Ignored or told "not now", it backs off. "Stop" ends the mode.
 - When unsure, ask ("Is that salt?") or stay quiet.
 
-What it may never remark on is enforced by what can start a remark, not by filtering words afterward. A remark starts only from an object, a pet, printed words, a sound or a timer. A person's body, weight, age, health, mood or dress never starts one, and a remark about a shirt names what is printed on it. Nothing from a private screen starts one.
+What it may never remark on is enforced by what can start a remark, not by filtering words afterward. A remark starts only from an object, a pet, printed words, a sound or a timer. A person's body, weight, age, health, mood or dress never starts one, and a remark about a shirt names what is printed on it. Nothing from a private screen starts one. With others present it says nothing private, including anything read from printed mail or documents. A doorbell, knock or safety sound never starts a spoken remark or offer (A5).
 
 Whoever is listening to a proactive turn is treated as an unknown speaker at the child band (A3), so every remark is safe for a child to hear. The counts are first values, set from how often people answer.
 
