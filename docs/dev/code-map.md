@@ -642,6 +642,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/assistantStreamWire.ts` | createAssistantStreamSink |
 | `backend/src/lib/attachments.ts` | checkAttachmentCapacity, attachmentFilePath, storedFileIntact, toRecord, createAttachment, storeFile |
 | `backend/src/lib/attentiveListening.ts` | NEAR_M, FAR_M, decideAttention, attentionStateFor, noteRobotSpoke, closeFollowUp |
+| `backend/src/lib/attentiveRanking.ts` | rankHeard |
 | `backend/src/lib/audience.ts` | audienceBand, isAdultBand, stricterBand, isChildBand, isTeenBand, isMinorBand |
 | `backend/src/lib/backgroundPriority.ts` | atBackgroundPriority |
 | `backend/src/lib/backgroundWork.ts` | trackBackgroundWork, __drainBackgroundWorkForTests |
