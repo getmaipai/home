@@ -1735,9 +1735,16 @@ export const biometricPrints = sqliteTable(
   "biometric_prints",
   {
     id: text("id").primaryKey(),
-    personId: text("person_id")
-      .notNull()
-      .references(() => people.id),
+    // PERCEPT-28: nullable because a performer print has no people row to point at - the public figure's stable
+    // `person-...` id lives in subjectId instead, and this column stays NULL for them.
+    personId: text("person_id").references(() => people.id),
+    // PERCEPT-07/28: whose world this print lives in - "household" (the default, so every row written before this existed keeps its meaning),
+    // "met_at_home" or "performer". Every household reader filters on it; a robot must never receive a performer print.
+    subjectKind: text("subject_kind").notNull().default("household"),
+    // The name the companion says when it recognizes this subject. Required for a performer, unset otherwise.
+    subjectName: text("subject_name"),
+    // A performer's own stable `person-...` id. Never a people row, which is why personId can be NULL beside it.
+    subjectId: text("subject_id"),
     modality: text("modality").notNull(), // "face" | "voice"
     modelId: text("model_id").notNull(),
     modelSha256: text("model_sha256").notNull(),

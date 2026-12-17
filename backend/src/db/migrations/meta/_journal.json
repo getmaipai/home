@@ -1709,6 +1709,13 @@
       "when": 1797500240161,
       "tag": "0244_lean_yellow_claw",
       "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "6",
+      "when": 1797515025013,
+      "tag": "0245_black_doctor_spectrum",
+      "breakpoints": true
     }
   ]
 }

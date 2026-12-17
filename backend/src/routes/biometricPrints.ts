@@ -12,7 +12,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
 import { requireAuth, requireDeviceSession } from "@/middleware/auth";
-import { createBiometricPrint, enrollBiometricPrints, listBiometricPrints, deleteBiometricPrint, listPrintsForSync } from "@/lib/biometricPrints";
+import { createBiometricPrint, enrollBiometricPrints, listBiometricPrints, deleteBiometricPrint, listPrintsForSync, listPerformerPrints, forgetPerformerPrint } from "@/lib/biometricPrints";
 
 export const biometricPrintsRoutes = apiRouter();
 
@@ -31,6 +31,8 @@ function listStatusFor(status: number): 400 | 403 {
 const SummarySchema = z.object({
   id: z.string(),
   person_id: z.string(),
+  subject_kind: z.enum(["household", "met_at_home", "performer"]),
+  subject_name: z.string().optional(),
   modality: z.enum(["face", "voice"]),
   model_id: z.string(),
   model_sha256: z.string(),
@@ -134,6 +136,45 @@ biometricPrintsRoutes.openapi(enrollRoute, (c) => {
   const result = enrollBiometricPrints(actor, c.req.valid("json"));
   if (!result.ok) return c.json({ error: result.error }, createStatusFor(result.status));
   return c.json(result.value, 201);
+});
+
+// PERCEPT-28: the performer store. Registered before the `/{id}` route below so a literal path always wins over the catch-all.
+const performersRoute = createRoute({
+  method: "get",
+  path: "/performers",
+  tags: ["Biometric prints"],
+  summary: "Every remembered performer (metadata only, never the embedding)",
+  middleware: [requireAuth] as const,
+  responses: {
+    200: { content: { "application/json": { schema: z.array(SummarySchema) } }, description: "One row per live performer print, each carrying the name the companion says." },
+    ...errorResponses({ 400: "Not allowed to see the remembered performers", 401: "Not signed in", 403: "Only an owner or admin can see the remembered performers" }),
+  },
+});
+biometricPrintsRoutes.openapi(performersRoute, (c) => {
+  const actor = c.get("person");
+  const result = listPerformerPrints(actor);
+  if (!result.ok) return c.json({ error: result.error }, listStatusFor(result.status));
+  return c.json(result.value, 200);
+});
+
+const forgetPerformerRoute = createRoute({
+  method: "delete",
+  path: "/performers/{id}",
+  tags: ["Biometric prints"],
+  summary: "Forget one remembered performer",
+  middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "print-a1b2c3") },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ success: z.literal(true) }) } }, description: "Tombstoned: the embedding is scrubbed, so this performer is never recalled again." },
+    ...errorResponses({ 401: "Not signed in", 403: "Only an owner or admin can forget a remembered performer", 404: "No such performer print" }),
+  },
+});
+biometricPrintsRoutes.openapi(forgetPerformerRoute, (c) => {
+  const actor = c.get("person");
+  const { id } = c.req.valid("param");
+  const result = forgetPerformerPrint(actor, id);
+  if (!result.ok) return c.json({ error: result.error }, deleteStatusFor(result.status));
+  return c.json(result.value, 200);
 });
 
 const deleteRoute = createRoute({
