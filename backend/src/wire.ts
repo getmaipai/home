@@ -959,6 +959,9 @@ export interface PendingRestore {
   filename: string;
   stagedAt: string;
   stagedByPersonId: string;
+  /** Class folders whose files are staged beside the database (DATA-LOCATION-06).
+   * Absent for a backup made before backups held files. */
+  classes?: Array<{ classId: string; path: string }>;
 }
 
 // Mirrors lib/commands.ts's CommandRow/CommandAction (hand-copied, same

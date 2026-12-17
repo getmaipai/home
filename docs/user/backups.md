@@ -5,7 +5,9 @@ description: Make a backup of your home's data, save your backup key, and restor
 
 # Make a backup and bring one back
 
-A backup is a saved copy of everyone in your household, what MaiPai remembers, and every conversation. Home also makes one by itself each day and keeps the newest ones.
+A backup is a saved copy of everyone in your household, what MaiPai remembers, and every conversation. It also holds the photos and files people added, cloned voices and project files. Home makes one by itself each day and keeps the newest ones.
+
+A file that has not changed is stored once, so daily backups of a big photo folder stay small. Encryption keys are never in a backup. Your backup key brings them back.
 
 Owners and admins can see and make backups. Only the owner can bring one back.
 
@@ -28,7 +30,7 @@ The page then says when you saved it.
 
 ## Bring a backup back
 
-Restoring puts everyone, every memory and every conversation back to how they were on that day. Anything added since is gone.
+Restoring puts everyone, every memory, every conversation and their files back to how they were on that day. Anything added since is gone from Home. Files that were there are kept in a folder named `.maipai-pre-restore-` and the date, inside the same folder.
 
 1. Open **Backups**.
 2. Find the backup by its date. Press **Restore**.
@@ -38,6 +40,8 @@ Restoring puts everyone, every memory and every conversation back to how they we
 Nothing changes until Home starts again. Until then the page says **Ready to restore**. Press **Cancel restore** to leave things as they are.
 
 If a backup came from a newer version of MaiPai Home, Home tells you and does not use it.
+
+If a drive that holds people's files, voices or projects is unplugged, Home does not restore. Plug the drive in, then restore again. A backup made before backups held files brings back only the people, memories and conversations, and leaves the files as they are.
 
 ## Related
 

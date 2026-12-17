@@ -11,7 +11,8 @@
 // [12-byte IV][16-byte auth tag][ciphertext] format, so every archive
 // already on disk decrypts unchanged.
 import { createReadStream, createWriteStream, promises as fs } from "node:fs";
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
+import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { AES_GCM_AUTH_TAG_BYTES, AES_GCM_IV_BYTES } from "@maipai/core/src/aesGcm";
 import { getOrCreateHexKey } from "@/lib/keystore";
@@ -31,7 +32,7 @@ function key(): Buffer {
  * header bytes are patched in place over the reserved region. If anything
  * fails mid-stream, the partial file is removed rather than left behind.
  */
-export async function encryptFile(plainPath: string, outPath: string): Promise<void> {
+export async function encryptFile(plainPath: string, outPath: string, onChunk?: (chunk: Buffer) => void): Promise<void> {
   const iv = randomBytes(AES_GCM_IV_BYTES);
   const cipher = createCipheriv("aes-256-gcm", key(), iv, { authTagLength: AES_GCM_AUTH_TAG_BYTES });
   const headerSize = AES_GCM_IV_BYTES + AES_GCM_AUTH_TAG_BYTES;
@@ -39,6 +40,7 @@ export async function encryptFile(plainPath: string, outPath: string): Promise<v
   try {
     await pipeline(
       createReadStream(plainPath),
+      tap(onChunk),
       cipher,
       createWriteStream(outPath, { autoClose: false, start: headerSize, mode: 0o600 }),
     );
@@ -58,7 +60,7 @@ export async function encryptFile(plainPath: string, outPath: string): Promise<v
  * before any plaintext is trusted: the partial output file is removed
  * and an error is thrown, never a corrupt file left behind.
  */
-export async function decryptFile(inPath: string, outPath: string): Promise<void> {
+export async function decryptFile(inPath: string, outPath: string, onChunk?: (chunk: Buffer) => void): Promise<void> {
   // Read just the 28-byte header - never the whole archive - so a
   // tampered file still fails GCM's tag check without pinning the
   // plaintext in memory.
@@ -88,8 +90,75 @@ export async function decryptFile(inPath: string, outPath: string): Promise<void
   await pipeline(
     createReadStream(inPath, { start: AES_GCM_IV_BYTES + AES_GCM_AUTH_TAG_BYTES }),
     decipher,
+    tap(onChunk),
     createWriteStream(outPath, { autoClose: false, mode: 0o600 }),
   ).catch(() => {
     throw new Error(`could not decrypt ${inPath}`);
   });
+}
+
+/** Passes chunks through unchanged, showing each to `onChunk` when given. */
+function tap(onChunk?: (chunk: Buffer) => void): Transform {
+  return new Transform({
+    transform(chunk: Buffer, _enc, done) {
+      onChunk?.(chunk);
+      done(null, chunk);
+    },
+  });
+}
+
+/** The SHA-256 and byte count of the plaintext that passed through. */
+export interface PlainDigest {
+  sha256: string;
+  bytes: number;
+}
+
+function digester(): { onChunk: (chunk: Buffer) => void; done: () => PlainDigest } {
+  const hash = createHash("sha256");
+  let bytes = 0;
+  return {
+    onChunk: (chunk) => {
+      hash.update(chunk);
+      bytes += chunk.length;
+    },
+    done: () => ({ sha256: hash.digest("hex"), bytes }),
+  };
+}
+
+/** Encrypts a file and returns the digest of the plaintext it read, in one pass. */
+export async function encryptFileHashed(plainPath: string, outPath: string): Promise<PlainDigest> {
+  const d = digester();
+  await encryptFile(plainPath, outPath, d.onChunk);
+  return d.done();
+}
+
+/** Decrypts a file and returns the digest of the plaintext it wrote, in one pass. */
+export async function decryptFileHashed(inPath: string, outPath: string): Promise<PlainDigest> {
+  const d = digester();
+  await decryptFile(inPath, outPath, d.onChunk);
+  return d.done();
+}
+
+/** The same [IV][tag][ciphertext] layout for a small in-memory value (a backup's manifest). */
+export function encryptBytes(plain: Buffer): Buffer {
+  const iv = randomBytes(AES_GCM_IV_BYTES);
+  const cipher = createCipheriv("aes-256-gcm", key(), iv, { authTagLength: AES_GCM_AUTH_TAG_BYTES });
+  const body = Buffer.concat([cipher.update(plain), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), body]);
+}
+
+/** Throws when the value was not made with this household's backup key or was changed. */
+export function decryptBytes(sealed: Buffer): Buffer {
+  const headerSize = AES_GCM_IV_BYTES + AES_GCM_AUTH_TAG_BYTES;
+  if (sealed.length < headerSize) throw new Error("could not decrypt: too short");
+  const decipher = createDecipheriv("aes-256-gcm", key(), sealed.subarray(0, AES_GCM_IV_BYTES), { authTagLength: AES_GCM_AUTH_TAG_BYTES });
+  decipher.setAuthTag(sealed.subarray(AES_GCM_IV_BYTES, headerSize));
+  return Buffer.concat([decipher.update(sealed.subarray(headerSize)), decipher.final()]);
+}
+
+/** A stored file's name in the backup: a keyed hash of its content hash, so
+ * the name alone never confirms that a known file is in the archive. */
+export function objectIdFor(sha256Hex: string): string {
+  const idKey = createHmac("sha256", key()).update("maipai-backup-object-id-v1").digest();
+  return createHmac("sha256", idKey).update(sha256Hex).digest("hex");
 }

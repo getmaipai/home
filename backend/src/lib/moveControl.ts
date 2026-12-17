@@ -18,7 +18,8 @@ import { inArray, notInArray } from "drizzle-orm";
 import { readDataLocation, readFolderMarker } from "@maipai/core/src/dataLocation";
 import { db, sqlite } from "@/db";
 import { biometricPrints, jobs, modelDownloadJobs } from "@/db/schema";
-import { runBackupAndMirror, listBackups } from "@/lib/backup";
+import { runBackupAndMirror } from "@/lib/backup";
+import { backupHolding } from "@/lib/backupClasses";
 import { decryptSecret } from "@/lib/secrets";
 import { DATA_CLASSES, dataClassById } from "@/lib/dataClasses";
 import { deleteOldCopy, markMoveHealthy, planMove, preflightMove, readMove, runMove, unprovenSteps, type MoveRequest, type MoveSeams, type OnlineUsers, type PreflightResult } from "@/lib/dataMove";
@@ -28,7 +29,7 @@ import { shutdownEngines } from "@/lib/hubShutdown";
 import { chatActivity } from "@/lib/jobs/householdQueue";
 import { raiseIssue } from "@/lib/issues";
 import { readMovePlan, updateMovePlan, writeMovePlan, type MovePlan } from "@/lib/movePlan";
-import { bootLocations, classDir, dataDir } from "@/lib/paths";
+import { backupDir, bootLocations, classDir, dataDir } from "@/lib/paths";
 import { pendingRestore } from "@/lib/restoreStaging";
 import { getRegistryKey } from "@/lib/settingsRegistry";
 
@@ -45,8 +46,9 @@ export interface MoveControlDeps {
   backup: () => Promise<{ filename: string; createdAt: string }>;
   /** Stops the hub for the move: called after the plan is written. */
   stop: (recordPath: string, moveId: string) => void;
-  /** When the newest backup was made, or null when there is none. */
-  latestBackupAt: () => string | null;
+  /** The newest backup whose sealed manifest says it copied `classId` from
+   * `folder` and started after `afterIso`; null when there is none. */
+  backupHolding: (classId: string, afterIso: string, folder: string) => string | null;
   seams?: MoveSeams;
   /** Pauses and resumes a class's users for an online move. */
   online?: OnlineUsers;
@@ -111,7 +113,7 @@ const defaults = (): MoveControlDeps => ({
   backup: defaultBackup,
   // Let the response reach the person before the hub stops.
   stop: (recordPath, moveId) => void setTimeout(() => void stopForMove(recordPath, moveId), 200),
-  latestBackupAt: () => listBackups()[0]?.createdAt ?? null,
+  backupHolding: (classId, afterIso, folder) => backupHolding(backupDir, classId, afterIso, folder),
   online: { pause: pauseClass, resume: resumeClass },
   canMoveOnline: defaultCanMoveOnline,
 });
@@ -265,7 +267,7 @@ export function moveStatus(): MoveStatus {
     .filter((step) => existsSync(step.from))
     .map((step) => {
       const retiredAt = retiredAtOf(step.from);
-      const reason = retiredAt ? deleteBlocker(d, step.class, retiredAt) : "There is no old copy to delete.";
+      const reason = retiredAt ? deleteBlocker(d, step.class, retiredAt, locateClass(d.locations, step.class).path) : "There is no old copy to delete.";
       return { classId: step.class, moveId: move!.id, path: step.from, retiredAt, deletable: reason === null, reason };
     });
   return { supervised: d.supervised(), move, plan: readMovePlan(d.locations.recordPath), oldCopies };
@@ -281,18 +283,18 @@ function retiredAtOf(folder: string): string | null {
   }
 }
 
-/** An irreplaceable class's old copy goes only after a backup made after the
- * move succeeded. */
-function deleteBlocker(d: MoveControlDeps, classId: string, retiredAt: string): string | null {
-  if (dataClassById(classId).durability !== "irreplaceable") return null;
-  // A backup today holds only the database, so it proves nothing about the
-  // other irreplaceable folders: their old copy stays (DATA-LOCATION-06).
-  if (classId !== "records") {
-    return `Backups do not include ${dataClassById(classId).title.toLowerCase()} yet, so MaiPai keeps the old copy. Check the new folder, then remove the old one yourself if you need the space.`;
+/** An irreplaceable class's old copy goes only when a backup started after
+ * the move holds that class from its new folder, as the backup's own sealed
+ * manifest says (DATA-LOCATION-06), never judged by a file date. */
+export function deleteBlocker(d: Pick<MoveControlDeps, "backupHolding">, classId: string, retiredAt: string, newFolder: string): string | null {
+  const cls = dataClassById(classId);
+  if (cls.durability !== "irreplaceable") return null;
+  const title = cls.title.toLowerCase();
+  if (cls.backup === "kit") {
+    return `MaiPai never puts ${title} in a backup, so the old copy is the only other copy of them and MaiPai keeps it. Save your backup key in Settings > Backups. Remove the old copy yourself only after MaiPai has started from the new folder.`;
   }
-  const latest = d.latestBackupAt();
-  if (latest && Date.parse(latest) > Date.parse(retiredAt)) return null;
-  return `Back up first: the old copy of ${dataClassById(classId).title.toLowerCase()} is the only other copy until a backup of the new folder succeeds. Run a backup in Settings > Backups, then delete it.`;
+  if (d.backupHolding(classId, retiredAt, newFolder)) return null;
+  return `Back up first: the old copy of ${title} is the only other copy until a backup of the new folder holds it. Run a backup in Settings > Backups, then delete it.`;
 }
 
 export type DeleteOldResult = { ok: true; deleted: string[]; removedFolder: boolean } | { ok: false; status: 400 | 409; reason: string };
@@ -305,7 +307,7 @@ export function deleteOldCopyFromSettings(input: { moveId: string; classId: stri
   if (!step) return { ok: false, status: 409, reason: `Move ${input.moveId} has no old copy of ${input.classId} to delete. Nothing was deleted.` };
   const retiredAt = retiredAtOf(step.from);
   if (retiredAt) {
-    const blocker = deleteBlocker(d, input.classId, retiredAt);
+    const blocker = deleteBlocker(d, input.classId, retiredAt, locateClass(d.locations, input.classId).path);
     if (blocker) return { ok: false, status: 409, reason: blocker };
   }
   const result = deleteOldCopy({ locations: d.locations, moveId: input.moveId, classId: input.classId });

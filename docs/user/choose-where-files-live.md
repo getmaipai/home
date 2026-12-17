@@ -43,9 +43,13 @@ On a brand new install, restart MaiPai once before your first move.
 Your old copy stays on the old drive. Under the move form you'll see it, with
 **Delete old copy** when MaiPai can safely remove it.
 
-For encryption keys, people's files, cloned voices and projects, MaiPai keeps
-the old copy. Backups do not hold those files yet, so check the new folder
-before you remove anything yourself.
+For people's files, cloned voices, projects and household records, the
+**Delete old copy** button waits until a backup made after the move holds that
+folder. Press **Back up now** on the **Backups** page, then come back.
+
+Encryption keys never go in a backup, so MaiPai always keeps their old copy.
+Save your backup key on the **Backups** page. Package data is not in backups
+yet, so MaiPai keeps that old copy too.
 
 ## If a drive is unplugged
 

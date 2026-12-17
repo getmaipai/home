@@ -297,7 +297,7 @@ describe("the running hub's online move", () => {
         return { filename: "backup-test.db.enc", createdAt: new Date().toISOString() };
       },
       stop: () => void (calls.stops += 1),
-      latestBackupAt: () => null,
+      backupHolding: () => null,
       seams: { freeBytes: () => 1e15, ...acrossDrives },
       ...extra,
     });

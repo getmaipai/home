@@ -19,7 +19,12 @@ import { backupDir } from "@/lib/paths";
 export const backupsRoutes = apiRouter();
 
 const BackupInfoSchema = z.object({ filename: z.string(), createdAt: z.string(), bytes: z.number() });
-const PendingRestoreSchema = z.object({ filename: z.string(), stagedAt: z.string(), stagedByPersonId: z.string() });
+const PendingRestoreSchema = z.object({
+  filename: z.string(),
+  stagedAt: z.string(),
+  stagedByPersonId: z.string(),
+  classes: z.array(z.object({ classId: z.string(), path: z.string() })).optional(),
+});
 
 // Owner/admin only: unlike memory/conversation history, a backup isn't
 // scoped to any one person, it's the whole household's data.

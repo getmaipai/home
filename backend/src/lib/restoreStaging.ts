@@ -1,8 +1,11 @@
-import { readFileSync, writeFileSync, existsSync, unlinkSync, renameSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, writeFileSync, existsSync, unlinkSync, renameSync, rmSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { Database } from "bun:sqlite";
-import { backupDir, dataDir, ensureDataDir } from "@/lib/paths";
-import { decryptFile } from "@/lib/backupCrypto";
+import { backupDir, classDir, dataDir } from "@/lib/paths";
+import { decryptFile, decryptFileHashed } from "@/lib/backupCrypto";
+import { RESTORE_STAGE, objectPath, readManifest, safeRelative, swapClassFolder, type BackupManifest } from "@/lib/backupClasses";
+import { classFolderMissing } from "@/lib/classFolders";
+import { dataClassById } from "@/lib/dataClasses";
 import { CURRENT_SCHEMA_VERSION } from "@/db/schema-version";
 
 // ---------------------------------------------------------------------
@@ -77,6 +80,7 @@ export function pendingRestore(dir: string = dataDir): PendingRestore | null {
 
 export function cancelPendingRestore(dir: string = dataDir): boolean {
   const had = existsSync(pendingDbPath(dir));
+  for (const cls of pendingRestore(dir)?.classes ?? []) rmSync(join(cls.path, RESTORE_STAGE), { recursive: true, force: true });
   for (const p of [pendingDbPath(dir), pendingMetaPath(dir)]) {
     if (existsSync(p)) unlinkSync(p);
   }
@@ -215,9 +219,20 @@ export async function stageRestore(
     stagedAt: new Date().toISOString(),
     stagedByPersonId,
   };
+  let staged: Array<{ classId: string; path: string }> = [];
   try {
     await decryptFile(inPath, pendingDbPath(dir));
     verifyRestorable(pendingDbPath(dir));
+    let manifest: BackupManifest | null;
+    try {
+      manifest = readManifest(backupDir, filename);
+    } catch {
+      throw new RestoreRefused("the list of files in that backup could not be read, so it was not staged. Choose another backup.");
+    }
+    if (manifest) {
+      staged = await stageClassFiles(manifest, (done) => (staged = done));
+      if (staged.length > 0) pending.classes = staged;
+    }
     // The meta write is inside the guard too. Outside it, a failure here
     // (disk full, permissions) left a full copy of the database staged
     // with no meta file beside it: pendingRestore() needs both, so it
@@ -225,10 +240,57 @@ export async function stageRestore(
     // was never cleaned up.
     writeFileSync(pendingMetaPath(dir), JSON.stringify(pending), { mode: 0o600 });
   } catch (err) {
+    for (const cls of staged) rmSync(join(cls.path, RESTORE_STAGE), { recursive: true, force: true });
     cancelPendingRestore(dir);
     throw err;
   }
   return pending;
+}
+
+/** Decrypts each copied class's files into a staging folder inside that
+ * class's current folder (one filesystem, so the swap at boot is renames),
+ * checking every file against the content hash the sealed manifest gives.
+ * A class the backup did not copy (an older backup, or a folder that was not
+ * connected then) is left as it is. `progress` hears each staged folder as
+ * soon as it exists, so a failure can remove it. */
+async function stageClassFiles(manifest: BackupManifest, progress: (done: Array<{ classId: string; path: string }>) => void): Promise<Array<{ classId: string; path: string }>> {
+  const done: Array<{ classId: string; path: string }> = [];
+  for (const cls of manifest.classes) {
+    if (cls.state !== "included" || !cls.files || cls.id === "records") continue;
+    const title = (() => {
+      try {
+        return dataClassById(cls.id).title.toLowerCase();
+      } catch {
+        return null;
+      }
+    })();
+    // A class this build no longer knows: its files have nowhere to go.
+    if (!title) continue;
+    const folder = classDir(cls.id);
+    if (classFolderMissing(folder)) {
+      throw new RestoreRefused(`the folder for ${title} is not connected (${folder}). Reconnect its drive, then restore again.`);
+    }
+    const stage = join(folder, RESTORE_STAGE);
+    rmSync(stage, { recursive: true, force: true }); // a leftover from an attempt that crashed
+    mkdirSync(stage, { recursive: true, mode: 0o700 });
+    done.push({ classId: cls.id, path: folder });
+    progress([...done]);
+    for (const file of cls.files) {
+      if (!safeRelative(file.p)) throw new RestoreRefused(`that backup lists a file outside the ${title} folder, so it was not staged.`);
+      const dest = join(stage, ...file.p.split("/"));
+      mkdirSync(dirname(dest), { recursive: true, mode: 0o700 });
+      let got: { sha256: string; bytes: number };
+      try {
+        got = await decryptFileHashed(objectPath(backupDir, file.o), dest);
+      } catch {
+        throw new RestoreRefused(`a file in ${title} is missing from that backup or damaged, so it was not staged. Choose another backup.`);
+      }
+      if (got.sha256 !== file.h || got.bytes !== file.n) {
+        throw new RestoreRefused(`a file in ${title} does not match that backup's list, so it was not staged. Choose another backup.`);
+      }
+    }
+  }
+  return done;
 }
 
 /** Applies a staged restore, if there is one. Called by db/index.ts
@@ -264,6 +326,20 @@ export function applyPendingRestore(dir: string = dataDir): PendingRestore | nul
     );
     return null;
   }
+
+  // The class folders first, then the database: a crash between them
+  // leaves the staged database waiting, and this runs again next boot (each
+  // folder's swap is safe to repeat). A folder that is not there now (its
+  // drive unplugged) stops the whole restore, so the database never comes
+  // back without the files it points at.
+  const classes = pending.classes ?? [];
+  const absent = classes.filter((cls) => !existsSync(cls.path));
+  if (absent.length > 0) {
+    console.error(`[restore] refusing to apply ${pending.filename}: ${absent.map((cls) => cls.path).join(", ")} is not connected. The current data was left alone.`);
+    return null;
+  }
+  const stamp = pending.stagedAt.replace(/[:.]/g, "-");
+  for (const cls of classes) swapClassFolder(cls.path, stamp);
 
   const livePath = join(dir, "hub.db");
   const preRestorePath = join(dir, PRE_RESTORE_DB);

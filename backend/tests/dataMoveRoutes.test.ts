@@ -65,7 +65,7 @@ function control(h: Household, extra: Partial<MoveControlDeps> = {}) {
       return { filename: "backup-test.maipai", createdAt: new Date().toISOString() };
     },
     stop: (_recordPath, moveId) => void calls.stops.push(moveId),
-    latestBackupAt: () => null,
+    backupHolding: () => null,
     seams: { freeBytes: () => 1e15 },
     ...extra,
   });
@@ -218,25 +218,29 @@ describe("POST /api/storage/move/delete-old-copy", () => {
     expect(status.oldCopies).toEqual([]);
   });
 
-  test("an irreplaceable folder the backup does not hold keeps its old copy, even after a backup", async () => {
+  test("an irreplaceable folder keeps its old copy until a backup after the move holds it", async () => {
     const h = household("delete");
     const to = join(h.drive, "people");
     const old = locateClass(h.locations, "people-files").path;
     const moveId = await provenMove(h, "people-files", to);
-    let latest: string | null = new Date(Date.now() - 60_000).toISOString();
-    control(h, { latestBackupAt: () => latest });
+    let holding: string | null = null;
+    const asked: Array<[string, string, string]> = [];
+    control(h, { backupHolding: (classId, after, folder) => (asked.push([classId, after, folder]), holding) });
     const client = await owner();
 
     const status = (await (await client.get("/api/storage/move")).json()) as { oldCopies: Array<{ classId: string; deletable: boolean; reason: string }> };
     expect(status.oldCopies).toEqual([expect.objectContaining({ classId: "people-files", deletable: false })]);
     const refused = await client.post("/api/storage/move/delete-old-copy", { moveId, classId: "people-files" });
     expect(refused.status).toBe(409);
-    expect(((await refused.json()) as { error: string }).error).toContain("do not include");
+    expect(((await refused.json()) as { error: string }).error).toContain("Back up first");
     expect(readFileSync(join(old, "photo.jpg"), "utf8")).toBe("a photo");
+    // The gate asks about the class's new folder.
+    expect(asked.at(-1)?.[0]).toBe("people-files");
+    expect(asked.at(-1)?.[2]).toBe(to);
 
-    latest = new Date(Date.now() + 1_000).toISOString();
-    expect((await client.post("/api/storage/move/delete-old-copy", { moveId, classId: "people-files" })).status).toBe(409);
-    expect(existsSync(old)).toBe(true);
+    holding = "backup-after-the-move.db.enc";
+    expect((await client.post("/api/storage/move/delete-old-copy", { moveId, classId: "people-files" })).status).toBe(200);
+    expect(existsSync(join(old, "photo.jpg"))).toBe(false);
     expect(readFileSync(join(to, "photo.jpg"), "utf8")).toBe("a photo");
   });
 

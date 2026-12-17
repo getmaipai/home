@@ -11,14 +11,11 @@
 // with zero backup story, a real product gap, and everything it needs
 // (the keystore, the scheduler) already exists.
 //
-// "Built from declarations" (2.5: core and every package declares its own
-// persistent store) is deferred: exactly one store exists today (the
-// whole hub.db, since Tier 0 packages hold no filesystem state of their
-// own beyond calling host.memory.* into the same database), so a
-// multi-store declaration registry has nothing real to register yet, the
-// same "don't front-load speculative infra" call settings.ts's registry
-// made before a second key existed to prove it needed generality.
-import { existsSync, unlinkSync, readdirSync, statSync, copyFileSync } from "node:fs";
+// "Built from declarations" (2.5): the class list in lib/dataClasses.ts is
+// the declaration (DATA-LOCATION-06). Besides the database snapshot, each
+// backup copies every class declared `hot` into an encrypted object store
+// and seals a manifest of what it holds: lib/backupClasses.ts.
+import { existsSync, unlinkSync, readdirSync, copyFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
@@ -33,8 +30,11 @@ import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { trigger } from "@/lib/notifications";
 import { getSmbTarget } from "@/lib/backupTargets";
 import { isMoving } from "@/lib/moveUsers";
+import { backupClassFiles, cleanupTempFiles, collectUnusedObjects, manifestNameFor, manifestsNewestFirst, mirrorClassFiles, ownBytes, writeManifest } from "@/lib/backupClasses";
 
 const FILE_SUFFIX = ".db.enc";
+/** Backups being written right now (a backups move and the object sweep wait for them). */
+let backupsRunning = 0;
 const SNAPSHOT_PREFIX = ".snapshot-";
 
 // A snapshot is an UNENCRYPTED copy of the whole household database
@@ -58,6 +58,7 @@ export function cleanupStaleSnapshots(): number {
   if (classFolderMissing(backupDir)) return 0;
   makeDir(backupDir, { recursive: true, mode: 0o700 });
   let removed = 0;
+  if (backupsRunning === 0) cleanupTempFiles(backupDir);
   for (const f of readdirSync(backupDir)) {
     if (f.startsWith(SNAPSHOT_PREFIX)) {
       unlinkSync(join(backupDir, f));
@@ -114,8 +115,10 @@ function backupFilename(now: Date): string {
 }
 
 function toInfo(filename: string): BackupInfo {
-  const stat = statSync(join(backupDir, filename));
-  return { filename, createdAt: stat.mtime.toISOString(), bytes: stat.size };
+  // The file date, as before: listing must not decrypt every manifest. The
+  // delete gate reads the time sealed inside the manifest instead.
+  const created = Bun.file(join(backupDir, filename)).lastModified;
+  return { filename, createdAt: new Date(created).toISOString(), bytes: ownBytes(backupDir, filename) };
 }
 
 /** Every real backup on the `local` target, newest first (2.5's `hub` and
@@ -133,13 +136,31 @@ export function listBackups(): BackupInfo[] {
  * streams, so neither blocks the event loop for the archive's duration. */
 export async function runBackup(): Promise<BackupInfo> {
   cleanupStaleSnapshots();
-  const tmpPath = await snapshotToTempFile();
+  backupsRunning += 1;
   try {
-    const filename = backupFilename(new Date());
-    await encryptFile(tmpPath, join(backupDir, filename));
-    return toInfo(filename);
+    // The start time goes into the manifest: a backup that started after a
+    // move read the new folders.
+    const createdAt = new Date();
+    const filename = backupFilename(createdAt);
+    const previous = manifestsNewestFirst(backupDir)[0] ?? null;
+    // Database first, then the files: a file added meanwhile is extra, never
+    // a row pointing at a file the backup lacks.
+    const tmpPath = await snapshotToTempFile();
+    const dbOut = join(backupDir, filename);
+    try {
+      const classes = await backupClassFiles(backupDir, previous);
+      await encryptFile(tmpPath, dbOut);
+      // The manifest is written last: a backup without one holds the database only.
+      writeManifest(backupDir, { format: 2, backup: filename, createdAt: createdAt.toISOString(), classes });
+      return toInfo(filename);
+    } catch (err) {
+      try { unlinkSync(dbOut); } catch {}
+      throw err;
+    } finally {
+      try { unlinkSync(tmpPath); } catch {}
+    }
   } finally {
-    try { unlinkSync(tmpPath); } catch {}
+    backupsRunning -= 1;
   }
 }
 
@@ -266,9 +287,14 @@ export function pruneBackups(): { deleted: number } {
   for (const b of all) {
     if (!kept.has(b.filename)) {
       unlinkSync(join(backupDir, b.filename));
+      const manifest = join(backupDir, manifestNameFor(b.filename));
+      if (existsSync(manifest)) unlinkSync(manifest);
       deleted++;
     }
   }
+  // Stored files no kept backup needs go too, but never while a backup is
+  // being written (its files are not in any manifest yet).
+  if (backupsRunning === 0) collectUnusedObjects(backupDir);
   return { deleted };
 }
 
@@ -354,6 +380,7 @@ function mirrorToSmbTarget(): void {
     for (const f of readdirSync(target.path)) {
       if (f.endsWith(FILE_SUFFIX) && !kept.has(f)) unlinkSync(join(target.path, f));
     }
+    mirrorClassFiles(backupDir, target.path, kept);
     recordBackupSuccess("smb");
   } catch (err) {
     void recordBackupFailure("smb", err instanceof Error ? err.message : String(err));
@@ -383,14 +410,11 @@ export async function runBackupAndMirror(opts: { prune?: boolean } = {}): Promis
   if (isMoving("backups")) throw new ClassUnavailableError("backups", backupDir, true);
   const prune = opts.prune ?? true;
   let info: BackupInfo;
-  backupsRunning += 1;
   try {
     info = await runBackup();
   } catch (err) {
     await recordBackupFailure("local", err instanceof Error ? err.message : String(err));
     throw err;
-  } finally {
-    backupsRunning -= 1;
   }
   recordBackupSuccess("local");
   if (prune) pruneBackups();
@@ -398,7 +422,6 @@ export async function runBackupAndMirror(opts: { prune?: boolean } = {}): Promis
   return info;
 }
 
-let backupsRunning = 0;
 /** True while a backup is being written (a backups move waits for it). */
 export function backupInProgress(): boolean {
   return backupsRunning > 0;

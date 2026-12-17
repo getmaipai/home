@@ -34721,9 +34721,12 @@ is documentation only; nothing here is built yet.
   them. The Stack already avoids this: `stack/backend/src/lib/
   uvEnvironment.ts` sets `UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR` and
   `HOME` for its Python engines to folders under its own data folder.
-- Backups (`lib/backup.ts`) cover `hub.db` only, through `VACUUM INTO`.
-  Attachments, cloned voices and project files are in no backup today;
-  CHAT-PARITY-10 owns attachments.
+- Backups (`lib/backup.ts`) covered `hub.db` only, through `VACUUM INTO`.
+  Since DATA-LOCATION-06 (`lib/backupClasses.ts`) each backup also copies
+  every `hot` class into a shared encrypted object store and seals a
+  manifest per backup; `keys` stays kit-only and `packages` waits for
+  PKG-BACKUP-DECL-01. CHAT-PARITY-10 still owns the attachments' own
+  restore preview.
 - Repairs issues (`lib/issues.ts`) are rows in `hub.db`. A hub that
   cannot open its database cannot raise one.
 

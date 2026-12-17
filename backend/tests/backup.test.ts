@@ -18,7 +18,7 @@ import { sqlite } from "@/db";
 // on-disk state between tests, or one test's backups leak into the next.
 function resetBackupDir(): void {
   if (!existsSync(backupDir)) return;
-  for (const f of readdirSync(backupDir)) rmSync(join(backupDir, f), { force: true });
+  for (const f of readdirSync(backupDir)) rmSync(join(backupDir, f), { recursive: true, force: true });
 }
 
 beforeEach(() => {
