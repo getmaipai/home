@@ -5,7 +5,7 @@ audience: developer
 ---
 The robot should turn toward sounds that matter and scan the room, not face a corner. Home ranks the Stack's 12 sound classes and decides; the robot only moves and sends facts. Safety sounds are alert-only. Owner decisions are in section 7; rule A5 (section 8) is in RULES.md and natural attention (section 9) is a proposal; nothing is built.
 
-Design note, never published. Status: decided by the owner 2026-12-15 (relayed by the coordinator session); rule A5 is in RULES.md. Sections 9 to 12, added 2026-12-17, are not approved.
+Design note, never published. Status: decided by the owner 2026-12-15 (relayed by the coordinator session); rule A5 is in RULES.md. Sections 9 to 14, added 2026-12-17, are not approved.
 
 ## 1. Sounds and what each one does
 
@@ -160,7 +160,7 @@ Proposed. A job runs on the robot when it must react in under half a second, run
 
 Home cannot drive the fast loop from video: robot vision R1 allows one picture at a time, not a stream. So the robot chooses where to look, and sends Home one picture when something needs a name.
 
-Without Home the robot still wakes, follows faces and turns to sound, and names nothing. Running the naming jobs on or beside the robot is the MaiPai Local work, which is not available yet.
+What a robot can do without Home depends on its level (section 13).
 
 ### Does detection fit
 
@@ -180,4 +180,34 @@ Proposed. A scenario is more than a mode: it is a mode plus what is noticed, who
 | Baby monitor | Watch on the crib, never loses interest | parents: crying | crying is cut from A5, so it needs a rule; live video to a phone is not designed |
 
 Limits that hold in every scenario: a robot is not a smoke alarm, a fall detector or a medical or baby safety device, and the setting says so. It never reports that someone is safe. It can miss things when it is asleep, unpowered, offline from Home or facing the wrong way. Care scenarios need an adult to turn them on, A2 and A5 never let a child's device or a guest turn listening on (so a robot set up as a baby's own cannot listen), and consent for the person being looked after is not yet designed.
+
+## 13. Capability levels
+
+Proposed. A robot has different abilities depending on what runs it. A mode or scenario is offered only where the abilities it needs are present, declared through the shared capability registry (commons `BotIdentity`), never by a separate check per bot. The cells are intent, not tested.
+
+| Ability | Stock robot | MaiPai Agent alone | Our own AI (MaiPai Local, not available yet) | With MaiPai Home |
+|---|---|---|---|---|
+| Follow faces | yes (Pollen's) | yes | yes | yes |
+| Natural attention, modes | no | yes | yes | yes |
+| Name people and things, read, titles | what Pollen's apps do | no | yes, within its hardware | yes |
+| Household memory, telling an owner or carer | no | no | on that robot only | yes |
+
+"With MaiPai Home" adds to whichever robot level connects to it.
+
+## 14. Noticing how a person is
+
+Proposed. None of this is built or tested. The robot notices signs and says what it saw. It does not diagnose.
+
+| State | Signs it could use | How far to trust it |
+|---|---|---|
+| Asleep | lying or slumped, still for minutes, eyes closed when visible, quiet room | a guess, fine for going quiet |
+| Feelings | voice tone, words, face | weak; used only to soften how it talks, never reported to others |
+| Hurt or needs help | a fall (standing to lying fast), staying on the floor, a cry, "help", no answer when asked | misses many and raises false alarms; ask first, then tell a carer |
+| Not breathing | none from the robot | never claimed |
+
+When it sees a worrying sign it asks "Are you okay?". No answer, or a call for help, goes to the named carer. Speaking first and sending that notice need rules, and so does keeping the few seconds of movement a fall needs. Crisis resources and answers to a call for help stay as the safety standard requires, whatever this table says; asking, or telling a carer, never replaces them.
+
+Body position can come from a small pose model. TensorFlow [lists MoveNet Lightning](https://blog.tensorflow.org/2021/08/pose-estimation-and-classification-on-edge-devices-with-MoveNet-and-TensorFlow-Lite.html) at 95 ms a frame on a Raspberry Pi 4 using all four cores, which is too heavy to run all the time beside everything else.
+
+**Breathing.** A robot camera that moves, in the dark, looking at a person under a blanket, cannot be relied on to see breathing. The US FDA [warns against unauthorized infant monitors](https://www.fda.gov/medical-devices/safety-communications/do-not-use-unauthorized-infant-devices-monitoring-vital-signs-fda-safety-communication), camera ones included. Home should not offer breathing detection. For that need, use an authorized medical device with its own alarm. Home could later repeat that device's alarm as a sensor event; the device's alarm stays the one to rely on.
 
