@@ -2,6 +2,8 @@
 // data directory and takes the data directory's one-hub lock before any
 // later import (app, db, keystore) can open the database.
 import { instanceLock } from "@/lib/bootGuard";
+import { reportStorageWait } from "@/lib/holdNotice";
+import { bootLocations } from "@/lib/paths";
 import { startInboundLoop } from "@/lib/inbound/service";
 import { resumeMusicJobs } from "@/lib/music/jobs";
 import { createProactiveScheduler } from "@/lib/accounts/proactiveScheduler";
@@ -152,6 +154,7 @@ ensureSetupState(restoreWasApplied ? "restore" : "wizard");
 try { startConfiguredEngineLinkIfSelected(); }
 catch (err) { console.error(`[index] engine link failed to start: ${(err as Error).message}`); }
 void syncStackRequirementIssue();
+void reportStorageWait(bootLocations.recordPath).catch((err: unknown) => console.warn("could not report the storage wait:", err));
 // STACK-WARM-01: ask the Stack to have chat, memory and voice loaded so the first message is not a cold start.
 void warmStack();
 // LAT-GATE-01: the first chat after a start waited up to 2 s for the picture, video and music engine checks (each is cached after its first read,

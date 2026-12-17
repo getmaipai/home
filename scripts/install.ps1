@@ -214,6 +214,7 @@ function Install-Service([string]$Dir, [string]$BunExe, [int]$Port) {
   <arguments>run start</arguments>
   <workingdirectory>$backendDir</workingdirectory>
   <env name="NODE_ENV" value="production"/>
+  <env name="MAIPAI_SUPERVISED" value="1"/>
   <env name="PORT" value="$Port"/>
   <logpath>$logDir</logpath>
   <log mode="roll-by-size">

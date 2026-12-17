@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { bootLocations, classSource, dataDir, repoRoot } from "@/lib/paths";
 import { adoptHousehold, checkClasses, initNewClasses, markEnvFolders } from "@/lib/dataRecord";
 import {
@@ -71,8 +72,19 @@ process.on("exit", () => instanceLock.release());
 initNewClasses(bootLocations);
 const refused = checkClasses(bootLocations);
 if (refused) {
-  console.error(`[fatal] ${refused}`);
-  process.exit(1);
+  // DATA-LOCATION-01b: a recorded household waits for its drive (hold mode)
+  // instead of exiting. It runs as a child and this wait is synchronous:
+  // a top-level await here would let "@/app" open the database meanwhile.
+  if (!bootLocations.record) {
+    console.error(`[fatal] ${refused}`);
+    process.exit(1);
+  }
+  console.error(`[warn] ${refused} Waiting for it.`);
+  const hold = Bun.spawnSync([process.execPath, join(import.meta.dir, "holdMode.ts")], {
+    env: { ...process.env, MAIPAI_HOLD_REPO_ROOT: repoRoot },
+    stdio: ["inherit", "inherit", "inherit"],
+  });
+  process.exit(hold.exitCode ?? 1);
 }
 markEnvFolders(bootLocations);
 adoptHousehold(bootLocations);

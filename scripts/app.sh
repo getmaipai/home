@@ -139,6 +139,11 @@ print_urls() {
 case "${1:-}" in
   start)
     if running; then
+      # A hub waiting for its drive has no handler for the signal below.
+      if grep -q '^Home is waiting for its storage drive' "$state/app.log" && ! grep -q '^Home server ready\.$' "$state/app.log"; then
+        echo "Home is already running and waiting for its storage drive (PID $pid)."
+        exit 0
+      fi
       ready_count=$(grep -c '^Home server ready\.$' "$state/app.log" || true)
       kill -USR1 "$pid"
       for ((attempt=0; attempt<50; attempt++)); do
@@ -171,9 +176,16 @@ case "${1:-}" in
     fi
     (cd "$root/frontend" && bun run build)
     cd "$root/backend"
-    nohup bun "$entry" </dev/null >"$state/app.log" 2>&1 &
-    pid=$!
-    echo "$pid" > "$state/pid"
+    # DATA-LOCATION-01b: a hub waiting for its storage drive exits 75 when the
+    # drive is back; only then does this start it again. stop kills the hub,
+    # which ends the loop.
+    MAIPAI_SUPERVISED=1 nohup bash -c 'while :; do bun "$1" & echo $! > "$2"; wait $!; [ $? = 75 ] || break; done' \
+      maipai-home "$entry" "$state/pid" </dev/null >"$state/app.log" 2>&1 &
+    for ((attempt=0; attempt<50; attempt++)); do
+      [ -s "$state/pid" ] && break
+      sleep 0.1
+    done
+    pid="$(cat "$state/pid" 2>/dev/null || true)"
     if [ "$in_worktree" = 1 ] && [ -f "$lease_dir/$port.lease" ]; then
       # The lease named this script's pid; hand it to the hub so it lives as long as the hub.
       read -r _ lease_session < "$lease_dir/$port.lease" || true
@@ -183,8 +195,13 @@ case "${1:-}" in
     for ((attempt=0; attempt<60; attempt++)); do
       running || break
       if grep -q '^Home server ready\.$' "$state/app.log"; then break; fi
+      if grep -q '^Home is waiting for its storage drive' "$state/app.log"; then break; fi
       sleep 1
     done
+    if grep -q '^Home is waiting for its storage drive' "$state/app.log" && running; then
+      echo "Home is waiting for its storage drive. Plug it in; Home then starts by itself. Details: $state/app.log" >&2
+      exit 1
+    fi
     if ! running; then
       rm -f "$state/pid"
       echo "Home exited during startup. Check $state/app.log" >&2

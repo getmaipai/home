@@ -32,7 +32,7 @@ function checkout() {
   const backend = join(repo, "backend");
   mkdirSync(join(backend, "src", "lib"), { recursive: true });
   const source = join(import.meta.dir, "..");
-  for (const name of ["bootGuard", "paths", "instanceLock", "dataRecord", "dataClasses"]) {
+  for (const name of ["bootGuard", "paths", "instanceLock", "dataRecord", "dataClasses", "holdMode"]) {
     copyFileSync(join(source, "src", "lib", `${name}.ts`), join(backend, "src", "lib", `${name}.ts`));
   }
   copyFileSync(join(source, "tsconfig.json"), join(backend, "tsconfig.json"));
@@ -260,20 +260,6 @@ describe("the record", () => {
     expect(run.code).toBe(0);
     expect(run.result.unavailable).toEqual(["projects"]);
   });
-
-  for (const id of ["records", "keys"]) {
-    test(`a missing ${id} folder refuses to boot and creates nothing`, async () => {
-      const c = checkout();
-      recorded(c);
-      const folder = id === "records" ? c.data : join(c.data, id);
-      rmSync(folder, { recursive: true });
-      const run = await boot(c);
-      expect(run.code).toBe(1);
-      expect(run.err).toContain("[fatal]");
-      expect(run.err).toContain(folder);
-      expect(existsSync(folder)).toBe(false);
-    });
-  }
 
   test("a record that cannot be understood refuses to boot", async () => {
     const c = checkout();

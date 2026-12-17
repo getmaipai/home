@@ -1524,6 +1524,7 @@ User=${SERVICE_USER}
 WorkingDirectory=${dir}/backend
 Environment=PATH=$(dirname "$bun_bin"):${dir}/.deno/bin:/usr/local/bin:/usr/bin:/bin
 Environment=NODE_ENV=production
+Environment=MAIPAI_SUPERVISED=1
 Environment=PORT=${port}
 Environment=MAIPAI_STACK_PORT=${stack_port}
 Environment=DENO_DIR=${dir}/data/deno
@@ -1600,6 +1601,7 @@ install_launchd_daemon() {
   <dict>
     <key>PATH</key><string>$(dirname "$bun_bin"):${dir}/.deno/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     <key>NODE_ENV</key><string>production</string>
+    <key>MAIPAI_SUPERVISED</key><string>1</string>
     <key>PORT</key><string>${port}</string>
     <key>MAIPAI_STACK_PORT</key><string>${stack_port}</string>
     <key>DENO_DIR</key><string>${dir}/data/deno</string>
