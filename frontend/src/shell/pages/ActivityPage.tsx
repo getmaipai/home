@@ -1,7 +1,6 @@
 import { i18n } from "@lingui/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Users } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { Button } from "@maipai/ui/src/ui/button";
@@ -120,7 +119,7 @@ export function ActivityPage() {
       {stopFailed ? (
         <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "The work was not stopped", message: "The work was not stopped" })} line={i18n._({ id: "It may have finished already. Refresh the page and try again.", message: "It may have finished already. Refresh the page and try again." })} icon={leadIcon("failed")} />
       ) : null}
-      {household.data?.people.length ? <StatusCard kind="info" title={i18n._({ id: "Household activity", message: "Household activity" })} icon={<Users aria-hidden="true" />} stateWord={i18n._({ id: "Good to know", message: "Good to know" })} line={household.data.people.map((person) => {
+      {household.data?.people.length ? <StatusCard kind="info" title={i18n._({ id: "Household activity", message: "Household activity" })} icon={leadIcon("done")} stateWord={i18n._({ id: "Good to know", message: "Good to know" })} line={household.data.people.map((person) => {
         const counts = [person.running ? i18n._({ id: "{count} running", message: "{count} running", values: { count: person.running } }) : "", person.waiting ? i18n._({ id: "{count} waiting", message: "{count} waiting", values: { count: person.waiting } }) : "", person.failed ? i18n._({ id: "{count} failed", message: "{count} failed", values: { count: person.failed } }) : ""].filter(Boolean).join(", ");
         return `${person.person}: ${counts}`;
       }).join(". ")} /> : null}
