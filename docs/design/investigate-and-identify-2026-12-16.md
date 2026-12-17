@@ -5,7 +5,7 @@ audience: developer
 ---
 Home should answer "what is that?" from any camera or microphone: aim, collect evidence, guess, check, and repeat until it knows or runs out of budget. It adds media, logo and performer identification on top of the scene, sight and place records Home already has.
 
-Design note, never published. Status: proposed; nothing is built. Architect verdict 2026-12-16: NEEDS-RULE-CHANGE. Section 6 needs the owner's ruling first.
+Design note, never published. Status: proposed; nothing is built. Architect verdict 2026-12-16: NEEDS-RULE-CHANGE. The owner ruled on screens, performers and room audio on 2026-12-16; the rule text in section 6 awaits his approval.
 
 ## 1. What this adds
 
@@ -31,7 +31,7 @@ A source says what it can do, and the loop plans only with that.
 
 ## 3. The investigate loop
 
-It starts only when a person asks ("turn to the TV, what is this?"). Each pass:
+Home reads screens, names performers and listens for titles on its own, without being asked (owner, 2026-12-16). An ask ("turn to the TV, what is this?") adds aiming and the full loop. Each pass:
 
 1. Pick the cheapest check that could change the answer.
 2. Run it and add the result to an evidence list held in memory.
@@ -76,21 +76,21 @@ This applies only to a performer in published media. A live person in a room or 
 
 ## 6. Rules this needs (owner only)
 
-Today's rules block parts of this: place memory P1 and P3 say nothing shown on a screen is kept or read in a survey, and that nothing identifies anyone from how they look. Robot vision R1 names only enrolled faces. Draft, for the owner to approve, change or reject:
+Place memory P1 and P3 and robot vision R1 block parts of this. The owner ruled on 2026-12-16 that Home always reads screens, always names performers and transcribes dialogue automatically. The wording below is for his approval; RULES.md is unchanged.
 
-- I1. An investigation runs only when a person asks, on the source they can see it using.
-- I2. Frames, audio, transcripts, read text and evidence stay in memory and are dropped when the request ends. Only the spoken answer is stored, as any reply is.
-- I3. Screens and printed matter may be read for that request. Place surveys keep masking them.
-- I4. A performer in published media may be named by section 4. No other stranger is ever identified from appearance.
-- I5. Only words leave the home, and never words describing a person. No picture or crop leaves it (place memory P4). Song lookup keeps its own existing setting and sends a fingerprint, never audio.
-- I6. Child and teen ratings and search gates apply to what an investigation fetches and says.
+- I1. Home may identify what a source sees and hears without being asked, on a source whose camera or listening setting allows it. It never moves a camera or body unasked beyond what the scan rules allow.
+- I2. Frames, audio, transcripts, screen text and evidence stay in memory and are dropped as robot vision R1 and ambient sensing A1 drop theirs. Nothing from them is written to disk or a log. A spoken answer is stored as any reply is.
+- I3. Screens may be read. Place records still keep nothing shown on a screen, and paper and mail stay unread in surveys.
+- I4. A performer in published media is named by section 4. No other stranger is ever identified from appearance.
+- I5. Only words leave the home, never words describing a person or copied from a private screen (messages, mail, accounts, documents, passwords). No picture or crop leaves it (place memory P4).
+- I6. Child and teen ratings and search gates apply to what is fetched and said. Private screen content is never said aloud.
 - I7. A camera that is not a robot needs an admin to add it, and follows the same data rules.
 
 Existing rules that stay as they are and bound the loop:
 
 - No request to a live video service (V1). Cast, headshot and title lookups never go to one.
 - `robot.vision` set to `none` refuses any look, and `on_demand` allows one only for the ask (robot vision R2).
-- Listening needs `device.ambient` turned on for that device by an admin (ambient sensing A2). Transcribing room audio is not covered by it and needs the owner's ruling with I2.
+- Listening needs `device.ambient` turned on for that device by an admin (ambient sensing A2). A1 does not cover transcribing, so the approved rule must add it, on those devices only.
 
 ## 7. Build order
 
@@ -104,7 +104,6 @@ A proof of concept for step 1 is retired when the loop in step 2 replaces it.
 ## 8. Open questions
 
 - Which cameras should the second source support first? Default: whatever Home Assistant already exposes.
-- May an investigation of a camera run on a motion or sound event with nobody asking? Default: no, until a rule says so.
 
 ## Reuse check
 
