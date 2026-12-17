@@ -1359,7 +1359,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/taskSession.ts` | TASK_TIMEOUT_MS, TASK_LOOK_EVERY_MS, startTask, activeTask, endTask, heardDuringTask |
 | `backend/src/lib/perception/thingMemory.ts` | THING_MATCH_THRESHOLD, cosine, rememberThing, recallThing, listThings, forgetThing |
 | `backend/src/lib/perception/whatIsPlaying.ts` | whatIsPlaying |
-| `backend/src/lib/perception/whoIsThat.ts` | whoIsThat |
+| `backend/src/lib/perception/whoIsThat.ts` | whoIsThat, whoIsThatAllowed, runWhoIsThat |
 | `backend/src/lib/perfWatch.ts` | markBusy, markIdle, getPerfSnapshot, slowRequestMiddleware, startPerfWatch, __resetPerfWatchForTests |
 | `backend/src/lib/performance.ts` | median, recentTurnStats, getPerformance |
 | `backend/src/lib/permissions.ts` | effectivePermissions |
