@@ -17,12 +17,17 @@ import { isOwnerOrAdmin } from "@/lib/access";
 import { audienceBand } from "@/lib/audience";
 import {
   canPair, computerById, computerByKey, createPairingCode, dropChannel, isFolderName, listAllComputers, listOwnComputers, openChannel, pairComputer, PAIRING_REFUSAL,
-  revokeComputer, SHUT_REASON, touchComputer, type Channel, type ShutCode,
+  revokeComputer, SHUT_REASON, reportComputer, type Channel, type ShutCode,
 } from "@/lib/codingComputers";
+import { endRunsWithoutAccess } from "@/lib/codingComputerAgent";
+import { AccessError, accessRecord, grantAccess, LEVELS, liveGrants, mayUseComputers, revokeAccess } from "@/lib/computerAccess";
+import { codingSessions } from "@/db/schema";
+import { and, isNull } from "drizzle-orm";
 import { getSessionRow } from "@/lib/codingSessions";
 import { codingKilled, stopCodingSession } from "@/lib/codingTurns";
 import type { PersonRow } from "@/types";
 import type { Context } from "hono";
+import { networkInterfaces } from "node:os";
 
 export const codingComputersRoutes = apiRouter();
 /** How often an idle channel reads its key again, so an expired or revoked key closes it within P5's five seconds. */
@@ -34,15 +39,15 @@ async function transport(c: Context) {
   return refusal?.code === "public_address" && await tailnetServeAllows(c) ? null : refusal;
 }
 
-const Computer = z.object({ id: z.string(), name: z.string(), platform: z.string(), person_id: z.string(), created_at: z.string(), last_seen_at: z.string().nullable(), online: z.boolean(), folders: z.array(z.string()), set_up_by: z.string().nullable() });
+const Computer = z.object({ id: z.string(), name: z.string(), platform: z.string(), person_id: z.string(), created_at: z.string(), last_seen_at: z.string().nullable(), online: z.boolean(), folders: z.array(z.string()), set_up_by: z.string().nullable(), level: z.enum(LEVELS).nullable(), ceiling: z.enum(LEVELS), hub_host: z.boolean() });
 
 const pairingR = createRoute({
-  method: "post", path: "/pairing", tags: ["Code"], summary: "Make a one-time code to pair a computer to me (10 minutes, one live code)", middleware: [requireAuth] as const,
+  method: "post", path: "/pairing", tags: ["Code"], summary: "Make a one-time code to pair a computer (admins; 10 minutes, one live code)", middleware: [requireAuth] as const,
   responses: { 201: { content: { "application/json": { schema: z.object({ code: z.string(), expires_at: z.string() }) } }, description: "The code, shown once." }, ...errorResponses({ 401: "Not signed in", 403: "You may not pair a computer" }) },
 });
 codingComputersRoutes.openapi(pairingR, (c) => {
   const person = c.get("person");
-  if (!canPair(person)) return c.json({ error: "You cannot pair a computer. Ask an admin to allow Coding with keys for you in Settings." }, 403);
+  if (!canPair(person)) return c.json({ error: "Only an owner or admin who may use Coding with keys can pair a computer. Ask one of them." }, 403);
   return c.json(createPairingCode(person), 201);
 });
 
@@ -61,12 +66,12 @@ codingComputersRoutes.openapi(pairR, async (c) => {
 });
 
 const listR = createRoute({
-  method: "get", path: "/", tags: ["Code"], summary: "My paired computers (an admin sees all)", middleware: [requireAuth] as const,
+  method: "get", path: "/", tags: ["Code"], summary: "The computers I may work on (an admin sees all)", middleware: [requireAuth] as const,
   responses: { 200: { content: { "application/json": { schema: z.array(Computer) } }, description: "Paired computers." }, ...errorResponses({ 401: "Not signed in" }) },
 });
 codingComputersRoutes.openapi(listR, (c) => {
   const person = c.get("person");
-  return c.json(isOwnerOrAdmin(person) ? listAllComputers() : listOwnComputers(person.id), 200);
+  return c.json(isOwnerOrAdmin(person) ? listAllComputers(person.id) : listOwnComputers(person.id), 200);
 });
 
 const revokeR = createRoute({
@@ -77,16 +82,89 @@ const revokeR = createRoute({
 codingComputersRoutes.openapi(revokeR, (c) => {
   const person = c.get("person"); const { id } = c.req.valid("param");
   const row = computerById(id);
-  if (!row || (row.personId !== person.id && !isOwnerOrAdmin(person)) || !revokeComputer(id)) return c.json({ error: "That computer is not paired. Reload the page to see the current list." }, 404);
+  if (!row || (row.pairedByPersonId !== person.id && !isOwnerOrAdmin(person)) || !revokeComputer(id)) return c.json({ error: "That computer is not paired. Reload the page to see the current list." }, 404);
   return c.json({ ok: true as const }, 200);
 });
+
+// ---- Access (PC-GRANTS-01): admins only. ----
+const Access = z.object({ id: z.string(), person_id: z.string(), computer_id: z.string(), level: z.enum(LEVELS), folders: z.array(z.string()), approval: z.enum(["ask_each", "no_ask"]), hub_data: z.boolean(), granted_by_person_id: z.string(), valid_from: z.string(), valid_to: z.string().nullish(), revoked_at: z.string().nullish(), provenance: z.string(), hlc: z.string() });
+const computerId = z.string().regex(/^pc[a-z0-9]{6,}$/);
+const NOT_ADMIN = "Only an owner or admin can manage access to computers. Ask one of them.";
+const NOT_PAIRED = "That computer is not paired. Reload the page to see the current list.";
+const accessErrors = errorResponses({ 400: "Not valid", 401: "Not signed in", 403: "Admins only", 404: "Not found" });
+
+const accessListR = createRoute({
+  method: "get", path: "/{id}/access", tags: ["Code"], summary: "Who may work on this computer (admins)", middleware: [requireAuth] as const,
+  request: { params: z.object({ id: computerId }) },
+  responses: { 200: { content: { "application/json": { schema: z.array(Access) } }, description: "Live grants." }, ...accessErrors },
+});
+codingComputersRoutes.openapi(accessListR, (c) => {
+  if (!isOwnerOrAdmin(c.get("person"))) return c.json({ error: NOT_ADMIN }, 403);
+  const row = computerById(c.req.valid("param").id);
+  if (!row || row.revokedAt) return c.json({ error: NOT_PAIRED }, 404);
+  return c.json(liveGrants(row.id).map(accessRecord), 200);
+});
+
+const grantR = createRoute({
+  method: "post", path: "/{id}/access", tags: ["Code"], summary: "Give a person a level on this computer (admins); clipped to what the computer offers", middleware: [requireAuth] as const,
+  request: { params: z.object({ id: computerId }), body: { content: { "application/json": { schema: z.object({ person_id: z.string().min(1).max(60), level: z.enum(LEVELS), folders: z.array(z.string().min(1).max(100)).max(50).optional(), approval: z.enum(["ask_each", "no_ask"]).optional(), hub_data: z.boolean().optional(), valid_to: z.string().datetime().nullable().optional() }).strict() } } } },
+  responses: { 201: { content: { "application/json": { schema: Access } }, description: "The grant as stored." }, ...accessErrors },
+});
+codingComputersRoutes.openapi(grantR, (c) => {
+  const by = c.get("person");
+  if (!isOwnerOrAdmin(by)) return c.json({ error: NOT_ADMIN }, 403);
+  const row = computerById(c.req.valid("param").id);
+  if (!row) return c.json({ error: NOT_PAIRED }, 404);
+  try {
+    const granted = grantAccess(by, row, c.req.valid("json"));
+    // A narrower grant takes effect on work that is already running.
+    stopOn(row.id, granted.personId);
+    return c.json(accessRecord(granted), 201);
+  } catch (e) {
+    if (e instanceof AccessError) return c.json({ error: e.message }, e.status);
+    throw e;
+  }
+});
+
+const ungrantR = createRoute({
+  method: "delete", path: "/{id}/access/{accessId}", tags: ["Code"], summary: "Take a person's access to this computer away and stop their sessions there (admins)", middleware: [requireAuth] as const,
+  request: { params: z.object({ id: computerId, accessId: z.string().regex(/^cacc-[a-z0-9]{6,}$/) }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "Taken away." }, ...accessErrors },
+});
+codingComputersRoutes.openapi(ungrantR, (c) => {
+  const by = c.get("person"); const { id, accessId } = c.req.valid("param");
+  if (!isOwnerOrAdmin(by)) return c.json({ error: NOT_ADMIN }, 403);
+  try {
+    const gone = revokeAccess(by, id, accessId);
+    stopOn(id, gone.personId);
+    return c.json({ ok: true as const }, 200);
+  } catch (e) {
+    if (e instanceof AccessError) return c.json({ error: e.message }, e.status);
+    throw e;
+  }
+});
+
+/** Stops this person's running sessions on this computer. */
+function stopOn(computer: string, personId: string): void {
+  const person = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined;
+  if (!person) return;
+  const rows = db.select().from(codingSessions).where(and(eq(codingSessions.personId, personId), eq(codingSessions.environmentId, `cenv-${computer}`), isNull(codingSessions.deletedAt))).all();
+  for (const row of rows) if (["queued", "starting", "working", "needs_you", "paused"].includes(row.state)) stopCodingSession(person, row.id, { keepQueue: false });
+}
+
+/** Whether a caller is this very computer: loopback or one of its own addresses, with nothing in between. */
+function fromThisComputer(c: Context): boolean {
+  if (c.req.header("x-forwarded-for")) return false;
+  const address = (getClientIp(c, { trustProxy: false }) ?? "").replace(/^::ffff:/, "");
+  return address === "::1" || address.startsWith("127.") || Object.values(networkInterfaces()).some((list) => list?.some((i) => i.address === address));
+}
 
 /** The one admission for the channel: the header is a live `helper` key of a paired computer. */
 function helperOf(secret: string | undefined): { personId: string; computerId: string } | null {
   if (!secret) return null;
   const outcome = resolveApiKeyOutcome(secret, "helper");
   const computer = outcome.ok ? computerByKey(outcome.key.id) : null;
-  return outcome.ok && computer && computer.personId === outcome.person.id ? { personId: computer.personId, computerId: computer.id } : null;
+  return outcome.ok && computer && computer.pairedByPersonId === outcome.person.id ? { personId: computer.pairedByPersonId, computerId: computer.id } : null;
 }
 
 // Whether the person who owns this computer may use desktop control on it now (RULES D1). The helper asks before each step. Adults only: a
@@ -98,7 +176,9 @@ codingComputersRoutes.get("/desktop", async (c) => {
   if (!who) return c.json({ error: "Unpaired. Pair this computer again from Code settings." }, 401);
   const person = db.select().from(people).where(eq(people.id, who.personId)).get() as PersonRow | undefined;
   const away = isTailnetAddress(getClientIp(c, { trustProxy: false }) ?? "");
-  const may = !!person && person.role !== "guest" && audienceBand(person) === "adult" && canPair(person) && !codingKilled() && (!away || getHouseholdSettingValue("coding.api.away") === true);
+  // And nobody who is not an adult has been given this computer: the pairer is an admin, who may not be the one sitting at it.
+  const adultsOnly = liveGrants(who.computerId).every((g) => { const p = db.select().from(people).where(eq(people.id, g.personId)).get() as PersonRow | undefined; return !!p && audienceBand(p) === "adult"; });
+  const may = !!person && person.role !== "guest" && audienceBand(person) === "adult" && mayUseComputers(person) && adultsOnly && !codingKilled() && (!away || getHouseholdSettingValue("coding.api.away") === true);
   return may ? c.json({ ok: true }) : c.json({ error: "Desktop control is not available. Ask an admin." }, 403);
 });
 
@@ -123,7 +203,8 @@ codingComputersRoutes.get("/channel",
       if (helperOf(secret)?.computerId !== who?.computerId) return 4401;
       return codingKilled() || (away && getHouseholdSettingValue("coding.api.away") !== true) ? 4403 : null;
     };
-    const check = (): boolean => { const code = shut(); if (code !== null) channel?.close(code, SHUT_REASON[code]); return code === null; };
+    const local = fromThisComputer(c);
+    const check = (): boolean => { const code = shut(); if (code !== null) channel?.close(code, SHUT_REASON[code]); else if (channel) endRunsWithoutAccess(channel); return code === null; };
     const end = (): void => { if (recheck) clearInterval(recheck); if (channel) dropChannel(channel); channel = null; };
     return {
       onOpen(_event, ws) {
@@ -142,17 +223,18 @@ codingComputersRoutes.get("/channel",
         let frame: Record<string, unknown>;
         try { frame = JSON.parse(event.data) as Record<string, unknown>; } catch { return; }
         if (!frame || typeof frame !== "object") return;
-        if (frame.t === "hello" && Array.isArray(frame.folders)) { channel.folders = [...new Set(frame.folders.filter(isFolderName))].slice(0, 50); touchComputer(who.computerId); return; }
+        if (frame.t === "hello" && Array.isArray(frame.folders)) { channel.folders = [...new Set(frame.folders.filter(isFolderName))].slice(0, 50); reportComputer(who.computerId, { folders: channel.folders, ceiling: frame.ceiling, hubHost: local || frame.hub_host === true }); return; }
         const sessionId = typeof frame.session_id === "string" ? frame.session_id : "";
-        // Only a session of this person that runs on this computer: a frame for any other session is ignored.
-        if (getSessionRow(who.personId, sessionId)?.environmentId !== `cenv-${who.computerId}`) return;
+        // Only a session that runs on this computer, whoever's it is: a frame for any other session is ignored.
+        const owner = db.select({ personId: codingSessions.personId, environmentId: codingSessions.environmentId }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get();
+        if (owner?.environmentId !== `cenv-${who.computerId}` || !getSessionRow(owner.personId, sessionId)) return;
         const reply = channel.runs.get(sessionId);
         if (frame.t === "event" && typeof frame.line === "string") reply?.({ t: "event", line: frame.line });
         else if (frame.t === "done" && typeof frame.exit === "number") reply?.({ t: "done", exit: frame.exit });
         else if (frame.t === "refused" && typeof frame.reason === "string" && frame.reason !== "stopped") reply?.({ t: "refused", reason: frame.reason });
         else if (frame.t === "stopped" || (frame.t === "refused" && frame.reason === "stopped")) {
           // The person pressed stop on the computer (possibly while it was offline).
-          const person = db.select().from(people).where(eq(people.id, who.personId)).get() as PersonRow | undefined;
+          const person = db.select().from(people).where(eq(people.id, owner.personId)).get() as PersonRow | undefined;
           if (person) stopCodingSession(person, sessionId, { keepQueue: false });
         }
       },

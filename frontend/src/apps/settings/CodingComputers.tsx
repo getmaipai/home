@@ -1,4 +1,4 @@
-// Settings > My account > Coding: pair and unpair a computer that the agent may work on. The folders it allows are chosen on that computer only.
+// Settings > My account > Coding: the computers the agent may work on for this person. An admin pairs one; the folders it offers are chosen on that computer only.
 import { i18n } from "@lingui/core";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,7 +12,7 @@ import { computersApi, type PairedComputer } from "@/apps/code/codeApi";
 import { errorLine } from "@/lib/hubReachability";
 import { formatDateTime } from "@/lib/format";
 
-export function CodingComputers({ personId, canPair }: { personId: string; canPair: boolean }) {
+export function CodingComputers({ personId, canPair, admin }: { personId: string; canPair: boolean; admin: boolean }) {
   const client = useQueryClient();
   const [code, setCode] = useState<{ code: string; expires_at: string } | null>(null);
   const [unpair, setUnpair] = useState<PairedComputer | null>(null);
@@ -22,14 +22,14 @@ export function CodingComputers({ personId, canPair }: { personId: string; canPa
   const failed = (reason: unknown) => setError(errorLine(reason, i18n._({ id: "Home could not do that. Try again.", message: "Home could not do that. Try again." })));
   const makeCode = () => { setError(null); void computersApi.pairingCode().then(setCode).catch(failed); };
   return <>
-    <Card><CardHeader><CardTitle>{i18n._({ id: "Your computers", message: "Your computers" })}</CardTitle><CardDescription>{i18n._({ id: "Pair a computer so the agent can work in folders on it. You choose the folders on that computer.", message: "Pair a computer so the agent can work in folders on it. You choose the folders on that computer." })}</CardDescription></CardHeader><CardContent>
+    <Card><CardHeader><CardTitle>{i18n._({ id: "Your computers", message: "Your computers" })}</CardTitle><CardDescription>{i18n._({ id: "Computers the agent may work on for you. An admin pairs a computer and gives access. The folders are chosen on that computer.", message: "Computers the agent may work on for you. An admin pairs a computer and gives access. The folders are chosen on that computer." })}</CardDescription></CardHeader><CardContent>
     <div className="flex flex-col gap-3">
-      {canPair ? <Button type="button" onClick={makeCode}>{i18n._({ id: "Pair a computer", message: "Pair a computer" })}</Button> : null}
+      {canPair && admin ? <Button type="button" onClick={makeCode}>{i18n._({ id: "Pair a computer", message: "Pair a computer" })}</Button> : null}
       {code ? <p className="text-supporting">{i18n._({ id: "Type this code in the MaiPai helper on that computer: {code}. It works once, until {time}.", message: "Type this code in the MaiPai helper on that computer: {code}. It works once, until {time}.", values: { code: code.code, time: formatDateTime(code.expires_at) } })}</p> : null}
-      <AsyncState data={query.data?.filter((computer) => computer.person_id === personId)} error={query.isError} isFetching={query.isFetching} onRetry={() => void query.refetch()} errorMessage={i18n._({ id: "Could not load your computers.", message: "Could not load your computers." })} loadingLabel={i18n._({ id: "Loading your computers", message: "Loading your computers" })}>
-        {(computers) => computers.length === 0 ? <p className="text-supporting text-muted-foreground">{i18n._({ id: "You have no paired computers.", message: "You have no paired computers." })}</p> : <ItemGroup variant="card" aria-label={i18n._({ id: "Your computers", message: "Your computers" })}>{computers.map((computer) => <Item key={computer.id}>
+      <AsyncState data={query.data} error={query.isError} isFetching={query.isFetching} onRetry={() => void query.refetch()} errorMessage={i18n._({ id: "Could not load your computers.", message: "Could not load your computers." })} loadingLabel={i18n._({ id: "Loading your computers", message: "Loading your computers" })}>
+        {(computers) => computers.length === 0 ? <p className="text-supporting text-muted-foreground">{i18n._({ id: "You have no computers yet. Ask an admin to give you one.", message: "You have no computers yet. Ask an admin to give you one." })}</p> : <ItemGroup variant="card" aria-label={i18n._({ id: "Your computers", message: "Your computers" })}>{computers.map((computer) => <Item key={computer.id}>
           <ItemContent><ItemTitle>{computer.name}</ItemTitle><ItemDescription>{computer.online ? i18n._({ id: "Connected", message: "Connected" }) : i18n._({ id: "Not connected", message: "Not connected" })}{computer.folders.length ? ` · ${computer.folders.join(", ")}` : ""}</ItemDescription></ItemContent>
-          <ItemActions><Button type="button" variant="outline" onClick={() => setUnpair(computer)}>{i18n._({ id: "Unpair", message: "Unpair" })}</Button></ItemActions>
+          {admin || computer.person_id === personId ? <ItemActions><Button type="button" variant="outline" onClick={() => setUnpair(computer)}>{i18n._({ id: "Unpair", message: "Unpair" })}</Button></ItemActions> : null}
         </Item>)}</ItemGroup>}
       </AsyncState>
       {error ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={error} /> : null}

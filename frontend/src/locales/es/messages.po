@@ -2660,6 +2660,11 @@ msgid "Access"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/SafetyChangesSection.tsx:62
+msgid "Access to a computer"
+msgstr "Acceso a un equipo"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2310
 msgid "area.Account"
 msgstr ""
@@ -8110,6 +8115,11 @@ msgstr "Hardware de la computadora"
 #: src/lib/settingCopy.generated.ts:2331
 msgid "area.Computer updates"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CodingComputers.tsx:25
+msgid "Computers the agent may work on for you. An admin pairs a computer and gives access. The folders are chosen on that computer."
+msgstr "Equipos en los que el agente puede trabajar para ti. Un administrador empareja el equipo y da el acceso. Las carpetas se eligen en ese equipo."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1180
@@ -25362,12 +25372,6 @@ msgid "Pair a computer"
 msgstr "Emparejar un equipo"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:25
-#, needs-review
-msgid "Pair a computer so the agent can work in folders on it. You choose the folders on that computer."
-msgstr "Empareja un equipo para que el agente trabaje en sus carpetas. Las carpetas se eligen en ese equipo."
-
-#. js-lingui-explicit-id
 #: src/shell/pages/settings/settingsViews.tsx:128
 msgid "Pair a robot with this home."
 msgstr ""
@@ -41049,6 +41053,11 @@ msgid "You have no Coding keys yet."
 msgstr "Aún no tienes claves de Coding."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CodingComputers.tsx:30
+msgid "You have no computers yet. Ask an admin to give you one."
+msgstr "Aún no tienes ningún equipo. Pide a un administrador que te dé acceso a uno."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/SoundExtras.tsx:74
 msgid "You have no finished songs yet. Make a song first, then add the sound to it."
 msgstr ""
@@ -41058,12 +41067,6 @@ msgstr ""
 #, needs-review
 msgid "You have no finished videos to cut yet. Make a video in chat first, then come back."
 msgstr "Aún no tienes videos terminados para cortar. Crea un video en el chat primero. Luego vuelve."
-
-#. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:30
-#, needs-review
-msgid "You have no paired computers."
-msgstr "No tienes equipos emparejados."
 
 #. js-lingui-explicit-id
 #: src/shell/MediaPickerDialog.tsx:89

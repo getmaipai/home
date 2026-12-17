@@ -1,6 +1,7 @@
 // Everything that talks to the hub. It dials out only, over HTTPS pinned to the household certificate saved at pairing (threat P6).
 // Plain http is accepted for this computer itself and nowhere else. The helper opens no port another computer can reach.
 import { X509Certificate } from "node:crypto";
+import { hostname, networkInterfaces } from "node:os";
 import type { Keys } from "./keychain";
 import type { State } from "./state";
 
@@ -10,6 +11,13 @@ export function hubOrigin(input: string): string {
   const url = new URL(input.includes("://") ? input : `https://${input}`);
   if (url.protocol !== "https:" && !(url.protocol === "http:" && LOOPBACK.has(url.hostname))) throw new Error("The hub address must start with https. Copy the address shown on the hub.");
   return url.origin;
+}
+
+/** Whether the hub's address is this very computer, so its own data needs keeping out of reach. */
+export function onThisComputer(hub: string): boolean {
+  const host = new URL(hub).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  const own = hostname().toLowerCase().replace(/\.local$/, "");
+  return LOOPBACK.has(host) || host === "::1" || host.replace(/\.local$/, "") === own || Object.values(networkInterfaces()).some((list) => list?.some((i) => i.address === host));
 }
 
 export const tlsFor = (ca?: string) => (ca ? { tls: { ca, rejectUnauthorized: true } } : {});

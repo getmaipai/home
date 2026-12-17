@@ -2369,6 +2369,11 @@ msgid "Access"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/SafetyChangesSection.tsx:62
+msgid "Access to a computer"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2310
 msgid "area.Account"
 msgstr ""
@@ -7284,6 +7289,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2331
 msgid "area.Computer updates"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CodingComputers.tsx:25
+msgid "Computers the agent may work on for you. An admin pairs a computer and gives access. The folders are chosen on that computer."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -22803,11 +22813,6 @@ msgid "Pair a computer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:25
-msgid "Pair a computer so the agent can work in folders on it. You choose the folders on that computer."
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/pages/settings/settingsViews.tsx:128
 msgid "Pair a robot with this home."
 msgstr ""
@@ -36978,6 +36983,11 @@ msgid "You have no Coding keys yet."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CodingComputers.tsx:30
+msgid "You have no computers yet. Ask an admin to give you one."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/SoundExtras.tsx:74
 msgid "You have no finished songs yet. Make a song first, then add the sound to it."
 msgstr ""
@@ -36985,11 +36995,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:138
 msgid "You have no finished videos to cut yet. Make a video in chat first, then come back."
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:30
-msgid "You have no paired computers."
 msgstr ""
 
 #. js-lingui-explicit-id

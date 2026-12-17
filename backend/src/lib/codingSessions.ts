@@ -176,12 +176,13 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   const environmentId = body.environment_id.startsWith("computer:") ? `cenv-${body.environment_id.slice("computer:".length)}` : body.environment_id;
   let computerFolder: string | null = null;
   if (body.environment_id.startsWith("computer:") || computerOfEnvironment(environmentId)) {
-    // Only the person's own computer, and only a folder it reports right now.
+    // Only a computer an admin gave this person, and only a folder of that grant the computer reports right now.
     const computer = listOwnComputers(person.id).find((c) => `cenv-${c.id}` === environmentId);
-    if (!computer) throw new CodingSessionError("bad_input", "That computer is not paired to you. Pair it in Code settings, then start the session again.");
+    if (!computer) throw new CodingSessionError("bad_input", "You have no access to that computer. Ask an admin to give it to you, then start the session again.");
     if (body.repo.kind !== "none") throw new CodingSessionError("bad_input", "A session on your computer works in a folder there, not in a repository. Start it without one.");
     computerFolder = body.folder ?? (computer.folders.length === 1 ? computer.folders[0]! : null);
-    if (!computerFolder || !computer.folders.includes(computerFolder)) throw new CodingSessionError("bad_input", "Pick a folder that the computer allows. Make sure it is connected, then start the session again.");
+    // Whole machine needs no folder: the agent starts in the home folder there.
+    if (computerFolder ? !computer.folders.includes(computerFolder) : computer.level !== "machine") throw new CodingSessionError("bad_input", "Pick a folder that the computer allows. Make sure it is connected, then start the session again.");
   }
   const tier = authorizeTier({ person, category: "coding", requested: body.tier ?? lastTierOf(person.id) }).tier;
   const at = new Date().toISOString();

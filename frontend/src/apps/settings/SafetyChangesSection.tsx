@@ -59,7 +59,7 @@ export function SafetyChangesSection({ viewerRole }: { viewerRole: string }) {
               return (
                 <TableRow key={row.id}>
                   <TableCell>{formatDateTime(row.changed_at)}</TableCell>
-                  <TableCell>{def ? settingLabel(def) : row.key}</TableCell>
+                  <TableCell>{def ? settingLabel(def) : row.key === "code.computer_access" ? i18n._({ id: "Access to a computer", message: "Access to a computer" }) : row.key}</TableCell>
                   <TableCell>{row.actor_role === "owner" ? i18n._({ id: "Owner", message: "Owner" }) : i18n._({ id: "Admin", message: "Admin" })}</TableCell>
                   <TableCell>{row.scope === "household" ? i18n._({ id: "Household", message: "Household" }) : i18n._({ id: "One person", message: "One person" })}</TableCell>
                   <TableCell>{directionWords(row.direction)}: {valueWords(def, row.value)}</TableCell>

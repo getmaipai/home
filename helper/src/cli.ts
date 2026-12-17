@@ -8,6 +8,7 @@ import { createInterface } from "node:readline/promises";
 import { allowApp, createDesktop, forgetApp, hubAllows, listedApps, macDesktop, turnDesktopOff, turnDesktopOn, type Why } from "./desktop";
 import { allowFolder, forgetFolder } from "./folders";
 import { createHelper, stopLocally } from "./helper";
+import { isLevel } from "./levels";
 import { fetchHubCertificate, fingerprint, hubOrigin, pair } from "./hub";
 import { keychain } from "./keychain";
 import { openState, readJson } from "./state";
@@ -17,6 +18,7 @@ const USAGE = `maipai-helper pair <hub> <code>        pair this computer with yo
 maipai-helper allow <folder> [name]    let the agent work in this folder
 maipai-helper folders                  list the allowed folders
 maipai-helper forget <name>            stop allowing a folder
+maipai-helper ceiling [level]          the most an admin may give here: look, folders or machine
 maipai-helper connect                  connect and wait for work
 maipai-helper stop                     end every agent session now
 maipai-helper status                   show pairing and running sessions
@@ -110,6 +112,12 @@ async function main(): Promise<void> {
     console.log(folders.length ? folders.map((f) => `${f.name}\t${f.path}`).join("\n") : "No folders allowed yet.");
   } else if (command === "forget") {
     console.log(forgetFolder(state, need(first)) ? "Removed." : "No folder has that name.");
+  } else if (command === "ceiling") {
+    if (first !== undefined) {
+      if (!isLevel(first)) throw new Error("Use look, folders or machine.");
+      state.write({ ...state.read(), ceiling: first });
+    }
+    console.log(`Ceiling: ${state.read().ceiling ?? "folders"}`);
   } else if (command === "connect") {
     const helper = createHelper({ state, keys: keychain(), rootKeys, log: (line) => console.log(line) });
     await helper.start();

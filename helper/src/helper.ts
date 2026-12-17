@@ -5,16 +5,17 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { turnDesktopOff } from "./desktop";
-import { resolveFolder } from "./folders";
-import { gatewayProxy, tlsFor } from "./hub";
+import { resolveFolder, touches } from "./folders";
+import { gatewayProxy, onThisComputer, tlsFor } from "./hub";
 import type { Keys } from "./keychain";
 import { findSandbox, probeSandbox, sandboxArgv, toolPath, type Box } from "./sandbox";
+import { effectiveLevel } from "./levels";
 import { readJson, type State } from "./state";
 import { verifyAgent } from "./update";
 
 export interface HelperOptions { state: State; keys: Keys; rootKeys: string[]; sandboxPath?: string; dropGraceMs?: number; log?: (line: string) => void }
 interface Session { pid: number; ended?: "stopped" | "hub" | "unpaired"; gone?: Promise<void> }
-interface RunFrame { t: "run"; session_id: string; folder: string; message: string; continue: boolean; config: string }
+interface RunFrame { t: "run"; session_id: string; folder: string; level?: string; hub_data?: boolean; protected?: unknown; message: string; continue: boolean; config: string }
 
 /** The process group and everything that descends from it, so a child that made its own group goes too. */
 export function killTree(pid: number): void {
@@ -95,8 +96,8 @@ export function createHelper(options: HelperOptions) {
     endAll("unpaired");
     turnDesktopOff(state);
     await keys.remove();
-    const { folders } = state.read();
-    state.write({ folders });
+    const { folders, ceiling } = state.read();
+    state.write({ folders, ceiling });
     socket?.close();
     log("Unpaired. Pair this computer again from the hub.");
   }
@@ -117,6 +118,10 @@ export function createHelper(options: HelperOptions) {
     const folder = resolveFolder(state, frame.folder);
     if (!folder) return refuse("folder_not_allowed");
     if (typeof frame.message !== "string" || typeof frame.config !== "string") return;
+    // Only the folders level runs so far: a lower or higher one is refused, never run as something else.
+    if (effectiveLevel(frame.level, state.read().ceiling ?? "folders") !== "folders") return refuse("level_not_supported");
+    const hidden = frame.hub_data === true || !Array.isArray(frame.protected) ? [] : frame.protected.filter((p): p is string => typeof p === "string" && p.startsWith("/"));
+    if (touches(folder, hidden)) return refuse("hub_data_refused");
     const tool = findSandbox(options.sandboxPath);
     if (!tool) return refuse("sandbox_missing");
     const agent = verifyAgent(state, options.rootKeys);
@@ -176,13 +181,13 @@ export function createHelper(options: HelperOptions) {
 
   /** Resolves once connected, or once the hub is found unreachable (it keeps trying). Throws when the key is refused. */
   async function connect(): Promise<void> {
-    const { hub, ca, folders } = state.read();
+    const { hub, ca, folders, ceiling } = state.read();
     const key = await keys.get();
     if (!hub || !key) throw new Error("Unpaired. Run pair with a code from the hub.");
     const http = channelUrl();
     const opened = await new Promise<boolean>((done) => {
       const ws = new WebSocket(http.replace(/^http/, "ws"), { headers: { "x-api-key": key }, ...tlsFor(ca) } as unknown as string[]);
-      ws.onopen = () => { socket = ws; ws.send(JSON.stringify({ t: "hello", folders: folders.map((f) => f.name) })); void flush(); done(true); };
+      ws.onopen = () => { socket = ws; ws.send(JSON.stringify({ t: "hello", folders: folders.map((f) => f.name), ceiling: ceiling ?? "folders", hub_host: onThisComputer(hub) })); void flush(); done(true); };
       ws.onmessage = (e) => { if (!closed) receive(String(e.data)); };
       ws.onerror = () => done(false);
       ws.onclose = (e) => {

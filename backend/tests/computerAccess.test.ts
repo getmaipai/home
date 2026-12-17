@@ -1,0 +1,165 @@
+// PC-GRANTS-01 slice 1 (docs/plans/computer-grants-2026-12-16.md): default none, an admin grants, the computer's ceiling and offer list clip it, a
+// minor needs an adult's allow, and taking it away ends the work. Risky surface: who may drive an agent on a computer.
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { eq } from "drizzle-orm";
+import { createHash } from "node:crypto";
+import { websocket } from "hono/bun";
+import { app } from "@/app";
+import { db } from "@/db";
+import { computerAccess, people, sessions, settingsChanges } from "@/db/schema";
+import { __resetComputersForTests, computerById, createPairingCode, listOwnComputers, pairComputer } from "@/lib/codingComputers";
+import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
+import { accessFor, grantAccess, liveGrants } from "@/lib/computerAccess";
+import { createCodingSession } from "@/lib/codingSessions";
+import { setCodingRuntime, submitTurn, turnFinished } from "@/lib/codingTurns";
+import { mintSessionKeyFor } from "@/lib/codingRuntime";
+import { createGrant } from "@/lib/grants";
+import { writeLayerRow } from "@/lib/settings";
+import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
+import { fakeAgent, fakeSandbox } from "./codingFakes";
+import { input, owner, person, startRig } from "./codingRig";
+import type { PersonRow } from "@/types";
+
+let rig: ReturnType<typeof startRig>; let home: ReturnType<typeof Bun.serve> | null = null;
+let sockets: WebSocket[] = [];
+beforeEach(() => {
+  rig = startRig(); __resetComputersForTests(); __resetRateLimiterForTests();
+  setCodingRuntime({ agent: fakeAgent().agent, sandbox: fakeSandbox().sandbox, computerAgent: createComputerCodingAgent(async (who) => mintSessionKeyFor(who)) });
+});
+afterEach(() => { for (const s of sockets.splice(0)) s.close(); home?.stop(true); home = null; __resetComputersForTests(); rig.restore(); });
+
+const until = async (check: () => unknown, ms = 2000) => { const end = Date.now() + ms; while (!check()) { if (Date.now() > end) throw new Error("timed out"); await Bun.sleep(5); } };
+const cookieFor = (personId: string) => { const token = `t-${crypto.randomUUID()}`; db.insert(sessions).values({ id: token, personId, tokenHash: createHash("sha256").update(token).digest("hex"), createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 3_600_000).toISOString() }).run(); return `session=${token}`; };
+const call = (who: PersonRow, method: string, path: string, body?: unknown) => app.request(`https://localhost${path}`, { method, headers: { host: "localhost", cookie: cookieFor(who.id), "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) }, { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } });
+
+async function computer(boss: PersonRow, hello: Record<string, unknown> = {}) {
+  const { computer_id: id, key } = pairComputer({ code: createPairingCode(boss).code, name: "Studio", platform: "macos" })!;
+  home ??= Bun.serve({ port: 0, fetch: (req, server) => app.fetch(req, server), websocket });
+  const ws = new WebSocket(`ws://127.0.0.1:${home.port}/api/code/computers/channel`, { headers: { "x-api-key": key } } as never);
+  sockets.push(ws);
+  const frames: Array<Record<string, unknown>> = [];
+  ws.onmessage = (m) => frames.push(JSON.parse(String(m.data)));
+  await new Promise<void>((resolve, reject) => { ws.onopen = () => resolve(); ws.onerror = () => reject(new Error("refused")); });
+  ws.send(JSON.stringify({ t: "hello", folders: ["site", "docs"], ...hello }));
+  await until(() => computerById(id)!.offeredFolders?.length);
+  return { id, frames, row: () => computerById(id)!, send: (frame: object) => ws.send(JSON.stringify(frame)) };
+}
+const start = (who: PersonRow, id: string, folder = "site") => createCodingSession(who, input({ environment_id: `computer:${id}`, folder }));
+
+describe("default none", () => {
+  test("an adult with no grant sees no computer and cannot start a session", async () => {
+    const boss = owner(); const adult = person(); const pc = await computer(boss);
+    expect(listOwnComputers(adult.id)).toEqual([]);
+    expect(() => start(adult, pc.id)).toThrow(/no access/);
+    // Not even the admin who paired it.
+    expect(() => start(boss, pc.id)).toThrow(/no access/);
+    grantAccess(boss, pc.row(), { person_id: adult.id, level: "folders", folders: ["site"] });
+    expect(listOwnComputers(adult.id)).toMatchObject([{ id: pc.id, folders: ["site"], level: "folders" }]);
+    expect(() => start(adult, pc.id, "docs")).toThrow();
+    expect(start(adult, pc.id).id).toBeTruthy();
+  });
+  test("a non-admin gets 403 on every access route and nothing changes", async () => {
+    const boss = owner(); const adult = person(); const pc = await computer(boss);
+    const res = await call(adult, "POST", `/api/code/computers/${pc.id}/access`, { person_id: adult.id, level: "folders", folders: ["site"] });
+    expect(res.status).toBe(403);
+    expect((await call(adult, "POST", "/api/code/computers/pairing")).status).toBe(403);
+    expect((await call(adult, "GET", `/api/code/computers/${pc.id}/access`)).status).toBe(403);
+    expect(liveGrants(pc.id)).toEqual([]);
+    expect(() => grantAccess(adult, pc.row(), { person_id: adult.id, level: "folders", folders: ["site"] })).toThrow(/owner or admin/);
+  });
+});
+
+describe("the computer's own limits", () => {
+  test("a grant over the ceiling is clipped, and a folder the computer does not offer is dropped", async () => {
+    const boss = owner(); const adult = person(); const pc = await computer(boss, { ceiling: "look" });
+    const res = await call(boss, "POST", `/api/code/computers/${pc.id}/access`, { person_id: adult.id, level: "machine" });
+    expect(res.status).toBe(400); // nothing left to clip to: look needs a folder
+    const ok = await call(boss, "POST", `/api/code/computers/${pc.id}/access`, { person_id: adult.id, level: "folders", folders: ["site", "secrets"] });
+    expect(ok.status).toBe(201);
+    expect(await ok.json()).toMatchObject({ level: "look", folders: ["site"], approval: "ask_each" });
+    expect(db.select().from(settingsChanges).all().map((r) => [r.key, r.scope, r.actorRole])).toContainEqual(["code.computer_access", "person", "owner"]);
+  });
+  test("a ceiling lowered later clips a grant already given", async () => {
+    const boss = owner(); const adult = person(); const pc = await computer(boss, { ceiling: "machine" });
+    grantAccess(boss, pc.row(), { person_id: adult.id, level: "machine" });
+    expect(accessFor(adult.id, pc.row())!.level).toBe("machine");
+    pc.send({ t: "hello", folders: ["site"], ceiling: "look" });
+    await until(() => pc.row().ceiling === "look");
+    // A whole-machine grant names no folder, so clipped it reaches none.
+    expect(accessFor(adult.id, pc.row())).toMatchObject({ level: "look", folders: [] });
+  });
+});
+
+describe("whole machine always asks", () => {
+  test("nobody, admin or owner, can set no_ask for machine, and a row that says so still asks", async () => {
+    const boss = owner(); const adult = person(); const pc = await computer(boss, { ceiling: "machine" });
+    for (const person_id of [adult.id, boss.id]) {
+      const res = await call(boss, "POST", `/api/code/computers/${pc.id}/access`, { person_id, level: "machine", approval: "no_ask" });
+      expect(res.status).toBe(400);
+    }
+    expect(liveGrants(pc.id)).toEqual([]);
+    const row = grantAccess(boss, pc.row(), { person_id: adult.id, level: "machine" });
+    db.update(computerAccess).set({ approval: "no_ask" }).where(eq(computerAccess.id, row.id)).run();
+    expect(accessFor(adult.id, pc.row())!.approval).toBe("ask_each");
+  });
+});
+
+describe("minors pass the gates that were already there", () => {
+  test("a child without an adult's allow is refused a grant; with one it is accepted, and losing it ends the access", async () => {
+    const boss = owner(); const child = person("child"); const pc = await computer(boss);
+    const give = () => grantAccess(boss, pc.row(), { person_id: child.id, level: "folders", folders: ["site"] });
+    expect(give).toThrow(/may not work on a computer/);
+    writeLayerRow(child.id, "coding.person.api_keys", "true");
+    expect(give).toThrow(/may not work on a computer/);
+    expect(createGrant({ id: boss.id, role: "owner" }, { person: child.id, action: "use:code", effect: "allow" }).ok).toBe(true);
+    give();
+    expect(accessFor(child.id, pc.row())).not.toBeNull();
+    db.update(people).set({ enabled: false }).where(eq(people.id, boss.id)).run();
+    expect(accessFor(child.id, pc.row())).toBeNull();
+  });
+  test("desktop control stays off on a computer that a minor was given", async () => {
+    const boss = owner(); const teen = person("teen"); const pc = await computer(boss);
+    writeLayerRow(teen.id, "coding.person.api_keys", "true");
+    createGrant({ id: boss.id, role: "owner" }, { person: teen.id, action: "use:code", effect: "allow" });
+    grantAccess(boss, pc.row(), { person_id: teen.id, level: "folders", folders: ["site"] });
+    // The helper key is shown once at pairing, so ask through a second computer of the same shape.
+    const code = createPairingCode(boss).code;
+    const two = pairComputer({ code, name: "Kid", platform: "macos" })!;
+    const desktop = (key: string) => app.request("https://localhost/api/code/computers/desktop", { headers: { host: "localhost", "x-api-key": key } }, { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } });
+    expect((await desktop(two.key)).status).toBe(200);
+    db.update(computerAccess).set({ computerId: two.computer_id }).run();
+    expect((await desktop(two.key)).status).toBe(403);
+  });
+});
+
+describe("taking it away ends the work", () => {
+  async function running() {
+    const boss = owner(); const adult = person(); const pc = await computer(boss);
+    const grant = grantAccess(boss, pc.row(), { person_id: adult.id, level: "folders", folders: ["site"] });
+    const s = start(adult, pc.id);
+    const { turn_id } = submitTurn(adult, s.id, "go");
+    await until(() => pc.frames.some((f) => f.t === "run"));
+    return { boss, adult, pc, grant, s, turn_id };
+  }
+  test("the run frame carries the level and, on the hub's own computer, what stays off limits", async () => {
+    const { pc } = await running();
+    expect(pc.frames[0]).toMatchObject({ t: "run", level: "folders", hub_data: false });
+    expect((pc.frames[0]!.protected as string[]).length).toBeGreaterThan(0);
+  });
+  test("an admin revoking mid-session stops it at once", async () => {
+    const { boss, pc, grant, s, turn_id } = await running();
+    const began = Date.now();
+    expect((await call(boss, "DELETE", `/api/code/computers/${pc.id}/access/${grant.id}`)).status).toBe(200);
+    await turnFinished(turn_id);
+    await until(() => pc.frames.some((f) => f.t === "stop" && f.session_id === s.id));
+    expect(Date.now() - began).toBeLessThan(5000);
+  });
+  test("access lost any other way ends it on the channel's next check, within 5 seconds", async () => {
+    const { pc, grant, s, turn_id } = await running();
+    db.update(computerAccess).set({ validTo: new Date(Date.now() - 1000).toISOString() }).where(eq(computerAccess.id, grant.id)).run();
+    const began = Date.now();
+    await until(() => pc.frames.some((f) => f.t === "stop" && f.session_id === s.id), 5000);
+    await turnFinished(turn_id);
+    expect(Date.now() - began).toBeLessThan(5000);
+  }, 10_000);
+});

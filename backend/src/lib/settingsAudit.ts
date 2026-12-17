@@ -52,6 +52,23 @@ export function recordSettingsChange(input: {
   }
 }
 
+/** PC-GRANTS-01: an admin gave or took away a computer. By role only, like every row here (rule 6a). */
+export function recordComputerAccessChange(input: { actorRole: string; value: string; previous?: string; widens: boolean }): void {
+  try {
+    if (input.actorRole !== "owner" && input.actorRole !== "admin") return;
+    const record = SettingsChange.parse({
+      id: newSettingsChangeId(), key: "code.computer_access", scope: "person", actor_role: input.actorRole, value: input.value,
+      ...(input.previous === undefined ? {} : { previous: input.previous }), direction: input.widens ? "widens" : "narrows", changed_at: new Date().toISOString(), hlc: nextHlc(),
+    });
+    db.insert(settingsChanges).values({
+      id: record.id, key: record.key, scope: record.scope, actorRole: record.actor_role, value: JSON.stringify(record.value),
+      previous: record.previous === undefined ? null : JSON.stringify(record.previous), direction: record.direction, changedAt: record.changed_at, hlc: record.hlc,
+    }).run();
+  } catch {
+    console.error("[settings-audit] write failed");
+  }
+}
+
 export function listSettingsChanges(limit = 100): SettingsChange[] {
   const rows = db.select().from(settingsChanges).orderBy(desc(settingsChanges.changedAt), desc(settingsChanges.hlc)).limit(limit).all();
   return rows.map((row) => SettingsChange.parse({

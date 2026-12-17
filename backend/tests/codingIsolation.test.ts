@@ -12,6 +12,7 @@ import { codingSessions, people, sessions } from "@/db/schema";
 import { answerHostRequest, listAllowances, pendingRequestsFor } from "@/lib/codingBridge";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
 import { __resetComputersForTests, computerById, createPairingCode, listOwnComputers, pairComputer } from "@/lib/codingComputers";
+import { grantAccess, liveGrants } from "@/lib/computerAccess";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { ensureProjectsRoot } from "@/lib/codingImportRoots";
 import { mintSessionKeyFor } from "@/lib/codingRuntime";
@@ -82,6 +83,9 @@ const ROUTES: Record<string, Route> = {
   [`POST ${S}/note/undo`]: session(),
   [`DELETE ${S}/note`]: session(),
   [`POST ${S}/pull-request`]: session({ confirm: true }),
+  "GET /api/code/computers/:id/access": own("admins only: another person gets 403"),
+  "POST /api/code/computers/:id/access": own("admins only: another person gets 403"),
+  "DELETE /api/code/computers/:id/access/:accessId": own("admins only: another person gets 403"),
   "POST /api/code/computers/pairing": own("a code pairs only to the person who made it"),
   "POST /api/code/computers/pair": own("a code pairs only to the person who made it"),
   "GET /api/code/computers": own("lists"),
@@ -141,8 +145,10 @@ async function until(check: () => unknown): Promise<void> {
   throw new Error("timed out");
 }
 /** A paired computer of `p` with its channel open and one allowed folder. */
+/** A computer an admin paired and gave to `p` (PC-GRANTS-01). */
 async function computer(p: PersonRow) {
-  const { computer_id: id, key } = pairComputer({ code: createPairingCode(p).code, name: "Studio", platform: "macos" })!;
+  const boss = person("owner");
+  const { computer_id: id, key } = pairComputer({ code: createPairingCode(boss).code, name: "Studio", platform: "macos" })!;
   home ??= Bun.serve({ port: 0, fetch: (req, server) => app.fetch(req, server), websocket });
   const ws = new WebSocket(`ws://127.0.0.1:${home.port}/api/code/computers/channel`, { headers: { "x-api-key": key } } as never);
   sockets.push(ws);
@@ -151,7 +157,8 @@ async function computer(p: PersonRow) {
   ws.onclose = (e) => closed.push(e.code);
   await new Promise<void>((resolve, reject) => { ws.onopen = () => resolve(); ws.onerror = () => reject(new Error("refused")); });
   ws.send(JSON.stringify({ t: "hello", folders: ["site"] }));
-  await until(() => listOwnComputers(p.id).find((c) => c.id === id)?.folders.length);
+  await until(() => computerById(id)!.offeredFolders?.length);
+  grantAccess(boss, computerById(id)!, { person_id: p.id, level: "folders", folders: ["site"] });
   return { id, frames, closed, send: (frame: object) => ws.send(JSON.stringify(frame)) };
 }
 /** Willow's hub session, mid-turn, holding one of everything a route can name. */
@@ -273,13 +280,21 @@ describe("another person's computer", () => {
     expect(pc.closed).toEqual([]);
   });
 
-  test("a pairing code pairs a computer to its maker only", async () => {
-    const made = JSON.parse((await call(bruno, "POST", "/api/code/computers/pairing")).text) as { code: string };
+  test("only an admin makes a pairing code or manages access, and pairing gives nobody the computer", async () => {
+    const pc = await computer(willow);
+    const [grant] = liveGrants(pc.id);
+    expect((await call(bruno, "POST", "/api/code/computers/pairing")).status).toBe(403);
+    expect((await call(bruno, "GET", `/api/code/computers/${pc.id}/access`)).status).toBe(403);
+    expect((await call(bruno, "POST", `/api/code/computers/${pc.id}/access`, { person_id: bruno.id, level: "folders", folders: ["site"] })).status).toBe(403);
+    expect((await call(willow, "DELETE", `/api/code/computers/${pc.id}/access/${grant!.id}`)).status).toBe(403);
+    expect(listOwnComputers(bruno.id)).toEqual([]);
+    const made = JSON.parse((await call(admin, "POST", "/api/code/computers/pairing")).text) as { code: string };
     const res = await call(willow, "POST", "/api/code/computers/pair", { code: made.code, name: "Studio", platform: "macos" });
     expect(res.status).toBe(201);
     const { computer_id } = JSON.parse(res.text) as { computer_id: string };
-    expect(computerById(computer_id)!.personId).toBe(bruno.id);
-    expect(listOwnComputers(willow.id)).toEqual([]);
+    expect(computerById(computer_id)!.pairedByPersonId).toBe(admin.id);
+    expect(listOwnComputers(willow.id).map((c) => c.id)).toEqual([pc.id]);
+    expect(liveGrants(computer_id)).toEqual([]);
   });
 
   test("frames from another person's computer for this session are ignored", async () => {
@@ -293,7 +308,7 @@ describe("another person's computer", () => {
     other.send({ t: "done", session_id: s.id, exit: 0 });
     other.send({ t: "stopped", session_id: s.id });
     other.send({ t: "hello", folders: ["marker"] });
-    await until(() => listOwnComputers(bruno.id)[0]!.folders.includes("marker")); // every frame before this one has been read
+    await until(() => computerById(other.id)!.offeredFolders?.includes("marker")); // every frame before this one has been read
     expect(db.select().from(codingSessions).where(eq(codingSessions.id, s.id)).get()!.state).not.toBe("idle");
     expect(other.frames).toEqual([]);
     pc.send({ t: "done", session_id: s.id, exit: 0 });
@@ -303,7 +318,7 @@ describe("another person's computer", () => {
 
   test("the admin, as built today, sees every computer and may unpair one, but cannot work on it", async () => {
     const pc = await computer(willow);
-    expect(await json<object[]>(admin, "/api/code/computers")).toMatchObject([{ id: pc.id, person_id: willow.id, folders: ["site"] }]);
+    expect(await json<object[]>(admin, "/api/code/computers")).toMatchObject([{ id: pc.id, folders: ["site"], level: null }]);
     expect((await call(admin, "GET", "/api/code/sessions/environments")).text).not.toContain(pc.id);
     expect((await call(admin, "DELETE", `/api/code/computers/${pc.id}`)).status).toBe(200);
     await until(() => pc.closed.includes(4401));

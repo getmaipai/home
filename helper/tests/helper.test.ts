@@ -85,7 +85,7 @@ async function until(check: () => boolean | Promise<boolean>, ms = 8000): Promis
   while (!(await check())) { if (Date.now() > end) throw new Error("timed out"); await Bun.sleep(25); }
 }
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
-const run = (folder: string, extra: Record<string, unknown> = {}) => ({ t: "run", session_id: randomUUID(), folder, message: "hi", continue: false, config: JSON.stringify({ provider: { maipai: { options: { baseURL: "http://192.0.2.1:3000/code/v1", apiKey: "k" } } } }), ...extra });
+const run = (folder: string, extra: Record<string, unknown> = {}) => ({ t: "run", session_id: randomUUID(), folder, level: "folders", message: "hi", continue: false, config: JSON.stringify({ provider: { maipai: { options: { baseURL: "http://192.0.2.1:3000/code/v1", apiKey: "k" } } } }), ...extra });
 
 async function connected(state: State, hub: ReturnType<typeof fakeHub>, sandboxPath?: string) {
   await pair({ state, keys, hub: hub.url, code: "ABCD1234", name: "test" });
@@ -129,6 +129,23 @@ describe("1. a folder outside the list", () => {
     hub.send(run("evil", { path: temp("evil"), folders: ["evil"] }));
     await until(() => hub.frames.some((f) => f.t === "refused"));
     expect(JSON.stringify(state.read().folders)).toBe(before);
+    await helper.close(); hub.stop();
+  }, 30_000);
+});
+
+describe("the computer's own ceiling (PC-GRANTS-01)", () => {
+  test("it is reported, a run over it is clipped to it, and the hub's data folders are refused without hub_data", async () => {
+    const { state, project } = setup();
+    state.write({ ...state.read(), ceiling: "look" });
+    const hub = fakeHub();
+    const helper = await connected(state, hub);
+    expect(hub.frames.find((f) => f.t === "hello")).toMatchObject({ ceiling: "look", hub_host: true });
+    hub.send(run("proj", { level: "machine" }));
+    await until(() => hub.frames.some((f) => f.t === "refused" && f.reason === "level_not_supported"));
+    state.write({ ...state.read(), ceiling: "folders" });
+    hub.send(run("proj", { protected: [join(project, "data")], hub_data: false }));
+    await until(() => hub.frames.some((f) => f.t === "refused" && f.reason === "hub_data_refused"));
+    expect(existsSync(join(project, "ran.txt"))).toBe(false);
     await helper.close(); hub.stop();
   }, 30_000);
 });

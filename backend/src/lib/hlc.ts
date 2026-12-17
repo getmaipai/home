@@ -35,6 +35,7 @@ export const HLC_BEARING_TABLES = [
   "git_connections",
   "coding_sessions",
   "coding_computers",
+  "computer_access",
   "coding_messages",
   "coding_events",
   "coding_project_notes",

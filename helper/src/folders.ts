@@ -54,3 +54,6 @@ export function resolveFolder(state: State, name: unknown): string | null {
   if (!walked.ok || real(walked.dir) !== entry.path || refusal(entry.path, state.dir)) return null;
   return entry.path;
 }
+
+/** Whether a folder is, holds or sits inside one of these: the hub's own install and data folders, on the hub's own computer. */
+export const touches = (folder: string, paths: string[]): boolean => paths.some((p) => inside(folder, real(p)) || inside(real(p), folder));

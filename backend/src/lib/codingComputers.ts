@@ -5,7 +5,9 @@ import { randomInt } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { apiKeys, codingComputers, people } from "@/db/schema";
-import { adultWhoAllowed, createHelperKey, codeAdmission, mayHoldHelperKey, revokeApiKey } from "@/lib/apiKeys";
+import { adultWhoAllowed, createHelperKey, revokeApiKey } from "@/lib/apiKeys";
+import { isOwnerOrAdmin } from "@/lib/access";
+import { accessFor, isLevel, mayUseComputers, type Level } from "@/lib/computerAccess";
 import { audienceBand } from "@/lib/audience";
 import { randomSuffix } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
@@ -45,7 +47,7 @@ export function pairComputer(input: { code: string; name: string; platform: "mac
   const id = `pc${randomSuffix(10)}`;
   const key = createHelperKey(person, input.name);
   const at = new Date(now).toISOString();
-  db.insert(codingComputers).values({ id, personId: person.id, keyId: key.keyId, name: input.name, platform: input.platform, setUpByPersonId, createdAt: at, provenance: "Paired with a code", hlc: nextHlc(), updatedAt: at }).run();
+  db.insert(codingComputers).values({ id, pairedByPersonId: person.id, keyId: key.keyId, name: input.name, platform: input.platform, setUpByPersonId, createdAt: at, provenance: "Paired with a code", hlc: nextHlc(), updatedAt: at }).run();
   appendLogLine(`coding computer_paired computer=${id} person=${person.id}`);
   return { computer_id: id, key: key.secret };
 }
@@ -60,23 +62,37 @@ export const computerByKey = (keyId: string): Row | null => db.select().from(cod
 export const computerById = (id: string): Row | null => db.select().from(codingComputers).where(eq(codingComputers.id, id)).get() ?? null;
 export const computerOfEnvironment = (environmentId: string): Row | null => (environmentId.startsWith("cenv-pc") ? computerById(environmentId.slice(5)) : null);
 
-export interface ComputerWire { id: string; name: string; platform: string; person_id: string; created_at: string; last_seen_at: string | null; online: boolean; folders: string[]; set_up_by: string | null }
-const wire = (row: Row): ComputerWire => ({ id: row.id, name: row.name, platform: row.platform, person_id: row.personId, created_at: row.createdAt, last_seen_at: row.lastSeenAt,
-  online: channels.has(row.id), folders: channels.get(row.id)?.folders ?? [],
-  set_up_by: row.setUpByPersonId ? db.select().from(people).where(eq(people.id, row.setUpByPersonId)).get()?.displayName ?? null : null });
+/** `person_id` is who paired it; `level` is the viewer's own, null when they hold no grant there. */
+export interface ComputerWire { id: string; name: string; platform: string; person_id: string; created_at: string; last_seen_at: string | null; online: boolean; folders: string[]; set_up_by: string | null; level: Level | null; ceiling: Level; hub_host: boolean }
+function wire(row: Row, viewerId: string | null, offered: boolean): ComputerWire {
+  const access = viewerId ? accessFor(viewerId, row) : null;
+  const online = channels.has(row.id);
+  // A connected computer's own list, now: the viewer sees their granted ones, an admin's list shows everything it offers.
+  const reported = channels.get(row.id)?.folders ?? [];
+  return { id: row.id, name: row.name, platform: row.platform, person_id: row.pairedByPersonId, created_at: row.createdAt, last_seen_at: row.lastSeenAt, online,
+    folders: offered ? reported : reported.filter((f) => access?.folders.includes(f)),
+    set_up_by: row.setUpByPersonId ? db.select().from(people).where(eq(people.id, row.setUpByPersonId)).get()?.displayName ?? null : null,
+    level: access?.level ?? null, ceiling: row.ceiling, hub_host: row.hubHost };
+}
 const pairedRows = (): Row[] => db.select().from(codingComputers).where(isNull(codingComputers.revokedAt)).all().filter((row) => keyLive(row.keyId));
-export const listOwnComputers = (personId: string): ComputerWire[] => pairedRows().filter((r) => r.personId === personId).map(wire);
-export const listAllComputers = (): ComputerWire[] => pairedRows().map(wire);
+/** The computers this person may work on, with the folders their grant names. */
+export const listOwnComputers = (personId: string): ComputerWire[] => pairedRows().filter((r) => accessFor(personId, r)).map((r) => wire(r, personId, false));
+export const listAllComputers = (viewerId: string): ComputerWire[] => pairedRows().map((r) => wire(r, viewerId, true));
+
+/** What the computer says of itself on connect. Only its own helper sends this; the hub cannot change it any other way. */
+export function reportComputer(id: string, said: { folders: string[]; ceiling?: unknown; hubHost: boolean }): void {
+  db.update(codingComputers).set({ offeredFolders: said.folders, ceiling: isLevel(said.ceiling) ? said.ceiling : "folders", hubHost: said.hubHost, lastSeenAt: new Date().toISOString() }).where(eq(codingComputers.id, id)).run();
+}
 
 /** Revoke: the key dies and the channel closes at once (P5). */
 export function revokeComputer(id: string): boolean {
   const row = computerById(id);
   if (!row || row.revokedAt) return false;
   const at = new Date().toISOString();
-  revokeApiKey(row.personId, row.keyId);
+  revokeApiKey(row.pairedByPersonId, row.keyId);
   db.update(codingComputers).set({ revokedAt: at, updatedAt: at, hlc: nextHlc() }).where(eq(codingComputers.id, id)).run();
   channels.get(id)?.close(4401, "revoked");
-  appendLogLine(`coding computer_revoked computer=${id} person=${row.personId}`);
+  appendLogLine(`coding computer_revoked computer=${id} person=${row.pairedByPersonId}`);
   return true;
 }
 export function touchComputer(id: string): void {
@@ -87,7 +103,8 @@ export function touchComputer(id: string): void {
 
 /** Every frame the hub may send. A folder is a name, never a path (P7). */
 export type HubFrame =
-  | { t: "run"; session_id: string; folder: string; message: string; continue: boolean; config: string }
+  /** `protected` only narrows: folders on the hub's own computer the agent may not reach without `hub_data`. */
+  | { t: "run"; session_id: string; folder: string; level: Level; hub_data: boolean; protected?: string[]; message: string; continue: boolean; config: string }
   | { t: "stop"; session_id: string };
 export type RunReply = { t: "event"; line: string } | { t: "done"; exit: number } | { t: "refused"; reason: string } | { t: "offline" };
 /** 4401 ends the pairing on the computer; 4403 only closes, and the computer comes back when the household allows it. */
@@ -124,7 +141,8 @@ export function dropChannel(channel: Channel): void {
 
 /** A folder name as the computer may report it: no separator, no control character, not a dot name. Anything else is dropped. */
 export const isFolderName = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 100 && value !== "." && value !== ".." && !/[\/\\\x00-\x1f]/.test(value);
-export const canPair = (person: PersonRow): boolean => mayHoldHelperKey(person) && codeAdmission(person) === "ok";
+/** Pairing a computer is an admin's act (PC-GRANTS-01), and the admin passes the same admission as before. */
+export const canPair = (person: PersonRow): boolean => isOwnerOrAdmin(person) && mayUseComputers(person);
 
 /** Tests only. */
 export function __resetComputersForTests(): void { codes.clear(); channels.clear(); }

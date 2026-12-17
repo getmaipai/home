@@ -3,9 +3,11 @@
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import type { Level } from "./levels";
 
 export interface Folder { name: string; path: string }
-export interface Config { hub?: string; computerId?: string; ca?: string; folders: Folder[] }
+/** `ceiling` is the most this computer may be worked at; folders when nobody set one. */
+export interface Config { hub?: string; computerId?: string; ca?: string; ceiling?: Level; folders: Folder[] }
 export interface SessionMark { pgid: number }
 
 export const defaultStateDir = (): string => process.env.MAIPAI_HELPER_HOME ?? join(homedir(), "Library", "Application Support", "MaiPai Helper");

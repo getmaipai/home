@@ -4,26 +4,42 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingSessions } from "@/db/schema";
 import { channelOf, computerOfEnvironment, type Channel } from "@/lib/codingComputers";
+import { accessFor } from "@/lib/computerAccess";
+import { classDir, dataDir, repoRoot } from "@/lib/paths";
 import { createOpenCodeAgent, type RunRound } from "@/lib/codingOpencode";
 import { CodingTurnError, type CodingAgent } from "@/lib/codingTurns";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import type { Tier } from "@/lib/tiers";
 
-const REFUSALS = ["folder_not_allowed", "sandbox_missing", "sandbox_leaks", "stopped", "update_pending", "agent_unverified"] as const;
+const REFUSALS = ["folder_not_allowed", "sandbox_missing", "sandbox_leaks", "stopped", "update_pending", "agent_unverified", "no_access", "level_not_supported", "hub_data_refused"] as const;
 type Refusal = (typeof REFUSALS)[number];
 
 const sessionRow = (id: string) => db.select().from(codingSessions).where(eq(codingSessions.id, id)).get();
-function channelFor(sessionId: string): Channel | null {
+/** The computer, its open channel and what the session's person may do there now; null channel or access when either is gone. */
+function reach(sessionId: string) {
   const row = sessionRow(sessionId);
   const computer = row && computerOfEnvironment(row.environmentId);
-  return computer && !computer.revokedAt && computer.personId === row.personId ? channelOf(computer.id) : null;
+  const access = computer && !computer.revokedAt ? accessFor(row.personId, computer) : null;
+  const folder = row?.computerFolder ?? "";
+  const folderOk = !!access && (access.level === "machine" && !folder ? true : access.folders.includes(folder));
+  return { computer, access, folder, folderOk, channel: computer && !computer.revokedAt ? channelOf(computer.id) : null };
+}
+const channelFor = (sessionId: string): Channel | null => { const { channel, access } = reach(sessionId); return access ? channel : null; };
+
+/** Called on every message and on the channel's timer: a run whose person lost the grant, the folder or their admission ends here. */
+export function endRunsWithoutAccess(channel: Channel): void {
+  for (const [sessionId, reply] of [...channel.runs]) {
+    if (reach(sessionId).folderOk) continue;
+    channel.send({ t: "stop", session_id: sessionId });
+    reply({ t: "refused", reason: "no_access" });
+  }
 }
 
 const runRound: RunRound = ({ sessionId, message, continued, config, signal, onLine }) => new Promise((resolve, reject) => {
-  const channel = channelFor(sessionId);
-  const folder = sessionRow(sessionId)?.computerFolder;
+  const { computer, channel, access, folder, folderOk } = reach(sessionId);
+  if (!access) return reject(new CodingTurnError("no_access"));
   if (!channel) return reject(new CodingTurnError("computer_offline"));
-  if (!folder || !channel.folders.includes(folder)) return reject(new CodingTurnError("folder_not_allowed"));
+  if (!folderOk || (folder && !channel.folders.includes(folder))) return reject(new CodingTurnError("folder_not_allowed"));
   if (signal.aborted) return resolve({ exit: null, stderrTail: "" });
   const end = (): void => { channel.runs.delete(sessionId); signal.removeEventListener("abort", onAbort); };
   const onAbort = (): void => { end(); channel.send({ t: "stop", session_id: sessionId }); resolve({ exit: null, stderrTail: "" }); };
@@ -35,8 +51,12 @@ const runRound: RunRound = ({ sessionId, message, continued, config, signal, onL
     reject(new CodingTurnError((REFUSALS as readonly string[]).includes(reply.reason) ? reply.reason as Refusal : "agent_exit"));
   });
   signal.addEventListener("abort", onAbort, { once: true });
-  channel.send({ t: "run", session_id: sessionId, folder, message, continue: continued, config });
+  const guard = computer!.hubHost && !access.hubData ? { protected: hubFolders() } : {};
+  channel.send({ t: "run", session_id: sessionId, folder, level: access.level, hub_data: access.hubData, ...guard, message, continue: continued, config });
 });
+
+/** Where Home is installed and keeps its data, as this hub knows them. */
+const hubFolders = (): string[] => [...new Set([repoRoot, dataDir, classDir("backups"), classDir("received-backups")])];
 
 export function createComputerCodingAgent(sessionKey: (input: { personId: string; sessionId: string; tier: Tier }) => Promise<string | null>): CodingAgent {
   const agent = createOpenCodeAgent({ runRound, sessionKey, canMintKeys: () => true, gatewayUrl: (sessionId) => (sessionId ? channelFor(sessionId)?.gatewayUrl ?? null : null) });
@@ -44,9 +64,10 @@ export function createComputerCodingAgent(sessionKey: (input: { personId: string
     ...agent,
     ready: (sessionId) => {
       if (getHouseholdSettingValue("coding.api.enabled") === false) return "A paired computer needs the coding API, which is turned off. Ask an admin to turn it on in Settings, Coding.";
-      const channel = sessionId ? channelFor(sessionId) : null;
-      if (!channel) return "That computer is not connected. Wake it, check its MaiPai helper is running, then send again.";
-      if (!channel.folders.includes(sessionRow(sessionId!)?.computerFolder ?? "")) return "That folder is no longer allowed on the computer. Add it in the helper's window there, or start a new session.";
+      const at = sessionId ? reach(sessionId) : null;
+      if (at?.computer && !at.computer.revokedAt && !at.access) return "You no longer have access to that computer. Ask an admin to give it to you, then send again.";
+      if (!at?.channel) return "That computer is not connected. Wake it, check its MaiPai helper is running, then send again.";
+      if (!at.folderOk || (at.folder && !at.channel.folders.includes(at.folder))) return "That folder is no longer allowed on the computer. Add it in the helper's window there, or start a new session.";
       return null;
     },
   };

@@ -443,6 +443,7 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   sqlite.query("DELETE FROM coding_events WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM coding_messages WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM coding_sessions WHERE person_id = ?").run(personId);
+  sqlite.query("DELETE FROM computer_access WHERE person_id = ?").run(personId);
   // Person-scope settings hold the spec's full scope string
   // ("person:<id>"), so they are matched by that, not by a person_id
   // column this table does not have.

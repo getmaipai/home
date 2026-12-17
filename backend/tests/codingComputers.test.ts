@@ -15,6 +15,7 @@ import { mintSessionKeyFor } from "@/lib/codingRuntime";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { setHouseholdSettingValue, writeLayerRow } from "@/lib/settings";
 import { createGrant } from "@/lib/grants";
+import { grantAccess } from "@/lib/computerAccess";
 import type { PersonRow } from "@/types";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { fakeAgent, fakeSandbox } from "./codingFakes";
@@ -30,6 +31,8 @@ afterEach(() => { for (const s of sockets.splice(0)) s.close(); home?.stop(true)
 
 const pair = (p = owner()) => { const { code } = createPairingCode(p); const got = pairComputer({ code, name: "Studio", platform: "macos" })!; return { p, id: got.computer_id, key: got.key }; };
 const cookieFor = (personId: string) => { const token = `t-${crypto.randomUUID()}`; db.insert(sessions).values({ id: token, personId, tokenHash: createHash("sha256").update(token).digest("hex"), createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 3_600_000).toISOString() }).run(); return `session=${token}`; };
+/** PC-GRANTS-01: once the computer has said what it offers, its pairer (an admin) gives a person the folders. */
+const give = async (id: string, by: PersonRow, to: PersonRow = by) => { await until(() => computerById(id)!.offeredFolders?.length); grantAccess(by, computerById(id)!, { person_id: to.id, level: "folders", folders: computerById(id)!.offeredFolders! }); };
 const until = async (check: () => unknown) => { for (let i = 0; i < 400; i++) { if (check()) return; await new Promise((r) => setTimeout(r, 5)); } throw new Error("timed out"); };
 
 /** A hub that sees every caller as a tailnet device over https. */
@@ -64,14 +67,14 @@ describe("pairing", () => {
     expect(pairComputer({ code: old, name: "A", platform: "macos" }, 1)).toBeNull();
     expect(pairComputer({ code: next, name: "A", platform: "macos" }, 10 * 60_000 + 1)).toBeNull();
   });
-  test("a guest and a minor without a grant cannot make or redeem a code", async () => {
-    for (const role of ["child", "teen"] as const) {
+  test("only an admin who may use Coding with keys pairs one", async () => {
+    for (const role of ["adult", "teen", "child"] as const) {
       const p = person(role);
       const { code } = createPairingCode(p);
       expect(pairComputer({ code, name: "A", platform: "macos" })).toBeNull();
     }
-    const p = person(); const { code } = createPairingCode(p);
-    db.update(people).set({ role: "guest" }).where(eq(people.id, p.id)).run();
+    const p = owner(); const { code } = createPairingCode(p);
+    db.update(people).set({ role: "adult" }).where(eq(people.id, p.id)).run();
     expect(pairComputer({ code, name: "A", platform: "macos" })).toBeNull();
   });
   test("the pair route refuses a public address", async () => {
@@ -100,41 +103,16 @@ describe("the helper key", () => {
     revokeComputer(a.id);
     await until(() => first.closed.includes(4401));
     const b = pair(a.p); const second = await connect(b.key);
-    await until(() => listOwnComputers(a.p.id)[0]?.folders.length);
+    await until(() => computerById(b.id)!.offeredFolders?.length);
     revokeApiKey(a.p.id, db.select().from((await import("@/db/schema")).codingComputers).all().find((c) => c.id === b.id)!.keyId);
     second.send({ t: "hello", folders: ["other"] });
     await until(() => second.closed.includes(4401));
   });
   test("losing the grant ends the channel", async () => {
-    const a = pair(person()); const c = await connect(a.key);
+    const a = pair(); const c = await connect(a.key);
     writeLayerRow(a.p.id, "coding.person.api_keys", "false");
     c.send({ t: "hello", folders: ["site"] });
     await until(() => c.closed.includes(4401));
-  });
-});
-
-describe("who set up a minor's computer (P2)", () => {
-  const allow = (by: PersonRow, to: PersonRow) => {
-    expect(createGrant({ id: by.id, role: "owner" }, { person: to.id, action: "use:code", effect: "allow" }).ok).toBe(true);
-    writeLayerRow(to.id, "coding.person.api_keys", "true");
-  };
-  test("the computer records the adult the grant names, and the admin list shows them", async () => {
-    const boss = owner(); const teen = person("teen"); allow(boss, teen);
-    const a = pair(teen);
-    expect(computerById(a.id)!.setUpByPersonId).toBe(boss.id);
-    const res = await app.request("https://localhost/api/code/computers", { headers: { host: "localhost", cookie: cookieFor(boss.id) } }, { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } });
-    expect(await res.json()).toMatchObject([{ id: a.id, set_up_by: boss.displayName }]);
-    const own = pair(boss);
-    expect(computerById(own.id)!.setUpByPersonId).toBeNull();
-  });
-  test("a grant whose granter is no longer an adult who can act names nobody: refused, and an open channel closes", async () => {
-    const boss = owner(); const teen = person("teen"); allow(boss, teen);
-    const c = await connect(pair(teen).key);
-    const { code } = createPairingCode(teen);
-    db.update(people).set({ enabled: false }).where(eq(people.id, boss.id)).run();
-    expect(pairComputer({ code, name: "B", platform: "macos" })).toBeNull();
-    c.send({ t: "hello", folders: ["site"] });
-    await until(() => c.closed.length);
   });
 });
 
@@ -153,7 +131,7 @@ describe("an open channel and the household's switches", () => {
     setHouseholdSettingValue("coding.api.away", true);
     home = tailnetHome();
     const a = pair(); const c = await connect(a.key);
-    await until(() => listOwnComputers(a.p.id)[0]?.folders.length);
+    await until(() => computerById(a.id)!.offeredFolders?.length);
     setHouseholdSettingValue("coding.api.away", false);
     c.send({ t: "hello", folders: ["site"] });
     await until(() => c.closed.includes(4403));
@@ -163,13 +141,13 @@ describe("an open channel and the household's switches", () => {
 describe("a session on a paired computer", () => {
   async function session(folders = ["site"]) {
     const a = pair(); const c = await connect(a.key, folders);
-    await until(() => listOwnComputers(a.p.id)[0]?.folders.length);
+    await give(a.id, a.p);
     const s = createCodingSession(a.p, input({ environment_id: `computer:${a.id}` }));
     return { ...a, c, s };
   }
-  test("it is listed as computer:<id> and only for its owner; folder names with a path are dropped", async () => {
+  test("it is listed as computer:<id> and only for who holds a grant; folder names with a path are dropped", async () => {
     const a = pair(); await connect(a.key, ["site", "/etc", "..", "a\\b"]);
-    await until(() => listOwnComputers(a.p.id)[0]?.folders.length);
+    await give(a.id, a.p);
     expect(listCodingEnvironments(a.p).at(-1)).toMatchObject({ id: `computer:${a.id}`, folders: ["site"], online: true });
     const other = person();
     expect(listCodingEnvironments(other)).toHaveLength(1);
@@ -181,7 +159,7 @@ describe("a session on a paired computer", () => {
     const { turn_id } = submitTurn(p, s.id, "say hello");
     await until(() => c.frames.length);
     const run = c.frames[0]!;
-    expect(Object.keys(run).sort()).toEqual(["config", "continue", "folder", "message", "session_id", "t"]);
+    expect(Object.keys(run).sort()).toEqual(["config", "continue", "folder", "hub_data", "level", "message", "protected", "session_id", "t"]);
     expect(run).toMatchObject({ t: "run", session_id: s.id, folder: "site", continue: false });
     const options = JSON.parse(String(run.config)).provider.maipai.options;
     expect(options.baseURL).toBe(`http://127.0.0.1:${home!.port}/code/v1`);
@@ -257,18 +235,19 @@ describe("desktop control is for an adult's own computer (RULES D1)", () => {
     revokeComputer(a.id);
     expect(await ask(a.key)).toBe(401);
   });
-  test("a child or teen is refused even with the admin's grant that let them pair", async () => {
-    const boss = owner();
+  test("a computer given to a child or teen is refused, whoever paired it", async () => {
     for (const role of ["child", "teen"] as const) {
-      const p = person(role);
-      createGrant({ id: boss.id, role: "owner" }, { person: p.id, action: "use:code", effect: "allow" });
+      const a = pair(); const p = person(role); await connect(a.key);
+      createGrant({ id: a.p.id, role: "owner" }, { person: p.id, action: "use:code", effect: "allow" });
       writeLayerRow(p.id, "coding.person.api_keys", "true");
-      expect(await ask(pair(p).key)).toBe(403);
+      expect(await ask(a.key)).toBe(200);
+      await give(a.id, a.p, p);
+      expect(await ask(a.key)).toBe(403);
     }
   });
   test("a person made a child or a guest after pairing is refused at the next ask", async () => {
     for (const role of ["child", "teen", "guest"] as const) {
-      const p = person(); const a = pair(p);
+      const p = owner(); const a = pair(p);
       expect(await ask(a.key)).toBe(200);
       db.update(people).set({ role }).where(eq(people.id, p.id)).run();
       expect(await ask(a.key)).not.toBe(200);

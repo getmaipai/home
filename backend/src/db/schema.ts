@@ -217,14 +217,38 @@ export const mailLocalRules = sqliteTable("mail_local_rules", {
 // A revoked row stays, so a session that ran on it is never taken for a hub session.
 export const codingComputers = sqliteTable("coding_computers", {
   id: text("id").primaryKey(),
-  personId: text("person_id").notNull().references(() => people.id),
+  /** PC-GRANTS-01: who paired it (an admin). It gives nobody the computer: that is `computer_access`. */
+  pairedByPersonId: text("paired_by_person_id").notNull().references(() => people.id),
   keyId: text("key_id").notNull(),
   name: text("name").notNull(),
-  platform: text("platform", { enum: ["macos"] }).notNull(),
+  platform: text("platform", { enum: ["macos", "linux"] }).notNull(),
   /** P2: on a child's or teen's computer, the admin whose grant let it be set up. Null on an adult's. */
   setUpByPersonId: text("set_up_by_person_id").references(() => people.id),
+  /** The highest level, the folders that may be granted and whether this is the hub's own machine: set on the computer, reported by its helper, read-only here. */
+  ceiling: text("ceiling", { enum: ["look", "folders", "machine"] }).notNull().default("folders"),
+  offeredFolders: text("offered_folders", { mode: "json" }).$type<string[]>(),
+  hubHost: integer("hub_host", { mode: "boolean" }).notNull().default(false),
   createdAt: text("created_at").notNull(),
   lastSeenAt: text("last_seen_at"),
+  revokedAt: text("revoked_at"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/** PC-GRANTS-01: one person, one computer, one level (spec `computer-access`). Default none. */
+export const computerAccess = sqliteTable("computer_access", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id),
+  computerId: text("computer_id").notNull().references(() => codingComputers.id),
+  level: text("level", { enum: ["look", "folders", "machine"] }).notNull(),
+  /** Folder names from the computer's offer list. `*` is written only by the migration: every folder that computer offers. */
+  folders: text("folders", { mode: "json" }).$type<string[]>().notNull(),
+  approval: text("approval", { enum: ["ask_each", "no_ask"] }).notNull().default("ask_each"),
+  hubData: integer("hub_data", { mode: "boolean" }).notNull().default(false),
+  grantedByPersonId: text("granted_by_person_id").notNull().references(() => people.id),
+  validFrom: text("valid_from").notNull(),
+  validTo: text("valid_to"),
   revokedAt: text("revoked_at"),
   provenance: text("provenance").notNull(),
   hlc: text("hlc").notNull(),
