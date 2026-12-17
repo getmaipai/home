@@ -694,6 +694,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/childSongWords.ts` | ORDINARY_NAME_WORDS, allowedSpans, maskAllowedForChild, CAP_OK, isChildNoun, maskFramedNames |
 | `backend/src/lib/childVocabulary.ts` | PROPER_OK, isAdultWord, isBlockedWord, blockedPhraseSpans, EXTRA_NOUNS, VOCAL |
 | `backend/src/lib/choiceSettings.ts` | writeChoiceSetting |
+| `backend/src/lib/classFolders.ts` | ClassUnavailableError, assertClassFolder, makeDir, makeDirAsync |
 | `backend/src/lib/clipVoiceEngine.ts` | CLIP_VOICE_ENGINES, liveClipEngine |
 | `backend/src/lib/clonedVoiceTranscript.ts` | __setClonedVoiceTranscriberForTests, normalizeVoiceTranscript, updateClonedVoiceTranscript, transcribeClonedVoiceOnce |
 | `backend/src/lib/clonedVoices.ts` | MAX_BYTES, listClonedVoices, saveClonedVoice, saveInspiredVoice, previewInspiredVoice, renameClonedVoice |
