@@ -62,3 +62,10 @@ Household chat model on a test hub. Asks: 18 plain requests, 2 repeats. Recall: 
 - Existing tools: 42.2 percent recall with the tool offered against 43.5 percent without. Paired, 22 cases called a tool only with it and 27 only without it, which is inside the noise. The current-time row was lower (50 against 64 percent).
 - A first, longer description lowered recall (38.8 against 42.9 percent), so the shipped description is short. Keep it short.
 - No child or teen turn is offered the tool (tests).
+
+## Found on a dev hub, 2026-12-17
+
+- With the picture, music, video and film tools on, 16 tools are already offered, so the cap drops this tool on every adult chat turn. The bench hub had no media tools and offered 15, which is why it passed there.
+- The turn then searches the web and can say it will keep looking, which is false. The same words were possible before this tool existed.
+- Open choice (changes the "gives way first" wording in rule 1, so the owner decides): let a tool that is rarely needed give way first, or allow one more tool after a bench, or leave it.
+
