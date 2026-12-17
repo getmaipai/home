@@ -1336,6 +1336,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/linkVoiceFace.ts` | newLinkState, observeSpeech, linkedFace |
 | `backend/src/lib/perception/logoMemory.ts` | identifyLogo, teachLogo |
 | `backend/src/lib/perception/metAtHome.ts` | MET_EXPIRY_MS, createMetAtHome |
+| `backend/src/lib/perception/naming.ts` | parseNaming, createNaming |
 | `backend/src/lib/perception/noticeOffer.ts` | NOTICE_OFFER_PROVENANCE, noticeOffer |
 | `backend/src/lib/perception/outboundWords.ts` | buildOutboundQuery |
 | `backend/src/lib/perception/ptzAim.ts` | aimCamera |
