@@ -19,7 +19,7 @@ let people: ReturnType<typeof createBenchPeople>;
 beforeEach(() => { resetDb(); registerFixtureProjectType(); people = createBenchPeople(); });
 afterEach(() => { __setWritingFormatsForTests(null); __resetProjectTypesForTests(); });
 
-const gateInput = (actor: typeof people.owner, band: "adult" | "child", over: Partial<{ bare: boolean; surfaceClass: "written" | "spoken" }> = {}) => ({
+const gateInput = (actor: typeof people.owner, band: "adult" | "child", over: Partial<{ bare: boolean; temporary: boolean; surfaceClass: "written" | "spoken" }> = {}) => ({
   budget: withTurnToolGates(resolveTurnBudget(MODEL, band), false),
   actor, band, surface: "chat" as const, surfaceClass: "written" as const, spoken: false, temporary: false, bare: false, ephemeral: false,
   text: "write a birthday card for my aunt", musicEditAvailable: () => false, ...over,
@@ -33,7 +33,11 @@ describe("bundled formats", () => {
 
 describe("offer", () => {
   test("a written adult turn offers writing_format and calling it returns the format body", async () => {
-    const gated = await budgetWithTurnToolGates(gateInput(people.owner, "adult"));
+    // A temporary turn never offers `assistant`, which takes writing_format's place on a full adult turn (RULES rule 1).
+    const full = await budgetWithTurnToolGates(gateInput(people.owner, "adult"));
+    expect(full.budget.tools_offered).toContain("assistant");
+    expect(full.budget.tools_offered).not.toContain(WRITING_FORMAT_TOOL_ID);
+    const gated = await budgetWithTurnToolGates(gateInput(people.owner, "adult", { temporary: true }));
     expect(gated.writingFormatOk).toBe(true);
     expect(gated.budget.tools_offered).toContain(WRITING_FORMAT_TOOL_ID);
     const spec = toolSpecFor(WRITING_FORMAT_TOOL_ID);

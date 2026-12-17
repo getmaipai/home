@@ -98,7 +98,10 @@ companion. Owner-approved: 2026-10-21 (chat).
    offered only to an identified adult on their own surface outside a temporary conversation, never
    to a child, a teen, an unknown speaker, a robot or a shared surface, with the per-person, taint
    and approval rules of the integrations design. It has its own bench row, the ten base tools must
-   not regress, and when the cap of 16 would be passed it gives way first. Record: [assistant work
+   not regress, and
+   when the cap of 16 would be passed it takes the place of the first offered of `get_score`,
+   `writing_format`, `show_images` and `browser`, and is left out when none is offered; `write_prompt`
+   is placed after it and may take only `make_speech`'s or `change_voice`'s place. Record: [assistant work
    from Chat](chat-assistant-tool-2026-12-16.md).
    Third amendment (Owner-approved 2026-12-16, Jesse): the conditional set also holds `code` (`action`: places, start, status, read, send,
    stop), offered only on written, non-temporary, non-bare chat turns of a signed-in person Code admits who has a place to run; never

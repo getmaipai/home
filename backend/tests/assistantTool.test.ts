@@ -79,11 +79,24 @@ describe("CHAT-ASSIST-01", () => {
     expect(getHouseholdSettingValue("tools.remind.mode")).toBe("ask");
   });
 
-  test("offered only when the gate says so, and first to give way at the cap", () => {
+  test("offered only when the gate says so, and keeps its place when the set is full", () => {
     const budget = resolveTurnBudget(catalogEntries().find((m) => m.role === "chat" && m.turn_budget?.max_tools === 16)!.id, "adult");
     const off = (n: number) => Array<boolean>(n).fill(false);
     const offered = (ok: boolean) => (withTurnToolGates as (...args: unknown[]) => ReturnType<typeof withTurnToolGates>)(budget, ...off(8), null, ...off(17), [], false, false, ok).tools_offered;
     expect(offered(false)).not.toContain(ASSISTANT_TOOL_ID);
     if (budget.rounds > 0) expect(offered(true)).toContain(ASSISTANT_TOOL_ID);
+  });
+
+  test("a full media turn keeps the assistant tool and drops a rarely used one instead", () => {
+    const budget = resolveTurnBudget(catalogEntries().find((m) => m.role === "chat" && m.turn_budget?.max_tools === 16)!.id, "adult");
+    // Pictures, videos, music, voiceover, film, browser: the full set a hub with every media engine offers.
+    const args = Array<unknown>(30).fill(false);
+    for (const on of [0, 1, 2, 3, 11, 12, 24, 29]) args[on] = true;
+    args[8] = null;
+    args[26] = [];
+    const offered = (withTurnToolGates as (...a: unknown[]) => ReturnType<typeof withTurnToolGates>)(budget, ...args).tools_offered;
+    expect(offered).toContain(ASSISTANT_TOOL_ID);
+    expect(offered.length).toBeLessThanOrEqual(16);
+    for (const base of ["remember", "remind", "timer", "weather", "websearch"]) expect(offered).toContain(base);
   });
 });

@@ -1,3 +1,4 @@
+import { isAdultRole } from "@/lib/audience";
 import { writingFormatsFor } from "@/lib/writingFormats";
 import { join } from "node:path";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -122,6 +123,8 @@ export async function writtenChatToolIds(actor: PersonRow): Promise<Set<string>>
   const mailOk = mailAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false }, { roleAllowed: mailRoleOverride });
   const calendarOk = calendarAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false }, { roleAllowed: calendarRoleOverride });
   const resolved = await resolveTurnBudgetWithStack(undefined, band);
+  // CHAT-ASSIST-01: the same gate a written, non-temporary turn applies.
+  const assistantOk = band === "adult" && isAdultRole(actor.role);
   // SCENE-01c: the same gate a real turn applies (toolGates.ts): a person who is not a guest, on a turn that has tool rounds.
   const sceneOk = !isGuestRole(actor.role) && resolved.rounds > 0;
   const budget = withTurnToolGates(
@@ -141,8 +144,10 @@ export async function writtenChatToolIds(actor: PersonRow): Promise<Set<string>>
     mailOk,
     false,
     calendarOk,
+    [], false, false,
+    assistantOk,
   );
-  return new Set(budget.tools_offered.filter((id) => id === "house" ? Boolean(houseOk && houseContext && houseToolSpec(houseContext)) : id === "uptime" ? uptimeOk : id === "mail" ? mailOk : id === "calendar" ? calendarOk : (id === VOICEOVER_TOOL_ID || id === CHANGE_VOICE_TOOL_ID || id === MAKE_SPEECH_TOOL_ID ? voiceoverOk : id === MAKE_INSPIRED_VOICE_TOOL_ID ? inspiredVoiceOk : toolSpecFor(id) !== null)));
+  return new Set(budget.tools_offered.filter((id) => id === "house" ? Boolean(houseOk && houseContext && houseToolSpec(houseContext)) : id === "uptime" ? uptimeOk : id === "mail" ? mailOk : id === "calendar" ? calendarOk : id === "assistant" ? assistantOk : (id === VOICEOVER_TOOL_ID || id === CHANGE_VOICE_TOOL_ID || id === MAKE_SPEECH_TOOL_ID ? voiceoverOk : id === MAKE_INSPIRED_VOICE_TOOL_ID ? inspiredVoiceOk : toolSpecFor(id) !== null)));
 }
 
 pluginsRoutes.openapi(skillsRoute, async (c) => {

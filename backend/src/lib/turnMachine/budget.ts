@@ -201,6 +201,8 @@ export function toolOfferLabel(manifest: { kind?: string; args?: unknown; offer?
 /** WRITE-PROMPT-CHAT-01: the only tools that give way, one at a time, so `write_prompt` fits on a full media turn. */
 const WRITE_PROMPT_SWAP_ORDER = ["make_speech", "change_voice"];
 const VOICEOVER_SWAP_ORDER = "make_speech make_sound show_images edit_picture".split(" ");
+/** Rarely used offers that give way to the assistant tool on a full turn. */
+const ASSISTANT_SWAP_ORDER = "get_score writing_format show_images browser".split(" ");
 
 /** Derives the one live offer set used by turns, token counting, warmup,
  * and the Customize page. Installed manifests and the virtual registry
@@ -240,9 +242,11 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
   // one at a time to make room for it, and if that is still not enough it is the one left out. No other tool is ever displaced.
   const writerEntry = candidates.get("write_prompt");
   candidates.delete("write_prompt");
+  // CHAT-ASSIST-01 (RULES rule 1): the assistant tool is set aside the same way, so no existing shrink changes because of it. It comes back
+  // before `write_prompt`, and the rarely used tools in ASSISTANT_SWAP_ORDER give way to it.
+  const assistantEntry = candidates.get("assistant");
+  candidates.delete("assistant");
   // VIDEO-FRAME-TO-PICTURE-01: the still capture gives way before the established video tools when a measured model has a tight tool cap.
-  // CHAT-ASSIST-01 (RULES rule 1, third amendment): the assistant tool gives way before any other.
-  if (candidates.size > cap) candidates.delete("assistant");
   if (candidates.size > cap) candidates.delete("video.frame_to_picture");
 
   // SCENE-01c is newest and always gives way first; adding it must never
@@ -274,6 +278,11 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
     for (const id of VOICEOVER_SWAP_ORDER) { if (candidates.size <= cap) break; candidates.delete(id); }
     // A model whose cap leaves no room even then (a small cap) gives up the newest tool rather than fail the turn: the old order, kept.
     if (candidates.size > cap) candidates.delete("voiceover");
+  }
+  if (assistantEntry) {
+    candidates.set("assistant", assistantEntry);
+    for (const id of ASSISTANT_SWAP_ORDER) { if (candidates.size <= cap) break; candidates.delete(id); }
+    if (candidates.size > cap) candidates.delete("assistant");
   }
   if (writerEntry) {
     candidates.set("write_prompt", writerEntry);

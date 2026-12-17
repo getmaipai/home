@@ -20,7 +20,7 @@ One virtual tool (registered like `start_project`), so it costs one slot of the 
 ## Gates
 
 - Offered only to an identified adult, on their own chat surface, outside a temporary conversation. Never to a child, a teen, an unknown speaker, a robot or a shared screen.
-- Offer mode `conditional`, gate `assistantAllowed`, with its own bench row. It is the first tool to give way when a turn would pass the model's cap, so no existing offer set changes.
+- Offer mode `conditional`, gate `assistantAllowed`, with its own bench row. It takes the place of the first offered of `get_score`, `writing_format`, `show_images` and `browser` when a turn would pass the model's cap, and is left out when none is offered (owner, 2026-12-17).
 - Every action acts on the asking person's own rows. `rule_set` goes through `setSettingValue` with the person as actor, so a key they may not write is refused there.
 - Arguments are grounded like any write tool: the policy node's existing untrusted-content (taint) rule applies, so text from a web page or mail cannot start a task or change a rule.
 - A failed action never fails the answer (rule 6). No reply may claim an effect without a receipt.
@@ -28,7 +28,7 @@ One virtual tool (registered like `start_project`), so it costs one slot of the 
 
 ## Rule change needed
 
-Rule 1 names the conditional set. This adds: "the conditional set also holds one assistant tool (errands, scheduled tasks, price watches, screen handoff and the person's own permission rules), offered to an identified adult on their own surface, with its own bench row; the cap of 16 still holds and this tool gives way first."
+Rule 1 names the conditional set. This adds: "the conditional set also holds one assistant tool (errands, scheduled tasks, price watches, screen handoff and the person's own permission rules), offered to an identified adult on their own surface, with its own bench row; the cap of 16 still holds and this tool gives way first." Replaced 2026-12-17: see "Tool limit decision" below.
 
 ## Supersedes
 
@@ -67,5 +67,10 @@ Household chat model on a test hub. Asks: 18 plain requests, 2 repeats. Recall: 
 
 - With the picture, music, video and film tools on, 16 tools are already offered, so the cap drops this tool on every adult chat turn. The bench hub had no media tools and offered 15, which is why it passed there.
 - The turn then searches the web and can say it will keep looking, which is false. The same words were possible before this tool existed.
-- Open choice (changes the "gives way first" wording in rule 1, so the owner decides): let a tool that is rarely needed give way first, or allow one more tool after a bench, or leave it.
+- Decided 2026-12-17: rarely needed tools give way first (see the next section).
 
+## Tool limit decision, 2026-12-17
+
+The owner chose to have rarely needed tools give way first. It supersedes "this tool gives way first" above, point 3 of the first architect verdict, and the rule 1 third amendment's wording. A full media turn can lose `browser`. `write_prompt` is placed after `assistant` and may take only `make_speech`'s or `change_voice`'s place.
+
+Bench, full media set (household model, adult and spoken rows, 2 repeats): with `assistant` in place of `browser`, the existing tools were recalled 56.3 percent of the time against 55.3 percent with `browser`. No-tool rows called a tool 2.8 percent of the time in both. `show_images` stays in this set, and the test fixture has no `show_images` rows.
