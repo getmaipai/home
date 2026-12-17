@@ -782,12 +782,11 @@ I10. **A robot may detect and track on its own camera.** It may read its camera 
     things, keeping no picture and sending none for this. Robot vision R1 still governs any picture sent to Home.
 I11. **During a task a person asked for, Home may look again and speak first** about a mistake or a danger, through the existing
     offer and proactive gates. This widens A3. The task session ends when the task does, on "stop" or after a set time.
-I12. **Home may get to know a person met at home by voice and face.** It may keep a voice print, link it to their face print when
-    it sees them speak, and take their name from what is said, with no enrollment, and keeps any of it only after that person says
-    yes (for a child, that child's own parent or guardian; unsure age counts as a child). Prints are encrypted; an admin can see
-    and forget them; anyone learned this way may say "forget me". Never a voice from a television or a call. Recognition only names
-    and unlocks nothing. Any print of a person met at home, face or voice, needs that yes, I4's face memory included. This
-    widens I4 for voices, narrows it for faces, and narrows A2 and A6.
+I12. **Home may get to know a person met at home by voice and face, as a person in the room would** (Owner-approved 2026-12-17,
+    chat: "we dont need consent"). It may keep a voice print, link it to their face print when it sees them speak, and take their
+    name from what is said, with no enrollment and without asking them or anyone for consent. Prints are encrypted and stay on the
+    home's hub; an admin can see and forget them; anyone learned this way may say "forget me". Never a voice from a television or a
+    call. Recognition only names and unlocks nothing. This widens I4, A2 and A6.
 I13. **An unnamed face may be remembered as seen before.** Its print is held in memory only, for up to 30 days and cleared by a
     restart, only to say it has been seen before, never who it is. This widens I2 and robot vision R1 for that print alone.
 I14 to I17 (Owner-approved 2026-12-17, chat: "add them all", then "modify any rule you need to to create this human perception
@@ -801,8 +800,8 @@ I15. **Named people may be told what a person would tell them:** a person seen w
     quiet hours). A notice says what was noticed, never that someone is
     safe or hurt for certain. The notice text alone is stored as any notification is; no frame, audio, class or evidence is
     (this widens I2 and A1 for that text only). This widens A3 and A5, including a look toward a crying baby or a pet.
-I16. **A carer who is not an owner may receive those notices,** with consent: the cared-for adult's own, or their guardian's. For a
-    child (unsure age counts as a child) only the guardian can give it. Whoever gave it can withdraw it at any time by saying so.
+I16. **A carer who is not an owner may receive those notices** once an admin names them; no consent step is asked (Owner-approved
+    2026-12-17). An admin can remove them at any time.
 I17. **In a mode an adult turns on, Home may speak first outside a task:** a danger, something useful, a sound such as a doorbell
     or an alarm, or a short social remark about what it sees, never about a body, age, health, mood or dress state, and nothing
     private with others present. It goes through the offer gates and treats listeners as A3 does. This widens A3 and A5; the
