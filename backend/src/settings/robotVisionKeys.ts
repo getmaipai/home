@@ -6,6 +6,25 @@ import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 export const ROBOT_VISION_KEY = "robot.vision";
 
 export const ROBOT_VISION_SETTINGS_KEYS: SettingsKey[] = [
+  // PERCEPT-36: what this robot is for. One job is built today.
+  SettingsKey.parse({
+    key: "robot.job",
+    scope: "device",
+    selector: "select",
+    range: { options: ["buddy"] },
+    default: "buddy",
+    label: "Robot job",
+    help: "What this robot is for. Be a buddy keeps you company and sometimes remarks on what it sees.",
+    copy: {
+      does: "Chooses what the robot is for.",
+      options: { buddy: "The robot keeps you company and now and then says something about what it sees." },
+      option_labels: { buddy: "Be a buddy (default)" },
+    },
+    level: "basic",
+    lives_in: "robot.hello",
+    honoured_by: ["home", "bot"],
+    secret: false,
+  }),
   SettingsKey.parse({
     key: ROBOT_VISION_KEY,
     scope: "device",
