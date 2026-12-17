@@ -29,6 +29,18 @@ Type what you want in a normal chat, for example "start a coding session to fix 
 
 The chat then shows the session's cards. You can answer questions, allow or deny a command, apply the changes and stop from there. The assistant can never press those buttons for you.
 
+## Coding on another computer
+
+An owner or admin decides who can use each paired computer. Open **Settings**, then **Computers**. Nobody has access until you give it.
+
+1. Find the person and the computer, then tap **Give access**.
+2. Pick **Look only** or **Chosen folders**.
+3. Tap **Save**.
+
+Whole machine access is turned off for now. The same page shows who is working now, has a **Stop all** button for each computer, and lists the commands people ran. The Code screen tells people that admins can see those commands.
+
+The helper for the other computer is early. It runs on Mac and Linux, is not signed, and has not been tried on a freshly set up computer.
+
 ## If coding doesn't answer
 
 Check the **Coding checklist** first. Any row that isn't **Ready** tells you what to do. If all rows say **Ready**, open the Status page to see if chat is running.
