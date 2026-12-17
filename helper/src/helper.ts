@@ -10,7 +10,8 @@ import { resolveFolder, touches } from "./folders";
 import { gatewayProxy, onThisComputer, tlsFor } from "./hub";
 import type { Keys } from "./keychain";
 import { findSandbox, probeSandbox, sandboxArgv, toolPath, type Box } from "./sandbox";
-import { effectiveLevel } from "./levels";
+import { effectiveLevel, offeredCeiling } from "./levels";
+import { WHOLE_MACHINE } from "../../backend/src/lib/wholeMachine";
 import { BWRAP_HINT, findBwrap, openLinuxSandbox, probeLinux } from "./linux";
 import { readJson, type State } from "./state";
 import { verifyAgent } from "./update";
@@ -125,6 +126,8 @@ export function createHelper(options: HelperOptions) {
     const refuse = (reason: string): void => { log(`session=${id} refused=${reason}`); send({ t: "refused", session_id: id, reason }); };
     const { ceiling = "folders", hub: paired } = state.read();
     const level = effectiveLevel(frame.level, ceiling);
+    // Held off: nothing runs unsandboxed here, whatever the hub or this computer's ceiling says.
+    if (!WHOLE_MACHINE && (frame.level === "machine" || level === "machine")) return refuse("no_access");
     // Whole machine is never quietly run as something narrower, nor on a computer that did not open itself to it.
     if (frame.level === "machine" && level !== "machine") return refuse("over_ceiling");
     // Whole machine needs no folder; a named one must still be on the list.
@@ -222,7 +225,7 @@ export function createHelper(options: HelperOptions) {
     const http = channelUrl();
     const opened = await new Promise<boolean>((done) => {
       const ws = new WebSocket(http.replace(/^http/, "ws"), { headers: { "x-api-key": key }, ...tlsFor(ca) } as unknown as string[]);
-      ws.onopen = () => { socket = ws; ws.send(JSON.stringify({ t: "hello", folders: folders.map((f) => f.name), ceiling: ceiling ?? "folders", hub_host: onThisComputer(hub) })); void flush(); done(true); };
+      ws.onopen = () => { socket = ws; ws.send(JSON.stringify({ t: "hello", folders: folders.map((f) => f.name), ceiling: offeredCeiling(ceiling ?? "folders"), hub_host: onThisComputer(hub) })); void flush(); done(true); };
       ws.onmessage = (e) => { if (!closed) receive(String(e.data)); };
       ws.onerror = () => done(false);
       ws.onclose = (e) => {

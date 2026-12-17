@@ -4,6 +4,8 @@ Let the coding agent on your hub work in folders on your own Mac. You choose the
 
 This is an early version for developers. It has no signed release yet. Linux uses bubblewrap: see [the Linux notes](packaging/linux/README.md).
 
+An admin can give look only or chosen folders. Whole machine is turned off for now.
+
 ## Build the installers
 
 Run `bun helper/packaging/build.ts`. It writes an unsigned macOS `.pkg` and, for Linux, a tarball and a `.deb` to `helper/dist/`. It installs nothing. The installers have not been tried on a freshly installed machine.

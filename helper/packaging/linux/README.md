@@ -12,6 +12,8 @@ Then pair, allow a folder and start it.
 2. `maipai-helper allow ~/Projects/thermostat`
 3. `systemctl --user enable --now maipai-helper`
 
+An admin can give look only or chosen folders. Whole machine is turned off for now.
+
 ## If it says it has no sandbox
 
 Ubuntu 24.04 and newer block bubblewrap. To allow it, copy `maipai-bwrap.apparmor` to `/etc/apparmor.d/` and run `sudo apparmor_parser -r /etc/apparmor.d/maipai-bwrap.apparmor`. This allows every program that runs bubblewrap, not only the helper, so decide first.

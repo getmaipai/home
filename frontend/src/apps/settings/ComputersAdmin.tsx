@@ -16,12 +16,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
+import { WHOLE_MACHINE } from "@maipai/home-backend/src/lib/wholeMachine";
 import { computersApi, type AdminComputer, type ComputerAccessRow, type ComputerLevel, type ComputerOverview } from "@/apps/code/codeApi";
 import { api, isOwnerOrAdminRole, type Roster } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
 import { formatDateTime } from "@/lib/format";
 
-const LEVELS: ComputerLevel[] = ["look", "folders", "machine"];
+const LEVELS: ComputerLevel[] = WHOLE_MACHINE ? ["look", "folders", "machine"] : ["look", "folders"];
+const offOfMachine = (level: ComputerLevel): ComputerLevel => (level === "machine" && !WHOLE_MACHINE ? "folders" : level);
+const heldLine = (): string => i18n._({ id: "Whole machine access is turned off for now.", message: "Whole machine access is turned off for now." });
 const levelName = (level: ComputerLevel): string => level === "look" ? i18n._({ id: "Look only", message: "Look only" })
   : level === "folders" ? i18n._({ id: "Chosen folders", message: "Chosen folders" }) : i18n._({ id: "Whole machine", message: "Whole machine" });
 const machineSentence = (): string => i18n._({ id: "Whole machine: no sandbox. The agent can read, change and delete anything this account can, and reach the internet. Each command asks first. Stop ends what the agent started, not programs it set to run on their own.", message: "Whole machine: no sandbox. The agent can read, change and delete anything this account can, and reach the internet. Each command asks first. Stop ends what the agent started, not programs it set to run on their own." });
@@ -32,11 +35,11 @@ const kindName = (kind: string): string => ({
   stopped: i18n._({ id: "Stopped", message: "Stopped" }), revoked: i18n._({ id: "Access removed", message: "Access removed" }),
 })[kind] ?? kind;
 
-const describe = (row: ComputerAccessRow): string => [
+const describe = (row: ComputerAccessRow): string => (row.level === "machine" && !WHOLE_MACHINE ? i18n._({ id: "Turned off for now, so this gives no access", message: "Turned off for now, so this gives no access" }) : [
   row.level === "machine" ? null : row.folders.join(", "),
   row.approval === "ask_each" ? i18n._({ id: "Asks before each command", message: "Asks before each command" }) : i18n._({ id: "Does not ask", message: "Does not ask" }),
   row.hub_data ? i18n._({ id: "May read Home's data", message: "May read Home's data" }) : null,
-].filter(Boolean).join(" · ");
+].filter(Boolean).join(" · "));
 
 type Editing = { computer: AdminComputer; personId: string; personName: string; row: ComputerAccessRow | undefined };
 
@@ -73,7 +76,8 @@ export function ComputersAdmin({ person }: { person: Roster }) {
               </div></TableCell>;
             })}</TableRow>)}
           </TableBody></Table>
-          {rows.some((c) => c.ceiling === "machine") || grants.some((g) => g.data?.some((r) => r.level === "machine")) ? <p className="text-supporting">{machineSentence()}</p> : null}
+          {!WHOLE_MACHINE ? <p className="text-supporting">{heldLine()}</p>
+            : rows.some((c) => c.ceiling === "machine") || grants.some((g) => g.data?.some((r) => r.level === "machine")) ? <p className="text-supporting">{machineSentence()}</p> : null}
         </div>}
       </AsyncState>
     </CardContent></Card>
@@ -123,7 +127,8 @@ export function ComputersAdmin({ person }: { person: Roster }) {
 function GrantForm({ editing, onClose, onSave, onRemove }: { editing: Editing; onClose: () => void; onSave: (input: Parameters<typeof computersApi.grant>[1]) => void; onRemove: (accessId: string) => void }) {
   const { computer, row, personId, personName } = editing;
   // The computer's own limit: a level above it is not offered.
-  const offered = LEVELS.slice(0, LEVELS.indexOf(computer.ceiling) + 1);
+  const ceiling = offOfMachine(computer.ceiling);
+  const offered = LEVELS.slice(0, LEVELS.indexOf(ceiling) + 1);
   const [level, setLevel] = useState<ComputerLevel>(row && offered.includes(row.level) ? row.level : offered[0]!);
   const [folders, setFolders] = useState<string[]>(row?.folders.filter((f) => computer.folders.includes(f)) ?? []);
   const [ask, setAsk] = useState(row ? row.approval === "ask_each" : true);
@@ -131,7 +136,7 @@ function GrantForm({ editing, onClose, onSave, onRemove }: { editing: Editing; o
   const machine = level === "machine";
   return <>
     <DialogHeader><DialogTitle>{i18n._({ id: "{person} on {computer}", message: "{person} on {computer}", values: { person: personName, computer: computer.name } })}</DialogTitle>
-      <DialogDescription>{i18n._({ id: "The most this computer allows is set on the computer itself: {level}.", message: "The most this computer allows is set on the computer itself: {level}.", values: { level: levelName(computer.ceiling) } })}</DialogDescription></DialogHeader>
+      <DialogDescription>{i18n._({ id: "The most this computer allows is set on the computer itself: {level}.", message: "The most this computer allows is set on the computer itself: {level}.", values: { level: levelName(ceiling) } })}</DialogDescription></DialogHeader>
     <div className="flex flex-col gap-3">
       <Select value={level} onValueChange={(value) => setLevel(value as ComputerLevel)}>
         <SelectTrigger aria-label={i18n._({ id: "Level", message: "Level" })}><SelectValue>{levelName(level)}</SelectValue></SelectTrigger>

@@ -50,10 +50,18 @@ describe("Settings, Computers", () => {
     expect(calls).toEqual([]);
   });
 
-  test("whole machine says there is no sandbox", async () => {
+  test("whole machine is turned off: one plain line, never offered, and a stored grant says it gives no access", async () => {
     hub([computer({ ceiling: "machine" })], [grant({ level: "machine", folders: [] })]);
     const view = renderWithQueryClient(<ComputersAdmin person={boss} />);
-    expect(await view.findByText(/Whole machine: no sandbox\. The agent can read, change and delete anything this account can/)).toBeTruthy();
+    expect(await view.findByText("Whole machine access is turned off for now.")).toBeTruthy();
+    expect(view.getByText("Turned off for now, so this gives no access")).toBeTruthy();
+    expect(view.queryByText(/no sandbox/)).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: "Access for Nova on Studio" }));
+    const dialog = within(await within(document.body).findByRole("dialog"));
+    fireEvent.click(dialog.getByRole("combobox", { name: "Level" }));
+    expect(await within(document.body).findByRole("option", { name: "Chosen folders" })).toBeTruthy();
+    expect(within(document.body).queryByRole("option", { name: "Whole machine" })).toBeNull();
+    expect(dialog.getByText(/The most this computer allows/).textContent).toContain("Chosen folders");
   });
 
   test("changes and removes a grant, and stops a computer after asking", async () => {

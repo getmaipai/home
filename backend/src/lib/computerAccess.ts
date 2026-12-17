@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { codingComputers, computerAccess, people } from "@/db/schema";
 import { codeAdmission, mayHoldHelperKey, mayHoldSettingsKey } from "@/lib/apiKeys";
 import { nextHlc } from "@/lib/hlc";
+import { WHOLE_MACHINE } from "@/lib/wholeMachine";
 import { appendLogLine } from "@/lib/log";
 import { randomSuffix } from "@/lib/id";
 import { recordComputerAccessChange } from "@/lib/settingsAudit";
@@ -39,6 +40,8 @@ export function accessFor(personId: string, computer: ComputerRow): Access | nul
   const row = liveGrants(computer.id).filter((r) => r.personId === personId).at(-1);
   const person = row ? personById(personId) : undefined;
   if (!row || !person || !mayUseComputers(person)) return null;
+  // Held off: a stored whole-machine grant is no access at all, never a narrower one.
+  if (row.level === "machine" && !WHOLE_MACHINE) return null;
   const offered = computer.offeredFolders ?? [];
   const level = lower(row.level, computer.ceiling);
   const folders = level === "machine" || row.folders.includes("*") ? offered : row.folders.filter((f) => offered.includes(f));
@@ -65,6 +68,7 @@ export function grantAccess(by: PersonRow, computer: ComputerRow, input: GrantIn
   if (!person) throw new AccessError(404, "That person is not in this home. Reload the page and pick again.");
   if (!mayUseComputers(person)) throw new AccessError(400, "That person may not work on a computer yet. Allow Coding with keys for them in Settings; for a child or teen an adult must allow it.");
   // Refused before clipping: asking for it at all is what is not allowed.
+  if (input.level === "machine" && !WHOLE_MACHINE) throw new AccessError(400, "Whole machine access is turned off for now. Choose look only or chosen folders.");
   if (input.level === "machine" && input.approval === "no_ask") throw new AccessError(400, "Whole machine access always asks before each command. Leave asking on.");
   const level = lower(input.level, computer.ceiling);
   const offered = computer.offeredFolders ?? [];

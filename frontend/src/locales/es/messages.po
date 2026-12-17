@@ -132,7 +132,7 @@ msgid "setting.engines.stack.where.help"
 msgstr "\"Esta computadora\" ejecuta el motor en la máquina donde está instalado Home. \"Otra computadora\" lo ejecuta en otra computadora de tu hogar a la que accedes a través de tu red. Solo un administrador puede cambiar esto."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:103
+#: src/apps/settings/ComputersAdmin.tsx:107
 msgid "(reported by the computer)"
 msgstr "(según la computadora)"
 
@@ -202,7 +202,7 @@ msgid "{checksErrorMessage} Refresh this page and try again."
 msgstr "{checksErrorMessage} Recarga esta página e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:87
+#: src/apps/settings/ComputersAdmin.tsx:91
 msgid "{count, plural, =0 {No session running} one {# session running} other {# sessions running}}"
 msgstr "{count, plural, =0 {Ninguna sesión en marcha} one {# sesión en marcha} other {# sesiones en marcha}}"
 
@@ -1425,7 +1425,7 @@ msgid "{percent}% uptime"
 msgstr "{percent}% de tiempo activo"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:131
+#: src/apps/settings/ComputersAdmin.tsx:138
 msgid "{person} on {computer}"
 msgstr "{person} en {computer}"
 
@@ -2675,17 +2675,17 @@ msgid "Access"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:29
+#: src/apps/settings/ComputersAdmin.tsx:32
 msgid "Access changed"
 msgstr "Acceso cambiado"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:72
+#: src/apps/settings/ComputersAdmin.tsx:75
 msgid "Access for {person} on {computer}"
 msgstr "Acceso de {person} a {computer}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:32
+#: src/apps/settings/ComputersAdmin.tsx:35
 msgid "Access removed"
 msgstr "Acceso quitado"
 
@@ -3835,7 +3835,7 @@ msgid "setting.generation.video.adult_adapters.option_label.allowed"
 msgstr "Permitido"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:30
+#: src/apps/settings/ComputersAdmin.tsx:33
 #: src/apps/settings/FeatureAccess.tsx:97
 msgid "Allowed"
 msgstr "Permitido"
@@ -3923,7 +3923,7 @@ msgid "Already set."
 msgstr "Ya está configurado."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:142
+#: src/apps/settings/ComputersAdmin.tsx:149
 msgid "Also allow Home's own data on this computer"
 msgstr "Permitir también los datos propios de Home en esta computadora"
 
@@ -4596,7 +4596,7 @@ msgid "Ask anything"
 msgstr "Pregunta lo que quieras"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:141
+#: src/apps/settings/ComputersAdmin.tsx:148
 msgid "Ask before each command and file change"
 msgstr "Preguntar antes de cada comando y cambio de archivo"
 
@@ -4671,7 +4671,7 @@ msgid "Asked the robot to reach the hub over the tailnet for 10 minutes."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:30
+#: src/apps/settings/ComputersAdmin.tsx:33
 msgid "Asked to run"
 msgstr "Pidió ejecutar"
 
@@ -4682,7 +4682,7 @@ msgid "Asking the bare model…"
 msgstr "Preguntando al modelo base…"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:37
+#: src/apps/settings/ComputersAdmin.tsx:40
 msgid "Asks before each command"
 msgstr "Pregunta antes de cada comando"
 
@@ -5869,8 +5869,8 @@ msgstr ""
 #: src/apps/settings/CodingSettings.tsx:87
 #: src/apps/settings/CodingSettings.tsx:141
 #: src/apps/settings/CodingSettings.tsx:143
-#: src/apps/settings/ComputersAdmin.tsx:115
-#: src/apps/settings/ComputersAdmin.tsx:146
+#: src/apps/settings/ComputersAdmin.tsx:121
+#: src/apps/settings/ComputersAdmin.tsx:153
 #: src/apps/settings/ConnectedAccounts.tsx:196
 #: src/apps/settings/PersonMore.tsx:87
 #: src/apps/settings/PlacesSection.tsx:105
@@ -6106,7 +6106,7 @@ msgid "setting.weather.unit.option_label.celsius"
 msgstr "Celsius"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:72
+#: src/apps/settings/ComputersAdmin.tsx:75
 #: src/apps/settings/RobotPasswordSection.tsx:152
 #: src/apps/settings/SafetyChangesSection.tsx:53
 #: src/shell/pages/musicComposerMode.ts:122
@@ -7544,7 +7544,7 @@ msgstr "Elige qué servicios responden a las búsquedas web."
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:73
-#: src/apps/settings/ComputersAdmin.tsx:26
+#: src/apps/settings/ComputersAdmin.tsx:29
 msgid "Chosen folders"
 msgstr "Carpetas elegidas"
 
@@ -8058,7 +8058,7 @@ msgstr "Próximamente"
 
 #. js-lingui-explicit-id
 #: src/apps/code/PermissionSheet.tsx:23
-#: src/apps/settings/ComputersAdmin.tsx:100
+#: src/apps/settings/ComputersAdmin.tsx:104
 #, needs-review
 msgid "Command"
 msgstr "Comando"
@@ -8169,7 +8169,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSessionChoices.tsx:54
-#: src/apps/settings/ComputersAdmin.tsx:100
+#: src/apps/settings/ComputersAdmin.tsx:104
 msgid "Computer"
 msgstr "Computadora"
 
@@ -9170,7 +9170,7 @@ msgid "Could not load the coding checklist."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:65
+#: src/apps/settings/ComputersAdmin.tsx:68
 msgid "Could not load the computers."
 msgstr "No se pudieron cargar las computadoras."
 
@@ -9187,7 +9187,7 @@ msgid "Could not load the face models"
 msgstr "No se pudieron cargar los modelos faciales"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:98
+#: src/apps/settings/ComputersAdmin.tsx:102
 msgid "Could not load the history."
 msgstr "No se pudo cargar el historial."
 
@@ -9307,7 +9307,7 @@ msgid "Could not load what Home can reach for you."
 msgstr "No se pudo cargar lo que Home puede consultar."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:82
+#: src/apps/settings/ComputersAdmin.tsx:86
 msgid "Could not load what is running."
 msgstr "No se pudo cargar lo que está en marcha."
 
@@ -11390,7 +11390,7 @@ msgid "area.Does anything need fixing?"
 msgstr "¿Hay algo que arreglar?"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:37
+#: src/apps/settings/ComputersAdmin.tsx:40
 msgid "Does not ask"
 msgstr "No pregunta"
 
@@ -13129,7 +13129,7 @@ msgid "Finish your character on the first screen before making animations."
 msgstr "Termina tu personaje en la primera pantalla antes de hacer animaciones."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:31
+#: src/apps/settings/ComputersAdmin.tsx:34
 #: src/shell/pages/CompanionsPage.tsx:316
 #: src/shell/pages/CompanionsPage.tsx:331
 #, needs-review
@@ -13221,7 +13221,7 @@ msgid "Folder on that computer"
 msgstr "Carpeta en ese equipo"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:140
+#: src/apps/settings/ComputersAdmin.tsx:147
 msgid "Folders"
 msgstr "Carpetas"
 
@@ -14273,7 +14273,7 @@ msgid "Give {name} {level} controls?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:72
+#: src/apps/settings/ComputersAdmin.tsx:75
 msgid "Give access"
 msgstr "Dar acceso"
 
@@ -15174,7 +15174,7 @@ msgstr "Home no pudo hacer eso. Comprueba que Home está activo e inténtalo de 
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingComputers.tsx:22
-#: src/apps/settings/ComputersAdmin.tsx:57
+#: src/apps/settings/ComputersAdmin.tsx:60
 #, needs-review
 msgid "Home could not do that. Try again."
 msgstr "Home no pudo hacerlo. Inténtalo de nuevo."
@@ -18641,7 +18641,7 @@ msgstr "Permite que tu clave se conecte a través de tu Tailscale cuando estás 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:321
 #: src/apps/code/SessionView.tsx:195
-#: src/apps/settings/ComputersAdmin.tsx:135
+#: src/apps/settings/ComputersAdmin.tsx:142
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
 msgstr "Nivel"
@@ -19281,7 +19281,7 @@ msgid "Loading coding setup"
 msgstr "Cargando configuración de coding"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:65
+#: src/apps/settings/ComputersAdmin.tsx:68
 msgid "Loading computers"
 msgstr "Cargando computadoras"
 
@@ -19552,7 +19552,7 @@ msgid "Loading tasks…"
 msgstr "Cargando tareas…"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:98
+#: src/apps/settings/ComputersAdmin.tsx:102
 msgid "Loading the history"
 msgstr "Cargando el historial"
 
@@ -19625,7 +19625,7 @@ msgid "Loading weather"
 msgstr "Cargando el clima"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:82
+#: src/apps/settings/ComputersAdmin.tsx:86
 msgid "Loading what is running"
 msgstr "Cargando lo que está en marcha"
 
@@ -19786,7 +19786,7 @@ msgstr "Aspecto en este dispositivo"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:73
-#: src/apps/settings/ComputersAdmin.tsx:25
+#: src/apps/settings/ComputersAdmin.tsx:28
 msgid "Look only"
 msgstr "Solo mirar"
 
@@ -21028,7 +21028,7 @@ msgid "setting.reference.update.max_mbps.help"
 msgstr "Velocidad máxima usada para actualizaciones automáticas de la biblioteca de referencia."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:38
+#: src/apps/settings/ComputersAdmin.tsx:41
 msgid "May read Home's data"
 msgstr "Puede leer los datos de Home"
 
@@ -22842,7 +22842,7 @@ msgid "No commands yet."
 msgstr "Aún no hay comandos."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:66
+#: src/apps/settings/ComputersAdmin.tsx:69
 msgid "No computer is paired yet. Pair one in Settings, under Coding, then give access here."
 msgstr "Todavía no hay ninguna computadora vinculada. Vincule una en Configuración, en Programación, y luego dé acceso aquí."
 
@@ -23016,7 +23016,7 @@ msgid "No one else in the household."
 msgstr "Nadie más en el hogar."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:64
+#: src/apps/settings/ComputersAdmin.tsx:67
 msgid "No one has access until you give it. A child or teen also needs Coding allowed by an adult."
 msgstr "Nadie tiene acceso hasta que usted lo da. Un niño o adolescente también necesita que un adulto le permita programar."
 
@@ -23560,7 +23560,7 @@ msgstr "Aún no se ha revisado"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingComputers.tsx:31
-#: src/apps/settings/ComputersAdmin.tsx:89
+#: src/apps/settings/ComputersAdmin.tsx:93
 #, needs-review
 msgid "Not connected"
 msgstr "Sin conexión"
@@ -23935,7 +23935,7 @@ msgstr "Nada estaba inactivo, así que no cambió nada."
 
 #. js-lingui-explicit-id
 #: src/apps/code/PermissionSheet.tsx:47
-#: src/apps/settings/ComputersAdmin.tsx:99
+#: src/apps/settings/ComputersAdmin.tsx:103
 #, needs-review
 msgid "Nothing yet."
 msgstr "Nada todavía."
@@ -25831,8 +25831,8 @@ msgid "area.Performance"
 msgstr "Rendimiento"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:67
-#: src/apps/settings/ComputersAdmin.tsx:100
+#: src/apps/settings/ComputersAdmin.tsx:70
+#: src/apps/settings/ComputersAdmin.tsx:104
 #: src/apps/settings/SiteBlocksSection.tsx:51
 #: src/shell/pages/StoragePage.tsx:191
 #, needs-review
@@ -27470,7 +27470,7 @@ msgid "Raise or lower volume"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:31
+#: src/apps/settings/ComputersAdmin.tsx:34
 msgid "Ran"
 msgstr "Ejecutado"
 
@@ -27866,7 +27866,7 @@ msgid "Refresh Trash"
 msgstr "Actualizar la Papelera"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:31
+#: src/apps/settings/ComputersAdmin.tsx:34
 msgid "Refused"
 msgstr "Rechazado"
 
@@ -28055,7 +28055,7 @@ msgid "Remove {title}?"
 msgstr "¿Eliminar {title}?"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:145
+#: src/apps/settings/ComputersAdmin.tsx:152
 msgid "Remove access"
 msgstr "Quitar acceso"
 
@@ -29381,8 +29381,8 @@ msgid "Running a command"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:81
-#: src/apps/settings/ComputersAdmin.tsx:83
+#: src/apps/settings/ComputersAdmin.tsx:85
+#: src/apps/settings/ComputersAdmin.tsx:87
 msgid "Running now"
 msgstr "En marcha ahora"
 
@@ -29498,7 +29498,7 @@ msgstr "Sáb"
 #: src/apps/reminders/ListMenu.tsx:46
 #: src/apps/settings/AiLevelAccess.tsx:68
 #: src/apps/settings/CodingSettings.tsx:143
-#: src/apps/settings/ComputersAdmin.tsx:147
+#: src/apps/settings/ComputersAdmin.tsx:154
 #: src/apps/settings/HuggingFaceTokenSection.tsx:108
 #: src/apps/settings/PersonMore.tsx:86
 #: src/apps/settings/PlacesSection.tsx:104
@@ -33140,7 +33140,7 @@ msgid "Start with the language, such as {language}."
 msgstr "Empieza por el idioma, como {language}."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:29
+#: src/apps/settings/ComputersAdmin.tsx:32
 msgid "Started"
 msgstr "Iniciado"
 
@@ -33470,8 +33470,8 @@ msgid "Stop after this one"
 msgstr "Detener después de esta"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:91
-#: src/apps/settings/ComputersAdmin.tsx:116
+#: src/apps/settings/ComputersAdmin.tsx:95
+#: src/apps/settings/ComputersAdmin.tsx:122
 msgid "Stop all"
 msgstr "Detener todo"
 
@@ -33495,7 +33495,7 @@ msgid "Stop all coding now?"
 msgstr "¿Detener todo el código ahora?"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:91
+#: src/apps/settings/ComputersAdmin.tsx:95
 msgid "Stop all on {computer}"
 msgstr "Detener todo en {computer}"
 
@@ -33506,7 +33506,7 @@ msgid "setting.storage.critical_free_gb.label"
 msgstr "Avisar si el espacio libre baja de (GB)"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:113
+#: src/apps/settings/ComputersAdmin.tsx:119
 msgid "Stop every session on {computer}?"
 msgstr "¿Detener todas las sesiones en {computer}?"
 
@@ -33542,7 +33542,7 @@ msgstr ""
 #: src/apps/reminders/ErrandsView.tsx:17
 #: src/apps/reminders/PriceWatchesView.tsx:18
 #: src/apps/reminders/TaskSchedulesView.tsx:66
-#: src/apps/settings/ComputersAdmin.tsx:32
+#: src/apps/settings/ComputersAdmin.tsx:35
 #: src/shell/pages/CompanionsPage.tsx:316
 #: src/shell/pages/CompanionsPage.tsx:331
 #: src/shell/pages/EnginesPage.tsx:61
@@ -34579,7 +34579,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/apps/settings/CommandsSection.tsx:111
 #: src/apps/settings/CommandsSection.tsx:182
 #: src/apps/settings/CommandsSection.tsx:190
-#: src/apps/settings/ComputersAdmin.tsx:63
+#: src/apps/settings/ComputersAdmin.tsx:66
 #: src/apps/settings/EngineLinkCredentialSection.tsx:247
 #: src/apps/settings/EngineLinkCredentialSection.tsx:282
 #: src/apps/settings/FeatureAccess.tsx:68
@@ -35071,7 +35071,7 @@ msgid "The agent stopped because of a problem on this computer. Send your messag
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:114
+#: src/apps/settings/ComputersAdmin.tsx:120
 msgid "The agent stops at once for everyone working there. What it already changed stays."
 msgstr "El agente se detiene de inmediato para todos los que trabajan ahí. Lo que ya cambió se queda."
 
@@ -35594,7 +35594,7 @@ msgid "setting.person.locale.help"
 msgstr "El idioma que Home usa para ti. Si esto está configurado como hogar, se usa el idioma del hogar. El español es traducido por el propio modelo de Home y revisado en casa; si una línea se lee mal, dille a la persona que gestiona tu hogar."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:97
+#: src/apps/settings/ComputersAdmin.tsx:101
 msgid "The last 90 days. People are told on the Code screen that admins can see this."
 msgstr "Los últimos 90 días. La pantalla de Código avisa a las personas de que los administradores pueden ver esto."
 
@@ -35831,7 +35831,7 @@ msgid "setting.podcasts.auto_download_max_gb.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:132
+#: src/apps/settings/ComputersAdmin.tsx:139
 msgid "The most this computer allows is set on the computer itself: {level}."
 msgstr "Lo máximo que permite esta computadora se fija en la propia computadora: {level}."
 
@@ -36842,7 +36842,7 @@ msgid "This computer needs to be a Mac with 128 GB of memory for Coding mode. Yo
 msgstr "Este ordenador debe ser un Mac con 128 GB de memoria para el modo Coding. Aún puedes usar la configuración de coding estándar."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:139
+#: src/apps/settings/ComputersAdmin.tsx:146
 msgid "This computer offers no folder yet. Add one in the helper's window on that computer, then connect it."
 msgstr "Esta computadora todavía no ofrece ninguna carpeta. Agregue una en la ventana del asistente en esa computadora y luego conéctela."
 
@@ -37937,6 +37937,11 @@ msgstr "Trazado de turnos"
 #: src/lib/settingCopy.generated.ts:2289
 msgid "setting.reason.set_by_guardian.child.off"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/ComputersAdmin.tsx:38
+msgid "Turned off for now, so this gives no access"
+msgstr "Desactivado por ahora, así que esto no da acceso"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2290
@@ -39865,7 +39870,7 @@ msgid "Welcome to MaiPai Home"
 msgstr "Bienvenido a MaiPai Home"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:100
+#: src/apps/settings/ComputersAdmin.tsx:104
 msgid "What"
 msgstr "Qué"
 
@@ -40076,7 +40081,7 @@ msgid "What to do"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:97
+#: src/apps/settings/ComputersAdmin.tsx:101
 msgid "What was asked and run"
 msgstr "Lo que se pidió y se ejecutó"
 
@@ -40097,7 +40102,7 @@ msgid "setting.persona.assistant_name.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:100
+#: src/apps/settings/ComputersAdmin.tsx:104
 #: src/apps/settings/SafetyChangesSection.tsx:49
 msgid "When"
 msgstr "Cuándo"
@@ -40621,7 +40626,7 @@ msgid "Who can use this synth"
 msgstr "Quién puede usar este sintetizador"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ComputersAdmin.tsx:64
+#: src/apps/settings/ComputersAdmin.tsx:67
 msgid "Who can use which computer"
 msgstr "Quién puede usar cada computadora"
 
@@ -40667,13 +40672,18 @@ msgstr "Quién lo usa"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:73
-#: src/apps/settings/ComputersAdmin.tsx:26
+#: src/apps/settings/ComputersAdmin.tsx:29
 msgid "Whole machine"
 msgstr "Todo el equipo"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ComputerNotice.tsx:7
 #: src/apps/settings/ComputersAdmin.tsx:27
+msgid "Whole machine access is turned off for now."
+msgstr "El acceso a todo el equipo está desactivado por ahora."
+
+#. js-lingui-explicit-id
+#: src/apps/code/ComputerNotice.tsx:7
+#: src/apps/settings/ComputersAdmin.tsx:30
 msgid "Whole machine: no sandbox. The agent can read, change and delete anything this account can, and reach the internet. Each command asks first. Stop ends what the agent started, not programs it set to run on their own."
 msgstr "Todo el equipo: sin zona aislada. El agente puede leer, cambiar y borrar todo lo que esta cuenta pueda, y conectarse a internet. Cada orden pregunta antes. Detener termina lo que el agente inició, no los programas que dejó funcionando por su cuenta."
 

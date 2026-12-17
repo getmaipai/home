@@ -9,7 +9,8 @@ import { bridgeCommand } from "./bridge";
 import { allowApp, createDesktop, forgetApp, hubAllows, listedApps, macDesktop, turnDesktopOff, turnDesktopOn, type Why } from "./desktop";
 import { allowFolder, forgetFolder } from "./folders";
 import { createHelper, stopLocally } from "./helper";
-import { isLevel } from "./levels";
+import { isLevel, offeredCeiling } from "./levels";
+import { WHOLE_MACHINE } from "../../backend/src/lib/wholeMachine";
 import { fetchHubCertificate, fingerprint, hubOrigin, pair } from "./hub";
 import { keysFor } from "./keychain";
 import { openState, readJson } from "./state";
@@ -19,7 +20,7 @@ const USAGE = `maipai-helper pair <hub> <code>        pair this computer with yo
 maipai-helper allow <folder> [name]    let the agent work in this folder
 maipai-helper folders                  list the allowed folders
 maipai-helper forget <name>            stop allowing a folder
-maipai-helper ceiling [level]          the most an admin may give here: look, folders or machine
+maipai-helper ceiling [level]          the most an admin may give here: ${WHOLE_MACHINE ? "look, folders or machine" : "look or folders (whole machine is turned off for now)"}
 maipai-helper connect                  connect and wait for work
 maipai-helper stop                     end every agent session now
 maipai-helper status                   show pairing and running sessions
@@ -121,10 +122,11 @@ async function main(): Promise<void> {
     console.log(forgetFolder(state, need(first)) ? "Removed." : "No folder has that name.");
   } else if (command === "ceiling") {
     if (first !== undefined) {
-      if (!isLevel(first)) throw new Error("Use look, folders or machine.");
+      if (first === "machine" && !WHOLE_MACHINE) throw new Error("Whole machine is turned off for now. Use look or folders.");
+      if (!isLevel(first)) throw new Error(WHOLE_MACHINE ? "Use look, folders or machine." : "Use look or folders.");
       state.write({ ...state.read(), ceiling: first });
     }
-    console.log(`Ceiling: ${state.read().ceiling ?? "folders"}`);
+    console.log(`Ceiling: ${offeredCeiling(state.read().ceiling ?? "folders")}`);
   } else if (command === "connect") {
     // Started at login by the installed service: a computer that was never paired is left alone, not restarted over and over.
     if (args.includes("--service") && (!state.read().hub || !(await keysFor(state.dir).get()))) return void console.log("Not paired yet. Run: maipai-helper pair <hub> <code>");

@@ -20,6 +20,7 @@ import { createGrant } from "@/lib/grants";
 import { writeLayerRow } from "@/lib/settings";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { fakeAgent, fakeSandbox } from "./codingFakes";
+import { WHOLE_MACHINE } from "@/lib/wholeMachine";
 import { input, owner, person, startRig } from "./codingRig";
 import type { PersonRow } from "@/types";
 
@@ -82,7 +83,7 @@ describe("the computer's own limits", () => {
     expect(await ok.json()).toMatchObject({ level: "look", folders: ["site"], approval: "ask_each" });
     expect(db.select().from(settingsChanges).all().map((r) => [r.key, r.scope, r.actorRole])).toContainEqual(["code.computer_access", "person", "owner"]);
   });
-  test("a ceiling lowered later clips a grant already given", async () => {
+  test.skipIf(!WHOLE_MACHINE)("a ceiling lowered later clips a grant already given", async () => {
     const boss = owner(); const adult = person(); const pc = await computer(boss, { ceiling: "machine" });
     grantAccess(boss, pc.row(), { person_id: adult.id, level: "machine" });
     expect(accessFor(adult.id, pc.row())!.level).toBe("machine");
@@ -93,7 +94,7 @@ describe("the computer's own limits", () => {
   });
 });
 
-describe("whole machine always asks", () => {
+describe.skipIf(!WHOLE_MACHINE)("whole machine always asks", () => {
   test("nobody, admin or owner, can set no_ask for machine, and a row that says so still asks", async () => {
     const boss = owner(); const adult = person(); const pc = await computer(boss, { ceiling: "machine" });
     for (const person_id of [adult.id, boss.id]) {
@@ -105,6 +106,37 @@ describe("whole machine always asks", () => {
     db.update(computerAccess).set({ approval: "no_ask" }).where(eq(computerAccess.id, row.id)).run();
     expect(accessFor(adult.id, pc.row())!.approval).toBe("ask_each");
   });
+});
+
+describe.skipIf(WHOLE_MACHINE)("whole machine is held off", () => {
+  test("nobody can create or change a grant to it, admin and owner included", async () => {
+    const boss = owner(); const adult = person(); const pc = await computer(boss, { ceiling: "machine" });
+    const give = (person_id: string, level: string) => call(boss, "POST", `/api/code/computers/${pc.id}/access`, { person_id, level, folders: ["site"] });
+    for (const id of [adult.id, boss.id]) expect((await give(id, "machine")).status).toBe(400);
+    expect(liveGrants(pc.id)).toEqual([]);
+    expect((await give(adult.id, "folders")).status).toBe(201);
+    const refused = await give(adult.id, "machine");
+    expect(refused.status).toBe(400);
+    expect(((await refused.json()) as { error: string }).error).toContain("turned off for now");
+    expect(liveGrants(pc.id).map((g) => g.level)).toEqual(["folders"]);
+  });
+  test("a stored grant for it is no access, and no session starts", async () => {
+    const boss = owner(); const adult = person(); const pc = await computer(boss, { ceiling: "machine" });
+    const row = grantAccess(boss, pc.row(), { person_id: adult.id, level: "folders", folders: ["site"] });
+    db.update(computerAccess).set({ level: "machine" }).where(eq(computerAccess.id, row.id)).run();
+    expect(accessFor(adult.id, pc.row())).toBeNull();
+    expect(() => start(adult, pc.id)).toThrow();
+  });
+  test("a session running under a grant that reads as whole machine is stopped within 5 seconds", async () => {
+    const boss = owner(); const adult = person(); const pc = await computer(boss);
+    const row = grantAccess(boss, pc.row(), { person_id: adult.id, level: "folders", folders: ["site"] });
+    const s = start(adult, pc.id);
+    const { turn_id } = submitTurn(adult, s.id, "go");
+    await until(() => pc.frames.some((f) => f.t === "run"));
+    db.update(computerAccess).set({ level: "machine" }).where(eq(computerAccess.id, row.id)).run();
+    await until(() => pc.frames.some((f) => f.t === "stop" && f.session_id === s.id), 5000);
+    await turnFinished(turn_id);
+  }, 10_000);
 });
 
 describe("minors pass the gates that were already there", () => {

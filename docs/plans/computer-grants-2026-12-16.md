@@ -3,6 +3,8 @@
 An admin grants a person one computer at one level: look only, chosen folders or whole machine. Each command asks by default.
 Look only and folders are enforced by the operating system sandbox; whole machine has no sandbox and the screen says so.
 
+**Status (owner, 2026-12-16): whole machine is held off.** The hub, the helper and the Computers page offer look only and folders until the phone approval in [computer self-approval](computer-self-approval-2026-12-16.md) is built (`backend/src/lib/wholeMachine.ts`).
+
 PC-GRANTS-01. Builds on [coding on another computer](other-computers-2026-12-16.md) and its [threat review](other-computers-threat-review-2026-12-16.md).
 
 ## The model

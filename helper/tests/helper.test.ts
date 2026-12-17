@@ -1,5 +1,6 @@
 // The threat review's four tests and extras (docs/plans/other-computers-threat-review-2026-12-16.md). The hub is a stand-in that speaks the protocol.
 // Everything lives in temp folders; the one Keychain entry is uniquely named and deleted at the end. P2 (a child cannot pair) is the hub's test.
+import { WHOLE_MACHINE } from "../../backend/src/lib/wholeMachine";
 import { afterAll, describe, expect, test } from "bun:test";
 import { generateKeyPairSync, randomUUID, sign, createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -140,7 +141,7 @@ describe("the computer's own ceiling (PC-GRANTS-01)", () => {
     const helper = await connected(state, hub);
     expect(hub.frames.find((f) => f.t === "hello")).toMatchObject({ ceiling: "look", hub_host: true });
     hub.send(run("proj", { level: "machine" }));
-    await until(() => hub.frames.some((f) => f.t === "refused" && f.reason === "over_ceiling"));
+    await until(() => hub.frames.some((f) => f.t === "refused" && f.reason === (WHOLE_MACHINE ? "over_ceiling" : "no_access")));
     state.write({ ...state.read(), ceiling: "folders" });
     hub.send(run("proj", { protected: [join(project, "data")], hub_data: false }));
     await until(() => hub.frames.some((f) => f.t === "refused" && f.reason === "hub_data_refused"));
@@ -257,7 +258,27 @@ describe("look only (PC-GRANTS-01)", () => {
   }, 30_000);
 });
 
-describe("whole machine (PC-GRANTS-01)", () => {
+describe.skipIf(WHOLE_MACHINE)("whole machine is held off", () => {
+  test("the helper refuses to run unsandboxed, whatever its ceiling says, and reports folders", async () => {
+    const { state, project } = setup();
+    state.write({ ...state.read(), ceiling: "machine" });
+    const hub = fakeHub();
+    const helper = await connected(state, hub);
+    expect(hub.frames.find((f) => f.t === "hello")).toMatchObject({ ceiling: "folders" });
+    hub.send(run("proj", { level: "machine", hub_data: true }));
+    await until(() => hub.frames.some((f) => f.t === "refused" && f.reason === "no_access"));
+    expect(existsSync(join(project, "ran.txt"))).toBe(false);
+    await helper.close(); hub.stop();
+  }, 30_000);
+  test("the ceiling command does not take it", () => {
+    const home = temp("held");
+    const run = Bun.spawnSync([process.execPath, join(import.meta.dir, "../src/cli.ts"), "ceiling", "machine"], { env: { MAIPAI_HELPER_HOME: home } });
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr.toString()).toContain("turned off for now");
+  });
+});
+
+describe.skipIf(!WHOLE_MACHINE)("whole machine (PC-GRANTS-01)", () => {
   test("refused over the ceiling, and on the hub's computer without hub_data", async () => {
     const { state, project } = setup();
     const hub = fakeHub();
