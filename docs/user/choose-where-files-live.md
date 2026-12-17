@@ -25,10 +25,16 @@ The new drive needs room for the folder, plus a tenth more, plus 2 GB.
 2. Type the full path of the new place in **New folder**.
 3. Press **Check**. Nothing changes yet. If MaiPai says the move cannot
    start, the lines below say why.
-4. Press **Move**, then **Move and restart**.
+4. Press **Move**, then confirm.
 
-MaiPai stops, moves the folder and starts again. Give it a few minutes, then
-reload the page. A big folder takes longer.
+For logs, backups and folders MaiPai can rebuild or download again, MaiPai
+keeps running while it moves them. Only what uses that folder pauses.
+
+For the others, MaiPai stops, moves the folder and starts again. Give it a few
+minutes, then reload the page. A big folder takes longer.
+
+If MaiPai can download a folder's files again, you can choose that instead of
+copying them.
 
 On a brand new install, restart MaiPai once before your first move.
 
