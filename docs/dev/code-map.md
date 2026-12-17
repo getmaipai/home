@@ -1333,7 +1333,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/careSensors.ts` | initialCareState, careRecipients, careNoticeText, observeSensor, careTick |
 | `backend/src/lib/perception/chatUpload.ts` | answerUpload |
 | `backend/src/lib/perception/chatVideo.ts` | MAX_FRAMES, answerVideo |
-| `backend/src/lib/perception/companionPresence.ts` | presenceOf, companionPresenceFor |
+| `backend/src/lib/perception/companionPresence.ts` | presenceOf, companionPresenceFor, pictureInterestsNote |
 | `backend/src/lib/perception/frigateEvents.ts` | FRIGATE_NOTICE_TEXT, createFrigateNotices |
 | `backend/src/lib/perception/intake.ts` | takeIn |
 | `backend/src/lib/perception/interactive.ts` | REMARK_LIMITS, newRemarkState, noteRemark, mayRemark |
