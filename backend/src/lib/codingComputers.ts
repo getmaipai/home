@@ -7,7 +7,8 @@ import { db } from "@/db";
 import { apiKeys, codingComputers, people } from "@/db/schema";
 import { adultWhoAllowed, createHelperKey, revokeApiKey } from "@/lib/apiKeys";
 import { isOwnerOrAdmin } from "@/lib/access";
-import { accessFor, isLevel, mayUseComputers, type Level } from "@/lib/computerAccess";
+import { accessFor, isLevel, liveGrants, mayUseComputers, type Level } from "@/lib/computerAccess";
+import { recordComputerAudit } from "@/lib/computerAudit";
 import { audienceBand } from "@/lib/audience";
 import { randomSuffix } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
@@ -92,6 +93,7 @@ export function revokeComputer(id: string): boolean {
   revokeApiKey(row.pairedByPersonId, row.keyId);
   db.update(codingComputers).set({ revokedAt: at, updatedAt: at, hlc: nextHlc() }).where(eq(codingComputers.id, id)).run();
   channels.get(id)?.close(4401, "revoked");
+  for (const grant of liveGrants(id)) recordComputerAudit({ computerId: id, personId: grant.personId, kind: "revoked", level: grant.level });
   appendLogLine(`coding computer_revoked computer=${id} person=${row.pairedByPersonId}`);
   return true;
 }

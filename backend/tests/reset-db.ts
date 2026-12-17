@@ -46,7 +46,7 @@ import {
   personApiTokens,
   apiKeys,
   gitConnections,
-  codingSessions, codingComputers, computerAccess,
+  codingSessions, codingComputers, computerAccess, computerAudit, computerAuditUnlock,
   codingMessages,
   codingEvents,
   codingTokenUsage,
@@ -399,6 +399,7 @@ export function resetDb(): void {
   db.delete(activityDismissals).run(); // ACTIVITY-CLEAR-01: person_id references people
   db.delete(mailLocalRules).run(); // MAIL-ANALYZE-06: person_id references people
   db.delete(linkedAccounts).run(); // ACCT-STORE-01: person_id references people
+  db.insert(computerAuditUnlock).values({ one: 1 }).onConflictDoNothing().run(); db.delete(computerAudit).run(); db.delete(computerAuditUnlock).run(); // PC-GRANTS-01: append-only otherwise
   db.delete(computerAccess).run(); // PC-GRANTS-01: references coding_computers and people
   db.delete(codingComputers).run(); // CODE-COMPUTER-01: person_id references people
   db.delete(people).run();

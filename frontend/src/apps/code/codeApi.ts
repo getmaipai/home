@@ -6,6 +6,8 @@ export type CodeState = "queued" | "starting" | "working" | "needs_you" | "idle"
 
 export interface CodeSession {
   id: string;
+  /** `cenv-pc...` for a session on another computer. */
+  environment_id?: string;
   title: string;
   repo: { kind: "github" | "gitea" | "hub_folder" | "none"; full_name?: string; path?: string; base_branch: string; work_branch: string };
   mode: "plan" | "ask" | "auto_edit";
@@ -85,7 +87,7 @@ export interface CodeReadiness { ready: boolean; reason: string; line: string | 
 export interface CodeReady { ready: boolean; first_missing: { id: string; say: string; who: string } | null }
 
 /** CODE-UX-02 (N1): one coding environment a session may start in, and the computer it runs on. A list, so a paired computer's environments can join later. */
-export interface CodeEnvironment { id: string; name: string; computer: string; folders?: string[]; online?: boolean }
+export interface CodeEnvironment { id: string; name: string; computer: string; folders?: string[]; online?: boolean; level?: "look" | "folders" | "machine" }
 export interface CodeEvent { id: string; at: string; kind: string; detail: Record<string, unknown> }
 export interface PairedComputer { id: string; name: string; online: boolean; folders: string[] }
 export const computersApi = {

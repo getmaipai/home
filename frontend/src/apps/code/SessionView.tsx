@@ -1,6 +1,7 @@
 // CODE-APP-01 and CODE-TIER-04: one session. The header (kit chat-header) carries the title, the state and the tier control; the transcript, the held
 // request and queue cards, the composer and its one status line fill the middle; Changes, Files, Terminal and Plan are tabs of the kit right pane
 // (pinned open on a wide screen, a sheet on a phone).
+import { ComputerNotice } from "./ComputerNotice";
 import { i18n } from "@lingui/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,7 +18,7 @@ import { codeApi, type CodeTier } from "./codeApi";
 import { waitingWords } from "./codeWords";
 import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow } from "./transcriptWindow";
 import { stopWords, activityOf, canResume, changesTabTarget, elapsedWords, isBusy, queuedWords, stageOf, stateWord, tierWord } from "./codeTranscript";
-import { CODE_SESSIONS_KEY, CODE_TIERS_KEY, tierOptions } from "./NewSession";
+import { CODE_ENVIRONMENTS_KEY, CODE_SESSIONS_KEY, CODE_TIERS_KEY, tierOptions } from "./NewSession";
 import { PermissionSheet } from "./PermissionSheet";
 import { NewSessionChoices } from "./NewSessionChoices";
 import { Dialog, DialogContent } from "@maipai/ui/src/ui/dialog";
@@ -102,6 +103,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   // W1-E: the file a row of the transcript's files-changed strip pointed at, kept so the Changes tab opens there.
   const [changesPath, setChangesPath] = useState<string | null>(null);
   const [pinned, setPinned] = useState(true);
+  const environments = useQuery({ queryKey: CODE_ENVIRONMENTS_KEY, queryFn: codeApi.environments, retry: false, enabled: view.data?.session.environment_id?.startsWith("cenv-pc") === true });
   const tree = useQuery({ queryKey: ["code-tree", id, view.data?.session.last_activity_at], queryFn: () => codeApi.tree(id), retry: false, enabled: view.data !== undefined });
   const [now, setNow] = useState(() => Date.now());
   const context = useQuery({ queryKey: ["code-context", id], queryFn: () => codeApi.context(id), retry: false, refetchInterval: (q) => q.state.data && view.data && isBusy(view.data.session.state) ? 4000 : 20000 });
@@ -148,6 +150,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   if (!session || !view.data) return null;
   const activity = activityOf(list);
   const tier: CodeTier = session.tier ?? "standard";
+  const onComputer = session.environment_id?.startsWith("cenv-pc") === true;
   const working = isBusy(session.state);
   const waiting = view.data.waiting;
   const queued = view.data.queued_messages;
@@ -196,6 +199,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
         <Dialog open={newOpen} onOpenChange={setNewOpen}><DialogContent size="sm">{newOpen ? <NewSessionChoices session={session} computer={view.data.runs_on?.computer} speaker={view.data.speaker?.name} onClose={() => setNewOpen(false)} /> : null}</DialogContent></Dialog>
         <PermissionSheet open={permissionsOpen} onOpenChange={setPermissionsOpen} session={session} isPhone={phone} />
         <div className={surface === "terminal" && view.data.terminal_allowed ? "hidden" : "flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)"} data-slot="code-thread" ref={threadBox}>
+          {onComputer ? <ComputerNotice level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /> : null}
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
           <CodeThread messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}
             earlier={{ hasEarlier: messages.data?.hasEarlier ?? false, loading: loadingEarlier, onLoad: () => void loadEarlier() }}

@@ -2,6 +2,7 @@
 // the session view use and cannot drift. The first message creates the session; a new session starts on the tier the person used last (the hub says which).
 // Under the composer is ONE quiet line (the kit's centred composer footer): where it runs (a folder chip whose popover holds the folder browser, the uploads and,
 // with a git connection, the repository), then the permission mode, then the level. A readiness problem is the whole sentence on its own line above it.
+import { ComputerNotice } from "./ComputerNotice";
 import { i18n } from "@lingui/core";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -185,6 +186,7 @@ export function NewSession() {
     <EmptyState><EmptyStateGreeting size="lg" className="text-title">{i18n._({ id: "What should we build?", message: "What should we build?" })}</EmptyStateGreeting></EmptyState>
     {/* The same room between the heading and the composer as Chat's welcome. */}
     <div aria-hidden className="h-8" />
+    {computerFolders ? <ComputerNotice level={environmentOptions.find((e) => e.id === environment)?.level} /> : null}
   </>;
   // Each click of New session is a new navigation key: the Thread remounts empty and takes focus again.
   return <>

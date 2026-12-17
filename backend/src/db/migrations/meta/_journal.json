@@ -1695,6 +1695,13 @@
       "when": 1797467968615,
       "tag": "0242_mature_blue_blade",
       "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "6",
+      "when": 1797468944795,
+      "tag": "0243_whole_jackal",
+      "breakpoints": true
     }
   ]
 }

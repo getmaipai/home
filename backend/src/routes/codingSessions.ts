@@ -124,7 +124,7 @@ codingSessionsRoutes.openapi(tiersR, (c) => {
 /** CODE-UX-02 (N1): the coding environments this person may start a session in, plus the default one. A list, so a paired computer can join later; each names the computer it runs on (today this hub). */
 const environmentsR = createRoute({
   method: "get", path: "/environments", tags: ["Code"], summary: "The coding environments this person may start a session in, and the default one", middleware: [requireAuth] as const,
-  responses: { 200: { content: { "application/json": { schema: z.object({ environments: z.array(z.object({ id: z.string(), name: z.string(), computer: z.string(), folders: z.array(z.string()).optional(), online: z.boolean().optional() })), default_id: z.string() }) } }, description: "The default environment is always present." }, ...errorResponses({ 401: "Not signed in", 403: "Coding is not available to this person" }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ environments: z.array(z.object({ id: z.string(), name: z.string(), computer: z.string(), folders: z.array(z.string()).optional(), online: z.boolean().optional(), level: z.enum(["look", "folders", "machine"]).optional() })), default_id: z.string() }) } }, description: "The default environment is always present." }, ...errorResponses({ 401: "Not signed in", 403: "Coding is not available to this person" }) },
 });
 codingSessionsRoutes.openapi(environmentsR, (c) => {
   const person = c.get("person"); const refusal = codingSessionRefusal(person);

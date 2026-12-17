@@ -86,6 +86,8 @@ const ROUTES: Record<string, Route> = {
   "GET /api/code/computers/:id/access": own("admins only: another person gets 403"),
   "POST /api/code/computers/:id/access": own("admins only: another person gets 403"),
   "DELETE /api/code/computers/:id/access/:accessId": own("admins only: another person gets 403"),
+  "GET /api/code/computers/audit": own("the caller's own rows"),
+  "GET /api/code/computers/audit/all": own("admins only: another person gets 403"),
   "POST /api/code/computers/pairing": own("a code pairs only to the person who made it"),
   "POST /api/code/computers/pair": own("a code pairs only to the person who made it"),
   "GET /api/code/computers": own("lists"),

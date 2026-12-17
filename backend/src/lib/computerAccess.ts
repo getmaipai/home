@@ -10,6 +10,7 @@ import { nextHlc } from "@/lib/hlc";
 import { appendLogLine } from "@/lib/log";
 import { randomSuffix } from "@/lib/id";
 import { recordComputerAccessChange } from "@/lib/settingsAudit";
+import { recordComputerAudit } from "@/lib/computerAudit";
 import type { PersonRow } from "@/types";
 
 export const LEVELS = ["look", "folders", "machine"] as const;
@@ -79,6 +80,7 @@ export function grantAccess(by: PersonRow, computer: ComputerRow, input: GrantIn
     grantedByPersonId: by.id, validFrom: at, validTo: input.valid_to ? new Date(input.valid_to).toISOString() : null, provenance: "Given by an admin", hlc: nextHlc(), updatedAt: at,
   }).returning().get();
   recordComputerAccessChange({ actorRole: by.role, value: level, previous: before.at(-1)?.level, widens: !before.length || rank(level) > rank(before.at(-1)!.level) });
+  recordComputerAudit({ computerId: computer.id, personId: person.id, kind: "grant_changed", level });
   appendLogLine(`coding computer_access_granted computer=${computer.id} level=${level}`);
   return row;
 }
@@ -92,6 +94,7 @@ export function revokeAccess(by: PersonRow, computerId: string, accessId: string
   if (!row) throw new AccessError(404, "That access is already gone. Reload the page to see the current list.");
   end(row, new Date().toISOString());
   recordComputerAccessChange({ actorRole: by.role, value: "none", previous: row.level, widens: false });
+  recordComputerAudit({ computerId, personId: row.personId, kind: "revoked", level: row.level });
   appendLogLine(`coding computer_access_revoked computer=${computerId}`);
   return row;
 }

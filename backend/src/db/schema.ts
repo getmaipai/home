@@ -255,6 +255,21 @@ export const computerAccess = sqliteTable("computer_access", {
   updatedAt: text("updated_at").notNull(),
 });
 
+/** PC-GRANTS-01: hub-internal record of what was asked, answered and run on a paired computer. The hub writes each row when it decides; no frame
+ * writes one. Triggers refuse UPDATE and DELETE unless the retention or erasure job holds `computer_audit_unlock` inside its own transaction.
+ * No foreign keys: a row outlives the computer and the session it names. Command text is kept on `asked` only. */
+export const computerAudit = sqliteTable("computer_audit", {
+  id: text("id").primaryKey(),
+  computerId: text("computer_id").notNull(),
+  personId: text("person_id").notNull(),
+  sessionId: text("session_id"),
+  kind: text("kind", { enum: ["grant_changed", "started", "asked", "answered_yes", "answered_no", "ran", "exit", "stopped", "revoked"] }).notNull(),
+  level: text("level", { enum: ["look", "folders", "machine"] }),
+  command: text("command"),
+  at: text("at").notNull(),
+}, (t) => [index("computer_audit_person").on(t.personId, t.at)]);
+export const computerAuditUnlock = sqliteTable("computer_audit_unlock", { one: integer("one").primaryKey() });
+
 export const codingSessions = sqliteTable("coding_sessions", {
   id: text("id").primaryKey(),
   personId: text("person_id").notNull().references(() => people.id),

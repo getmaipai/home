@@ -63,6 +63,7 @@ import { runListSync } from "@/lib/blocklists/listSync";
 import { isStackConfigured } from "@/lib/stackEngine";
 import { installPlannedToolParts } from "@/lib/toolPartsInstall";
 import { purgeExpiredJournal } from "@/lib/accounts/changeJournal";
+import { pruneComputerAudit } from "@/lib/computerAudit";
 import { runBlocklistRefreshJob } from "@/lib/accounts/mailBlocklistJob";
 import { checkStackSelfUpdate, noticeStackUpdate } from "@/lib/stackSelfUpdate";
 import { stackUpdatesEnabled, checkStackUpdates, runStackReadinessCheck, sweepStackStorage } from "@/lib/stackUpdates";
@@ -402,7 +403,7 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
     })().finally(() => { talentShowsDuePromise = null; });
     return talentShowsDuePromise;
   },
-  "scheduler.prune": () => { pruneFinishedSchedules(); },
+  "scheduler.prune": () => { pruneFinishedSchedules(); pruneComputerAudit(); },
   "conversation.retention": () => {
     runRetention();
   },

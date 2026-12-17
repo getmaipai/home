@@ -6,7 +6,8 @@ import { createHash } from "node:crypto";
 import { websocket } from "hono/bun";
 import { app } from "@/app";
 import { db } from "@/db";
-import { computerAccess, people, sessions, settingsChanges } from "@/db/schema";
+import { computerAccess, computerAudit, people, sessions, settingsChanges } from "@/db/schema";
+import { AUDIT_DAYS, eraseComputerAudit, pruneComputerAudit, recordComputerAudit } from "@/lib/computerAudit";
 import { __resetComputersForTests, computerById, createPairingCode, listOwnComputers, pairComputer } from "@/lib/codingComputers";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
 import { accessFor, grantAccess, liveGrants } from "@/lib/computerAccess";
@@ -249,5 +250,66 @@ describe("per-command cards (slice 2)", () => {
     await until(() => plan.answers().length === 1);
     expect([plan.answers(), plan.cards()]).toEqual([["per_1 reject"], []]);
     await plan.finish();
+  });
+});
+
+describe("the audit (slice 3)", () => {
+  const rows = () => db.select().from(computerAudit).all();
+  async function ran() {
+    const boss = owner(); const adult = person(); const pc = await computer(boss);
+    grantAccess(boss, pc.row(), { person_id: adult.id, level: "folders", folders: ["site"] });
+    const s = createCodingSession(adult, { ...input({ environment_id: `computer:${pc.id}`, folder: "site", title: "Secret surprise title" }), mode: "auto_edit" });
+    const { turn_id } = submitTurn(adult, s.id, "go");
+    await until(() => pc.frames.some((f) => f.t === "run"));
+    pc.send({ t: "ask", session_id: s.id, ask_id: "per_1", permission: "bash", command: "make build TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123456789" });
+    await until(() => pendingRequestsFor(adult.id, s.id).length);
+    const view = await (await call(boss, "GET", "/api/code/computers/audit/all")).json() as { running: unknown[]; audit: unknown[] };
+    answerHostRequest(adult, s.id, pendingRequestsFor(adult.id, s.id)[0]!.request_id, "allow");
+    await until(() => pc.frames.some((f) => f.t === "answer"));
+    pc.send({ t: "event", session_id: s.id, line: JSON.stringify({ type: "tool_use", part: { tool: "bash", state: { status: "completed", input: { command: "make build" }, metadata: { exit: 0 } } } }) });
+    pc.send({ t: "event", session_id: s.id, line: JSON.stringify({ type: "text", part: { text: "built" } }) });
+    pc.send({ t: "done", session_id: s.id, exit: 0 });
+    await turnFinished(turn_id);
+    return { boss, adult, pc, s, view };
+  }
+  test("the hub writes a row for each decision, with command text on the ask only and credentials removed", async () => {
+    await ran();
+    expect(rows().map((r) => r.kind)).toEqual(["grant_changed", "started", "asked", "answered_yes", "ran", "exit"]);
+    expect(rows().filter((r) => r.command !== null).map((r) => r.kind)).toEqual(["asked"]);
+    expect(JSON.stringify(rows())).not.toContain("ghp_abcdefgh");
+  });
+  test("UPDATE and DELETE fail; the retention job and a person's erasure still work", async () => {
+    const { adult, pc } = await ran();
+    expect(() => db.update(computerAudit).set({ command: "nothing happened" }).run()).toThrow(/append-only/);
+    expect(() => db.delete(computerAudit).run()).toThrow(/append-only/);
+    pruneComputerAudit();
+    expect(rows().length).toBeGreaterThan(0);
+    pruneComputerAudit(new Date(Date.now() + (AUDIT_DAYS + 1) * 86_400_000));
+    expect(rows()).toEqual([]);
+    recordComputerAudit({ computerId: pc.id, personId: adult.id, kind: "started" });
+    eraseComputerAudit(adult.id);
+    expect(rows()).toEqual([]);
+    expect(() => { recordComputerAudit({ computerId: pc.id, personId: adult.id, kind: "started" }); db.delete(computerAudit).run(); }).toThrow(/append-only/);
+  });
+  test("an audit frame from a computer writes nothing", async () => {
+    const boss = owner(); const pc = await computer(boss);
+    pc.send({ t: "audit", session_id: "x", kind: "answered_yes", command: "forged" });
+    pc.send({ t: "hello", folders: ["marker"] });
+    await until(() => pc.row().offeredFolders?.includes("marker"));
+    expect(rows()).toEqual([]);
+  });
+  test("an admin sees person, level and command text and nothing else of the session; anyone else sees only their own", async () => {
+    const { boss, adult, view } = await ran();
+    expect(view.running).toMatchObject([{ person_id: adult.id, level: "folders", computer: "Studio" }]);
+    expect(Object.keys(view.running[0] as object).sort()).toEqual(["computer", "computer_id", "level", "person", "person_id"]);
+    expect(JSON.stringify(view)).toContain("make build");
+    expect(JSON.stringify(view)).not.toContain("Secret surprise title");
+    expect(JSON.stringify(view)).not.toContain("site");
+    const other = person();
+    expect((await call(other, "GET", "/api/code/computers/audit/all")).status).toBe(403);
+    expect(await (await call(other, "GET", "/api/code/computers/audit")).json()).toEqual([]);
+    const own = await (await call(adult, "GET", "/api/code/computers/audit")).json() as { kind: string }[];
+    expect(own.map((r) => r.kind).sort()).toEqual(["answered_yes", "asked", "exit", "grant_changed", "ran", "started"]);
+    expect(await (await call(boss, "GET", "/api/code/computers/audit")).json()).toEqual([]);
   });
 });

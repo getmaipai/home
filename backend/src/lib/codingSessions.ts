@@ -138,12 +138,12 @@ function lastTierOf(personId: string): Tier {
 export const DEFAULT_CODING_ENVIRONMENT_ID = "cenv-default";
 
 /** CODE-UX-02 (N1): one coding environment a session can start from, and the computer it runs on. Today every environment runs on this hub; the shape is a list so a paired computer's environments can join later. */
-export interface CodingEnvironmentOption { id: string; name: string; computer: string; folders?: string[]; online?: boolean }
+export interface CodingEnvironmentOption { id: string; name: string; computer: string; folders?: string[]; online?: boolean; level?: "look" | "folders" | "machine" }
 
 /** CODE-UX-02 (N1): the coding environments this person may start a session in. Today the household holds exactly one, the default, which is always present; person and household records (spec `coding-environment`) join this list as they arrive. */
 export function listCodingEnvironments(person?: Pick<PersonRow, "id">): CodingEnvironmentOption[] {
   return [{ id: DEFAULT_CODING_ENVIRONMENT_ID, name: "Default", computer: getHubName() },
-    ...(person ? listOwnComputers(person.id) : []).map((c) => ({ id: `computer:${c.id}`, name: c.name, computer: c.name, folders: c.folders, online: c.online }))];
+    ...(person ? listOwnComputers(person.id) : []).map((c) => ({ id: `computer:${c.id}`, name: c.name, computer: c.name, folders: c.folders, online: c.online, ...(c.level ? { level: c.level } : {}) }))];
 }
 
 /** CODE-TIER-04: the tiers this person may run for coding right now (a tier they may not use is absent, never shown locked) and the one a new session starts on. */

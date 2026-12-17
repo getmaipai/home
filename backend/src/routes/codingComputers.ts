@@ -20,6 +20,7 @@ import {
   revokeComputer, SHUT_REASON, reportComputer, type Channel, type ShutCode,
 } from "@/lib/codingComputers";
 import { endRunsWithoutAccess } from "@/lib/codingComputerAgent";
+import { adminComputerView, listOwnAudit } from "@/lib/computerAudit";
 import { AccessError, accessRecord, grantAccess, LEVELS, liveGrants, mayUseComputers, revokeAccess } from "@/lib/computerAccess";
 import { codingSessions } from "@/db/schema";
 import { and, isNull } from "drizzle-orm";
@@ -143,6 +144,19 @@ codingComputersRoutes.openapi(ungrantR, (c) => {
     throw e;
   }
 });
+
+const AuditRow = z.object({ id: z.string(), computer_id: z.string(), computer: z.string(), kind: z.string(), level: z.enum(LEVELS).nullable(), command: z.string().nullable(), at: z.string(), reported_by_computer: z.boolean() });
+const ownAuditR = createRoute({
+  method: "get", path: "/audit", tags: ["Code"], summary: "What was asked and run for me on other computers", middleware: [requireAuth] as const,
+  responses: { 200: { content: { "application/json": { schema: z.array(AuditRow) } }, description: "My own rows, newest first." }, ...errorResponses({ 401: "Not signed in" }) },
+});
+codingComputersRoutes.openapi(ownAuditR, (c) => c.json(listOwnAudit(c.get("person").id), 200));
+
+const adminAuditR = createRoute({
+  method: "get", path: "/audit/all", tags: ["Code"], summary: "Who is running what on other computers, and the command audit (admins; RULES 6a exception)", middleware: [requireAuth] as const,
+  responses: { 200: { content: { "application/json": { schema: z.object({ running: z.array(z.object({ person_id: z.string(), person: z.string(), computer_id: z.string(), computer: z.string(), level: z.enum(LEVELS).nullable() })), audit: z.array(AuditRow.extend({ person_id: z.string(), person: z.string() })) }) } }, description: "Person, level and commands. No title, folder or file of a session." }, ...errorResponses({ 401: "Not signed in", 403: "Admins only" }) },
+});
+codingComputersRoutes.openapi(adminAuditR, (c) => (isOwnerOrAdmin(c.get("person")) ? c.json(adminComputerView(), 200) : c.json({ error: NOT_ADMIN }, 403)));
 
 /** Stops this person's running sessions on this computer. */
 function stopOn(computer: string, personId: string): void {

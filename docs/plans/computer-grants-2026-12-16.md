@@ -28,8 +28,7 @@ with no bubblewrap the helper refuses and names what to install.
 **Not OS-enforced.** The per-command card is the pinned agent's own permission check, not the kernel's. Sandboxed, the sandbox still bounds
 a command that slips past it. In whole machine nothing does: an approved command can do anything the account can, stopping the helper too.
 The screen says:
-"Whole machine: no sandbox. The agent can read, change and delete anything this account can, and reach the internet. Each command asks first
-unless you turned that off. Stop ends what the agent started, not programs it set to run on their own."
+"Whole machine: no sandbox. The agent can read, change and delete anything this account can, and reach the internet. Each command asks first. Stop ends what the agent started, not programs it set to run on their own."
 
 ## Per-command cards
 The helper runs OpenCode in server mode inside the sandbox, reachable only from the helper. Each permission ask becomes an `ask` frame; the
@@ -48,12 +47,13 @@ and the sandbox denies writing them. The hub sandbox keeps today's run mode and 
 - **`computer_audit`** (hub-internal): computer, person, session, kind (`grant_changed`, `started`, `asked`, `answered_yes`, `answered_no`,
   `ran`, `exit`, `stopped`, `revoked`), command text on `asked` only, time. Triggers refuse UPDATE and DELETE except the retention job. The
   hub writes each row when it decides; no frame writes one; `ran` and `exit` are shown as reported by the computer.
-- **Who sees it (rule 6a):** the person sees their own rows. An admin sees household counts that name no person, or a report the person sends.
+- **Who sees it (rule 6a, owner exception of 2026-12-16):** the person sees their own rows. Admins see each running session's person and level
+  and the command audit, command text included, and the Code screen tells people so. Rows are kept 90 days.
 
 ## Revoke, see and stop
 Deleting a grant stops that person's sessions there and voids open cards; the channel rechecks key and grant every message and 4 seconds. Unpairing closes it with 4401 (today). An admin's **Computers** page in Settings lists the grants, people by computers
-(level, approval, hub data, the whole machine sentence): that is setup, not activity. Per computer it shows only how many sessions run, with
-one stop for all of them (rule 6a). Each person sees and stops their own sessions on the Code screen. A `shadcndashboard` page on
+(level, approval, hub data, the whole machine sentence), who is running a session there at which level, and the command audit, with one stop
+for all sessions on a computer (rule 6a, owner exception). Each person sees and stops their own sessions on the Code screen. A `shadcndashboard` page on
 existing Code sessions data (S6).
 
 ## Installer
@@ -88,7 +88,7 @@ if it passes the probes; Landlock has no per-host network rule; Tailscale SSH ha
 1. Grants: an adult with no grant cannot start a session; a non-admin gets 403; a grant over the ceiling is clipped; a child without an
    adult's allow is refused; revoking mid-session ends it within 5 seconds.
 2. Cards: two commands give two cards; never `always`; a folder with `opencode.json` is refused; silence rejects.
-3. Audit: UPDATE and DELETE fail; an `audit` frame is dropped; the admin view names no person and no command.
+3. Audit: UPDATE and DELETE fail; an `audit` frame is dropped; the admin view names person, level and commands and nothing else of a session.
 4. Look only on macOS: a write in the granted folder fails, a read works.
 5. Whole machine: refused over the ceiling, and on the hub's computer without `hub_data`; the screen sentence is present.
 6. Computers page: grants, session counts, stop.
@@ -96,13 +96,13 @@ if it passes the probes; Landlock has no per-host network rule; Tailscale SSH ha
 8. Installers on a clean Mac and Ubuntu.
 
 ## Rules and owner choices
-Rules read: 0, 6a, C3, C7, D1 (untouched: no desktop here). No rule change is needed as designed. Two owner choices would each need one:
-- Admins see who runs what: append to 6a, "Exception (Owner-approved: DATE): for a coding agent on another computer, admins see each
-  running session's person and level and the command audit, command text included."
-- A fixed cap for minors: append to C3, "Exception (Owner-approved: DATE): no child or teen holds whole machine access or `hub_data` on any
-  computer, whatever an admin sets."
+Rules read: 0, 6a, C3, C7, D1 (untouched: no desktop here). The owner answered on 2026-12-16:
+- Whole machine is built with asking always on: nobody, admins included, can set `no_ask` for `machine`.
+- Admins see who runs what: the exception is now in rule 6a.
+- No fixed bar for minors. Access is per person, default none, and the existing gates still apply. C3 is unchanged.
+- Installers stay unsigned for now.
 
-Architect verdict (2026-12-16): APPROVED. The two exceptions wait for the owner.
+Architect verdict (2026-12-16): APPROVED.
 
 ## Supersedes
 In `other-computers-2026-12-16.md`: "Who" (now admin grants), and for whole machine only, "Without one of the two, the helper refuses" and

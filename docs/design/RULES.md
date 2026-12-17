@@ -187,6 +187,7 @@ companion. Owner-approved: 2026-10-21 (chat).
     codes with their plain-words message, timings and counts that name no
     person; details reach an admin only through a report the affected
     person previews and sends.
+    Exception (Owner-approved: 2026-12-16): for a coding agent on another computer, admins see each running session's person and level and the command audit, command text included.
 7. **Search gives the model pages, not snippets.** Result pages are
    fetched and their text is given with numbered sources; the
    instruction is to ground the answer in them and cite by number. Page
