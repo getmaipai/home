@@ -92,6 +92,14 @@ companion. Owner-approved: 2026-10-21 (chat).
    holds: the ten base tools are always offered, and when more conditional
    tools qualify than fit, the turn offers those the request earns and
    leaves the rest out. Each has its own bench row.
+   Third amendment (Owner-approved 2026-12-16, Jesse in chat): the conditional set also holds one
+   assistant tool with an `action` enum (errands, scheduled tasks, price watches, sending media to
+   the person's own screen, and tool and mail-send settings through the settings permission check),
+   offered only to an identified adult on their own surface outside a temporary conversation, never
+   to a child, a teen, an unknown speaker, a robot or a shared surface, with the per-person, taint
+   and approval rules of the integrations design. It has its own bench row, the ten base tools must
+   not regress, and when the cap of 16 would be passed it gives way first. Record: [assistant work
+   from Chat](chat-assistant-tool-2026-12-16.md).
 2. **The engine's native feature is the implementation.** Chat
    templates, the reasoning split, tool-call parsing, JSON-schema
    output and token counts come from the engine. Home never re-wraps,

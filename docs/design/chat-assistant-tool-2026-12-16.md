@@ -32,7 +32,7 @@ Rule 1 names the conditional set. This adds: "the conditional set also holds one
 
 ## Supersedes
 
-Nothing. The screens stay as they are.
+The "no starting from chat" line of `errands-2026-12-16.md` and that part of backlog ERRAND-02.
 
 ## Not in this slice
 
@@ -44,7 +44,7 @@ A bench on the household model shows the tool called for a plain request of each
 
 ## Architect verdict, 2026-12-16: NEEDS-RULE-CHANGE
 
-Waiting on the owner for the rule 1 amendment. These amend the text above before any code:
+The owner approved the rule 1 amendment on 2026-12-16. These amend the text above before any code:
 
 1. Supersedes the "no starting from chat" line of `errands-2026-12-16.md` and that part of ERRAND-02.
 2. The `assistant` call gets its own policy branch: `decide()`, grounding, refuse every write when the turn is tainted, and refuse unless an identified adult, not temporary, not background or inbound.
