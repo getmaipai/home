@@ -62,6 +62,8 @@ import { ACCESS_SETTINGS_KEYS } from "@/settings/accessKeys";
 import { CONTENT_POLICY_SETTINGS_KEYS } from "@/settings/contentKeys";
 
 const RETIRED_WIKIPEDIA_FALLBACK_KEY = "search.wikipedia_fallback";
+// DATA-LOCATION-01a: the reference library's place is a data class now; the pinned spec still declares the key.
+const RETIRED_LIBRARY_DIR_KEY = "reference.library_dir";
 const REGISTRY_PATH = join(SPEC_DIR, "settings", "keys.json");
 
 // Maps still has no bundled package, so its two location keys ride here
@@ -122,7 +124,7 @@ function loadRegistry(): SettingsKey[] {
   // persona.active_id's list comes from the bundled companion manifests,
   // so the local key supersedes the pinned snapshot until the shared
   // settings registry carries Tessa and the new default.
-  const parsed = raw.map((entry) => SettingsKey.parse(entry)).filter((entry) => entry.key !== RETIRED_WIKIPEDIA_FALLBACK_KEY && entry.key !== "tts.voice_id" && entry.key !== "persona.active_id");
+  const parsed = raw.map((entry) => SettingsKey.parse(entry)).filter((entry) => entry.key !== RETIRED_WIKIPEDIA_FALLBACK_KEY && entry.key !== RETIRED_LIBRARY_DIR_KEY && entry.key !== "tts.voice_id" && entry.key !== "persona.active_id");
   // AI declarations ship with Home's backend, while the shared settings
   // snapshot is pinned independently. Include newly added Home AI keys
   // until the shared snapshot is advanced.

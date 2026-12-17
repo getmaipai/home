@@ -86,6 +86,8 @@ let defaultScriptedStack: StackFixture;
 // take, or be refused by, the machine-wide hub lock. Only tests set this.
 process.env.MAIPAI_TEST_ALLOW_MULTIPLE_HUBS = "1";
 process.env.MAIPAI_HUB_LOCK_PATH = join(mkdtempSync(join(tmpdir(), "maipai-home-test-lock-")), "hub.lock");
+// DATA-LOCATION-01a: no test reads or writes this account's real location record.
+process.env.MAIPAI_DATA_LOCATION_PATH = join(mkdtempSync(join(tmpdir(), "maipai-home-test-record-")), "data-location.json");
 process.env.MAIPAI_DATA_DIR = mkdtempSync(join(tmpdir(), "maipai-home-test-"));
 // Its own, independent throwaway directory, not a sibling derived from
 // MAIPAI_DATA_DIR above: two different test runs' data dirs share the

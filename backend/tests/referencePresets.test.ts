@@ -8,6 +8,7 @@ import { setHouseholdSettingValue } from "@/lib/settings";
 import { __setReferenceCatalogUrlForTests, planReference, applyReference, getReferenceState, controlReferenceJob } from "@/lib/referencePresetEngine";
 import { listInstalledReferenceFlavours } from "@/lib/referenceLibrary";
 import { removeInstalledReferenceFlavour } from "@/lib/referenceLibrary";
+import { __setClassDirForTests } from "@/lib/paths";
 
 const bodies = new Map<string, string>();
 let server: ReturnType<typeof Bun.serve>;
@@ -25,12 +26,13 @@ server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(req): Response {
   return new Response("fixture zim");
 } });
 
+afterEach(() => __setClassDirForTests("reference", null));
 beforeEach(() => {
   resetDb(); bodies.clear();
   for (const book of ["vikidia_en_all", "wikipedia_en-simple_all", "wikipedia_en_all", "wiktionary_en-simple_all", "wiktionary_en_all", "wikivoyage_en_all", "wikibooks_en_all", "stackexchange"]) for (const flavor of ["nopic", "mini", "maxi"]) bodies.set(`${book}:${flavor}`, `${book} ${flavor} snapshot`);
   for (const book of ["theworldfactbook_en_all", "medlineplus.gov_en_all"]) bodies.set(`${book}:`, `${book} snapshot`);
   const dir = join(process.env.MAIPAI_DATA_DIR!, "reference-presets"); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
-  setHouseholdSettingValue("reference.library_dir", dir);
+  __setClassDirForTests("reference", dir);
   setHouseholdSettingValue("household.quiet_hours.from", "00:00"); setHouseholdSettingValue("household.quiet_hours.to", "23:59");
   setHouseholdSettingValue("reference.download.when", "anytime");
   __setReferenceCatalogUrlForTests(`http://127.0.0.1:${server.port}/catalog/v2/entries`);

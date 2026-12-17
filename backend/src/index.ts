@@ -1,3 +1,7 @@
+// SINGLE-INSTANCE-01 (#194): must stay the FIRST import. It refuses a stray
+// data directory and takes the data directory's one-hub lock before any
+// later import (app, db, keystore) can open the database.
+import { instanceLock } from "@/lib/bootGuard";
 import { startInboundLoop } from "@/lib/inbound/service";
 import { resumeMusicJobs } from "@/lib/music/jobs";
 import { createProactiveScheduler } from "@/lib/accounts/proactiveScheduler";
@@ -6,10 +10,6 @@ import { morningNoteChecks } from "@/lib/accounts/morningNote";
 import { calendarClashChecks } from "@/lib/accounts/calendarClash";
 import { openCalendarSessionFor, openReplyCheckClient } from "@/lib/accounts/sessions";
 import { sweepNowPlaying } from "@/lib/music/nowPlaying";
-// SINGLE-INSTANCE-01 (#194): must stay the FIRST import. It refuses a stray
-// data directory and takes the data directory's one-hub lock before any
-// later import (app, db, keystore) can open the database.
-import { instanceLock } from "@/lib/bootGuard";
 import { startLiveArtSweep } from "@/lib/companionArtCheck";
 import { reconcileInterruptedPackJobs } from "@/lib/companionPackMaker";
 import { reconcileInterruptedEditJobs } from "@/lib/imageEdit";

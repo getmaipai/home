@@ -35722,6 +35722,10 @@ own acceptance: routing the literal `join(dataDir, ...)` sites outside
 and the check of the pinned engine archives for links (`engines`' `needs`
 stays `exec`).
 
+### DATA-LOCATION-01a landed: boot from the location record
+
+`lib/dataRecord.ts` resolves each class (`MAIPAI_DATA_DIR`, then this checkout's record, then `<repo>/data`), checks markers and adopts an existing household once. `reference.library_dir` is gone; a set folder becomes the `reference` override (none when it names the default). Choices made beyond the design: adoption creates and marks the default folder of every class not used yet, so it never reads as a missing drive; a class the record has never listed (added by a later release) is set up the same way; no record is written if `records` or `keys` cannot be marked; a library on an unplugged drive is reported, and adoption waits for the drive.
+
 ## FLAKE-195: testing under load, what waits on wall-clock and what does not (2026-09-29, #195)
 
 Several frontend tests failed in the gate whenever another session's

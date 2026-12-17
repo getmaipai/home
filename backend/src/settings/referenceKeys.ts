@@ -1,9 +1,6 @@
-// The reference library's own location (SOURCE-SPEC-01,
-// docs/plans/knowledge-sources-2026-09-24.md): "Home holds the
-// machinery... the library manager" - where a reference package's own
-// installed archive files live is host machinery, not a per-package
-// setting, the same reason home.base_url and search.searxng_url are
-// declared here rather than in a catalog package.
+// The reference library's settings (SOURCE-SPEC-01,
+// docs/plans/knowledge-sources-2026-09-24.md). Its location is not a setting:
+// it is the `reference` data class (DATA-LOCATION-01a).
 import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 
 export const REFERENCE_SETTINGS_KEYS: SettingsKey[] = [
@@ -23,17 +20,6 @@ export const REFERENCE_SETTINGS_KEYS: SettingsKey[] = [
     },
     help: "Choose when reference books may download. The nightly window is set in Home updates.",
     level: "advanced",
-    lives_in: "household.reference",
-    honoured_by: ["home"],
-  }),
-  SettingsKey.parse({
-    key: "reference.library_dir",
-    scope: "household",
-    selector: "text",
-    default: "",
-    label: "Reference library location",
-    help: "Where the household's offline knowledge archives live: a local folder, an external drive, or a NAS mount. The folder must already hold the downloaded books; Home does not move them yet. Empty uses Home's own data folder.",
-    level: "basic",
     lives_in: "household.reference",
     honoured_by: ["home"],
   }),

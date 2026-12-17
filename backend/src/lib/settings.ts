@@ -5,8 +5,6 @@
 // 6.5/6.6 are shell/kit work (chapter 6, not started).
 import { TierSlot } from "@maipai/spec/gen/ts/tier-slot.js";
 import { checkTierSlotOptions } from "@maipai/spec/records/ts/tierSlot.js";
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { checkFeedAddressBox } from "@/lib/shelf/feedAddresses";
 import { eq, and, isNull, like } from "drizzle-orm";
 import { db } from "@/db";
@@ -23,8 +21,6 @@ import { ceilingOf } from "@/lib/filter/ceiling";
 import { searchAudienceFor } from "@/lib/retrieval/minorRowFloor";
 import { PERSON_STORAGE_CAP_KEY } from "@/settings/storageKeys";
 import { WAKEWORD_SETTING_KEY } from "@/settings/wakewordKeys";
-import { referenceLibraryDir } from "@/lib/kiwixSidecar";
-import { classDir } from "@/lib/paths";
 import type { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 import { BLOCKLIST_KEYS } from "@/lib/blocklists/policy";
 import { blocklistStatusNote } from "@/lib/blocklists/status";
@@ -535,35 +531,6 @@ function notifyHouseholdWrite(scope: string, key: string, value: unknown): void 
   for (const listener of householdWriteListeners) { try { listener(key, value); } catch { /* a listener never fails the write */ } }
 }
 
-/** DATA-LOCATION interim: `reference.library_dir` only repoints Home until the real move exists, so a new value is refused unless every installed archive already sits in the target folder: the *.zim files in the current referenceLibraryDir(), each matched by name and size there. An empty value means Home's own data folder and gets the same check. Reads only - never creates, copies or deletes anything. */
-function checkReferenceLibraryDirFolder(value: unknown): SettingsOpResult<true> {
-  const trimmed = typeof value === "string" ? value.trim() : "";
-  const target = trimmed.length > 0 ? trimmed : classDir("reference");
-  const current = referenceLibraryDir();
-  let installed: { name: string; size: number }[] = [];
-  try {
-    installed = readdirSync(current)
-      .filter((name) => name.endsWith(".zim"))
-      .map((name) => ({ name, size: statSync(join(current, name)).size }));
-  } catch { /* the current folder does not exist yet: nothing is installed there */ }
-  if (!existsSync(target)) {
-    // With no installed archives, an empty value (Home's own data folder, which may not exist yet) is accepted too.
-    if (installed.length === 0 && trimmed === "") return { ok: true, value: true };
-    return { ok: false, status: 400, error: `That folder does not exist: ${target}. Create it, copy the files there first, or keep the current folder.` };
-  }
-  const missing: string[] = [];
-  for (const { name, size } of installed) {
-    try {
-      if (statSync(join(target, name)).size !== size) missing.push(name);
-    } catch {
-      missing.push(name);
-    }
-  }
-  if (missing.length > 0) {
-    return { ok: false, status: 400, error: `These books are not in the new folder yet: ${missing.join(", ")}. Copy the files there first, or keep the current folder.` };
-  }
-  return { ok: true, value: true };
-}
 function writeValue(
   scope: string,
   keyDef: SettingsKey,
@@ -975,12 +942,6 @@ function setValueGated(
     }
   }
 
-  // DATA-LOCATION interim: the person-facing write path guards the library folder before storing: a new value is refused unless every installed archive already sits in it.
-  if (key === "reference.library_dir") {
-    const checked = checkReferenceLibraryDirFolder(value);
-    if (!checked.ok) return { ok: false, status: 400, error: checked.error };
-  }
-
   const written = writeValue(scope, keyDef, value, responseContext(actor, responseSubject(actor, parsed), parsed.kind));
   return written;
 }
@@ -1238,12 +1199,6 @@ function resetValueGated(actor: PersonRow, scope: string, key: string): Settings
       : assertCanAccessScope(actor, parsed, "write");
   if (!auth.ok) return auth;
 
-
-  // DATA-LOCATION interim: a reset restores the default (empty, Home's own data folder), so the same folder guard runs before the row is deleted.
-  if (key === "reference.library_dir") {
-    const checked = checkReferenceLibraryDirFolder(keyDef.default);
-    if (!checked.ok) return { ok: false, status: 400, error: checked.error };
-  }
 
   db.delete(settingsValues).where(and(eq(settingsValues.scope, scope), eq(settingsValues.key, key))).run();
   settingsCache.delete(settingsCacheKey(scope, key));

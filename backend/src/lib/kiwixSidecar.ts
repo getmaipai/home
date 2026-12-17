@@ -16,8 +16,7 @@ import { downloadUrl } from "@/lib/modelDownload";
 import { extractArchive } from "@maipai/core/src/archive";
 import { detectHardware } from "@/lib/hardware";
 import { selectKiwixBinary, KIWIX_READY_MARKER, type KiwixBinaryPin } from "@/lib/kiwixCatalog";
-import { kiwixToolsDir, defaultReferenceLibraryDir, classDir } from "@/lib/paths";
-import { getHouseholdSettingValue } from "@/lib/settings";
+import { kiwixToolsDir, classDir } from "@/lib/paths";
 import { registerSidecar, startSidecar, getSidecar, markSidecarStartPhase, clearSidecarStart } from "@/lib/sidecars";
 
 const execFileAsync = promisify(execFile);
@@ -33,15 +32,10 @@ function installDir(pin: KiwixBinaryPin): string {
   return join(kiwixToolsDir, pin.id);
 }
 
-/** The household's own reference library directory (`reference.
- * library_dir`, SOURCE-SPEC-01) - empty resolves to Home's own data
- * folder, the setting's own documented default. Read fresh every call
- * (never cached): a household can move the library, and the sidecar's
- * own restart already re-reads this the same way any other config
- * change takes effect on the next start. */
+/** Where installed reference archives live: the `reference` data class
+ * (DATA-LOCATION-01a; the location record may override it). */
 export function referenceLibraryDir(): string {
-  const value = getHouseholdSettingValue("reference.library_dir");
-  return typeof value === "string" && value.length > 0 ? value : classDir("reference") || defaultReferenceLibraryDir;
+  return classDir("reference");
 }
 
 /** KS-REF-PRESETS-01 seam: all plan, job, install and remove code asks

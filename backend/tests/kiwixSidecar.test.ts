@@ -14,9 +14,9 @@ import { referenceLibraryDir, regenerateLibrary, registerKiwixSidecar, kiwixBase
 import { getSidecar, __resetSidecarsForTests } from "@/lib/sidecars";
 import { __resetFixHandlersForTests } from "@/lib/issues";
 import { resetDb } from "./reset-db";
-import { setHouseholdSettingValue } from "@/lib/settings";
-import { defaultReferenceLibraryDir } from "@/lib/paths";
+import { __setClassDirForTests, defaultReferenceLibraryDir } from "@/lib/paths";
 
+afterEach(() => __setClassDirForTests("reference", null));
 beforeEach(() => {
   resetDb();
   __resetFixHandlersForTests();
@@ -43,12 +43,12 @@ describe("selectKiwixBinary()", () => {
 });
 
 describe("referenceLibraryDir()", () => {
-  test("resolves to Home's own data folder when the setting is unset", () => {
+  test("resolves to Home's own data folder with no location record", () => {
     expect(referenceLibraryDir()).toBe(defaultReferenceLibraryDir);
   });
 
-  test("resolves to the household's own chosen directory once set", () => {
-    setHouseholdSettingValue("reference.library_dir", "/Volumes/library-drive/maipai-reference");
+  test("follows the reference class when it lives elsewhere", () => {
+    __setClassDirForTests("reference", "/Volumes/library-drive/maipai-reference");
     expect(referenceLibraryDir()).toBe("/Volumes/library-drive/maipai-reference");
   });
 });
@@ -121,7 +121,7 @@ describe("registerKiwixSidecar()", () => {
     // other tests in this file also register against - sibling tests
     // running first would otherwise already have written this exact file.
     const dir = join(process.env.MAIPAI_DATA_DIR!, "writes-library-xml");
-    setHouseholdSettingValue("reference.library_dir", dir);
+    __setClassDirForTests("reference", dir);
     const libraryPath = join(dir, "library.xml");
     expect(existsSync(libraryPath)).toBe(false);
     await registerKiwixSidecar({ serveBin: fakeServe, manageBin: fakeManage });

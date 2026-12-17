@@ -5,7 +5,7 @@
 import { chownSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
-import { dataDir, dataDirIsExplicit } from "@/lib/paths";
+import { classSource, dataDir } from "@/lib/paths";
 import { stackDataDir } from "@/lib/localStackService";
 import { gitCredentialFor } from "@/lib/gitConnections";
 import { pushSessionBranch, GitHostError } from "@/lib/gitHost";
@@ -28,7 +28,7 @@ const activeScanner = (): SecretScanner => scanner ?? createGitleaksScanner();
  * order is: MAIPAI_CODING_ROOT, then STACK_CODING_ROOT, then (the installed hub, whose data folder is the default one) the local Stack's own
  * `<stack data>/coding`, which is where the Stack looks. A hub with an explicit data folder (development, scratch) keeps `<data>/coding`.
  * Before 2026-11-21 the installed hub wrote to `<data>/coding` and the Stack refused every workspace ("outside the coding folder"). */
-export function codingWorkspaceRoot(env: NodeJS.ProcessEnv = process.env, layout: { explicitData: boolean; data: string; stackData: string } = { explicitData: dataDirIsExplicit, data: dataDir, stackData: stackDataDir() }): string {
+export function codingWorkspaceRoot(env: NodeJS.ProcessEnv = process.env, layout: { explicitData: boolean; data: string; stackData: string } = { explicitData: classSource("records") === "env", data: dataDir, stackData: stackDataDir() }): string {
   const explicit = env.MAIPAI_CODING_ROOT?.trim() || env.STACK_CODING_ROOT?.trim();
   if (explicit) return explicit;
   return layout.explicitData ? path.join(layout.data, "coding") : path.join(layout.stackData, "coding");

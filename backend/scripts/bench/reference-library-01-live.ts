@@ -28,10 +28,10 @@ async function main(): Promise<void> {
   process.env.MAIPAI_DATA_DIR = ownDataDir;
 
   const { installReferenceFlavour, resolveReferenceFlavour } = await import("@/lib/referenceLibrary");
-  const { setHouseholdSettingValue } = await import("@/lib/settings");
+  const { __setClassDirForTests } = await import("@/lib/paths");
 
   const libraryDir = join(ownDataDir, "reference");
-  setHouseholdSettingValue("reference.library_dir", libraryDir);
+  __setClassDirForTests("reference", libraryDir);
 
   console.log("\n## Run header\n");
   console.log(JSON.stringify({ date: new Date().toISOString(), dataDir: ownDataDir, book: "vikidia", language: "eng", flavour: "nopic" }, null, 2));

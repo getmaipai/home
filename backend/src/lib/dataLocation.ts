@@ -9,7 +9,7 @@
 // Read-only by contract: nothing here creates, writes, renames or deletes
 // anything, so a describe can run against an old copy right before that copy
 // is deleted.
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync, type Dirent } from "node:fs";
 import { join } from "node:path";
 import { Database } from "bun:sqlite";
 import { readFolderMarker } from "@maipai/core/src/dataLocation";
@@ -85,7 +85,7 @@ function directoriesDownTo(root: string, depth: number): Array<{ path: string; d
   const visit = (dir: string, level: number): void => {
     found.push({ path: dir, depth: level });
     if (level >= depth) return;
-    let entries: ReturnType<typeof readdirSync>;
+    let entries: Dirent[];
     try {
       entries = readdirSync(dir, { withFileTypes: true });
     } catch {

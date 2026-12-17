@@ -31,6 +31,7 @@ describe("settings registry and the spec's areas", () => {
     for (const entry of spec) {
       if (entry.key === "voice.wakeword.enabled") continue; // hidden until its assets are installed
       if (entry.key === "search.wikipedia_fallback") continue; // retired, still listed in spec-v0.1.116 until the next spec tag
+      if (entry.key === "reference.library_dir") continue; // retired (DATA-LOCATION-01a), still listed in the pinned spec
       expect(home.get(`${entry.scope}:${entry.key}`)).toBe(entry.lives_in);
     }
   });

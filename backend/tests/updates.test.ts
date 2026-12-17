@@ -15,7 +15,9 @@ import type { PersonRow } from "@/types";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { __setStackClientForTests, __resetStackEngineForTests } from "@/lib/stackEngine";
 import { startStackFixture, offlineResponse, type StackFixture } from "./stackFixture";
+import { __setClassDirForTests } from "@/lib/paths";
 
+afterEach(() => __setClassDirForTests("reference", null));
 beforeEach(() => {
   resetDb();
   const quietStart = (new Date().getHours() + 2) % 24;
@@ -303,7 +305,7 @@ describe("GET /api/updates, with a configured Stack", () => {
     await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     const emptyLibraryDir = join(process.env.MAIPAI_DATA_DIR!, "updates-empty-reference");
     mkdirSync(emptyLibraryDir, { recursive: true });
-    setHouseholdSettingValue("reference.library_dir", emptyLibraryDir);
+    __setClassDirForTests("reference", emptyLibraryDir);
     const body = (await (await owner.get("/api/updates")).json()) as { stack: unknown; reference: unknown; referenceError: string | null };
     expect(body.stack).toBeNull();
     expect(body.reference).toBeNull();

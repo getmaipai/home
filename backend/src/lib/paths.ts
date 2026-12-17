@@ -1,6 +1,7 @@
 import { resolve, join } from "node:path";
 import { PackageManifest } from "@maipai/spec/gen/ts/manifest.js";
-import { dataClassById } from "./dataClasses";
+import type { ClassPathSource } from "@maipai/core/src/dataLocation";
+import { locateClass, resolveLocations } from "./dataRecord";
 
 // The bundled packages' own source directory - checked into git, never
 // per-household data, so it lives here (not under dataDir below) even
@@ -46,23 +47,31 @@ export function isValidPackageId(id: string): boolean {
 // (an empty string would otherwise resolve against the cwd again).
 export const repoRoot = resolve(import.meta.dir, "..", "..", "..");
 export const defaultDataDir = join(repoRoot, "data");
-export const dataDirIsExplicit = Boolean(process.env.MAIPAI_DATA_DIR);
-export const dataDir = process.env.MAIPAI_DATA_DIR || defaultDataDir;
+
+// DATA-LOCATION-01a: where each class is, read once at load (lib/dataRecord.ts:
+// MAIPAI_DATA_DIR, then this checkout's location record, then <repoRoot>/data).
+// lib/bootGuard.ts checks the folders and may adopt an existing household.
+export const bootLocations = resolveLocations({ env: process.env, repoRoot });
 
 // DATA-LOCATION-00c: every folder below is a data class (lib/dataClasses.ts,
-// the one list) resolved here, never hand-joined. With no location record
-// yet (DATA-LOCATION-01a adds per-class overrides), a class's folder is its
-// declared default: the root (`dataDir`) or the root's parent for the two
-// backup classes, joined with the class's subpath. `MAIPAI_BACKUP_DIR`
-// stays the one existing override: it names the `backups` folder itself,
-// and `received-backups` remains its sibling, exactly as before.
+// the one list) resolved here, never hand-joined. `MAIPAI_BACKUP_DIR` names
+// the `backups` folder itself.
+const classDirsForTests = new Map<string, string>();
 export function classDir(id: string): string {
-  const { default: def } = dataClassById(id);
-  if (id === "backups" && process.env.MAIPAI_BACKUP_DIR !== undefined) return process.env.MAIPAI_BACKUP_DIR;
-  if (id === "received-backups") return resolve(classDir("backups"), "..", ...def.subpath.split("/"));
-  const base = def.base === "root" ? dataDir : resolve(dataDir, "..");
-  return resolve(base, ...def.subpath.split("/"));
+  return classDirsForTests.get(id) ?? locateClass(bootLocations, id).path;
 }
+
+/** Which of `env`, `record` or `default` decided a class's folder. */
+export function classSource(id: string): ClassPathSource {
+  return locateClass(bootLocations, id).source;
+}
+
+export function __setClassDirForTests(id: string, dir: string | null): void {
+  if (dir === null) classDirsForTests.delete(id);
+  else classDirsForTests.set(id, dir);
+}
+
+export const dataDir = classDir("records");
 
 // Backups (2.5) land in a sibling of data/, not inside it: the whole
 // point of a backup target is to be somewhere a lost or corrupted data/
@@ -107,12 +116,12 @@ export const enginesDir = classDir("engines");
 // memory engine (JOIN-02). kiwix-serve is a sidecar (sidecars.ts's own
 // hot-reload-safe globalThis registry already tracks it), never an
 // llmSupervisor-managed engine, so its own directory stays a sibling of
-// enginesDir, never a child. `reference.library_dir`'s own default (its
-// own empty string resolves here) is a SEPARATE directory again: the
+// enginesDir, never a child. The `reference` class is a SEPARATE directory
+// again: the
 // installed ZIM files a household actually cares about, which
 // `SidecarConfig.backupMode` still declares "exclude" (a
 // re-provisionable cache like every other engine/model directory), but
-// which a person may point at an external drive or a NAS mount - the
+// which the location record may put on an external drive or a NAS mount - the
 // tool binary never moves with it.
 export const kiwixToolsDir = resolve(classDir("sidecars"), "kiwix-tools");
 export const defaultReferenceLibraryDir = classDir("reference");

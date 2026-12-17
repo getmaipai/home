@@ -1,4 +1,5 @@
-import { dataDir, dataDirIsExplicit, repoRoot } from "@/lib/paths";
+import { bootLocations, classSource, dataDir, repoRoot } from "@/lib/paths";
+import { adoptHousehold, checkClasses, initNewClasses, markEnvFolders } from "@/lib/dataRecord";
 import {
   acquireInstanceLock,
   assertDataDirPlacement,
@@ -14,8 +15,18 @@ import {
 // imports it FIRST, so ES module evaluation order runs it before "@/app"
 // and every other import that opens the database. A refused boot exits
 // here, non-zero, before anything touches hub.db.
+// DATA-LOCATION-01a: a record that cannot be read or understood never falls
+// back to the default folder, which could start an empty household.
+if (bootLocations.error) {
+  console.error(`[fatal] Refusing to start: ${bootLocations.error}. Restore or fix that file, then start MaiPai again.`);
+  process.exit(1);
+}
+if (bootLocations.foreignRoot !== undefined) {
+  console.warn(`[warn] the data location record belongs to another install (${bootLocations.foreignRoot}); using ${dataDir}.`);
+}
+
 try {
-  assertDataDirPlacement(dataDir, { explicit: dataDirIsExplicit, repoRoot });
+  assertDataDirPlacement(dataDir, { explicit: classSource("records") !== "default", repoRoot });
 } catch (err) {
   if (!(err instanceof DataDirPlacementError)) throw err;
   console.error(`[fatal] ${err.message}`);
@@ -54,3 +65,14 @@ export const instanceLock: InstanceLock = (() => {
 // hard kill (SIGKILL, power loss) leaves a stale lock that the next boot
 // reclaims by checking the pid.
 process.on("exit", () => instanceLock.release());
+
+// DATA-LOCATION-01a: the marker check for every class, then markers or
+// adoption. After the lock, so only the one hub ever writes them.
+initNewClasses(bootLocations);
+const refused = checkClasses(bootLocations);
+if (refused) {
+  console.error(`[fatal] ${refused}`);
+  process.exit(1);
+}
+markEnvFolders(bootLocations);
+adoptHousehold(bootLocations);

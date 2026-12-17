@@ -16,11 +16,12 @@ import {
   getReferenceUpdates,
   listInstalledReferenceFlavours,
 } from "@/lib/referenceLibrary";
-import { setHouseholdSettingValue } from "@/lib/settings";
 import { listIssues } from "@/lib/issues";
 import { resetDb } from "./reset-db";
 import { __resetFixHandlersForTests } from "@/lib/issues";
+import { __setClassDirForTests } from "@/lib/paths";
 
+afterEach(() => __setClassDirForTests("reference", null));
 beforeEach(() => {
   resetDb();
   __resetFixHandlersForTests();
@@ -116,7 +117,7 @@ describe("resolveReferenceFlavour()", () => {
 describe("getReferenceUpdates()", () => {
   test("an installed set reports its own snapshot beside the newer catalog snapshot", async () => {
     const libraryDir = join(process.env.MAIPAI_DATA_DIR!, "reference-updates");
-    setHouseholdSettingValue("reference.library_dir", libraryDir);
+    __setClassDirForTests("reference", libraryDir);
     const entries = [{ name: "vikidia_en_all", flavour: "nopic", zimBody: "old snapshot", zimFileName: "vikidia_en_all_nopic_2026-08.zim" }];
     const server = startFakeKiwixCatalog(entries);
     try {
@@ -136,7 +137,7 @@ describe("getReferenceUpdates()", () => {
   test("no installed sets means null and makes no catalog request", async () => {
     const libraryDir = join(process.env.MAIPAI_DATA_DIR!, "reference-updates-empty");
     mkdirSync(libraryDir, { recursive: true });
-    setHouseholdSettingValue("reference.library_dir", libraryDir);
+    __setClassDirForTests("reference", libraryDir);
     await expect(getReferenceUpdates("http://127.0.0.1:1/catalog/v2/entries")).resolves.toBeNull();
     expect(listInstalledReferenceFlavours()).toEqual([]);
   });
@@ -145,7 +146,7 @@ describe("getReferenceUpdates()", () => {
 describe("installReferenceFlavour()", () => {
   test("a first install writes the ZIM to its own stable slot, replacedPrevious is false", async () => {
     const libraryDir = join(process.env.MAIPAI_DATA_DIR!, "first-install");
-    setHouseholdSettingValue("reference.library_dir", libraryDir);
+    __setClassDirForTests("reference", libraryDir);
     const server = startFakeKiwixCatalog([{ name: "vikidia_en_all", flavour: "nopic", zimBody: "v1 content" }]);
     try {
       const result = await installReferenceFlavour("vikidia", "eng", "nopic", {
@@ -164,7 +165,7 @@ describe("installReferenceFlavour()", () => {
     mkdirSync(libraryDir, { recursive: true });
     const stablePath = join(libraryDir, "vikidia_en_all_nopic.zim");
     writeFileSync(stablePath, "old content, still being served");
-    setHouseholdSettingValue("reference.library_dir", libraryDir);
+    __setClassDirForTests("reference", libraryDir);
     const server = startFakeKiwixCatalog([{ name: "vikidia_en_all", flavour: "nopic", zimBody: "new content" }]);
     try {
       // Before the install, the old file is exactly what a running
@@ -187,7 +188,7 @@ describe("installReferenceFlavour()", () => {
     mkdirSync(libraryDir, { recursive: true });
     const stablePath = join(libraryDir, "vikidia_en_all_nopic.zim");
     writeFileSync(stablePath, "the real, previously-verified copy");
-    setHouseholdSettingValue("reference.library_dir", libraryDir);
+    __setClassDirForTests("reference", libraryDir);
     // The catalog's own meta4 promises a sha256 for "new content", but
     // the server serves different bytes at the .zim path - the
     // corrupted-byte scenario the work order's own acceptance evidence
@@ -232,7 +233,7 @@ describe("installReferenceFlavour()", () => {
 describe("installReferenceFlavour(): concurrent installs of the same slot", () => {
   test("a second call for the same book/language/flavour while one is already in flight is refused, never racing the same files", async () => {
     const libraryDir = join(process.env.MAIPAI_DATA_DIR!, "concurrent");
-    setHouseholdSettingValue("reference.library_dir", libraryDir);
+    __setClassDirForTests("reference", libraryDir);
     let releaseZim: (() => void) | undefined;
     const zimGate = new Promise<void>((resolve) => (releaseZim = resolve));
     const server: ReturnType<typeof Bun.serve> = Bun.serve({ hostname: "127.0.0.1", port: 0,
@@ -279,7 +280,7 @@ describe("installReferenceFlavour(): concurrent installs of the same slot", () =
 describe("installAndPublishReferenceFlavour(): the failure path", () => {
   test("a failed install raises a real Repairs issue with a working retry fix, never a silent failure", async () => {
     const libraryDir = join(process.env.MAIPAI_DATA_DIR!, "publish-failure");
-    setHouseholdSettingValue("reference.library_dir", libraryDir);
+    __setClassDirForTests("reference", libraryDir);
     const server = startFakeKiwixCatalog([{ name: "vikidia_en_all", flavour: "nopic", zimBody: "x" }]);
     try {
       await expect(
