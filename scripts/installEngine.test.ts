@@ -295,7 +295,7 @@ main ${args.join(" ")}`]);
       mkdirSync(join(script, ".."), { recursive: true });
       writeFileSync(script, `Bun.serve({ port: ${base}, hostname: "127.0.0.1", fetch: () => new Response("x") }); console.log("up");\n`);
       child = Bun.spawn([process.execPath, script], { stdout: "pipe", stderr: "ignore" });
-      await child.stdout.getReader().read();
+      await (child.stdout as ReadableStream<Uint8Array>).getReader().read();
     }
     try {
       const { result, lines } = runMain(root, `DEFAULT_APP_PORT=${base}; APP_PORT=${base}; PORT_WAIT_TRIES=6; previous_home_port() { echo ${base + 4}; }; find_free_port() { echo "$1"; }; eval "$(sed -n '/^wait_for_port_free()/,/^}/p' "${INSTALL_SH}")"`);
