@@ -7,6 +7,10 @@ Home should answer "what is that?" from any camera or microphone: aim, collect e
 
 Design note, never published. Status: proposed; nothing is built. Architect verdict 2026-12-16: NEEDS-RULE-CHANGE. The owner ruled on screens, performers and room audio on 2026-12-16; the rule text in section 6 awaits his approval.
 
+## The principle
+
+The owner's rule of thumb (2026-12-16): behave like a person. A person hears, reads and sees all the time, recalls faces from memory and matches them to facts. These are one ability, not features switched on one at a time. The limits are about what is kept and what is said aloud.
+
 ## 1. What this adds
 
 | Already designed (reuse, do not copy) | New here |
@@ -70,6 +74,10 @@ With no title, the loop tries other clues (a channel logo, a character name in d
 
 This applies only to a performer in published media. A live person in a room or at a door is named only by the enrolled household match Home already has. Turned down: sending a face crop to a reverse face search. It sends a picture out of the home, and it works just as well on a neighbor at the door.
 
+A performer learned once is remembered: the hub keeps the name, the facts and a face print of a public performer, so the next recognition is recall, with no search.
+
+The same memory covers people met at home: see a face, hear a name, remember both, with no enrollment. That is new biometric data about guests and children, so it follows the encryption, forgetting and age protections of today's face prints.
+
 ## 5. Awareness
 
 "I am in a kitchen, it is night, it must be winter" is mostly existing facts, joined. The room and indoor or outdoor come from the scene and robot vision. Night comes from the clock and the light bucket. Season comes from the date and the home's location, not from pictures; a picture that disagrees (snow in July) is worth saying, not believing. The clock can jump at robot boot, so the hub's time wins. A stored still has only its own timestamp, if any.
@@ -79,9 +87,9 @@ This applies only to a performer in published media. A live person in a room or 
 Place memory P1 and P3 and robot vision R1 block parts of this. The owner ruled on 2026-12-16 that Home always reads screens, always names performers and transcribes dialogue automatically. The wording below is for his approval; RULES.md is unchanged.
 
 - I1. Home may identify what a source sees and hears without being asked, on a source whose camera or listening setting allows it. It never moves a camera or body unasked beyond what the scan rules allow.
-- I2. Frames, audio, transcripts, screen text and evidence stay in memory and are dropped as robot vision R1 and ambient sensing A1 drop theirs. Nothing from them is written to disk or a log. A spoken answer is stored as any reply is.
+- I2. Apart from the face memory of I4, frames, audio, transcripts, screen text and evidence stay in memory and are dropped as robot vision R1 and ambient sensing A1 drop theirs. Nothing from them is written to disk or a log. A spoken answer is stored as any reply is.
 - I3. Screens may be read. Place records still keep nothing shown on a screen, and paper and mail stay unread in surveys.
-- I4. A performer in published media is named by section 4. No other stranger is ever identified from appearance.
+- I4. Home remembers faces as a person does: people met at home, learned from what is said, and performers in published media, kept as encrypted face prints an admin can see and forget. A stranger is never looked up on the internet by face.
 - I5. Only words leave the home, never words describing a person or copied from a private screen (messages, mail, accounts, documents, passwords). No picture or crop leaves it (place memory P4).
 - I6. Child and teen ratings and search gates apply to what is fetched and said. Private screen content is never said aloud.
 - I7. A camera that is not a robot needs an admin to add it, and follows the same data rules.
