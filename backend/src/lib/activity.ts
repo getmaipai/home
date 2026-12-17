@@ -6,7 +6,7 @@ import { isOpen, listErrands } from "@/lib/errands/errand";
 import { plainPrompt } from "@/lib/pictures/quality";
 import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm";
 import { db } from "@/db";
-import { activityDismissals, attachments, musicJobs, pictureJobs, videoJobs } from "@/db/schema";
+import { activityDismissals, attachments, musicJobs, people, pictureJobs, videoJobs } from "@/db/schema";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { jobQueueCopy, plainStageLabel, type JobQueueAudience } from "@/lib/jobQueueCopy";
 import { listJobsForViewer } from "@/lib/jobs";
@@ -270,6 +270,20 @@ export function activityForViewer(actor: PersonRow): ActivityList {
   const items = allItems(actor).filter((item) => !hidden.has(item.id));
   const seenAt = activitySeenAt(actor);
   return { items, seenAt, dot: activityDot(items, seenAt) };
+}
+
+/** Counts only current visible job states for household members other than the viewer. */
+export function householdActivityForViewer(actor: PersonRow): Array<{ person: string; running: number; waiting: number; failed: number }> {
+  return db.select().from(people).all().filter((person) => person.id !== actor.id && person.deletedAt === null).flatMap((person) => {
+    const items = allItems(person);
+    const counts = { person: person.displayName, running: 0, waiting: 0, failed: 0 };
+    for (const item of items) {
+      if (item.state === "making") counts.running++;
+      else if (item.state === "waiting") counts.waiting++;
+      else if (item.state === "failed") counts.failed++;
+    }
+    return counts.running + counts.waiting + counts.failed > 0 ? [counts] : [];
+  });
 }
 
 /** Only a finished row can be cleared: done, could not finish, or needs a look. Waiting and making rows never are. */

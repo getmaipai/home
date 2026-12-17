@@ -1,7 +1,8 @@
 import { i18n } from "@lingui/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { Users } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { Button } from "@maipai/ui/src/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
@@ -14,6 +15,9 @@ import { ACTIVITY_CARD_KIND, actionLabel, feedIcon, isFinished, leadIcon, lineOf
 import { NOTIFICATIONS_HISTORY_QUERY_KEY, NOTIFICATIONS_QUERY_KEY } from "@/shell/NotificationBell";
 import { useTabItem } from "@/shell/tabIdentity";
 import { PageHeading } from "@/shell/PageHeading";
+import { isOwnerOrAdminRole } from "@/lib/api";
+import { useContext } from "react";
+import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 
 // ACTIVITY-PAGE-01 (PRO-LOOK-01 sections 20 to 25; RULES.md S6, the Activity row) plus ACTIVITY-MERGE-01: the viewer's own jobs and
 // status messages in one list, newest first, grouped by day, each drawn as the kit StatusCard. The hub words every line
@@ -33,10 +37,12 @@ export function groupByDay(items: readonly FeedItem[], now: Date = new Date()): 
 }
 
 export function ActivityPage() {
+  const person = useContext(WakeWordPersonContext);
   useTabItem(i18n._({ id: "Activity", message: "Activity" }));
   const navigate = useNavigate();
   const client = useQueryClient();
   const feed = useActivityFeed();
+  const household = useQuery({ queryKey: ["activity-household"], queryFn: api.householdActivity, retry: false, enabled: !!person && isOwnerOrAdminRole(person.role) });
   const marked = useRef(false);
   const groups = useMemo(() => groupByDay(feed.items), [feed.items]);
 
@@ -114,6 +120,10 @@ export function ActivityPage() {
       {stopFailed ? (
         <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "The work was not stopped", message: "The work was not stopped" })} line={i18n._({ id: "It may have finished already. Refresh the page and try again.", message: "It may have finished already. Refresh the page and try again." })} icon={leadIcon("failed")} />
       ) : null}
+      {household.data?.people.length ? <StatusCard kind="info" title={i18n._({ id: "Household activity", message: "Household activity" })} icon={<Users aria-hidden="true" />} stateWord={i18n._({ id: "Good to know", message: "Good to know" })} line={household.data.people.map((person) => {
+        const counts = [person.running ? i18n._({ id: "{count} running", message: "{count} running", values: { count: person.running } }) : "", person.waiting ? i18n._({ id: "{count} waiting", message: "{count} waiting", values: { count: person.waiting } }) : "", person.failed ? i18n._({ id: "{count} failed", message: "{count} failed", values: { count: person.failed } }) : ""].filter(Boolean).join(", ");
+        return `${person.person}: ${counts}`;
+      }).join(". ")} /> : null}
       {muted === "done" ? (
         <StatusCard kind="done" stateWord={i18n._({ id: "Done", message: "Done" })} title={i18n._({ id: "Sender muted", message: "Sender muted" })} line={i18n._({ id: "You will not get reply alerts from them. You can change the muted senders list in Settings.", message: "You will not get reply alerts from them. You can change the muted senders list in Settings." })} icon={leadIcon("done")} />
       ) : null}

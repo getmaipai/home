@@ -1159,6 +1159,7 @@ export interface ActivityItemView {
 }
 export type ActivityDotState = "none" | "running" | "attention" | "finished";
 export interface ActivityListView { items: ActivityItemView[]; seenAt: string | null; dot: ActivityDotState }
+export interface HouseholdActivityView { people: Array<{ person: string; running: number; waiting: number; failed: number }> }
 
 export interface TailscaleStatus { state: "not_installed" | "stopped" | "running"; dnsName: string | null; ips: string[]; installed: boolean; signedIn: boolean; httpsEnabled: boolean; machineName: string | null; enabled: boolean; url: string | null }
 
@@ -1809,6 +1810,7 @@ export const api = {
   // already filters by age band); stop, approve and deny act on one row.
   jobs: () => request<HomeJobView[]>("/api/jobs"),
   activity: () => request<ActivityListView>("/api/activity"),
+  householdActivity: () => request<HouseholdActivityView>("/api/activity/household"),
   markActivitySeen: () => request<{ seenAt: string }>("/api/activity/seen", { method: "POST" }),
   clearActivity: (body: { keys?: string[]; all?: boolean }) => request<ActivityListView>("/api/activity/clear", { method: "POST", body: JSON.stringify(body) }),
   stopJob: (id: string) => request<{ ok: true }>(`/api/jobs/${encodeURIComponent(id)}/stop`, { method: "POST" }),
