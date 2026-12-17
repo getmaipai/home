@@ -399,7 +399,12 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
   const scene = sceneFor(deviceId, now);
   if (!scene) return null;
   const seconds = Math.max(0, Math.round((now - scene.at) / 1000));
-  const people = scene.people === null ? "unknown" : String(scene.people);
+  // The robot's count is of faces its tracker found, so it misses a person turned away, too near or badly lit. A person the look found
+  // in this newest picture is in view all the same: without this the line said "a person" and "you cannot see anyone" at once.
+  const newestLook = scene.look ? Math.max(scene.at, ...scene.look.objects.map((object) => object.lastSeen)) : 0;
+  const lookedPeople = scene.look?.objects.find((object) => object.label === PERSON_LABEL && object.lastSeen >= newestLook)?.count ?? 0;
+  const inView = scene.people === null ? null : Math.max(scene.people, lookedPeople);
+  const people = inView === null ? "unknown" : String(inView);
   const parts: string[] = [];
   // A reused description is older than the look it rides with: it is given its own age instead of passing as the newest picture.
   const describedMs = scene.captionAt === null ? 0 : now - scene.captionAt;
@@ -428,7 +433,7 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
   // Where there are recognized names, the guidance says who may be named by name and who may not.
   const guidance = cameraWatch !== "off" && scene.faces ? " Name only the people listed as recognized; for everyone else never name anyone from how they look." : "";
   // A description can outlive the person in it, so say plainly when the robot's own detector sees nobody.
-  const nobody = scene.people === 0 ? " You cannot see anyone right now; if asked, say you cannot see them." : "";
+  const nobody = inView === 0 ? " You cannot see anyone right now; if asked, say you cannot see them." : "";
   const old = seconds > OLD_PICTURE_S ? " This picture is old: do not say what you see now or that you are looking at anything." : "";
   return [`${joined.endsWith(".") ? joined : `${joined}.`}${guidance}${old}`, `Light: ${light}. People in view: ${people}.${nobody}`].join("\n");
 }

@@ -316,6 +316,24 @@ describe("LOOK-01: the Stack's Look names what is in the picture, and Home keeps
     expect(asked).toBe("fast");
   });
 
+  test("a person the look found is in view even when the robot's own face count is zero", async () => {
+    // Found on a robot (2026-12-17): it had turned to the speaker, whose face its tracker missed. The line said "a person" and
+    // "People in view: 0. You cannot see anyone right now" at once, and the answer was "I can't see you right now".
+    const { deviceId } = await household();
+    __setLookForTests(look([{ label: "person", count: 1 }, { label: "chair", count: 2 }]));
+    expect((await acceptFrame({ deviceId, bytes: JPEG, people: 0, brightness: "bright", purpose: "ask", now: 1_000_000 })).ok).toBe(true);
+    const seen = sceneContextLine(deviceId, 1_001_000)!;
+    expect(seen).toContain("a person");
+    expect(seen).toContain("People in view: 1.");
+    expect(seen).not.toContain("cannot see");
+    // the next picture has nobody in it: the rule against claiming to see someone is back
+    __setLookForTests(look([{ label: "chair", count: 2 }]));
+    expect((await acceptFrame({ deviceId, bytes: JPEG, people: 0, brightness: "bright", purpose: "ask", now: 1_010_000 })).ok).toBe(true);
+    const empty = sceneContextLine(deviceId, 1_011_000)!;
+    expect(empty).toContain("People in view: 0.");
+    expect(empty).toContain("You cannot see anyone right now");
+  });
+
   test("when Look cannot answer, the description is the fallback; with neither, the robot is told", async () => {
     const { deviceId } = await household();
     __setLookForTests(async () => null);
