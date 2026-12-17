@@ -72,6 +72,7 @@ import { getDeviceState } from "@/lib/deviceStates";
 import { heardSongFor, heardSongContextLine } from "@/lib/music/heardSong";
 import { getRobotSoftware } from "@/lib/robotSoftware";
 import { companionLayersOf } from "@/lib/robotCompanion";
+import { pictureInterestsNote } from "@/lib/perception/companionPresence";
 import { composerHintItem } from "@/lib/composerHint";
 import { fuseScene, getScene, setScene, observationsForTurn, type FusedScene } from "@/lib/scene";
 import { fetchSceneWeatherForContext, fetchSceneWeatherAlertsForContext } from "@/lib/sceneWeather";
@@ -377,16 +378,20 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   // see them, never left to guess, exactly as before.
   let pictureParts: LlmImagePart[] = [];
   if (state.images?.length && !state.bare) {
+    // PERCEPT-31: what this companion notices in a picture, said once for the turn that carries one.
+    const interestsNote = pictureInterestsNote(state.persona);
     const capability = await chatModelReadsPictures();
     if (picturePartsAllowed(capability, state.actor, { band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), anonymous: speakerIsAnonymous(state) })) {
       const loaded = loadPictureParts(state.actor, conversation.id, temporary, state.images, capability.pictureTokensMax!);
       pictureParts = loaded.parts;
       if (loaded.unread.length > 0) items.push({ id: "attachment-pictures", text: picturesNotReadNote(loaded.unread, "the stored picture could not be opened"), source: "attachment", subjects: [], disclosure: "child_ok" });
+      if (interestsNote !== null && pictureParts.length > 0) items.push({ id: "companion-presence", text: interestsNote, source: "profile", subjects: [], disclosure: "child_ok" });
     } else if (await visionPicturesAllowed(state.actor, { band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), anonymous: speakerIsAnonymous(state) })) {
       // VISION-ATTACH-01: the chat engine cannot read pictures, the vision model can: it describes them and the chat model answers from the words.
       const read = await describePictures(state.actor, conversation.id, temporary, state.images);
       if (read.described.length > 0) items.push({ id: "attachment-pictures", text: picturesDescribedNote(read.described), source: "attachment", subjects: [], disclosure: "child_ok" });
       if (read.unread.length > 0) items.push({ id: "attachment-pictures-unread", text: picturesNotReadNote(read.unread, "the picture reader could not take it"), source: "attachment", subjects: [], disclosure: "child_ok" });
+      if (interestsNote !== null && read.described.length > 0) items.push({ id: "companion-presence", text: interestsNote, source: "profile", subjects: [], disclosure: "child_ok" });
     } else {
       items.push({ id: "attachment-pictures", text: picturesAttachedNote(state.images), source: "attachment", subjects: [], disclosure: "child_ok" });
     }

@@ -50,3 +50,14 @@ export function presenceOf(persona: Persona, surface: PresenceSurface): RobotPre
 export function companionPresenceFor(id: unknown, surface: PresenceSurface): RobotPresence | ChatPresence {
   return presenceOf(resolvePersona(id), surface);
 }
+
+/** PERCEPT-31 on the chat surface: one line naming what this companion notices in a picture, for a turn that carries
+ * one. Null when the persona declares no presence block or declares no interests, so a caller can skip the line
+ * entirely instead of sending an empty one. */
+export function pictureInterestsNote(persona: Persona): string | null {
+  const declared = persona.presence;
+  if (!declared) return null;
+  const interests = declared.interests ?? [];
+  if (interests.length === 0) return null;
+  return `When you look at this picture, you notice: ${interests.join(", ")}.`;
+}
