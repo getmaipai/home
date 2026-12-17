@@ -179,6 +179,7 @@ const EXEMPT: Record<string, string> = {
   "lib/longform/stages.ts": "writes the treatment, bible and outline of an adult's own long production (make_production is offered to adults on their own written screen only); shown only to that adult, nothing is searched or looked up",
   "lib/films/plan.ts": "writes a JSON shot list for an adult's own film (make_film is offered to adults on their own written screen only); the plan is shown only to that adult, and every picture, clip and the finished film made from it passes the delivery checks before anyone sees it",
   "lib/judgeFallback.ts": "transport helper for the Talent briefing writer; its caller (lib/talent/shows.ts) runs the show text through the same output gate as any spoken show before anyone hears it; gives no advice",
+  "lib/investigateScreen.ts": "adults only (investigateScreenGate); its JSON answers are a tool result for the turn's own model, not a reply of their own",
   "lib/followUpSuggestions.ts": "suggestions are generated for an adult's own chat only (canGenerateFollowUpSuggestions)",
   "lib/conversationTitle.ts": "a two to five word label, run through the output gate for the owner's band; gives no advice",
   "lib/news/summary.ts": "Key points for a stored article, one per story and age band; a minor's text passes the minor floor, and a child's also the child gate sentence by sentence, before storage and again at release; gives no advice",
