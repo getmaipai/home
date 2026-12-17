@@ -64,6 +64,9 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   { id: "house.sound_event", level: "passive", audience: "adults", template: "{device} heard something.", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
   // Rule A5: the safety notice carries no class and no label, and rings through quiet hours.
   { id: "house.sound_event_alarm", level: "time_sensitive", audience: "adults", template: "Something may be wrong, check the room.", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
+  // PERCEPT-37 (rules I15 and I16): what a sensor Home Assistant already reports says. The text arrives ready-made from lib/careNotices.ts.
+  { id: "house.care_sensor", level: "time_sensitive", audience: "adults", template: "{text}", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
+  { id: "house.person_seen", level: "time_sensitive", audience: "adults", template: "{text}", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
   { id: "storage.disk_warning", level: "passive", audience: "admins", template: "{title}", configurable: false, defaultChannels: ["in_app"], toast: true },
   // INITIATIVE-01: a robot offer nobody answered in time lands here once, so the item is not lost.
   // The body never carries the prepared text, only the plain line the robot would have said.

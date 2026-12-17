@@ -1,4 +1,4 @@
-// PERCEPT-37: a door opened at night or a stove left on, reported by a sensor. Off by default, consent needed, nothing kept but the fixed words.
+// PERCEPT-37: a door opened at night or a stove left on, reported by a sensor. Off by default, an admin switch and named carers are the whole gate (rule I16), nothing kept but the fixed words.
 import { expect, test } from "bun:test";
 import { careNoticeText, careRecipients, careTick, initialCareState, observeSensor, type CareConfig, type CarePerson, type SensorEvent } from "@/lib/perception/careSensors";
 
@@ -6,13 +6,13 @@ const MIN = 60_000;
 const people: CarePerson[] = [
   { id: "person-sage", adult: true, owner: true }, { id: "person-nova", adult: true, owner: false }, { id: "person-pippa", adult: false, owner: false },
 ];
-const config: CareConfig = { enabled: true, turnedOnByAdultAdmin: true, consent: { given: true, withdrawn: false }, carers: [], localHour: (at) => Math.floor(at / (60 * MIN)) % 24, nightFrom: 22, nightTo: 6, stoveAfterMs: 30 * MIN, doorOpenAfterMs: 15 * MIN, throughQuietHours: false };
+const config: CareConfig = { enabled: true, turnedOnByAdultAdmin: true, carers: [], localHour: (at) => Math.floor(at / (60 * MIN)) % 24, nightFrom: 22, nightTo: 6, stoveAfterMs: 30 * MIN, doorOpenAfterMs: 15 * MIN, throughQuietHours: false };
 const night = 23 * 60 * MIN;
 const day = 12 * 60 * MIN;
 const door = (at: number): SensorEvent => ({ kind: "door_opened", sensorId: "sensor-front", at });
 
-test("off unless turned on by an adult admin with a standing consent", () => {
-  for (const c of [{ ...config, enabled: false }, { ...config, turnedOnByAdultAdmin: false }, { ...config, consent: { given: false, withdrawn: false } }, { ...config, consent: { given: true, withdrawn: true } }]) {
+test("off unless turned on by an adult admin", () => {
+  for (const c of [{ ...config, enabled: false }, { ...config, turnedOnByAdultAdmin: false }]) {
     expect(observeSensor(initialCareState(), door(night), c, people).notices).toEqual([]);
     const on = observeSensor(initialCareState(), { kind: "stove_on", sensorId: "s", at: day }, c, people).state;
     expect(careTick(on, c, people, day + 60 * MIN).notices).toEqual([]);

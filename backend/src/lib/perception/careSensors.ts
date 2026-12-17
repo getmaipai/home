@@ -12,11 +12,11 @@ export interface SensorEvent {
   at: number;
 }
 
-/** What the caller hands in: whether care sensing is on, who turned it on, whether consent stands, who to tell, and how to read the hour. */
+/** What the caller hands in: whether care sensing is on, who turned it on, who to tell, and how to read the hour. Rule I16 asks no consent step:
+ * an admin switch and an admin-named list of people are the whole gate. */
 export interface CareConfig {
   enabled: boolean;
   turnedOnByAdultAdmin: boolean;
-  consent: { given: boolean; withdrawn: boolean };
   carers: string[];
   /** Turns a timestamp into the local hour of day, so night can be judged where the home is. */
   localHour: (at: number) => number;
@@ -85,7 +85,7 @@ export function careNoticeText(kind: "door_opened" | "door_left_open" | "stove_o
 }
 
 function isActive(config: CareConfig): boolean {
-  return config.enabled && config.turnedOnByAdultAdmin && config.consent.given && !config.consent.withdrawn;
+  return config.enabled && config.turnedOnByAdultAdmin;
 }
 
 function tell(kind: "door_opened" | "door_left_open" | "stove_on", config: CareConfig, people: CarePerson[]): CareNotice[] {
