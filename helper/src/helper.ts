@@ -2,6 +2,7 @@
 // from the hub, a stop on this computer (which needs no hub) or a revoked key. Logs hold session ids, reason codes and durations only.
 import { spawn } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { drive, freePort, hasAgentConfig, serverConfig, serverPassword, type Ask } from "./agent";
 import { turnDesktopOff } from "./desktop";
@@ -109,16 +110,21 @@ export function createHelper(options: HelperOptions) {
       waiting.delete(id);
     }
     const refuse = (reason: string): void => { log(`session=${id} refused=${reason}`); send({ t: "refused", session_id: id, reason }); };
-    const folder = resolveFolder(state, frame.folder);
+    const { ceiling = "folders", hub: paired } = state.read();
+    const level = effectiveLevel(frame.level, ceiling);
+    // Whole machine is never quietly run as something narrower, nor on a computer that did not open itself to it.
+    if (frame.level === "machine" && level !== "machine") return refuse("over_ceiling");
+    // Whole machine needs no folder; a named one must still be on the list.
+    const folder = level === "machine" && frame.folder === "" ? homedir() : resolveFolder(state, frame.folder);
     if (!folder) return refuse("folder_not_allowed");
-    if (hasAgentConfig(folder)) return refuse("agent_config");
+    if (frame.folder !== "" && hasAgentConfig(folder)) return refuse("agent_config");
     if (typeof frame.message !== "string" || typeof frame.config !== "string") return;
-    // Only the folders level runs so far: a lower or higher one is refused, never run as something else.
-    if (effectiveLevel(frame.level, state.read().ceiling ?? "folders") !== "folders") return refuse("level_not_supported");
     const hidden = frame.hub_data === true || !Array.isArray(frame.protected) ? [] : frame.protected.filter((p): p is string => typeof p === "string" && p.startsWith("/"));
-    if (touches(folder, hidden)) return refuse("hub_data_refused");
-    const tool = findSandbox(options.sandboxPath);
-    if (!tool) return refuse("sandbox_missing");
+    // No sandbox can keep Home's data from a whole machine session, so on the hub's own computer it runs only with `hub_data`.
+    if (level === "machine" && frame.hub_data !== true && (hidden.length > 0 || (paired && onThisComputer(paired)))) return refuse("hub_data_refused");
+    if (level !== "machine" && touches(folder, hidden)) return refuse("hub_data_refused");
+    const tool = level === "machine" ? null : findSandbox(options.sandboxPath);
+    if (level !== "machine" && !tool) return refuse("sandbox_missing");
     const agent = verifyAgent(state, options.rootKeys);
     if (!agent) return refuse("agent_unverified");
     let gone = (): void => {};
@@ -131,8 +137,9 @@ export function createHelper(options: HelperOptions) {
     try {
       const scratch = join(state.dir, "run", id);
       for (const sub of ["home", "tmp", "data", "cache", "config", "state"]) mkdirSync(join(scratch, sub), { recursive: true, mode: 0o700 });
-      const box: Box = { tool, folder, scratch, agent, hubPort: door.port, serverPort: freePort() };
-      const leak = await probeSandbox(box);
+      const box: Box = { tool: tool ?? "", folder, scratch, agent, hubPort: door.port, serverPort: freePort(), readOnly: level === "look" };
+      // Whole machine has no sandbox: the card is the control, and the screen says so.
+      const leak = level === "machine" ? null : await probeSandbox(box);
       if (leak) return refuse(leak);
       // The hub ended this run itself and may already have the next one: a late answer would be taken for that one.
       if (session.ended === "hub") return;
@@ -144,7 +151,8 @@ export function createHelper(options: HelperOptions) {
         OPENCODE_DISABLE_AUTOUPDATE: "1", OPENCODE_DISABLE_MODELS_FETCH: "1", OPENCODE_DISABLE_LSP_DOWNLOAD: "true", OPENCODE_DISABLE_CLAUDE_CODE: "1", OPENCODE_DISABLE_PROJECT_CONFIG: "1", DO_NOT_TRACK: "1",
         OPENCODE_CONFIG_CONTENT: serverConfig(frame.config, door.port), OPENCODE_SERVER_PASSWORD: password,
       };
-      const argv = sandboxArgv(box, [agent, "serve", "--hostname", "127.0.0.1", "--port", String(box.serverPort)]);
+      const serve = [agent, "serve", "--hostname", "127.0.0.1", "--port", String(box.serverPort)];
+      const argv = level === "machine" ? serve : sandboxArgv(box, serve);
       const child = spawn(argv[0]!, argv.slice(1), { cwd: folder, env, detached: true, stdio: ["ignore", "ignore", "ignore"] });
       const exited = new Promise<number>((done) => { child.on("error", () => done(127)); child.on("close", (code) => done(code ?? 137)); });
       session.pid = child.pid ?? 0;

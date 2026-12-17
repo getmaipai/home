@@ -140,7 +140,7 @@ describe("the computer's own ceiling (PC-GRANTS-01)", () => {
     const helper = await connected(state, hub);
     expect(hub.frames.find((f) => f.t === "hello")).toMatchObject({ ceiling: "look", hub_host: true });
     hub.send(run("proj", { level: "machine" }));
-    await until(() => hub.frames.some((f) => f.t === "refused" && f.reason === "level_not_supported"));
+    await until(() => hub.frames.some((f) => f.t === "refused" && f.reason === "over_ceiling"));
     state.write({ ...state.read(), ceiling: "folders" });
     hub.send(run("proj", { protected: [join(project, "data")], hub_data: false }));
     await until(() => hub.frames.some((f) => f.t === "refused" && f.reason === "hub_data_refused"));
@@ -205,7 +205,7 @@ describe("each command is asked for (PC-GRANTS-01)", () => {
 /** The agent this was proved against (Home's sandbox pins 1.19.x). Absent on a machine without it, and then the test says so by skipping. */
 const PINNED = process.env.MAIPAI_TEST_OPENCODE ?? join(process.env.HOME ?? "", ".local/share/local-lane/opencode-v1/node_modules/opencode-darwin-arm64/bin/opencode");
 describe("the pinned agent, for real, in the sandbox", () => {
-  test.skipIf(!existsSync(PINNED))("it asks with the whole command and one yes runs it", async () => {
+  test.skipIf(!existsSync(PINNED)).each(["folders", "look"])("at %s it asks with the whole command, and one yes runs it (look only still cannot write)", async (level) => {
     const { state, project } = setup();
     const bytes = readFileSync(PINNED);
     installAgent(state, release("agent", "2.0.0", bytes), PINNED, [rootPem]);
@@ -219,7 +219,7 @@ describe("the pinned agent, for real, in the sandbox", () => {
     });
     const helper = await connected(state, hub);
     const config = JSON.stringify({ model: "maipai/coding", small_model: "maipai/coding", enabled_providers: ["maipai"], provider: { maipai: { npm: "@ai-sdk/openai-compatible", options: { baseURL: "http://192.0.2.1:3000/code/v1", apiKey: "k" }, models: { coding: { limit: { context: 100000, output: 4000 } } } } } });
-    const frame = run("proj", { config });
+    const frame = run("proj", { config, level });
     hub.send(frame);
     await until(() => hub.frames.some((f) => f.t === "ask" || f.t === "done" || f.t === "refused"), 60_000);
     const ask = hub.frames.find((f) => f.t === "ask")!;
@@ -227,10 +227,63 @@ describe("the pinned agent, for real, in the sandbox", () => {
     expect(existsSync(join(project, "one.txt"))).toBe(false);
     hub.send({ t: "answer", session_id: frame.session_id, ask_id: ask.ask_id, reply: "once" });
     await until(() => hub.frames.some((f) => f.t === "done"), 60_000);
-    expect(readFileSync(join(project, "one.txt"), "utf8")).toBe("one\n");
+    if (level === "look") expect(existsSync(join(project, "one.txt"))).toBe(false);
+    else expect(readFileSync(join(project, "one.txt"), "utf8")).toBe("one\n");
     expect(hub.frames.some((f) => f.t === "event" && String(f.line).includes('"tool_use"'))).toBe(true);
     await helper.close(); hub.stop();
   }, 150_000);
+});
+
+describe("look only (PC-GRANTS-01)", () => {
+  test("in the sandbox a read works, and a write in the granted folder, outside it, or a call to the agent's own port fails", async () => {
+    const project = temp("look"), scratch = temp("ls");
+    writeFileSync(join(project, "there.txt"), "hello");
+    const box = { tool: findSandbox()!, folder: project, scratch, agent: "/bin/sh", hubPort: 1, readOnly: true };
+    expect(await probeSandbox(box)).toBeNull();
+    expect(readdirSync(project)).toEqual(["there.txt"]);
+    const { sandboxArgv } = await import("../src/sandbox");
+    const own = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {}, open(s) { s.end(); } } });
+    const out = Bun.spawnSync(sandboxArgv({ ...box, serverPort: own.port }, ["/bin/sh", "-c", `/bin/cat there.txt; echo x > new.txt; echo y > there.txt; /usr/bin/nc -z -G 2 127.0.0.1 ${own.port} && echo reached`]), { cwd: project, env: {} });
+    own.stop(true);
+    expect(out.stdout.toString()).toBe("hello");
+    expect(readdirSync(project)).toEqual(["there.txt"]);
+    expect(readFileSync(join(project, "there.txt"), "utf8")).toBe("hello");
+  }, 30_000);
+  test("a sandbox that lets the write through starts no session", async () => {
+    const bin = temp("leaky");
+    // Passes the canary and port checks' shape by refusing them, and lets a write through.
+    writeFileSync(join(bin, "sandbox-exec"), '#!/bin/sh\nshift 2\ncase "$1" in /bin/cat) exit 1;; /usr/bin/nc) [ -e "$0.open" ] && exit 1; : > "$0.open"; exit 1;; esac\nexec "$@"\n'); chmodSync(join(bin, "sandbox-exec"), 0o755);
+    expect(await probeSandbox({ tool: join(bin, "sandbox-exec"), folder: temp("lp"), scratch: temp("ls2"), agent: "/bin/sh", hubPort: 0, readOnly: true })).toBe("sandbox_leaks");
+  }, 30_000);
+});
+
+describe("whole machine (PC-GRANTS-01)", () => {
+  test("refused over the ceiling, and on the hub's computer without hub_data", async () => {
+    const { state, project } = setup();
+    const hub = fakeHub();
+    const helper = await connected(state, hub);
+    hub.send(run("proj", { level: "machine", hub_data: true }));
+    await until(() => hub.frames.some((f) => f.reason === "over_ceiling"));
+    state.write({ ...state.read(), ceiling: "machine" });
+    hub.send(run("proj", { level: "machine", hub_data: false }));
+    await until(() => hub.frames.some((f) => f.reason === "hub_data_refused"));
+    expect(existsSync(join(project, "ran.txt"))).toBe(false);
+    await helper.close(); hub.stop();
+  }, 30_000);
+  test("with both keys it runs without a sandbox, and every command is still asked for", async () => {
+    const { state, project } = setup();
+    state.write({ ...state.read(), ceiling: "machine" });
+    const hub = fakeHub();
+    // A sandbox tool that is not there does not matter: whole machine uses none.
+    const helper = await connected(state, hub, temp("nosandbox"));
+    const frame = run("proj", { level: "machine", hub_data: true, message: "two" });
+    hub.send(frame);
+    await until(() => hub.frames.filter((f) => f.t === "ask").length === 2);
+    for (const ask of hub.frames.filter((f) => f.t === "ask")) hub.send({ t: "answer", session_id: frame.session_id, ask_id: ask.ask_id, reply: "reject" });
+    await until(() => hub.frames.some((f) => f.t === "done"));
+    expect(readFileSync(join(project, "replies.txt"), "utf8")).toContain("per_1 reject");
+    await helper.close(); hub.stop();
+  }, 30_000);
 });
 
 describe("2. a missing or leaking sandbox", () => {
