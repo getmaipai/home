@@ -165,6 +165,13 @@ describe("taking it away ends the work", () => {
     await turnFinished(turn_id);
     await until(() => pc.frames.some((f) => f.t === "stop" && f.session_id === s.id));
   });
+  test("an admin still sees what a computer offers while it is off", async () => {
+    const boss = owner(); const pc = await computer(boss);
+    for (const socket of sockets) socket.close();
+    let row: { online: boolean; folders: string[] } | undefined;
+    for (let i = 0; i < 200; i++) { row = ((await (await call(boss, "GET", "/api/code/computers")).json()) as { id: string; online: boolean; folders: string[] }[]).find((c) => c.id === pc.id); if (!row!.online) break; await Bun.sleep(10); }
+    expect(row).toMatchObject({ online: false, folders: ["site", "docs"] });
+  });
   test("a Linux computer can pair", () => {
     expect(pairComputer({ code: createPairingCode(owner()).code, name: "Box", platform: "linux" })).not.toBeNull();
   });

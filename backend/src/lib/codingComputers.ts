@@ -71,7 +71,8 @@ function wire(row: Row, viewerId: string | null, offered: boolean): ComputerWire
   // A connected computer's own list, now: the viewer sees their granted ones, an admin's list shows everything it offers.
   const reported = channels.get(row.id)?.folders ?? [];
   return { id: row.id, name: row.name, platform: row.platform, person_id: row.pairedByPersonId, created_at: row.createdAt, last_seen_at: row.lastSeenAt, online,
-    folders: offered ? reported : reported.filter((f) => access?.folders.includes(f)),
+    // An admin must be able to give access while the computer is off, so theirs falls back to what it last offered.
+    folders: offered ? (online ? reported : row.offeredFolders ?? []) : reported.filter((f) => access?.folders.includes(f)),
     set_up_by: row.setUpByPersonId ? db.select().from(people).where(eq(people.id, row.setUpByPersonId)).get()?.displayName ?? null : null,
     level: access?.level ?? null, ceiling: row.ceiling, hub_host: row.hubHost };
 }
