@@ -11,6 +11,19 @@ Design note, never published. Status: proposed; nothing is built. Architect verd
 
 The owner's rule of thumb (2026-12-16): behave like a person. A person hears, reads and sees all the time, recalls faces from memory and matches them to facts. These are one ability, not features switched on one at a time. The limits are about what is kept and what is said aloud.
 
+## Companions drive the behavior
+
+The owner's direction (2026-12-17): these are capabilities for all of MaiPai Home, not robot features, and the human behavior belongs mostly to the companion, which drives both chat and the robot.
+
+| Layer | Owns |
+|---|---|
+| Stack | the models that see and hear |
+| Home capabilities | identify, remember, notice and search, callable by any part of Home |
+| Home companion | what it cares about, when it speaks and how it says it, in chat and through a robot |
+| Robot | the body: looking, moving, and the fast reflexes that cannot wait |
+
+Attention, interest, interactive mode and the scenarios are companion behavior. One definition serves chat and every bot. A robot with no Home needs the shared part of it, which is why it is defined once and not written inside a bot.
+
 ## 1. What this adds
 
 | Already designed (reuse, do not copy) | New here |
