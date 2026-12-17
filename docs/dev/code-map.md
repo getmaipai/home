@@ -922,6 +922,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/heldBack.ts` | heldBackView |
 | `backend/src/lib/hlc.ts` | nextHlc, seedHlc, __resetHlcForTests, HLC_BEARING_TABLES, seedHlcFromDatabase |
 | `backend/src/lib/homeCardQueries.ts` | isFixedHomeCardQuery |
+| `backend/src/lib/homeKeeper.ts` | KEEPER_SILENT_AFTER_S, KEEPER_POLL_MS, syncHomeKeeperIssues, startHomeKeeperSync |
 | `backend/src/lib/homeListeners.ts` | startHomeListeners, attachHouseholdTlsRebind |
 | `backend/src/lib/homeSupervisorRoles.ts` | getHomeSupervisorRoles |
 | `backend/src/lib/hostGuard.ts` | HostGuardStatusSchema, hostGuardStateDir, __setHostGuardStateDirForTests, readHostGuardStatus, hostGuardStatusFromJson, hostGuardView |
