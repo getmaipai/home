@@ -79,6 +79,11 @@ beforeAll(async () => {
         await req.arrayBuffer();
         return Response.json(READ);
       }
+      if (path.endsWith("/video/split")) {
+        await req.arrayBuffer();
+        const frame = await sharp(Buffer.from(await signPicture())).jpeg().toBuffer();
+        return Response.json({ frames: [{ at_ms: 0, jpeg_b64: frame.toString("base64") }, { at_ms: 1000, jpeg_b64: frame.toString("base64") }], audio_wav_b64: null, duration_ms: 2000 });
+      }
       return undefined;
     },
     (request) => {
@@ -209,3 +214,25 @@ test("PERCEPT-19: an admin lists the remembered thing with its facts, a child is
   expect(looks(after), "the ask after the forget did not look at the picture").toBeGreaterThan(0);
   expect(looked.toLowerCase(), "a forgotten thing was still named from memory").toMatch(/do not recognise|not recognize|could not tell/);
 }, 180_000);
+test("PERCEPT-26: an adult attaches a video and asks what it is; the hub has the Stack split it and looks at its frames", async () => {
+  const turnId = `turn-${Math.random().toString(36).slice(2, 12)}`;
+  const form = new FormData();
+  form.append("file", new File([new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50, 0, 0, 0, 0, 109, 112, 52, 50])], "clip.mp4", { type: "video/mp4" }));
+  form.append("turn_id", turnId);
+  if (conversationId) form.append("conversation_id", conversationId);
+  const uploaded = await fetch(new URL("/api/attachments/upload-video", home.base), { method: "POST", headers: { cookie: owner.cookieHeader() }, body: form });
+  expect(uploaded.status, await uploaded.clone().text()).toBe(201);
+  conversationId = ((await uploaded.json()) as { conversation_id: string }).conversation_id;
+  const before = stack.paths.length;
+  let res = await owner.post("/api/turn", { surface: "chat", text: "What is this video?", conversation_id: conversationId, turn_id: turnId });
+  for (let attempt = 0; res.status === 429 && attempt < 6; attempt++) { await Bun.sleep(2_100); res = await owner.post("/api/turn", { surface: "chat", text: "What is this video?", conversation_id: conversationId, turn_id: turnId }); }
+  const raw = await res.text();
+  expect(res.status, raw).toBe(200);
+  const seen = stack.paths.slice(before);
+  expect(seen.some((p) => p.endsWith("/video/split")), "the Stack was never asked to split the video").toBe(true);
+  expect(seen.some((p) => p.endsWith("/images/things/fingerprint")), "no frame of the video was looked at").toBe(true);
+  expect(raw, "the answer did not say what the video holds").toMatch(/do not recogni[sz]e what is in that video|looks like/i);
+
+  const kid = await child.post("/api/turn", { surface: "chat", text: "What is this video?" });
+  expect(JSON.stringify(await kid.text())).not.toMatch(/looks like/i);
+}, 300_000);
