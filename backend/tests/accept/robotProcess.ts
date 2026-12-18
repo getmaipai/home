@@ -27,7 +27,7 @@ export class RobotProcess {
   private daemon!: ReturnType<typeof Bun.spawn>;
   private constructor(readonly micWav: string) {}
 
-  static async start(opts: { homeUrl: string; deviceToken: string; mic: Uint8Array; doaAngle?: number }): Promise<RobotProcess> {
+  static async start(opts: { homeUrl: string; deviceToken: string; mic: Uint8Array; doaAngle?: number; speechAtStart?: boolean }): Promise<RobotProcess> {
     const robot = new RobotProcess("");
     const home = join(robot.dir, "home");
     mkdirSync(join(home, ".config", "maipai"), { recursive: true });
@@ -36,14 +36,14 @@ export class RobotProcess {
     writeFileSync(micWav, opts.mic);
     for (const f of ["poses.jsonl", "queued.jsonl", "speaker.raw"]) writeFileSync(join(robot.dir, f), "");
     const accept = `${REACHY}/agent/tests/accept`;
-    robot.daemon = Bun.spawn([PYTHON, "-u", `${accept}/daemon_main.py`], { stdout: "pipe", stderr: "ignore", env: { ...process.env, ACCEPT_DOA_ANGLE: String(opts.doaAngle ?? Math.PI / 2), ACCEPT_DOA_FILE: join(robot.dir, "doa.json"), ACCEPT_SPEECH_DETECTED: "0" } });
+    robot.daemon = Bun.spawn([PYTHON, "-u", `${accept}/daemon_main.py`], { stdout: "pipe", stderr: "ignore", env: { ...process.env, ACCEPT_DOA_ANGLE: String(opts.doaAngle ?? Math.PI / 2), ACCEPT_DOA_FILE: join(robot.dir, "doa.json"), ACCEPT_FACE_FILE: join(robot.dir, "face.json"), ACCEPT_POSE_LOG: join(robot.dir, "poses.jsonl"), ACCEPT_SPEECH_DETECTED: opts.speechAtStart ? "1" : "0" } });
     const reader = (robot.daemon.stdout as ReadableStream<Uint8Array>).getReader();
     const first = await reader.read();
     const api = new TextDecoder().decode(first.value).trim();
     const env = {
       ...process.env, HOME: home, PATH: `${accept}/hw/bin:${process.env.PATH}`, PYTHONPATH: `${accept}/hw:${REACHY}/agent`, PYTHONUNBUFFERED: "1",
       AGENT_HOME_URL: opts.homeUrl, AGENT_HOME_BODY: "1", AGENT_API: api, AGENT_REACHY_PYTHON: `${accept}/hw/bin/reachy-python`, ACCEPT_PYTHON: PYTHON, ACCEPT_HW: `${accept}/hw`, ACCEPT_AGENT: `${REACHY}/agent`,
-      ACCEPT_MIC_WAV: micWav, ACCEPT_POSE_LOG: join(robot.dir, "poses.jsonl"), ACCEPT_QUEUE_LOG: join(robot.dir, "queued.jsonl"), ACCEPT_SPEAKER_RAW: join(robot.dir, "speaker.raw"),
+      ACCEPT_MIC_WAV: micWav, ACCEPT_VIDEO_JPEG: join(robot.dir, "video.jpg"), ACCEPT_POSE_LOG: join(robot.dir, "poses.jsonl"), ACCEPT_QUEUE_LOG: join(robot.dir, "queued.jsonl"), ACCEPT_SPEAKER_RAW: join(robot.dir, "speaker.raw"),
     };
     robot.client = Bun.spawn([PYTHON, "-u", `${REACHY}/agent/home_client.py`], { stdin: "pipe", stdout: "pipe", stderr: "pipe", env });
     for (const stream of [robot.client.stdout, robot.client.stderr] as ReadableStream<Uint8Array>[]) {
@@ -54,6 +54,10 @@ export class RobotProcess {
 
   /** Move the sound to this bearing in the daemon's own convention (radians; pi/2 is straight ahead, smaller is to the left). */
   soundFrom(angle: number) { writeFileSync(join(this.dir, "doa.json"), JSON.stringify({ angle })); }
+  /** A person stands at this bearing in the room (degrees, positive to the left), or nobody does. The stand-in daemon's face tracker reports them as the head moves. */
+  faceAt(worldYawDeg: number | null) { writeFileSync(join(this.dir, "face.json"), JSON.stringify(worldYawDeg === null ? {} : { world_yaw_deg: worldYawDeg })); }
+  /** What the camera shows from now on (the bytes of a picture); null shows nothing. */
+  see(jpeg: Uint8Array | null) { if (jpeg) writeFileSync(join(this.dir, "video.jpg"), jpeg); else rmSync(join(this.dir, "video.jpg"), { force: true }); }
   wake() { (this.client.stdin as unknown as { write(s: string): void; flush(): void }).write("wake\n"); (this.client.stdin as unknown as { flush(): void }).flush(); }
   poses(): Pose[] {
     const file = join(this.dir, "poses.jsonl");
