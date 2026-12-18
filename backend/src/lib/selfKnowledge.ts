@@ -1,3 +1,4 @@
+import { isChildBand } from "@/lib/audience";
 // PERCEPT-54: the companion knows itself. A question about its own languages, abilities or setup is answered from real sources only:
 // Home's user pages (searched here) and live settings (installed voices, supported languages, switches, robots, models). The answer is
 // given as one line of facts for the prompt, by role: a child gets a short plain answer, an adult the household setup, an admin the detail.
@@ -67,7 +68,7 @@ function words(text: string): string[] {
 
 /** The pages that mention what was asked, best first. With nothing specific asked, every page a role may hear of, in name order. */
 function pagesFor(question: string, who: SelfAudience, deps: SelfKnowledgeDeps): Page[] {
-  const allowed = readPages(deps.docsRoot).filter((p) => (who.admin ? true : !ADMIN_PAGES.has(p.name)) && (who.band !== "child" || CHILD_PAGES.has(p.name)));
+  const allowed = readPages(deps.docsRoot).filter((p) => (who.admin ? true : !ADMIN_PAGES.has(p.name)) && (!isChildBand(who.band) || CHILD_PAGES.has(p.name)));
   const asked = words(question);
   const scored = allowed
     .map((p) => {
@@ -82,7 +83,7 @@ function pagesFor(question: string, who: SelfAudience, deps: SelfKnowledgeDeps):
 }
 
 function allPages(who: SelfAudience, deps: SelfKnowledgeDeps): Page[] {
-  return readPages(deps.docsRoot).filter((p) => (who.admin ? true : !ADMIN_PAGES.has(p.name)) && (who.band !== "child" || CHILD_PAGES.has(p.name)));
+  return readPages(deps.docsRoot).filter((p) => (who.admin ? true : !ADMIN_PAGES.has(p.name)) && (!isChildBand(who.band) || CHILD_PAGES.has(p.name)));
 }
 
 /** A line with anything secret-like taken out: a configured secret value, or a long run of key characters. */
@@ -126,17 +127,17 @@ export async function selfKnowledgeLine(question: string, who: SelfAudience, dep
   const facts: string[] = [];
   if (kind === "languages") facts.push(...languagesFacts(deps));
   else if (kind === "setup") {
-    if (who.band === "child") facts.push(...languagesFacts(deps).slice(0, 1));
+    if (isChildBand(who.band)) facts.push(...languagesFacts(deps).slice(0, 1));
     else facts.push(...setupFacts(who, deps));
   } else {
     const specific = pagesFor(question, who, deps);
     const pages = specific.length ? specific : allPages(who, deps);
-    for (const p of pages.slice(0, who.band === "child" ? 4 : 8)) facts.push(`${p.title}: ${p.description || p.text.split("\n").find((l) => l.trim() && !l.startsWith("#"))?.trim() || ""}`.trim());
+    for (const p of pages.slice(0, isChildBand(who.band) ? 4 : 8)) facts.push(`${p.title}: ${p.description || p.text.split("\n").find((l) => l.trim() && !l.startsWith("#"))?.trim() || ""}`.trim());
   }
   const usable = facts.filter((f) => f.replace(/[^A-Za-z]/g, "").length > 3);
-  if (!usable.length) return scrub(`${who.band === "child" ? `${CHILD_STYLE} ` : ""}${NOT_KNOWN}`, deps);
+  if (!usable.length) return scrub(`${isChildBand(who.band) ? `${CHILD_STYLE} ` : ""}${NOT_KNOWN}`, deps);
   const intro = "Self-knowledge, from Home's own pages and live settings. Answer only from these facts; if they do not cover what was asked, say that you do not know.";
-  return scrub([intro, ...(who.band === "child" ? [CHILD_STYLE] : []), ...usable.map((f) => `- ${f}`)].join("\n"), deps);
+  return scrub([intro, ...(isChildBand(who.band) ? [CHILD_STYLE] : []), ...usable.map((f) => `- ${f}`)].join("\n"), deps);
 }
 
 /** Where Home's docs sit when installed or in a checkout: the folder above `backend`. */
