@@ -1368,6 +1368,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/robotVoiceName.ts` | VOICE_NAME_MIN_SCORE, VOICE_NAME_MARGIN, voicePrintAllowed, nameVoice, scoreVoice |
 | `backend/src/lib/perception/scenarios.ts` | SCENARIOS, BUILT_RULES, offeredScenarios, scenarioFor |
 | `backend/src/lib/perception/seenBefore.ts` | SEEN_BEFORE_TTL_MS, seenBefore, listUnnamedFaces, forgetUnnamedFaces, __resetSeenBeforeForTests |
+| `backend/src/lib/perception/speakerNow.ts` | metSpeakerFor, noteSpeaker, speakerNow, speakerContextLine |
 | `backend/src/lib/perception/taskSession.ts` | TASK_TIMEOUT_MS, TASK_LOOK_EVERY_MS, startTask, activeTask, endTask, heardDuringTask |
 | `backend/src/lib/perception/thingMemory.ts` | THING_MATCH_THRESHOLD, cosine, rememberThing, recallThing, listThings, forgetThing |
 | `backend/src/lib/perception/watchTask.ts` | SAY_MAX, WATCH_JUDGE_TIMEOUT_MS, parseWatchRequest, judgeScene, onScene, onTaskFrame |
