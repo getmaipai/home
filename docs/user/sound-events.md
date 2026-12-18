@@ -35,6 +35,7 @@ A robot reacts to a heard sound without naming it: a gentle face or light, and a
 
 - It does not keep audio. Two seconds of sound wait in memory, are checked, and are dropped.
 - It does not keep a list of what it heard. There is no history page. A sound is only a notification.
+- A robot that hears a bark, a doorbell or a loud bang turns its head toward the sound for a moment, then looks back. It does this only while the setting above is on for that robot.
 - It does not start anything on its own. A heard sound never runs a task or turns on a device.
 - It is not a smoke detector. Keep your real alarms.
 

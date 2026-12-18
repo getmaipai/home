@@ -4,6 +4,7 @@ import { computeVoiceVerdict } from "@/lib/voiceMatch";
 // memory as every other surface.
 import { languageHeardDetail } from "@/lib/stt";
 import { newLanguageFloor, nextSpokenLanguage } from "@/lib/languageFloor";
+import { makeAmbientListener } from "@/lib/ambientListener";
 import { runTurnNextStream } from "@/lib/turnMachine/turnNext";
 import { makeSynthesizer, makeTranscriber } from "@/lib/duplexSpeech";
 import { prewarmPrefix } from "@/lib/prefixPrewarm";
@@ -116,7 +117,7 @@ export function partnerNameFor(actor: PersonRow): string {
   return companionInfo(currentCompanionId(actor))?.name || FALLBACK_PARTNER_NAME;
 }
 
-export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0]): DuplexDeps {
+export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0], opts: { classify?: Parameters<typeof makeAmbientListener>[0]["classify"] } = {}): DuplexDeps {
   const robot = deviceId ? getDeviceById(deviceId) : null;
   const robotDeviceId = robot?.kind === "robot" ? deviceId : undefined;
   const speech = makeTranscriber();
@@ -301,7 +302,9 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     }
   }
 
+  const ambient = robotDeviceId ? makeAmbientListener({ deviceId: robotDeviceId, person: actor, ...(opts.classify ? { classify: opts.classify } : {}) }) : undefined;
   return {
+    ...(ambient ? { ambient } : {}),
     transcribe: speech,
     reply,
     synthesize,

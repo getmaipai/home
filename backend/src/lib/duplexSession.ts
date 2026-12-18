@@ -104,6 +104,8 @@ export type DuplexMessage =
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
   | { type: "command"; name: "sleep" | "look_at_speaker" | "send_evidence" }
+  /** PERCEPT-60: a sound that is not speech was heard; the robot may glance toward yaw_deg (or its own last direction) and back. */
+  | { type: "command"; name: "glance_sound"; kind: string; yaw_deg?: number }
   | RobotCommandMessage
   | RobotCueMessage;
 
@@ -188,7 +190,17 @@ export function isSleepRequest(text: string, names: string[] = DEFAULT_SLEEP_NAM
 
 export type GateResult = "drop" | "allow" | "calibrated" | { action: "drop" | "allow"; text?: string; cues?: RobotCueMessage[] };
 
+/** A bearing in radians (a quarter turn is straight ahead) as a head yaw in degrees, 60 either way at most. */
+export function yawFromBearing(rad: number): number {
+  let deg = 90 - (rad * 180) / Math.PI;
+  while (deg > 180) deg -= 360;
+  while (deg <= -180) deg += 360;
+  return Math.max(-60, Math.min(60, Math.round(deg * 10) / 10));
+}
+
 export type DuplexDeps = {
+  /** PERCEPT-60: listens to the same frames for sounds that are not speech; each one it reports may make the robot glance toward it. */
+  ambient?: { push(pcm: Int16Array): void; onSound(callback: (event: { class: string }) => void): void; close(): void };
   transcribe: {
     push(pcm: Int16Array): TranscriptEvent[];
   };
@@ -782,6 +794,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     audioT += Math.max(pcm.length / SAMPLE_RATE, TRACE_EPSILON);
     traceT = Math.max(audioT, deps.now());
     const events = deps.transcribe.push(pcm);
+    try { deps.ambient?.push(pcm); } catch { /* ambient listening never affects the conversation */ }
     const levelDb = frameLevelDb(pcm);
     let boundary = false;
     let stop = false;
@@ -852,9 +865,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     }
   }
 
+  let lastDirection: { rad: number; at: number } | null = null;
   function direction(rad: number) {
     if (closed || !Number.isFinite(rad) || rad < 0 || rad > 2 * Math.PI) return;
     utteranceDirections.push(rad);
+    lastDirection = { rad, at: deps.now() };
   }
 
   /** Keeps the newest samples only, so one long line cannot grow without bound. */
@@ -909,6 +924,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   function close() {
     if (closed) return;
     closed = true;
+    try { deps.ambient?.close(); } catch { /* nothing to do */ }
     void closeIterator(speechIterator).then(() => undefined);
     void closeIterator(replyIterator).then(() => undefined);
     if (speechCancel) void speechCancel().catch(() => undefined);
@@ -917,6 +933,12 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     speechCancel = null;
     if (replyTask) void replyTask.catch(() => undefined);
   }
+
+  deps.ambient?.onSound((event) => {
+    if (closed) return;
+    const fresh = lastDirection && deps.now() - lastDirection.at <= 3 ? lastDirection.rad : undefined;
+    send({ type: "command", name: "glance_sound", kind: event.class, ...(fresh === undefined ? {} : { yaw_deg: yawFromBearing(fresh) }) });
+  });
 
   // Ask once, at the start, whether this session should stream what the robot sees.
   try {
