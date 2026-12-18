@@ -19,7 +19,7 @@ import type { PersonRow } from "@/types";
 import { StreamSafetyRefusal, type StreamOutcome } from "@/lib/turnShared";
 import { safetyRefusalLine } from "@/lib/failureCopy";
 import { speakerAgeBand } from "@/lib/ageBand";
-import { voicePrintAllowed } from "@/lib/perception/robotVoiceName";
+import { nameVoice, voicePrintAllowed } from "@/lib/perception/robotVoiceName";
 import { getDeviceById } from "@/lib/devices";
 import { askForPicture, onSlowLook } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
@@ -221,12 +221,17 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     }
     // PERCEPT-29 attribution: whose voice is this, among the people met at home? Held for the turn (addressing) and used for memory below.
     // It decides nothing else: the turn still runs as this robot's person, and a guest keeps the child-safe band.
-    if (getHouseholdSettingValue(LEARN_AT_HOME_KEY) === true && parseNaming(input.text) === null) {
+    // PERCEPT-48: a household member who enrolled their voice and opted in is named by it too, with or without the learning switch. The name is
+    // for addressing only; a person met at home is tried first, and nothing here changes who the turn runs as or what they may do.
+    if (parseNaming(input.text) === null) {
       try {
+        const learning = getHouseholdSettingValue(LEARN_AT_HOME_KEY) === true;
         const heard = await embedClip(input.clip);
-        const who = heard ? metSpeakerFor(heard, actor) : null;
+        let who = learning && heard ? metSpeakerFor(heard, actor) : null;
+        const enrolled = !who && heard ? nameVoice(heard) : null;
+        if (enrolled) who = { id: enrolled.personId, name: enrolled.displayName } as typeof who;
         noteSpeaker(robotDeviceId, who);
-        if (who && saysSomethingLasting(input.text)) rememberForSpeaker({ personId: who.id, confidence: MET_MATCH_CONFIDENCE }, { text: input.text.trim(), at: new Date().toISOString() });
+        if (who && learning && !enrolled && saysSomethingLasting(input.text)) rememberForSpeaker({ personId: who.id, confidence: MET_MATCH_CONFIDENCE }, { text: input.text.trim(), at: new Date().toISOString() });
       } catch { noteSpeaker(robotDeviceId, null); }
     }
     // PERCEPT-29 (rule I12): a naming line heard in this speaker's own voice is learned here, behind one household switch. Errors are swallowed
