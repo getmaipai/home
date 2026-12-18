@@ -59,9 +59,12 @@ test("the same bark while the robot is speaking: no glance, and the hub never ev
   const barksBefore = stack.barks;
   // the person speaks at 4 s, Home answers for about 9 s, and a bark sounds in the microphone at 9 s, in the middle of the answer
   speaker = await RobotProcess.start({ homeUrl: home.base, deviceToken, mic: wavWithBursts(40, [{ at: 4, seconds: 1.5, hz: 300 }, { at: 9, seconds: 0.6 }]) });
-  speaker.soundFrom(0.8708);
+  speaker.soundFrom(Math.PI / 2);                                 // the person speaks from straight ahead, and a face is there, so waking turns nowhere and scans nothing
+  speaker.faceAt(0);
   speaker.wake();
-  await Bun.sleep(32_000);
+  await Bun.sleep(8_000);
+  speaker.soundFrom(0.8708);                                      // the bark comes from 40 degrees to the left, while the robot is speaking
+  await Bun.sleep(24_000);
   const yaws = speaker.poses().filter((p) => p.call === "set_target").map((p) => p.head_yaw_deg);
   expect(speaker.speakerBytes(), "the robot never spoke").toBeGreaterThan(48_000);
   expect(stack.barks, "the bark was classified while the robot was speaking").toBe(barksBefore);
