@@ -1,0 +1,102 @@
+// G08: the robot's camera looks at a television. A frame with a known title on it: asked "what is on", the robot names the title, found from the
+// words on the screen. A blank frame: it says it cannot tell. Stand-ins: the Stack's picture reader knows the screens this test rendered (it
+// matches a frame to a screen by its look, as a reader that knew these titles would), the picture sorter calls any frame with detail "media"
+// and a flat one "unsure", and the model asks to look at the screen when it hears the question. Everything else is the real hub and robot.
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import sharp from "sharp";
+import { FakeStack, wavWithBursts } from "./fakeStack";
+import { HomeProcess, pairRobot, type Session } from "./homeProcess";
+import { RobotProcess } from "./robotProcess";
+
+let home: HomeProcess;
+let stack: FakeStack;
+let owner: Session;
+let deviceToken = "";
+let robot: RobotProcess | undefined;
+const TITLE = "The Wandering Lighthouse";
+const textOf = (request: any) => JSON.stringify(request?.messages ?? "");
+
+/** A television frame: dark picture with the title in large letters across the middle (blank: nothing on it). */
+async function frame(title: string | null): Promise<Uint8Array> {
+  const words = title ? `<text x="640" y="380" font-size="84" font-family="Helvetica" fill="white" text-anchor="middle">${title}</text><rect x="120" y="470" width="1040" height="14" fill="#c33"/>` : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="${title ? "#101830" : "#0b0b0b"}"/>${words}</svg>`;
+  return new Uint8Array(await sharp(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer());
+}
+async function signature(jpeg: Uint8Array): Promise<number[]> {
+  return Array.from(await sharp(jpeg).resize(16, 9, { fit: "fill" }).greyscale().raw().toBuffer());
+}
+async function busy(jpeg: Uint8Array): Promise<boolean> {
+  const stats = await sharp(jpeg).greyscale().stats();
+  return stats.channels[0]!.stdev > 12;
+}
+const imageOf = (request: any): string | null => {
+  const found = /data:image\/[a-z]+;base64,([A-Za-z0-9+/=]+)/.exec(textOf(request));
+  return found ? found[1]! : null;
+};
+
+beforeAll(async () => {
+  const known: Array<{ title: string; sig: number[] }> = [{ title: TITLE, sig: await signature(await frame(TITLE)) }];
+  stack = new FakeStack(
+    async (request) => {
+      const text = textOf(request);
+      const messages: any[] = request?.messages ?? [];
+      if (text.includes("You mark flat images")) return '{"boxes":[]}';
+      if (text.includes("You sort one picture")) { const b64 = imageOf(request); return b64 && (await busy(new Uint8Array(Buffer.from(b64, "base64")))) ? "media" : "unsure"; }
+      if (text.includes("Say in at most 40 words what this video")) { const user = String([...messages].reverse().find((m: any) => m.role === "user")?.content ?? ""); const ev = /Evidence:\n([^\n]*)/.exec(user)?.[1] ?? ""; return JSON.stringify({ synopsis: ev ? `This looks like ${ev}.` : "I could not work out what this is." }); }
+      const found = /investigate_screen[^}]*?reply\\?":\\?"([^"\\]*)/.exec(text)?.[1];      // the model passes on what the look found
+      if (found) return found;
+      if (messages.some((m) => m.images?.length || /data:image/.test(JSON.stringify(m)))) return "A television frame.";
+      return "I am not sure.";
+    },
+    async (path, req) => {
+      if (!path.endsWith("/images/text/read")) return undefined;
+      const form = await req.formData();
+      const jpeg = new Uint8Array(await (form.get("image") as unknown as Blob).arrayBuffer());
+      const mine = await signature(jpeg);
+      const match = known.find((k) => k.sig.reduce((sum, v, i) => sum + Math.abs(v - mine[i]!), 0) / k.sig.length < 8);
+      return Response.json({ lines: match ? [{ text: match.title, box: [0, 0, 1, 1] }] : [], language: "en" });
+    },
+    (request) => {
+      const names = (request?.tools ?? []).map((t: any) => t.function?.name);
+      const asked = /what.s on|what is on|playing/i.test(JSON.stringify((request?.messages ?? []).filter((m: any) => m.role === "user").slice(-1)));
+      const done = (request?.messages ?? []).some((m: any) => m.role === "tool");
+      return names.includes("investigate_screen") && asked && !done ? [{ id: "call-1", type: "function", function: { name: "investigate_screen", arguments: "{}" } }] : undefined;
+    },
+  );
+  stack.vision = true;
+  home = await HomeProcess.boot();
+  owner = home.session();
+  expect((await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
+  for (const [key, value] of [["engines.stack.url", stack.url], ["voice.duplex", true], ["home.robots.enabled", true]] as const) {
+    expect((await owner.put("/api/settings", { scope: "household", key, value })).status).toBe(200);
+  }
+  deviceToken = (await pairRobot(home, owner)).deviceToken;
+  // The owner set this robot to adult controls with an adult companion, so even a voice it does not know is treated as an adult's.
+  const robotId = ((await (await owner.get("/api/devices")).json()) as Array<{ id: string; kind: string }>).find((d) => d.kind === "robot")!.id;
+  for (const [key, value] of [["robot.controls", "adult"], ["robot.companion.id", "lively-adult"]] as const) {
+    const set = await owner.put("/api/settings", { scope: `device:${robotId}`, key, value });
+    expect(set.status, await set.clone().text()).toBe(200);
+  }
+}, 240_000);
+
+afterAll(async () => { robot?.stop(); await stack?.stop(); await home?.destroy(); });
+
+async function askAbout(picture: Uint8Array): Promise<string> {
+  stack.heard = { text: "What is playing on the television right now", language: "en", confidence: 0.95 };
+  const before = stack.spoken.length;
+  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(40, [{ at: 12, seconds: 1.8, hz: 300 }]) });
+  robot.see(picture);
+  robot.faceAt(null);
+  robot.wake();
+  await Bun.sleep(40_000);
+  robot.stop();
+  return stack.spoken.slice(before).map((s) => s.text).join(" ");
+}
+
+test("a frame with a title on it is named, and a blank frame is not", async () => {
+  const named = await askAbout(await frame(TITLE));
+  expect(named, "the robot did not name what was on the screen").toContain(TITLE);
+  const blank = await askAbout(await frame(null));
+  expect(blank, "the robot named a title from a blank screen").not.toContain(TITLE);
+  expect(blank.toLowerCase(), "the robot did not say it could not tell").toMatch(/could not|cannot|can't|not sure|did not look into/);
+}, 400_000);

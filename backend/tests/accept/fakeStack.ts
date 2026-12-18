@@ -22,9 +22,11 @@ export class FakeStack {
   embedded: number[][] = [];
   /** Voice ids the stand-in says are installed. */
   voices: string[] = [];
+  /** Whether the stand-in reports a vision role (a model that reads pictures). */
+  vision = false;
 
-  constructor(reply: (request?: any) => string = () => "I can tell you about myself.", extra: (path: string, req: Request) => Response | undefined = () => undefined) {
-    this.llm = startStubLlmServer(0, { scriptedChatReply: (request: any) => JSON.stringify(request?.messages ?? "").includes("You mark flat images") ? '{"boxes":[]}' : reply(request) });
+  constructor(reply: (request?: any) => string | Promise<string> = () => "I can tell you about myself.", extra: (path: string, req: Request) => Response | undefined | Promise<Response | undefined> = () => undefined, toolCalls?: (request: any) => any[] | undefined) {
+    this.llm = startStubLlmServer(0, { ...(toolCalls ? { scriptedToolCalls: toolCalls } : {}), scriptedChatReply: (request: any) => JSON.stringify(request?.messages ?? "").includes("You mark flat images") ? '{"boxes":[]}' : reply(request) });
     const llm = this.llm;
     this.server = Bun.serve({
       port: 0,
@@ -32,7 +34,7 @@ export class FakeStack {
       fetch: async (req) => {
         const path = new URL(req.url).pathname;
         this.paths.push(`${req.method} ${path}`);
-        const made = extra(path, req);
+        const made = await extra(path, req.clone() as Request);
         if (made) return made;
         if (path.endsWith("/audio/transcriptions")) {
           const h = this.heard;
@@ -70,7 +72,8 @@ export class FakeStack {
           return new Response(silentWav(this.ttsSeconds), { headers: { "content-type": "audio/wav" } });
         }
         if (path.endsWith("/stack/v1/voices")) return Response.json({ voices: this.voices.map((id) => ({ id, name: id, description: id, language: id.includes("-es-") ? "es" : "en", country: "XX" })) });
-        if (path.endsWith("/roles")) return Response.json({ roles: [{ id: "chat", label: "Chat", state: { state: "ready" } }] });
+        if (path.endsWith("/roles")) return Response.json({ roles: [{ id: "chat", label: "Chat", state: { state: "ready" } }, ...(this.vision ? [{ id: "vision", label: "Vision", state: { state: "ready" }, model: { imageInput: true } }] : [])] });
+        if (path.endsWith("/embeddings")) return fetch(llm.url + "/v1/embeddings", { method: "POST", headers: req.headers, body: await req.text() });
         if (path.endsWith("/chat/completions")) return fetch(llm.url + "/v1/chat/completions", { method: "POST", headers: req.headers, body: await req.text() });
         return Response.json({ error: "the stand-in Stack has no answer for " + path }, { status: 404 });
       },
