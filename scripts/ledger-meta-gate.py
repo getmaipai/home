@@ -5,17 +5,23 @@ Usage: python3 scripts/ledger-meta-gate.py <slug> [--only ID,ID]
 
 For every DONE item in ~/.claude/promises/<slug>.json it finds the test file named in the item's check, then requires:
   1. the file parses (a Python file with ast, a TypeScript test by a token scan);
-  2. it launches agent_service.py (a subprocess call naming it) or imports the Home app (src/app.ts);
-  3. it uses no mock, monkeypatch or spyOn, and imports nothing from src/lib/;
-  4. mutation: with the entry point stubbed out, the check must fail. Step 4 needs a per-repo stub and is NOT RUN yet:
-     the gate says so and exits 1, so it can never pass by skipping it.
+  2. it launches one of the agent's own processes (a subprocess call naming agent_service.py or home_body.py; the call may sit in a helper
+     module the test imports from its own folder) or imports the Home app (src/app.ts);
+  3. it uses no mock, monkeypatch or spyOn, and imports nothing from src/lib/ (helpers it imports are read too);
+  4. mutation: a clean copy of origin/main with the entry stubbed out (the process exits at once, or app.ts throws on import): the check
+     must fail there. A check that still passes proves nothing about the entry.
+Deviation from the design note (2026-12-18): home_body.py counts as an entry beside agent_service.py, because the body helper is its own
+process and the head moves are made there; reviewers should confirm.
 Exit 0 only when every DONE item passes all four steps.
 """
 import ast
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 
 LEDGER = os.path.expanduser("~/.claude/promises/%s.json")
 TEST_PATH = re.compile(r"[\w./-]*(?:test_\w+\.py|\w+\.test\.ts)")
@@ -24,25 +30,75 @@ TS_INNER_IMPORT = re.compile(r"""from\s+["'](?:@/lib/|(?:\.\./)+src/lib/|src/lib
 TS_APP_IMPORT = re.compile(r"""from\s+["'](?:@/app|(?:\.\./)+src/app|src/app)(?:\.ts)?["']""")
 
 
+CD = re.compile(r"cd\s+(\S+)")
+_extracts = {}
+
+
+def repo_root(directory):
+    return subprocess.run(["git", "-C", directory, "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
+
+
+def extract(repo):
+    """origin/main of a repo, unpacked once into a temp folder: the gate judges what is landed, not what a checkout holds."""
+    if repo not in _extracts:
+        tmp = tempfile.mkdtemp(prefix="meta-gate-src-")
+        archive = subprocess.run(["git", "-C", repo, "archive", "origin/main"], capture_output=True)
+        if archive.returncode == 0:
+            subprocess.run(["tar", "-x", "-C", tmp], input=archive.stdout, check=True)
+        _extracts[repo] = tmp
+    return _extracts[repo]
+
+
 def find_test(item):
-    cwd = item.get("cwd", "")
+    """(path inside the origin/main copy, repo root) of the test the check names, or (None, None)."""
+    cd = CD.search(item.get("check", ""))
+    directory = cd.group(1) if cd else item.get("cwd", "")
+    if not os.path.isdir(directory):
+        return None, None
+    repo = repo_root(directory)
+    if not repo:
+        return None, None
+    inside = os.path.relpath(directory, repo)
+    copy = extract(repo)
     for hit in TEST_PATH.findall(item.get("check", "")):
-        for base in (cwd, os.path.join(cwd, "backend"), os.path.join(cwd, "agent"), os.path.dirname(cwd)):
-            path = hit if os.path.isabs(hit) else os.path.join(base, hit)
+        for base in (inside, os.path.join(inside, "backend"), os.path.join(inside, "agent"), os.path.dirname(inside)):
+            path = os.path.join(copy, base, hit)
             if os.path.isfile(path):
-                return path
-    return None
+                return path, repo
+    return None, None
 
 
-def py_launches_agent(tree):
+ENTRY_NAMES = ("agent_service.py", "home_body.py")
+
+
+def local_helpers(path, tree):
+    """Python files in the test's own folder that it imports (from helper import x), so a launch kept in a helper still counts."""
+    folder, found = os.path.dirname(path), []
+    for node in ast.walk(tree):
+        names = [node.module] if isinstance(node, ast.ImportFrom) and node.module else [a.name for a in node.names] if isinstance(node, ast.Import) else []
+        for name in names:
+            candidate = os.path.join(folder, name.split(".")[0] + ".py")
+            if os.path.isfile(candidate) and candidate != path:
+                found.append(candidate)
+    return found
+
+
+def py_entries(tree):
+    """The agent process names that a subprocess call in this tree launches."""
+    names = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             fn = ast.unparse(node.func)
             if fn.startswith("subprocess.") or fn in ("Popen", "run"):
-                if any(isinstance(n, ast.Constant) and isinstance(n.value, str) and "agent_service.py" in n.value
-                       for a in node.args for n in ast.walk(a)):
-                    return True
-    return False
+                for arg in node.args:
+                    for n in ast.walk(arg):
+                        if isinstance(n, ast.Constant) and isinstance(n.value, str):
+                            names.update(entry for entry in ENTRY_NAMES if entry in n.value)
+    return names
+
+
+def py_launches_agent(tree):
+    return bool(py_entries(tree))
 
 
 def py_inner_imports(tree):
@@ -51,30 +107,83 @@ def py_inner_imports(tree):
             and "import subprocess" not in ast.unparse(n)]
 
 
+def mutate(item, entries, repo):
+    """Run the item's check on a clean copy of origin/main with the entry stubbed. Returns a problem string, or None when the check failed there."""
+    tmp = tempfile.mkdtemp(prefix="meta-gate-")
+    try:
+        archive = subprocess.run(["git", "-C", repo, "archive", "origin/main"], capture_output=True)
+        if archive.returncode != 0:
+            return "mutation could not copy origin/main of " + repo
+        subprocess.run(["tar", "-x", "-C", tmp], input=archive.stdout, check=True)
+        stubbed = []
+        for root, _dirs, files in os.walk(tmp):
+            for name in files:
+                full = os.path.join(root, name)
+                if name in entries and full.endswith(("agent/" + name, "/" + name)) and "/tests/" not in full:
+                    with open(full, encoding="utf-8") as f:
+                        text = f.read()
+                    with open(full, "w", encoding="utf-8") as f:
+                        f.write("raise SystemExit(0)   # meta gate mutation: the entry does nothing\n" + text)
+                    stubbed.append(full)
+                if name == "app.ts" and full.endswith("src/app.ts") and ".ts" in "".join(entries):
+                    with open(full, encoding="utf-8") as f:
+                        text = f.read()
+                    with open(full, "w", encoding="utf-8") as f:
+                        f.write('throw new Error("meta gate mutation: the app does nothing");\n' + text)
+                    stubbed.append(full)
+        if not stubbed:
+            return "mutation found no entry file to stub in " + repo
+        command = item["check"].replace(repo, tmp)
+        result = subprocess.run(["bash", "-c", command], capture_output=True, text=True, timeout=900)
+        if result.returncode == 0:
+            return "mutation: the check still passes with the entry stubbed (" + ", ".join(os.path.basename(x) for x in stubbed) + ")"
+        return None
+    except subprocess.TimeoutExpired:
+        return None            # a check that hangs without its entry has failed
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def check(item):
-    path = find_test(item)
+    path, repo = find_test(item)
     if not path:
         return ["no test file found in the check (a bare command is not an end-to-end test)"]
     text = open(path, encoding="utf-8").read()
-    problems = []
+    problems, entries = [], set()
     if path.endswith(".py"):
         try:
             tree = ast.parse(text)
         except SyntaxError as exc:
             return [f"{path} does not parse: {exc}"]
-        if not py_launches_agent(tree):
-            problems.append("does not launch agent_service.py as a subprocess")
-        inner = py_inner_imports(tree)
+        trees, texts = [tree], [text]
+        for helper in local_helpers(path, tree):
+            helper_text = open(helper, encoding="utf-8").read()
+            try:
+                trees.append(ast.parse(helper_text))
+                texts.append(helper_text)
+            except SyntaxError as exc:
+                problems.append(f"{helper} does not parse: {exc}")
+        for t in trees:
+            entries |= py_entries(t)
+        if not entries:
+            problems.append("does not launch agent_service.py or home_body.py as a subprocess")
+        inner = [i for t in trees for i in py_inner_imports(t)]
         if inner:
             problems.append("imports inner modules: " + "; ".join(inner[:3]))
+        text = "\n".join(texts)
     else:
         if not TS_APP_IMPORT.search(text):
             problems.append("does not import the Home app (src/app.ts)")
+        else:
+            entries = {"app.ts"}
         if TS_INNER_IMPORT.search(text):
             problems.append("imports from src/lib/")
     if FORBIDDEN_WORDS.search(text):
         problems.append("uses mock, monkeypatch or spyOn")
-    problems.append("mutation step NOT RUN (stub the entry point and re-run is not implemented yet)")
+    if not problems:
+        problem = mutate(item, entries, repo)
+        if problem:
+            problems.append(problem)
     return problems
 
 
@@ -88,8 +197,7 @@ def main(argv):
     failing = 0
     for item in done:
         problems = check(item)
-        real = [p for p in problems if "mutation step NOT RUN" not in p]
-        status = "PASS" if not problems else ("PASS-but-unmutated" if not real else "FAIL")
+        status = "PASS" if not problems else "FAIL"
         failing += 1 if problems else 0
         print(f"{status:18} {item['id']}  {'; '.join(problems)[:200]}")
     passed = len(done) - failing
