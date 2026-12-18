@@ -588,6 +588,28 @@ function labelSignature(objects: LookResult["objects"]): string {
   return objects.map((object) => `${object.label}:${object.count}`).sort().join(",");
 }
 
+/** Callers waiting for the next picture a robot sends. The bytes go to the caller's hands only, and are kept nowhere. */
+const pictureTaps = new Map<string, Array<(bytes: Uint8Array) => void>>();
+
+/** PERCEPT-59: one still from this robot's own camera, taken when an adult asked for something that needs a look (what is on the screen).
+ * Asks the robot for a picture and hands back the next one it sends, or null after maxMs or when its camera is off. Nothing is stored. */
+export function pictureOnce(deviceId: string, maxMs = 8_000): Promise<Uint8Array | null> {
+  if (robotVisionMode(deviceId) === "none") return Promise.resolve(null);
+  askForPicture(deviceId);
+  return new Promise((resolve) => {
+    const taps = pictureTaps.get(deviceId) ?? [];
+    const tap = (bytes: Uint8Array) => { clearTimeout(timer); resolve(bytes); };
+    const timer = setTimeout(() => {
+      const left = (pictureTaps.get(deviceId) ?? []).filter((t) => t !== tap);
+      if (left.length) pictureTaps.set(deviceId, left); else pictureTaps.delete(deviceId);
+      resolve(null);
+    }, maxMs);
+    (timer as { unref?: () => void }).unref?.();
+    taps.push(tap);
+    pictureTaps.set(deviceId, taps);
+  });
+}
+
 /** Take one picture from a robot: check the setting, the size, the type and the pace, describe it, drop it, keep the sentence. */
 export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   const now = input.now ?? Date.now();
@@ -596,6 +618,11 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   if (mode === "on_demand" && input.purpose !== "ask") return { ok: false, status: 403, code: "vision_on_demand", error: "This robot looks only when someone asks it to. Send a picture only for an ask, or set Robot vision to Always watching." };
   if (input.bytes.byteLength > MAX_FRAME_BYTES) return { ok: false, status: 413, code: "too_large", error: "A camera picture must be under 512 KB. Send a smaller one." };
   if (!isJpeg(input.bytes)) return { ok: false, status: 415, code: "not_jpeg", error: "A camera picture must be a JPEG." };
+  const taps = pictureTaps.get(input.deviceId);
+  if (taps) {
+    pictureTaps.delete(input.deviceId);
+    for (const tap of taps) tap(new Uint8Array(input.bytes));
+  }
   const scene = input.purpose === "scene";
   const last = (scene ? lastSceneFrameAt : lastFrameAt).get(input.deviceId);
   const floor = scene ? SCENE_FRAME_INTERVAL_MS : MIN_FRAME_INTERVAL_MS;

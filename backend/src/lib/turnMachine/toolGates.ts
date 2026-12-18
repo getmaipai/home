@@ -220,7 +220,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const lookNowOk = !input.bare && input.surface === "robot" && !!input.deviceId && safeGate(() => lookNowAllowed(input.deviceId!));
   // PERCEPT-WIRED: an adult on a home that added at least one camera may look through it.
   const lookCameraOk = !input.bare && safeGate(() => lookCameraAllowed(input.actor, input.band));
-  const investigateOk = !input.bare && input.hasVideoInConversation !== true && safeGate(() => investigateScreenAllowed(input.actor, input.band, input.hasPictureInConversation === true));
+  const investigateOk = !input.bare && input.hasVideoInConversation !== true && safeGate(() => investigateScreenAllowed(input.actor, input.band, input.hasPictureInConversation === true, lookNowOk));
   const identifyThingOk = !input.bare && safeGate(() => identifyThingAllowed(input.actor, input.band, input.hasPictureInConversation === true));
   const whoIsThatOk = !input.bare && safeGate(() => whoIsThatAllowed(input.actor, input.band, input.hasPictureInConversation === true));
   const inspiredVoiceOk = !input.bare && !input.spoken && input.surface === "chat" && input.surfaceClass === "written" && mayUseClipVoices(input.actor);

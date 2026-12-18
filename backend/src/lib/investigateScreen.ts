@@ -24,6 +24,8 @@ import { buildOutboundQuery, type Evidence } from "@/lib/perception/outboundWord
 import { whatIsPlaying } from "@/lib/perception/whatIsPlaying";
 import { listCameras, pictureFrom } from "@/lib/perception/cameraSource";
 import { isAdultBand } from "@/lib/audience";
+import { getDeviceById } from "@/lib/devices";
+import { pictureOnce } from "@/lib/robotVision";
 
 const MAX_CLIPS = 6;
 const LISTEN_MS = 60_000;
@@ -204,7 +206,7 @@ export function defaultDeps(actor: PersonRow, band: AgeBand): InvestigateDeps {
 
 /** One `investigate_screen` tool call: the newest picture of the chat, else the named or only camera. */
 export async function investigateInChat(
-  input: { actor: PersonRow; band: AgeBand; title: string; camera: string; deviceId: string | null; conversationId: string; temporary: boolean },
+  input: { actor: PersonRow; band: AgeBand; title: string; camera: string; deviceId: string | null; conversationId: string; temporary: boolean; robotWaitMs?: number },
   deps?: InvestigateDeps,
 ): Promise<string> {
   if (!isAdultBand(input.band)) return "Only an adult can ask me to look into what is on a screen.";
@@ -214,6 +216,10 @@ export async function investigateInChat(
     const loaded = loadPictureParts(input.actor, input.conversationId, input.temporary, [{ id, name: "picture", media_type: "image/jpeg", width: 1, height: 1 }], VISION_PICTURE_TOKENS);
     const url = loaded.parts[0]?.url;
     if (url) picture = new Uint8Array(Buffer.from(url.slice(url.indexOf(",") + 1), "base64"));
+  } else if (!input.camera && input.deviceId && getDeviceById(input.deviceId)?.kind === "robot") {
+    // PERCEPT-59: spoken to a robot with no camera named, the robot's own camera is the source.
+    picture = await pictureOnce(input.deviceId, input.robotWaitMs);
+    if (!picture) return "Send a picture of the screen, or tell me which camera can see it, then ask again.";
   } else {
     const camera = input.camera || (listCameras().length === 1 ? listCameras()[0]! : "");
     if (camera) {

@@ -4,6 +4,7 @@ import type { AgeBand } from "@/lib/ageBand";
 import { isAdultBand } from "@/lib/audience";
 import { listCameras, requireAdultActor } from "@/lib/perception/cameraSource";
 
-export function investigateScreenAllowed(actor: PersonRow, band: AgeBand, hasPicture: boolean): boolean {
-  return isAdultBand(band) && requireAdultActor(actor).ok && (hasPicture || listCameras().length > 0);
+/** `robotCamera`: the turn is a robot's own and its camera is on, so the robot itself can be asked for a picture of the screen. */
+export function investigateScreenAllowed(actor: PersonRow, band: AgeBand, hasPicture: boolean, robotCamera = false): boolean {
+  return isAdultBand(band) && requireAdultActor(actor).ok && (hasPicture || robotCamera || listCameras().length > 0);
 }
