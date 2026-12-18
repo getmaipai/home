@@ -66,7 +66,7 @@ export class HomeProcess {
   private async start(): Promise<void> {
     this.proc = Bun.spawn(["bun", "run", "src/index.ts"], {
       cwd: BACKEND, stdout: "pipe", stderr: "pipe",
-      env: { ...process.env, MAIPAI_DATA_DIR: this.dataDir, PORT: String(this.port), MAIPAI_WYOMING_PORT: "off", ...this.env },
+      env: { ...process.env, NODE_ENV: "development", MAIPAI_DATA_DIR: this.dataDir, PORT: String(this.port), MAIPAI_WYOMING_PORT: "off", ...this.env },
     });
     for (const stream of [this.proc.stdout, this.proc.stderr]) {
       void (async () => {
