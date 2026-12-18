@@ -1528,6 +1528,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotHandling.ts` | HANDLING_EVENTS, poolClips, refreshHandlingPool, liveHandlingLine, __resetHandlingForTests |
 | `backend/src/lib/robotHost.ts` | __setRobotHostReleaseForTests, robotHostRelease, robotHostRunningVersion, __resetRobotHostsForTests, getRobotHostRecord, updateRobotHostRecord |
 | `backend/src/lib/robotLineFloor.ts` | floorReason, clipTextPassesFloor |
+| `backend/src/lib/robotNotices.ts` | queueRobotNotice, takeRobotNotice |
 | `backend/src/lib/robotOffers.ts` | OFFER_SNOOZE_MS, OFFER_BACKOFF_MS, OFFER_BACKOFF_AFTER_IGNORED, DEFAULT_OFFER_TTL_MS, createRobotOffer, personMayBeAddressed |
 | `backend/src/lib/robotOfflineWatch.ts` | ROBOT_OFFLINE_AFTER_MS, ROBOT_OFFLINE_POLL_MS, __setRobotOfflineNotifierForTests, __setRobotOfflineHubStartForTests, pollRobotOffline, startRobotOfflineWatch |
 | `backend/src/lib/robotPeople.ts` | followUpAllowed, listRobotPeople |
