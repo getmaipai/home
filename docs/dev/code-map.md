@@ -1197,7 +1197,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/memoryContentPolicy.ts` | CREDENTIAL_SAFE_MESSAGE, CREDENTIAL_REDACTION, detectCredential, hasDeclaredCredentialField, redactCredentials |
 | `backend/src/lib/memoryFraming.ts` | MEMORY_SECTION_HEADER, MEMORY_TRUST_REMINDER, NOTHING_STORED_LINE |
 | `backend/src/lib/memoryId.ts` | newMemoryRecordId |
-| `backend/src/lib/memoryIngestion.ts` | canonicalKey, storeEmbeddingInTx, supersedeInTx, ingestMemory, supersedeMemory, drainPendingWork |
+| `backend/src/lib/memoryIngestion.ts` | canonicalKey, companionOfSource, storeEmbeddingInTx, supersedeInTx, ingestMemory, supersedeMemory |
 | `backend/src/lib/memoryJudge.ts` | categoryToRecordKind, EXTRACTION_SCHEMA, exampleDateFor, promptExampleTexts, requestExampleText, instructionExampleText |
 | `backend/src/lib/memoryLexical.ts` | rareTermMatches |
 | `backend/src/lib/memoryProfile.ts` | PROFILE_CARD_MAX_LINES, PROFILE_CARD_MAX_CHARS, STANDING_PREFIX, profileItemFor, profileCardRuleLine, isProfileCardCategory |
