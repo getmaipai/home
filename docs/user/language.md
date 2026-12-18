@@ -5,13 +5,14 @@ description: Pick the language Home uses for you, see what the home default does
 
 # Language
 
-Home can show its buttons, menus and messages in English or in Spanish. Each person picks their own language, so one person can read Spanish while another reads English on the same Home.
+Home can show its buttons, menus and messages in English, Spanish or Portuguese. Each person picks their own language, so one person can read Spanish while another reads English on the same Home.
 
 These choices are there today:
 
 - **English (United States)**
 - **English (United Kingdom)**
 - **Español**
+- **Português (Brasil)**
 
 ## Pick your language
 
@@ -25,7 +26,7 @@ The whole screen changes at once. You do not sign out or reload the page. Each l
 
 The first choice in the list is **Same as the home**. It is what you have until you pick something else. If the owner or an admin changes the home's language later, everyone on **Same as the home** moves with it.
 
-When you pick **Español** or **English (United Kingdom)**, a short line appears under the list. It tells you that part of the text was translated by your home's own AI and may read oddly.
+When you pick **Español**, **Português (Brasil)** or **English (United Kingdom)**, a short line appears under the list. It tells you that part of the text was translated by your home's own AI and may read oddly.
 
 ![The Language card with Spanish picked, and the note under the list](../assets/screens/docs-profile-language-es.png)
 
@@ -74,3 +75,7 @@ They can fix the line for everyone. The steps are in the Developer guide, on the
 | The screen is in English after you picked Spanish | A line has no approved Spanish yet | Nothing is broken. Tell the person who runs your home if many lines are in English |
 | The sign-in page is in a language you did not pick | The sign-in page uses the home's language | Sign in. Home then switches to your own choice |
 | A date or a distance looks unusual | It follows the language you picked | Pick **English (United States)** if you want US dates and miles |
+
+## Ask your companion about languages
+
+Ask "What languages do you speak?" and your companion answers from Home's own settings, for example which spoken voices are installed. A robot answers in Spanish or Portuguese only after it hears a real phrase in that language. A cough, a hum or one word does not change its voice, and the next ordinary phrase in your home language brings it back.

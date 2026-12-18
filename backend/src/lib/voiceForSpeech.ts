@@ -10,7 +10,7 @@ import { companionVoiceKey } from "@/settings/companionVoiceKeys";
 import type { AgeBand } from "@/lib/ageBand";
 
 /** PERCEPT-14: the voice for a household language when nobody chose one. `id` is how the Stack lists it, `url` what its engine is asked for. */
-const LANGUAGE_VOICES: Record<string, { id: string; url: string }> = {
+export const LANGUAGE_VOICES: Record<string, { id: string; url: string }> = {
   es: { id: "pocket-tts-voice-es-alba", url: "es/alba" },
   pt: { id: "pocket-tts-voice-pt-alba", url: "pt/alba" },
 };

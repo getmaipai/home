@@ -2,7 +2,8 @@ import { computeVoiceVerdict } from "@/lib/voiceMatch";
 // Bridges the duplex socket session onto Home's turn pipeline so a full-
 // duplex conversation runs through the same safety, child gates and
 // memory as every other surface.
-import { languageHeard } from "@/lib/stt";
+import { languageHeardDetail } from "@/lib/stt";
+import { newLanguageFloor, nextSpokenLanguage } from "@/lib/languageFloor";
 import { runTurnNextStream } from "@/lib/turnMachine/turnNext";
 import { makeSynthesizer, makeTranscriber } from "@/lib/duplexSpeech";
 import { prewarmPrefix } from "@/lib/prefixPrewarm";
@@ -121,6 +122,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   const speech = makeTranscriber();
   // PERCEPT-13: a robot answers in the voice of the language it was just spoken to in, when nobody chose a voice.
   let spoken: string | undefined;
+  const languageFloor = newLanguageFloor();    // PERCEPT-53: noise and one word never flip the voice
   const synthesize = makeSynthesizer(synthesizeSpeechImpl, robotDeviceId ? () => voiceForSpeech({ actor, deviceId: robotDeviceId, spoken }) : undefined);
   let conversationId: string | undefined;
   /** Wall clock ms of the last prompt cache prime, for the warm throttle. */
@@ -188,7 +190,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   }
 
   async function safetyFirstGate(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[] }): Promise<GateResult> {
-    spoken = languageHeard(input.text) ?? spoken;
+    const heardIn = languageHeardDetail(input.text);
+    spoken = nextSpokenLanguage(languageFloor, { text: input.text, ...(heardIn ?? {}) }, String(getHouseholdSettingValue("household.locale") ?? "en"));
     if (!robotDeviceId) return "allow";
     const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE });
     const seen = addressed?.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;

@@ -8,15 +8,19 @@ import { getStackClient, resolveStackOffline, reportStackFailure } from "@/lib/s
 const STT_ROLE = "stt";
 
 /** PERCEPT-13: the language the Stack read in the last few utterances, by their words. In memory only, never stored with anything. */
-const heard = new Map<string, string>();
+const heard = new Map<string, { language: string; confidence?: number }>();
 const HEARD_KEPT = 20;
-export function noteHeardLanguage(text: string, language: string | undefined): void {
+export function noteHeardLanguage(text: string, language: string | undefined, confidence?: number): void {
   if (!language || language === "und") return;
-  heard.set(text, language);
+  heard.set(text, { language, ...(typeof confidence === "number" ? { confidence } : {}) });
   while (heard.size > HEARD_KEPT) heard.delete(heard.keys().next().value!);
 }
-export function languageHeard(text: string): string | undefined {
+/** The language tag and, when the Stack says how sure it is (0 to 1), the confidence. */
+export function languageHeardDetail(text: string): { language: string; confidence?: number } | undefined {
   return heard.get(text) ?? heard.get(text.trim());
+}
+export function languageHeard(text: string): string | undefined {
+  return languageHeardDetail(text)?.language;
 }
 
 /** One Stack STT call for both entry points: the form carries the audio, success clears the offline flag, failure reports it. */
@@ -25,7 +29,7 @@ async function transcribeViaStack(form: FormData): Promise<string> {
   try {
     const result = await getStackClient().transcribe(form);
     resolveStackOffline(STT_ROLE);
-    noteHeardLanguage(result.data.text.trim(), result.data.detected_language);
+    noteHeardLanguage(result.data.text.trim(), result.data.detected_language, result.data.language_confidence);
     return result.data.text;
   } catch (err) {
     reportStackFailure(err, STT_ROLE);
