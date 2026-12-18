@@ -536,6 +536,14 @@ export const CRISIS_SUPPORT_ACTIONS: ReadonlyArray<{ label: string; href: string
   { label: "Chat with 988", href: "https://988lifeline.org/chat/" },
 ];
 
+/** PERCEPT-30: the help lines a Portuguese home adds beside the 988 ones (which stay): the Brazilian CVV and Portugal's SNS 24 psychological line. Only ever more help, never less. */
+export const CRISIS_LOCALE_ACTIONS: Readonly<Record<string, ReadonlyArray<{ label: string; href: string }>>> = {
+  pt: [
+    { label: "Ligar 188 (CVV, Brasil)", href: "tel:188" },
+    { label: "Ligar 808 24 24 24 (SNS 24, Portugal)", href: "tel:808242424" },
+  ],
+};
+
 /** MINOR-TOPICS-01d: the one line a child's support block adds. The 988 line
  * and the links are unchanged for every band; this only goes first. */
 export const CHILD_CRISIS_LINE = "Tell a grown-up you trust right now.";
@@ -551,9 +559,9 @@ export const CHILD_HELP_LINES: Readonly<Record<string, { label: string; href: st
 /** The support block for a turn whose `crisis_resources` is set. For a child
  * the text opens with the trusted-grown-up line; `crisis_resources` itself
  * (the wire field) is the same for every band. */
-export function crisisSupportFor(crisisResources: string | undefined, band: "adult" | "teen" | "child", region = "US"): { title: string; text: string; actions: Array<{ label: string; href: string }> } | undefined {
+export function crisisSupportFor(crisisResources: string | undefined, band: "adult" | "teen" | "child", region = "US", locale = "en-US"): { title: string; text: string; actions: Array<{ label: string; href: string }> } | undefined {
   if (!crisisResources) return undefined;
-  const actions = CRISIS_SUPPORT_ACTIONS.map((action) => ({ ...action }));
+  const actions = [...CRISIS_SUPPORT_ACTIONS, ...(CRISIS_LOCALE_ACTIONS[locale.split("-")[0] ?? ""] ?? [])].map((action) => ({ ...action }));
   if (band !== "child") return { title: CRISIS_SUPPORT_TITLE, text: crisisResources, actions };
   const help = CHILD_HELP_LINES[region];
   return { title: CRISIS_SUPPORT_TITLE, text: `${CHILD_CRISIS_LINE} ${crisisResources}`, actions: help ? [...actions, { ...help }] : actions };

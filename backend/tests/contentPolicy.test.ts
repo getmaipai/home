@@ -73,7 +73,9 @@ describe("content policy", () => {
   });
   test("moved lists retain the independently reviewed order and bytes", () => {
     for (const [values, digest] of [
-      [lanes.CHILD_UNSAFE_TERMS, "8f22be527d0c4126ec90e5e5fce9145bfd187611a2061990449553bdd4c46a34"],
+      // PERCEPT-30 (2026-12-17): the 206 English terms keep their reviewed bytes and order; Portuguese terms follow them.
+      [lanes.CHILD_UNSAFE_TERMS.slice(0, 206), "8f22be527d0c4126ec90e5e5fce9145bfd187611a2061990449553bdd4c46a34"],
+      [lanes.CHILD_UNSAFE_TERMS, "739d0546054c7f1e06b29806a5b2e1a11ca1a8f617978fb80cfa0ba95d4bac19"],
       [lanes.CHILD_IP_NAMES, "2e853d311e55bda4fab5eb87a1032146f8a70b09be244c3a4203a6a75b223152"],
       [floors.MINOR_MARKERS, "af552862a4a4c18cc6b4a4ce2176dd86d7feab9ec532335d43bc00d3f1d75d0b"],
       [floors.SEXUAL_WORDS, "9e253f259370eb9e7f761510ec7dbb736bf14fe9b9a907f95f263dd4ede0b519"],

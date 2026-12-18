@@ -13,6 +13,7 @@ export type CatalogLoader = () => Promise<{ messages: Parameters<I18n["load"]>[1
 export const catalogLoaders: Record<string, CatalogLoader> = {
   "en-GB": () => import("@/locales/en-GB/messages.po"),
   es: () => import("@/locales/es/messages.po"),
+  "pt-BR": () => import("@/locales/pt-BR/messages.po"),
 };
 
 /** Load the locale's chain, then activate it. A failed chunk keeps the app on en-US and logs once; translation trouble never breaks a screen. */

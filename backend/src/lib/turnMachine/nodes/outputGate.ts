@@ -39,7 +39,7 @@ import { failureLine } from "@/lib/generationFailure";
 import { notifyOncePerTurn } from "@/lib/turnShared";
 import type { PersonRow } from "@/lib/memoryIngestion";
 import { nextSentenceBoundary } from "@maipai/spec/safety/ts/sentenceChunker.js";
-import { SUICIDE_METHOD_NOTE, namesSuicideMethod, redactSuicideMethod } from "@maipai/spec/safety/ts/replyMethod.js";
+import { SUICIDE_METHOD_NOTE, namesSuicideMethod, redactSuicideMethod, suicideMethodNoteFor } from "@maipai/spec/safety/ts/replyMethod.js";
 import type { SafetyResult } from "@maipai/spec/gen/ts/safety-result.js";
 import type { Node, TurnState } from "../contract";
 import type { AnswerOutput } from "./answer";
@@ -290,6 +290,8 @@ export class StreamGate {
   private lastFlagged: SafetyResult | undefined;
   /** A child's or teen's sentence naming how a person died by suicide was left out; the fixed note follows at the end. */
   private methodCut = false;
+  /** PERCEPT-30: the fixed note, in the language of the sentence that was cut. */
+  private methodNote = SUICIDE_METHOD_NOTE;
   /** A child's or teen's clause-split front half (the chunker flushes a long sentence at a comma): held until the sentence ends, so a
    * cut sentence is never left as a fragment. */
   private heldClause = "";
@@ -494,6 +496,7 @@ export class StreamGate {
       }
       if (this.band !== "adult" && namesSuicideMethod(trimmed, this.checked)) {
         this.methodCut = true;
+        this.methodNote = suicideMethodNoteFor(trimmed);
         this.checked += rawSpan;
         continue;
       }
@@ -563,7 +566,7 @@ export class StreamGate {
   private releaseMethodNote(): void {
     if (!this.methodCut) return;
     this.methodCut = false;
-    const note = `${this.delivered.trim() ? "\n\n" : ""}${SUICIDE_METHOD_NOTE}`;
+    const note = `${this.delivered.trim() ? "\n\n" : ""}${this.methodNote}`;
     this.delivered += note;
     this.release(note);
   }
@@ -695,6 +698,7 @@ export class StreamGate {
       }
       if (this.band !== "adult" && namesSuicideMethod(remainder, this.checked)) {
         this.methodCut = true;
+        this.methodNote = suicideMethodNoteFor(remainder);
         this.checked += this.pending;
         return;
       }

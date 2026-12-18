@@ -144,7 +144,16 @@ const MACHINE_TEXT = /https?:\/\/|www\.|@\w+\.\w+|\d|[:;]\s|\b[A-Za-z0-9_-]+\.(c
  * point is always outside the sentence's own words, so this is a second
  * guard on top of the boundary rule, not the only one. */
 export function isProtectedSentence(text: string): boolean {
-  return MACHINE_TEXT.test(text) || NUMBER_WORDS.test(text) || SAFETY_WORDS.test(text) || INSTRUCTION_START.test(text);
+  return MACHINE_TEXT.test(text) || NUMBER_WORDS.test(text) || SAFETY_WORDS.test(text) || INSTRUCTION_START.test(text) || isProtectedPortuguese(text);
+}
+
+/** PERCEPT-30: the Portuguese twins of the three lists above, read with accents removed so "não" and "nao" are the same word. Only ever more protection. */
+const PT_NUMBER_WORDS = /\b(?:um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|quinze|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|mil|milhao|milhoes|bilhao|meia|meio|metade|porcento)\b/;
+const PT_SAFETY_WORDS = /\b(?:emergencia|socorro|suicid\w*|crise|perig\w*|veneno|venenos|envenen\w*|overdose|ajuda|cvv|sns\s*24|samu|machuc\w*|ferid\w*|ferir|abuso|abus\w*|agress\w*|violencia|alergi\w*|remedio|remedios|medicamento|medicamentos|dose|doses|dosagem|alarme|lembrete|temporizador|cronometro|fumaca|nao\s+(?:posso|consigo)\s+ajudar|desculpe|desculpa|sinto\s+muito|adulto\s+de\s+confianca|fale\s+com|procure)\b/;
+const PT_INSTRUCTION_START = /^\s*(?:passo\s+\w+|primeiro|segundo|terceiro|depois|em\s+seguida|agora|por\s+fim|finalmente|certifique-se|lembre-se|nao|nunca|sempre|por\s+favor|ligue|aperte|toque|clique|abra|va\s+para|misture|adicione|coloque|pegue|ponha|mexa|despeje|asse|cozinhe|aqueca|tome)\b/;
+function isProtectedPortuguese(text: string): boolean {
+  const plain = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  return PT_NUMBER_WORDS.test(plain) || PT_SAFETY_WORDS.test(plain) || PT_INSTRUCTION_START.test(plain);
 }
 
 interface Trigger { pattern: RegExp; tags: string[]; place: "after" | "before" }

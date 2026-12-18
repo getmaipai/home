@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { SUPPORTED_LOCALES } from "@/lib/supportedLocales";
 
 const LINE = "The person's language is Spanish. Answer in Spanish unless they write in another language.";
+const LINE_PT = "The person's language is Brazilian Portuguese. Answer in Portuguese unless they write in another language.";
 const profile: ContextItem = { id: "profile-1", text: "Background about Sage.", source: "profile", subjects: [], disclosure: "child_ok" };
 
 type Band = "adult" | "teen" | "child";
@@ -24,9 +25,9 @@ function build(band: Band, surfaceClass: "written" | "spoken" | "glance", locale
 }
 
 describe("I18N-C1 language line", () => {
-  test("the table is closed: es only, English locales have no entry", () => {
-    expect(LANGUAGE_LINES).toEqual({ es: LINE });
-    for (const locale of SUPPORTED_LOCALES) if (locale !== "es") expect(LANGUAGE_LINES[locale]).toBeUndefined();
+  test("the table is closed: es and pt-BR only, English locales have no entry", () => {
+    expect(LANGUAGE_LINES).toEqual({ es: LINE, "pt-BR": LINE_PT });
+    for (const locale of SUPPORTED_LOCALES) if (locale !== "es" && locale !== "pt-BR") expect(LANGUAGE_LINES[locale]).toBeUndefined();
   });
 
   test("en-US and en-GB adult written prompts are byte-identical to the prompt without the feature", () => {

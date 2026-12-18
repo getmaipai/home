@@ -11,6 +11,7 @@ import type { TurnSignal } from "@maipai/spec/gen/ts/turn-signal.js";
 
 export const LANGUAGE_LINES: Readonly<Record<string, string>> = Object.freeze({
   es: "The person's language is Spanish. Answer in Spanish unless they write in another language.",
+  "pt-BR": "The person's language is Brazilian Portuguese. Answer in Portuguese unless they write in another language.",
 });
 
 /** "" (no line) unless this is a written adult turn (isWrittenAdultTurn) and the locale has a table entry. */
