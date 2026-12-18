@@ -5,6 +5,12 @@ import { computeVoiceVerdict } from "@/lib/voiceMatch";
 import { languageHeardDetail } from "@/lib/stt";
 import { newLanguageFloor, nextSpokenLanguage } from "@/lib/languageFloor";
 import { makeAmbientListener } from "@/lib/ambientListener";
+import { and, desc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { robotOffers } from "@/db/schema";
+
+/** Offers whose line a session already said, so a reconnect does not say it again. */
+const spokenOffers = new Set<string>();
 import { runTurnNextStream } from "@/lib/turnMachine/turnNext";
 import { makeSynthesizer, makeTranscriber } from "@/lib/duplexSpeech";
 import { prewarmPrefix } from "@/lib/prefixPrewarm";
@@ -232,6 +238,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   async function* reply(
     text: string,
     _history: { role: "user" | "assistant"; text: string }[] = [],
+    options?: { offerId?: string },
   ): AsyncIterable<string> {
     if (addressed) addressed.robotReplying();
     let spoken = "";
@@ -250,7 +257,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       return pending;
     }
     try {
-      const result = yield* orFiller(runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}) }));
+      const result = yield* orFiller(runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
       if (!result.ok) {
         spoken = "I could not answer that. Please try again.";
         yield spoken;
@@ -302,9 +309,19 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     }
   }
 
+  /** PERCEPT-61: the offer Home sent this robot for this person and has not yet had answered; said once, then left to the answer or the expiry. */
+  const openingOffer = robotDeviceId ? () => {
+    const row = db.select().from(robotOffers)
+      .where(and(eq(robotOffers.deviceId, robotDeviceId), eq(robotOffers.personId, actor.id), eq(robotOffers.state, "sent")))
+      .orderBy(desc(robotOffers.sentAt)).get();
+    if (!row || Date.parse(row.expiresAt) <= Date.now() || spokenOffers.has(row.id)) return null;
+    spokenOffers.add(row.id);
+    return { offerId: row.id, line: row.nonPersonalLine };
+  } : undefined;
   const ambient = robotDeviceId ? makeAmbientListener({ deviceId: robotDeviceId, person: actor, ...(opts.classify ? { classify: opts.classify } : {}) }) : undefined;
   return {
     ...(ambient ? { ambient } : {}),
+    ...(openingOffer ? { openingOffer } : {}),
     transcribe: speech,
     reply,
     synthesize,

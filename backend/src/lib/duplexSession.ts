@@ -204,7 +204,9 @@ export type DuplexDeps = {
   transcribe: {
     push(pcm: Int16Array): TranscriptEvent[];
   };
-  reply(text: string, history: { role: "user" | "assistant"; text: string }[]): AsyncIterable<string>;
+  reply(text: string, history: { role: "user" | "assistant"; text: string }[], options?: { offerId?: string }): AsyncIterable<string>;
+  /** PERCEPT-61: a robot that woke for an offer opens by saying the offer's plain line; the next words the person says answer that offer. */
+  openingOffer?(): { offerId: string; line: string } | null;
   synthesize(sentence: string): SpeechSource | Promise<SpeechSource>;
   now(): number;
   /** Primes the prompt cache while the person is still speaking. Fire and forget; never starts a reply. */
@@ -482,6 +484,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
    * Start one reply generation. With `modelTurn` false no model call happens:
    * the fixed goodbye is synthesized straight away instead.
    */
+  /** The offer the next reply answers: set when the person speaks after the robot said an offer's line. */
+  let nextReplyOffer: string | undefined;
+  let pendingOffer: string | undefined;
   function startReply(text: string, modelTurn = true, fixedLine = SLEEP_GOODBYE) {
     generation += 1;
     stream = new Uint8Array(0);
@@ -534,7 +539,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           if (firstPieceAt === null) firstPieceAt = deps.now();
           await speak(fixedLine);
         } else {
-          const iterator = deps.reply(text, history)[Symbol.asyncIterator]();
+          const offerId = nextReplyOffer;
+          nextReplyOffer = undefined;
+          const iterator = deps.reply(text, history, offerId ? { offerId } : undefined)[Symbol.asyncIterator]();
           replyIterator = iterator;
           for (;;) {
             const step = await nextStep(iterator);
@@ -782,6 +789,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       return;
     }
     if (deps.turnOnRequest === true && isLookRequest(text)) send({ type: "command", name: "look_at_speaker" });
+    if (pendingOffer && !sleepRequest) {
+      nextReplyOffer = pendingOffer;
+      pendingOffer = undefined;
+    }
     startReply(lastFinalText, !sleepRequest);
     if (sleepRequest) sleepGeneration = generation;
   }
@@ -939,6 +950,17 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const fresh = lastDirection && deps.now() - lastDirection.at <= 3 ? lastDirection.rad : undefined;
     send({ type: "command", name: "glance_sound", kind: event.class, ...(fresh === undefined ? {} : { yaw_deg: yawFromBearing(fresh) }) });
   });
+
+  // PERCEPT-61: a robot that woke for an offer says its plain line first; what the person says next answers it.
+  try {
+    const opening = deps.openingOffer?.();
+    if (opening) {
+      pendingOffer = opening.offerId;
+      startReply("", false, opening.line);
+    }
+  } catch {
+    // A failing offer lookup must not break the session.
+  }
 
   // Ask once, at the start, whether this session should stream what the robot sees.
   try {
