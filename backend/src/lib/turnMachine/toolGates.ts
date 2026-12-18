@@ -248,7 +248,9 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const referenceVideoOk = filmOk && ((input.imageCount ?? 0) > 0 || safeGate(input.referenceVideoAvailable ?? (() => false)));
   // CHAT-ASSIST-01: an identified adult on their own chat, never temporary (input.bare), never a robot or shared surface.
   const assistantOk = !input.bare && !input.temporary && isAdultBand(input.band) && isAdultRole(input.actor.role) && input.surface === "chat";
-  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds, codeOk, lookNowOk, assistantOk, lookCameraOk, whoIsThatOk, identifyThingOk, investigateOk);
+  // PERCEPT-54: by structure alone (rule 1: the person's wording is never read): a non-bare turn that is not a child's. The tool answers only about the companion itself.
+  const selfKnowledgeOk = !input.bare && !isChildBand(input.band);
+  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds, codeOk, lookNowOk, assistantOk, lookCameraOk, whoIsThatOk, identifyThingOk, investigateOk, selfKnowledgeOk);
   // FILM-ROUTING-02: one clip starts from one picture and refuses several (found 2026-11-12: the model kept choosing it for a commercial from four
   // photos). With several pictures attached and the film tool on offer, the single-clip tool is not offered, so the film tool is the video tool.
   const severalPictures = (input.imageCount ?? 0) > 1 && filmOk;

@@ -28,6 +28,7 @@ import { VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, v
 import { HOUSE_TOOL_ID } from "@/lib/house/ids";
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
+import { SELF_KNOWLEDGE_TOOL_ID, selfKnowledgeToolSpec } from "@/lib/selfKnowledgeTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { HOUSEHOLD_OFFERS } from "@/lib/household/offers";
 import { BROWSER_TOOL_ID, browserToolSpec } from "@/lib/stack/browserTool";
@@ -50,6 +51,8 @@ export interface VirtualToolRegistration {
 
 export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   { id: "start_project", offer: { mode: "base", priority: 6 }, spec: startProjectToolSpec },
+  // PERCEPT-54: a question about the companion itself (languages, abilities, setup), answered from Home's own pages and live settings (lib/selfKnowledgeTool.ts).
+  { id: SELF_KNOWLEDGE_TOOL_ID, offer: { mode: "conditional", gate: "selfKnowledgeAllowed", bench_row: "self-knowledge-tool", priority: 7 }, spec: selfKnowledgeToolSpec },
   // NEWS-DISCUSS-TOOL-2026-10-27: offered only on a turn whose message holds a reference the person can read (items/tool.ts).
   { id: READ_ITEM_TOOL_ID, offer: { mode: "conditional", gate: "itemReferenceAllowed", bench_row: "read-item", priority: 3 }, spec: readItemToolSpec },
   // WRITING-FORMATS-03: offered on a written, non-bare turn when an installed format fits the person's role (lib/writingFormats.ts).

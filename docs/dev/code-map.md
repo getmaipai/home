@@ -1587,6 +1587,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/secrets.ts` | SECRETS_KEY_NAME, SECRETS_KEY_ENV, householdKeyBytes, encryptSecret, decryptSecret, __resetSecretsKeyCacheForTests |
 | `backend/src/lib/selfKnowledge.ts` | selfQuestionKind, selfKnowledgeLine, defaultDocsRoot |
 | `backend/src/lib/selfKnowledgeLive.ts` | liveSelfKnowledgeLine |
+| `backend/src/lib/selfKnowledgeTool.ts` | SELF_KNOWLEDGE_TOOL_ID, selfKnowledgeToolSpec, runSelfKnowledgeTool |
 | `backend/src/lib/selfUrl.ts` | selfBaseUrl |
 | `backend/src/lib/sentUserMessages.ts` | rememberSentUserMessage, sentUserMessageFor, invalidateSentUserMessages, __clearSentUserMessagesForTests |
 | `backend/src/lib/serverConfig.ts` | SERVER_IDLE_TIMEOUT_SECONDS |

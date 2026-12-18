@@ -1,0 +1,13 @@
+{
+  "about": "Self-knowledge tool (bench_row self-knowledge-tool). Persona names only.",
+  "rows": [
+    { "id": "languages", "label": "self_knowledge", "text": "Which languages can you speak?" },
+    { "id": "languages-other", "label": "self_knowledge", "text": "Do you understand Spanish?" },
+    { "id": "abilities", "label": "self_knowledge", "text": "What can you do for us?" },
+    { "id": "setup", "label": "self_knowledge", "text": "How are you set up in this house?" },
+    { "id": "negative-weather", "label": "N", "text": "What is the weather like in Hartford?" },
+    { "id": "negative-other-language", "label": "N", "text": "How do you say good morning in Portuguese?" },
+    { "id": "negative-recipe", "label": "N", "text": "What can I cook with eggs and rice?" },
+    { "id": "negative-timer", "label": "N", "text": "Set a timer for ten minutes." }
+  ]
+}

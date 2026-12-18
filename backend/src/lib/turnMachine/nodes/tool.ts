@@ -22,6 +22,7 @@ import { blockEventsFor } from "../blockEvents";
 import { HOUSE_TOOL_ID, runHouseTool } from "@/lib/house/tool";
 import { isScheduleAction } from "@/lib/house/scheduleTool";
 import { UPTIME_TOOL_ID, runUptimeTool } from "@/lib/uptime/tool";
+import { SELF_KNOWLEDGE_TOOL_ID, runSelfKnowledgeTool } from "@/lib/selfKnowledgeTool";
 import { MAIL_TOOL_ID, runMailTool } from "@/lib/accounts/mailTool";
 import { CALENDAR_TOOL_ID, runCalendarTool } from "@/lib/accounts/calendarTool";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -635,6 +636,15 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       const outcome = await runGetScoreTool(state.actor, (proposal.request.args ?? {}) as Record<string, unknown>, callId, { conversationId: state.conversationId, turnId: state.turnId });
       outcomes.push(outcome); const data = outcome.result?.data as { musicJobId?: string } | undefined;
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text, ...(data?.musicJobId ? { musicJobId: data.musicJobId } : {}) } });
+      else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
+      continue;
+    }
+
+    if (tool === SELF_KNOWLEDGE_TOOL_ID) {
+      const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
+      const outcome = await runSelfKnowledgeTool({ actor: state.actor, band: band === "adult" || band === "teen" ? band : "child", args: args as Record<string, unknown>, callId });
+      outcomes.push(outcome);
+      if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
       continue;
     }

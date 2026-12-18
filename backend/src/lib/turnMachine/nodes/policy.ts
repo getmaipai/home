@@ -45,6 +45,7 @@ import { LIST_ACTIONS } from "@/lib/listActions";
 import { isAlarmActionCall } from "@/lib/alarmCalls";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
+import { SELF_KNOWLEDGE_TOOL_ID } from "@/lib/selfKnowledgeTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { householdActionKind, householdToolFor } from "@/lib/household";
 import { CODE_TOOL_ID, codeAskPrompt, validCodeArgs } from "@/lib/coding/chatTool";
@@ -581,6 +582,12 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
       } else entries.push({ proposal, decision: { allow: true } });
+      continue;
+    }
+
+    // PERCEPT-54: read-only facts about the companion itself from Home's own pages and settings; nothing to confirm, and nothing a search result could steer.
+    if (call.tool === SELF_KNOWLEDGE_TOOL_ID) {
+      entries.push({ proposal: { kind: "read_only", request: { tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, callId: call.id ?? call.tool } }, decision: { allow: true } });
       continue;
     }
 
