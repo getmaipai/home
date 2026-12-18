@@ -18,6 +18,8 @@ export class FakeStack {
   windows = 0;
   readonly shares: Array<[number, number]> = [];
   barks = 0;
+  /** The pitch shares of every voice the Stack was asked to embed, in percent. */
+  embedded: number[][] = [];
   /** Voice ids the stand-in says are installed. */
   voices: string[] = [];
 
@@ -45,6 +47,17 @@ export class FakeStack {
           const barked = share > 0.5;
           if (barked) this.barks += 1;
           return Response.json({ events: barked ? [{ class: "dog_barking", score: 0.92 }] : [] });
+        }
+        if (path.endsWith("/audio/speaker-embedding")) {
+          // The stand-in voice model: a speaker is the pitch they talk at. Each of these pitches is one direction in an 8-number space.
+          const form = await req.formData();
+          const wav = new Uint8Array(await (form.get("file") as unknown as Blob).arrayBuffer());
+          const pcm = new Int16Array(wav.buffer.slice(wav.byteOffset + 44, wav.byteOffset + wav.byteLength - ((wav.byteLength - 44) % 2)));
+          const pitches = [200, 300, 400, 500, 600, 700, 800, 900];
+          const shares = pitches.map((hz) => toneShare(pcm, 16000, hz));
+          this.embedded.push(shares.map((x) => Math.round(x * 100)));
+          const embedding = Array.from({ length: 192 }, (_, i) => shares[i % shares.length]!);      // the real model gives 192 numbers; the pitch fills them in turn
+          return Response.json({ model_id: "nemo-titanet-small-v1", dim: 192, embedding });
         }
         if (path.endsWith("/audio/speech")) {
           const form = await req.formData();

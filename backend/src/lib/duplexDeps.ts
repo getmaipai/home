@@ -37,7 +37,9 @@ import { automaticTvDirectionDropForTurn, tvDirectionDropForTurn, updateRobotTvD
 import { gateOutcome, makeAddressedGate } from "@/lib/robotAddressedGate";
 import { summarizeEvidence } from "@/lib/robotSourceEvidence";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
-import { hearForMeeting } from "@/lib/perception/meetVoice";
+import { hearForMeeting, LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
+import { metSpeakerFor, noteSpeaker } from "@/lib/perception/speakerNow";
+import { rememberForSpeaker } from "@/lib/perception/personMemory";
 import { parseNaming } from "@/lib/perception/naming";
 import { noteHeardFact, saysSomethingLasting } from "@/lib/perception/heardFact";
 import { heardDuringTask, startTask } from "@/lib/perception/taskSession";
@@ -110,6 +112,8 @@ function isDigit(char: string | undefined): boolean {
 const WARM_MIN_GAP_MS = 20_000;
 const DUPLEX_SAMPLE_RATE = 16000;
 const FALLBACK_PARTNER_NAME = "Reachy";
+/** A met-at-home match already cleared its own bar; memory asks for a number, and this is the one a cleared match counts as. */
+const MET_MATCH_CONFIDENCE = 0.9;
 async function embedClip(clip: Float32Array): Promise<number[] | null> {
   try {
     const form = new FormData();
@@ -213,6 +217,16 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (robotDeviceId && !heardDuringTask(robotDeviceId, input.text)) {
       const what = parseWatchRequest(input.text);
       if (what) startTask({ deviceId: robotDeviceId, personId: actor.id, what });
+    }
+    // PERCEPT-29 attribution: whose voice is this, among the people met at home? Held for the turn (addressing) and used for memory below.
+    // It decides nothing else: the turn still runs as this robot's person, and a guest keeps the child-safe band.
+    if (getHouseholdSettingValue(LEARN_AT_HOME_KEY) === true && parseNaming(input.text) === null) {
+      try {
+        const heard = await embedClip(input.clip);
+        const who = heard ? metSpeakerFor(heard, actor) : null;
+        noteSpeaker(robotDeviceId, who);
+        if (who && saysSomethingLasting(input.text)) rememberForSpeaker({ personId: who.id, confidence: MET_MATCH_CONFIDENCE }, { text: input.text.trim(), at: new Date().toISOString() });
+      } catch { noteSpeaker(robotDeviceId, null); }
     }
     // PERCEPT-29 (rule I12): a naming line heard in this speaker's own voice is learned here, behind one household switch. Errors are swallowed
     // and the gate result never changes.

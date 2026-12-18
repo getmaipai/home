@@ -61,6 +61,7 @@ import type { LlmImagePart } from "@/lib/llm";
 import { chatCatalogEntry } from "@/lib/modelCatalog";
 import { historyLine, noPictureLine, robotSceneBlock, sceneContextLine, sceneFor, sceneTiming } from "@/lib/robotVision";
 import { roomCueLine } from "@/lib/placeRoom";
+import { speakerContextLine } from "@/lib/perception/speakerNow";
 import { dropInterruptedReply, mayCarryInterruptedReply, takeInterruptedReply } from "@/lib/interruptedReply";
 import { surfaceClassOf } from "@/lib/surfaceClass";
 import { carriesCrisisSignal } from "@/lib/safety";
@@ -748,6 +749,8 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // PLACE-04: where this robot stands, one line, the room name only (P5). While a question waits it says what was asked.
     const room = roomCueLine(state.deviceId);
     if (room) items.push({ id: "robot-room", text: room, source: "memory", subjects: [], disclosure: "child_ok" });
+    const speaking = speakerContextLine(state.deviceId);
+    if (speaking) items.push({ id: "robot-speaker", text: speaking, source: "memory", subjects: [], disclosure: "child_ok" });
     const earlier = historyLine(state.deviceId);
     if (earlier) items.push({ id: "robot-history", text: earlier, source: "camera", subjects: [], disclosure: "child_ok" });
     const song = heardSongFor(state.deviceId, now.getTime());

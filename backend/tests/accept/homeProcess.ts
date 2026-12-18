@@ -165,11 +165,11 @@ export class VoiceSocket {
     return v;
   }
   /** A tone (speech stands in as loud sound) for `seconds`, then silence for `quiet` seconds. */
-  async say(seconds: number, quiet = 1.4): Promise<void> {
+  async say(seconds: number, quiet = 1.4, hz = 300): Promise<void> {
     for (let n = 0; n < Math.round(seconds * 50) + Math.round(quiet * 50); n++) {
       const loud = n < Math.round(seconds * 50);
       const frame = new Int16Array(320);
-      for (let i = 0; i < 320; i++) frame[i] = loud ? Math.round(9000 * Math.sin((2 * Math.PI * 300 * (this.clock++)) / 16000)) : (this.clock++, 0);
+      for (let i = 0; i < 320; i++) frame[i] = loud ? Math.round(9000 * Math.sin((2 * Math.PI * hz * (this.clock++)) / 16000)) : (this.clock++, 0);
       this.ws.send(frame);
       await Bun.sleep(20);
     }
