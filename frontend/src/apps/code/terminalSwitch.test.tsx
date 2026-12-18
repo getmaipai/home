@@ -12,7 +12,7 @@ afterEach(() => { cleanup(); link = null; });
 function fakeSocket() {
   const sent: unknown[] = [];
   const socket = { readyState: 0, binaryType: "", sent, send: (f: unknown) => sent.push(f), close: () => undefined,
-    onopen: null as null | (() => void), onmessage: null as null | ((e: { data: unknown }) => void), onclose: null as null | ((e: { code: number }) => void) };
+    onopen: null as null | (() => void), onmessage: null as null | ((e: { data: unknown }) => void), onclose: null as null | ((e: { code: number; reason?: string }) => void) };
   return socket;
 }
 
@@ -36,4 +36,14 @@ test("size and keys wait for the socket, output waits for the view, and a refusa
   expect(page.getByText(/not available to you/)).toBeTruthy();
   fireEvent.click(page.getByRole("button", { name: "Open again" }));
   expect(sockets.length).toBe(2);
+});
+
+test("each way the Stack cannot give a terminal says what to do", () => {
+  for (const [reason, words] of [["old_image", /older version.*open a new one/], ["no_sandbox", /Send it a message/], ["no_stack", /Status page/], ["unreachable", /Try again in a moment/]] as const) {
+    const sockets: ReturnType<typeof fakeSocket>[] = [];
+    const page = render(<TerminalPane id="csess-1" connect={() => { const s = fakeSocket(); sockets.push(s); return s as never; }} />);
+    act(() => { sockets[0]!.onclose!({ code: 1011, reason }); });
+    expect(page.getByText(words)).toBeTruthy();
+    cleanup();
+  }
 });

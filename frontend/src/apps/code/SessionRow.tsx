@@ -1,9 +1,9 @@
 // CODE-UX-01 and CODE-UI-04: one row of the sessions column: a status dot, the title, where it runs, and one state line ("Needs you", "Working", "Done 4m ago"), with Chat's row menu (Rename, Pin, Archive, Delete), an unread dot and a "Needs you" state. The menu is the
-// kit's dropdown; the labels, the order and the inline rename follow Chat's thread list. The row's marker rule is `rowMarker` in codeList.ts.
+// kit's dropdown at Chat's row size (density compact: one line per item, 192px minimum); the labels, the order and the inline rename follow Chat's thread list. The row's marker rule is `rowMarker` in codeList.ts.
 import { i18n } from "@lingui/core";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@maipai/ui/src/dashboard/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
 import { getIcon } from "@maipai/ui/src/icons";
@@ -70,6 +70,7 @@ export function SessionRow({ session, currentId, actions, onOpen, mobile = false
   const settled = useRef(false);
   const restoreFocus = useRef(false);
   useEffect(() => { if (renaming) { inputRef.current?.focus(); inputRef.current?.select(); } else if (restoreFocus.current) { restoreFocus.current = false; triggerRef.current?.focus(); } }, [renaming]);
+  const renameNext = useRef(false);
   const startRename = () => { settled.current = false; setName(session.title); setRenaming(true); };
   // Enter saves, Escape cancels, leaving the field saves (the keys Chat's rename uses). An empty or unchanged name closes without a call; a refused one keeps the field open.
   const finish = (focus: boolean) => { restoreFocus.current = focus; setRenaming(false); };
@@ -109,12 +110,12 @@ export function SessionRow({ session, currentId, actions, onOpen, mobile = false
     {failedLine ? <Button type="button" size="xs" variant="outline" data-slot="code-row-retry" onClick={() => void actions.retry(session.id)}>{i18n._({ id: "Retry", message: "Retry" })}</Button> : null}
     <span data-slot="code-session-more-wrap" className={cn("shrink-0", !mobile && "opacity-0 focus-within:opacity-100 group-hover:opacity-100 group-data-active:opacity-100 has-aria-expanded:opacity-100")}>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button ref={triggerRef} variant="ghost" size="icon-xs" data-slot="code-session-more" aria-label={i18n._({ id: "More options for {title}", message: "More options for {title}", values: { title: session.title } })} />}>
-          <MoreIcon aria-hidden />
+        <DropdownMenuTrigger asChild>
+          <Button ref={triggerRef} variant="ghost" size="icon-xs" data-slot="code-session-more" aria-label={i18n._({ id: "More options for {title}", message: "More options for {title}", values: { title: session.title } })}><MoreIcon aria-hidden /></Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" side={mobile ? "bottom" : "right"} sideOffset={6}>
+        <DropdownMenuContent align="start" side={mobile ? "bottom" : "right"} sideOffset={6} density="compact" onCloseAutoFocus={(event) => { if (renameNext.current) { renameNext.current = false; event.preventDefault(); startRename(); } }}>
           <DropdownMenuItem onClick={() => navigate(newSessionHereHref(session.id))}><PlusIcon aria-hidden className="size-4" />{i18n._({ id: "New session here", message: "New session here" })}</DropdownMenuItem>
-          <DropdownMenuItem onClick={startRename}><PencilIcon aria-hidden className="size-4" />{i18n._({ id: "Rename", message: "Rename" })}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { renameNext.current = true; }}><PencilIcon aria-hidden className="size-4" />{i18n._({ id: "Rename", message: "Rename" })}</DropdownMenuItem>
           <DropdownMenuItem onClick={() => void actions.pin(session.id, !pinned)}>
             {pinned ? <PinOffIcon aria-hidden className="size-4" /> : <PinIcon aria-hidden className="size-4" />}{pinned ? i18n._({ id: "Unpin", message: "Unpin" }) : i18n._({ id: "Pin", message: "Pin" })}
           </DropdownMenuItem>

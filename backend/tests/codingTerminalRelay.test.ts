@@ -8,7 +8,7 @@ import { invalidatePass } from "@/lib/filter/passCache";
 import { setHouseholdSettingValue, writeLayerRow } from "@/lib/settings";
 import { __setMissingCodingPieceForTests } from "@/lib/stackCodingPieces";
 import { codingSessionRefusal, createCodingSession, markSessionDeleted } from "@/lib/codingSessions";
-import { MAX_INPUT_BYTES, TerminalRelays, inputKind, terminalRefusal, terminalUpstream } from "@/lib/codingTerminalRelay";
+import { MAX_INPUT_BYTES, TerminalRelays, inputKind, stackErrorReason, terminalRefusal, terminalUpstream } from "@/lib/codingTerminalRelay";
 import { ENV, input, owner, person, startRig } from "./codingRig";
 
 const HOST = "home.example:8787";
@@ -147,5 +147,13 @@ describe("the rig wiring behind the refusals", () => {
     const a = owner();
     expect(codingSessionRefusal(a)).toContain("engine");
     rig.restore();
+  });
+});
+describe("what a Stack error frame becomes for the page", () => {
+  test("an old sandbox image is told apart; anything else stays unreachable", () => {
+    const old = JSON.stringify({ t: "error", error: "This session was started from an older sandbox image that lacks a program the terminal needs, and a newer image replaces it. Stop this session and open a new one." });
+    expect(stackErrorReason(old)).toBe("old_image");
+    expect(stackErrorReason(JSON.stringify({ t: "error", error: "The terminal could not attach." }))).toBe("unreachable");
+    expect(stackErrorReason("not json")).toBe("unreachable");
   });
 });

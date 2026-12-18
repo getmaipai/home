@@ -12,7 +12,7 @@ import { audienceBand } from "@/lib/audience";
 import { getPersonSettingValue } from "@/lib/settings";
 import { getStackUrl } from "@/lib/stackEngine";
 import { homeViewToken, HOME_TOKEN_HEADER } from "@/lib/stack/homeViewToken";
-import { inputKind, terminalRefusal, TerminalRelays, terminalUpstream } from "@/lib/codingTerminalRelay";
+import { inputKind, stackErrorReason, terminalRefusal, TerminalRelays, terminalUpstream } from "@/lib/codingTerminalRelay";
 import { warmCodingSession } from "@/lib/codingTurns";
 import { closeAgentWindow, openAgentWindow } from "@/lib/codingAgentWindow";
 import type { PersonRow } from "@/types";
@@ -85,7 +85,7 @@ codingTerminalRoutes.get("/:id/terminal",
         upstream.onmessage = (message) => {
           if (ended) return;
           // The Stack's refusal is a JSON frame meant for Home, not for the screen: the page gets the close code and its own words.
-          if (typeof message.data === "string" && message.data.startsWith('{"t":"error"')) { end(1011, "unreachable"); return; }
+          if (typeof message.data === "string" && message.data.startsWith('{"t":"error"')) { end(1011, stackErrorReason(message.data)); return; }
           page?.send(message.data as string | ArrayBuffer);
         };
         upstream.onclose = () => end(1000, "closed");

@@ -63,7 +63,7 @@ const findRow = (title: string) => [...document.querySelectorAll('[data-slot="co
 const rowOf = async (title: string) => { await waitFor(() => expect(findRow(title) !== undefined).toBe(true)); return findRow(title)!; };
 async function choose(title: string, item: string) {
   const row = await rowOf(title);
-  fireEvent.click(row.querySelector('[data-slot="code-session-more"]')!);
+  fireEvent.pointerDown(row.querySelector('[data-slot="code-session-more"]')!, { button: 0, ctrlKey: false, pointerId: 1 });
   fireEvent.click(await within(document.body).findByText(item, { selector: '[role="menuitem"]' }));
 }
 
@@ -168,7 +168,7 @@ describe("Continue on your computer", () => {
     URL.createObjectURL = () => "blob:x"; URL.revokeObjectURL = () => {};
     try {
       const view = renderWithQueryClient(<MemoryRouter initialEntries={["/apps/code"]}><CodePage /></MemoryRouter>);
-      fireEvent.click(await view.findByRole("button", { name: "More options for Fix the thermostat" }));
+      fireEvent.pointerDown(await view.findByRole("button", { name: "More options for Fix the thermostat" }), { button: 0, ctrlKey: false, pointerId: 1 });
       fireEvent.click(await within(document.body).findByRole("menuitem", { name: "Continue on your computer" }));
       await waitFor(() => expect(saved).toEqual(["maipai-csess-aaaaaa.md", "maipai-csess-aaaaaa.patch"]));
       expect(calls).toContain("GET /api/code/sessions/csess-aaaaaa/handoff");

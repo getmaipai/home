@@ -21,6 +21,11 @@ export function terminalRefusal(input: { person: PersonRow; sessionId: string; o
   return null;
 }
 
+/** The Stack's error frame as a short close reason the page has words for. Only "old_image" (the sandbox machine predates the image the terminal needs) is told apart; everything else stays "unreachable". */
+export function stackErrorReason(frame: string): "old_image" | "unreachable" {
+  try { return /older sandbox image/i.test(String((JSON.parse(frame) as { error?: unknown }).error ?? "")) ? "old_image" : "unreachable"; } catch { return "unreachable"; }
+}
+
 export type InputKind = "keys" | "resize" | "too_big" | "bad";
 
 /** One frame from the page: binary is keys, text is a resize message or bad, and anything over the cap is too_big. */

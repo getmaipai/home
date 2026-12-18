@@ -49,6 +49,8 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   }, retry: false });
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [surface, setSurface] = useState<"chat" | "terminal">("chat");
+  // A session opens on its chat, whatever the last one was left on.
+  useEffect(() => { setSurface("chat"); }, [id]);
   // CODE-NOTIFY-01: the alert opens this screen, so the card that waits is brought to the middle once per opening. After that the scroll belongs to the person.
   const threadBox = useRef<HTMLDivElement | null>(null);
   const scrolledFor = useRef<string | null>(null);

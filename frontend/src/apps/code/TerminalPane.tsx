@@ -9,15 +9,21 @@ import { Stack } from "./layout";
 export const terminalSocketUrl = (id: string, at: { protocol: string; host: string } = window.location, agent = false) =>
   `${at.protocol === "https:" ? "wss" : "ws"}://${at.host}/api/code/sessions/${encodeURIComponent(id)}/terminal${agent ? "?window=agent" : ""}`;
 
-type State = "connecting" | "open" | "closed" | "not_allowed" | "unreachable";
+type State = "connecting" | "open" | "closed" | "not_allowed" | "unreachable" | "old_sandbox" | "no_sandbox" | "no_engine";
 
 function words(state: State): string | undefined {
   if (state === "connecting") return i18n._({ id: "Opening the terminal…", message: "Opening the terminal…" });
   if (state === "closed") return i18n._({ id: "The terminal closed.", message: "The terminal closed." });
   if (state === "not_allowed") return i18n._({ id: "The terminal is not available to you right now. Ask a guardian or the household owner.", message: "The terminal is not available to you right now. Ask a guardian or the household owner." });
+  if (state === "old_sandbox") return i18n._({ id: "This session's sandbox is from an older version and has no terminal. Stop this session and open a new one.", message: "This session's sandbox is from an older version and has no terminal. Stop this session and open a new one." });
+  if (state === "no_sandbox") return i18n._({ id: "This session has no sandbox running yet. Send it a message, then open the terminal again.", message: "This session has no sandbox running yet. Send it a message, then open the terminal again." });
+  if (state === "no_engine") return i18n._({ id: "Home cannot reach the AI engine that holds the sandbox. Check the Status page, then open the terminal again.", message: "Home cannot reach the AI engine that holds the sandbox. Check the Status page, then open the terminal again." });
   if (state === "unreachable") return i18n._({ id: "The terminal could not be reached. Try again in a moment.", message: "The terminal could not be reached. Try again in a moment." });
   return undefined;
 }
+
+/** What a 1011 close means to the person, from the reason Home gave (codingTerminal.ts). */
+const closeState = (reason?: string): State => reason === "old_image" ? "old_sandbox" : reason === "no_sandbox" ? "no_sandbox" : reason === "no_stack" ? "no_engine" : "unreachable";
 
 export function TerminalPane({ id, connect = (url: string) => new WebSocket(url) }: { id: string; connect?: (url: string) => WebSocket }) {
   const [attempt, setAttempt] = useState(0);
@@ -39,7 +45,7 @@ export function TerminalPane({ id, connect = (url: string) => new WebSocket(url)
       const chunk = typeof event.data === "string" ? event.data : new Uint8Array(event.data as ArrayBuffer);
       if (listener) listener(chunk); else unread.push(chunk);
     };
-    socket.onclose = (event) => setState(event.code === 1008 ? "not_allowed" : event.code === 1011 ? "unreachable" : "closed");
+    socket.onclose = (event: { code: number; reason?: string }) => setState(event.code === 1008 ? "not_allowed" : event.code === 1011 ? closeState(event.reason) : "closed");
     setLink({
       write: (data) => send(new TextEncoder().encode(data)),
       resize: (cols, rows) => send(JSON.stringify({ resize: { cols, rows } })),

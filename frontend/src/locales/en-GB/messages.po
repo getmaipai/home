@@ -2447,7 +2447,7 @@ msgid "Active"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:173
+#: src/apps/code/SessionView.tsx:175
 #: src/shell/coreLabels.ts:20
 #: src/shell/InstallDock.tsx:263
 #: src/shell/InstallDock.tsx:293
@@ -3147,7 +3147,7 @@ msgid "after: {text}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:57
+#: src/apps/code/TerminalPane.tsx:63
 msgid "Agent"
 msgstr ""
 
@@ -4057,7 +4057,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:226
 #: src/apps/chat/chatHeaderBar.tsx:315
-#: src/apps/code/SessionRow.tsx:122
+#: src/apps/code/SessionRow.tsx:123
 msgid "Archive"
 msgstr ""
 
@@ -4492,7 +4492,7 @@ msgid "Back to robots"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:148
+#: src/apps/code/SessionView.tsx:150
 msgid "Back to sessions"
 msgstr ""
 
@@ -5656,8 +5656,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:47
-#: src/apps/code/SessionView.tsx:171
-#: src/apps/code/SessionView.tsx:187
+#: src/apps/code/SessionView.tsx:173
+#: src/apps/code/SessionView.tsx:189
 msgid "Changes"
 msgstr ""
 
@@ -5739,7 +5739,7 @@ msgid "setting.tts.voice_id.option_label.charles"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:190
+#: src/apps/code/SessionView.tsx:192
 #: src/apps/settings/AiFeatureModes.tsx:18
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/AmbientCompanionPane.tsx:329
@@ -7048,7 +7048,7 @@ msgid "Clone settings"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:178
+#: src/apps/code/SessionView.tsx:180
 #: src/apps/settings/EngineLinkCredentialSection.tsx:288
 #: src/apps/settings/StackChanInstallDialog.tsx:153
 #: src/apps/setup/AwayFromHome.tsx:175
@@ -7653,7 +7653,7 @@ msgid "Continue in Chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:121
+#: src/apps/code/SessionRow.tsx:122
 msgid "Continue on your computer"
 msgstr ""
 
@@ -7921,7 +7921,7 @@ msgid "Could not change that errand."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:214
+#: src/apps/code/SessionView.tsx:216
 msgid "Could not change that. Try again."
 msgstr ""
 
@@ -8604,7 +8604,7 @@ msgid "Could not open the live view of {name}. Check that it is switched on, the
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:171
+#: src/apps/code/SessionView.tsx:173
 msgid "Could not open the pull request. Try again."
 msgstr ""
 
@@ -8614,7 +8614,7 @@ msgid "Could not open this app. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:148
+#: src/apps/code/SessionView.tsx:150
 msgid "Could not open this session. Try again."
 msgstr ""
 
@@ -8645,7 +8645,7 @@ msgid "Could not post the note."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:171
+#: src/apps/code/SessionView.tsx:173
 msgid "Could not push. Try again."
 msgstr ""
 
@@ -8763,7 +8763,7 @@ msgid "Could not restore this chat. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:220
+#: src/apps/code/SessionView.tsx:222
 msgid "Could not resume. Try again."
 msgstr ""
 
@@ -8773,7 +8773,7 @@ msgid "Could not retry this session."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:212
+#: src/apps/code/SessionView.tsx:214
 msgid "Could not retry. Try again."
 msgstr ""
 
@@ -8966,7 +8966,7 @@ msgid "Could not search your network for a robot."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:217
+#: src/apps/code/SessionView.tsx:219
 msgid "Could not send that message now. Try again."
 msgstr ""
 
@@ -8982,12 +8982,12 @@ msgid "Could not send that to {name}. Check that it is switched on, then try aga
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:206
+#: src/apps/code/SessionView.tsx:208
 msgid "Could not send that. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:215
+#: src/apps/code/SessionView.tsx:217
 msgid "Could not send your answer. Try again."
 msgstr ""
 
@@ -9068,8 +9068,8 @@ msgid "Could not stop that. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:185
-#: src/apps/code/SessionView.tsx:207
+#: src/apps/code/SessionView.tsx:187
+#: src/apps/code/SessionView.tsx:209
 msgid "Could not stop. Try again."
 msgstr ""
 
@@ -9084,13 +9084,13 @@ msgid "Could not test the connection."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:186
+#: src/apps/code/SessionView.tsx:188
 msgid "Could not unarchive this session. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:171
 #: src/apps/code/SessionView.tsx:173
+#: src/apps/code/SessionView.tsx:175
 msgid "Could not undo that. Try again."
 msgstr ""
 
@@ -9803,7 +9803,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:318
 #: src/apps/clock/AlarmEditor.tsx:115
 #: src/apps/clock/TimersTab.tsx:165
-#: src/apps/code/SessionRow.tsx:124
+#: src/apps/code/SessionRow.tsx:125
 #: src/apps/people/VoiceEnrollmentBody.tsx:105
 #: src/apps/reminders/ListMenu.tsx:38
 #: src/apps/settings/CommandsSection.tsx:203
@@ -11714,7 +11714,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:297
-#: src/apps/code/SessionView.tsx:172
+#: src/apps/code/SessionView.tsx:174
 msgid "Files"
 msgstr ""
 
@@ -13697,6 +13697,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:36
 msgid "failure.voice.microphone_blocked.adultNoRepairs"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/TerminalPane.tsx:20
+msgid "Home cannot reach the AI engine that holds the sandbox. Check the Status page, then open the terminal again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -15975,7 +15980,7 @@ msgid "Keep network"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:178
+#: src/apps/code/SessionView.tsx:180
 msgid "Keep open"
 msgstr ""
 
@@ -16953,7 +16958,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:321
-#: src/apps/code/SessionView.tsx:195
+#: src/apps/code/SessionView.tsx:197
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
@@ -19105,7 +19110,7 @@ msgid "setting.access.tier.max.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:196
+#: src/apps/code/SessionView.tsx:198
 msgid "Max from the next message"
 msgstr ""
 
@@ -19254,7 +19259,7 @@ msgid "Memory used by the whole system."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:210
+#: src/apps/code/SessionView.tsx:212
 msgid "Message {n} is waiting"
 msgstr ""
 
@@ -19643,7 +19648,7 @@ msgid "More options for {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:112
+#: src/apps/code/SessionRow.tsx:114
 msgid "More options for {title}"
 msgstr ""
 
@@ -20379,7 +20384,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionRow.tsx:46
-#: src/apps/code/SessionRow.tsx:107
+#: src/apps/code/SessionRow.tsx:108
 msgid "New activity"
 msgstr ""
 
@@ -20478,7 +20483,7 @@ msgid "New session"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:116
+#: src/apps/code/SessionRow.tsx:117
 msgid "New session here"
 msgstr ""
 
@@ -21667,7 +21672,7 @@ msgid "Note"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:175
+#: src/apps/code/SessionView.tsx:177
 msgid "Notes"
 msgstr ""
 
@@ -22804,7 +22809,7 @@ msgid "Open Activity"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:60
+#: src/apps/code/TerminalPane.tsx:66
 msgid "Open again"
 msgstr ""
 
@@ -24140,7 +24145,7 @@ msgid "Pictures, videos, songs and messages show up here."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:119
+#: src/apps/code/SessionRow.tsx:120
 #: src/shell/pages/ProjectsPage.tsx:184
 msgid "Pin"
 msgstr ""
@@ -24269,7 +24274,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:56
 #: src/apps/code/SessionTabs.tsx:106
-#: src/apps/code/SessionView.tsx:174
+#: src/apps/code/SessionView.tsx:176
 msgid "Plan"
 msgstr ""
 
@@ -25746,7 +25751,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:256
 #: src/apps/chat/chatHeaderBar.tsx:306
 #: src/apps/clock/TimersTab.tsx:164
-#: src/apps/code/SessionRow.tsx:117
+#: src/apps/code/SessionRow.tsx:118
 #: src/apps/reminders/ListMenu.tsx:36
 #: src/apps/settings/CodingSettings.tsx:134
 #: src/apps/settings/PlacesSection.tsx:147
@@ -25795,7 +25800,7 @@ msgid "Rename quick timer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:86
+#: src/apps/code/SessionRow.tsx:87
 msgid "Rename session"
 msgstr ""
 
@@ -26208,7 +26213,7 @@ msgstr ""
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
 #: src/apps/code/CodeThread.tsx:256
-#: src/apps/code/SessionRow.tsx:109
+#: src/apps/code/SessionRow.tsx:110
 #: src/apps/reminders/RemindersPage.tsx:203
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
@@ -27925,7 +27930,7 @@ msgid "Service, e.g. turn_off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:178
+#: src/apps/code/SessionView.tsx:180
 msgid "Session details"
 msgstr ""
 
@@ -28444,7 +28449,7 @@ msgid "Shelf"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:56
+#: src/apps/code/TerminalPane.tsx:62
 msgid "Shell"
 msgstr ""
 
@@ -30479,7 +30484,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:119
 #: src/apps/clock/StopwatchTab.tsx:66
-#: src/apps/code/SessionView.tsx:185
+#: src/apps/code/SessionView.tsx:187
 #: src/apps/settings/StackChanInstallDialog.tsx:146
 #: src/apps/settings/VoiceBrowserSection.tsx:99
 #: src/apps/settings/VoiceLibraryBrowser.tsx:251
@@ -30893,7 +30898,7 @@ msgid "Switch the chat engine only"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:162
+#: src/apps/code/SessionView.tsx:164
 msgid "Switched to {tier}"
 msgstr ""
 
@@ -31320,8 +31325,8 @@ msgid "setting.coding.person.terminal.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:191
-#: src/apps/code/TerminalPane.tsx:59
+#: src/apps/code/SessionView.tsx:193
+#: src/apps/code/TerminalPane.tsx:65
 msgid "Terminal"
 msgstr ""
 
@@ -31722,12 +31727,12 @@ msgid "That message is no longer available. This chat is open at the end."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:216
+#: src/apps/code/SessionView.tsx:218
 msgid "That message is not waiting any more."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:168
+#: src/apps/code/SessionView.tsx:170
 msgid "That message is not waiting for Max any more."
 msgstr ""
 
@@ -31838,7 +31843,7 @@ msgid "that session"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:148
+#: src/apps/code/SessionView.tsx:150
 msgid "That session was not found. It may have been deleted."
 msgstr ""
 
@@ -33215,7 +33220,7 @@ msgid "The terminal closed."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:18
+#: src/apps/code/TerminalPane.tsx:21
 msgid "The terminal could not be reached. Try again in a moment."
 msgstr ""
 
@@ -33885,8 +33890,18 @@ msgid "This sends the password across your home network to the robot. OK on your
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/TerminalPane.tsx:19
+msgid "This session has no sandbox running yet. Send it a message, then open the terminal again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:205
 msgid "This session ran out of its budget. Start a new session to carry on."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/TerminalPane.tsx:18
+msgid "This session's sandbox is from an older version and has no terminal. Stop this session and open a new one."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -34837,8 +34852,8 @@ msgid "Typical reply ({turns, plural, one {# recent reply} other {# recent repli
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:122
-#: src/apps/code/SessionView.tsx:186
+#: src/apps/code/SessionRow.tsx:123
+#: src/apps/code/SessionView.tsx:188
 msgid "Unarchive"
 msgstr ""
 
@@ -35032,7 +35047,7 @@ msgid "Unpair this computer?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:119
+#: src/apps/code/SessionRow.tsx:120
 #: src/shell/pages/ProjectsPage.tsx:184
 msgid "Unpin"
 msgstr ""
@@ -35426,7 +35441,7 @@ msgid "setting.coding.engine.option.splash"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:168
+#: src/apps/code/SessionView.tsx:170
 msgid "Use Standard for this message"
 msgstr ""
 
@@ -35813,7 +35828,7 @@ msgid "setting.access.tier.max.option.video"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:189
+#: src/apps/code/SessionView.tsx:191
 #: src/shell/pages/CompanionsPage.tsx:322
 #: src/shell/pages/FilesPage.tsx:453
 msgid "View"
@@ -36496,7 +36511,7 @@ msgid "What needs doing"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:55
+#: src/apps/code/TerminalPane.tsx:61
 msgid "What runs in the terminal"
 msgstr ""
 
@@ -37016,7 +37031,7 @@ msgid "Who can control what"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:213
+#: src/apps/code/SessionView.tsx:215
 msgid "Who can fix this: {who}."
 msgstr ""
 
@@ -37678,7 +37693,7 @@ msgid "You cannot open this profile."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:165
+#: src/apps/code/SessionView.tsx:167
 msgid "You cannot use that level for coding. Pick another level."
 msgstr ""
 
