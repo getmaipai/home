@@ -1,4 +1,4 @@
-// PERCEPT-49, rules I13 and I4: an unnamed face seen again is known as the same one, held in memory only.
+// PERCEPT-49, rules I13 and I4: an unnamed face seen again is known as the same one, kept encrypted (see unnamedPersonStored.test.ts for the restart, the admin list and the forget).
 import { beforeEach, expect, test } from "bun:test";
 import { resetDb } from "../reset-db";
 import { db } from "@/db";
@@ -8,7 +8,7 @@ import { __setFaceModelForTests, recognizeFaces } from "@/lib/robotFaces";
 import { __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, sceneContextLine } from "@/lib/robotVision";
 import { __setPicturedForTests } from "@/lib/picturedRegions";
 import { setHouseholdSettingValue } from "@/lib/settings";
-import { __resetSeenBeforeForTests, SEEN_BEFORE_TTL_MS, seenBefore } from "@/lib/perception/seenBefore";
+import { __resetSeenBeforeForTests, forgetUnnamedFaces, SEEN_BEFORE_TTL_MS, seenBefore } from "@/lib/perception/seenBefore";
 import { setValue } from "@/lib/settings";
 import { TestClient } from "../client";
 import { newBiometricPrintId } from "@/lib/id";
@@ -37,7 +37,7 @@ test("the same face returns as the same unnamed person, a different one does not
   expect(other.id).not.toBe(first.id);
 });
 
-test("a restart forgets it, and so does 30 days, counted from the first sighting", () => {
+test("with no owner yet the face is held in memory only, so a restart forgets it, and so does 30 days, counted from the first sighting", () => {
   seenBefore(vec(1), 1000);
   __resetSeenBeforeForTests();
   expect(seenBefore(vec(1), 2000).seenBefore).toBe(false);
@@ -46,18 +46,22 @@ test("a restart forgets it, and so does 30 days, counted from the first sighting
   expect(SEEN_BEFORE_TTL_MS).toBe(30 * 24 * 60 * 60 * 1000);
 });
 
-test("recognition remembers an unmatched face only when an admin turned it on, and writes no print", async () => {
+test("recognition remembers an unmatched face only when an admin turned it on, and keeps it only as an encrypted print with no person or name", async () => {
   const owner = new TestClient();
   expect((await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
   const row = db.select().from(people).get()! as PersonRow;
   const device = "device-seen-before";
   expect((await recognizeFaces(JPEG, device)).seenBefore).toBeUndefined();
   expect(seenBefore(vec(1)).seenBefore).toBe(false);
+  expect(forgetUnnamedFaces(row)).toMatchObject({ ok: true, forgotten: 1 });   // the probe above stored one; the admin forgets it
   __resetSeenBeforeForTests();
   expect(setValue(row, `device:${device}`, "robot.perception.seen_before", true).ok).toBe(true);
   expect(await recognizeFaces(JPEG, device)).toEqual({ names: [], unknown: 1, seenBefore: 0 });
   expect(await recognizeFaces(JPEG, device)).toEqual({ names: [], unknown: 1, seenBefore: 1 });
-  expect(db.select().from(biometricPrints).all()).toEqual([]);
+  const kept = db.select().from(biometricPrints).all().filter((r) => r.deletedAt === null);
+  expect(kept.length).toBe(1);
+  expect(kept[0]).toMatchObject({ personId: null, subjectName: null, subjectKind: "met_at_home" });
+  expect(kept[0]!.embeddingEncrypted).not.toMatch(/^\[/);
 });
 
 test("the store keeps no more than 200 faces, dropping the oldest", () => {
