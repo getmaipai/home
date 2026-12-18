@@ -12,6 +12,12 @@ export class FakeStack {
   heard: { text: string; language: "en" | "es" | "pt" | "und"; confidence: number } = { text: "", language: "en", confidence: 0.9 };
   /** Every text-to-speech request: the text spoken and the voice asked for (empty means the default voice). */
   readonly spoken: Array<{ text: string; voice: string }> = [];
+  /** How long each spoken reply lasts. */
+  ttsSeconds = 0.3;
+  /** Sound windows the classifier was asked about, and how many of them it called a bark. */
+  windows = 0;
+  readonly shares: Array<[number, number]> = [];
+  barks = 0;
   /** Voice ids the stand-in says are installed. */
   voices: string[] = [];
 
@@ -30,10 +36,20 @@ export class FakeStack {
           const h = this.heard;
           return Response.json({ text: h.text, detected_language: h.language, language_confidence: h.confidence });
         }
+        if (path.endsWith("/audio/events")) {
+          // The stand-in sound classifier: a window with a strong 1 kHz tone is a bark, anything else is nothing.
+          const pcm = new Int16Array((await req.arrayBuffer()).slice(0));
+          this.windows += 1;
+          const share = toneShare(pcm, 16000, 1000);
+          this.shares.push([pcm.length, Math.round(share * 100) / 100]);
+          const barked = share > 0.5;
+          if (barked) this.barks += 1;
+          return Response.json({ events: barked ? [{ class: "dog_barking", score: 0.92 }] : [] });
+        }
         if (path.endsWith("/audio/speech")) {
           const form = await req.formData();
           this.spoken.push({ text: String(form.get("text") ?? ""), voice: String(form.get("voice_url") ?? "") });
-          return new Response(silentWav(0.3), { headers: { "content-type": "audio/wav" } });
+          return new Response(silentWav(this.ttsSeconds), { headers: { "content-type": "audio/wav" } });
         }
         if (path.endsWith("/stack/v1/voices")) return Response.json({ voices: this.voices.map((id) => ({ id, name: id, description: id, language: id.includes("-es-") ? "es" : "en", country: "XX" })) });
         if (path.endsWith("/roles")) return Response.json({ roles: [{ id: "chat", label: "Chat", state: { state: "ready" } }] });
@@ -58,5 +74,32 @@ export function silentWav(seconds: number): Uint8Array {
   tag(0, "RIFF"); view.setUint32(4, 36 + data, true); tag(8, "WAVE"); tag(12, "fmt "); view.setUint32(16, 16, true);
   view.setUint16(20, 1, true); view.setUint16(22, 1, true); view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
   view.setUint16(32, 2, true); view.setUint16(34, 16, true); tag(36, "data"); view.setUint32(40, data, true);
+  return out;
+}
+
+/** The share of a window's energy that sits at one frequency (a Goertzel filter against the total energy). */
+export function toneShare(pcm: Int16Array, rate: number, hz: number): number {
+  const k = 2 * Math.cos((2 * Math.PI * hz) / rate);
+  let s1 = 0, s2 = 0, total = 0, active = 0;
+  for (let i = 0; i < pcm.length; i++) { const x = pcm[i]! / 32768; const s0 = x + k * s1 - s2; s2 = s1; s1 = s0; total += x * x; if (Math.abs(x) > 0.02) active++; }
+  if (total === 0 || active === 0) return 0;
+  const power = s1 * s1 + s2 * s2 - k * s1 * s2;
+  return Math.min(1, (2 * power) / (active * total));        // measured over the part of the window that has sound in it
+}
+
+/** A 16 kHz stereo WAV: silence, with 1 kHz bursts at the given times (seconds) of the given length. */
+export function wavWithBursts(totalSeconds: number, bursts: Array<{ at: number; seconds: number; hz?: number }>): Uint8Array {
+  const rate = 16000, frames = Math.round(rate * totalSeconds), data = frames * 4;
+  const out = new Uint8Array(44 + data), view = new DataView(out.buffer);
+  const tag = (at: number, text: string) => [...text].forEach((ch, i) => view.setUint8(at + i, ch.charCodeAt(0)));
+  tag(0, "RIFF"); view.setUint32(4, 36 + data, true); tag(8, "WAVE"); tag(12, "fmt "); view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); view.setUint16(22, 2, true); view.setUint32(24, rate, true); view.setUint32(28, rate * 4, true);
+  view.setUint16(32, 4, true); view.setUint16(34, 16, true); tag(36, "data"); view.setUint32(40, data, true);
+  for (const b of bursts) {
+    for (let i = Math.round(b.at * rate); i < Math.min(frames, Math.round((b.at + b.seconds) * rate)); i++) {
+      const v = Math.round(12000 * Math.sin((2 * Math.PI * (b.hz ?? 1000) * i) / rate));
+      view.setInt16(44 + i * 4, v, true); view.setInt16(46 + i * 4, v, true);
+    }
+  }
   return out;
 }

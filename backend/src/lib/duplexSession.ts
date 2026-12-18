@@ -805,7 +805,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     audioT += Math.max(pcm.length / SAMPLE_RATE, TRACE_EPSILON);
     traceT = Math.max(audioT, deps.now());
     const events = deps.transcribe.push(pcm);
-    try { deps.ambient?.push(pcm); } catch { /* ambient listening never affects the conversation */ }
+    // The robot's own voice is not a sound in the house: nothing it plays (or is still playing) goes to the sound listener (gate G02, 2026-12-18).
+    if (currentState !== "speaking" && playedMs >= streamMs) {
+      try { deps.ambient?.push(pcm); } catch { /* ambient listening never affects the conversation */ }
+    }
     const levelDb = frameLevelDb(pcm);
     let boundary = false;
     let stop = false;

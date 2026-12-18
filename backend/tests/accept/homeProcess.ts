@@ -113,7 +113,7 @@ export class FakeHomeAssistant {
     const self = this;
     this.server = Bun.serve({
       hostname: "127.0.0.1", port: 0,
-      fetch(req, server) { return server.upgrade(req) ? undefined : new Response("not home assistant", { status: 404 }); },
+      fetch(req, server) { return server.upgrade(req, { data: {} }) ? undefined : new Response("not home assistant", { status: 404 }); },
       websocket: {
         open(ws) { self.sockets.push(ws); ws.send(JSON.stringify({ type: "auth_required", ha_version: "2024.1.0" })); },
         message(ws, raw) {
@@ -139,7 +139,7 @@ export class FakeHomeAssistant {
 }
 
 /** Pair a robot the way the agent does: ask for a code, an adult approves it, trade the device token for the robot's own session cookie. */
-export async function pairRobot(home: HomeProcess, approver: Session, label = "Reachy"): Promise<{ session: Session; cookie: string }> {
+export async function pairRobot(home: HomeProcess, approver: Session, label = "Reachy"): Promise<{ session: Session; cookie: string; deviceToken: string }> {
   const code = (await (await fetch(home.base + "/api/auth/quick-connect/code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label, kind: "robot", capabilities: ["no_vendor_login"] }) })).json()) as { code: string; poll_token: string };
   if (!code.code) throw new Error("no code: " + JSON.stringify(code));
   const approved = await approver.post("/api/auth/quick-connect/approve", { code: code.code });
@@ -148,7 +148,7 @@ export async function pairRobot(home: HomeProcess, approver: Session, label = "R
   const robot = home.session();
   const redeemed = await robot.post("/api/auth/devices/redeem", { token: polled.device_token });
   if (redeemed.status !== 200) throw new Error("redeem failed: " + redeemed.status + " " + (await redeemed.text()));
-  return { session: robot, cookie: robot.cookieHeader() };
+  return { session: robot, cookie: robot.cookieHeader(), deviceToken: polled.device_token };
 }
 
 /** A paired robot's voice socket: sends sound at 16 kHz in 20 ms frames in real time, as the robot's microphone does. */

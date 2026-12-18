@@ -1,0 +1,64 @@
+// The robot side of an acceptance test: the real Home voice client (agent/home_client.py) as its own process, with the stand-in daemon, the
+// microphone and speaker commands, and the robot library from agent/tests/accept/hw. The test sees only what the robot does: the head targets
+// the robot library received, the sound the speaker was given, and the client's own lines.
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, statSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const MAIN = `${process.env.HOME}/Developer/github.com/getmaipai/reachy-mini`;
+/** The robot code: REACHY_MINI_DIR when set (a checkout under test), else the landed code (origin/main of the standard checkout), read without touching that checkout. */
+function robotCode(): string {
+  if (process.env.REACHY_MINI_DIR) return process.env.REACHY_MINI_DIR;
+  const dir = mkdtempSync(join(tmpdir(), "robot-code-"));
+  const tar = Bun.spawnSync(["sh", "-c", `git -C ${MAIN} archive origin/main agent | tar -x -C ${dir}`]);
+  if (tar.exitCode !== 0) throw new Error("could not read the robot code from origin/main of " + MAIN + ": " + tar.stderr.toString());
+  return dir;
+}
+export const REACHY = robotCode();
+/** The Python with the robot's dependencies installed: always the standard checkout's environment (or REACHY_PYTHON). */
+const PYTHON = process.env.REACHY_PYTHON ?? `${process.env.REACHY_MINI_DIR ?? MAIN}/host/.venv/bin/python`;
+
+export interface Pose { t: number; call: string; head_yaw_deg: number; head_pitch_deg: number; body_yaw_rad: number }
+
+export class RobotProcess {
+  readonly dir = mkdtempSync(join(tmpdir(), "robot-"));
+  readonly lines: string[] = [];
+  private client!: ReturnType<typeof Bun.spawn>;
+  private daemon!: ReturnType<typeof Bun.spawn>;
+  private constructor(readonly micWav: string) {}
+
+  static async start(opts: { homeUrl: string; deviceToken: string; mic: Uint8Array; doaAngle?: number }): Promise<RobotProcess> {
+    const robot = new RobotProcess("");
+    const home = join(robot.dir, "home");
+    mkdirSync(join(home, ".config", "maipai"), { recursive: true });
+    writeFileSync(join(home, ".config", "maipai", "reachy-duplex-token"), opts.deviceToken, { mode: 0o600 });
+    const micWav = join(robot.dir, "mic.wav");
+    writeFileSync(micWav, opts.mic);
+    for (const f of ["poses.jsonl", "queued.jsonl", "speaker.raw"]) writeFileSync(join(robot.dir, f), "");
+    const accept = `${REACHY}/agent/tests/accept`;
+    robot.daemon = Bun.spawn([PYTHON, "-u", `${accept}/daemon_main.py`], { stdout: "pipe", stderr: "ignore", env: { ...process.env, ACCEPT_DOA_ANGLE: String(opts.doaAngle ?? Math.PI / 2), ACCEPT_DOA_FILE: join(robot.dir, "doa.json"), ACCEPT_SPEECH_DETECTED: "0" } });
+    const reader = (robot.daemon.stdout as ReadableStream<Uint8Array>).getReader();
+    const first = await reader.read();
+    const api = new TextDecoder().decode(first.value).trim();
+    const env = {
+      ...process.env, HOME: home, PATH: `${accept}/hw/bin:${process.env.PATH}`, PYTHONPATH: `${accept}/hw:${REACHY}/agent`, PYTHONUNBUFFERED: "1",
+      AGENT_HOME_URL: opts.homeUrl, AGENT_HOME_BODY: "1", AGENT_API: api, AGENT_REACHY_PYTHON: `${accept}/hw/bin/reachy-python`, ACCEPT_PYTHON: PYTHON, ACCEPT_HW: `${accept}/hw`, ACCEPT_AGENT: `${REACHY}/agent`,
+      ACCEPT_MIC_WAV: micWav, ACCEPT_POSE_LOG: join(robot.dir, "poses.jsonl"), ACCEPT_QUEUE_LOG: join(robot.dir, "queued.jsonl"), ACCEPT_SPEAKER_RAW: join(robot.dir, "speaker.raw"),
+    };
+    robot.client = Bun.spawn([PYTHON, "-u", `${REACHY}/agent/home_client.py`], { stdin: "pipe", stdout: "pipe", stderr: "pipe", env });
+    for (const stream of [robot.client.stdout, robot.client.stderr] as ReadableStream<Uint8Array>[]) {
+      void (async () => { const dec = new TextDecoder(); for await (const chunk of stream as unknown as AsyncIterable<Uint8Array>) robot.lines.push(...dec.decode(chunk).split("\n").filter(Boolean)); })();
+    }
+    return robot;
+  }
+
+  /** Move the sound to this bearing in the daemon's own convention (radians; pi/2 is straight ahead, smaller is to the left). */
+  soundFrom(angle: number) { writeFileSync(join(this.dir, "doa.json"), JSON.stringify({ angle })); }
+  wake() { (this.client.stdin as unknown as { write(s: string): void; flush(): void }).write("wake\n"); (this.client.stdin as unknown as { flush(): void }).flush(); }
+  poses(): Pose[] {
+    const file = join(this.dir, "poses.jsonl");
+    return existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Pose) : [];
+  }
+  speakerBytes(): number { return statSync(join(this.dir, "speaker.raw")).size; }
+  stop() { this.client?.kill(); this.daemon?.kill(); rmSync(this.dir, { recursive: true, force: true }); }
+}
