@@ -1520,7 +1520,7 @@ export function ChatPage({ person }: { person: Roster }) {
     column.setSearch("");
     setSheetOpen(false);
   };
-  const newChatAction = { label: i18n._({ id: "New chat", message: "New chat" }), disabled: chatAvailability === "unavailable", onClick: () => { void runtime.threads.switchToNewThread(); setPendingChatFolder(null); setSheetOpen(false); setNewChatTick((tick) => tick + 1); } };
+  const newChatAction = { label: i18n._({ id: "New chat", message: "New chat" }), disabled: chatAvailability === "unavailable", onClick: () => { void runtime.threads.switchToNewThread(); setPendingChatFolder(null); setSheetOpen(false); setNewChatTick((tick) => tick + 1); if (projectRoute) navigate("/chat"); } };
   const threadSidebar = (id: string, mobile = false) => (
     <SectionSidebar
       standalone
