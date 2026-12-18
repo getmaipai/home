@@ -1038,6 +1038,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/kiwixClient.ts` | KIWIX_REQUEST_TIMEOUT_MS, libraryRequest, installed |
 | `backend/src/lib/kiwixSidecar.ts` | KIWIX_SIDECAR_ID, KIWIX_SERVE_PORT, referenceLibraryDir, resolveReferenceLibraryLocation, ensureKiwixInstalled, regenerateLibrary |
 | `backend/src/lib/lanFetch.ts` | createLanFetch |
+| `backend/src/lib/languageFloor.ts` | CONFIDENT, SWITCH_WORDS, ORDINARY_WORDS, realWordCount, newLanguageFloor, nextSpokenLanguage |
 | `backend/src/lib/layeredScalar.ts` | SELF_STAMP, isLayeredScalar, isSelfService, isLockStamp, resolveLayeredScalar, assertCanWriteSelfService |
 | `backend/src/lib/legacyHubLogPurge.ts` | purgeLegacyHubLogs |
 | `backend/src/lib/legacyImport.ts` | LegacyImportError, ORPHANED_REPLY_TEXT, runLegacyImport |
@@ -1581,6 +1582,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/secretPaths.ts` | protectSecretPath, protectExistingSecretPaths |
 | `backend/src/lib/secretThrottle.ts` | throttleCheck, throttleFail, throttleReset, __resetThrottleForTests, getClientIp |
 | `backend/src/lib/secrets.ts` | SECRETS_KEY_NAME, SECRETS_KEY_ENV, householdKeyBytes, encryptSecret, decryptSecret, __resetSecretsKeyCacheForTests |
+| `backend/src/lib/selfKnowledge.ts` | selfQuestionKind, selfKnowledgeLine, defaultDocsRoot |
+| `backend/src/lib/selfKnowledgeLive.ts` | liveSelfKnowledgeLine |
 | `backend/src/lib/selfUrl.ts` | selfBaseUrl |
 | `backend/src/lib/sentUserMessages.ts` | rememberSentUserMessage, sentUserMessageFor, invalidateSentUserMessages, __clearSentUserMessagesForTests |
 | `backend/src/lib/serverConfig.ts` | SERVER_IDLE_TIMEOUT_SECONDS |
@@ -1686,7 +1689,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/store.ts` | installJournalRoot, recoverInterruptedPackageInstalls, fetchVerifiedIndex, install, rollback, uninstall |
 | `backend/src/lib/storeIndex.ts` | verifyEnvelopeSignature, fetchRawIndex, verifyIndex, verifyTargetHash |
 | `backend/src/lib/structuredPartIds.ts` | SPEC_SHEET_READY, SPEC_SHEET_BOUND |
-| `backend/src/lib/stt.ts` | noteHeardLanguage, languageHeard, transcribeUtterance, transcribeAudioClip |
+| `backend/src/lib/stt.ts` | noteHeardLanguage, languageHeardDetail, languageHeard, transcribeUtterance, transcribeAudioClip |
 | `backend/src/lib/sttAssets.ts` | SILERO_VAD_ASSET, sileroVadPath, ensureSileroVadAsset |
 | `backend/src/lib/sttSession.ts` | EDGE_SILENCE_S, FIRST_PARTIAL_S, EARLY_PARTIALS, getEndpointer, __setSileroLoaderForTests, __resetSileroLoaderForTests |
 | `backend/src/lib/styleLock.ts` | pictureStyleAccess, styleOfComponent, styleAccessResolver, componentStyleAccess |
@@ -1883,7 +1886,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/visionFocalAsset.ts` | visionAssetPath, VISION_FOCAL_CROP, ensureFocalCropAsset |
 | `backend/src/lib/voiceCatalog.ts` | voiceCatalogUrl, getVoiceCatalog, isVoiceCatalogPath, __resetVoiceCatalogForTests |
 | `backend/src/lib/voiceCues.ts` | HESITATION_LEVELS, DEFAULT_HESITATION_LEVEL, KNOWN_CUE_TAGS, normalizeTagName, normalizeTagList, freshCueState |
-| `backend/src/lib/voiceForSpeech.ts` | isPresetVoice, companionOwnVoice, voiceForSpeech |
+| `backend/src/lib/voiceForSpeech.ts` | LANGUAGE_VOICES, isPresetVoice, companionOwnVoice, voiceForSpeech |
 | `backend/src/lib/voiceHeardBefore.ts` | PRINT_TTL_MS, HEARD_COSINE, HEARD_MEDIA_MIN, HEARD_PERSON_MIN, MAX_PRINTS, makeHeardBefore |
 | `backend/src/lib/voiceLevel.ts` | __resetVoiceLevelsForTests, makeLeveler |
 | `backend/src/lib/voiceLibrary.ts` | VCTK_ATTRIBUTION, buildVoiceLibrary, searchVoiceLibrary |
