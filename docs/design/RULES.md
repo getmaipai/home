@@ -791,8 +791,11 @@ I12. **Home may get to know a person met at home by voice and face, as a person 
     home's hub; an admin can see and forget them; anyone learned this way may say "forget me". Never a voice from a television or a
     call. Recognition only names and unlocks nothing. This widens I4, A2 and A6, and robot vision
     R1 and R3: the hub may match and name these people's prints as it does enrolled ones.
-I13. **An unnamed face may be remembered as seen before.** Its print is held in memory only, for up to 30 days and cleared by a
-    restart, only to say it has been seen before, never who it is. This widens I2 and robot vision R1 for that print alone.
+I13. **An unnamed face may be remembered as seen before.** Its print is kept for up to 30 days, encrypted on the home's hub like
+    every other print and kept through a restart, only to say it has been seen before, or to name the person once someone does. An
+    admin can see and forget these prints, and anyone may say "forget me". A minor's print stays under I4's age protections. This widens I2, I4 and robot vision R1 for that print alone.
+    (Amended 2026-12-17, Owner-approved, chat: "Just do what you have to to finish": a robot that forgets a face on every
+    restart cannot meet people like a person does.)
 I14 to I17 (Owner-approved 2026-12-17, chat: "add them all", then "modify any rule you need to to create this human perception
 ability") share the same limits as I9 to I13.
 I14. **A few seconds of frames may be held to understand an action, a fall or a posture.** They stay in memory, cropped to the

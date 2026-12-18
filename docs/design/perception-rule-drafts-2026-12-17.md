@@ -27,6 +27,6 @@ RULES.md holds the wording in force; this table is the record of what was propos
 | D8 | (turned down 2026-12-17) A security camera may record to the hub, encrypted, for a set number of days, then delete | footage of your family exists on disk |
 | D9 | (in force as I17) In a mode an adult turns on, the robot may speak first outside a task: a danger, something useful or a short social remark about what it sees, never about a body, age, health, mood or dress state | unwanted or awkward comments, and it is plainly watching you |
 | D10 | (in force as I12) Home may get to know a person met at home by voice and face, with no enrollment and no consent step | people are learned without being asked |
-| D11 | (in force as I13) A print of an unnamed face may be held in memory only, for up to 30 days and cleared by a restart, only to say it has been seen before, never who it is (the face twin of A6) | visitors' faces are remembered for weeks without being asked |
+| D11 | (in force as I13) A print of an unnamed face may be kept encrypted on the hub for up to 30 days, through a restart, only to say it has been seen before or to name the person once someone does; an admin can see and forget it (amended 2026-12-17) (the face twin of A6) | visitors' faces are remembered for weeks without being asked |
 
 No draft allows detecting breathing, naming a stranger, or presenting the robot as a safety or medical device.
