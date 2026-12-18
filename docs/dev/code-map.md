@@ -617,6 +617,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/alarms.ts` | syncAlarmJob, listAlarms, createAlarm, updateAlarm, skipNext, deleteAlarm |
 | `backend/src/lib/allowance.ts` | dailyMinutesAllowed |
 | `backend/src/lib/almanacCompute.ts` | WEEKDAYS, parseDateQuestion, computeDateAnswer, dateRelation |
+| `backend/src/lib/ambientListener.ts` | makeAmbientListener |
 | `backend/src/lib/answerBlocks.ts` | filterAnswerBlocks |
 | `backend/src/lib/answerImages/cache.ts` | putAnswerImage, getAnswerImage, clearAnswerImageCacheForTests, clearTemporaryAnswerImages, __setAnswerImageCacheCapForTests, sweepAnswerImages |
 | `backend/src/lib/answerImages/fetch.ts` | __setAnswerImageDnsLookupForTests, __resetAnswerImageFetchForTests, libraryImageUrl, parseLibraryImageUrl, fetchAnswerImages |
@@ -822,7 +823,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/duplexDeps.ts` | splitSentences, partnerNameFor, makeDuplexDeps |
 | `backend/src/lib/duplexPartner.ts` | MATCH, BACKGROUND_HITS, similarity, newState, decide |
 | `backend/src/lib/duplexPolicy.ts` | initialState, step |
-| `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, isLookRequest, isSleepRequest, createDuplexSession |
+| `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, isLookRequest, isSleepRequest, yawFromBearing, createDuplexSession |
 | `backend/src/lib/duplexSpeech.ts` | makeTranscriber, makeSynthesizer |
 | `backend/src/lib/echo.ts` | ECHO_WINDOW_MS, subjectOf, fingerprintOf, repeatNotes, resetEchoRecords |
 | `backend/src/lib/elementSheets.ts` | sheetTimeWords, elementSheetTakes, elementSheetStatus, elementSheetMakers, sheetJobState, __waitSheetJobsForTests |
