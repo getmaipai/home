@@ -1,10 +1,10 @@
 // Episodes: every turn verbatim as one or two searchable records (user and
 // assistant sides), indexed by full-text and vector for hybrid recall
 // ("what recipe did you suggest last week"). Mirrored after memory embeddings.
-import { eq, and, inArray, notInArray, isNull, isNotNull, desc, asc, gte, lt } from "drizzle-orm";
+import { eq, and, or, inArray, notInArray, isNull, isNotNull, desc, asc, gte, lt } from "drizzle-orm";
 import { detectCredential } from "@/lib/memoryContentPolicy";
 import { db, sqlite } from "@/db";
-import { episodes, episodeEmbeddings, pendingEpisodeEmbeddings, conversationTurns } from "@/db/schema";
+import { episodes, episodeEmbeddings, pendingEpisodeEmbeddings, conversationTurns, conversations } from "@/db/schema";
 import { embed } from "@/lib/llm";
 import { nextHlc } from "@/lib/hlc";
 import { newEpisodeId } from "@/lib/id";
@@ -222,6 +222,10 @@ export interface RecallEpisodesOptions {
    * the person's side; the current conversation's earlier words are
    * evidence for the turn the same way an earlier conversation's are. */
   withinConversationId?: string;
+  /** Each companion keeps its own chat history: only turns of conversations
+   * with this companion (null = none). Undefined reads every conversation
+   * (the history search). */
+  viewerCompanionId?: string | null;
   excludeTurnIds?: readonly string[];
   /** RECALL-02, the prompt's "what did you say" turn: a turn found by
    * the person's words ("what did you suggest for the six visitors"
@@ -448,12 +452,13 @@ export function recallEpisodes(actor: PersonRow, query: string, queryVector: Que
          WHERE episodes_fts MATCH ? AND e.person_id = ?
            AND (? IS NULL OR e.created_at >= ?) AND (? IS NULL OR e.created_at < ?)
            ${within ? "AND e.conversation_id = ?" : ""}
+           ${opts.viewerCompanionId !== undefined ? "AND (e.conversation_id IS NULL OR e.conversation_id IN (SELECT id FROM conversations WHERE companion_id IS ?))" : ""}
            ${opts.includeSuperseded ? "" : "AND e.turn_id NOT IN (SELECT supersedes FROM conversation_turns WHERE supersedes IS NOT NULL)"}
            ${excluded.length ? `AND e.turn_id NOT IN (${placeholders})` : ""}
            ${sides === "user" ? "AND e.speaker = 'user'" : ""}
          ORDER BY bm25(episodes_fts) LIMIT ?`,
       )
-      .all(fts, actor.id, window?.start.toISOString() ?? null, window?.start.toISOString() ?? null, window?.end.toISOString() ?? null, window?.end.toISOString() ?? null, ...(within ? [within] : []), ...excluded, CANDIDATES_PER_SOURCE) as CandidateRow[];
+      .all(fts, actor.id, window?.start.toISOString() ?? null, window?.start.toISOString() ?? null, window?.end.toISOString() ?? null, window?.end.toISOString() ?? null, ...(within ? [within] : []), ...(opts.viewerCompanionId !== undefined ? [opts.viewerCompanionId] : []), ...excluded, CANDIDATES_PER_SOURCE) as CandidateRow[];
     lexical.push(...rows.filter((r) => !sensitiveTurnIds.has(r.turnId)));
   }
 
@@ -481,7 +486,8 @@ export function recallEpisodes(actor: PersonRow, query: string, queryVector: Que
         preprocess: episodeEmbeddings.preprocess,
       };
     const personScope = within ? and(eq(episodes.personId, actor.id), eq(episodes.conversationId, within)) : eq(episodes.personId, actor.id);
-    const scope = window ? and(personScope, gte(episodes.createdAt, window.start.toISOString()), lt(episodes.createdAt, window.end.toISOString())) : personScope;
+    const personCompanionScope = opts.viewerCompanionId === undefined ? personScope : and(personScope, or(isNull(episodes.conversationId), inArray(episodes.conversationId, db.select({ id: conversations.id }).from(conversations).where(opts.viewerCompanionId === null ? isNull(conversations.companionId) : eq(conversations.companionId, opts.viewerCompanionId)))));
+    const scope = window ? and(personCompanionScope, gte(episodes.createdAt, window.start.toISOString()), lt(episodes.createdAt, window.end.toISOString())) : personCompanionScope;
     const rows = db
       .select(columns)
       .from(episodeEmbeddings)

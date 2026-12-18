@@ -478,6 +478,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     const clauseVectors = await Promise.all(clauses.map((c) => embedQueryForRecall(c)));
     const recallOpts = (qv: typeof queryVector) => ({
       selfOnly: true as const,
+      viewerCompanionId: conversation.companion_id ?? null,
       asOf: now,
       queryVector: qv,
       withholdSensitive,
@@ -551,7 +552,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // turn withholds sensitive lines the way recall above does. Built here,
     // ahead of the slice below, because a card line outranks the same
     // record recalled as a fact: one copy of a fact in the prompt, never two.
-    const card = anonymous ? null : buildProfileCard(state.actor, now, { withholdSensitive });
+    const card = anonymous ? null : buildProfileCard(state.actor, now, { withholdSensitive, viewerCompanionId: conversation.companion_id ?? null });
     const cardLineIds = new Set((card?.lines ?? []).map((line) => line.id));
     const matches = recalled
       .filter((m) => m.forceInclude || m.score >= MEMORY_CONTEXT_MIN_SCORE)
@@ -642,7 +643,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // are the window's job. The person's own side only, unless the question
     // asks what the hub said (then the hub's side comes as a reported note).
     const episodeMatches = episodeQueryEligible(input.utterance)
-      ? recallEpisodes(state.actor, input.utterance, queryVector, { now, excludeConversationId: conversation.id, excludeWholeConversation: true, limit: PROMPT_BLOCK_MAX_LINES, withholdSensitive, anonymous, ...(asksWhatHubSaid(input.utterance) ? { sides: "both" as const, preferHubSide: true } : { sides: "user" as const }) })
+      ? recallEpisodes(state.actor, input.utterance, queryVector, { now, excludeConversationId: conversation.id, excludeWholeConversation: true, viewerCompanionId: conversation.companion_id ?? null, limit: PROMPT_BLOCK_MAX_LINES, withholdSensitive, anonymous, ...(asksWhatHubSaid(input.utterance) ? { sides: "both" as const, preferHubSide: true } : { sides: "user" as const }) })
       : [];
     recallEarlier = async (window: ConversationWindow) => {
       // RECALL-03: this conversation's own turns that fell out of the window
@@ -651,7 +652,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       const earlierMatches: EpisodeMatch[] = [];
       if (window.droppedOlder) {
         const byFloors = contentTerms(input.utterance).length >= 2 && !isBareSocialTurn(input.utterance)
-          ? recallEpisodes(state.actor, input.utterance, queryVector, { now, withinConversationId: conversation.id, excludeTurnIds: state.supersedes ? [...window.turnIds, state.supersedes] : window.turnIds, sides: "user", limit: 2, withholdSensitive, anonymous })
+          ? recallEpisodes(state.actor, input.utterance, queryVector, { now, withinConversationId: conversation.id, viewerCompanionId: conversation.companion_id ?? null, excludeTurnIds: state.supersedes ? [...window.turnIds, state.supersedes] : window.turnIds, sides: "user", limit: 2, withholdSensitive, anonymous })
           : [];
         earlierMatches.push(...byFloors.map((m) => ({ ...m, earlierInThisConversation: true })));
         if (ASKS_ABOUT_START_RE.test(input.utterance)) {

@@ -20,6 +20,7 @@
 // person stays behind recall, which is what the jacket fix protects.
 // Anything else reaches the prompt only through recall, gated by the
 // cosine floor, when the message is about them.
+import { filterToCompanion } from "@/lib/memory";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { conversationTurns, memoryRecords, people } from "@/db/schema";
@@ -174,8 +175,8 @@ function namesAnother(text: string, names: string[]): boolean {
  * cut to PROFILE_CARD_MAX_LINES and PROFILE_CARD_MAX_CHARS.
  * Deterministic: the same store gives the same card, so a trace that
  * names the line ids (MEM-AUDIT-05) can be re-read later. */
-export function buildProfileCard(person: { id: string; displayName: string }, now: Date = new Date(), opts: { withholdSensitive?: boolean } = {}): ProfileCard {
-  const rows = db
+export function buildProfileCard(person: { id: string; displayName: string }, now: Date = new Date(), opts: { withholdSensitive?: boolean; viewerCompanionId?: string | null } = {}): ProfileCard {
+  const rows = filterToCompanion(db
     .select()
     .from(memoryRecords)
     .where(
@@ -186,7 +187,7 @@ export function buildProfileCard(person: { id: string; displayName: string }, no
         isNull(memoryRecords.deletedAt),
       ),
     )
-    .all();
+    .all(), opts.viewerCompanionId);
   // Explicit saves may be tier `episodic`, so the query does not pin
   // the tier; cardCandidate applies the rule per row.
   const savedIds = explicitSaveIds(rows);

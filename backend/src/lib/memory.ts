@@ -12,7 +12,7 @@ import { invalidateSentUserMessages } from "./sentUserMessages";
 import { eq, and, or, ne, lt, isNull, isNotNull, inArray, notInArray } from "drizzle-orm";
 import { detectCredential, CREDENTIAL_SAFE_MESSAGE } from "@/lib/memoryContentPolicy";
 import { db, sqlite } from "@/db";
-import { memoryRecords, memoryEmbeddings, pendingEmbeddings, people, conversationTurns, entities } from "@/db/schema";
+import { memoryRecords, memoryEmbeddings, pendingEmbeddings, people, conversationTurns, conversations, entities } from "@/db/schema";
 import { newMemoryRecordId } from "@/lib/memoryId";
 import { toMemoryRecord } from "@/lib/memoryShape";
 import { isOwnerOrAdmin, rolesById, canAccessPerson, canWritePersonMemory } from "@/lib/access";
@@ -407,7 +407,32 @@ export async function drainPendingEmbeddings(): Promise<{ embedded: number; stil
   return { embedded, stillPending };
 }
 
+/** Each companion keeps its own memories (owner's ruling, 2026-12-17). A record
+ * written from a chat turn (its `source` is that turn's id) belongs to the
+ * companion of the conversation the turn was in; a viewer with another
+ * companion (or none) never reads it. A record with no such source (typed on
+ * the Memory page, imported, the household's) is shared. `viewerCompanionId`
+ * undefined means no filter (the Memory page and the parental views). */
+export function filterToCompanion<T extends { source: string }>(rows: T[], viewerCompanionId: string | null | undefined): T[] {
+  if (viewerCompanionId === undefined || rows.length === 0) return rows;
+  const sources = [...new Set(rows.map((r) => r.source))];
+  const owner = new Map<string, string | null>();
+  for (let i = 0; i < sources.length; i += 400) {
+    const chunk = sources.slice(i, i + 400);
+    const found = db
+      .select({ turnId: conversationTurns.id, companionId: conversations.companionId })
+      .from(conversationTurns)
+      .innerJoin(conversations, eq(conversationTurns.conversationId, conversations.id))
+      .where(inArray(conversationTurns.id, chunk))
+      .all();
+    for (const f of found) owner.set(f.turnId, f.companionId);
+  }
+  return rows.filter((r) => !owner.has(r.source) || owner.get(r.source) === viewerCompanionId);
+}
+
 export interface ListOptions {
+  /** Only records of this companion's own chats, plus shared ones; undefined reads all. */
+  viewerCompanionId?: string | null;
   scope?: "household" | "person" | "self" | "companion";
   scopes?: Array<"household" | "person" | "self" | "companion">;
   person?: string;
@@ -464,6 +489,7 @@ function listRows(actor: PersonRow, opts: ListOptions, asOf: Date): MemoryRecord
   if (opts.person) rows = rows.filter((r) => r.person === opts.person);
   if (opts.scope === "companion" && opts.companionId) rows = rows.filter((r) => r.companionId === opts.companionId);
   rows = rows.filter((r) => opts.asOf ? validAt(r, asOf) : validAt(r, asOf) || (opts.includeEndingEvents !== false && eventWithinGrace(r, asOf)));
+  rows = filterToCompanion(rows, opts.viewerCompanionId);
   rows = rows.filter((r) => r.deviceId === null || (opts.robotBound === "all" && opts.deviceId == null) || (opts.deviceId != null && r.deviceId === opts.deviceId && (opts.robotBound === "all" || opts.surface === "robot")));
   rows = rows.filter((r) => canRead(actor, r, roleOf, opts.selfOnly));
   return rows.sort((a, b) => {
@@ -802,6 +828,7 @@ export function recall(actor: PersonRow, query: string, opts: RecallOptions = {}
   // boundary. Every other record reads as of the moment (CHAT-08).
   let rows = db.select().from(memoryRecords).where(and(...conditions)).all().filter((r) => validAt(r, asOf) || eventWithinGrace(r, asOf));
   rows = rows.filter((r) => r.deviceId === null || (opts.surface === "robot" && opts.deviceId != null && r.deviceId === opts.deviceId));
+  rows = filterToCompanion(rows, opts.viewerCompanionId);
   // Never a legacy profile paragraph (PROFILE_SOURCE: the weekly
   // LLM-written row the profile card in lib/memoryProfile.ts replaced,
   // MEM-AUDIT-01). The consolidation pass archives those rows; until it
