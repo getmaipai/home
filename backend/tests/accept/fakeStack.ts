@@ -23,8 +23,8 @@ export class FakeStack {
   /** Voice ids the stand-in says are installed. */
   voices: string[] = [];
 
-  constructor(reply: () => string = () => "I can tell you about myself.", extra: (path: string, req: Request) => Response | undefined = () => undefined) {
-    this.llm = startStubLlmServer(0, { scriptedChatReply: () => reply() });
+  constructor(reply: (request?: any) => string = () => "I can tell you about myself.", extra: (path: string, req: Request) => Response | undefined = () => undefined) {
+    this.llm = startStubLlmServer(0, { scriptedChatReply: (request: any) => JSON.stringify(request?.messages ?? "").includes("You mark flat images") ? '{"boxes":[]}' : reply(request) });
     const llm = this.llm;
     this.server = Bun.serve({
       port: 0,
@@ -47,6 +47,11 @@ export class FakeStack {
           const barked = share > 0.5;
           if (barked) this.barks += 1;
           return Response.json({ events: barked ? [{ class: "dog_barking", score: 0.92 }] : [] });
+        }
+        if (path.endsWith("/images/looks")) {
+          // The stand-in Look: nothing in the picture is named, and the light is bright. (Faces are matched by the hub itself, not here.)
+          await req.arrayBuffer();
+          return Response.json({ objects: [], scene: { light: "bright", tags: [], colours: [] }, cost: { ms: 1, tier: "fast" } });
         }
         if (path.endsWith("/audio/speaker-embedding")) {
           // The stand-in voice model: a speaker is the pitch they talk at. Each of these pitches is one direction in an 8-number space.

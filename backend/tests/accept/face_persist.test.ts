@@ -1,0 +1,75 @@
+// G06: a person's face is enrolled once; the robot sees them in a different picture and Home names them; both the hub and the robot are killed
+// and restarted on the same data directory; a third picture of them is still named, and a stranger's picture is not. The hub is a real process
+// with the real face models; the robot is the real voice client and body helper with a camera that shows the file the test chooses. Faces are the
+// public-domain NASA astronaut portrait (the person) and a public-domain NASA portrait of another man (the stranger); no real family.
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { copyFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import sharp from "sharp";
+import { DETECTOR_FILE, EMBEDDER_FILE, FACE_MODELS, faceNumbers } from "./faceClient";
+import { FakeStack, wavWithBursts } from "./fakeStack";
+import { HomeProcess, pairRobot, type Session } from "./homeProcess";
+import { RobotProcess } from "./robotProcess";
+
+const ASTRONAUT = process.env.FACE_PERSON_PNG ?? `${process.env.HOME}/Developer/github.com/getmaipai/home/data-scratch/swap-bench/venv/lib/python3.11/site-packages/skimage/data/astronaut.png`;
+let home: HomeProcess;
+let stack: FakeStack;
+let owner: Session;
+let deviceToken = "";
+let robot: RobotProcess | undefined;
+let ownerId = "";
+
+beforeAll(async () => {
+  stack = new FakeStack(() => "I can see someone.");
+  home = await HomeProcess.boot();
+  owner = home.session();
+  expect((await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
+  for (const [key, value] of [["engines.stack.url", stack.url], ["voice.duplex", true], ["home.robots.enabled", true]] as const) {
+    expect((await owner.put("/api/settings", { scope: "household", key, value })).status).toBe(200);
+  }
+  ownerId = ((await (await owner.get("/api/people")).json()) as Array<{ id: string }>)[0]!.id;
+  deviceToken = (await pairRobot(home, owner)).deviceToken;
+  // The face models are installed the way Home installs them: into its models folder.
+  const dir = join(home.dataDir, "models", "robot-assets");
+  mkdirSync(dir, { recursive: true });
+  for (const file of [DETECTOR_FILE, EMBEDDER_FILE]) copyFileSync(join(FACE_MODELS, file), join(dir, file));
+  // Sage enrols their face from one picture.
+  const enrolling = await faceNumbers(new Uint8Array(await sharp(ASTRONAUT).jpeg().toBuffer()));
+  expect(enrolling, "no face found in the enrolment picture").not.toBeNull();
+  const saved = await owner.post("/api/biometric-prints/enrollments", { person_id: ownerId, model_id: "sface-2021dec", samples: [{ embedding: enrolling }] });
+  expect(saved.status, await saved.clone().text()).toBe(201);
+}, 300_000);
+
+afterAll(async () => { robot?.stop(); await stack?.stop(); await home?.destroy(); });
+
+const person = async (n: number) => new Uint8Array(await (n === 1
+  ? sharp(ASTRONAUT).resize(400).modulate({ brightness: 1.15 }).jpeg({ quality: 70 })
+  : sharp(ASTRONAUT).extract({ left: 40, top: 0, width: 440, height: 480 }).modulate({ brightness: 0.9 }).jpeg({ quality: 80 })).toBuffer());
+const stranger = async () => new Uint8Array(await sharp(`${FACE_MODELS}/stranger.jpg`).jpeg().toBuffer());
+
+/** The robot looks at this picture, hears "who is that", and we read what Home told the model it recognized. */
+async function lookAndAsk(picture: Uint8Array): Promise<string> {
+  const before = stack.requests().length;
+  stack.heard = { text: "Who is that in front of you", language: "en", confidence: 0.95 };
+  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(40, [{ at: 12, seconds: 1.8, hz: 300 }]) });
+  robot.see(picture);
+  robot.faceAt(0);
+  robot.wake();
+  await Bun.sleep(30_000);
+  const text = stack.requests().slice(before).map((r: any) => JSON.stringify(r.messages ?? r)).filter((m) => m.includes("Who is that")).at(-1) ?? "";
+  robot.stop();
+  return text;
+}
+
+test("a face is named, still named after both processes restart, and a stranger is not", async () => {
+  const first = await lookAndAsk(await person(1));
+  expect(first, "a different picture of Sage was not recognized").toMatch(/Recognized from enrolled faces: Sage/);
+
+  await home.restart();                                              // the robot was stopped above; now the hub too
+  const again = await lookAndAsk(await person(2));
+  expect(again, "after the restart a third picture of Sage was not recognized").toMatch(/Recognized from enrolled faces: Sage/);
+
+  await home.restart();                                              // what Home remembered of the last scene lasts 90 seconds; start clean
+  const other = await lookAndAsk(await stranger());
+  expect(other, "a stranger was named Sage").not.toMatch(/Recognized from enrolled faces: Sage/);
+}, 600_000);
