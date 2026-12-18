@@ -6,6 +6,7 @@ import {
   people,
 } from "@/db/schema";
 import { eq, and, isNull } from "drizzle-orm";
+import { conversationTurns, conversations } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { newMemoryRecordId } from "@/lib/memoryId";
 import { MemoryRecord } from "@maipai/spec/gen/ts/memory-record.js";
@@ -27,11 +28,25 @@ function vectorToBuffer(vector: readonly number[]): Buffer {
   return Buffer.from(new Float32Array(vector).buffer);
 }
 
+/** The companion of the conversation a turn-sourced record came from: a string,
+ * null (a chat with no companion), or undefined when `source` is not a chat
+ * turn (typed, imported, household), which no companion filter applies to. */
+export function companionOfSource(source: string): string | null | undefined {
+  const row = db
+    .select({ companionId: conversations.companionId })
+    .from(conversationTurns)
+    .innerJoin(conversations, eq(conversationTurns.conversationId, conversations.id))
+    .where(eq(conversationTurns.id, source))
+    .get();
+  return row ? row.companionId : undefined;
+}
+
 function findActiveByKey(
   scope: string,
   person: string | null,
   companionId: string | null,
   key: string,
+  writerCompanion?: string | null,
 ): IngestedRecord | null {
   const rows = db
     .select()
@@ -50,7 +65,14 @@ function findActiveByKey(
       ),
     )
     .all();
-  return rows.find((r) => canonicalKey(r.text) === key) ?? null;
+  // Each companion keeps its own memories: a same-text record that came from
+  // another companion's chat is not a duplicate for this one.
+  return rows.find((r) => {
+    if (canonicalKey(r.text) !== key) return false;
+    if (writerCompanion === undefined) return true;
+    const owner = companionOfSource(r.source);
+    return owner === undefined || owner === writerCompanion;
+  }) ?? null;
 }
 
 function queuePendingWork(memoryId: string, reason: string): void {
@@ -248,7 +270,7 @@ export function ingestMemory(input: IngestInput): IngestResult {
     }
   }
 
-  const existing = input.skipDedupe ? null : findActiveByKey(scope, person, companionId, key);
+  const existing = input.skipDedupe ? null : findActiveByKey(scope, person, companionId, key, scope === "person" ? companionOfSource(input.source) : undefined);
   if (existing) {
     return { ok: true, record: existing, deduped: true, existingId: existing.id };
   }

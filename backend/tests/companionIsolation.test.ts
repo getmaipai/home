@@ -71,3 +71,20 @@ describe("each companion keeps its own chat history and memories", () => {
     expect(lines("piggy")).toEqual([]);
   });
 });
+
+describe("the duplicate check is per companion too", () => {
+  test("the same fact told to a second companion is saved for it, not folded into the first's", () => {
+    const john = person("John");
+    const t1 = chat(john, "kermit", "I keep a pet axolotl", "ok");
+    const t2 = chat(john, "piggy", "I keep a pet axolotl", "ok");
+    const t3 = chat(john, "kermit", "I keep a pet axolotl", "ok");
+    const text = "John keeps a pet axolotl";
+    const mk = (source: string) => remember(john, { text, category: "preference", tier: "durable", scope: "person", person: john.id, source, importance: 0.8 });
+    const a = mk(t1);
+    const b = mk(t2);
+    const c = mk(t3);
+    if (!a.ok || !b.ok || !c.ok) throw new Error("setup failed");
+    expect(b.value.id).not.toBe(a.value.id);
+    expect(c.value.id).toBe(a.value.id);
+  });
+});

@@ -61,6 +61,7 @@
 // defaults to ADD, matching legacy's own catch block) - dedupe deciding
 // "keep both" safely is never wrong enough to burn a turn's whole budget
 // over.
+import { companionOfSource } from "@/lib/memoryIngestion";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { eq, and, or, isNull, isNotNull, notInArray, inArray, ne, asc, lt, desc, sql } from "drizzle-orm";
 import { hasEligibleClause, isEligibleClause } from "@/lib/turnSignal";
@@ -85,6 +86,7 @@ import {
   remember,
   supersede,
   similarByVector,
+  filterToCompanion,
   vectorsFor,
   cosineSimilarity,
   demoteNeverRecalledDurables,
@@ -196,7 +198,7 @@ export function categoryToRecordKind(category: Category): "memory" | "entity" {
 // with provenance kept, so the store never holds two identical active
 // rows for the same statement. remember() stores fact.text verbatim,
 // so the comparison is verbatim too. Returns the matching row or null.
-function exactActiveMatch(speaker: PersonRow, fact: ExtractedFact, deviceId: string | null = null): MemoryRecordRow | null {
+function exactActiveMatch(speaker: PersonRow, fact: ExtractedFact, deviceId: string | null = null, viewerCompanionId?: string | null): MemoryRecordRow | null {
   const conditions = [
     eq(memoryRecords.status, "active"),
     eq(memoryRecords.scope, fact.scope),
@@ -205,7 +207,7 @@ function exactActiveMatch(speaker: PersonRow, fact: ExtractedFact, deviceId: str
   ];
   if (fact.scope === "person") conditions.push(eq(memoryRecords.person, speaker.id));
   conditions.push(deviceId ? eq(memoryRecords.deviceId, deviceId) : isNull(memoryRecords.deviceId));
-  return db.select().from(memoryRecords).where(and(...conditions)).get() ?? null;
+  return filterToCompanion(db.select().from(memoryRecords).where(and(...conditions)).all(), fact.scope === "person" ? viewerCompanionId : undefined)[0] ?? null;
 }
 
 /** The vocabulary's relationship types the model may name in a fact's
@@ -1801,6 +1803,8 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
   // chatMemoryChip.tsx has something to link to (/memory?ids=...) rather
   // than just a rendered summary.
   const writtenIds: string[] = [];
+  // Each companion keeps its own memories: every duplicate check below looks only at this chat's companion.
+  const turnCompanion = companionOfSource(turn.id);
   for (const fact of shaped) {
     const robotBound = robotDeviceId !== null && fact.robot_memory !== "shared";
     // PI-MEM-00: turn-derived facts are personal until a household confirmation
@@ -1847,7 +1851,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     // bump is not a content change, the same rule bumpMatchUsage()
     // follows). The re-assertion is counted on the turn's drop line
     // beside MEM-06's own reasons.
-    const reassert = exactActiveMatch(speaker, fact, robotBound ? robotDeviceId : null);
+    const reassert = exactActiveMatch(speaker, fact, robotBound ? robotDeviceId : null, turnCompanion);
     if (!reassert && fact.scope === "person") {
       const retired = db.select({ text: memoryRecords.text, expiredAt: memoryRecords.expiredAt }).from(memoryRecords)
         .where(and(eq(memoryRecords.person, speaker.id), eq(memoryRecords.status, "superseded"), isNotNull(memoryRecords.expiredAt), sql`${memoryRecords.expiredAt} > ${turn.createdAt}`)).limit(200).all();
@@ -1911,7 +1915,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
       ? similarByVector(
           speaker,
           vector,
-          fact.scope === "person" ? { scope: "person", person: speaker.id, deviceId: robotBound ? robotDeviceId : null, surface: "robot" } : { scope: "household", deviceId: robotBound ? robotDeviceId : null, surface: "robot" },
+          fact.scope === "person" ? { scope: "person", person: speaker.id, viewerCompanionId: turnCompanion, deviceId: robotBound ? robotDeviceId : null, surface: "robot" } : { scope: "household", deviceId: robotBound ? robotDeviceId : null, surface: "robot" },
           categoryToRecordKind(fact.category),
         )
       : [];

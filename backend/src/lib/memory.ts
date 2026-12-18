@@ -1112,6 +1112,7 @@ export function similarByVector(
   // never by the extractor" invariant step 7 exists to hold, broken by
   // the one lookup that wasn't taught about it.
   rows = rows.filter((r) => r.source !== PROFILE_SOURCE);
+  rows = filterToCompanion(rows, opts.viewerCompanionId);
   rows = rows.filter((r) => canRead(actor, r, roleOf, opts.selfOnly));
 
   const vectorRows =
