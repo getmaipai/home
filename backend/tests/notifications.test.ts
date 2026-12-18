@@ -1,3 +1,4 @@
+import { takeRobotNotice } from "@/lib/robotNotices";
 import { afterEach, describe, expect, test, beforeEach, mock, setSystemTime, spyOn } from "bun:test";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
@@ -243,6 +244,7 @@ describe("trigger()", () => {
     expect(JSON.parse(commands[0]!.payload)).toEqual({ notification_id: expect.any(String), person_id: row.id, form: "waiting" });
     expect(commands[0]!.payload).not.toContain("verbatim confidential content");
     expect(listPending(row)[0]?.channels).toEqual(["in_app", "robot"]);
+    expect(takeRobotNotice(commands[0]!.deviceId), "a private notice must never be queued for the robot to say").toBeNull();
   });
 
   test("explicitly non-private notification text may be sent to the preferred robot", async () => {
@@ -258,6 +260,8 @@ describe("trigger()", () => {
     const command = db.select().from(deviceCommands).all().find((item) => item.kind === "notify");
     expect(command).toBeDefined();
     expect(JSON.parse(command!.payload)).toEqual({ notification_id: listPending(row)[0]!.id, person_id: row.id, text: "Public dinner" });
+    expect(takeRobotNotice(command!.deviceId)?.text, "the robot says the notice once, when it next opens a conversation").toBe("Public dinner");
+    expect(takeRobotNotice(command!.deviceId)).toBeNull();
   });
 
   test("an undeclared type id is a no-op, not a throw", async () => {

@@ -207,6 +207,8 @@ export type DuplexDeps = {
   reply(text: string, history: { role: "user" | "assistant"; text: string }[], options?: { offerId?: string }): AsyncIterable<string>;
   /** PERCEPT-61: a robot that woke for an offer opens by saying the offer's plain line; the next words the person says answer that offer. */
   openingOffer?(): { offerId: string; line: string } | null;
+  /** A plain-text notice Home sent this robot (the notify command): said once at the start, ahead of nothing else. */
+  openingNotice?(): { id: string; text: string } | null;
   synthesize(sentence: string): SpeechSource | Promise<SpeechSource>;
   now(): number;
   /** Primes the prompt cache while the person is still speaking. Fire and forget; never starts a reply. */
@@ -960,6 +962,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (opening) {
       pendingOffer = opening.offerId;
       startReply("", false, opening.line);
+    } else {
+      const notice = deps.openingNotice?.();
+      if (notice) startReply("", false, notice.text);
     }
   } catch {
     // A failing offer lookup must not break the session.

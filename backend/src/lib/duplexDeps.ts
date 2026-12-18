@@ -37,6 +37,7 @@ import { automaticTvDirectionDropForTurn, tvDirectionDropForTurn, updateRobotTvD
 import { gateOutcome, makeAddressedGate } from "@/lib/robotAddressedGate";
 import { summarizeEvidence } from "@/lib/robotSourceEvidence";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
+import { takeRobotNotice } from "@/lib/robotNotices";
 import { hearForMeeting, LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
 import { metSpeakerFor, noteSpeaker } from "@/lib/perception/speakerNow";
 import { rememberForSpeaker } from "@/lib/perception/personMemory";
@@ -332,10 +333,13 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     spokenOffers.add(row.id);
     return { offerId: row.id, line: row.nonPersonalLine };
   } : undefined;
+  /** A notice Home sent this robot as plain text: said once, first, when the notify command woke it. */
+  const openingNotice = robotDeviceId ? () => takeRobotNotice(robotDeviceId) : undefined;
   const ambient = robotDeviceId ? makeAmbientListener({ deviceId: robotDeviceId, person: actor, ...(opts.classify ? { classify: opts.classify } : {}) }) : undefined;
   return {
     ...(ambient ? { ambient } : {}),
     ...(openingOffer ? { openingOffer } : {}),
+    ...(openingNotice ? { openingNotice } : {}),
     transcribe: speech,
     reply,
     synthesize,

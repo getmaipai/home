@@ -25,6 +25,7 @@
 // core's are declared, and get its own settings-key toggle through its
 // manifest's `config[]` (already-spec'd, docs/SETTINGS.md), not by
 // editing this file.
+import { queueRobotNotice } from "@/lib/robotNotices";
 import { isAdultRole } from "@/lib/audience";
 import { assistantNameFor } from "@/lib/assistantName";
 import { eq, and, isNull, inArray, desc, lte } from "drizzle-orm";
@@ -308,6 +309,7 @@ async function deliver(type: NotificationType, recipient: PersonRow, text: strin
       for (const robot of robots) {
         try {
           issueDeviceCommand(robot.id, "notify", payload);
+          if ("text" in payload) queueRobotNotice(robot.id, { id: notificationId, text });
         } catch (error) {
           console.error(`[notifications] robot delivery failed for ${notificationId}: ${(error as Error).message}`);
         }
