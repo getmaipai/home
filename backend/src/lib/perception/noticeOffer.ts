@@ -15,7 +15,8 @@ export const NOTICE_OFFER_PROVENANCE = "notice:sound";
 
 const NOTICE_TEXT = "I heard something at home you may want to check.";
 const NOTICE_NON_PERSONAL_LINE = "I have something for you.";
-const NOTICE_TIER = 2 as const;
+// Tier 1, because a noticed sound is the one thing a person would want said first. At tier 2 the default (`tier_1` only) never let it leave the hub.
+const NOTICE_TIER = 1 as const;
 
 /** Only these classes make the robot speak. Doorbell, knock, the safety sounds and background noise stay quiet
  * (rule A5); a tier A sound is context only and never speaks (rule A3). */
