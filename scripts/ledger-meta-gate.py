@@ -6,7 +6,7 @@ Usage: python3 scripts/ledger-meta-gate.py <slug> [--only ID,ID]
 For every DONE item in ~/.claude/promises/<slug>.json it finds the test file named in the item's check, then requires:
   1. the file parses (a Python file with ast, a TypeScript test by a token scan);
   2. it launches one of the agent's own processes (a subprocess call naming agent_service.py or home_body.py; the call may sit in a helper
-     module the test imports from its own folder) or imports the Home app (src/app.ts);
+     module the test imports from its own folder), imports the Home app (src/app.ts) or starts the hub process (Bun.spawn of src/index.ts);
   3. it uses no mock, monkeypatch or spyOn, and imports nothing from src/lib/ (helpers it imports are read too);
   4. mutation: a clean copy of origin/main with the entry stubbed out (the process exits at once, or app.ts throws on import): the check
      must fail there. A check that still passes proves nothing about the entry.
@@ -115,6 +115,12 @@ def mutate(item, entries, repo):
         if archive.returncode != 0:
             return "mutation could not copy origin/main of " + repo
         subprocess.run(["tar", "-x", "-C", tmp], input=archive.stdout, check=True)
+        for sub in ("", "backend", "agent", "host"):           # installed dependencies are not in git: link the checkout's
+            for modules in ("node_modules", ".venv"):
+                source = os.path.join(repo, sub, modules)
+                target = os.path.join(tmp, sub, modules)
+                if os.path.isdir(source) and not os.path.exists(target):
+                    os.symlink(source, target)
         stubbed = []
         for root, _dirs, files in os.walk(tmp):
             for name in files:
@@ -125,7 +131,7 @@ def mutate(item, entries, repo):
                     with open(full, "w", encoding="utf-8") as f:
                         f.write("raise SystemExit(0)   # meta gate mutation: the entry does nothing\n" + text)
                     stubbed.append(full)
-                if name == "app.ts" and full.endswith("src/app.ts") and ".ts" in "".join(entries):
+                if name in ("app.ts", "index.ts") and name in entries and full.endswith("src/" + name):
                     with open(full, encoding="utf-8") as f:
                         text = f.read()
                     with open(full, "w", encoding="utf-8") as f:
@@ -172,10 +178,20 @@ def check(item):
             problems.append("imports inner modules: " + "; ".join(inner[:3]))
         text = "\n".join(texts)
     else:
-        if not TS_APP_IMPORT.search(text):
-            problems.append("does not import the Home app (src/app.ts)")
-        else:
+        texts = [text]
+        for rel in re.findall(r"""from\s+["'](\./[\w./-]+)["']""", text):          # helpers the test imports from its own folder
+            for suffix in (".ts", ""):
+                helper = os.path.normpath(os.path.join(os.path.dirname(path), rel + suffix))
+                if os.path.isfile(helper):
+                    texts.append(open(helper, encoding="utf-8").read())
+                    break
+        text = "\n".join(texts)
+        if TS_APP_IMPORT.search(text):
             entries = {"app.ts"}
+        elif re.search(r"Bun\.spawn\([^)]*src/index\.ts", text, re.S):
+            entries = {"index.ts"}           # the whole hub as its own process, which contains the app
+        else:
+            problems.append("does not import the Home app (src/app.ts) or start the hub process (src/index.ts)")
         if TS_INNER_IMPORT.search(text):
             problems.append("imports from src/lib/")
     if FORBIDDEN_WORDS.search(text):

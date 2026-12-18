@@ -232,7 +232,9 @@ export async function trigger(typeId: string, vars: Record<string, string> = {},
 }
 
 // Rule A5: a safety sound rings through quiet hours, so an alarm at 3:00 is not held until morning.
-const RINGS_THROUGH_QUIET_HOURS = new Set(["alarm.due", "house.sound_event_alarm"]);
+// The care sensors (a door opened at night, a stove left on) are the same kind of thing: held until morning they would be useless, and they go
+// only to the adults an admin named (lib/careNotices.ts), never to a child.
+const RINGS_THROUGH_QUIET_HOURS = new Set(["alarm.due", "house.sound_event_alarm", "house.care_sensor"]);
 const QUIET_FROM = "quiet_hours.from";
 const QUIET_TO = "quiet_hours.to";
 function validTime(value: unknown): number | undefined {
