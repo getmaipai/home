@@ -73,6 +73,7 @@
       "level": "time_sensitive",
       "audience": "person",
       "template": "{labelled, select, no {Alarm} other {Alarm: {task}}}",
+      "privacy": false,
       "configurable": true,
       "default_channels": ["in_app"]
     }

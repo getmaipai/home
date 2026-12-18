@@ -27,7 +27,7 @@ export class RobotProcess {
   private daemon!: ReturnType<typeof Bun.spawn>;
   private constructor(readonly micWav: string) {}
 
-  static async start(opts: { homeUrl: string; deviceToken: string; mic: Uint8Array; doaAngle?: number; speechAtStart?: boolean }): Promise<RobotProcess> {
+  static async start(opts: { homeUrl: string; deviceToken: string; mic: Uint8Array; doaAngle?: number; speechAtStart?: boolean; full?: boolean }): Promise<RobotProcess> {
     const robot = new RobotProcess("");
     const home = join(robot.dir, "home");
     mkdirSync(join(home, ".config", "maipai"), { recursive: true });
@@ -45,7 +45,9 @@ export class RobotProcess {
       AGENT_HOME_URL: opts.homeUrl, AGENT_HOME_BODY: "1", AGENT_API: api, AGENT_REACHY_PYTHON: `${accept}/hw/bin/reachy-python`, ACCEPT_PYTHON: PYTHON, ACCEPT_HW: `${accept}/hw`, ACCEPT_AGENT: `${REACHY}/agent`,
       ACCEPT_MIC_WAV: micWav, ACCEPT_VIDEO_JPEG: join(robot.dir, "video.jpg"), ACCEPT_POSE_LOG: join(robot.dir, "poses.jsonl"), ACCEPT_QUEUE_LOG: join(robot.dir, "queued.jsonl"), ACCEPT_SPEAKER_RAW: join(robot.dir, "speaker.raw"),
     };
-    robot.client = Bun.spawn([PYTHON, "-u", `${REACHY}/agent/home_client.py`], { stdin: "pipe", stdout: "pipe", stderr: "pipe", env });
+    // full: the whole MaiPai Agent (agent_service.py) runs, as on a robot; it starts the voice client itself and opens Home's command channel.
+    const fullEnv = opts.full ? { AGENT_BRAIN_MODE: "home", AGENT_WAKE_WORD: "0", AGENT_SURVEY: "0", AGENT_AUTO_SLEEP_MIN: "0", AGENT_SOFT_WAKE: "0", AGENT_VOLUME: "70" } : {};
+    robot.client = Bun.spawn([PYTHON, "-u", `${REACHY}/agent/${opts.full ? "agent_service.py" : "home_client.py"}`], { stdin: "pipe", stdout: "pipe", stderr: "pipe", env: { ...env, ...fullEnv } });
     for (const stream of [robot.client.stdout, robot.client.stderr] as ReadableStream<Uint8Array>[]) {
       void (async () => { const dec = new TextDecoder(); for await (const chunk of stream as unknown as AsyncIterable<Uint8Array>) robot.lines.push(...dec.decode(chunk).split("\n").filter(Boolean)); })();
     }
@@ -64,5 +66,7 @@ export class RobotProcess {
     return existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Pose) : [];
   }
   speakerBytes(): number { return statSync(join(this.dir, "speaker.raw")).size; }
+  /** The agent log of a full agent (its own file, not the client's output). */
+  agentLog(): string { const f = join(this.dir, "home", "maipai-agent", "agent.log"); return existsSync(f) ? readFileSync(f, "utf8") : ""; }
   stop() { this.client?.kill(); this.daemon?.kill(); rmSync(this.dir, { recursive: true, force: true }); }
 }
