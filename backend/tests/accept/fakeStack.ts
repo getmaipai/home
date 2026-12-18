@@ -8,6 +8,12 @@ export class FakeStack {
   private server: ReturnType<typeof Bun.serve>;
   private llm: StubLlmServerHandle;
   readonly url: string;
+  /** What the speech-to-text stand-in hears next: set it before each utterance. */
+  heard: { text: string; language: "en" | "es" | "pt" | "und"; confidence: number } = { text: "", language: "en", confidence: 0.9 };
+  /** Every text-to-speech request: the text spoken and the voice asked for (empty means the default voice). */
+  readonly spoken: Array<{ text: string; voice: string }> = [];
+  /** Voice ids the stand-in says are installed. */
+  voices: string[] = [];
 
   constructor(reply: () => string = () => "I can tell you about myself.", extra: (path: string, req: Request) => Response | undefined = () => undefined) {
     this.llm = startStubLlmServer(0, { scriptedChatReply: () => reply() });
@@ -20,6 +26,16 @@ export class FakeStack {
         this.paths.push(`${req.method} ${path}`);
         const made = extra(path, req);
         if (made) return made;
+        if (path.endsWith("/audio/transcriptions")) {
+          const h = this.heard;
+          return Response.json({ text: h.text, detected_language: h.language, language_confidence: h.confidence });
+        }
+        if (path.endsWith("/audio/speech")) {
+          const form = await req.formData();
+          this.spoken.push({ text: String(form.get("text") ?? ""), voice: String(form.get("voice_url") ?? "") });
+          return new Response(silentWav(0.3), { headers: { "content-type": "audio/wav" } });
+        }
+        if (path.endsWith("/stack/v1/voices")) return Response.json({ voices: this.voices.map((id) => ({ id, name: id, description: id, language: id.includes("-es-") ? "es" : "en", country: "XX" })) });
         if (path.endsWith("/roles")) return Response.json({ roles: [{ id: "chat", label: "Chat", state: { state: "ready" } }] });
         if (path.endsWith("/chat/completions")) return fetch(llm.url + "/v1/chat/completions", { method: "POST", headers: req.headers, body: await req.text() });
         return Response.json({ error: "the stand-in Stack has no answer for " + path }, { status: 404 });
@@ -30,6 +46,17 @@ export class FakeStack {
 
   /** Every request the model got, as the model's server saw it. */
   requests() { return this.llm.requests(); }
-  unknown() { return this.paths.filter((p) => !/\/roles$|chat\/completions$/.test(p)); }
+  unknown() { return this.paths.filter((p) => !/\/roles$|chat\/completions$|audio\/(speech|transcriptions)$|\/voices$/.test(p)); }
   async stop() { this.server.stop(true); await this.llm.stop(); }
+}
+
+/** A WAV of silence: 24 kHz, 16 bit, mono. */
+export function silentWav(seconds: number): Uint8Array {
+  const rate = 24000, samples = Math.round(rate * seconds), data = samples * 2;
+  const out = new Uint8Array(44 + data), view = new DataView(out.buffer);
+  const tag = (at: number, text: string) => [...text].forEach((ch, i) => view.setUint8(at + i, ch.charCodeAt(0)));
+  tag(0, "RIFF"); view.setUint32(4, 36 + data, true); tag(8, "WAVE"); tag(12, "fmt "); view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); view.setUint16(22, 1, true); view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true); tag(36, "data"); view.setUint32(40, data, true);
+  return out;
 }

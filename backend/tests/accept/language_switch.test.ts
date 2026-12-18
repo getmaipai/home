@@ -1,0 +1,50 @@
+// G09: what the robot's speaker hears decides the language of the reply. TV noise, a bare "si", and a low-confidence mumble leave the voice in
+// English; a full Spanish sentence switches the reply to the Spanish voice; the next English sentence returns it. The hub is a real process, the
+// robot a paired device with its own session on the voice socket, and the Stack a stand-in that says what it heard and records the voice
+// each reply was spoken with.
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { FakeStack } from "./fakeStack";
+import { HomeProcess, VoiceSocket, pairRobot, type Session } from "./homeProcess";
+
+let home: HomeProcess;
+let stack: FakeStack;
+let owner: Session;
+let robot: VoiceSocket;
+const ES = "pocket-tts-voice-es-alba";
+
+beforeAll(async () => {
+  stack = new FakeStack(() => "Of course.");
+  stack.voices = [ES];
+  home = await HomeProcess.boot();
+  owner = home.session();
+  expect((await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
+  for (const [key, value] of [["engines.stack.url", stack.url], ["voice.duplex", true], ["home.robots.enabled", true]] as const) {
+    expect((await owner.put("/api/settings", { scope: "household", key, value })).status).toBe(200);
+  }
+  robot = await VoiceSocket.open(home, (await pairRobot(home, owner)).cookie);
+}, 180_000);
+
+afterAll(async () => { robot?.close(); await stack?.stop(); await home?.destroy(); });
+
+/** Says one thing to the robot and returns the voice of the reply it got, or null when it stayed quiet. */
+async function hear(text: string, language: "en" | "es" | "und", confidence: number): Promise<string | null> {
+  const before = stack.spoken.length;
+  stack.heard = { text, language, confidence };
+  await robot.say(1.5);
+  await Bun.sleep(3500);
+  const replies = stack.spoken.slice(before).filter((s) => s.text.includes("Of course"));
+  return replies.length ? replies[replies.length - 1]!.voice : null;
+}
+const language = (voice: string | null) => (voice === null ? "quiet" : voice.startsWith("es/") ? "es" : "en");
+
+test("noise, a bare si and a mumble stay English, a Spanish sentence switches, English returns", async () => {
+  await hear("Hello there, how are you today", "en", 0.95);        // the room is in English
+  const seen = [
+    await hear("[music] la la la", "es", 0.4),                      // TV noise
+    await hear("si", "es", 0.9),                                    // one word
+    await hear("mm the yes um", "es", 0.3),                         // a mumble the engine is unsure of
+    await hear("Quiero saber qué tiempo hará mañana por la tarde", "es", 0.96),
+    await hear("Thank you, that is all I needed to know", "en", 0.95),
+  ].map(language);
+  expect(seen).toEqual(["en", "en", "en", "es", "en"]);
+}, 240_000);

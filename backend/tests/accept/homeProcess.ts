@@ -40,6 +40,7 @@ export class Session {
     if (set) this.cookie = set.split(";")[0]!;
     return res;
   }
+  cookieHeader(): string { return this.cookie; }
   get(path: string) { return this.request(path, { method: "GET" }); }
   post(path: string, body: unknown = {}) { return this.request(path, { method: "POST", body }); }
   put(path: string, body: unknown = {}) { return this.request(path, { method: "PUT", body }); }
@@ -135,4 +136,43 @@ export class FakeHomeAssistant {
   }
 
   stop(): void { this.server.stop(true); }
+}
+
+/** Pair a robot the way the agent does: ask for a code, an adult approves it, trade the device token for the robot's own session cookie. */
+export async function pairRobot(home: HomeProcess, approver: Session, label = "Reachy"): Promise<{ session: Session; cookie: string }> {
+  const code = (await (await fetch(home.base + "/api/auth/quick-connect/code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label, kind: "robot", capabilities: ["no_vendor_login"] }) })).json()) as { code: string; poll_token: string };
+  if (!code.code) throw new Error("no code: " + JSON.stringify(code));
+  const approved = await approver.post("/api/auth/quick-connect/approve", { code: code.code });
+  if (approved.status !== 200) throw new Error("approve failed: " + approved.status + " " + (await approved.text()));
+  const polled = (await (await fetch(home.base + "/api/auth/quick-connect/poll?poll_token=" + code.poll_token)).json()) as { status: string; device_token: string };
+  const robot = home.session();
+  const redeemed = await robot.post("/api/auth/devices/redeem", { token: polled.device_token });
+  if (redeemed.status !== 200) throw new Error("redeem failed: " + redeemed.status + " " + (await redeemed.text()));
+  return { session: robot, cookie: robot.cookieHeader() };
+}
+
+/** A paired robot's voice socket: sends sound at 16 kHz in 20 ms frames in real time, as the robot's microphone does. */
+export class VoiceSocket {
+  readonly events: string[] = [];
+  private ws!: WebSocket;
+  private clock = 0;
+  static async open(home: HomeProcess, cookie: string): Promise<VoiceSocket> {
+    const v = new VoiceSocket();
+    v.ws = new WebSocket(home.base.replace("http", "ws") + "/api/voice/duplex", { headers: { cookie } } as never);
+    v.ws.binaryType = "arraybuffer";
+    v.ws.onmessage = (m) => v.events.push(typeof m.data === "string" ? m.data : "audio");
+    await new Promise((resolve, reject) => { v.ws.onopen = resolve as never; v.ws.onerror = reject as never; });
+    return v;
+  }
+  /** A tone (speech stands in as loud sound) for `seconds`, then silence for `quiet` seconds. */
+  async say(seconds: number, quiet = 1.4): Promise<void> {
+    for (let n = 0; n < Math.round(seconds * 50) + Math.round(quiet * 50); n++) {
+      const loud = n < Math.round(seconds * 50);
+      const frame = new Int16Array(320);
+      for (let i = 0; i < 320; i++) frame[i] = loud ? Math.round(9000 * Math.sin((2 * Math.PI * 300 * (this.clock++)) / 16000)) : (this.clock++, 0);
+      this.ws.send(frame);
+      await Bun.sleep(20);
+    }
+  }
+  close() { this.ws.close(); }
 }
