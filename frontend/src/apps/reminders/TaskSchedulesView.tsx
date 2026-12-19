@@ -11,6 +11,7 @@ import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescript
 import { api, type TurnSchedule, type TurnSchedules } from "@/lib/api";
 import { useHubMutation } from "@/lib/useHubMutation";
 import { formatDate } from "@/lib/format";
+import { TASK_PRESETS, presetLabel } from "./taskPresets";
 
 /** ISO weekday 1 (Monday) to 7, with a short name from the reader's own locale (5 January 2026 was a Monday). */
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
@@ -23,7 +24,7 @@ function whenLabel(task: TurnSchedule): string {
 }
 
 /** SCHED-02: a message a person writes for the assistant to run at a time, on its own. */
-export function TaskSchedulesView({ data, onChanged }: { data: TurnSchedules | undefined; onChanged: () => void }) {
+export function TaskSchedulesView({ data, onChanged, presets = false }: { data: TurnSchedules | undefined; onChanged: () => void; presets?: boolean }) {
   const [text, setText] = useState("");
   const [time, setTime] = useState("08:00");
   const [date, setDate] = useState("");
@@ -46,6 +47,10 @@ export function TaskSchedulesView({ data, onChanged }: { data: TurnSchedules | u
       <a className="text-supporting underline" href="/made">{i18n._({ id: "See what was made for you", message: "See what was made for you" })}</a>
     </header>
     {data && !data.can_run ? <p className="m-0 border-b px-4 py-3 text-muted-foreground">{i18n._({ id: "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching.", message: "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching." })}</p> : null}
+    {presets ? <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+      <span className="text-supporting text-muted-foreground">{i18n._({ id: "Start from", message: "Start from" })}</span>
+      {TASK_PRESETS.map((preset) => <Button key={preset.id} type="button" variant="outline" size="sm" onClick={() => { setText(preset.text); setTime(preset.time); setDays(preset.days); setDate(""); }}>{presetLabel(preset.id)}</Button>)}
+    </div> : null}
     <form className="grid gap-3 border-b p-4" onSubmit={(event) => { event.preventDefault(); if (text.trim()) void create.run(undefined); }}>
       <label className="grid gap-1">
         <span>{i18n._({ id: "What should it do?", message: "What should it do?" })}</span>

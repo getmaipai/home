@@ -180,7 +180,7 @@ export function RemindersPage() {
       {(!isPhone || phoneShowingList) && view.kind === "devices" ? <DeviceSchedulesView data={devicesQuery.data} onChanged={() => void devicesQuery.refetch()} /> : null}
       {(!isPhone || phoneShowingList) && view.kind === "prices" ? <PriceWatchesView /> : null}
       {(!isPhone || phoneShowingList) && view.kind === "errands" ? <ErrandsView /> : null}
-      {(!isPhone || phoneShowingList) && view.kind === "tasks" ? <TaskSchedulesView data={tasksQuery.data} onChanged={() => void tasksQuery.refetch()} /> : null}
+      {(!isPhone || phoneShowingList) && view.kind === "tasks" ? <TaskSchedulesView data={tasksQuery.data} onChanged={() => void tasksQuery.refetch()} presets={showDevices} /> : null}
       {(!isPhone || phoneShowingList) && view.kind !== "list" && view.kind !== "devices" && view.kind !== "tasks" && view.kind !== "prices" && view.kind !== "errands" ? <SmartListView
         view={view}
         items={smartItems}
