@@ -1478,6 +1478,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/recallShapes.ts` | asksWhatHubSaid, asksAboutEarlierTalk |
 | `backend/src/lib/receivedBackups.ts` | ReceivedBackupRefused, storeReceivedBackup, listReceivedBackups, deleteReceivedBackupsForDevice |
 | `backend/src/lib/recentChats.ts` | recentChatsBlock |
+| `backend/src/lib/recentGreetings.ts` | recentGreetingsNote |
 | `backend/src/lib/recordedSpeech.ts` | __setRecordedSpeechFetchForTests, __setRecordedSpeechReferenceForTests, recordedSpeechReferenceForTest, recordedSpeechStatus, waitForRecordedSpeech, submitRecordedSpeech |
 | `backend/src/lib/recordedTags.ts` | FISH_DRAMA_TAGS, tagsForEngine |
 | `backend/src/lib/redactPii.ts` | findSensitiveSpans, findSensitive, sensitiveLabel |
