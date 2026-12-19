@@ -99,6 +99,8 @@ export async function runImpressionTool(input: { actor: PersonRow; args: Record<
 
 /** Words that ask for an impression, in the languages Home speaks. A cue alone does nothing; it only matters beside a name from this home. */
 const IMPRESSION_CUE = /impression|imitat|impersonat|mimic|(?:talk|speak|sound|act|pretend)\w*\s+(?:like|to be)|\bvoice of\b|impresi|imitaci|imitar|imiter|\bfais\b.*\bvoix\b|nachmach|imitier|\bparla come\b|\bfala como\b|\bhabla como\b|\bparle comme\b|\bsprich wie\b/iu;
+/** True when the message asks for an impression at all (any name). */
+export function hasImpressionCue(utterance: string): boolean { return IMPRESSION_CUE.test(utterance.normalize("NFD").replace(/[\u0300-\u036f]/g, "")); }
 /** True when the person asked for an impression of someone who lives in this home, so the answer is the fixed refusal whatever the model did (it may skip the tool). */
 export function asksImpressionOfHouseholdMember(actor: PersonRow, utterance: string): boolean {
   const text = norm(utterance);

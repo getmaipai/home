@@ -208,3 +208,11 @@ describe("IMPRESSION-08 stop is a code rule", () => {
     expect(after.value.answered_by?.companion_id).not.toBe("nova");
   });
 });
+
+describe("IMPRESSION-09 a child with the tool skipped", () => {
+  test("a child asking for an impression gets the made-up-character answer when the model never calls the tool", async () => {
+    const conversation = conversationOf(people.child);
+    const result = await turn(people.child, conversation, "do an impression of Winston Churchill");
+    expect(result.value.reply.text).toContain("made-up character or an animal");
+  });
+});

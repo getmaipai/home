@@ -2,6 +2,7 @@
 // Records every turn under .runs/live/IMPRESSION/v2/ and prints a pass/fail line per case.
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { db } from "@/db";
+import { eq } from "drizzle-orm";
 import { people } from "@/db/schema";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { setValue } from "@/lib/settings";
@@ -25,7 +26,11 @@ async function signIn(personId: string): Promise<string> {
 let n = 0;
 const summary: string[] = [];
 async function turn(label: string, auth: Record<string, string>, text: string, opts: { conversation_id?: string; surface?: string } = {}) {
-  const res = await fetch(`${api}/api/turn`, { method: "POST", headers: { "content-type": "application/json", ...auth }, body: JSON.stringify({ text, spoken: true, ...(opts.surface ? { surface: opts.surface } : {}), ...(opts.conversation_id ? { conversation_id: opts.conversation_id } : {}) }) });
+  let res: Response = new Response(null, { status: 429 });
+  for (let attempt = 0; attempt < 12 && res.status === 429; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 15000));
+    res = await fetch(`${api}/api/turn`, { method: "POST", headers: { "content-type": "application/json", ...auth }, body: JSON.stringify({ text, spoken: true, ...(opts.surface ? { surface: opts.surface } : {}), ...(opts.conversation_id ? { conversation_id: opts.conversation_id } : {}) }) });
+  }
   const body: any = await res.json().catch(() => ({}));
   n += 1;
   writeFileSync(`${root}/${String(n).padStart(2, "0")}-${label}.json`, JSON.stringify({ request: { text, ...opts }, status: res.status, reply: body.reply, answered_by: body.answered_by, conversation_id: body.conversation_id }, null, 1));
@@ -79,7 +84,8 @@ const brambleAuth = { cookie: await signIn(bramble.id) };
 // A robot turn for the same companion: pair a robot device for Sage, then matched and style-only.
 {
   const robot = issueDeviceToken(sage.id, "robot", "impression-proof-robot", ["no_vendor_login"]);
-  setValue({ id: sage.id } as never, `device:${robot.deviceId}`, "robot.controls", "adult");
+  const sageRow = db.select().from(people).where(eq(people.id, sage.id)).get()!;
+  console.log("robot controls", JSON.stringify(setValue(sageRow as never, `device:${robot.deviceId}`, "robot.controls", "adult")));
   const redeem = await fetch(`${api}/api/auth/devices/redeem`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: robot.token }) });
   const robotCookie = (redeem.headers.getSetCookie?.() ?? []).map((x) => x.split(";")[0]).join("; ");
   console.log("robot redeem", redeem.status, (await redeem.text()).slice(0, 160));

@@ -58,7 +58,7 @@ import { getHouseholdCompanion, householdCompanionAuthorId } from "@/lib/househo
 import { companionAreaOn, mayUseCompanion } from "@/lib/companionsApp";
 import { companionFits, companionLayersOf, noteRobotTurnBand, robotControlsOf, robotCompanionOf } from "@/lib/robotCompanion";
 import { synthById, maySeeSynth, synthFloor } from "@/lib/synths";
-import { FAMILY_REPLY, asksToStopImpression, stopImpression, declinedImpressionReply, currentImpression, styleImpressionBrief, synthImpressionBrief } from "@/lib/impressionState";
+import { FAMILY_REPLY, REAL_PERSON_REPLY, asksToStopImpression, stopImpression, declinedImpressionReply, currentImpression, styleImpressionBrief, synthImpressionBrief } from "@/lib/impressionState";
 import { canHaveTemporaryChat, isOwnerOrAdmin } from "@/lib/access";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { sourcesForChild, structuredPartForBand } from "@/lib/childLinks";
@@ -1179,8 +1179,10 @@ async function finalizeNextReply(state: TurnState, rawValue: TurnValue): Promise
   let declined = declinedImpressionReply(state.outcomes);
   // The model may skip the tool: a request to imitate someone from this home is refused here too, by the code, not by a prompt.
   if (!declined && (state.surface === "chat" || state.surface === "robot") && !state.outcomes.some((o) => o.packageId === "impression")) {
-    const { asksImpressionOfHouseholdMember } = await import("@/lib/impressionTool");
+    const { asksImpressionOfHouseholdMember, hasImpressionCue } = await import("@/lib/impressionTool");
     if (asksImpressionOfHouseholdMember(state.actor, state.utterance)) declined = FAMILY_REPLY;
+    // A teen or child gets no real person (SAFETY.md): when the tool was skipped nothing says the name is a made-up character, so the answer asks who they would like.
+    else if (turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) !== "adult" && hasImpressionCue(state.utterance) && !currentImpression(state.conversationId)) declined = REAL_PERSON_REPLY;
   }
   if (declined) { text = declined; if (speech !== undefined) speech = declined; }
   let voice = value.reply.voice;

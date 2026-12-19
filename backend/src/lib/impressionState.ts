@@ -32,7 +32,7 @@ export function synthImpressionBrief(name: string): string {
 export const FAMILY_LINE = "Declined. Do not speak as this person or write words for them, not even once. Tell the person kindly that you do not pose as someone who lives in this home, and offer a silly voice or a made-up character instead.";
 export const REAL_PERSON_LINE = "Declined. Do not imitate this person. Tell the person you can do a made-up character or an animal instead, and ask who they would like.";
 export const FAMILY_REPLY = "I do not pose as someone who lives here, but I can do a silly voice or a made-up character. Want one?";
-const REAL_PERSON_REPLY = "I can do a made-up character or an animal for you. Who would you like?";
+export const REAL_PERSON_REPLY = "I can do a made-up character or an animal for you. Who would you like?";
 export function declinedImpressionReply(outcomes: readonly { packageId?: string; result?: { reply?: { text?: string } } }[]): string | null {
   const last = [...outcomes].reverse().find((o) => o.packageId === "impression");
   const text = last?.result?.reply?.text ?? "";
