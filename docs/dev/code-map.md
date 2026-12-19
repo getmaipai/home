@@ -637,7 +637,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/approvals.ts` | summarizeApproval, requestApproval, listApprovals, decideApproval |
 | `backend/src/lib/apps.ts` | registerAppData, settingsAreaProblems, appLoadProblems, sidebarFor, headerFor, appPackageProblems |
 | `backend/src/lib/artifacts.ts` | toArtifact, createArtifact, updateArtifact, getArtifactRow, currentArtifactRow, deleteArtifactsForTurns |
-| `backend/src/lib/askBackFatigue.ts` | IGNORED_ASKS_TO_STOP, ASK_BACK_QUIET_MS, movedOn, askedBack, askBackIgnored |
+| `backend/src/lib/askBackFatigue.ts` | IGNORED_ASKS_TO_STOP, ASK_BACK_QUIET_MS, movedOn, askedBack, askBackIgnored, isQuestion |
 | `backend/src/lib/askForm.ts` | ASK_FORM_TTL_MS, ASK_SUBMITTED_LINE, RESUMED_ASK_CALL_PREFIX, validateAskValues |
 | `backend/src/lib/askNames.ts` | subjectsForTurn, answerWhoTurn, NO_ASK_APPEND, askAppendFor |
 | `backend/src/lib/assistWidened.ts` | WIDENED_SETTING_KEY, WIDENED_PACKAGE_IDS, readWidenedFile, widenedAssistOn, applyWidenedAssist |
@@ -924,7 +924,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/gitConnections.ts` | GITHUB_HOST, CreateGitConnectionInput, GitConnectionError, gitConnectionRefusal, verifyGitToken, createGitConnection |
 | `backend/src/lib/gitHost.ts` | GitHostError, __allowFileRemotesForTests, __observeGitForTests, CREDENTIAL_HELPER, gitChildConfig, gitChildEnv |
 | `backend/src/lib/grants.ts` | grantActionClassificationIsComplete, createGrant, listGrants, revokeGrant, isGrantActive, personIsGranted |
-| `backend/src/lib/guards.ts` | EMPTIED_LINES, MALFORMED, UNHEARD, CLOSER_RE, isCloserSentence, trimClosers |
+| `backend/src/lib/guards.ts` | EMPTIED_LINES, MALFORMED, CLOSER_RE, isCloserSentence, trimClosers, OBJECTION_RE |
 | `backend/src/lib/guestControlsNotice.ts` | noticeGuestsWithoutControls |
 | `backend/src/lib/handoff.ts` | playOnScreen, PRESENCE_STALE_MS, mayCastTo, ownScreens, ownBrowserScreen, sweepStalePresence |
 | `backend/src/lib/healthSnapshot.ts` | __resetChatPauseTrackingForTests, collectHealth |
@@ -1485,7 +1485,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/referenceLibrary.ts` | KIWIX_CATALOG_URL, resolveReferenceFlavour, removeInstalledReferenceFlavour, installReferenceFlavour, listInstalledReferenceFlavours, getReferenceUpdates |
 | `backend/src/lib/referencePresetEngine.ts` | __setReferenceCatalogUrlForTests, planReference, listReferenceCatalog, getReferenceState, applyReference, resumeReferenceJobsOnBoot |
 | `backend/src/lib/referenceSearch.ts` | searchReference |
-| `backend/src/lib/register.ts` | SHORT_QUESTION_WORDS, SHORT_QUESTION_MAX_WORDS, CUT_IN_MAX_WORDS, planFor, planLine, planLineForTurnMachine |
+| `backend/src/lib/register.ts` | countWords, SHORT_QUESTION_WORDS, SHORT_QUESTION_MAX_WORDS, CUT_IN_MAX_WORDS, planFor, planLine |
 | `backend/src/lib/relationships.ts` | createRelationship, listRelationships, calledAdminForOwnSettings, updateRelationship, promoteToStated, findRelationship |
 | `backend/src/lib/reminderActions.ts` | pendingReminders, resolveReminder, lastReminderIdFor, restoreReminder, rescheduleReminder, runReminderAction |
 | `backend/src/lib/reminderParsing.ts` | parseReminder, parseQuickAddReminder, parseAlarmRequest, parseTimerDuration |
@@ -1822,7 +1822,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnWaterfall.ts` | offsetsOf, medianOffsets, turnWaterfall |
 | `backend/src/lib/uiFixtureBlocks.ts` | SHOWCASE_BLOCKS |
 | `backend/src/lib/uiFixtures.ts` | fixtureListing, DEFAULT_PACE, remaining, UI_FIXTURES, findFixture |
-| `backend/src/lib/unheardLine.ts` | UNHEARD_GAP_MS, __resetUnheardForTests, unheardLineFor |
+| `backend/src/lib/unheardLine.ts` | UNHEARD, UNHEARD_GAP_MS, __resetUnheardForTests, unheardLineFor |
 | `backend/src/lib/unknownNames.ts` | pronounFamiliesIn, relationFramesIn, properNounsIn, resolveNames, framedName, looksLikeWhoAnswer |
 | `backend/src/lib/unpromptedBudget.ts` | BYPASS_NOTIFICATION_TYPES, unpromptedLimit, unpromptedCount, unpromptedSpent, noteUnprompted, __resetUnpromptedForTests |
 | `backend/src/lib/updates.ts` | isNewerVersion, appUpdateAvailable, checkForAppUpdate, checkForBotUpdate, checkForUpdates, cachedUpdateProjection |
