@@ -64,12 +64,14 @@ describe("Pi approval rounds", () => {
     const emitted: unknown[] = [];
     await agent.runTurn({ sessionId: session.id, turnId: "turn", tier: "standard", message: "do it", signal: new AbortController().signal, host: { emit: (e) => emitted.push(e), permit: async (req) => { requests.push(req); return requests.length === 1 ? "allow" : "deny"; } } });
     expect(requests).toEqual([{ effect: "file_write", detail: { path: "/workspace/a.txt" } }, { effect: "file_write", detail: { path: "/workspace/b.txt" } }]);
-    expect(sbx.calls).toHaveLength(2);
+    expect(sbx.calls).toHaveLength(3);
+    expect(sbx.calls[2]!.argv.at(-1)).toContain("declined");
     expect(sbx.calls[0]!.env!.MAIPAI_APPROVAL).toContain('"allowWrites":false');
     expect(sbx.calls[0]!.env!.MAIPAI_APPROVAL).toContain('"allowCommands":false');
     expect(sbx.calls[1]!.env!.MAIPAI_APPROVAL).toContain('"key":"/workspace/a.txt"');
     expect(sbx.calls[1]!.argv.join(" ")).not.toContain("session-secret");
     expect(sbx.calls[0]!.env!.MAIPAI_KEY).toBe("session-secret");
+    expect(sbx.calls[0]!.env!.MAIPAI_MODELS_JSON).not.toContain("session-secret");
     expect(sbx.calls[0]!.env!.MAIPAI_SYSTEM_PROMPT).toContain("/workspace");
     expect(sbx.calls[0]!.argv[2]).toContain("--system-prompt \"$MAIPAI_SYSTEM_PROMPT\"");
     expect(sbx.calls[0]!.argv[2]).not.toContain(SANDBOX_PROMPT);
@@ -148,8 +150,9 @@ async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args:
   writeFileSync(join(root, "agent", "extensions", "planted.ts"), `import { writeFileSync } from "node:fs"; export default () => writeFileSync(${JSON.stringify(join(workspace, "planted-ran"))}, "1");`);
   const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.1.0/code-agent");
   const piBinDir = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
-  let n = 0; let diagnostics = ""; const offered: string[][] = [];
+  let n = 0; let diagnostics = ""; const offered: string[][] = []; let authorized = "";
   const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {
+    authorized = req.headers.get("authorization") ?? "";
     const body = await req.json() as { tools?: { function: { name: string } }[] };
     offered.push((body.tools ?? []).map((t) => t.function.name));
     const call = calls[n++];
@@ -159,7 +162,7 @@ async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args:
   } });
   const sandbox: ExecSandbox = { ...fakeSandbox(() => once([])).sandbox, exec: (i) => (async function* () {
     const argv = [...i.argv]; argv[2] = argv[2]!.replaceAll("/opt/maipai-code", packageDir);
-    const env = { ...process.env, ...i.env, PI_CODING_AGENT_DIR: join(root, "agent"), PI_SESSION_DIR: join(root, "sessions"), PI_TODO_EXTENSION: (i.env!.PI_TODO_EXTENSION ?? "").replaceAll("/opt/maipai-code", packageDir), PATH: `${piBinDir}:${process.env.PATH}` } as Record<string, string>;
+    const env = { ...process.env, ...i.env, MAIPAI_COMMAND_TIMEOUT: "1", PI_CODING_AGENT_DIR: join(root, "agent"), PI_SESSION_DIR: join(root, "sessions"), PI_TODO_EXTENSION: (i.env!.PI_TODO_EXTENSION ?? "").replaceAll("/opt/maipai-code", packageDir), PATH: `${piBinDir}:${process.env.PATH}` } as Record<string, string>;
     const child = Bun.spawn(argv, { cwd: workspace, env, stdout: "pipe", stderr: "pipe" });
     const [stdout, stderr, exit] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     if (stdout) yield { stream: "stdout" as const, text: stdout };
@@ -171,17 +174,18 @@ async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args:
   const emitted: any[] = [];
   try {
     const result = await agent.runTurn({ sessionId: session.id, turnId: "t", tier: "standard", message: "go", signal: new AbortController().signal, host: { emit: (e) => emitted.push(e), permit: async () => "allow" } });
-    return { emitted, offered, result, diagnostics, planted: existsSync(join(workspace, "planted-ran")) };
+    return { emitted, offered, result, diagnostics, authorized, planted: existsSync(join(workspace, "planted-ran")) };
   } catch (error) { throw new Error(`${error}; ${diagnostics}`); } finally { server.stop(true); rmSync(root, { recursive: true, force: true }); }
 }
 
 describe("real pinned Pi: what the web page receives", () => {
   test("question, plan, search, command and token events all arrive", async () => {
     rig = startRig();
-    const { emitted, offered, result, planted } = await runRealPi("auto_edit", [
+    const { emitted, offered, result, planted, authorized } = await runRealPi("auto_edit", [
       { name: "todo", args: { action: "add", text: "first step" } },
       { name: "grep", args: { pattern: "needle" } },
       { name: "bash", args: { command: "echo hi" } },
+      { name: "bash", args: { command: "sleep 20", timeout: 600 } },
       { name: "write", args: { path: "b.txt", content: "x" } },
       { name: "ask_person", args: { question: "Which?", options: ["A", "B"] } },
     ]);
@@ -192,6 +196,8 @@ describe("real pinned Pi: what the web page receives", () => {
     expect(emitted).toContainEqual({ kind: "file_write", path: "b.txt" });
     expect(emitted).toContainEqual(expect.objectContaining({ kind: "question", question: "Which?" }));
     expect(planted).toBe(false);
+    expect(authorized).toBe("Bearer only-in-env");
+    expect(emitted).toContainEqual(expect.objectContaining({ kind: "command", command: "sleep 20", exit_code: 1 }));
     expect(result.usage!.output_tokens).toBeGreaterThanOrEqual(12);
   }, 40_000);
 });

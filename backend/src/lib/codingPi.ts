@@ -9,7 +9,7 @@ import { listCodingMessages } from "@/lib/codingTranscript";
 import { codingWindow } from "@/lib/codingContext";
 import { codingInstructions } from "@/lib/codingInstructions";
 import { codingVoiceFor } from "@/lib/codingVoice";
-import { agentContextTokens, agentEnv, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS, guardPrompt } from "@/lib/codingAgentDefaults";
+import { agentContextTokens, agentEnv, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS, AGENT_COMMAND_TIMEOUT_SECONDS, guardPrompt } from "@/lib/codingAgentDefaults";
 import { noteForNewSession } from "@/lib/codingProjectNotes";
 import { projectKeyOf } from "@/lib/codingProjectKey";
 import { db } from "@/db";
@@ -100,6 +100,9 @@ export function piModelsJson(input: { gatewayUrl: string; key: string; tier: Tie
 }
 export const PI_EXTENSION = `import { Type } from "@sinclair/typebox";
 export default function(pi) {
+  // Pi's bash has no time limit of its own.
+  const cap = Number(process.env.MAIPAI_COMMAND_TIMEOUT) || 300;
+  pi.on("tool_call", (event) => { if (event.toolName === "bash") event.input.timeout = Math.min(Number(event.input.timeout) > 0 ? Number(event.input.timeout) : cap, cap); });
   for (const spec of [
     {name:"ask_person", label:"Ask person", description:"Ask one question with numbered options, then stop.", parameters:Type.Object({question:Type.String(),options:Type.Array(Type.String()),suggested:Type.Optional(Type.Number())}), marker:"question"},
     {name:"request_review", label:"Request review", description:"Ask the person to review your progress, then continue.", parameters:Type.Object({summary:Type.String()}), marker:"review"},
@@ -140,7 +143,7 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       for (let pass = 0; pass <= MAX_APPROVAL_ASKS + 1; pass++) {
         const tools = piTools(row.mode);
         const approval = JSON.stringify({ mode: row.mode, allowWrites, allowCommands, grants });
-        const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: sessionDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SYSTEM_PROMPT: `${SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key, tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
+        const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: sessionDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SYSTEM_PROMPT: `${SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
         const argv = ["sh", "-c", MODELS_SCRIPT, "pi", message];
         let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; let buffer = ""; const calls: PiCalls = new Map();
         for await (const chunk of deps.sandbox!.exec({ sessionId: row.id, argv, cwd: "/workspace", env, signal: input.signal })) {
@@ -153,10 +156,11 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
         }
         if (buffer.trim()) { try { const mapped = mapPiEvent(JSON.parse(buffer), calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; input.host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked; } catch { /* incomplete final JSON record */ } }
         if (input.signal.aborted) return {};
-        if (blocked && row.mode !== "plan") {
+        if (blocked && row.mode !== "plan" && !close) {
           if (++asks > MAX_APPROVAL_ASKS) throw new CodingTurnError("agent_exit");
           const answer = await input.host.permit({ effect: blocked.effect, detail: blocked.detail });
-          if (answer !== "allow") break;
+          // A refusal still gets one more round, so the person reads what happened instead of silence.
+          if (answer !== "allow") { close = true; continued = true; message = "The person declined that action. Do not try it again. Tell me briefly what happened and what remains. Do not run anything."; continue; }
           grants.push({ tool: blocked.tool, key: blocked.key }); continued = true;
           message = `The exact action you requested is now permitted once. Continue the task and do that action: ${blocked.effect === "command" ? `run ${blocked.key}` : `write ${blocked.key}`}.`;
           continue;
