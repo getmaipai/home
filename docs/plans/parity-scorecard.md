@@ -51,7 +51,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 14 | Be warned about other things it spots, such as a calendar clash | D O M | Partly (on main: calendar clash alerts; follow-ups on things you said are not started) | no | OPENLOOP-01 and none |
 | 15 | Schedule a task in words that it runs on its own | D O | On main (a Tasks screen and a result alert; unattended runs are approved on the live hub. On the household model 8 of 9 bench tasks answered, with a fix that is not live yet; no live run watched) | dev hub | SCHED-02, ST2 |
 | 16 | Set reminders, timers, alarms and device routines | D M | Works on live hub | no | ASSIST-REMIND-01, schedules |
-| 17 | Be followed up on something you said you would do | M O | Not started | no | OPENLOOP-01 |
+| 17 | Be followed up on something you said you would do | M O | Partly (the memory record has a `commitment` category and `due_at` on main, spec 0.1.573; the judge does not write them yet and nothing follows up) | no | OPENLOOP-01 |
 | 18 | Hand it a task that runs for days | D O M | On main (from the Errands screen: look up, compare, ask, finish; not from Chat on a hub with all media tools on) | no | ERRAND-01, PROJ-TOOLSTEP-01 |
 | 19 | Ask it to watch a price | M | On main (price screen and hourly check; needs an adult owner; screen checked at both widths, no real page watched yet) | no | PRICEWATCH-01 |
 | 20 | Get a phone or browser alert outside the app (Telegram, browser alerts) | D O M | Works on live hub | no | NOTIFY-OUT-01 |
