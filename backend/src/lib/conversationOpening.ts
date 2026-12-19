@@ -191,11 +191,11 @@ const GAP_WORDS: Record<SinceLast, string> = {
 const KIND_WORDS: Record<OpeningThread["kind"], string> = { event: "an event", goal: "a goal", project: "a project" };
 
 /** The labelled block's text. The mood line is added only when the reply plan already requires the care move. */
-export function renderConversationOpening(opening: ConversationOpening, options: { care: boolean }): string {
+export function renderConversationOpening(opening: ConversationOpening, options: { care: boolean; ask?: boolean }): string {
   const lines = [`It is ${opening.day_part}. You last talked with this person ${GAP_WORDS[opening.since_last]}.`];
   if (opening.thread) {
     const subject = sanitizeForPrompt(opening.thread.subject).slice(0, MAX_SUBJECT_CHARS);
-    lines.push(`Last time they told you about ${KIND_WORDS[opening.thread.kind]} (${opening.thread.when}): ${subject}. You may ask how it went, once, lightly, in your own words, and only if it fits; do not repeat it if they move on.`);
+    lines.push(`Last time they told you about ${KIND_WORDS[opening.thread.kind]} (${opening.thread.when}): ${subject}. ${options.ask ? "Ask how it went, once, lightly, in your own words" : "You may ask how it went, once, lightly, in your own words, and only if it fits"}; do not repeat it if they move on.`);
   }
   if (opening.mood && options.care) {
     lines.push(`Last time they mentioned feeling: ${sanitizeForPrompt(opening.mood.state).slice(0, MAX_SUBJECT_CHARS)}. Do not bring it up unless they do.`);

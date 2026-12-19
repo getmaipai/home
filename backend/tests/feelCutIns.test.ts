@@ -11,11 +11,12 @@ import { IDENTITY_HEADERS } from "./stackFixture";
 // FEEL-2: cut a spoken reply off twice in a row and the next spoken replies get a one-sentence cap, through the real turn route.
 const streamed: string[] = [];
 beforeEach(() => { resetDb(); __resetLlmSupervisorForTests(); __resetRateLimiterForTests(); __resetThrottleForTests(); __clearInterruptedRepliesForTests(); streamed.length = 0; });
-afterEach(() => { upstream?.stop(true); upstream = undefined; delete process.env.MAIPAI_LLAMA_SERVER_URL; __resetStackEngineForTests(); });
+afterEach(() => { upstream?.stop(true); upstream = undefined; if (priorUpstream === undefined) delete process.env.MAIPAI_LLAMA_SERVER_URL; else process.env.MAIPAI_LLAMA_SERVER_URL = priorUpstream; __resetStackEngineForTests(); });
 
 const REPLY = "Volcanoes form where hot rock rises through the crust. Some erupt often and some sleep for centuries.";
 // The turn route's chat engine, through the same upstream hook turnCancelGeneration.test.ts uses, so each model request body is recorded.
 let upstream: ReturnType<typeof Bun.serve> | undefined;
+let priorUpstream: string | undefined;
 function chatUpstream(): void {
   upstream = Bun.serve({
     hostname: "127.0.0.1", port: 0,
@@ -28,6 +29,7 @@ function chatUpstream(): void {
       return new Response(new ReadableStream({ start(c) { c.enqueue(sse({ role: "assistant" })); c.enqueue(sse({ content: REPLY })); c.enqueue(sse({}, "stop")); c.enqueue(enc.encode("data: [DONE]\n\n")); c.close(); } }), { headers: { "content-type": "text/event-stream", ...IDENTITY_HEADERS } });
     },
   });
+  priorUpstream = process.env.MAIPAI_LLAMA_SERVER_URL;
   process.env.MAIPAI_LLAMA_SERVER_URL = `http://127.0.0.1:${upstream.port}`;
 }
 

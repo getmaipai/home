@@ -30,6 +30,8 @@ export interface PlanInput {
   disclosureWithheld: boolean;
   /** FEEL-2: the last replies were cut off twice in a row, so a spoken reply stays to one short sentence. A typed fact, never a prompt sentence. */
   shorterAfterCutIns?: boolean;
+  /** FEEL-3: this turn carries a thread from last time to ask about, so a greeting may spend a second sentence on it. Companion dials can still forbid the question. */
+  threadOffered?: boolean;
 }
 
 /** FEEL-2: the spoken cap while a person keeps cutting replies off. */
@@ -138,7 +140,9 @@ export function planFor(input: PlanInput): ReplyPlan {
       require("react"); allow("say"); maxWords = 20;
       break;
     case "greeting":
-      require("react"); maxWords = 15; break;
+      require("react"); maxWords = 15;
+      if (input.threadOffered) { allow("ask_back"); maxSentences = 2; maxWords = 30; }
+      break;
     case "closing":
       require("close"); maxWords = 8; break;
     case "backchannel":
@@ -200,6 +204,9 @@ export function planFor(input: PlanInput): ReplyPlan {
     plan.react = "forbidden";
     forbid("say", "pick", "point", "ask_back");
   }
+
+  // FEEL-3: the thread is offered once, ever, so the one time it is carried the reply asks about it, unless a dial above already took the question away.
+  if (input.threadOffered && plan.ask_back === "allowed") require("ask_back");
 
   // Section 12 part 3 and section 13: protocol, evidence and band fields.
   if (signal.primary_act !== "closing") forbid("close");

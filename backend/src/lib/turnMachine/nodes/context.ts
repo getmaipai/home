@@ -733,8 +733,13 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       personal && wantsOpening ? readOpeningRecords(state.actor.id, now) : [],
     );
     if (opening) {
-      items.push({ id: "opening", text: renderConversationOpening(opening, { care: state.plan.moves.care === "required" }), source: "opening", subjects: [], disclosure: "child_ok" });
-      if (opening.thread) recordThreadOffer(state.actor.id, conversation.id, opening.thread.record_id, state.turnId);
+      if (opening.thread) {
+        recordThreadOffer(state.actor.id, conversation.id, opening.thread.record_id, state.turnId);
+        // FEEL-3: the plan is a typed fact, so a greeting that carries a thread is allowed (and, unless a dial forbids it, asked) the question the thread is for.
+        state.planBasis = { ...state.planBasis, threadOffered: true };
+        state.plan = planFor({ ...state.planBasis, evidence: { choices: 0, sources: 0, deliverable: false } });
+      }
+      items.push({ id: "opening", text: renderConversationOpening(opening, { care: state.plan.moves.care === "required", ask: !!opening.thread && state.plan.moves.ask_back === "required" }), source: "opening", subjects: [], disclosure: "child_ok" });
     }
   }
 

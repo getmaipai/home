@@ -10,13 +10,17 @@ import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
 import { __resetStackEngineForTests } from "@/lib/stackEngine";
 import { IDENTITY_HEADERS } from "./stackFixture";
+import { issueDeviceToken } from "@/lib/deviceTokens";
+import { storeRobotCredential } from "@/lib/robotCredentials";
+import { setHouseholdSettingValue, setValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
 
 // FEEL-3: a robot picks yesterday's thread up for a confirmed speaker who is alone, through the real turn route. Never with two people present.
 const sent: string[] = [];
 let upstream: ReturnType<typeof Bun.serve> | undefined;
+let priorUpstream: string | undefined;
 beforeEach(() => {
-  resetDb(); __resetLlmSupervisorForTests(); __resetRateLimiterForTests(); __resetThrottleForTests(); sent.length = 0;
+  resetDb(); setHouseholdSettingValue("home.robots.enabled", true); __resetLlmSupervisorForTests(); __resetRateLimiterForTests(); __resetThrottleForTests(); sent.length = 0;
   upstream = Bun.serve({
     hostname: "127.0.0.1", port: 0,
     fetch: async (req) => {
@@ -28,9 +32,10 @@ beforeEach(() => {
       return new Response(new ReadableStream({ start(c) { c.enqueue(sse({ role: "assistant" })); c.enqueue(sse({ content: "Good morning." })); c.enqueue(sse({}, "stop")); c.enqueue(enc.encode("data: [DONE]\n\n")); c.close(); } }), { headers: { "content-type": "text/event-stream", ...IDENTITY_HEADERS } });
     },
   });
+  priorUpstream = process.env.MAIPAI_LLAMA_SERVER_URL;
   process.env.MAIPAI_LLAMA_SERVER_URL = `http://127.0.0.1:${upstream.port}`;
 });
-afterEach(() => { upstream?.stop(true); upstream = undefined; delete process.env.MAIPAI_LLAMA_SERVER_URL; __resetStackEngineForTests(); });
+afterEach(() => { upstream?.stop(true); upstream = undefined; if (priorUpstream === undefined) delete process.env.MAIPAI_LLAMA_SERVER_URL; else process.env.MAIPAI_LLAMA_SERVER_URL = priorUpstream; __resetStackEngineForTests(); });
 
 async function household() {
   const client = new TestClient();
@@ -40,12 +45,19 @@ async function household() {
   if (!r.ok) throw new Error(String(r.error));
   // Sage last talked yesterday, in another conversation.
   const yesterday = new Date(Date.now() - 26 * 3600_000).toISOString();
-  const first = await client.post("/api/turn/stream", { text: "I will finish the garden shed roof this week" });
+  const first = await client.post("/api/turn/stream", { text: "what is the capital of France" });
   await first.text();
   sqlite.query("UPDATE conversation_turns SET created_at = ? WHERE person_id = ?").run(yesterday, sage.id);
   sqlite.query("UPDATE memory_records SET created_at = ? WHERE id = ?").run(yesterday, r.value.id);
+  // The robot: a device with an adult-controlled companion assigned, so its dials (not the unassigned robot's blunt default) decide how it talks.
+  const { token, deviceId } = issueDeviceToken(sage.id, "robot", "Rover");
+  storeRobotCredential(deviceId, "192.0.2.10", "pollen", "a-freshly-rotated-password");
+  expect(setValue(sage, `device:${deviceId}`, "robot.controls", "adult").ok).toBe(true);
+  expect(setValue(sage, `device:${deviceId}`, "robot.companion.id", "tessa").ok).toBe(true);
+  const robot = new TestClient();
+  expect((await robot.post("/api/auth/devices/redeem", { token })).status).toBe(200);
   sent.length = 0;
-  return { client, sage };
+  return { client: robot, sage };
 }
 
 async function robotGreeting(client: TestClient, sage: PersonRow, present: Array<{ person: string; basis: string; level: string }>) {
@@ -61,6 +73,9 @@ describe("FEEL-3 pick up the thread on a robot", () => {
     const alone = await robotGreeting(client, sage, [{ person: sage.id, basis: "voice", level: "confirmed" }]);
     expect(alone).toContain("Last time they told you about a goal");
     expect(alone).toContain("finish the garden shed roof");
+    // the plan carries the question as a typed move, so the opening asks instead of only allowing
+    expect(alone).toContain("Ask how it went");
+    expect(alone).toContain("ask back");
     sent.length = 0;
     const other = "person-zzzzzz9999";
     const crowded = await robotGreeting(client, sage, [{ person: sage.id, basis: "voice", level: "confirmed" }, { person: other, basis: "face", level: "confirmed" }]);
