@@ -289,6 +289,9 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
     for (const id of WRITE_PROMPT_SWAP_ORDER) { if (candidates.size <= cap) break; candidates.delete(id); }
     if (candidates.size > cap) candidates.delete("write_prompt");
   }
+  // A picture in an adult's chat with pictures and video ready passes the cap: the screen reader gives way first (identify_thing still looks at the
+  // picture), then the self-description, so a turn is answered rather than failed.
+  for (const id of ["investigate_screen", "self_knowledge"]) { if (candidates.size <= cap) break; candidates.delete(id); }
   const ordered = [...candidates.values()].sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
   if (ordered.length > cap) {
     throw new Error(`Derived tool offer set (${ordered.length}) exceeds the model cap (${cap}): ${ordered.map((tool) => tool.id).join(", ")}.`);

@@ -236,3 +236,20 @@ test("PERCEPT-26: an adult attaches a video and asks what it is; the hub has the
   const kid = await child.post("/api/turn", { surface: "chat", text: "What is this video?" });
   expect(JSON.stringify(await kid.text())).not.toMatch(/looks like/i);
 }, 300_000);
+
+test("a picture sent on the app's own route (/api/turn/stream) is answered, not an internal error (the offered tools stay within the model's limit)", async () => {
+  const turnId = `turn-${Math.random().toString(36).slice(2, 12)}`;
+  const form = new FormData();
+  form.append("file", new File([await signPicture()], "sign.png", { type: "image/png" }));
+  form.append("turn_id", turnId);
+  const uploaded = await fetch(new URL("/api/attachments/upload", home.base), { method: "POST", headers: { cookie: owner.cookieHeader() }, body: form });
+  expect(uploaded.status, await uploaded.clone().text()).toBe(201);
+  const stored = (await uploaded.json()) as { conversation_id: string; image: unknown };
+  let res = await owner.post("/api/turn/stream", { surface: "chat", text: "What is this?", conversation_id: stored.conversation_id, turn_id: turnId, images: [stored.image] });
+  for (let attempt = 0; res.status === 429 && attempt < 6; attempt++) {
+    await Bun.sleep(2_100);
+    res = await owner.post("/api/turn/stream", { surface: "chat", text: "What is this?", conversation_id: stored.conversation_id, turn_id: turnId, images: [stored.image] });
+  }
+  const body = await res.text();
+  expect(res.status, body.slice(0, 400)).toBe(200);
+}, 180_000);

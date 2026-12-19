@@ -73,6 +73,13 @@ afterEach(() => {
 });
 
 describe("conversation tool gate latch", () => {
+  test("a picture in an adult's chat with pictures and video ready stays within the model's tool limit and keeps identify_thing", async () => {
+    const owner = makePerson("owner", "picture-cap-owner");
+    setReady(true);
+    const ids = await offered(owner, { surface: "chat", surfaceClass: "written", hasPictureInConversation: true, imageCount: 1 });
+    expect(ids.length).toBeLessThanOrEqual(16);
+    expect(ids).toContain("identify_thing");
+  });
   test("impression offer follows the speaker band and robot controls audience floors", async () => {
     const owner = makePerson("owner", "impression-offer-owner");
     const child = makePerson("child", "impression-offer-child");
