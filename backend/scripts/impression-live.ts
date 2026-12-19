@@ -29,7 +29,7 @@ async function turn(label: string, auth: Record<string, string>, text: string, o
   let res: Response = new Response(null, { status: 429 });
   for (let attempt = 0; attempt < 12 && res.status === 429; attempt++) {
     if (attempt > 0) await new Promise((r) => setTimeout(r, 15000));
-    res = await fetch(`${api}/api/turn`, { method: "POST", headers: { "content-type": "application/json", ...auth }, body: JSON.stringify({ text, spoken: true, ...(opts.surface ? { surface: opts.surface } : {}), ...(opts.conversation_id ? { conversation_id: opts.conversation_id } : {}) }) });
+    res = await fetch(`${api}/api/turn`, { method: "POST", headers: { "content-type": "application/json", ...auth }, body: JSON.stringify({ text, spoken: true, ...(opts.surface ? { surface: opts.surface } : {}), ...(opts.surface === "robot" ? { speaker_evidence: { person: sage.id, basis: "voice", level: "confirmed" } } : {}), ...(opts.conversation_id ? { conversation_id: opts.conversation_id } : {}) }) });
   }
   const body: any = await res.json().catch(() => ({}));
   n += 1;
