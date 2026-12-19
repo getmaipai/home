@@ -22,6 +22,7 @@
     "@lingui/core": "6.6.0",
     "@lingui/message-utils": "6.6.0",
     "@maipai/core": "file:../../commons-tags/core-core-v0.1.8/core",
+    "@maipai/code-agent": "file:../../commons-tags/code-agent-code-agent-v0.1.0/code-agent",
     "@maipai/spec": "file:../../commons-tags/spec-spec-v0.1.573/spec",
     "@modelcontextprotocol/client": "2.4.0",
     "@modelcontextprotocol/sdk": "^1.30.0",

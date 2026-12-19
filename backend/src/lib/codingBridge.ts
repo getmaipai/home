@@ -28,6 +28,7 @@ export type AgentEvent =
   | { kind: "command"; command: string; exit_code: number; duration_ms: number; output?: string }
   | { kind: "file_write"; path: string }
   | { kind: "external_read" }
+  | { kind: "search"; pattern: string; matches: number }
   | { kind: "checkpoint"; id: string; label: string; files: number }
   /** W2-A: the agent asked one numbered question (the ask_person tool). The session reads needs_you until the person answers. */
   /** AV3: `suggested` is the 1-based number of the option the agent would pick, when it named one. */
@@ -218,6 +219,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
           tainted.add(sessionId);
           readOutside = true;
           return;
+        case "search": write({ type: "search", pattern: event.pattern, matches: event.matches }); return;
         case "checkpoint":
           // Recorded on the session (spec `checkpoints`) so Undo can go back to it; the transcript shows a notice with the label.
           addCheckpoint(sessionId, { id: event.id, label: event.label, files: event.files });

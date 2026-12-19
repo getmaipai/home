@@ -66,6 +66,10 @@ Changed files: `backend/src/lib/apiKeys.ts` (was `apiToken.ts`), `backend/src/li
 
 The spec pin 0.1.185 also declares `coding` sections in the home and account settings areas. Home hides them (`NOT_YET_BUILT_SECTIONS` in `frontend/src/shell/pages/settings/settingsAreas.ts`) until CODE-SET-01 builds the Coding screens, so no one sees switches that do nothing yet; the `coding.*` keys still exist in the registry and API.
 
+## CODE-PI-01: the Code app runs the pinned Pi agent (2026-12-19)
+
+The backend pins `@maipai/code-agent` at `code-agent-v0.1.0` through its immutable Commons tag worktree. `codingPi.ts` reads the package manifest for its tools and feature definitions, writes the gateway model configuration for each turn, and maps Pi JSON events into the coding bridge. The package extensions enforce shell guards and exact-action approvals. Search activity is a redacted transcript part. Pi runs in the sandbox with repository instructions and ambient extensions disabled.
+
 ## Coding installs and settings: Home's side of CODE-STACK-01 H1 and H2 (CODE-SET-01 backend, 2026-10-19)
 
 Backend only; the Settings screens are the frontend slice of CODE-SET-01. Home installs no client in phase 1.

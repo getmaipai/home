@@ -1,7 +1,7 @@
 // CODE-AGENT-01 (slice three): wires the real pieces at startup: the Stack's sandbox, and the OpenCode driver. Until the gateway address for
 // sandboxes and a session key exist the agent reports "not ready", so a message is refused with a plain line and no sandbox is started.
 import { createStackSandbox } from "@/lib/codingSandbox";
-import { createOpenCodeAgent } from "@/lib/codingOpencode";
+import { createPiAgent } from "@/lib/codingPi";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
 import { setCodingRuntime, watchCodingKillSwitch } from "@/lib/codingTurns";
 import { notifyExpiringWorkspaces, settleSessionsAtStartup } from "@/lib/codingSessions";
@@ -31,7 +31,7 @@ export function startCodingRuntime(): void {
   sweep();
   setInterval(sweep, 60 * 60 * 1000).unref();
   const sandbox = createStackSandbox(() => getStackClient());
-  const agent = createOpenCodeAgent({ sandbox, gatewayUrl, canMintKeys: () => true, sessionKey: async (who) => mintSessionKeyFor(who) });
+  const agent = createPiAgent({ sandbox, gatewayUrl, canMintKeys: () => true, sessionKey: async (who) => mintSessionKeyFor(who) });
   const computerAgent = createComputerCodingAgent(async (who) => mintSessionKeyFor(who));
   setCodingRuntime({ agent, computerAgent, sandbox, gateway: { ensure: ensureSandboxListener, release: stopSandboxListener } });
   watchCodingKillSwitch();

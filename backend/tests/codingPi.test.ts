@@ -1,0 +1,117 @@
+import { describe, expect, test } from "bun:test";
+import { mapPiEvent, piCommand } from "@/lib/codingPi";
+import { createPiAgent, piTools } from "@/lib/codingPi";
+import { createCodingSession } from "@/lib/codingSessions";
+import { startRig, input, owner } from "./codingRig";
+import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
+import { afterEach } from "bun:test";
+import { mkdtempSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+let rig: ReturnType<typeof startRig>;
+afterEach(() => rig?.restore());
+const line = (v: unknown) => JSON.stringify(v) + "\n";
+const blockedWrite = (path: string) => line({ type: "tool_execution_end", toolName: "write", args: { path }, isError: true, result: { content: [{ type: "text", text: `MAIPAI_NEEDS_APPROVAL ${JSON.stringify({ tool: "write", path })}` }] } });
+function fakeSandbox(play: (i: ExecInput) => AsyncIterable<ExecChunk>) {
+  const calls: ExecInput[] = [];
+  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { calls.push(i); return play(i); } };
+  return { sandbox, calls };
+}
+const once = (events: string[]) => (async function* () { for (const text of events) yield { stream: "stdout" as const, text }; yield { exit: 0 }; })();
+
+describe("Pi JSON event mapping", () => {
+  test("maps text, tools, todo, search and usage; ignores unknown events", () => {
+    expect(mapPiEvent({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: "hello" } }).events).toEqual([{ kind: "text", text: "hello" }]);
+    expect(mapPiEvent({ type: "tool_execution_end", toolName: "bash", args: { command: "ls" }, result: { content: [{ type: "text", text: "file" }], details: { exitCode: 2 } } }).events).toEqual([{ kind: "command", command: "ls", exit_code: 2, duration_ms: 0, output: "file" }]);
+    expect(mapPiEvent({ type: "tool_execution_end", toolName: "write", args: { path: "a.ts" }, result: {} }).events).toEqual([{ kind: "file_write", path: "a.ts" }]);
+    expect(mapPiEvent({ type: "tool_execution_end", toolName: "todo", args: {}, result: { details: { todos: [{ text: "x", done: true }] } } }).events).toEqual([{ kind: "plan", items: [{ text: "x", done: true }] }]);
+    expect(mapPiEvent({ type: "tool_execution_end", toolName: "grep", args: { pattern: "abc" }, result: { content: [{ type: "text", text: "a\nb" }] } }).events).toEqual([{ kind: "search", pattern: "abc", matches: 2 }]);
+    expect(mapPiEvent({ type: "message_end", message: { role: "assistant", usage: { input: 5, output: 3 } } }).tokens).toEqual({ input: 5, output: 3 });
+    expect(mapPiEvent({ type: "unknown" }).events).toEqual([]);
+  });
+  test("keeps message and API key out of shell argv", () => {
+    const argv = piCommand("private message", false, ["read"]);
+    expect(argv).toContain("private message");
+    expect(argv.slice(0, 2)).toEqual(["sh", "-c"]);
+    expect(argv.join(" ")).not.toContain("SECRET");
+  });
+  test("plan tools come from manifest features and exclude every writer and command", () => {
+    expect(piTools("plan")).toEqual(["read", "grep", "ls", "todo"]);
+    expect(piTools("ask")).toEqual(["read", "bash", "edit", "write"]);
+  });
+});
+
+describe("Pi approval rounds", () => {
+  test("asks for the exact blocked path, grants it once, then re-asks when Pi requests a different path", async () => {
+    rig = startRig();
+    let pass = 0; const requests: unknown[] = [];
+    const sbx = fakeSandbox(() => once(pass++ === 0 ? [blockedWrite("/workspace/a.txt")] : [blockedWrite("/workspace/b.txt")]));
+    const agent = createPiAgent({ sandbox: sbx.sandbox, gatewayUrl: () => "http://127.0.0.1:1/v1", canMintKeys: () => true, sessionKey: async () => "session-secret" });
+    const person = owner(); const session = createCodingSession(person, input({ mode: "ask" }));
+    const emitted: unknown[] = [];
+    await agent.runTurn({ sessionId: session.id, turnId: "turn", tier: "standard", message: "do it", signal: new AbortController().signal, host: { emit: (e) => emitted.push(e), permit: async (req) => { requests.push(req); return requests.length === 1 ? "allow" : "deny"; } } });
+    expect(requests).toEqual([{ effect: "file_write", detail: { path: "/workspace/a.txt" } }, { effect: "file_write", detail: { path: "/workspace/b.txt" } }]);
+    expect(sbx.calls).toHaveLength(2);
+    expect(sbx.calls[0]!.env!.MAIPAI_APPROVAL).toContain('"allowWrites":false');
+    expect(sbx.calls[0]!.env!.MAIPAI_APPROVAL).toContain('"allowCommands":false');
+    expect(sbx.calls[1]!.env!.MAIPAI_APPROVAL).toContain('"key":"/workspace/a.txt"');
+    expect(sbx.calls[1]!.argv.join(" ")).not.toContain("session-secret");
+    expect(sbx.calls[0]!.env!.MAIPAI_KEY).toBe("session-secret");
+    expect(sbx.calls[0]!.argv[2]).not.toContain("session-secret");
+    expect(sbx.calls[0]!.argv[2]).not.toContain("do it");
+    expect(sbx.calls[0]!.argv.at(-1)).toBe("do it");
+  });
+
+  test("real pinned Pi and extensions keep the write blocked until host permit allows it", async () => {
+    rig = startRig();
+    const root = mkdtempSync(join(tmpdir(), "maipai-pi-e2e-"));
+    const agentDir = join(root, "agent"); const workspace = join(root, "workspace");
+    const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.1.0/code-agent");
+    const piBinDir = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
+    let requests = 0; let server: ReturnType<typeof Bun.serve> | undefined; let diagnostics = "";
+    try {
+      const { mkdirSync } = await import("node:fs"); mkdirSync(workspace, { recursive: true });
+      const modelServer = server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {
+        if (!new URL(req.url).pathname.endsWith("/chat/completions")) return new Response("not found", { status: 404 });
+        requests++;
+        const tool = { index: 0, id: `call-${requests}`, type: "function", function: { name: "write", arguments: JSON.stringify({ path: "blocked.txt", content: "approved" }) } };
+        const delta = requests <= 2 ? { role: "assistant", tool_calls: [tool] } : { role: "assistant", content: "The file was written after approval." };
+        const finish = requests <= 2 ? "tool_calls" : "stop";
+        const frames = [
+          `data: ${JSON.stringify({ id: `chat-${requests}`, object: "chat.completion.chunk", created: 1, model: "coding", choices: [{ index: 0, delta, finish_reason: null }] })}\n\n`,
+          `data: ${JSON.stringify({ id: `chat-${requests}`, object: "chat.completion.chunk", created: 1, model: "coding", choices: [{ index: 0, delta: {}, finish_reason: finish }], usage: { prompt_tokens: 7, completion_tokens: 2, total_tokens: 9 } })}\n\n`, "data: [DONE]\n\n",
+        ];
+        return new Response(frames.join(""), { headers: { "content-type": "text/event-stream" } });
+      } });
+      const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => (async function* () {
+        const argv = [...i.argv]; argv[2] = argv[2]!.replaceAll("/opt/maipai-code", packageDir);
+        const env = { ...process.env, ...i.env, PI_CODING_AGENT_DIR: agentDir, PI_SESSION_DIR: join(root, "sessions"), PATH: `${piBinDir}:${process.env.PATH}` } as Record<string, string>;
+        const child = Bun.spawn(argv, { cwd: workspace, env, stdout: "pipe", stderr: "pipe" });
+        const [stdout, stderr, exit] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+        if (stdout) yield { stream: "stdout" as const, text: stdout };
+        if (stderr) { diagnostics += stderr; yield { stream: "stderr" as const, text: stderr }; }
+        yield { exit };
+      })() };
+      const agent = createPiAgent({ sandbox, gatewayUrl: () => `http://127.0.0.1:${modelServer.port}/v1`, canMintKeys: () => true, sessionKey: async () => "only-in-env" });
+      const person = owner(); const session = createCodingSession(person, input({ mode: "ask" }));
+      let turnDone: Promise<unknown> | undefined;
+      const permitted = await new Promise<string>((resolvePromise, reject) => {
+        const timer = setTimeout(() => reject(new Error("Pi approval test timed out")), 30_000);
+        turnDone = agent.runTurn({ sessionId: session.id, turnId: "real-pi", tier: "standard", message: "Write blocked.txt with approved", signal: new AbortController().signal, host: { emit: () => undefined, permit: async () => {
+          const file = join(workspace, "blocked.txt");
+          clearTimeout(timer);
+          if (existsSync(file)) { reject(new Error("write happened before permit")); return "deny"; }
+          resolvePromise("permitted"); return "allow";
+        } } });
+        turnDone.catch((error) => { reject(new Error(`${error}; ${diagnostics}`)); });
+      });
+      expect(permitted).toBe("permitted");
+      await turnDone;
+      await new Promise((resolvePromise) => setTimeout(resolvePromise, 250));
+      expect(existsSync(join(workspace, "blocked.txt"))).toBe(true);
+      expect(readFileSync(join(workspace, "blocked.txt"), "utf8")).toBe("approved");
+      expect(requests).toBeGreaterThanOrEqual(2);
+    } finally { server?.stop(true); rmSync(root, { recursive: true, force: true }); }
+  }, 40_000);
+});

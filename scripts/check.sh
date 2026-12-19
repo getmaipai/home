@@ -447,6 +447,7 @@ export MAIPAI_STANDARDS_DIR="$STANDARDS_DIR"
 # without them resolved first, regardless of which scope's tests run.
 if [ "$SCOPE" != "docs" ]; then
   CORE_TAG="core-v0.1.8"
+  CODE_AGENT_TAG="code-agent-v0.1.0"
   UI_TAG="ui-v0.5.968"
   SPEC_TAG="spec-v0.1.573"
   SHARED_REPO="${MAIPAI_COMMONS_DIR:-../commons}"
@@ -487,6 +488,7 @@ if [ "$SCOPE" != "docs" ]; then
   }
 
   CORE_DIR="$(ensure_pin core "$CORE_TAG")"
+  CODE_AGENT_DIR="$(ensure_pin code-agent "$CODE_AGENT_TAG")"
   UI_DIR="$(ensure_pin ui "$UI_TAG")"
   SPEC_DIR="$(ensure_pin spec "$SPEC_TAG")"
 fi
