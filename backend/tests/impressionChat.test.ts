@@ -20,6 +20,9 @@ import { createBenchPeople, type BenchPeople } from "../scripts/bench/conversati
 import { withStub } from "./turnMachine/toolHarness";
 import { __resetImpressionStateForTests } from "@/lib/impressionState";
 import type { PersonRow } from "@/types";
+import { issueDeviceToken } from "@/lib/deviceTokens";
+import { setValue, getDeviceSettingValue } from "@/lib/settings";
+import { ROBOT_GUISE_KEY } from "@/lib/robotCompanion";
 
 let people: BenchPeople;
 beforeEach(() => {
@@ -137,5 +140,41 @@ describe("IMPRESSION-05 the tool is offered", () => {
       await withStub({ reply: () => "ok", calls: (request) => { offered = (request.tools ?? []).map((t) => t.function.name); return undefined; } }, () => runTurnNext(actor, "chat", "do an impression of Winston Churchill", { conversationId: conversation, spoken: true }));
       expect(offered).toContain("impression");
     }
+  });
+});
+
+describe("IMPRESSION-06 the same companion on a robot turn", () => {
+  async function robotTurn(actor: PersonRow, deviceId: string, text: string, call?: { name: string; args: object }) {
+    const systems: string[] = [];
+    const result = await withStub(
+      { reply: (request: ChatCompletionRequest) => { systems.push(String(request.messages[0]?.content ?? "")); return "Okay."; },
+        calls: (request) => { systems.push(String(request.messages[0]?.content ?? "")); return call && !request.messages.some((m) => m.role === "tool") && request.tool_choice !== "none" ? [{ id: "call-r", name: call.name, args: JSON.stringify(call.args) }] : undefined; } },
+      () => runTurnNext(actor, "robot", text, { deviceId, spoken: true }),
+    );
+    if (!result.ok || result.kind !== "immediate") throw new Error(`robot turn failed: ${JSON.stringify(result).slice(0, 300)}`);
+    return { value: result.value, system: systems.join("\n---\n") };
+  }
+  test("with a matching synth the robot takes its guise by the real person's name, then returns on stop", async () => {
+    const synthId = addSynth(people.owner, "Quill", "Quentin Example");
+    const device = issueDeviceToken(people.owner.id, "robot", "StackChan");
+    setValue(people.owner, `device:${device.deviceId}`, "robot.controls", "adult"); setValue(people.owner, `device:${device.deviceId}`, "robot.companion.id", "rivet");
+    await robotTurn(people.owner, device.deviceId, "do an impression of Quentin Example", { name: "impression", args: { action: "start", subject: "Quentin Example", kind: "person" } });
+    expect(getDeviceSettingValue(device.deviceId, ROBOT_GUISE_KEY)).toBe(synthId);
+    const during = await robotTurn(people.owner, device.deviceId, "how are you?");
+    expect(during.value.answered_by?.companion_id).toBe(synthId);
+    await robotTurn(people.owner, device.deviceId, "stop the impression", { name: "impression", args: { action: "stop" } });
+    expect(getDeviceSettingValue(device.deviceId, ROBOT_GUISE_KEY)).toBe("");
+  });
+  test("with no synth the robot keeps its companion and only imitates the manner", async () => {
+    addSynth(people.owner, "Quill", "Quentin Example");
+    const device = issueDeviceToken(people.owner.id, "robot", "StackChan");
+    setValue(people.owner, `device:${device.deviceId}`, "robot.controls", "adult"); setValue(people.owner, `device:${device.deviceId}`, "robot.companion.id", "rivet");
+    const before = await robotTurn(people.owner, device.deviceId, "hello");
+    await robotTurn(people.owner, device.deviceId, "talk like Pippa Example", { name: "impression", args: { action: "start", subject: "Pippa Example", kind: "person" } });
+    const during = await robotTurn(people.owner, device.deviceId, "how are you?");
+    expect(getDeviceSettingValue(device.deviceId, ROBOT_GUISE_KEY)).toBe("");
+    expect(during.value.answered_by?.companion_id).toBe(before.value.answered_by?.companion_id);
+    expect(during.system).toContain("Pippa Example");
+    expect(during.system.toLowerCase()).toContain("never claim to be");
   });
 });
