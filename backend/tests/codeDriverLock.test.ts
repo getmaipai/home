@@ -38,9 +38,10 @@ test("while the window is open Chat cannot send, and closing gives the session b
   expect(typeof window).toBe("number");
   expect(driverOf(session.id)).toBe("person");
   expect(() => sendMessage(actor, session.id, "hello")).toThrow(AGENT_IN_TERMINAL);
-  const sent = calls[0]!.body as { config: string };
-  expect(sent.config).toContain("sk-window-secret");
-  expect(JSON.parse(sent.config).enabled_providers).toEqual(["maipai"]);
+  const sent = calls[0]!.body as { models: string };
+  expect(sent.models).toContain("sk-window-secret");
+  expect(JSON.parse(sent.models).providers.maipai.models[0].id).toBe("coding");
+  expect(JSON.parse(sent.models).providers.maipai.baseUrl).toBe("http://192.0.2.1:8790/code/v1");
   await closeAgentWindow(session.id, window as number, deps);
   expect(driverOf(session.id)).toBe("none");
   expect(revoked).toEqual([session.id]);

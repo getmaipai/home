@@ -52,6 +52,12 @@ export function mapPiEvent(raw: any): { events: AgentEvent[]; tokens?: { input: 
   }
   if (raw.type === "message_end" && raw.message?.role === "assistant" && raw.message.usage) return { events: [], tokens: { input: Number(raw.message.usage.input) || 0, output: Number(raw.message.usage.output) || 0 } };
   if (raw.type !== "tool_execution_end") return { events: [] };
+  if (raw.result?.details?.maipaiCodingEvent) {
+    const custom = raw.result.details.maipaiCodingEvent; const args = raw.args ?? {};
+    if (custom.tool === "ask_person") { const question = typeof args.question === "string" ? args.question.trim() : ""; const options = Array.isArray(args.options) ? args.options.map((v: unknown) => String(v).trim()).filter(Boolean) : []; const n = Number(args.suggested); if (!question || options.length < 2 || options.length > 9) return { events: [] }; return { events: [{ kind: "question", question, options, ...(Number.isInteger(n) && n >= 1 && n <= options.length ? { suggested: n } : {}) }] }; }
+    if (custom.tool === "request_review") { const summary = typeof args.summary === "string" ? args.summary.trim() : ""; return { events: summary ? [{ kind: "review", summary }] : [] }; }
+    if (custom.tool === "save_project_note") { const text = typeof args.text === "string" ? args.text.trim() : ""; return { events: text ? [{ kind: "project_note", text }] : [] }; }
+  }
   const name = String(raw.toolName ?? ""); const args = raw.args ?? {}; const result = raw.result ?? {}; const output = resultText(result);
   if (raw.isError) {
     const blocked = parseBlocked(output);
@@ -77,19 +83,32 @@ export function mapPiEvent(raw: any): { events: AgentEvent[]; tokens?: { input: 
 }
 
 export function piTools(mode: string): string[] {
-  const features = mode === "plan" ? ["plan", "todo"] : CODE_AGENT_MANIFEST.defaults;
+  const features = mode === "plan" ? ["plan", "todo"] : [...CODE_AGENT_MANIFEST.defaults, "search"];
   return [...new Set([...CODE_AGENT_MANIFEST.baseTools.filter((tool) => mode !== "plan" || tool === "read"), ...features.flatMap((key) => CODE_AGENT_MANIFEST.features[key]?.tools ?? [])])];
 }
-const agentDir = "/opt/maipai-code";
-const sessionDir = (id: string): string => `/tmp/maipai-pi-sessions/${id}`;
+export const PI_SESSION_DIR = "/tmp/maipai-pi-sessions";
+const sessionDir = (id: string): string => `${PI_SESSION_DIR}/${id}`;
+export function piModelsJson(input: { gatewayUrl: string; key: string; tier: Tier; contextTokens: number; maxTokens: number }): string {
+  return JSON.stringify({ providers: { maipai: { baseUrl: input.gatewayUrl, apiKey: input.key, api: "openai-completions", headers: { "x-maipai-coding-tier": input.tier }, models: [{ id: "coding", name: "Coding", contextWindow: input.contextTokens, maxTokens: input.maxTokens }] } } });
+}
+export const PI_EXTENSION = `import { Type } from "@sinclair/typebox";
+export default function(pi) {
+  for (const spec of [
+    {name:"ask_person", label:"Ask person", description:"Ask one question with numbered options, then stop.", parameters:Type.Object({question:Type.String(),options:Type.Array(Type.String()),suggested:Type.Optional(Type.Number())}), marker:"question"},
+    {name:"request_review", label:"Request review", description:"Ask the person to review your progress, then continue.", parameters:Type.Object({summary:Type.String()}), marker:"review"},
+    {name:"save_project_note", label:"Save project note", description:"Save a short note for the next session in this project.", parameters:Type.Object({text:Type.String()}), marker:"project_note"}
+  ]) pi.registerTool({...spec, execute: async (_id, input) => ({content:[{type:"text",text:"Noted."}], details:{maipaiCodingEvent:{tool:spec.name,...input}}})});
+}`;
 const MODELS_SCRIPT = [
-  "node -e 'const fs=require(\"node:fs\");const p=process.env.PI_CODING_AGENT_DIR+\"/models.json\";const m={providers:{maipai:{baseUrl:process.env.MAIPAI_GATEWAY_URL,apiKey:\"$MAIPAI_KEY\",api:\"openai-completions\",headers:{\"x-maipai-coding-tier\":\"$MAIPAI_CODING_TIER\"},models:[{id:\"coding\",name:\"Coding\",contextWindow:Number(process.env.MAIPAI_CONTEXT_TOKENS),maxTokens:Number(process.env.MAIPAI_MAX_OUTPUT_TOKENS)}]}}};fs.mkdirSync(process.env.PI_CODING_AGENT_DIR,{recursive:true});fs.writeFileSync(p,JSON.stringify(m));'",
-  "exec pi --mode json --no-extensions --no-skills --no-prompt-templates --no-themes --no-mcp --no-context-files -e /opt/maipai-code/extensions/guards.mjs -e /opt/maipai-code/extensions/approval.mjs ${TODO_EXTENSION} --session-dir \"$PI_SESSION_DIR\" ${PI_CONTINUE} --provider maipai --model coding --tools \"$PI_TOOLS\" \"$1\"",
-].join("\n").replace("${TODO_EXTENSION}", "${PI_TODO_EXTENSION}").replace("${PI_CONTINUE}", "${PI_CONTINUE}");
+  "mkdir -p -m 700 \"$PI_CODING_AGENT_DIR\" \"$PI_SESSION_DIR\"",
+  "chmod 700 \"$PI_CODING_AGENT_DIR\"",
+  "mkdir -p \"$PI_CODING_AGENT_DIR/extensions\" && cat > \"$PI_CODING_AGENT_DIR/extensions/coding-tools.mjs\" <<\'MAIPAI_PI_TOOLS_EOF\'\n" + PI_EXTENSION + "\nMAIPAI_PI_TOOLS_EOF",
+  "node -e 'require(\"node:fs\").writeFileSync(process.env.PI_CODING_AGENT_DIR+\"/models.json\",process.env.MAIPAI_MODELS_JSON)'",
+  "exec pi --mode json --no-skills --no-prompt-templates --no-themes --no-mcp --no-context-files -e /opt/maipai-code/extensions/guards.mjs -e /opt/maipai-code/extensions/approval.mjs -e \"$PI_CODING_AGENT_DIR/extensions/coding-tools.mjs\" \"$PI_TODO_EXTENSION\" --session-dir \"$PI_SESSION_DIR\" $PI_CONTINUE --provider maipai --model coding --tools \"$PI_TOOLS\" --system-prompt \"$MAIPAI_SYSTEM_PROMPT\" -- \"$1\"",
+].join("\n");
 export function piCommand(message: string, continued: boolean, tools: string[]): string[] {
   void continued; void tools;
-  const script = MODELS_SCRIPT;
-  return ["sh", "-c", script, "maipai", message];
+  return ["sh", "-c", MODELS_SCRIPT, "pi", message];
 }
 const rowById = (id: string) => db.select().from(codingSessions).where(eq(codingSessions.id, id)).get();
 const voiceFor = (personId: string): string | null => { const person = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; return person ? codingVoiceFor(person) : null; };
@@ -114,18 +133,18 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       for (let pass = 0; pass <= MAX_APPROVAL_ASKS + 1; pass++) {
         const tools = piTools(row.mode);
         const approval = JSON.stringify({ mode: row.mode, allowWrites, allowCommands, grants });
-        const env = agentEnv({ PI_CODING_AGENT_DIR: agentDir, PI_SESSION_DIR: sessionDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
-        const argv = ["sh", "-c", MODELS_SCRIPT, "maipai", message];
+        const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: sessionDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SYSTEM_PROMPT: `${SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key, tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
+        const argv = ["sh", "-c", MODELS_SCRIPT, "pi", message];
         let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; let buffer = "";
         for await (const chunk of deps.sandbox!.exec({ sessionId: row.id, argv, cwd: "/workspace", env, signal: input.signal })) {
           if ("exit" in chunk) { exit = chunk.exit; continue; }
           if (chunk.stream !== "stdout") { stderr = (stderr + chunk.text).slice(-2000); continue; }
           buffer += chunk.text; let at: number;
           while ((at = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, at).replace(/\r$/, ""); buffer = buffer.slice(at + 1); if (!line.trim()) continue; let raw: unknown; try { raw = JSON.parse(line); } catch { continue; }
-            const mapped = mapPiEvent(raw); for (const event of mapped.events) { lastKind = event.kind; input.host.emit(event); } if (mapped.tokens) { inputTokens = mapped.tokens.input; outputTokens = mapped.tokens.output; } blocked ??= mapped.blocked;
+            const mapped = mapPiEvent(raw); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; input.host.emit(event); } if (mapped.tokens) { inputTokens = mapped.tokens.input; outputTokens = mapped.tokens.output; } blocked ??= mapped.blocked;
           }
         }
-        if (buffer.trim()) { try { const mapped = mapPiEvent(JSON.parse(buffer)); for (const event of mapped.events) { lastKind = event.kind; input.host.emit(event); } if (mapped.tokens) { inputTokens = mapped.tokens.input; outputTokens = mapped.tokens.output; } blocked ??= mapped.blocked; } catch { /* incomplete final JSON record */ } }
+        if (buffer.trim()) { try { const mapped = mapPiEvent(JSON.parse(buffer)); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; input.host.emit(event); } if (mapped.tokens) { inputTokens = mapped.tokens.input; outputTokens = mapped.tokens.output; } blocked ??= mapped.blocked; } catch { /* incomplete final JSON record */ } }
         if (input.signal.aborted) return {};
         if (blocked && row.mode !== "plan") {
           if (++asks > MAX_APPROVAL_ASKS) throw new CodingTurnError("agent_exit");

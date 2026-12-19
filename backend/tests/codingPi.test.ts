@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mapPiEvent, piCommand } from "@/lib/codingPi";
+import { mapPiEvent, piCommand, piModelsJson, PI_SESSION_DIR, PI_EXTENSION, SANDBOX_PROMPT } from "@/lib/codingPi";
 import { createPiAgent, piTools } from "@/lib/codingPi";
 import { createCodingSession } from "@/lib/codingSessions";
 import { startRig, input, owner } from "./codingRig";
@@ -21,7 +21,10 @@ function fakeSandbox(play: (i: ExecInput) => AsyncIterable<ExecChunk>) {
 const once = (events: string[]) => (async function* () { for (const text of events) yield { stream: "stdout" as const, text }; yield { exit: 0 }; })();
 
 describe("Pi JSON event mapping", () => {
-  test("maps text, tools, todo, search and usage; ignores unknown events", () => {
+  test("maps text, tools, todo, search, coding extensions and usage; ignores unknown events", () => {
+    expect(mapPiEvent({ type: "tool_execution_end", toolName: "ask_person", args: { question: "Which?", options: ["A", "B"], suggested: 2 }, result: { details: { maipaiCodingEvent: { tool: "ask_person" } } } }).events).toEqual([{ kind: "question", question: "Which?", options: ["A", "B"], suggested: 2 }]);
+    expect(mapPiEvent({ type: "tool_execution_end", toolName: "request_review", args: { summary: "Look" }, result: { details: { maipaiCodingEvent: { tool: "request_review" } } } }).events).toEqual([{ kind: "review", summary: "Look" }]);
+    expect(mapPiEvent({ type: "tool_execution_end", toolName: "save_project_note", args: { text: "Note" }, result: { details: { maipaiCodingEvent: { tool: "save_project_note" } } } }).events).toEqual([{ kind: "project_note", text: "Note" }]);
     expect(mapPiEvent({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: "hello" } }).events).toEqual([{ kind: "text", text: "hello" }]);
     expect(mapPiEvent({ type: "tool_execution_end", toolName: "bash", args: { command: "ls" }, result: { content: [{ type: "text", text: "file" }], details: { exitCode: 2 } } }).events).toEqual([{ kind: "command", command: "ls", exit_code: 2, duration_ms: 0, output: "file" }]);
     expect(mapPiEvent({ type: "tool_execution_end", toolName: "write", args: { path: "a.ts" }, result: {} }).events).toEqual([{ kind: "file_write", path: "a.ts" }]);
@@ -33,12 +36,21 @@ describe("Pi JSON event mapping", () => {
   test("keeps message and API key out of shell argv", () => {
     const argv = piCommand("private message", false, ["read"]);
     expect(argv).toContain("private message");
-    expect(argv.slice(0, 2)).toEqual(["sh", "-c"]);
+    expect(argv.slice(0, 4)).toEqual(["sh", "-c", expect.any(String), "pi"]);
+    expect(argv.at(-1)).toBe("private message");
     expect(argv.join(" ")).not.toContain("SECRET");
+  });
+  test("Pi config is session-writable and reusable by the driver window", () => {
+    expect(PI_SESSION_DIR).toContain("/tmp/");
+    const models = JSON.parse(piModelsJson({ gatewayUrl: "http://host/v1", key: "window-key", tier: "boost", contextTokens: 4096, maxTokens: 2048 }));
+    expect(models.providers.maipai).toMatchObject({ apiKey: "window-key", baseUrl: "http://host/v1", headers: { "x-maipai-coding-tier": "boost" }, models: [{ id: "coding", contextWindow: 4096, maxTokens: 2048 }] });
+    expect(PI_EXTENSION).toContain("ask_person");
+    expect(PI_EXTENSION).toContain("request_review");
+    expect(PI_EXTENSION).toContain("save_project_note");
   });
   test("plan tools come from manifest features and exclude every writer and command", () => {
     expect(piTools("plan")).toEqual(["read", "grep", "ls", "todo"]);
-    expect(piTools("ask")).toEqual(["read", "bash", "edit", "write"]);
+    expect(piTools("ask")).toEqual(["read", "bash", "edit", "write", "grep", "ls"]);
   });
 });
 
@@ -58,6 +70,9 @@ describe("Pi approval rounds", () => {
     expect(sbx.calls[1]!.env!.MAIPAI_APPROVAL).toContain('"key":"/workspace/a.txt"');
     expect(sbx.calls[1]!.argv.join(" ")).not.toContain("session-secret");
     expect(sbx.calls[0]!.env!.MAIPAI_KEY).toBe("session-secret");
+    expect(sbx.calls[0]!.env!.MAIPAI_SYSTEM_PROMPT).toContain("/workspace");
+    expect(sbx.calls[0]!.argv[2]).toContain("--system-prompt \"$MAIPAI_SYSTEM_PROMPT\"");
+    expect(sbx.calls[0]!.argv[2]).not.toContain(SANDBOX_PROMPT);
     expect(sbx.calls[0]!.argv[2]).not.toContain("session-secret");
     expect(sbx.calls[0]!.argv[2]).not.toContain("do it");
     expect(sbx.calls[0]!.argv.at(-1)).toBe("do it");
@@ -72,6 +87,9 @@ describe("Pi approval rounds", () => {
     let requests = 0; let server: ReturnType<typeof Bun.serve> | undefined; let diagnostics = "";
     try {
       const { mkdirSync } = await import("node:fs"); mkdirSync(workspace, { recursive: true });
+      mkdirSync(agentDir, { recursive: true });
+      const { chmodSync } = await import("node:fs");
+      chmodSync(agentDir, 0o555);
       const modelServer = server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {
         if (!new URL(req.url).pathname.endsWith("/chat/completions")) return new Response("not found", { status: 404 });
         requests++;
@@ -86,7 +104,7 @@ describe("Pi approval rounds", () => {
       } });
       const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => (async function* () {
         const argv = [...i.argv]; argv[2] = argv[2]!.replaceAll("/opt/maipai-code", packageDir);
-        const env = { ...process.env, ...i.env, PI_CODING_AGENT_DIR: agentDir, PI_SESSION_DIR: join(root, "sessions"), PATH: `${piBinDir}:${process.env.PATH}` } as Record<string, string>;
+        const env = { ...process.env, ...i.env, PI_CODING_AGENT_DIR: join(root, "session-agent"), PI_SESSION_DIR: join(root, "sessions"), MAIPAI_APPROVAL: i.env!.MAIPAI_APPROVAL!, PATH: `${piBinDir}:${process.env.PATH}` } as Record<string, string>;
         const child = Bun.spawn(argv, { cwd: workspace, env, stdout: "pipe", stderr: "pipe" });
         const [stdout, stderr, exit] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
         if (stdout) yield { stream: "stdout" as const, text: stdout };

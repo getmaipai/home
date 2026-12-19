@@ -68,7 +68,7 @@ The spec pin 0.1.185 also declares `coding` sections in the home and account set
 
 ## CODE-PI-01: the Code app runs the pinned Pi agent (2026-12-19)
 
-The backend pins `@maipai/code-agent` at `code-agent-v0.1.0` through its immutable Commons tag worktree. `codingPi.ts` reads the package manifest for its tools and feature definitions, writes the gateway model configuration for each turn, and maps Pi JSON events into the coding bridge. The package extensions enforce shell guards and exact-action approvals. Search activity is a redacted transcript part. Pi runs in the sandbox with repository instructions and ambient extensions disabled.
+The backend pins `@maipai/code-agent` at `code-agent-v0.1.0` through its immutable Commons tag worktree. `codingPi.ts` reads the package manifest for its tools and feature definitions, writes the gateway model configuration for each turn, and maps Pi JSON events into the coding bridge. The package extensions enforce shell guards and exact-action approvals. Search activity is a redacted transcript part. Pi runs in the sandbox with repository instructions and ambient extensions disabled. The driver writes config under a mode 0700 per-session directory in `/tmp`; the prompt and companion voice are passed via environment. The Stack Terminal agent window receives Pi `models.json`. Paired computers still run OpenCode on the person’s own machine through `codingComputerAgent.ts`; that path is unchanged.
 
 ## Coding installs and settings: Home's side of CODE-STACK-01 H1 and H2 (CODE-SET-01 backend, 2026-10-19)
 
