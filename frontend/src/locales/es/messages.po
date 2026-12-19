@@ -10583,7 +10583,7 @@ msgid "date unavailable"
 msgstr "fecha no disponible"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:54
+#: src/apps/reminders/TaskSchedulesView.tsx:59
 msgid "Days (none means every day)"
 msgstr ""
 
@@ -10990,13 +10990,13 @@ msgid "Delete song"
 msgstr "Borrar canción"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:68
-#: src/apps/reminders/TaskSchedulesView.tsx:80
+#: src/apps/reminders/TaskSchedulesView.tsx:83
+#: src/apps/reminders/TaskSchedulesView.tsx:95
 msgid "Delete task"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:68
+#: src/apps/reminders/TaskSchedulesView.tsx:83
 msgid "Delete task: {what}"
 msgstr ""
 
@@ -11029,7 +11029,7 @@ msgid "Delete this session?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:75
+#: src/apps/reminders/TaskSchedulesView.tsx:90
 msgid "Delete this task?"
 msgstr ""
 
@@ -11559,7 +11559,7 @@ msgstr "No me notifiques sobre compartidos de"
 #: src/apps/reminders/ComingUpRow.tsx:43
 #: src/apps/reminders/ComingUpRow.tsx:58
 #: src/apps/reminders/ErrandsView.tsx:16
-#: src/apps/reminders/TaskSchedulesView.tsx:67
+#: src/apps/reminders/TaskSchedulesView.tsx:82
 #: src/apps/settings/AddRobotSection.tsx:213
 #: src/apps/settings/AddRobotSection.tsx:229
 #: src/apps/settings/CodingSettings.tsx:142
@@ -12500,7 +12500,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmRecordRow.tsx:11
-#: src/apps/reminders/TaskSchedulesView.tsx:19
+#: src/apps/reminders/TaskSchedulesView.tsx:21
 #, needs-review
 msgid "Every day"
 msgstr "Todos los días"
@@ -17743,7 +17743,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:42
-#: src/apps/reminders/TaskSchedulesView.tsx:79
+#: src/apps/reminders/TaskSchedulesView.tsx:94
 #: src/apps/settings/AssistantKeysSettings.tsx:113
 #: src/apps/settings/AwaySessionsSection.tsx:50
 #: src/apps/settings/ConnectedAccounts.tsx:200
@@ -17822,6 +17822,11 @@ msgstr "Guarda las pequeñas cosas en un lugar seguro para que te quedes con el 
 #: src/lib/settingCopy.generated.ts:2270
 msgid "setting.ui.rail_expanded.label"
 msgstr "Keep the menu open"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:63
+msgid "Keep the result in a project"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2147
@@ -23397,6 +23402,11 @@ msgid "No problems"
 msgstr "Sin problemas"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:67
+msgid "No project"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/ProjectsPage.tsx:152
 #, needs-review
 msgid "No projects yet"
@@ -23631,7 +23641,7 @@ msgid "setting.music.dj.option.off"
 msgstr "Sin hablar entre canciones."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:60
+#: src/apps/reminders/TaskSchedulesView.tsx:75
 msgid "No tasks yet."
 msgstr ""
 
@@ -24842,7 +24852,7 @@ msgstr "activa"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:29
-#: src/apps/reminders/TaskSchedulesView.tsx:67
+#: src/apps/reminders/TaskSchedulesView.tsx:82
 #: src/apps/settings/RobotBody.tsx:213
 #: src/apps/settings/RobotBody.tsx:214
 #: src/apps/settings/SafetyChangesSection.tsx:13
@@ -25211,7 +25221,7 @@ msgid "Only if an adult sets it up on purpose, for a specific app or device you 
 msgstr "Solo si un adulto lo configura a propósito, para una app o dispositivo específico que elijas."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:51
+#: src/apps/reminders/TaskSchedulesView.tsx:56
 msgid "Only on one date"
 msgstr ""
 
@@ -27485,6 +27495,11 @@ msgstr "Progreso"
 #, needs-review
 msgid "Project actions"
 msgstr "Acciones del proyecto"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:65
+msgid "Project for the result"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ProjectsPage.tsx:59
@@ -29950,7 +29965,7 @@ msgid "Save Synth"
 msgstr "Guardar synth"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:57
+#: src/apps/reminders/TaskSchedulesView.tsx:72
 msgid "Save task"
 msgstr ""
 
@@ -30785,7 +30800,7 @@ msgid "See what changes first. You can undo it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:41
+#: src/apps/reminders/TaskSchedulesView.tsx:46
 msgid "See what was made for you"
 msgstr ""
 
@@ -32566,7 +32581,7 @@ msgstr "Acciones de casa inteligente"
 #: src/apps/reminders/ErrandsView.tsx:32
 #: src/apps/reminders/PriceWatchesView.tsx:38
 #: src/apps/reminders/SmartListView.tsx:17
-#: src/apps/reminders/TaskSchedulesView.tsx:39
+#: src/apps/reminders/TaskSchedulesView.tsx:44
 #, needs-review
 msgid "SMART LIST"
 msgstr "LISTA INTELIGENTE"
@@ -33937,7 +33952,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:17
 #: src/apps/reminders/PriceWatchesView.tsx:18
-#: src/apps/reminders/TaskSchedulesView.tsx:67
+#: src/apps/reminders/TaskSchedulesView.tsx:82
 #: src/apps/settings/ComputersAdmin.tsx:36
 #: src/shell/pages/CompanionsPage.tsx:316
 #: src/shell/pages/CompanionsPage.tsx:331
@@ -34437,7 +34452,7 @@ msgstr "Tarea"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:45
-#: src/apps/reminders/TaskSchedulesView.tsx:40
+#: src/apps/reminders/TaskSchedulesView.tsx:45
 #: src/shell/pages/CompanionsPage.tsx:334
 #: src/shell/pages/CompanionsPage.tsx:339
 #, needs-review
@@ -34445,7 +34460,7 @@ msgid "Tasks"
 msgstr "Tareas"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:43
+#: src/apps/reminders/TaskSchedulesView.tsx:48
 msgid "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching."
 msgstr ""
 
@@ -34688,7 +34703,7 @@ msgid "Tell me at or below"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:47
+#: src/apps/reminders/TaskSchedulesView.tsx:52
 msgid "Tell me what is on my calendar today."
 msgstr ""
 
@@ -37749,7 +37764,7 @@ msgstr "Tamaño de mosaico"
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmEditor.tsx:77
 #: src/apps/clock/AlarmEditor.tsx:78
-#: src/apps/reminders/TaskSchedulesView.tsx:50
+#: src/apps/reminders/TaskSchedulesView.tsx:55
 #, needs-review
 msgid "Time"
 msgstr "Hora"
@@ -40507,7 +40522,7 @@ msgid "What should Home find out?"
 msgstr "¿Qué debe averiguar Home?"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:46
+#: src/apps/reminders/TaskSchedulesView.tsx:51
 msgid "What should it do?"
 msgstr ""
 
