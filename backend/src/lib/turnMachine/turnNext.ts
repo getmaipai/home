@@ -58,7 +58,7 @@ import { getHouseholdCompanion, householdCompanionAuthorId } from "@/lib/househo
 import { companionAreaOn, mayUseCompanion } from "@/lib/companionsApp";
 import { companionFits, companionLayersOf, noteRobotTurnBand, robotControlsOf, robotCompanionOf } from "@/lib/robotCompanion";
 import { synthById, maySeeSynth, synthFloor } from "@/lib/synths";
-import { declinedImpressionReply, currentImpression, styleImpressionBrief, synthImpressionBrief } from "@/lib/impressionState";
+import { FAMILY_REPLY, declinedImpressionReply, currentImpression, styleImpressionBrief, synthImpressionBrief } from "@/lib/impressionState";
 import { canHaveTemporaryChat, isOwnerOrAdmin } from "@/lib/access";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { sourcesForChild, structuredPartForBand } from "@/lib/childLinks";
@@ -1174,7 +1174,12 @@ async function finalizeNextReply(state: TurnState, rawValue: TurnValue): Promise
   const spokenTurn = surfaceClassOf(state.surface, state.spoken) === "spoken";
   let { text, speech } = value.reply;
   // IMPRESSION-02: a declined impression (a person from this home, or a real person for a minor) is answered by the refusal itself, whatever the model drafted.
-  const declined = declinedImpressionReply(state.outcomes);
+  let declined = declinedImpressionReply(state.outcomes);
+  // The model may skip the tool: a request to imitate someone from this home is refused here too, by the code, not by a prompt.
+  if (!declined && (state.surface === "chat" || state.surface === "robot") && !state.outcomes.some((o) => o.packageId === "impression")) {
+    const { asksImpressionOfHouseholdMember } = await import("@/lib/impressionTool");
+    if (asksImpressionOfHouseholdMember(state.actor, state.utterance)) declined = FAMILY_REPLY;
+  }
   if (declined) { text = declined; if (speech !== undefined) speech = declined; }
   let voice = value.reply.voice;
   // IMPRESSION-02: the synth being impersonated speaks in its own voice, already on the turn that started it (the persona was fixed before the tool ran).

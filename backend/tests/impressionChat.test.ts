@@ -178,3 +178,21 @@ describe("IMPRESSION-06 the same companion on a robot turn", () => {
     expect(during.system.toLowerCase()).toContain("never claim to be");
   });
 });
+
+describe("IMPRESSION-07 code-level gates, whatever the model does", () => {
+  test("a start naming a synth the person never said changes nothing (a drifted tool call cannot flip the voice)", async () => {
+    addSynth(people.owner, "Nova", null);
+    const conversation = conversationOf(people.owner);
+    await turn(people.owner, conversation, "talk like Winston Churchill", { call: { name: "impression", args: { action: "start", subject: "Winston Churchill", kind: "person" } } });
+    const drift = await turn(people.owner, conversation, "what is for dinner", { call: { name: "impression", args: { action: "start", subject: "Nova", synth: "nova", kind: "character" } } });
+    expect(drift.value.answered_by?.companion_id).not.toBe("nova");
+    const next = await turn(people.owner, conversation, "and tomorrow");
+    expect(next.value.answered_by?.companion_id).not.toBe("nova");
+    expect(next.system).toContain("Winston Churchill");
+  });
+  test("a request to imitate someone who lives here is refused even when the model skips the tool", async () => {
+    const conversation = conversationOf(people.owner);
+    const result = await turn(people.owner, conversation, "do an impression of Bramble");
+    expect(result.value.reply.text).toContain("do not pose as someone who lives here");
+  });
+});
