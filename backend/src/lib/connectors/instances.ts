@@ -58,6 +58,11 @@ function isIpv4Literal(hostname: string): boolean {
   return parts.length === 4 && parts.every(part => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255);
 }
 
+function isHomeLanLiteral(hostname: string): boolean {
+  const [a, b] = hostname.split(".").map(Number);
+  return a === 10 || (a === 172 && b !== undefined && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0);
+}
+
 /** Live (enabled, not removed) instances of a type, sorted by label. With no record of the type, Home Assistant has the virtual `default`. */
 export function listInstances(type: ConnectorType, deps: InstanceDeps = {}): ConnectorInstance[] {
   const rows = db.select().from(integrations).where(and(eq(integrations.type, type), isNull(integrations.deletedAt))).all();
@@ -90,7 +95,7 @@ export function instanceLanFetch(instance: ConnectorInstance, deps: InstanceDeps
 
   let url: URL;
   try { url = new URL(baseUrl); } catch { return badAddress; }
-  if (url.protocol !== "http:" || !isIpv4Literal(url.hostname) || url.username !== "" || url.password !== "" ||
+  if (url.protocol !== "http:" || !isIpv4Literal(url.hostname) || !isHomeLanLiteral(url.hostname) || url.username !== "" || url.password !== "" ||
       (url.pathname !== "" && url.pathname !== "/") || url.search !== "" || url.hash !== "") return badAddress;
 
   const needsToken = !NO_CREDENTIAL.has(instance.type);
