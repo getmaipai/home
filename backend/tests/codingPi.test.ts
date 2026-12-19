@@ -49,8 +49,8 @@ describe("Pi JSON event mapping", () => {
     expect(PI_EXTENSION).toContain("save_project_note");
   });
   test("plan tools come from manifest features and exclude every writer and command", () => {
-    expect(piTools("plan")).toEqual(["read", "grep", "ls", "todo"]);
-    expect(piTools("ask")).toEqual(["read", "bash", "edit", "write", "grep", "ls"]);
+    expect(piTools("plan")).toEqual(["read", "grep", "ls", "todo", "ask_person", "request_review", "save_project_note"]);
+    expect(piTools("ask")).toEqual(["read", "bash", "edit", "write", "grep", "ls", "todo", "ask_person", "request_review", "save_project_note"]);
   });
 });
 
@@ -104,7 +104,7 @@ describe("Pi approval rounds", () => {
       } });
       const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => (async function* () {
         const argv = [...i.argv]; argv[2] = argv[2]!.replaceAll("/opt/maipai-code", packageDir);
-        const env = { ...process.env, ...i.env, PI_CODING_AGENT_DIR: join(root, "session-agent"), PI_SESSION_DIR: join(root, "sessions"), MAIPAI_APPROVAL: i.env!.MAIPAI_APPROVAL!, PATH: `${piBinDir}:${process.env.PATH}` } as Record<string, string>;
+        const env = { ...process.env, ...i.env, PI_CODING_AGENT_DIR: join(root, "session-agent"), PI_SESSION_DIR: join(root, "sessions"), PI_TODO_EXTENSION: (i.env!.PI_TODO_EXTENSION ?? "").replaceAll("/opt/maipai-code", packageDir), MAIPAI_APPROVAL: i.env!.MAIPAI_APPROVAL!, PATH: `${piBinDir}:${process.env.PATH}` } as Record<string, string>;
         const child = Bun.spawn(argv, { cwd: workspace, env, stdout: "pipe", stderr: "pipe" });
         const [stdout, stderr, exit] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
         if (stdout) yield { stream: "stdout" as const, text: stdout };
@@ -131,5 +131,60 @@ describe("Pi approval rounds", () => {
       expect(readFileSync(join(workspace, "blocked.txt"), "utf8")).toBe("approved");
       expect(requests).toBeGreaterThanOrEqual(2);
     } finally { server?.stop(true); rmSync(root, { recursive: true, force: true }); }
+  }, 40_000);
+});
+
+async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args: unknown }[]) {
+  const root = mkdtempSync(join(tmpdir(), "maipai-pi-tools-"));
+  const workspace = join(root, "workspace");
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  mkdirSync(workspace, { recursive: true });
+  writeFileSync(join(workspace, "a.txt"), "needle\n");
+  const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.1.0/code-agent");
+  const piBinDir = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
+  let n = 0; let diagnostics = ""; const offered: string[][] = [];
+  const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {
+    const body = await req.json() as { tools?: { function: { name: string } }[] };
+    offered.push((body.tools ?? []).map((t) => t.function.name));
+    const call = calls[n++];
+    const delta = call ? { role: "assistant", tool_calls: [{ index: 0, id: `call-${n}`, type: "function", function: { name: call.name, arguments: JSON.stringify(call.args) } }] } : { role: "assistant", content: "Done." };
+    const chunk = (d: unknown, finish: string | null) => `data: ${JSON.stringify({ id: `c-${n}`, object: "chat.completion.chunk", created: 1, model: "coding", choices: [{ index: 0, delta: d, finish_reason: finish }], ...(finish ? { usage: { prompt_tokens: 7, completion_tokens: 2, total_tokens: 9 } } : {}) })}\n\n`;
+    return new Response(chunk(delta, null) + chunk({}, call ? "tool_calls" : "stop") + "data: [DONE]\n\n", { headers: { "content-type": "text/event-stream" } });
+  } });
+  const sandbox: ExecSandbox = { ...fakeSandbox(() => once([])).sandbox, exec: (i) => (async function* () {
+    const argv = [...i.argv]; argv[2] = argv[2]!.replaceAll("/opt/maipai-code", packageDir);
+    const env = { ...process.env, ...i.env, PI_CODING_AGENT_DIR: join(root, "agent"), PI_SESSION_DIR: join(root, "sessions"), PI_TODO_EXTENSION: (i.env!.PI_TODO_EXTENSION ?? "").replaceAll("/opt/maipai-code", packageDir), PATH: `${piBinDir}:${process.env.PATH}` } as Record<string, string>;
+    const child = Bun.spawn(argv, { cwd: workspace, env, stdout: "pipe", stderr: "pipe" });
+    const [stdout, stderr, exit] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+    if (stdout) yield { stream: "stdout" as const, text: stdout };
+    if (stderr) { diagnostics += stderr; yield { stream: "stderr" as const, text: stderr }; }
+    yield { exit };
+  })() };
+  const agent = createPiAgent({ sandbox, gatewayUrl: () => `http://127.0.0.1:${server.port}/v1`, canMintKeys: () => true, sessionKey: async () => "only-in-env" });
+  const session = createCodingSession(owner(), input({ mode }));
+  const emitted: any[] = [];
+  try {
+    const result = await agent.runTurn({ sessionId: session.id, turnId: "t", tier: "standard", message: "go", signal: new AbortController().signal, host: { emit: (e) => emitted.push(e), permit: async () => "allow" } });
+    return { emitted, offered, result, diagnostics };
+  } catch (error) { throw new Error(`${error}; ${diagnostics}`); } finally { server.stop(true); rmSync(root, { recursive: true, force: true }); }
+}
+
+describe("real pinned Pi: what the web page receives", () => {
+  test("question, plan, search, command and token events all arrive", async () => {
+    rig = startRig();
+    const { emitted, offered, result } = await runRealPi("auto_edit", [
+      { name: "todo", args: { action: "add", text: "first step" } },
+      { name: "grep", args: { pattern: "needle" } },
+      { name: "bash", args: { command: "echo hi" } },
+      { name: "write", args: { path: "b.txt", content: "x" } },
+      { name: "ask_person", args: { question: "Which?", options: ["A", "B"] } },
+    ]);
+    expect(offered[0]).toEqual(expect.arrayContaining(["read", "bash", "edit", "write", "grep", "ls", "todo", "ask_person", "request_review", "save_project_note"]));
+    expect(emitted).toContainEqual(expect.objectContaining({ kind: "plan" }));
+    expect(emitted).toContainEqual({ kind: "search", pattern: "needle", matches: 1 });
+    expect(emitted).toContainEqual(expect.objectContaining({ kind: "command", command: "echo hi" }));
+    expect(emitted).toContainEqual({ kind: "file_write", path: "b.txt" });
+    expect(emitted).toContainEqual(expect.objectContaining({ kind: "question", question: "Which?" }));
+    expect(result.usage!.output_tokens).toBeGreaterThanOrEqual(12);
   }, 40_000);
 });

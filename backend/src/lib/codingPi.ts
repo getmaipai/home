@@ -43,22 +43,26 @@ function parseBlocked(raw: string): Blocked | undefined {
     if ((value.tool === "write" || value.tool === "edit") && typeof value.path === "string") return { tool: value.tool, key: value.path, effect: "file_write", detail: { path: value.path } };
   } catch { /* malformed extension output is not an approval */ }
 }
-export function mapPiEvent(raw: any): { events: AgentEvent[]; tokens?: { input: number; output: number }; blocked?: Blocked } {
+/** Pi puts a tool's arguments only on its start event, so the caller keeps them in `calls` until the matching end event. */
+export type PiCalls = Map<string, { args: any; at: number }>;
+export function mapPiEvent(raw: any, calls: PiCalls = new Map()): { events: AgentEvent[]; tokens?: { input: number; output: number }; blocked?: Blocked } {
   if (!raw || typeof raw !== "object") return { events: [] };
+  if (raw.type === "tool_execution_start") { calls.set(String(raw.toolCallId), { args: raw.args, at: Date.now() }); return { events: [] }; }
   if (raw.type === "message_update") {
     const update = raw.assistantMessageEvent;
-    if (update?.type === "text_delta" && typeof update.delta === "string") return { events: [{ kind: "text", text: update.delta }], ...(raw.usage ? { tokens: { input: Number(raw.usage.input) || 0, output: Number(raw.usage.output) || 0 } } : {}) };
-    if (raw.usage) return { events: [], tokens: { input: Number(raw.usage.input) || 0, output: Number(raw.usage.output) || 0 } };
+    if (update?.type === "text_delta" && typeof update.delta === "string") return { events: [{ kind: "text", text: update.delta }] };
   }
   if (raw.type === "message_end" && raw.message?.role === "assistant" && raw.message.usage) return { events: [], tokens: { input: Number(raw.message.usage.input) || 0, output: Number(raw.message.usage.output) || 0 } };
   if (raw.type !== "tool_execution_end") return { events: [] };
+  const call = calls.get(String(raw.toolCallId)); calls.delete(String(raw.toolCallId));
+  const args = raw.args ?? call?.args ?? {};
   if (raw.result?.details?.maipaiCodingEvent) {
-    const custom = raw.result.details.maipaiCodingEvent; const args = raw.args ?? {};
+    const custom = raw.result.details.maipaiCodingEvent;
     if (custom.tool === "ask_person") { const question = typeof args.question === "string" ? args.question.trim() : ""; const options = Array.isArray(args.options) ? args.options.map((v: unknown) => String(v).trim()).filter(Boolean) : []; const n = Number(args.suggested); if (!question || options.length < 2 || options.length > 9) return { events: [] }; return { events: [{ kind: "question", question, options, ...(Number.isInteger(n) && n >= 1 && n <= options.length ? { suggested: n } : {}) }] }; }
     if (custom.tool === "request_review") { const summary = typeof args.summary === "string" ? args.summary.trim() : ""; return { events: summary ? [{ kind: "review", summary }] : [] }; }
     if (custom.tool === "save_project_note") { const text = typeof args.text === "string" ? args.text.trim() : ""; return { events: text ? [{ kind: "project_note", text }] : [] }; }
   }
-  const name = String(raw.toolName ?? ""); const args = raw.args ?? {}; const result = raw.result ?? {}; const output = resultText(result);
+  const name = String(raw.toolName ?? ""); const result = raw.result ?? {}; const output = resultText(result);
   if (raw.isError) {
     const blocked = parseBlocked(output);
     if (blocked) return { events: [], blocked };
@@ -66,7 +70,7 @@ export function mapPiEvent(raw: any): { events: AgentEvent[]; tokens?: { input: 
   if (["bash", "write", "edit"].includes(name)) {
     if (name === "bash") {
       const exit = Number.isFinite(result.details?.exitCode) ? Number(result.details.exitCode) : raw.isError ? 1 : 0;
-      return { events: [{ kind: "command", command: String(args.command ?? ""), exit_code: exit, duration_ms: Number(raw.durationMs) || 0, ...(output ? { output } : {}) }] };
+      return { events: [{ kind: "command", command: String(args.command ?? ""), exit_code: exit, duration_ms: Number(raw.durationMs) || (call ? Date.now() - call.at : 0), ...(output ? { output } : {}) }] };
     }
     return { events: [{ kind: "file_write", path: String(args.path ?? "") }] };
   }
@@ -82,9 +86,12 @@ export function mapPiEvent(raw: any): { events: AgentEvent[]; tokens?: { input: 
   return { events: [] };
 }
 
+export const APP_TOOLS = ["ask_person", "request_review", "save_project_note"];
 export function piTools(mode: string): string[] {
-  const features = mode === "plan" ? ["plan", "todo"] : [...CODE_AGENT_MANIFEST.defaults, "search"];
-  return [...new Set([...CODE_AGENT_MANIFEST.baseTools.filter((tool) => mode !== "plan" || tool === "read"), ...features.flatMap((key) => CODE_AGENT_MANIFEST.features[key]?.tools ?? [])])];
+  // The page's search rows and Plan tab need these two, whatever the command line defaults to (the old driver had both).
+  const features = mode === "plan" ? ["plan", "todo"] : [...CODE_AGENT_MANIFEST.defaults, "search", "todo"];
+  // --tools is an allowlist over extension tools too, so the app's own tools must be named or Pi never offers them.
+  return [...new Set([...CODE_AGENT_MANIFEST.baseTools.filter((tool) => mode !== "plan" || tool === "read"), ...features.flatMap((key) => CODE_AGENT_MANIFEST.features[key]?.tools ?? []), ...APP_TOOLS])];
 }
 export const PI_SESSION_DIR = "/tmp/maipai-pi-sessions";
 const sessionDir = (id: string): string => `${PI_SESSION_DIR}/${id}`;
@@ -104,7 +111,7 @@ const MODELS_SCRIPT = [
   "chmod 700 \"$PI_CODING_AGENT_DIR\"",
   "mkdir -p \"$PI_CODING_AGENT_DIR/extensions\" && cat > \"$PI_CODING_AGENT_DIR/extensions/coding-tools.mjs\" <<\'MAIPAI_PI_TOOLS_EOF\'\n" + PI_EXTENSION + "\nMAIPAI_PI_TOOLS_EOF",
   "node -e 'require(\"node:fs\").writeFileSync(process.env.PI_CODING_AGENT_DIR+\"/models.json\",process.env.MAIPAI_MODELS_JSON)'",
-  "exec pi --mode json --no-skills --no-prompt-templates --no-themes --no-mcp --no-context-files -e /opt/maipai-code/extensions/guards.mjs -e /opt/maipai-code/extensions/approval.mjs -e \"$PI_CODING_AGENT_DIR/extensions/coding-tools.mjs\" \"$PI_TODO_EXTENSION\" --session-dir \"$PI_SESSION_DIR\" $PI_CONTINUE --provider maipai --model coding --tools \"$PI_TOOLS\" --system-prompt \"$MAIPAI_SYSTEM_PROMPT\" -- \"$1\"",
+  "exec pi --mode json --no-skills --no-prompt-templates --no-themes --no-mcp --no-context-files -e /opt/maipai-code/extensions/guards.mjs -e /opt/maipai-code/extensions/approval.mjs -e \"$PI_CODING_AGENT_DIR/extensions/coding-tools.mjs\" $PI_TODO_EXTENSION --session-dir \"$PI_SESSION_DIR\" $PI_CONTINUE --provider maipai --model coding --tools \"$PI_TOOLS\" --system-prompt \"$MAIPAI_SYSTEM_PROMPT\" -- \"$1\"",
 ].join("\n");
 export function piCommand(message: string, continued: boolean, tools: string[]): string[] {
   void continued; void tools;
@@ -135,16 +142,16 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
         const approval = JSON.stringify({ mode: row.mode, allowWrites, allowCommands, grants });
         const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: sessionDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SYSTEM_PROMPT: `${SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key, tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
         const argv = ["sh", "-c", MODELS_SCRIPT, "pi", message];
-        let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; let buffer = "";
+        let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; let buffer = ""; const calls: PiCalls = new Map();
         for await (const chunk of deps.sandbox!.exec({ sessionId: row.id, argv, cwd: "/workspace", env, signal: input.signal })) {
           if ("exit" in chunk) { exit = chunk.exit; continue; }
           if (chunk.stream !== "stdout") { stderr = (stderr + chunk.text).slice(-2000); continue; }
           buffer += chunk.text; let at: number;
           while ((at = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, at).replace(/\r$/, ""); buffer = buffer.slice(at + 1); if (!line.trim()) continue; let raw: unknown; try { raw = JSON.parse(line); } catch { continue; }
-            const mapped = mapPiEvent(raw); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; input.host.emit(event); } if (mapped.tokens) { inputTokens = mapped.tokens.input; outputTokens = mapped.tokens.output; } blocked ??= mapped.blocked;
+            const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; input.host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked;
           }
         }
-        if (buffer.trim()) { try { const mapped = mapPiEvent(JSON.parse(buffer)); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; input.host.emit(event); } if (mapped.tokens) { inputTokens = mapped.tokens.input; outputTokens = mapped.tokens.output; } blocked ??= mapped.blocked; } catch { /* incomplete final JSON record */ } }
+        if (buffer.trim()) { try { const mapped = mapPiEvent(JSON.parse(buffer), calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; input.host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked; } catch { /* incomplete final JSON record */ } }
         if (input.signal.aborted) return {};
         if (blocked && row.mode !== "plan") {
           if (++asks > MAX_APPROVAL_ASKS) throw new CodingTurnError("agent_exit");

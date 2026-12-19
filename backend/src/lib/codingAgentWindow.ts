@@ -2,6 +2,8 @@
 // before the page attaches, and takes the key and the config away when the window ends. One driver: while it is open, Chat cannot send.
 import { getSessionRow } from "@/lib/codingSessions";
 import { piModelsJson } from "@/lib/codingPi";
+import { codingWindow } from "@/lib/codingContext";
+import { agentContextTokens, AGENT_MAX_OUTPUT_TOKENS } from "@/lib/codingAgentDefaults";
 import { agentInTerminal, setAgentInTerminal } from "@/lib/codingDriver";
 import { activeTurnOf } from "@/lib/codingTurns";
 import { mintSessionKeyFor, sandboxGatewayUrl } from "@/lib/codingRuntime";
@@ -61,7 +63,7 @@ export async function openAgentWindow(person: PersonRow, sessionId: string, deps
       const tier = (row.tier ?? "standard") as "standard" | "boost" | "max";
       const key = gatewayUrl ? deps.key({ personId: person.id, sessionId, tier }) : null;
       // Nothing is granted ahead: the interface asks the person for each edit and command, and plan mode denies them.
-      const status = gatewayUrl && key ? await deps.call("POST", path(sessionId), { models: piModelsJson({ gatewayUrl, key, tier, contextTokens: 120_000, maxTokens: 16_384 }) }) : 0;
+      const status = gatewayUrl && key ? await deps.call("POST", path(sessionId), { models: piModelsJson({ gatewayUrl, key, tier, contextTokens: agentContextTokens(await codingWindow().catch(() => null)), maxTokens: AGENT_MAX_OUTPUT_TOKENS }) }) : 0;
       if (status >= 200 && status < 300) return mine;
     } catch { /* the reason is the same plain one */ }
     await takeAway(sessionId, mine, deps);
