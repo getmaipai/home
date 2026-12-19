@@ -15,9 +15,11 @@ const rows = db.select({ id: people.id, name: people.displayName, role: people.r
 const byName = (n: string) => { const r = rows.find((p) => p.name.toLowerCase().startsWith(n)); if (!r) throw new Error(`no person ${n}: ${rows.map((p) => p.name).join(",")}`); return r; };
 
 async function signIn(personId: string): Promise<string> {
-  const res = await fetch(`${api}/api/auth/verify-secret`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ personId, secret }) });
+  // A profile with no secret (a child) is selected by id; one with a secret signs in with it.
+  let res = await fetch(`${api}/api/auth/select`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ personId }) });
+  if (!res.headers.getSetCookie?.().length) res = await fetch(`${api}/api/auth/verify-secret`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ personId, secret }) });
   const cookie = (res.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).join("; ");
-  if (!res.ok || !cookie) throw new Error(`sign-in failed ${res.status}`);
+  if (!res.ok || !cookie) throw new Error(`sign-in failed ${res.status} ${(await res.text()).slice(0, 200)} for ${personId}`);
   return cookie;
 }
 let n = 0;
