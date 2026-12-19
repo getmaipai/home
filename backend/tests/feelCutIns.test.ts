@@ -47,8 +47,8 @@ describe("FEEL-2 take the hint", () => {
     chatUpstream();
     const client = new TestClient();
     await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
-    const a = await spokenTurn(client, "what is a volcano", 12);
-    const b = await spokenTurn(client, "do volcanoes erupt often", 12, a.conversationId);
+    const a = await spokenTurn(client, "what is a volcano and how does one form", 12);
+    const b = await spokenTurn(client, "do volcanoes erupt often in iceland", 12, a.conversationId);
     const c = await spokenTurn(client, "how tall is Mount Everest", null, a.conversationId);
     expect(c.conversationId).toBe(a.conversationId);
     // the plan line of the turn itself is the last "How to answer this one" in the request (earlier turns ride in the history)
@@ -64,9 +64,9 @@ describe("FEEL-2 take the hint", () => {
     chatUpstream();
     const client = new TestClient();
     await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
-    const a = await spokenTurn(client, "what is a volcano", 12);
-    await spokenTurn(client, "do volcanoes erupt often", null, a.conversationId);
-    await spokenTurn(client, "what is lava", 12, a.conversationId);
+    const a = await spokenTurn(client, "what is a volcano and how does one form", 12);
+    await spokenTurn(client, "do volcanoes erupt often in iceland", null, a.conversationId);
+    await spokenTurn(client, "what is lava made of exactly", 12, a.conversationId);
     await spokenTurn(client, "how tall is Mount Everest", null, a.conversationId);
     expect(streamed.length).toBeGreaterThanOrEqual(4);
     for (const body of streamed) expect(body.slice(body.lastIndexOf("How to answer this one"))).toContain("one or two sentences");

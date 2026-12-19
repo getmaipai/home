@@ -1,3 +1,4 @@
+import { quietHours } from "@/lib/notifications";
 import { shorterAfterCutIns } from "@/lib/interruptedReply";
 import { askBackIgnored } from "@/lib/askBackFatigue";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -731,6 +732,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     deferred: false,
     disclosureWithheld: false,
     shorterAfterCutIns: surfaceClass === "spoken" && !temporary ? shorterAfterCutIns(conversation.id, turnId) : false,
+    quietManner: surfaceClass === "spoken" && !temporary ? quietHours(actor, new Date()).active : false,
     utteranceWords: text.trim().split(/\s+/).filter(Boolean).length,
     askBackIgnored: !temporary ? askBackIgnored(conversation.id, turnId, signal) : false,
   };

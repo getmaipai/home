@@ -6,7 +6,15 @@ import { PERSONAS, personaFromManifest } from "@/lib/persona";
 import { resolveSpeechStyle, type ResolvedSpeechStyle } from "@/lib/speechStyle";
 import { companionSpeechRateKey } from "@/settings/companionVoiceKeys";
 
-export function speechStyleForCompanion(companionId: string | null | undefined): ResolvedSpeechStyle | null {
+/** FEEL-8: in quiet hours the companion's own rate is capped to sparse, so the voice is softer (fewer sounds, none lively). */
+export function speechStyleForCompanion(companionId: string | null | undefined, quiet = false): ResolvedSpeechStyle | null {
+  const style = ownSpeechStyle(companionId);
+  if (!quiet) return style;
+  const base = style ?? resolveSpeechStyle(undefined, "sparse");
+  return base && { ...base, rate: base.rate === "none" ? "none" : "sparse" };
+}
+
+function ownSpeechStyle(companionId: string | null | undefined): ResolvedSpeechStyle | null {
   if (!companionId) return null;
   const household = getHouseholdCompanion(companionId);
   const persona = PERSONAS.find((p) => p.id === companionId) ?? (household ? personaFromManifest(companionId, household, true) : null);

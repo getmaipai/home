@@ -5,6 +5,7 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { getTtsTags } from "@/lib/ttsCapabilities";
+import { quietHours } from "@/lib/notifications";
 import { speechStyleForCompanion } from "@/lib/companionSpeechStyle";
 import { DEFAULT_HESITATION_LEVEL, HESITATION_LEVELS, hasWhisperTag, isProtectedSentence, planForPerson, sentenceIndexFor, type HesitationLevel } from "@/lib/voiceCues";
 import type { AppEnv } from "@/types";
@@ -97,7 +98,7 @@ ttsRoutes.openapi(ttsSynthesizeRoute, async (c) => {
       const band = speakerAgeBand(actor, new Date()), supportedTags = await getTtsTags(), blocked = !turnAllowsVoiceCues(body.turn_id, actor.id);
       // VOICE-DELIVERY-01: from a turn's second sentence on, the small model chooses the delivery (never the first: it would delay the first sound).
       // SPEECH-STYLE-02: the companion's own style (a rate and its sounds) replaces the small model's choice and the household presets.
-      const style = speechStyleForCompanion(turnCompanionId(body.turn_id, actor.id));
+      const style = speechStyleForCompanion(turnCompanionId(body.turn_id, actor.id), quietHours(actor, new Date()).active);
       const choice = !style && band === "adult" && !blocked && supportedTags.length > 0 && sentenceIndexFor(actor.id, body.turn_id) >= 1 && !isProtectedSentence(body.text.trim())
         ? await chooseDelivery(body.text, turnUtterance(body.turn_id, actor.id), supportedTags) : undefined;
       spoken = planForPerson(actor.id, { text: body.text, turnId: body.turn_id, level, band, supportedTags, blocked, choice, style }).text;

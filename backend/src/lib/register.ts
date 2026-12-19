@@ -36,6 +36,8 @@ export interface PlanInput {
   askBackIgnored?: boolean;
   /** FEEL-7: how many words the person said (a count, not a reading). A very short question gets a one-sentence plan. */
   utteranceWords?: number;
+  /** FEEL-8: this spoken turn falls inside the speaker's quiet hours, so the reply is short and unplayful. A typed fact, never a prompt sentence. */
+  quietManner?: boolean;
 }
 
 /** FEEL-7: a question of this many words or fewer is answered in one sentence. */
@@ -192,6 +194,13 @@ export function planFor(input: PlanInput): ReplyPlan {
   if (input.shorterAfterCutIns && (input.surfaceClass ?? "spoken") === "spoken" && plan.care !== "required") {
     maxSentences = 1;
     maxWords = Math.min(maxWords, CUT_IN_MAX_WORDS);
+  }
+
+  // FEEL-8: night manner. Spoken replies only (an alarm is not a turn and is untouched); a reply that leads with care keeps its room.
+  if (input.quietManner && (input.surfaceClass ?? "spoken") === "spoken" && plan.care !== "required") {
+    maxSentences = 1;
+    maxWords = Math.min(maxWords, SHORT_QUESTION_MAX_WORDS);
+    playfulness = "forbidden";
   }
 
   // Section 12 part 3: companion modulation only removes optional moves.
