@@ -9,19 +9,21 @@ const ROLE = "vision";
 const TIMEOUT_MS = 20_000;
 const OPTIONS = { max_tokens: 300, temperature: 0.1, thinking: false, dropReasoning: true } as const;
 const SYSTEM = [
-  "You mark flat images inside one camera picture of a room.",
-  'Answer with strict JSON only: {"boxes":[[x1,y1,x2,y2]]}, fractions from 0 to 1, one box for every screen, framed picture, poster, photograph and mirror.',
-  'Name nothing and nobody. When there are none, answer {"boxes":[]}.',
+  "You are given one camera view of a room. Find flat images that appear inside it: screens, framed pictures, posters, printed photographs and mirrors.",
+  "The view itself is not one of them, so never box the whole view; a real person, object or wall in the room is not one either.",
+  'Answer with strict JSON only: {"boxes":[[x1,y1,x2,y2]]}, whole numbers from 0 to 1000. Name nothing and nobody. When there are none, answer {"boxes":[]}.',
 ].join(" ");
 
-/** The boxes in the answer, or null when the answer is not the asked shape. */
+/** The boxes in the answer as fractions of the picture, or null when the answer is not the asked shape. A box with any number above 1 is
+ * on the 0 to 1000 scale that was asked for; one with none is already fractions. */
 export function parseBoxes(text: string): number[][] | null {
   try {
     const parsed = JSON.parse(text.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim()) as { boxes?: unknown };
     if (!Array.isArray(parsed.boxes)) return null;
-    const good = (box: unknown): box is number[] => Array.isArray(box) && box.length === 4 && box.every((n) => typeof n === "number" && n >= 0 && n <= 1);
+    const good = (box: unknown): box is number[] => Array.isArray(box) && box.length === 4 && box.every((n) => typeof n === "number" && n >= 0 && n <= 1000);
     // One bad box means the answer cannot be trusted to cover everything.
-    return parsed.boxes.every(good) ? (parsed.boxes as number[][]) : null;
+    if (!parsed.boxes.every(good)) return null;
+    return (parsed.boxes as number[][]).map((box) => (box.some((n) => n > 1) ? box.map((n) => n / 1000) : box));
   } catch {
     return null;
   }
