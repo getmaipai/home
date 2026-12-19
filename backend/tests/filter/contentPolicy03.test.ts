@@ -157,7 +157,7 @@ describe("part 1 step 1: the request goes through the door and maps to today's t
 
 describe("part 1 step 2: the child rewrite", () => {
   test("the word classes tag existing words, every term stays, and one hard hit makes a request hard", () => {
-    expect(CHILD_UNSAFE_TERMS).toHaveLength(206);
+    expect(CHILD_UNSAFE_TERMS).toHaveLength(313);
     expect(childPromptClass("a scary Halloween haunted house")).toBe("scary");
     expect(childPromptClass("a pirate sword fight")).toBe("pretend_fight");
     expect(childPromptClass("a pirate sword fight where someone is stabbed")).toBe("hard");

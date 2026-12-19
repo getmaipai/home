@@ -330,7 +330,7 @@ describe("the alarm port into timer", () => {
   test("alarm.due keeps its id and defaults and is registered from timer's manifest", () => {
     const loaded = loadManifestOnly("timer");
     if (!loaded.ok) throw new Error(loaded.error);
-    expect(loaded.value.notifications).toContainEqual({ id: "alarm.due", level: "time_sensitive", audience: "person", template: "{labelled, select, no {Alarm} other {Alarm: {task}}}", configurable: true, default_channels: ["in_app"] });
+    expect(loaded.value.notifications).toContainEqual({ id: "alarm.due", level: "time_sensitive", audience: "person", template: "{labelled, select, no {Alarm} other {Alarm: {task}}}", configurable: true, privacy: false, default_channels: ["in_app"] });
     registerAllPackageNotificationTypes();
     expect(getNotificationType("alarm.due")).toMatchObject({ id: "alarm.due", level: "time_sensitive", audience: "person", template: "{labelled, select, no {Alarm} other {Alarm: {task}}}", configurable: true, defaultChannels: ["in_app"] });
     expect(getNotificationType("timer.done")).toBeDefined();
