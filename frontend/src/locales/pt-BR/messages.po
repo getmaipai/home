@@ -2058,7 +2058,7 @@ msgid "setting.home.access_token.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:186
+#: src/apps/code/CodeThread.tsx:187
 msgid "A look, when you can"
 msgstr ""
 
@@ -4223,7 +4223,7 @@ msgid "Asks before each command"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:251
+#: src/apps/code/codeTranscript.ts:254
 msgid "Asks before it changes a file or runs a command."
 msgstr ""
 
@@ -5052,7 +5052,7 @@ msgid "Brain"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:267
+#: src/apps/code/CodeThread.tsx:269
 msgid "Branch {branch}"
 msgstr ""
 
@@ -5636,7 +5636,7 @@ msgid "Changed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:204
+#: src/apps/code/CodeThread.tsx:205
 msgid "Changed {path}"
 msgstr ""
 
@@ -10833,7 +10833,7 @@ msgid "Edits by itself"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:252
+#: src/apps/code/codeTranscript.ts:255
 msgid "Edits files and runs commands by itself."
 msgstr ""
 
@@ -11698,12 +11698,12 @@ msgid "setting.music.album_art_online.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:242
+#: src/apps/code/codeTranscript.ts:245
 msgid "Fetched {n} pages"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:241
+#: src/apps/code/codeTranscript.ts:244
 msgid "Fetched 1 page"
 msgstr ""
 
@@ -11720,7 +11720,7 @@ msgid "api.error.file_unavailable_to_share"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:297
+#: src/apps/code/CodeThread.tsx:299
 #: src/apps/code/SessionView.tsx:174
 msgid "Files"
 msgstr ""
@@ -11731,12 +11731,12 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:364
+#: src/apps/code/CodeThread.tsx:366
 msgid "Files I added:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:297
+#: src/apps/code/CodeThread.tsx:299
 msgid "Files in {folder}"
 msgstr ""
 
@@ -16954,7 +16954,7 @@ msgid "setting.coding.api.away.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:321
+#: src/apps/code/CodeThread.tsx:323
 #: src/apps/code/SessionView.tsx:197
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/library/LibraryViewer.tsx:164
@@ -19287,7 +19287,7 @@ msgid "setting.chat.paused_message.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:311
+#: src/apps/code/CodeThread.tsx:313
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -20475,7 +20475,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:58
-#: src/apps/code/CodeThread.tsx:400
+#: src/apps/code/CodeThread.tsx:402
 #: src/apps/code/NewSession.tsx:198
 #: src/apps/code/NewSessionChoices.tsx:50
 #: src/apps/code/SessionList.tsx:52
@@ -21465,7 +21465,7 @@ msgid "Not allowed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:216
+#: src/apps/code/CodeThread.tsx:218
 msgid "Not answered"
 msgstr ""
 
@@ -21847,7 +21847,7 @@ msgid "Nothing yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:242
+#: src/apps/code/CodeThread.tsx:244
 msgid "Nothing yet. Tell the agent what to do."
 msgstr ""
 
@@ -23132,7 +23132,7 @@ msgid "Or enter this setup link in your app:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:314
+#: src/apps/code/CodeThread.tsx:316
 msgid "Or type your own answer"
 msgstr ""
 
@@ -23812,7 +23812,7 @@ msgid "Pick a model set. Downloads resume if interrupted."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:160
+#: src/apps/code/CodeThread.tsx:161
 msgid "Pick a number or type your own answer below."
 msgstr ""
 
@@ -24301,7 +24301,7 @@ msgid "Plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:206
+#: src/apps/code/CodeThread.tsx:208
 msgid "Plan updated: {done} of {total} steps done."
 msgstr ""
 
@@ -25099,12 +25099,12 @@ msgid "Ran {command}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:236
+#: src/apps/code/codeTranscript.ts:239
 msgid "Ran {n} commands"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:235
+#: src/apps/code/codeTranscript.ts:238
 msgid "Ran 1 command"
 msgstr ""
 
@@ -25219,7 +25219,7 @@ msgid "Reading the details…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:253
+#: src/apps/code/codeTranscript.ts:256
 msgid "Reads and proposes a plan. Changes nothing."
 msgstr ""
 
@@ -25961,7 +25961,7 @@ msgid "Replies: \"{text}\""
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:192
+#: src/apps/code/CodeThread.tsx:193
 msgid "Reply"
 msgstr ""
 
@@ -26191,8 +26191,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/StopwatchTab.tsx:68
-#: src/apps/code/CodeThread.tsx:223
-#: src/apps/code/CodeThread.tsx:256
+#: src/apps/code/CodeThread.tsx:225
+#: src/apps/code/CodeThread.tsx:258
 #: src/apps/reminders/ErrandsView.tsx:50
 msgid "Resume"
 msgstr ""
@@ -26237,7 +26237,7 @@ msgstr ""
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:256
+#: src/apps/code/CodeThread.tsx:258
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/reminders/RemindersPage.tsx:203
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
@@ -26352,7 +26352,7 @@ msgid "Review your computers, files, checks, and plan."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:193
+#: src/apps/code/CodeThread.tsx:194
 msgid "Reviewed"
 msgstr ""
 
@@ -26844,13 +26844,13 @@ msgid "Runs in"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:277
-#: src/apps/code/codeTranscript.ts:259
+#: src/apps/code/CodeThread.tsx:279
+#: src/apps/code/codeTranscript.ts:262
 msgid "Runs in {where}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:266
+#: src/apps/code/CodeThread.tsx:268
 msgid "Runs on {computer}"
 msgstr ""
 
@@ -27223,7 +27223,7 @@ msgid "Say what to change, review it, then Home makes it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:190
+#: src/apps/code/CodeThread.tsx:191
 msgid "Say what to change, then send."
 msgstr ""
 
@@ -27632,6 +27632,21 @@ msgid "Search your songs"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:236
+msgid "Searched {n} times"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/CodeThread.tsx:207
+msgid "Searched {pattern}: {matches} matches"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:235
+msgid "Searched once"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/chat/useChatAvailability.ts:129
 msgid "Searches may be limited right now."
 msgstr ""
@@ -27904,7 +27919,7 @@ msgid "setting.chat.photo_uploads.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:191
+#: src/apps/code/CodeThread.tsx:192
 msgid "Send reply"
 msgstr ""
 
@@ -31051,7 +31066,7 @@ msgid "Take a quick tour"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:255
+#: src/apps/code/CodeThread.tsx:257
 msgid "Take back"
 msgstr ""
 
@@ -32032,7 +32047,7 @@ msgid "The agent may"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:256
+#: src/apps/code/CodeThread.tsx:258
 #: src/apps/code/codeTranscript.ts:63
 msgid "The agent stopped"
 msgstr ""
@@ -37493,7 +37508,7 @@ msgid "Written for you. Edit anything, then press Make."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:239
+#: src/apps/code/codeTranscript.ts:242
 msgid "Wrote {n} files"
 msgstr ""
 
@@ -37503,7 +37518,7 @@ msgid "Wrote {path}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:238
+#: src/apps/code/codeTranscript.ts:241
 msgid "Wrote 1 file"
 msgstr ""
 
@@ -37840,17 +37855,17 @@ msgid "You need Chrome or Edge on a computer, Home opened at its https address, 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:187
+#: src/apps/code/CodeThread.tsx:188
 msgid "You reviewed it"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:216
+#: src/apps/code/CodeThread.tsx:218
 msgid "You said no"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:216
+#: src/apps/code/CodeThread.tsx:218
 msgid "You said yes"
 msgstr ""
 
@@ -38308,7 +38323,7 @@ msgid "api.error.upload_profile_gone"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:190
+#: src/apps/code/CodeThread.tsx:191
 msgid "Your reply"
 msgstr ""
 
