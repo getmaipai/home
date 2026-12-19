@@ -1016,7 +1016,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/instanceLock.ts` | LEGACY_LOCK_FILE_NAME, OPT_OUT_ENV, hubLockPath, HubAlreadyRunningError, DataDirPlacementError, readProcessFacts |
 | `backend/src/lib/integrations/homeAssistant.ts` | isLanHomeAssistantUrl, subscribeHomeAssistantEntities, homeAssistantEventsHealth, readHomeAssistantEntityState, refreshHomeAssistantEvents, __resetHomeAssistantEventsForTests |
 | `backend/src/lib/internetProbe.ts` | classifyInternetFailures, probeInternet, runConfiguredInternetProbe, __resetInternetProbeForTests |
-| `backend/src/lib/interruptedReply.ts` | noteInterruptedReply, takeInterruptedReply, mayCarryInterruptedReply, dropInterruptedReply, __clearInterruptedRepliesForTests |
+| `backend/src/lib/interruptedReply.ts` | CUT_IN_STREAK, SHORT_TURNS_AFTER_CUT_INS, shorterAfterCutIns, noteInterruptedReply, takeInterruptedReply, mayCarryInterruptedReply |
 | `backend/src/lib/investigateScreen.ts` | withoutHousehold, investigate, defaultDeps, investigateInChat |
 | `backend/src/lib/investigateScreenGate.ts` | investigateScreenAllowed |
 | `backend/src/lib/issueStillTrue.ts` | issueStillTrue |
@@ -1475,7 +1475,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/referenceLibrary.ts` | KIWIX_CATALOG_URL, resolveReferenceFlavour, removeInstalledReferenceFlavour, installReferenceFlavour, listInstalledReferenceFlavours, getReferenceUpdates |
 | `backend/src/lib/referencePresetEngine.ts` | __setReferenceCatalogUrlForTests, planReference, listReferenceCatalog, getReferenceState, applyReference, resumeReferenceJobsOnBoot |
 | `backend/src/lib/referenceSearch.ts` | searchReference |
-| `backend/src/lib/register.ts` | planFor, planLine, planLineForTurnMachine |
+| `backend/src/lib/register.ts` | CUT_IN_MAX_WORDS, planFor, planLine, planLineForTurnMachine |
 | `backend/src/lib/relationships.ts` | createRelationship, listRelationships, calledAdminForOwnSettings, updateRelationship, promoteToStated, findRelationship |
 | `backend/src/lib/reminderActions.ts` | pendingReminders, resolveReminder, lastReminderIdFor, restoreReminder, rescheduleReminder, runReminderAction |
 | `backend/src/lib/reminderParsing.ts` | parseReminder, parseQuickAddReminder, parseAlarmRequest, parseTimerDuration |
