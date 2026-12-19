@@ -921,7 +921,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/gitConnections.ts` | GITHUB_HOST, CreateGitConnectionInput, GitConnectionError, gitConnectionRefusal, verifyGitToken, createGitConnection |
 | `backend/src/lib/gitHost.ts` | GitHostError, __allowFileRemotesForTests, __observeGitForTests, CREDENTIAL_HELPER, gitChildConfig, gitChildEnv |
 | `backend/src/lib/grants.ts` | grantActionClassificationIsComplete, createGrant, listGrants, revokeGrant, isGrantActive, personIsGranted |
-| `backend/src/lib/guards.ts` | EMPTIED_LINES, MALFORMED, CLOSER_RE, isCloserSentence, trimClosers, OBJECTION_RE |
+| `backend/src/lib/guards.ts` | EMPTIED_LINES, MALFORMED, UNHEARD, CLOSER_RE, isCloserSentence, trimClosers |
 | `backend/src/lib/guestControlsNotice.ts` | noticeGuestsWithoutControls |
 | `backend/src/lib/handoff.ts` | playOnScreen, PRESENCE_STALE_MS, mayCastTo, ownScreens, ownBrowserScreen, sweepStalePresence |
 | `backend/src/lib/healthSnapshot.ts` | __resetChatPauseTrackingForTests, collectHealth |
@@ -1812,6 +1812,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnWaterfall.ts` | offsetsOf, medianOffsets, turnWaterfall |
 | `backend/src/lib/uiFixtureBlocks.ts` | SHOWCASE_BLOCKS |
 | `backend/src/lib/uiFixtures.ts` | fixtureListing, DEFAULT_PACE, remaining, UI_FIXTURES, findFixture |
+| `backend/src/lib/unheardLine.ts` | UNHEARD_GAP_MS, __resetUnheardForTests, unheardLineFor |
 | `backend/src/lib/unknownNames.ts` | pronounFamiliesIn, relationFramesIn, properNounsIn, resolveNames, framedName, looksLikeWhoAnswer |
 | `backend/src/lib/updates.ts` | isNewerVersion, appUpdateAvailable, checkForAppUpdate, checkForBotUpdate, checkForUpdates, cachedUpdateProjection |
 | `backend/src/lib/uptime/ids.ts` | UPTIME_TOOL_ID |
