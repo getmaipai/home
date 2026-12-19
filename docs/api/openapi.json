@@ -179,6 +179,10 @@
               "minimum": 1,
               "maximum": 7
             }
+          },
+          "folder_id": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
@@ -53542,6 +53546,10 @@
                           "next_run": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "folder_id": {
+                            "type": "string",
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -53552,7 +53560,8 @@
                           "days",
                           "zone",
                           "state",
-                          "next_run"
+                          "next_run",
+                          "folder_id"
                         ]
                       }
                     },
@@ -53644,6 +53653,10 @@
                     "next_run": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "folder_id": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -53654,7 +53667,8 @@
                     "days",
                     "zone",
                     "state",
-                    "next_run"
+                    "next_run",
+                    "folder_id"
                   ]
                 }
               }
