@@ -27,7 +27,8 @@ Say "do an impression of Quill", "talk like a pirate" or "be Quill for a minute"
 - If a synth has that name, or is based on that person, the reply uses the synth's voice and way of speaking.
 - If no synth matches, your companion keeps its own voice and copies only the manner of speaking: phrasing, rhythm and favorite words.
 - It is play. Your companion says it is an impression if you ask, and never presents invented words as something a real person said.
-- Your companion will not pose as someone who lives in your home. Teens and children can ask for made-up characters, and for synths they are allowed to use, but not for impressions of real people.
+- Home starts an impression only for the name you said, so a stray guess can never swap the voice.
+- Your companion will not pose as someone who lives in your home, even if you ask in another language. Teens and children can ask for made-up characters, and for synths they are allowed to use, but not for impressions of real people.
 
 ## How your companion behaves
 
