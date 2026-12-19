@@ -8,8 +8,8 @@ const BACKEND = join(import.meta.dir, "..", "..");
 
 /** A time zone where the local hour is `hour` now, so "at night" can be tested without waiting for night. */
 export function zoneWhereItIs(hour: number): string {
-  const zones = ["UTC", "Pacific/Kiritimati", "Pacific/Auckland", "Australia/Sydney", "Asia/Tokyo", "Asia/Kolkata", "Europe/Berlin", "Atlantic/Azores",
-    "America/Sao_Paulo", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "Pacific/Honolulu", "Asia/Dubai", "Asia/Dhaka", "Pacific/Pago_Pago"];
+  // The fixed-offset zones cover every hour of the day, whatever time the test runs at (in these names the sign is reversed).
+  const zones = ["UTC", ...Array.from({ length: 14 }, (_, i) => `Etc/GMT-${i + 1}`), ...Array.from({ length: 12 }, (_, i) => `Etc/GMT+${i + 1}`)];
   for (const zone of zones) {
     const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: zone }).format(new Date()));
     if (h === hour) return zone;

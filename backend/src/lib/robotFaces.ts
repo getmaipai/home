@@ -7,7 +7,7 @@ import { eq, inArray } from "drizzle-orm";
 import sharp from "sharp";
 import { db } from "@/db";
 import { getDeviceById } from "@/lib/devices";
-import { audienceBand } from "@/lib/audience";
+import { audienceBand, isGuestRole } from "@/lib/audience";
 import { people } from "@/db/schema";
 import { listPrintsForSync, visionWatchOf } from "@/lib/biometricPrints";
 import { detectFaces, embedFace, faceCosine, type Face } from "@/lib/pictures/likeness/faces";
@@ -166,7 +166,7 @@ async function weighSpeakingFrame(jpeg: Uint8Array, deviceId: string): Promise<v
   // Rules I9 to I13: a child's or a guest's robot never turns watching on to learn anyone.
   const personId = getDeviceById(deviceId)?.personId;
   const person = personId ? db.select().from(people).where(eq(people.id, personId)).get() : undefined;
-  if (!person || person.role === "guest" || audienceBand(person) !== "adult") return;
+  if (!person || isGuestRole(person.role) || audienceBand(person) !== "adult") return;
   const face = await speakingFace(deviceId, jpeg);
   if (!face) return;
   // PLACE-06: a face on a screen or in a photograph is nobody here.
