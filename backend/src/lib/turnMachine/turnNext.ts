@@ -1,4 +1,5 @@
 import { quietHours } from "@/lib/notifications";
+import { cueMayFire, turnCueFor } from "@/lib/companionCue";
 import { shorterAfterCutIns } from "@/lib/interruptedReply";
 import { askBackIgnored } from "@/lib/askBackFatigue";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -1389,6 +1390,13 @@ function startStream(actor: PersonRow, surface: Surface, text: string, begunValu
   // moment before. Read back the instant it streams, same as every
   // other status line here.
   status.emit({ type: "status", text: pickStatusPhrase(state.conversationId, "thinking", state.persona), stage: "thinking" });
+  // FEEL-9: the one silent cue this turn raises (a glance at a greeting, a lean-in when there is a thread to offer), never twice inside the gap,
+  // and none for a child during quiet hours. The web avatar and a robot body show the same name.
+  {
+    const cue = turnCueFor({ primaryAct: state.signal?.primary_act ?? "", threadOffered: state.planBasis?.threadOffered === true });
+    const childAtNight = turnAgeBand(surface, actor, state.speakerEvidence, new Date(), state.deviceId) === "child" && quietHours(actor, new Date()).active;
+    if (cue && !childAtNight && cueMayFire(state.conversationId)) status.emit({ type: "cue", cue });
+  }
 
   const queue = new StatusChannel<string>();
   const band = turnAgeBand(surface, actor, state.speakerEvidence, new Date(), state.deviceId); // THIN-0N

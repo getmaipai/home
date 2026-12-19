@@ -1,3 +1,4 @@
+import { CueMotion } from "@/shell/CueMotion";
 import { i18n } from "@lingui/core";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AssistantRuntimeProvider, useAui, useAuiState } from "@assistant-ui/react";
@@ -254,13 +255,14 @@ function StageBody({ person, personId, companionName, clips, still, mouthStill, 
   const characterState: StateId = clips?.[clipKey] ? clipKey : "idle";
   const mouth = useMemo(() => mouthStill ? { still: mouthStill, level: () => side.turnSchedulerRef.current?.readLevel() ?? 0 } : null, [mouthStill, side.turnSchedulerRef]);
   const packSpeech = usePackSpeech(!!pack);
-  const character = bot
+  const faceOf = bot
     ? <RobotFace size="stage" color={(bot.face_color ?? "mint") as RobotFaceColor} night={bot.night ?? false} expression={(bot.online ? bot.state?.presence ?? bot.state?.activity ?? "idle" : "offline") as RobotFaceExpression} name={bot.name} />
     : pack
     ? <CompanionPackPlayer pack={pack.manifest as unknown as CompanionPackData} baseUrl={pack.url} state={packStateFor(mode)} tier="auto" speech={mode === "speaking" ? packSpeech : undefined} />
     : clips
     ? <CompanionAvatar name={companionName} clips={clips} size="fill" state={mouthStill && mode === "speaking" ? "speaking" : characterState} animated mouth={mouth} />
     : still ? <img src={still} alt={companionName} className="h-full w-full object-contain" /> : <SeededAvatar name={companionName} seed={companionName} />;
+  const character = <CueMotion>{faceOf}</CueMotion>;
   const callDisabled = status !== "ready" || !side.sttInstalled;
   const callReason = status !== "ready" ? engineDownReason(status) : !side.sttInstalled ? "Voice input is not installed. Install it in Settings to start a call." : undefined;
   const pageContext = useAmbientPageContext() ?? { app_id: "home", route: "/" };

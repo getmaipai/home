@@ -321,6 +321,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/AlarmRinger.tsx` | AlarmRinger |
 | `frontend/src/shell/AmbientCompanionPane.tsx` | AMBIENT_QUICK_ACTIONS, ambientQuickActionsForApp, ambientQuickActionPrompt, readAmbientPaneState, isProtectedReply, ambientHistoryItems |
 | `frontend/src/shell/BrowserAlerts.tsx` | shouldShowBrowserAlert, requestBrowserAlertPermission, BrowserAlerts |
+| `frontend/src/shell/CueMotion.tsx` | CueMotion |
 | `frontend/src/shell/GlobalMiniPlayer.tsx` | onPlayPageOf, useFullPlayerOnPage, GlobalMiniPlayer |
 | `frontend/src/shell/ImmersivePlayerBack.tsx` | useImmersivePlayer, ImmersivePlayerBack |
 | `frontend/src/shell/IncomingCall.tsx` | RING_MS, callFor, IncomingCall |
@@ -760,6 +761,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionArt.ts` | COMPANION_STILL_MODEL_MISSING_LINE, COMPANION_CLIP_MODEL_MISSING_LINE, COMPANION_MODEL_MISMATCH_LINE, __setCompanionArtStatusReadersForTests, promptHash, resolveCompanionStillFromCatalog |
 | `backend/src/lib/companionArtCheck.ts` | ArtWithheldError, audienceLane, companionAudience, __setCompanionArtCheckThrowForTests, checkCompanionArt, requireCompanionPictureOk |
 | `backend/src/lib/companionClipSize.ts` | takeClipSize |
+| `backend/src/lib/companionCue.ts` | COMPANION_CUES, CUE_GAP_MS, cueMayFire, __resetCuesForTests, turnCueFor |
 | `backend/src/lib/companionDoor.ts` | planCompanionDoor |
 | `backend/src/lib/companionLook.ts` | TalkAnchor, TalkRecordSchema, LookSchema, EMPTY_LOOK, PROMPT_MAX_CHARS, LOOK_LIMIT_LINE |
 | `backend/src/lib/companionLookJobs.ts` | LOOK_JOB_BUSY_LINE, LOOK_PICTURE_UNREAD_LINE, LOOK_PROMPT_REQUIRED_LINE, LOOK_EDIT_PROMPT_LINE, LOOK_ENGINE_NOT_READY_LINE, busyLineFor |

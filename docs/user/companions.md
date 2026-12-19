@@ -50,6 +50,7 @@ Say "do an impression of Quill", "talk like a pirate" or "be Quill for a minute"
 - **Questions back stop.** Skip two of your companion's follow-up questions and it stops asking for ten minutes.
 - **Quiet hours.** Spoken replies at night are one short, calm sentence, and the voice uses fewer sounds. Alarms and safety alerts are unchanged.
 - **Speaking first.** A robot's offers, spoken notices and unprompted replies share one hourly limit per person (the robot initiative setting, 3 by default). Alarms and safety alerts never count.
+- **Little cues.** The avatar gives a quick glance when you say hello and leans in when your companion has something to ask. No sound, and nothing moves if your device is set to reduce motion.
 - **Robot at home.** A robot that knows you and sees only you can ask how yesterday's plan went.
 
 ## Credits

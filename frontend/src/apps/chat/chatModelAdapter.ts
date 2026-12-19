@@ -1,3 +1,4 @@
+import { emitCompanionCue } from "@/lib/companionCue";
 import { i18n } from "@lingui/core";
 import { codeSessionParts } from "@/apps/chat/chatCodeParts";
 import { z } from "zod";
@@ -663,6 +664,8 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
               }
               spokenLength += consumed;
             }
+          } else if (event.type === "cue") {
+            emitCompanionCue(event.cue); // FEEL-9: a silent body cue; the avatar shows it, the transcript does not
           } else if (event.type === "spoken_cue") {
             // Spoken only, never displayed as message content and never
             // counted against `spokenLength`: `visible`/the chat bubble and

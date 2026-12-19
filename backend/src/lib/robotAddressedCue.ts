@@ -1,6 +1,9 @@
 // Builds and recognizes the duplex voice message that tells a robot to perform a silent body cue.
 
-export const ROBOT_CUES = ["notice", "offer", "relax"] as const;
+import type { CompanionCue } from "@/lib/companionCue";
+
+/** The cues a robot body performs: a subset of the one shared set in companionCue.ts. */
+export const ROBOT_CUES = ["notice", "offer", "relax"] as const satisfies readonly CompanionCue[];
 export type RobotCueName = (typeof ROBOT_CUES)[number];
 export interface RobotCueMessage {
   type: "cue";

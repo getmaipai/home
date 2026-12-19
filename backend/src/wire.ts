@@ -627,6 +627,8 @@ export type TurnStreamEvent =
   /** CHAT-16: frontend chatTurnActivity.ts transient activity contract. */
   | { type: "status"; text: string; stage: "lookup" | "thinking" | "tool" | "composing"; generation?: number }
   | { type: "spoken_cue"; text: string; generation?: number }
+  /** FEEL-9: a silent body cue (names: lib/companionCue.ts). The web avatar and a robot show the same name. */
+  | { type: "cue"; cue: "notice" | "thinking" | "offer" | "relax" }
   | { type: "done"; value: TurnValue }
   // `code` (step 9, session-a-intelligence.md: "emit error with the
   // catalogue code") is optional and additive: a spec/errors/errors.json
