@@ -840,7 +840,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/engineStats.ts` | sampleEngineStats, getEngineStatsSamples |
 | `backend/src/lib/entities.ts` | toEntity, listEntities, getEntity, createEntity, confirmTransition, updateEntity |
 | `backend/src/lib/episodes.ts` | replyIsAnAnswer, recordEpisodes, embedPendingEpisodes, deleteEpisodesForTurns, deleteEpisodesForPerson, listEpisodes |
-| `backend/src/lib/errands/errand.ts` | MAX_OPEN_ERRANDS, realDeps, listErrands, isOpen, createErrand, answerErrand |
+| `backend/src/lib/errands/errand.ts` | MAX_OPEN_ERRANDS, cleanPhone, realDeps, listErrands, isOpen, createErrand |
 | `backend/src/lib/faceModelPins.ts` | SFACE_MODEL_ID, SFACE_SHA256, SFACE_DIM |
 | `backend/src/lib/factoryReset.ts` | FACTORY_RESET_CONFIRMATION_PHRASE, stageFactoryReset, pendingFactoryReset, cancelPendingFactoryReset, applyPendingFactoryReset |
 | `backend/src/lib/failureCopy.ts` | formatMessage, VOICE_FAILURE_COPY, voiceFailureMessage, voiceFailureLine, SPATIAL_FAILURE_COPY, isSpatialFailureCode |

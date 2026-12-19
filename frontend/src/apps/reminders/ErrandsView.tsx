@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
+import { Textarea } from "@maipai/ui/src/ui/textarea";
 import { api, type Errand } from "@/lib/api";
 import { useHubMutation } from "@/lib/useHubMutation";
 
@@ -26,6 +27,8 @@ export function ErrandsView() {
   const create = useHubMutation({ verb: "start that errand", mutationFn: () => api.createErrand(goal.trim()), onSuccess: () => { setGoal(""); done(); } });
   const answer = useHubMutation({ verb: "send your choice", mutationFn: (input: { id: string; choice: number }) => api.answerErrand(input.id, input.choice), onSuccess: done });
   const act = useHubMutation({ verb: "change that errand", mutationFn: (input: { id: string; action: "pause" | "resume" | "cancel" }) => api.errandAction(input.id, input.action), onSuccess: done });
+  const [outcomes, setOutcomes] = useState<Record<string, string>>({});
+  const saveOutcome = useHubMutation({ verb: "save how the call went", mutationFn: (input: { id: string; outcome: string }) => api.errandOutcome(input.id, input.outcome), onSuccess: done });
   const rows = query.data ?? [];
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
     <header className="border-b px-4 py-4">
@@ -56,6 +59,16 @@ export function ErrandsView() {
           </div>)}
         </div> : null}
         {errand.status === "done" && errand.link ? <a className="underline" href={errand.link} target="_blank" rel="noreferrer noopener">{i18n._({ id: "Open the page you picked", message: "Open the page you picked" })}</a> : null}
+        {errand.call_sheet ? <div className="grid gap-2 rounded-md border p-3">
+          <p className="m-0 font-medium">{i18n._({ id: "Call sheet", message: "Call sheet" })}</p>
+          {errand.call_sheet.tel ? <div><Button asChild variant="outline"><a href={errand.call_sheet.tel}>{i18n._({ id: "Call {number}", message: "Call {number}", values: { number: errand.call_sheet.phone ?? "" } })}</a></Button></div> : <p className="m-0 text-muted-foreground">{i18n._({ id: "No phone number was found. Open the page to look for one.", message: "No phone number was found. Open the page to look for one." })}</p>}
+          {errand.call_sheet.hours ? <p className="m-0 text-supporting text-muted-foreground">{i18n._({ id: "Open: {hours}", message: "Open: {hours}", values: { hours: errand.call_sheet.hours } })}</p> : null}
+          <p className="m-0 whitespace-pre-wrap break-words">{errand.call_sheet.script}</p>
+          <label className="grid gap-1"><span>{i18n._({ id: "How did the call go?", message: "How did the call go?" })}</span>
+            <Textarea maxLength={500} value={outcomes[errand.id] ?? errand.call_sheet.outcome ?? ""} onChange={(event) => setOutcomes((current) => ({ ...current, [errand.id]: event.target.value }))} />
+          </label>
+          <div><Button variant="outline" disabled={saveOutcome.busy || outcomes[errand.id] === undefined} onClick={() => void saveOutcome.run({ id: errand.id, outcome: outcomes[errand.id] ?? "" })}>{i18n._({ id: "Save outcome", message: "Save outcome" })}</Button></div>
+        </div> : null}
         {errand.error ? <p className="m-0 text-supporting text-muted-foreground">{errand.error}</p> : null}
       </li>)}
     </ul>

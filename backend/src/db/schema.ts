@@ -3242,6 +3242,8 @@ export const errands = sqliteTable("errands", {
   error: text("error"),
   budget: text("budget", { mode: "json" }).$type<{ steps_max: number; model_calls_max: number; deadline: string }>().notNull(),
   used: text("used", { mode: "json" }).$type<{ steps: number; model_calls: number }>().notNull(),
+  /** Slice 10: for an errand that ends in a phone call. The hub never dials; `outcome` is what the person typed afterwards. */
+  callSheet: text("call_sheet", { mode: "json" }).$type<{ phone: string | null; hours: string; script: string; outcome: string | null }>(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
   deletedAt: text("deleted_at"),

@@ -2,7 +2,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { isAdultRole } from "@/lib/audience";
-import { answerErrand, cancelErrand, createErrand, listErrands, pauseErrand, resumeErrand, type ErrandRow } from "@/lib/errands/errand";
+import { answerErrand, cancelErrand, createErrand, listErrands, pauseErrand, recordCallOutcome, resumeErrand, type ErrandRow } from "@/lib/errands/errand";
 
 export const errandRoutes = apiRouter();
 
@@ -17,8 +17,9 @@ const rowSchema = z.object({
   link: z.string().nullable(),
   error: z.string().nullable(),
   created_at: z.string(),
+  call_sheet: z.object({ phone: z.string().nullable(), tel: z.string().nullable(), hours: z.string(), script: z.string(), outcome: z.string().nullable() }).nullable(),
 });
-const view = (row: ErrandRow) => ({ id: row.id, goal: row.goal, status: row.status as "working", step: row.step as "look", question: row.question, choices: row.choices, link: row.link, error: row.error, created_at: row.createdAt });
+const view = (row: ErrandRow) => ({ id: row.id, goal: row.goal, status: row.status as "working", step: row.step as "look", question: row.question, choices: row.choices, link: row.link, error: row.error, call_sheet: row.callSheet ? { ...row.callSheet, tel: row.callSheet.phone ? `tel:${row.callSheet.phone}` : null } : null, created_at: row.createdAt });
 const json = <T extends z.ZodTypeAny>(schema: T, description: string) => ({ content: { "application/json": { schema } }, description });
 const refusals = errorResponses({ 401: "Not signed in", 403: ADULTS });
 
@@ -53,6 +54,17 @@ errandRoutes.openapi(createRoute({
   if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
   const row = answerErrand(person.id, context.req.valid("param").id, context.req.valid("json").choice);
   return row ? context.json(view(row), 200) : context.json({ error: "That errand has no question waiting." }, 404);
+});
+
+errandRoutes.openapi(createRoute({
+  method: "post", path: "/{id}/outcome", tags: ["Errands"], summary: "Record how the phone call went", middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "errand-abc123"), body: json(z.object({ outcome: z.string().trim().max(500) }).strict(), "What happened on the call.") },
+  responses: { 200: json(rowSchema, "Saved."), ...errorResponses({ 404: "No call sheet" }), ...refusals },
+}), (context) => {
+  const person = context.get("person");
+  if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
+  const row = recordCallOutcome(person.id, context.req.valid("param").id, context.req.valid("json").outcome);
+  return row ? context.json(view(row), 200) : context.json({ error: "That errand has no call sheet." }, 404);
 });
 
 for (const [action, summary, run] of [["pause", "Pause an errand", pauseErrand], ["resume", "Carry on with an errand", resumeErrand], ["cancel", "Cancel an errand", cancelErrand]] as const) {

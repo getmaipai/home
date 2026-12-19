@@ -56188,6 +56188,37 @@
                       },
                       "created_at": {
                         "type": "string"
+                      },
+                      "call_sheet": {
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                          "phone": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "tel": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "hours": {
+                            "type": "string"
+                          },
+                          "script": {
+                            "type": "string"
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "phone",
+                          "tel",
+                          "hours",
+                          "script",
+                          "outcome"
+                        ]
                       }
                     },
                     "required": [
@@ -56199,7 +56230,8 @@
                       "choices",
                       "link",
                       "error",
-                      "created_at"
+                      "created_at",
+                      "call_sheet"
                     ]
                   }
                 }
@@ -56323,6 +56355,37 @@
                     },
                     "created_at": {
                       "type": "string"
+                    },
+                    "call_sheet": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "phone": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "tel": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "hours": {
+                          "type": "string"
+                        },
+                        "script": {
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "phone",
+                        "tel",
+                        "hours",
+                        "script",
+                        "outcome"
+                      ]
                     }
                   },
                   "required": [
@@ -56334,7 +56397,8 @@
                     "choices",
                     "link",
                     "error",
-                    "created_at"
+                    "created_at",
+                    "call_sheet"
                   ]
                 }
               }
@@ -56490,6 +56554,37 @@
                     },
                     "created_at": {
                       "type": "string"
+                    },
+                    "call_sheet": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "phone": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "tel": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "hours": {
+                          "type": "string"
+                        },
+                        "script": {
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "phone",
+                        "tel",
+                        "hours",
+                        "script",
+                        "outcome"
+                      ]
                     }
                   },
                   "required": [
@@ -56501,7 +56596,8 @@
                     "choices",
                     "link",
                     "error",
-                    "created_at"
+                    "created_at",
+                    "call_sheet"
                   ]
                 }
               }
@@ -56529,6 +56625,194 @@
           },
           "404": {
             "description": "No question waiting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/errands/{id}/outcome": {
+      "post": {
+        "tags": [
+          "Errands"
+        ],
+        "summary": "Record how the phone call went",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "errand-abc123"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "description": "What happened on the call.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "outcome": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "outcome"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "goal": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "working",
+                        "waiting",
+                        "paused",
+                        "done",
+                        "stopped",
+                        "failed"
+                      ]
+                    },
+                    "step": {
+                      "type": "string",
+                      "enum": [
+                        "look",
+                        "compare",
+                        "ask",
+                        "finish"
+                      ]
+                    },
+                    "question": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "choices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "detail": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "url"
+                        ]
+                      }
+                    },
+                    "link": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "error": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "call_sheet": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "phone": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "tel": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "hours": {
+                          "type": "string"
+                        },
+                        "script": {
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "phone",
+                        "tel",
+                        "hours",
+                        "script",
+                        "outcome"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "goal",
+                    "status",
+                    "step",
+                    "question",
+                    "choices",
+                    "link",
+                    "error",
+                    "created_at",
+                    "call_sheet"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Errands are for adults.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No call sheet",
             "content": {
               "application/json": {
                 "schema": {
@@ -56626,6 +56910,37 @@
                     },
                     "created_at": {
                       "type": "string"
+                    },
+                    "call_sheet": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "phone": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "tel": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "hours": {
+                          "type": "string"
+                        },
+                        "script": {
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "phone",
+                        "tel",
+                        "hours",
+                        "script",
+                        "outcome"
+                      ]
                     }
                   },
                   "required": [
@@ -56637,7 +56952,8 @@
                     "choices",
                     "link",
                     "error",
-                    "created_at"
+                    "created_at",
+                    "call_sheet"
                   ]
                 }
               }
@@ -56762,6 +57078,37 @@
                     },
                     "created_at": {
                       "type": "string"
+                    },
+                    "call_sheet": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "phone": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "tel": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "hours": {
+                          "type": "string"
+                        },
+                        "script": {
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "phone",
+                        "tel",
+                        "hours",
+                        "script",
+                        "outcome"
+                      ]
                     }
                   },
                   "required": [
@@ -56773,7 +57120,8 @@
                     "choices",
                     "link",
                     "error",
-                    "created_at"
+                    "created_at",
+                    "call_sheet"
                   ]
                 }
               }
@@ -56898,6 +57246,37 @@
                     },
                     "created_at": {
                       "type": "string"
+                    },
+                    "call_sheet": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "phone": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "tel": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "hours": {
+                          "type": "string"
+                        },
+                        "script": {
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "phone",
+                        "tel",
+                        "hours",
+                        "script",
+                        "outcome"
+                      ]
                     }
                   },
                   "required": [
@@ -56909,7 +57288,8 @@
                     "choices",
                     "link",
                     "error",
-                    "created_at"
+                    "created_at",
+                    "call_sheet"
                   ]
                 }
               }

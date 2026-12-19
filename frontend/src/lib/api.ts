@@ -29,7 +29,7 @@ import type { Alarm } from "@maipai/spec/gen/ts/alarm.js";
 export type HouseScheduleItem = { id: string; what: string; when: string; state: "active" | "paused"; note: string | null };
 export type TurnSchedule = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id?: string | null };
 export type TurnSchedules = { tasks: TurnSchedule[]; can_run: boolean };
-export type Errand = { id: string; goal: string; status: "working" | "waiting" | "paused" | "done" | "stopped" | "failed"; step: "look" | "compare" | "ask" | "finish"; question: string | null; choices: { title: string; detail?: string; url: string }[]; link: string | null; error: string | null; created_at: string };
+export type Errand = { id: string; goal: string; status: "working" | "waiting" | "paused" | "done" | "stopped" | "failed"; step: "look" | "compare" | "ask" | "finish"; question: string | null; choices: { title: string; detail?: string; url: string }[]; link: string | null; error: string | null; call_sheet: { phone: string | null; tel: string | null; hours: string; script: string; outcome: string | null } | null; created_at: string };
 export type PriceWatch = { id: string; url: string; label: string | null; below: number; currency: string | null; status: "confirming" | "watching" | "reached" | "stuck"; price: number | null; checked_at: string | null; error: string | null };
 export type TurnScheduleCreate = { text: string; once_at?: string; time?: string; days?: number[]; folder_id?: string };
 export type HouseSchedules = { schedules: HouseScheduleItem[]; others: number | null };
@@ -1228,6 +1228,7 @@ export const api = {
   errands: () => request<Errand[]>("/api/errands"),
   createErrand: (goal: string) => request<Errand>("/api/errands", { method: "POST", body: JSON.stringify({ goal }) }),
   answerErrand: (id: string, choice: number) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/answer`, { method: "POST", body: JSON.stringify({ choice }) }),
+  errandOutcome: (id: string, outcome: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/outcome`, { method: "POST", body: JSON.stringify({ outcome }) }),
   errandAction: (id: string, action: "pause" | "resume" | "cancel") => request<Errand>(`/api/errands/${encodeURIComponent(id)}/${action}`, { method: "POST" }),
   priceWatches: () => request<PriceWatch[]>("/api/price-watches"),
   createPriceWatch: (body: { url: string; below: number; label?: string }) => request<PriceWatch>("/api/price-watches", { method: "POST", body: JSON.stringify(body) }),
