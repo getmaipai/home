@@ -47,7 +47,7 @@ Proven means a person saw it work on the live hub. By that bar almost nothing he
 | Computer use on a Mac or laptop | D O | Partly, blocked on hardware | Rule D1 helper on main, never run on a real screen |
 | Scheduled coding, Codex handoff | D O | Partly | Chat `code` tool exists; a start needs the person's tap (rule 1, third amendment) |
 | Deliverables in one tab | D | Partly | `lib/artifacts.ts`, `write_document`; no list outside Chat found |
-| Long-document comparison | D | Unmeasured | Tika extraction exists; no two-document bench |
+| Long-document comparison | D | Measured | `two-doc-compare-01` (2026-12-19, household model): a 40-page pair with 10 planted differences, 3 repeats, found 10 of 10 each, invented 0; the bar (8 found, at most 1 invented) is met, so no sectioned comparison is built. Not measured: scanned or table-heavy pages |
 | Topic channels sharing one memory | D | Partly | Projects have instructions, a memory mode and a share list; tasks and alerts cannot deliver into one |
 | Slack, Teams, WhatsApp, iMessage | O M | Not planned | Family content through a third party |
 | Message it like a contact | M | Partly | Telegram in and out on main, never tried with a real bot |
