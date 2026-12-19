@@ -1646,7 +1646,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/spokenText.ts` | toSpokenText |
 | `backend/src/lib/spokenTextEs.ts` | spanishNumber, spanishSpoken, SPOKEN_LINES_ES |
 | `backend/src/lib/stack/browserAgent.ts` | BrowserAgentError, isLiveVideoHost, createBrowserAgent, stackBrowserHttp |
-| `backend/src/lib/stack/browserEvents.ts` | BrowserNeedsPersonSchema, browserEventFrom, rememberBrowserSessionPerson, browserSessionPerson, forgetBrowserSessionPerson |
+| `backend/src/lib/stack/browserEvents.ts` | BrowserNeedsPersonSchema, browserEventFrom, rememberBrowserSessionPerson, browserSessionPerson, forgetBrowserSessionPerson, __resetBrowserOwnersForTests |
 | `backend/src/lib/stack/browserNeedsYou.ts` | BROWSER_SCREEN_ID, applyBrowserNeedsPerson, startBrowserNeedsYouSync |
 | `backend/src/lib/stack/browserTool.ts` | BROWSER_TOOL_ID, BROWSER_ACTIONS, BROWSER_STEPS, safeBrowserAction, browserToolSpec, browserToolsFor |
 | `backend/src/lib/stack/caller.ts` | STACK_CALLER_HEADER, stackCaller, withStackCaller |
