@@ -50,7 +50,6 @@ import { useSettingsCapabilities } from "@/shell/pages/settings/useSettingsCapab
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import type { PersonRosterEntry, Roster } from "@/lib/api";
 import { PodcastSkipSettingsPage } from "@/shell/pages/PodcastSkipSettingsPage";
-import { BarkSettings } from "@/apps/settings/BarkSettings";
 
 export interface SettingsViewProps {
   person: Roster;
@@ -105,7 +104,6 @@ function DeviceAppearanceSettings() { return <DeviceAppearanceControl />; }
 function ChatSkillsSettings({ person }: SettingsViewProps) { return <ChatSkillsSection person={person} />; }
 function ChatShortcutsSettings() { return <ChatShortcutsView />; }
 function HomeCommandsSettings({ person }: SettingsViewProps) { return <CommandsSection person={person} management />; }
-function PersonalBarkSettings({ person }: SettingsViewProps) { return <BarkSettings personId={person.id} />; }
 function HomeVoiceCatalogSettings() { useTabItem(i18n._({ id: "Voices", message: "Voices" })); return <VoiceManagerSection />; }
 
 // ADMIN-HOME-SETTINGS-01: the household admin sections that had no entry.
@@ -138,7 +136,6 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "account.memories": AccountMemories,
   "account.coding_keys": CodingKeysSettings,
   "account.connected_accounts": ConnectedAccountsSettings,
-  "account.bark": PersonalBarkSettings,
   "account.voice": AccountVoiceControls,
   "home.without_asking": WithoutAsking,
   "home.commands": HomeCommandsSettings,

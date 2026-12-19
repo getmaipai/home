@@ -16,11 +16,11 @@ test("offers password inputs, explains AES-256 and sends a test to the signed-in
     return Promise.resolve(Response.json([]));
   }) as unknown as typeof fetch;
   try {
-    const view = renderWithQueryClient(<BarkSettings personId="person-test" />);
+    const view = renderWithQueryClient(<BarkSettings personId="person-test" canSetServer />);
     await waitFor(() => expect(view.getByLabelText("Bark device key")).toBeTruthy());
     expect((view.getByLabelText("Bark device key") as HTMLInputElement).type).toBe("password");
     expect((view.getByLabelText("Bark encryption key") as HTMLInputElement).type).toBe("password");
-    expect(view.getByText(/AES-256 exactly/i)).toBeTruthy();
+    expect(view.getByText(/AES-256 and CBC/i)).toBeTruthy();
     fireEvent.click(view.getByRole("button", { name: "Send test" }));
     await waitFor(() => expect(view.getByRole("status").textContent).toContain("Test push sent"));
     expect(calls.some((path) => path.endsWith("/bark/test"))).toBe(true);

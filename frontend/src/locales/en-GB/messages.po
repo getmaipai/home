@@ -2561,7 +2561,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:86
-#: src/shell/pages/settings/settingsViews.tsx:131
+#: src/shell/pages/settings/settingsViews.tsx:129
 msgid "Add a robot"
 msgstr ""
 
@@ -16131,7 +16131,7 @@ msgid "Keep things as they are"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:179
+#: src/shell/pages/settings/settingsViews.tsx:176
 msgid "Keep this app in the sidebar so it is one tap away."
 msgstr ""
 
@@ -16425,7 +16425,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:106
-#: src/shell/pages/settings/settingsViews.tsx:79
+#: src/shell/pages/settings/settingsViews.tsx:78
 msgid "Language"
 msgstr ""
 
@@ -23376,7 +23376,7 @@ msgid "Pair a computer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:131
+#: src/shell/pages/settings/settingsViews.tsx:129
 msgid "Pair a robot with this home."
 msgstr ""
 
@@ -24277,7 +24277,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:134
-#: src/shell/pages/settings/settingsViews.tsx:83
+#: src/shell/pages/settings/settingsViews.tsx:82
 #: src/shell/sessionLockContext.tsx:99
 msgid "PIN or password"
 msgstr ""
@@ -24829,7 +24829,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:223
-#: src/shell/pages/settings/settingsViews.tsx:69
+#: src/shell/pages/settings/settingsViews.tsx:68
 msgid "Profile"
 msgstr ""
 
@@ -28780,8 +28780,8 @@ msgid "Show in Library"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/settingsViews.tsx:175
 #: src/shell/pages/settings/settingsViews.tsx:178
-#: src/shell/pages/settings/settingsViews.tsx:181
 msgid "Show in the sidebar"
 msgstr ""
 
@@ -29019,7 +29019,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/packageAreas.ts:17
-#: src/shell/pages/settings/settingsViews.tsx:174
+#: src/shell/pages/settings/settingsViews.tsx:171
 msgid "Sidebar"
 msgstr ""
 
@@ -34962,7 +34962,7 @@ msgid "notification.calendar.clash"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:86
+#: src/shell/pages/settings/settingsViews.tsx:85
 msgid "Two-step sign-in"
 msgstr ""
 
@@ -36112,7 +36112,7 @@ msgstr ""
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:182
 #: src/shell/pages/CompanionsPage.tsx:374
 #: src/shell/pages/musicComposerMode.ts:136
-#: src/shell/pages/settings/settingsViews.tsx:195
+#: src/shell/pages/settings/settingsViews.tsx:192
 #: src/shell/pages/status/StatusComponents.tsx:30
 msgid "Voice"
 msgstr ""
@@ -36237,7 +36237,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:105
 #: src/shell/pages/MusicSpeechPage.tsx:82
-#: src/shell/pages/settings/settingsViews.tsx:109
+#: src/shell/pages/settings/settingsViews.tsx:107
 #: src/shell/pages/VoicesPage.tsx:14
 #: src/shell/pages/VoicesPage.tsx:18
 msgid "Voices"
@@ -38095,7 +38095,7 @@ msgid "Your apps"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:75
+#: src/shell/pages/settings/settingsViews.tsx:74
 msgid "Your assistant"
 msgstr ""
 
