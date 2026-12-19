@@ -1,3 +1,4 @@
+import { shorterAfterCutIns } from "@/lib/interruptedReply";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { hasVideoInChat } from "@/lib/identifyThing";
 import { getConversationTaint } from "@/lib/accounts/taintConversation";
@@ -728,6 +729,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     band,
     deferred: false,
     disclosureWithheld: false,
+    shorterAfterCutIns: surfaceClass === "spoken" && !temporary ? shorterAfterCutIns(conversation.id, turnId) : false,
   };
   const plan = planFor({ ...planBasis, evidence: { choices: 0, sources: 0, deliverable: false } });
 

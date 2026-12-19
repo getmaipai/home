@@ -28,7 +28,12 @@ export interface PlanInput {
   band: TurnSignal["age_band"];
   deferred: boolean;
   disclosureWithheld: boolean;
+  /** FEEL-2: the last replies were cut off twice in a row, so a spoken reply stays to one short sentence. A typed fact, never a prompt sentence. */
+  shorterAfterCutIns?: boolean;
 }
+
+/** FEEL-2: the spoken cap while a person keeps cutting replies off. */
+export const CUT_IN_MAX_WORDS = 20;
 
 const moves: Move[] = ["react", "care", "say", "pick", "point", "ask_back", "close", "defer"];
 
@@ -164,6 +169,11 @@ export function planFor(input: PlanInput): ReplyPlan {
     playfulness = "allowed";
   }
   if (signal.emotion_intensity === "high") maxSentences = Math.max(1, maxSentences - 1);
+  // FEEL-2: spoken replies only (rule 5 gives an adult's written chat no length cap), and never on a reply that leads with care.
+  if (input.shorterAfterCutIns && (input.surfaceClass ?? "spoken") === "spoken" && plan.care !== "required") {
+    maxSentences = 1;
+    maxWords = Math.min(maxWords, CUT_IN_MAX_WORDS);
+  }
 
   // Section 12 part 3: companion modulation only removes optional moves.
   if (input.companion.directness === "direct") forbid("react", "point", "ask_back");
