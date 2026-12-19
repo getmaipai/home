@@ -1547,11 +1547,6 @@ msgid "{shared}{access}You can get it back from Trash for 30 days."
 msgstr "{shared}{access}Puedes recuperarlo de la Papelera durante 30 días."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:23
-msgid "notification.browser.needs_you"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:195
 #, needs-review
 msgid "{size} drive"
@@ -2044,6 +2039,11 @@ msgstr "90 días"
 #, needs-review
 msgid "setting.notifications.telegram.bot_token.help"
 msgstr "Un token de bot de @BotFather, usado para enviar notificaciones a Telegram. Un bot para todo el hogar; cada persona vincula su propio chat abajo."
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:23
+msgid "notification.browser.needs_you"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:154

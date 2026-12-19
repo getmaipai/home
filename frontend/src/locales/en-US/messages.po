@@ -1373,11 +1373,6 @@ msgid "{shared}{access}You can get it back from Trash for 30 days."
 msgstr "{shared}{access}You can get it back from Trash for 30 days."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:23
-msgid "notification.browser.needs_you"
-msgstr "A browser step is waiting for you."
-
-#. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:195
 msgid "{size} drive"
 msgstr "{size} drive"
@@ -1807,6 +1802,11 @@ msgstr "90 days"
 #: src/lib/settingCopy.generated.ts:1324
 msgid "setting.notifications.telegram.bot_token.help"
 msgstr "A bot token from @BotFather, used to send notifications to Telegram. One bot for the whole household; each person links their own chat below."
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:23
+msgid "notification.browser.needs_you"
+msgstr "A browser step is waiting for you."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:154

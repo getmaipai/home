@@ -1369,11 +1369,6 @@ msgid "{shared}{access}You can get it back from Trash for 30 days."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:23
-msgid "notification.browser.needs_you"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:195
 msgid "{size} drive"
 msgstr ""
@@ -1802,6 +1797,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1324
 msgid "setting.notifications.telegram.bot_token.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:23
+msgid "notification.browser.needs_you"
 msgstr ""
 
 #. js-lingui-explicit-id
