@@ -17992,6 +17992,102 @@
         }
       }
     },
+    "/api/artifacts": {
+      "get": {
+        "tags": [
+          "Artifacts"
+        ],
+        "summary": "List what Home made for the signed-in person while they were away: finished scheduled tasks and errands, newest first",
+        "responses": {
+          "200": {
+            "description": "The person's own results, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "origin": {
+                            "type": "string",
+                            "enum": [
+                              "task",
+                              "errand"
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "open": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "conversation_id": {
+                                    "type": "string"
+                                  },
+                                  "turn_id": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "conversation_id",
+                                  "turn_id"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "errand_id": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "errand_id"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "origin",
+                          "created_at",
+                          "open"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/artifacts/{id}": {
       "get": {
         "tags": [

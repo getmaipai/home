@@ -1083,6 +1083,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/loras/stackLibrary.ts` | LorasStackError, __setLorasFetchForTests, FRESH_MS, MAX_AGE_MS, dropLoraSnapshot, __resetLoraSnapshotForTests |
 | `backend/src/lib/loras/suggest.ts` | suggestStyles |
 | `backend/src/lib/loras/usage.ts` | clipsUsingStyle |
+| `backend/src/lib/madeForYou.ts` | madeTitle, listMadeForYou |
 | `backend/src/lib/maintenanceFlag.ts` | maintenanceFlagPath, maintenanceActive |
 | `backend/src/lib/maintenanceRecurrence.ts` | maintenanceOccurrence, validateMaintenanceRecurrence |
 | `backend/src/lib/manifestLint.ts` | fixedPartOf, isQuestionWordOpener, COMPUTED_WILDCARD_RESOLVERS, lintManifestPatterns, NEVER_FIRES_WILDCARDS |
