@@ -719,7 +719,10 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   if (!temporary && !state.ephemeral && !state.bare) {
     const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, now, state.deviceId);
     const confirmed = !state.speakerEvidence || state.speakerEvidence.level === "confirmed";
-    const personal = (state.surface === "chat" || state.surface === "phone") && confirmed && !speakerIsAnonymous(state);
+    // FEEL-3: a robot may pick the thread up too, but only on the terms it already holds for sensitive records: the body confirmed who is
+    // speaking and that this person is the only one present, and no child is in the room (the band gate below keeps a child's own turn out).
+    const robotAlone = state.surface === "robot" && !!state.speakerEvidence && !speakerIsAnonymous(state) && !currentScene.child_present && sensitiveAllowed(state.surface, state.speakerEvidence, state.present, state.actor.id, currentScene, state.voiceMatchDisagreed === true);
+    const personal = ((state.surface === "chat" || state.surface === "phone") && confirmed && !speakerIsAnonymous(state)) || robotAlone;
     // The reads run only when the gates could pass: a later turn or a task-carrying first turn gets nothing, so it pays nothing.
     const firstNoTask = preview.userTexts.length === 0 && !preview.summaryLine && state.signal.no_task === true;
     const wantsOpening = firstNoTask && band !== "child" && getPersonSettingValue(state.actor, PICK_UP_THREADS_KEY) === true;
