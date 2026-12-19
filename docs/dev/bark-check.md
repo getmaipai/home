@@ -1,6 +1,6 @@
 # Bark feasibility check (BARK-CHECK-01)
 
-Run by the owner, once, before NOTIFY-BARK-01 is built. It settles the four points the design note
+Owner observations (2026-12-19). Encrypted real-phone delivery remains to be verified by “Send test”. This record settles the four points the design note
 ([agentic-actions-design-2026-10-29](../plans/agentic-actions-design-2026-10-29.md), section 10) could not read from Bark's
 GitHub pages. A session then records the measured answers in that note. Nothing here changes Home.
 
@@ -34,10 +34,10 @@ Throwaway only: use a test phone key and a test message ("Bark check"), never a 
 
 | Point | Question | Your answer |
 |---|---|---|
-| 1 | Which encryption algorithm and key size does Bark use, and is the text unreadable on the server? | |
-| 2 | Does a self-hosted server reach Apple's push service with no outside Bark account? | |
-| 3 | How does the phone, away from home, receive pushes and reach the server (public address, private network)? | |
-| 4 | Does the server need a login or key, and is it on by default? | |
+| 1 | Which encryption algorithm and key size does Bark use, and is the text unreadable on the server? | Bark encrypts with AES-CBC; key and IV are ASCII strings and ciphertext is base64. Home uses AES-256-CBC. The Settings screen tells the person to select exactly AES-256 in the Bark app. Encrypted delivery on a real phone remains unverified; “Send test” settles it. |
+| 2 | Does a self-hosted server reach Apple's push service with no outside Bark account? | Yes; observed on the deployed self-hosted server. |
+| 3 | How does the phone, away from home, receive pushes and reach the server (public address, private network)? | Registration needs the home network. Delivery arrives through Apple wherever the phone is. |
+| 4 | Does the server need a login or key, and is it on by default? | No authentication by default. |
 
-If any answer is "no" or "needs an outside account", stop: that changes the design, and the privacy row for Bark would have to
-say so.
+The four points above are recorded owner observations. Real-phone encrypted delivery remains unverified until the Bark Settings
+“Send test” action succeeds on the owner's phone.

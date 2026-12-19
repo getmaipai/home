@@ -1,0 +1,16 @@
+---
+title: Bark notifications
+description: Send encrypted MaiPai notifications to your own Bark server.
+---
+
+# Bark notifications
+
+MaiPai can send reminders, alarms and timers to a self-hosted Bark server. Bark stays off until you add a server address, link your device and turn on the notification types you want.
+
+In **Settings → Notifications → Bark**, enter your Bark server address and your device key. Set an encryption key with exactly 32 ASCII characters. In the Bark app, choose **AES-256** exactly; MaiPai uses AES-256-CBC. Device and encryption keys are write-only and stored encrypted by Home.
+
+Use **Send test** to check delivery to your own device. Encrypted delivery must be confirmed on the phone. Bark device registration needs your home network; after registration, Apple delivers pushes wherever your phone is.
+
+Home sends only `ciphertext` and `iv` to the configured server. It does not use a public relay. Bark servers have no authentication by default, so configure network access appropriate to your household.
+
+You can turn Bark on separately for reminders, alarms and timers. Quiet hours and child notification rules follow the same behavior as the other notification channels.

@@ -242,6 +242,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/AutoLocksSection.tsx` | AutoLocksSection |
 | `frontend/src/apps/settings/AwaySessionsSection.tsx` | AwaySessionsSection |
 | `frontend/src/apps/settings/BackupsSection.tsx` | EMERGENCY_KIT_SAVED_KEY, BackupsSection |
+| `frontend/src/apps/settings/BarkSettings.tsx` | BarkSettings |
 | `frontend/src/apps/settings/CapabilityTable.tsx` | capabilityWords, CapabilityTable |
 | `frontend/src/apps/settings/ClipRecorder.tsx` | ClipRecorder |
 | `frontend/src/apps/settings/CloseAppsSettings.tsx` | CloseAppsSettings |
@@ -654,6 +655,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/backupClasses.ts` | DB_SUFFIX, MANIFEST_SUFFIX, OBJECTS_DIR, neverBackedUpReason, incompleteClasses, objectIntact |
 | `backend/src/lib/backupCrypto.ts` | BACKUP_KEY_NAME, ARCHIVE_OVERHEAD, encryptFile, decryptFile, encryptFileHashed, decryptFileHashed |
 | `backend/src/lib/backupTargets.ts` | getSmbTarget, setSmbTarget, removeSmbTarget |
+| `backend/src/lib/barkChannel.ts` | barkConfigured, serverAddress, sendBarkMessage |
 | `backend/src/lib/bench/browserBench.ts` | BROWSER_BENCH_MARKS, pageText, scoreAnswer, markAnswer, summarize |
 | `backend/src/lib/benchSampling.ts` | benchChatSampling, seedFields, __setSamplingSeedForBench, promptNow, __setPromptClockForBench, seededOutcomeFor |
 | `backend/src/lib/biometricPrints.ts` | createBiometricPrint, enrollBiometricPrints, listBiometricPrints, decryptBiometricPrintEmbedding, decryptVoicePrintEmbeddingsForPerson, countLiveVoicePrintsForPerson |

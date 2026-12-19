@@ -19,6 +19,10 @@
 import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 
 export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
+  SettingsKey.parse({ key: "notifications.bark.server", scope: "household", selector: "text", default: "", label: "Bark server address", help: "Your self-hosted Bark server. Home never uses a public relay.", level: "advanced", lives_in: "household.notifications", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: "notifications.bark.device_key", scope: "person", selector: "text", default: "", label: "Bark device key", help: "Stored encrypted and can't be read back.", level: "basic", secret: true, lives_in: "person.notifications", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: "notifications.bark.encryption_key", scope: "person", selector: "text", default: "", label: "Bark encryption key", help: "Use a 32-character key and select AES-256 and CBC in the Bark app. Stored encrypted and can't be read back.", level: "basic", secret: true, lives_in: "person.notifications", honoured_by: ["home"] }),
+  ...["remind.due", "alarm.due", "timer.done"].map((id) => SettingsKey.parse({ key: `notifications.${id}.bark`, scope: "person" as const, selector: "boolean" as const, default: false, label: `Send ${id} to Bark`, level: "basic" as const, lives_in: "person.notifications", honoured_by: ["home"] })),
   // PA4: a reply summary is mail-derived text too, so it follows the note: adults only, off until the person turns it on.
   SettingsKey.parse({ key: "notifications.mail.reply_arrived.telegram", scope: "person", selector: "boolean", default: false, label: "Send reply summaries to Telegram", help: "The short summary of a reply is sent through Telegram's servers. It can include names and subjects from your mail. Off, only Home shows it.", level: "basic", lives_in: "person.notifications", honoured_by: ["home"] }),
   // PA5: the one place mail-derived text may leave the home (owner's decision, 2026-12-15). Adults only, off until the person turns it on.

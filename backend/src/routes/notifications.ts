@@ -12,7 +12,7 @@ const NotificationSchema = z.object({
   level: z.enum(["immediate", "time_sensitive", "passive"]),
   text: z.string(),
   values: z.record(z.string(), z.string()).nullable(),
-  channels: z.array(z.enum(["in_app", "telegram", "robot"])),
+  channels: z.array(z.enum(["in_app", "telegram", "bark", "robot"])),
   createdAt: z.string(),
   readAt: z.string().nullable(),
   dismissedAt: z.string().nullable(),

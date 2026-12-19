@@ -50,9 +50,9 @@ export interface NotificationType {
   toast: boolean;
 }
 
-export type NotificationChannel = "in_app" | "telegram" | "robot";
+export type NotificationChannel = "in_app" | "telegram" | "bark" | "robot";
 function isDeliveredChannel(channel: string): channel is NotificationChannel {
-  return channel === "in_app" || channel === "telegram" || channel === "robot";
+  return channel === "in_app" || channel === "telegram" || channel === "bark" || channel === "robot";
 }
 
 // `in_app` (the pending list / thirty-day center) is deliberately never

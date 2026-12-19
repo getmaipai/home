@@ -1224,6 +1224,7 @@ export const api = {
   telegramLink: () => request<{ available: boolean; linked: boolean }>("/api/telegram-link"),
   telegramLinkCode: () => request<{ code: string; expires_at: string }>("/api/telegram-link/code", { method: "POST" }),
   telegramUnlink: () => request<{ ok: boolean }>("/api/telegram-link", { method: "DELETE" }),
+  barkTest: () => request<{ sent: boolean }>("/api/settings/bark/test", { method: "POST", body: "{}" }),
   madeForYou: () => request<{ items: MadeItem[] }>("/api/artifacts"),
   errands: () => request<Errand[]>("/api/errands"),
   createErrand: (goal: string) => request<Errand>("/api/errands", { method: "POST", body: JSON.stringify({ goal }) }),

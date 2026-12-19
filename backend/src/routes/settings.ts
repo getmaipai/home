@@ -51,8 +51,19 @@ import { effectiveMode } from "@/lib/retrieval/sourceMode";
 import { getSettingsAreas } from "@/lib/settingsAreas";
 import { formatMessage, type MessageDescriptor } from "@/lib/failureCopy";
 import { issueStillTrue } from "@/lib/issueStillTrue";
+import { barkConfigured, sendBarkMessage } from "@/lib/barkChannel";
 
 export const settingsRoutes = apiRouter();
+
+settingsRoutes.openapi(createRoute({
+  method: "post", path: "/bark/test", tags: ["Settings"], summary: "Send an encrypted Bark test to the signed-in person",
+  middleware: [requireAuth] as const,
+  responses: { 200: { content: { "application/json": { schema: z.object({ sent: z.boolean() }) } }, description: "Test push result." }, ...errorResponses({ 401: "Not signed in", 403: "Bark is not configured for this person" }) },
+}), async (c) => {
+  const actor = c.get("person");
+  if (!barkConfigured(actor.id)) return c.json({ error: "Set up Bark on your own profile first." }, 403);
+  return c.json({ sent: await sendBarkMessage(actor.id, "MaiPai test", "Your encrypted Bark test arrived.", "active") }, 200);
+});
 
 const AttentionItemSchema = z.object({
   id: z.string(), kind: z.enum(["problem", "missing", "not_set_up"]), area: z.string(), title: z.string(), line: z.string(),

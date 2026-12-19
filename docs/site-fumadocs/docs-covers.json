@@ -9,6 +9,11 @@
     "**/*.md"
   ],
   "areas": {
+    "bark": [
+      "backend/src/lib/barkChannel.ts",
+      "backend/src/settings/notificationKeys.ts",
+      "frontend/src/apps/settings/BarkSettings.tsx"
+    ],
     "chat": [
       "frontend/src/apps/chat/**",
       "frontend/src/shell/pages/Chat*.tsx",
@@ -826,6 +831,13 @@
       "covers": [
         "backend/src/lib/telegram*.ts",
         "backend/src/routes/telegram*.ts"
+      ]
+    },
+    "integrations/bark": {
+      "covers": [
+        "backend/src/lib/barkChannel.ts",
+        "backend/src/settings/notificationKeys.ts",
+        "frontend/src/apps/settings/BarkSettings.tsx"
       ]
     },
     "integrations/home-assistant": {

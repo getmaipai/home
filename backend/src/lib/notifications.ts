@@ -34,6 +34,7 @@ import { conversationTurns, deviceCommands, devices, notificationDeliveries, not
 import { newNotificationId } from "@/lib/id";
 import { getSettingValueForPerson, getHouseholdSettingValue } from "@/lib/settings";
 import { sendTelegramMessage } from "@/lib/telegramChannel";
+import { barkConfigured, sendBarkMessage } from "@/lib/barkChannel";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { listActivePeople } from "@/lib/access";
 import { getNotificationType, type NotificationChannel, type NotificationType } from "@/lib/notificationTypes";
@@ -104,6 +105,10 @@ function resolveChannelsFor(type: NotificationType, recipient: PersonRow): Notif
     const chatId = getSettingValueForPerson(recipient.id, "notifications.telegram.chat_id") as string | undefined;
     if (chatId) channels.push("telegram");
   }
+  const wantsBark = adultOnly ? false : type.configurable
+    ? (getSettingValueForPerson(recipient.id, `notifications.${type.id}.bark`) as boolean | undefined) ?? false
+    : false;
+  if (wantsBark && barkConfigured(recipient.id)) channels.push("bark");
   if (type.level === "time_sensitive" &&
       getSettingValueForPerson(recipient.id, "notifications.time_sensitive.robot") === true) {
     const robots = db.select({ id: devices.id }).from(devices)
@@ -285,6 +290,11 @@ async function deliver(type: NotificationType, recipient: PersonRow, text: strin
       const chatId = getSettingValueForPerson(recipient.id, "notifications.telegram.chat_id") as string;
       // I18N-B1: Telegram has no client to translate, so the line is rendered here in the recipient's language; the English text is the fallback.
       await sendTelegramMessage(chatId, opts.telegramText ?? renderNotificationFor(recipient, type.id, vars, now) ?? text);
+    }
+    if (channels.includes("bark")) {
+      const level = type.id === "alarm.due" || type.id === "remind.due" ? "timeSensitive" : "active";
+      const title = type.id === "alarm.due" ? "Alarm" : type.id === "remind.due" ? "Reminder" : "Timer";
+      await sendBarkMessage(recipient.id, title, renderNotificationFor(recipient, type.id, vars, now) ?? text, level, type.id === "alarm.due");
     }
     db.insert(notificationDeliveries)
       .values({

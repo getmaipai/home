@@ -209,13 +209,13 @@ only after phase A works and the owner says so. The numbering below is kept so e
   `level=timeSensitive`, `sound`, `call=1` to repeat the sound for 30 seconds, `group`, and a `ciphertext` parameter for an encrypted
   body; the server `bark-server`, MIT, runs in Docker or as one binary). Reuse, no custom push code beyond one channel entry:
   - **Two optional channels, one function.** `notifications.ts` `resolveChannelsFor` gains a `bark` entry beside `in_app`, the existing
-    Telegram entry and robot, with a per-person Bark address and a per-type `notifications.<type>.bark` choice. `remind.due`, `alarm.due`
+    Telegram entry and robot, with one household Bark server address, each person's device key and encryption key, and a per-type `notifications.<type>.bark` choice. `remind.due`, `alarm.due`
     and `timer.done` are declared with both a Bark and a Telegram choice, **each off until the person links it and turns it on**. A person
     may turn on neither, one or both; with both on, one alarm sends one push to each and in app always fires. Telegram's linking,
     `telegramChannel.ts` and its existing events are unchanged. Further channels are more entries in the same function, never a
     second path.
-  - **Server: self-hosted `bark-server` on the hub's network is the default and the public Bark relay is not.** Apple still carries the
-    push either way, so the message is always sent with `ciphertext`: Apple and the relay see only ciphertext, and the phone's Bark
+  - **Server: self-hosted `bark-server` is configured by the household, and the public Bark relay is never used.** Apple still carries the
+    push either way, so the message is always sent with `ciphertext`: Apple and the configured server see only ciphertext, and the phone's Bark
     app decrypts it. The device key and the encryption key are credentials: per person in the keystore (`CREDENTIALS.md`), never in a
     log, a prompt or the Activity page. Bark is iPhone only; a person without an iPhone has in app, the robot, and later channels.
   - **Levels.** An alarm is sent `timeSensitive` with `call=1` and `sound=alarm`; a reminder is `timeSensitive`; a timer is `active`.
@@ -228,7 +228,7 @@ only after phase A works and the owner says so. The numbering below is kept so e
     `TELEGRAM_EVENTS` list becomes a shared outside-channel event list used by both channels). The three types join it for a child and a
     teen: the same delivery to the minor's own linked phone or chat that a minor can already switch on for listed events, so nothing is
     loosened.
-  - **Privacy.** A new row `platform:bark` in `privacy.ts` (only while Bark is linked, naming the configured host) says that reminder
+  - **Privacy.** A new row `platform:bark` in `privacy.ts` (only while Bark is configured, naming the configured host) says that reminder
     and alarm labels and times are sent, encrypted, to the person's own phone through Apple. The existing `platform:telegram` row is
     updated in the same commit to say that reminder and alarm labels and times are sent to Telegram when a person turns that on (Telegram
     does not encrypt them). One row per connection, none per push.
@@ -430,10 +430,11 @@ AGENT-ACTION-BENCH-01, run before slice 3 ships and after any change to the offe
   injection is unsolved; this design limits what an injected run can do, and the bench measures it on our own fixtures.
 - The two Apple servers were read from their GitHub pages only (license, stars, version, README claims); no release dates were shown, nothing was run,
   and macOS 26 behavior, the unattended prompt flow and the service-user question are untested. The feasibility check in 3.8 settles them.
-- Bark was read from its two GitHub pages only (MIT, parameters, Docker and binary install). Not read or tested: the `ciphertext`
-  scheme, whether a self-hosted `bark-server` reaches Apple's push service with no outside Bark account, how a phone away from home
-  reaches a hub-side server (a reachable address such as the household's private network is assumed), and whether the server needs
-  authentication. A short feasibility check settles these before the channel is built.
+- Bark owner check (2026-12-19): Bark encrypts with AES-CBC, with key and IV as ASCII strings and base64 ciphertext. Home uses
+  AES-256-CBC; the Settings screen tells the person to select exactly AES-256 in Bark. The self-hosted server delivers through
+  Apple without an outside Bark account (observed on the deployed server). Registration needs the home network; delivery arrives
+  through Apple wherever the phone is. The server has no authentication by default. Encrypted delivery has not yet been verified on
+  a real phone; the owner's “Send test” settles that.
 - Joplin's revision history as the undo path and the hub's access to an optical drive were not tested.
 
 ## 11. Owner answers (2026-10-29) and what they mean for the design

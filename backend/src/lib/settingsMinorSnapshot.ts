@@ -40,6 +40,8 @@ export const CHILD_VISIBLE_SETTING_KEYS: readonly string[] = [
   "person.quiet_hours.to",
   "notifications.telegram.chat_id",
   ...OUTSIDE_CHANNEL_EVENTS.map((event) => `notifications.${event}.telegram`),
+  "notifications.bark.device_key", "notifications.bark.encryption_key",
+  ...["remind.due", "alarm.due", "timer.done"].map((event) => `notifications.${event}.bark`),
   "ui.appearance",
   "ui.look",
   "ui.rail_expanded",

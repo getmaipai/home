@@ -867,6 +867,16 @@ function setValueGated(
   if (keyDef.scope !== parsed.kind && !companionsLayer) {
     return { ok: false, status: 400, error: `${key} is a ${keyDef.scope}-scope key, not ${parsed.kind}` };
   }
+  if (key === "notifications.bark.server") {
+    const raw = typeof value === "string" ? value.trim() : "";
+    if (raw) {
+      try {
+        const url = new URL(raw);
+        if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== "/") return { ok: false, status: 400, error: "Enter a Bark server address with no path, sign-in, or query." };
+      } catch { return { ok: false, status: 400, error: "Enter a valid Bark server address." }; }
+    }
+  }
+  if (key === "notifications.bark.encryption_key" && value !== "" && (typeof value !== "string" || value.length !== 32 || !/^[\x20-\x7e]{32}$/.test(value))) return { ok: false, status: 400, error: "Use a 32-character ASCII encryption key." };
   if (key === "device.ambient" && parsed.kind === "device") {
     const device = db.select({ kind: devices.kind }).from(devices).where(eq(devices.id, parsed.id!)).get();
     if (!device || (device.kind !== "robot" && device.kind !== "hub" && device.kind !== "pod")) return { ok: false, status: 400, error: "ambient listening is only available on robot and hub devices" };

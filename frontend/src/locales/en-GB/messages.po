@@ -19,12 +19,12 @@ msgid " · {size} free"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:90
+#: ../backend/src/routes/settings.ts:101
 msgid "settings.attention.backups.key_missing"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:89
+#: ../backend/src/routes/settings.ts:100
 msgid "settings.attention.backups.key_saved"
 msgstr ""
 
@@ -49,7 +49,7 @@ msgid " A reply being written right now will be cut off."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:98
+#: ../backend/src/routes/settings.ts:109
 msgid "settings.attention.robots.connected"
 msgstr ""
 
@@ -59,7 +59,7 @@ msgid " Plan for about {needGb} GB free there."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:99
+#: ../backend/src/routes/settings.ts:110
 msgid "settings.attention.robots.waiting"
 msgstr ""
 
@@ -421,7 +421,7 @@ msgid "{count} alarms"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:88
+#: ../backend/src/routes/settings.ts:99
 msgid "settings.attention.backups.many"
 msgstr ""
 
@@ -467,12 +467,12 @@ msgid "{count} of {total} could not be forgotten: {reason}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:67
+#: ../backend/src/routes/settings.ts:78
 msgid "settings.attention.repairs.many"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:97
+#: ../backend/src/routes/settings.ts:108
 msgid "settings.attention.robots.many"
 msgstr ""
 
@@ -1614,7 +1614,7 @@ msgid "0.1 to 2. Higher is livelier and also raises the pitch."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:87
+#: ../backend/src/routes/settings.ts:98
 msgid "settings.attention.backups.one"
 msgstr ""
 
@@ -1641,12 +1641,12 @@ msgid "1 hour"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:66
+#: ../backend/src/routes/settings.ts:77
 msgid "settings.attention.repairs.one"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:96
+#: ../backend/src/routes/settings.ts:107
 msgid "settings.attention.robots.one"
 msgstr ""
 
@@ -2561,7 +2561,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:86
-#: src/shell/pages/settings/settingsViews.tsx:129
+#: src/shell/pages/settings/settingsViews.tsx:131
 msgid "Add a robot"
 msgstr ""
 
@@ -3201,17 +3201,17 @@ msgid "area.AI settings"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:80
+#: ../backend/src/routes/settings.ts:91
 msgid "settings.attention.ai.setup"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:75
+#: ../backend/src/routes/settings.ts:86
 msgid "settings.attention.install.running.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:73
+#: ../backend/src/routes/settings.ts:84
 msgid "settings.attention.install.title"
 msgstr ""
 
@@ -4619,6 +4619,26 @@ msgid "Bare model"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/BarkSettings.tsx:34
+msgid "Bark device key"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/BarkSettings.tsx:35
+msgid "Bark encryption key"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/BarkSettings.tsx:33
+msgid "Bark server address"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/BarkSettings.tsx:26
+msgid "Bark settings saved."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:231
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:231
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:239
@@ -5125,7 +5145,7 @@ msgid "Browser"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:41
+#: src/shell/pages/settings/SettingsSectionContent.tsx:42
 msgid "Browser permission was not granted, so alerts are off."
 msgstr ""
 
@@ -5860,7 +5880,7 @@ msgid "Chat is down"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:81
+#: ../backend/src/routes/settings.ts:92
 msgid "settings.attention.health.title"
 msgstr ""
 
@@ -7500,6 +7520,11 @@ msgid "Connect Microsoft"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/BarkSettings.tsx:31
+msgid "Connect your Bark app to your self-hosted Bark server. Registration needs your home network; pushes are delivered through Apple wherever your phone is."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/accountsApi.ts:107
 #: src/apps/settings/CodingComputers.tsx:31
 msgid "Connected"
@@ -7925,7 +7950,7 @@ msgid "Could not change access. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:35
+#: src/lib/hubMutationVerbs.ts:37
 msgid "Could not change that errand."
 msgstr ""
 
@@ -8039,12 +8064,12 @@ msgid "Could not delete that project. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:21
+#: src/lib/hubMutationVerbs.ts:23
 msgid "Could not delete the alarm."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:22
+#: src/lib/hubMutationVerbs.ts:24
 msgid "Could not delete the quick timer."
 msgstr ""
 
@@ -8059,7 +8084,7 @@ msgid "Could not delete this chat. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:19
+#: src/lib/hubMutationVerbs.ts:21
 msgid "Could not delete this job."
 msgstr ""
 
@@ -8557,7 +8582,7 @@ msgid "Could not log out. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:31
+#: src/lib/hubMutationVerbs.ts:33
 msgid "Could not make a code."
 msgstr ""
 
@@ -8633,7 +8658,7 @@ msgid "Could not open your library. Check that Home is running, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:20
+#: src/lib/hubMutationVerbs.ts:22
 msgid "Could not pause or resume this job."
 msgstr ""
 
@@ -8707,7 +8732,7 @@ msgid "Could not remove that person. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:38
+#: src/lib/hubMutationVerbs.ts:40
 msgid "Could not remove the watch."
 msgstr ""
 
@@ -8792,7 +8817,7 @@ msgid "Could not revoke that."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:23
+#: src/lib/hubMutationVerbs.ts:25
 msgid "Could not revoke the link key."
 msgstr ""
 
@@ -8827,7 +8852,7 @@ msgid "Could not save {key}. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:24
+#: src/lib/hubMutationVerbs.ts:26
 msgid "Could not save access."
 msgstr ""
 
@@ -8837,7 +8862,7 @@ msgid "Could not save Home's default voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:25
+#: src/lib/hubMutationVerbs.ts:27
 msgid "Could not save how the call went."
 msgstr ""
 
@@ -8881,8 +8906,13 @@ msgid "Could not save the AI companions setting. Check your connection and try a
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:26
+#: src/lib/hubMutationVerbs.ts:28
 msgid "Could not save the alarm."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:19
+msgid "Could not save the Bark settings."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -8891,7 +8921,7 @@ msgid "Could not save the enrollment."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:27
+#: src/lib/hubMutationVerbs.ts:29
 msgid "Could not save the quick timer."
 msgstr ""
 
@@ -8950,7 +8980,7 @@ msgid "Could not save those changes. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:28
+#: src/lib/hubMutationVerbs.ts:30
 msgid "Could not save your appearance."
 msgstr ""
 
@@ -9001,12 +9031,17 @@ msgid "Could not send that. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:20
+msgid "Could not send the Bark test."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:217
 msgid "Could not send your answer. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:34
+#: src/lib/hubMutationVerbs.ts:36
 msgid "Could not send your choice."
 msgstr ""
 
@@ -9021,7 +9056,7 @@ msgid "Could not sign out that device."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:29
+#: src/lib/hubMutationVerbs.ts:31
 msgid "Could not skip the next alarm."
 msgstr ""
 
@@ -9046,7 +9081,7 @@ msgid "Could not start setup. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:33
+#: src/lib/hubMutationVerbs.ts:35
 msgid "Could not start that errand."
 msgstr ""
 
@@ -9066,7 +9101,7 @@ msgid "Could not start the tailnet test. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:37
+#: src/lib/hubMutationVerbs.ts:39
 msgid "Could not start watching."
 msgstr ""
 
@@ -9093,7 +9128,7 @@ msgid "Could not test that part. Reload the page and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:30
+#: src/lib/hubMutationVerbs.ts:32
 msgid "Could not test the connection."
 msgstr ""
 
@@ -9109,12 +9144,12 @@ msgid "Could not undo that. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:32
+#: src/lib/hubMutationVerbs.ts:34
 msgid "Could not unlink Telegram."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:39
+#: src/lib/hubMutationVerbs.ts:41
 msgid "Could not update reminders."
 msgstr ""
 
@@ -9127,12 +9162,12 @@ msgid "Could not update that project. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:40
+#: src/lib/hubMutationVerbs.ts:42
 msgid "Could not update the alarm."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:41
+#: src/lib/hubMutationVerbs.ts:43
 msgid "Could not update the reminder."
 msgstr ""
 
@@ -9142,7 +9177,7 @@ msgid "api.error.passkey_verify_failed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:36
+#: src/lib/hubMutationVerbs.ts:38
 msgid "Could not watch that price."
 msgstr ""
 
@@ -10179,7 +10214,7 @@ msgid "setting.network.lan_exposure.option.lan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:50
+#: src/shell/pages/settings/SettingsSectionContent.tsx:51
 msgid "Devices on your home network will be able to reach Home."
 msgstr ""
 
@@ -11940,7 +11975,7 @@ msgid "Finish"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:72
+#: ../backend/src/routes/settings.ts:83
 msgid "settings.attention.setup.todo"
 msgstr ""
 
@@ -13741,7 +13776,7 @@ msgid "Home cannot reach the AI engine that holds the sandbox. Check the Status 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:102
+#: ../backend/src/routes/settings.ts:113
 msgid "settings.attention.search.line"
 msgstr ""
 
@@ -14004,6 +14039,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:213
 msgid "Home could not save this choice. Try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/BarkSettings.tsx:28
+msgid "Home could not send the test. Check Repairs."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -14368,17 +14408,17 @@ msgid "Home will delete the saved password or token now. To also remove Home's a
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:76
+#: ../backend/src/routes/settings.ts:87
 msgid "settings.attention.install.running.line"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:51
+#: src/shell/pages/settings/SettingsSectionContent.tsx:52
 msgid "Home will restart after this is saved. {reach} Continue?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:45
+#: src/shell/pages/settings/SettingsSectionContent.tsx:46
 msgid "Home will restart after this is saved. Devices will use maipai.local:{port}. Continue?"
 msgstr ""
 
@@ -15256,7 +15296,7 @@ msgid "setting.person.vision.watch.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:69
+#: ../backend/src/routes/settings.ts:80
 msgid "settings.attention.backup_key.line"
 msgstr ""
 
@@ -15271,7 +15311,7 @@ msgid "If this computer breaks, this key restores your Home on a new one."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:85
+#: ../backend/src/routes/settings.ts:96
 msgid "settings.attention.backups.empty.line"
 msgstr ""
 
@@ -15356,6 +15396,11 @@ msgid "setting.music.musicbrainz_match.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/BarkSettings.tsx:32
+msgid "In the Bark app, choose AES-256 exactly. Home encrypts every push with AES-256-CBC; it sends no title or message in clear."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AiFeatureModes.tsx:43
 #: src/apps/settings/MicrophoneSection.tsx:82
 #: src/apps/settings/VoiceLibraryBrowser.tsx:73
@@ -15384,7 +15429,7 @@ msgid "Incognito can't turn on partway through a chat. Start a new chat to go in
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:165
+#: src/shell/pages/settings/SettingsSectionContent.tsx:166
 msgid "Incognito is on, so places cannot be added or renamed until you turn it off."
 msgstr ""
 
@@ -16066,7 +16111,7 @@ msgid "Keep things as they are"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:176
+#: src/shell/pages/settings/settingsViews.tsx:179
 msgid "Keep this app in the sidebar so it is one tap away."
 msgstr ""
 
@@ -16360,7 +16405,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:106
-#: src/shell/pages/settings/settingsViews.tsx:78
+#: src/shell/pages/settings/settingsViews.tsx:79
 msgid "Language"
 msgstr ""
 
@@ -20763,17 +20808,17 @@ msgid "No assistant keys"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:68
+#: ../backend/src/routes/settings.ts:79
 msgid "settings.attention.backup_key.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:91
+#: ../backend/src/routes/settings.ts:102
 msgid "settings.attention.backups.empty.summary"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:84
+#: ../backend/src/routes/settings.ts:95
 msgid "settings.attention.backups.empty.title"
 msgstr ""
 
@@ -20808,8 +20853,8 @@ msgid "No cap set"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:47
-#: src/shell/pages/settings/SettingsSectionContent.tsx:53
+#: src/shell/pages/settings/SettingsSectionContent.tsx:48
+#: src/shell/pages/settings/SettingsSectionContent.tsx:54
 msgid "No change was made."
 msgstr ""
 
@@ -20941,7 +20986,7 @@ msgid "No files yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:79
+#: ../backend/src/routes/settings.ts:90
 msgid "settings.attention.ai.no_install"
 msgstr ""
 
@@ -21134,12 +21179,12 @@ msgid "No robot found on your network yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:92
+#: ../backend/src/routes/settings.ts:103
 msgid "settings.attention.robots.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:100
+#: ../backend/src/routes/settings.ts:111
 msgid "settings.attention.robots.empty"
 msgstr ""
 
@@ -22769,7 +22814,7 @@ msgid "setting.network.lan_exposure.option.loopback"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:50
+#: src/shell/pages/settings/SettingsSectionContent.tsx:51
 msgid "Only this computer will be able to reach Home."
 msgstr ""
 
@@ -22844,12 +22889,12 @@ msgid "Open again"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:77
+#: ../backend/src/routes/settings.ts:88
 msgid "settings.attention.ai.open"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:94
+#: ../backend/src/routes/settings.ts:105
 msgid "settings.attention.apps.open"
 msgstr ""
 
@@ -22946,7 +22991,7 @@ msgid "Open pull request"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:83
+#: ../backend/src/routes/settings.ts:94
 msgid "settings.attention.repairs.open"
 msgstr ""
 
@@ -23311,7 +23356,7 @@ msgid "Pair a computer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:129
+#: src/shell/pages/settings/settingsViews.tsx:131
 msgid "Pair a robot with this home."
 msgstr ""
 
@@ -24212,7 +24257,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:134
-#: src/shell/pages/settings/settingsViews.tsx:82
+#: src/shell/pages/settings/settingsViews.tsx:83
 #: src/shell/sessionLockContext.tsx:99
 msgid "PIN or password"
 msgstr ""
@@ -24764,7 +24809,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:223
-#: src/shell/pages/settings/settingsViews.tsx:68
+#: src/shell/pages/settings/settingsViews.tsx:69
 msgid "Profile"
 msgstr ""
 
@@ -25242,7 +25287,7 @@ msgid "Reads and proposes a plan. Changes nothing."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:78
+#: ../backend/src/routes/settings.ts:89
 msgid "settings.attention.ai.ready"
 msgstr ""
 
@@ -26663,7 +26708,7 @@ msgid "Robots found on your network"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:95
+#: ../backend/src/routes/settings.ts:106
 msgid "settings.attention.robots.off"
 msgstr ""
 
@@ -26985,8 +27030,13 @@ msgid "Save audience"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:70
+#: ../backend/src/routes/settings.ts:81
 msgid "settings.attention.backup_key.action"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/BarkSettings.tsx:36
+msgid "Save Bark settings"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -27141,6 +27191,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/ActivityTab.tsx:33
 msgid "Saved the changes to the folder"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/BarkSettings.tsx:34
+#: src/apps/settings/BarkSettings.tsx:35
+msgid "Saved; enter a new key to replace it"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -27947,6 +28003,11 @@ msgid "setting.notifications.mail.reply_arrived.telegram.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/BarkSettings.tsx:36
+msgid "Send test"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/settings/TelegramLink.tsx:18
 msgid "Send this to the bot within 10 minutes: /pair {code}"
 msgstr ""
@@ -28152,12 +28213,12 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:69
-#: src/shell/pages/settings/SettingsSectionContent.tsx:108
+#: src/shell/pages/settings/SettingsSectionContent.tsx:109
 msgid "Set up away access"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:86
+#: ../backend/src/routes/settings.ts:97
 msgid "settings.attention.backups.open"
 msgstr ""
 
@@ -28197,12 +28258,12 @@ msgid "Set up standard coding"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:103
+#: ../backend/src/routes/settings.ts:114
 msgid "settings.attention.search.open"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:105
+#: ../backend/src/routes/settings.ts:116
 msgid "settings.attention.search.setup"
 msgstr ""
 
@@ -28433,7 +28494,7 @@ msgid "setting.setup.checklist_dismissed.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:71
+#: ../backend/src/routes/settings.ts:82
 msgid "settings.attention.setup.complete"
 msgstr ""
 
@@ -28684,8 +28745,8 @@ msgid "Show in Library"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:175
 #: src/shell/pages/settings/settingsViews.tsx:178
+#: src/shell/pages/settings/settingsViews.tsx:181
 msgid "Show in the sidebar"
 msgstr ""
 
@@ -28923,7 +28984,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/packageAreas.ts:17
-#: src/shell/pages/settings/settingsViews.tsx:171
+#: src/shell/pages/settings/settingsViews.tsx:174
 msgid "Sidebar"
 msgstr ""
 
@@ -31211,7 +31272,7 @@ msgid "Teens and adults"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:30
+#: src/shell/pages/settings/SettingsSectionContent.tsx:31
 msgid "Teens and children"
 msgstr ""
 
@@ -31471,6 +31532,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:45
 msgid "Test music detection"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/BarkSettings.tsx:28
+msgid "Test push sent. Check your phone."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -32167,12 +32233,12 @@ msgid "The AI restarted while I was answering. Try again in a minute."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:82
+#: ../backend/src/routes/settings.ts:93
 msgid "settings.attention.health.line"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:74
+#: ../backend/src/routes/settings.ts:85
 msgid "settings.attention.install.failed"
 msgstr ""
 
@@ -33628,7 +33694,7 @@ msgid "This browser cannot run the Equalizer because Web Audio is unavailable. U
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:40
+#: src/shell/pages/settings/SettingsSectionContent.tsx:41
 msgid "This browser cannot show system alerts."
 msgstr ""
 
@@ -34856,7 +34922,7 @@ msgid "notification.calendar.clash"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:85
+#: src/shell/pages/settings/settingsViews.tsx:86
 msgid "Two-step sign-in"
 msgstr ""
 
@@ -36001,7 +36067,7 @@ msgstr ""
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:182
 #: src/shell/pages/CompanionsPage.tsx:374
 #: src/shell/pages/musicComposerMode.ts:136
-#: src/shell/pages/settings/settingsViews.tsx:192
+#: src/shell/pages/settings/settingsViews.tsx:195
 #: src/shell/pages/status/StatusComponents.tsx:30
 msgid "Voice"
 msgstr ""
@@ -36126,7 +36192,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:105
 #: src/shell/pages/MusicSpeechPage.tsx:82
-#: src/shell/pages/settings/settingsViews.tsx:107
+#: src/shell/pages/settings/settingsViews.tsx:109
 #: src/shell/pages/VoicesPage.tsx:14
 #: src/shell/pages/VoicesPage.tsx:18
 msgid "Voices"
@@ -36406,22 +36472,22 @@ msgid "area.Web search and memory settings"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:101
+#: ../backend/src/routes/settings.ts:112
 msgid "settings.attention.search.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:104
+#: ../backend/src/routes/settings.ts:115
 msgid "settings.attention.search.off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:106
+#: ../backend/src/routes/settings.ts:117
 msgid "settings.attention.search.ready"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:101
+#: src/shell/pages/settings/SettingsSectionContent.tsx:102
 msgid "Web search rules"
 msgstr ""
 
@@ -37984,7 +38050,7 @@ msgid "Your apps"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:74
+#: src/shell/pages/settings/settingsViews.tsx:75
 msgid "Your assistant"
 msgstr ""
 
@@ -38371,7 +38437,7 @@ msgid "Your reply {n} back"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:93
+#: ../backend/src/routes/settings.ts:104
 msgid "settings.attention.robots.line"
 msgstr ""
 
@@ -38381,7 +38447,7 @@ msgid "Your sessions will show up here. Start one with New session."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:65
+#: ../backend/src/routes/settings.ts:76
 msgid "settings.attention.personal.summary"
 msgstr ""
 

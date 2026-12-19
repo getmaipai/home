@@ -22,6 +22,7 @@ import { listPackageIds, loadManifestOnly } from "@/lib/plugins";
 import { LIST_INDEX_URL, LIST_SOURCE_HOST } from "@/lib/blocklists/listIndex";
 import { neededListIds } from "@/lib/blocklists/listSync";
 import { telegramConfigured } from "@/lib/telegramChannel";
+import { serverAddress } from "@/lib/barkChannel";
 import { HOSTED_SEARCH_HOST, hostedSearchKey } from "@/lib/hostedSearch";
 import { ACOUSTID_HOST, acoustIdKey, identifyMode, shazamEnabled } from "@/lib/music/identify";
 import { webSourcesPicked } from "@/lib/retrieval/webSources";
@@ -189,6 +190,13 @@ export function platformConnections(): PrivacyConnection[] {
       when: "when a notification you or your household chose to send to Telegram fires",
       what: "The rendered notification text and your linked Telegram chat id. Reminder and alarm labels and times are sent to Telegram when you turn those notifications on. Telegram does not encrypt them. An adult who turns on Send my note to Telegram also sends their morning note, which can include names and subjects from their mail and calendar, with links, addresses and phone numbers removed. If Answer messages sent to the bot is on, Home also checks Telegram all the time for messages, and sends the answer to a linked adult back to them. Nothing else anyone in the house said or asked is sent.",
     }),
+    serverAddress() ? {
+      id: "platform:bark", source: "MaiPai Home", sourceKind: "platform", destination: new URL(serverAddress()).host,
+      when: "when you turn on a Bark notification",
+      what: "An encrypted notification containing its title, message and delivery level. Home sends only ciphertext and its initialization vector to your configured self-hosted Bark server.",
+      who: "your configured Bark server; Apple delivers it to your device",
+      optIn: true, retention: THIRD_PARTY_RETENTION, direction: "outbound",
+    } : null,
     // HL-07: place search on OpenStreetMap, listed only while the household switched it on.
     getHouseholdSettingValue("household.places.enabled") === true ? {
       id: "platform:places-osm", source: "MaiPai Home", sourceKind: "platform" as const,
