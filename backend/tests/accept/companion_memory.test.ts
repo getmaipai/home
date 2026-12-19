@@ -219,10 +219,14 @@ test("PERCEPT-62: a person one bot met, and what that bot heard them say, stay w
     await say(robotA, "I like jazz music a lot", 500);
 
     // Bot B, a different companion, hears the same voice: it has never met her.
+    const beforeB = stack.requests().length;
     const told = await say(robotB, "Hey Reachy, what is a good dinner for friends", 500);
     expect(told.length, "bot B never got the line").toBeGreaterThan(0);
     expect(told, "a bot with another companion called her by the name the first bot learned").not.toMatch(/speaking right now is Nova/);
     await say(robotB, "I like opera music a lot", 500);
+    const toldB = stack.requests().slice(beforeB).map((r: any) => JSON.stringify(r.messages ?? [])).filter((m) => /dinner for friends|opera/.test(m));
+    expect(toldB.length).toBeGreaterThan(0);
+    for (const prompt of toldB) expect(prompt, "bot B's prompt names a person only bot A met: " + prompt.slice(Math.max(0, prompt.indexOf("Nova") - 200), prompt.indexOf("Nova") + 50)).not.toContain("Nova");
   } finally { robotA.close(); robotB.close(); }
 
   // What was kept is bound to the companion of the bot that heard it.

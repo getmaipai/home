@@ -781,7 +781,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   // plain name list (model.ts's household-subject check, policy.ts's
   // own copy of it) - the rule-budget lint's own zero baseline for
   // turnMachine/ is the reason this is a list of items, not a sentence.
-  const roster = subjectRosterFor(state.actor);
+  const roster = subjectRosterFor(state.actor, conversation.companion_id ?? null);
   roster.forEach((name, i) => {
     items.push({ id: `roster-${i}`, text: name, source: "roster", subjects: [], disclosure: "child_ok" });
   });

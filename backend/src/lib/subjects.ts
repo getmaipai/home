@@ -17,7 +17,7 @@
 // inference and the least surprising home for a stated one.
 import { and, eq, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
-import { entities, people, memoryRecords, relationships } from "@/db/schema";
+import { biometricPrints, entities, people, memoryRecords, relationships } from "@/db/schema";
 import { createEntity, toEntity, type OpResult } from "@/lib/entities";
 import { createRelationship, findRelationship, promoteToStated, listRelationships } from "@/lib/relationships";
 import { relationshipTypes } from "@maipai/spec/records/ts/validate.js";
@@ -324,14 +324,25 @@ function vouchedEntityIds(): Set<string> {
  * pattern yield. An unconfirmed inferred entity stays out too: its
  * kind is the model's guess, and the guards treat the name as one of
  * unknown kind until the person answers. */
-export function subjectRosterFor(speaker: { id: string }): string[] {
+/** PERCEPT-62: the guests met at home whose every voice or face print belongs to another companion: to this one they are strangers. */
+function guestsMetOnlyByOthers(companion: string | null): Set<string | null> {
+  const prints = db.select({ person: biometricPrints.personId, companion: biometricPrints.companionId }).from(biometricPrints)
+    .innerJoin(people, eq(people.id, biometricPrints.personId)).where(eq(people.role, "guest")).all();
+  const met = new Set(prints.filter((print) => print.companion === null || print.companion === companion).map((print) => print.person));
+  return new Set(prints.map((print) => print.person).filter((person) => !met.has(person)));
+}
+
+export function subjectRosterFor(speaker: { id: string }, companion?: string | null): string[] {
   const vouched = vouchedEntityIds();
+  // PERCEPT-62: a guest one bot met is not named to another bot's companion.
+  const unmet = companion === undefined ? new Set<string | null>() : guestsMetOnlyByOthers(companion);
   return db
-    .select({ id: entities.id, name: entities.name, aliases: entities.aliases, kind: entities.kind, scope: entities.scope, person: entities.person, source: entities.source, confirmedByPersonId: entities.confirmedByPersonId })
+    .select({ id: entities.id, name: entities.name, aliases: entities.aliases, kind: entities.kind, scope: entities.scope, person: entities.person, source: entities.source, accountPersonId: entities.accountPersonId, confirmedByPersonId: entities.confirmedByPersonId })
     .from(entities)
     .where(isNull(entities.deletedAt))
     .all()
     .filter((e) => (e.scope === "household" || e.person === speaker.id) && (e.kind === "person" || e.kind === "pet") && !isCandidate(e, vouched))
+    .filter((e) => !(e.accountPersonId && unmet.has(e.accountPersonId)))
     .flatMap((e) => [e.name, ...(JSON.parse(e.aliases) as string[])]);
 }
 
