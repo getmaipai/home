@@ -131,7 +131,7 @@ Order: 1 to 5 first. Then 8, 10 and 14 in parallel (no shared files), 6 and 7, 1
 | 10, 11, 12, 14, 15 | Built by other sessions, on main | `06f472502` (call sheet), `953117a9e` (browser viewer and needs-you alert), `2b07165ff` (findSensitive), `64c528abf` (outbound guard) |
 | 13 | Done on main | `62d00232b`; `backend/tests/projectDelivery.test.ts` |
 | 16 | Measured, bar met | `92fe85865`: 40 pages, 10 planted differences, 3 repeats, found 10 of 10, invented 0. No sectioned comparison built |
-| 17 | Half done | OL1 on main: commons `b1e644636`, tag `spec-v0.1.573`, Home pin `40b0e3f40`. OL2 (the judge writes commitments) waits on the judge bar below |
+| 17 | Done on main, not opened on screen | OL1 as before; OL2 `d37b1da24`, `backend/tests/openLoops.test.ts`. The commitment call measured 100 percent precision, recall and due phrase on 30 sentences over 3 repeats (`16167e6f6`); the memory judge's own extraction bar (JUDGE-QUALITY-01) is unchanged and was not re-measured |
 | 18 | Blocked | Needs a Bark server (Jesse) |
 | 19 | Not started | Needs a design note and an architect verdict first |
 | 20 | Done on main | Tools `0af0ac274`, Connections entry `0808ec2c1`; not opened on screen |
