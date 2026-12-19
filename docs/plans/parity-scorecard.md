@@ -146,7 +146,7 @@ Opened in the built-in browser with the demo household. Dev hub only, nothing on
 | 8 Preset tasks | Five buttons fill the form, nothing saves until Save; desktop and 390 | A saved preset running on a schedule |
 | 9 Draft a reply | Button fits at 390; a tap opens chat and sends the request | A real mail draft: the dev hub has no mail account |
 | 10 Call sheet | A seeded finished errand at 390: dial link, hours, script, outcome box | A real errand reaching the finish step through the model; saving an outcome |
-| 11 Own-session browser viewer | Owner opens `/browser`; a non-admin adult sees the notice and cannot open a tab or approve another's step | That adult's own session listed |
+| 11 Own-session browser viewer | Owner opens `/browser`; a non-admin adult sees only their own session (not another person's), cannot open a tab or approve another's step | The live picture: the stand-in Stack sends none |
 | 12 Needs-you alert | A seeded alert shows "Needs a look" with a link | An alert raised by a real held step |
 | 20 Connections (Paperless, Mealie) | Each added and tested against a local stub: "Connected" | A real Paperless or Mealie server |
 | Child profile | Nova: `/made` and `/browser` go back to Home, errand, task and connector APIs answer 403, Reminders shows no Tasks or Errands | |
