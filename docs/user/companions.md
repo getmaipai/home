@@ -29,6 +29,17 @@ Say "do an impression of Quill", "talk like a pirate" or "be Quill for a minute"
 - It is play. Your companion says it is an impression if you ask, and never presents invented words as something a real person said.
 - Your companion will not pose as someone who lives in your home. Teens and children can ask for made-up characters, and for synths they are allowed to use, but not for impressions of real people.
 
+## How your companion behaves
+
+- **Same favorites.** A synth keeps one favorite color, animal and food. Ask in a new chat on another day and it answers the same.
+- **Say that again.** If you speak and Home hears sound but no words, your companion says once that it missed it. It won't repeat that for 20 seconds, and stays quiet while music plays or in quiet hours.
+- **Short questions get short answers.** A question of four words or fewer, spoken, gets one sentence.
+- **Cut off twice, shorter next.** Interrupt two spoken replies in a row and the next five are one short sentence.
+- **Questions back stop.** Skip two of your companion's follow-up questions and it stops asking for ten minutes.
+- **Quiet hours.** Spoken replies at night are one short, calm sentence, and the voice uses fewer sounds. Alarms and safety alerts are unchanged.
+- **Speaking first.** A robot's offers, spoken notices and unprompted replies share one hourly limit per person (the robot initiative setting, 3 by default). Alarms and safety alerts never count.
+- **Robot at home.** A robot that knows you and sees only you can ask how yesterday's plan went.
+
 ## Credits
 
 Open **Credits** on a synth's page to see shows, films, or music made with that synth.
