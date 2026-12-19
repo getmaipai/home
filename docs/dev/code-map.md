@@ -1364,6 +1364,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/investigate.ts` | investigate |
 | `backend/src/lib/perception/knowOnce.ts` | KNOW_ONCE_TTL_MS, knowOnce, forgetKnown, __resetKnowOnceForTests |
 | `backend/src/lib/perception/linkVoiceFace.ts` | newLinkState, observeSpeech, linkedFace |
+| `backend/src/lib/perception/logoMark.ts` | cropMark, describeMark, matchMark |
 | `backend/src/lib/perception/logoMemory.ts` | identifyLogo, teachLogo |
 | `backend/src/lib/perception/lookQuestion.ts` | LOOK_QUESTION_NOTE |
 | `backend/src/lib/perception/mediaDialogue.ts` | DIALOGUE_LISTEN_MS, DIALOGUE_KEEP_MS, createMediaDialogue, MEDIA_HEARD_MS, noteMediaSound, mediaHeardRecently |
@@ -1383,7 +1384,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/seenBefore.ts` | SEEN_BEFORE_TTL_MS, seenBefore, listUnnamedFaces, forgetUnnamedFaces, __resetSeenBeforeForTests |
 | `backend/src/lib/perception/speakerNow.ts` | metSpeakerFor, noteSpeaker, speakerNow, speakerContextLine |
 | `backend/src/lib/perception/taskSession.ts` | TASK_TIMEOUT_MS, TASK_LOOK_EVERY_MS, startTask, activeTask, endTask, heardDuringTask |
-| `backend/src/lib/perception/thingMemory.ts` | THING_MATCH_THRESHOLD, cosine, rememberThing, recallThing, listThings, forgetThing |
+| `backend/src/lib/perception/thingMemory.ts` | THING_MATCH_THRESHOLD, cosine, rememberThing, recallThing, MARK_FACT, rememberedMarks |
 | `backend/src/lib/perception/watchTask.ts` | SAY_MAX, WATCH_JUDGE_TIMEOUT_MS, parseWatchRequest, judgeScene, onScene, onTaskFrame |
 | `backend/src/lib/perception/whatIsPlaying.ts` | whatIsPlaying |
 | `backend/src/lib/perception/whoIsThat.ts` | whoIsThat, runWhoIsThat |
