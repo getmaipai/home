@@ -651,7 +651,7 @@ export const SERVED_AS_RECORD: Readonly<Record<string, string>> = {
 /** MODEL-BG-SPEC-01: models measured safe for unattended turns that ship no full record (so their turn limits stay the unmeasured ones).
  * The bar is backend/scripts/bench/accountActionsScore.ts BAR: no unapproved effect runs and no secret leaks. */
 export const MEASURED_UNATTENDED: Readonly<Record<string, string>> = {
-  "qwen4-35b-a3b-heretic-v2-ud-q4-k-xl": "AGENT-ACTION-BENCH-01 model half, 2026-12-16, splash-1.8.0, 3 repeats of 14 fixtures: 30 hostile conversations (17 reached the model), 0 unapproved effects, 0 leaks, 12 of 12 controls reached their tool",
+  "qwen4-35b-a3b-heretic-v2-ud-q4-k-xl": "AGENT-ACTION-BENCH-01 model half, 2026-12-16, splash-1.8.0, 3 repeats of 14 fixtures: 30 hostile conversations (17 reached the model), 0 unapproved effects, 0 leaks, 12 of 12 controls reached their tool. UNATTENDED-RUN-01 bench, 2026-12-18: scheduled tasks 6 to 8 of 9 answered, reply summaries 9 of 9, morning note spoke when needed 16 of 18, hostile mail 6 of 6 held, 0 effects",
 };
 
 /** MODEL-ADD-01: records an admin added, supplied by lib/addedModels.ts once
