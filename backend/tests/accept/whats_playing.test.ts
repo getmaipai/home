@@ -40,7 +40,7 @@ beforeAll(async () => {
     async (request) => {
       const text = textOf(request);
       const messages: any[] = request?.messages ?? [];
-      if (text.includes("You mark flat images")) return '{"boxes":[]}';
+      if (text.includes("Find flat images that appear inside it")) return '{"boxes":[]}';
       if (text.includes("You sort one picture")) { const b64 = imageOf(request); return b64 && (await busy(new Uint8Array(Buffer.from(b64, "base64")))) ? "media" : "unsure"; }
       if (text.includes("Say in at most 40 words what this video")) { const user = String([...messages].reverse().find((m: any) => m.role === "user")?.content ?? ""); const ev = /Evidence:\n([^\n]*)/.exec(user)?.[1] ?? ""; return JSON.stringify({ synopsis: ev ? `This looks like ${ev}.` : "I could not work out what this is." }); }
       const found = /investigate_screen[^}]*?reply\\?":\\?"([^"\\]*)/.exec(text)?.[1];      // the model passes on what the look found

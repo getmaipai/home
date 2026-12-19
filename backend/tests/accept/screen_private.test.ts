@@ -79,7 +79,7 @@ beforeAll(async () => {
     async (request) => {
       const messages: any[] = request?.messages ?? [];
       const whole = textOf(request);
-      if (whole.includes("You mark flat images")) return '{"boxes":[]}';
+      if (whole.includes("Find flat images that appear inside it")) return '{"boxes":[]}';
       if (whole.includes("You sort one picture")) {
         const b64 = imageOf(request);
         if (!b64) return "unsure";

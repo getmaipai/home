@@ -27,7 +27,7 @@ export class FakeStack {
   vision = false;
 
   constructor(reply: (request?: any) => string | Promise<string> = () => "I can tell you about myself.", extra: (path: string, req: Request) => Response | undefined | Promise<Response | undefined> = () => undefined, toolCalls?: (request: any) => any[] | undefined) {
-    this.llm = startStubLlmServer(0, { ...(toolCalls ? { scriptedToolCalls: toolCalls } : {}), scriptedChatReply: (request: any) => JSON.stringify(request?.messages ?? "").includes("You mark flat images") ? '{"boxes":[]}' : reply(request) });
+    this.llm = startStubLlmServer(0, { ...(toolCalls ? { scriptedToolCalls: toolCalls } : {}), scriptedChatReply: (request: any) => JSON.stringify(request?.messages ?? "").includes("Find flat images that appear inside it") ? '{"boxes":[]}' : reply(request) });
     const llm = this.llm;
     this.server = Bun.serve({
       port: 0,
