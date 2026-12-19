@@ -22,6 +22,7 @@ const COULD_NOT: Record<string, () => string> = {
   "delete the quick timer": () => i18n._({ id: "Could not delete the quick timer.", message: "Could not delete the quick timer." }),
   "revoke the link key": () => i18n._({ id: "Could not revoke the link key.", message: "Could not revoke the link key." }),
   "save access": () => i18n._({ id: "Could not save access.", message: "Could not save access." }),
+  "save how the call went": () => i18n._({ id: "Could not save how the call went.", message: "Could not save how the call went." }),
   "save the alarm": () => i18n._({ id: "Could not save the alarm.", message: "Could not save the alarm." }),
   "save the quick timer": () => i18n._({ id: "Could not save the quick timer.", message: "Could not save the quick timer." }),
   "save your appearance": () => i18n._({ id: "Could not save your appearance.", message: "Could not save your appearance." }),

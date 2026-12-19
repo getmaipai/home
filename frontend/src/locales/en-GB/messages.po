@@ -7915,7 +7915,7 @@ msgid "Could not change access. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:34
+#: src/lib/hubMutationVerbs.ts:35
 msgid "Could not change that errand."
 msgstr ""
 
@@ -8547,7 +8547,7 @@ msgid "Could not log out. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:30
+#: src/lib/hubMutationVerbs.ts:31
 msgid "Could not make a code."
 msgstr ""
 
@@ -8697,7 +8697,7 @@ msgid "Could not remove that person. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:37
+#: src/lib/hubMutationVerbs.ts:38
 msgid "Could not remove the watch."
 msgstr ""
 
@@ -8827,6 +8827,11 @@ msgid "Could not save Home's default voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:25
+msgid "Could not save how the call went."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/chat/chatActivity.ts:88
 #: src/apps/chat/chatActivity.ts:110
 msgid "Could not save that answer. Try again."
@@ -8866,7 +8871,7 @@ msgid "Could not save the AI companions setting. Check your connection and try a
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:25
+#: src/lib/hubMutationVerbs.ts:26
 msgid "Could not save the alarm."
 msgstr ""
 
@@ -8876,7 +8881,7 @@ msgid "Could not save the enrollment."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:26
+#: src/lib/hubMutationVerbs.ts:27
 msgid "Could not save the quick timer."
 msgstr ""
 
@@ -8935,7 +8940,7 @@ msgid "Could not save those changes. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:27
+#: src/lib/hubMutationVerbs.ts:28
 msgid "Could not save your appearance."
 msgstr ""
 
@@ -8991,7 +8996,7 @@ msgid "Could not send your answer. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:33
+#: src/lib/hubMutationVerbs.ts:34
 msgid "Could not send your choice."
 msgstr ""
 
@@ -9006,7 +9011,7 @@ msgid "Could not sign out that device."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:28
+#: src/lib/hubMutationVerbs.ts:29
 msgid "Could not skip the next alarm."
 msgstr ""
 
@@ -9031,7 +9036,7 @@ msgid "Could not start setup. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:32
+#: src/lib/hubMutationVerbs.ts:33
 msgid "Could not start that errand."
 msgstr ""
 
@@ -9051,7 +9056,7 @@ msgid "Could not start the tailnet test. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:36
+#: src/lib/hubMutationVerbs.ts:37
 msgid "Could not start watching."
 msgstr ""
 
@@ -9078,7 +9083,7 @@ msgid "Could not test that part. Reload the page and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:29
+#: src/lib/hubMutationVerbs.ts:30
 msgid "Could not test the connection."
 msgstr ""
 
@@ -9094,12 +9099,12 @@ msgid "Could not undo that. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:31
+#: src/lib/hubMutationVerbs.ts:32
 msgid "Could not unlink Telegram."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:38
+#: src/lib/hubMutationVerbs.ts:39
 msgid "Could not update reminders."
 msgstr ""
 
@@ -9112,12 +9117,12 @@ msgid "Could not update that project. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:39
+#: src/lib/hubMutationVerbs.ts:40
 msgid "Could not update the alarm."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:40
+#: src/lib/hubMutationVerbs.ts:41
 msgid "Could not update the reminder."
 msgstr ""
 
@@ -9127,7 +9132,7 @@ msgid "api.error.passkey_verify_failed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:35
+#: src/lib/hubMutationVerbs.ts:36
 msgid "Could not watch that price."
 msgstr ""
 
