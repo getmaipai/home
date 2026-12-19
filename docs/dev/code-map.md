@@ -1093,6 +1093,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/mcp/nameMap.ts` | MAX_TOOL_NAME, createNameMap |
 | `backend/src/lib/mcp/schemaSanitiser.ts` | sanitiseSchema |
 | `backend/src/lib/mdns.ts` | mdnsHostLabel, advertiseMdns, stopMdnsAdvertisement, isMdnsAdvertising |
+| `backend/src/lib/mealie/ids.ts` | MEALIE_TOOL_ID |
+| `backend/src/lib/mealie/mealie.ts` | fetchMealie |
+| `backend/src/lib/mealie/tool.ts` | MEALIE_ACTIONS, visibleMealieInstances, mealieAllowed, mealieToolSpec, runMealieTool |
 | `backend/src/lib/media/access.ts` | isMediaAdmin, discoveryAllowed, allowlistMode, noDiscovery, sourceVisibleTo, liveSourceById |
 | `backend/src/lib/media/albumCoverStore.ts` | ALBUM_ART_KEY, COVER_PATH_PREFIX, COVER_TYPES, albumArtEnabled, coverDir, albumCoverFile |
 | `backend/src/lib/media/albumCovers.ts` | coverArtArchiveFetch, runAlbumCoverPass, kickAlbumCovers |
@@ -1335,6 +1338,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/packageHost.ts` | __resetPackageQuietWindowsForTests, __getHostRateLimitsForTests, __getHostBlockFloorsForTests, __getQuietUntilForTests, resolveDataSourceProvenance, __setPackageFetchForTests |
 | `backend/src/lib/packageResolve.ts` | getActiveInstall, listInstalledPackageIds, resolvePackageDir |
 | `backend/src/lib/pageContext.ts` | resolvePageContext, pageContextForTurn |
+| `backend/src/lib/paperless/ids.ts` | PAPERLESS_TOOL_ID |
+| `backend/src/lib/paperless/paperless.ts` | fetchPaperless |
+| `backend/src/lib/paperless/tool.ts` | PAPERLESS_ACTIONS, visiblePaperlessInstances, paperlessAllowed, paperlessToolSpec, runPaperlessTool |
 | `backend/src/lib/partialRestore.ts` | PartialRestoreRefused, restorePersonFromBackup |
 | `backend/src/lib/passkeys.ts` | __resetPasskeyChallengesForTests, registrationOptions, verifyRegistration, authenticationOptions, verifyAuthentication, listPasskeys |
 | `backend/src/lib/paths.ts` | PACKAGES_DIR, isValidPackageId, repoRoot, defaultDataDir, bootLocations, classDir |
