@@ -34,7 +34,13 @@ export interface PlanInput {
   threadOffered?: boolean;
   /** FEEL-4: the last two follow-up questions were passed over, so this reply asks nothing back. A typed fact, never a prompt sentence. */
   askBackIgnored?: boolean;
+  /** FEEL-7: how many words the person said (a count, not a reading). A very short question gets a one-sentence plan. */
+  utteranceWords?: number;
 }
+
+/** FEEL-7: a question of this many words or fewer is answered in one sentence. */
+export const SHORT_QUESTION_WORDS = 4;
+export const SHORT_QUESTION_MAX_WORDS = 25;
 
 /** FEEL-2: the spoken cap while a person keeps cutting replies off. */
 export const CUT_IN_MAX_WORDS = 20;
@@ -162,6 +168,13 @@ export function planFor(input: PlanInput): ReplyPlan {
     const written = writtenBudgetFor(signal.primary_act, input.evidence);
     maxSentences = written.maxSentences;
     maxWords = written.maxWords;
+  }
+
+  // FEEL-7: a short spoken question (or a child's or teen's typed one; an adult's written chat keeps its room, rule 5) gets a short answer.
+  if (signal.primary_act === "question" && input.utteranceWords !== undefined && input.utteranceWords <= SHORT_QUESTION_WORDS
+    && ((input.surfaceClass ?? "spoken") === "spoken" || input.band !== "adult") && signal.expressed_emotion !== "sadness" && signal.expressed_emotion !== "fear") {
+    maxSentences = 1;
+    maxWords = Math.min(maxWords, SHORT_QUESTION_MAX_WORDS);
   }
 
   // Section 12 part 3: emotion overrides.

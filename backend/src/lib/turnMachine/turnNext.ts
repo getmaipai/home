@@ -731,6 +731,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     deferred: false,
     disclosureWithheld: false,
     shorterAfterCutIns: surfaceClass === "spoken" && !temporary ? shorterAfterCutIns(conversation.id, turnId) : false,
+    utteranceWords: text.trim().split(/\s+/).filter(Boolean).length,
     askBackIgnored: !temporary ? askBackIgnored(conversation.id, turnId, signal) : false,
   };
   const plan = planFor({ ...planBasis, evidence: { choices: 0, sources: 0, deliverable: false } });
