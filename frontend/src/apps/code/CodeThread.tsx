@@ -121,6 +121,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
       if (p.type === "text") content.push({ type: "text", text: p.text });
       else if (p.type === "tool") content.push({ type: "tool-call", toolCallId: id, toolName: p.tool, args: { summary: p.summary }, ...(p.status === "running" ? {} : { result: { exit_code: p.exit_code ?? (p.status === "failed" ? 1 : 0), output: p.output ?? "" } }) });
       else if (p.type === "search") content.push({ type: "tool-call", toolCallId: id, toolName: "search", args: { pattern: p.pattern, matches: p.matches }, result: {} });
+      else if (p.type === "subagent") content.push({ type: "tool-call", toolCallId: id, toolName: "subagent", args: { task: p.task, steps: p.steps, ok: p.ok }, result: {} });
       else if (p.type === "plan") content.push({ type: "tool-call", toolCallId: id, toolName: "plan", args: { done: p.items.filter((x) => x.done).length, total: p.items.length }, result: {} });
       // CODE-UI-04: a card still waiting on the person sits above the composer (pendingCards), not in the transcript.
       else if (isPendingCard(p)) return;
@@ -205,6 +206,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     case "file_write": return <p className="truncate font-mono text-body text-muted-foreground">{i18n._({ id: "Changed {path}", message: "Changed {path}", values: { path: String(args.summary ?? "") } })}</p>;
     case "read": case "fetch": return <p className="truncate font-mono text-body text-muted-foreground">{String(args.summary ?? "")}</p>;
     case "search": return <p className="break-words font-mono text-body text-muted-foreground">{i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } })}</p>;
+    case "subagent": return <div className="text-body text-muted-foreground"><p className="whitespace-pre-wrap break-words">{String(args.task ?? "")}</p><p>{i18n._({ id: "{steps} steps", message: "{steps} steps", values: { steps: Number(args.steps ?? 0) } })}</p>{args.ok === false ? <p>{i18n._({ id: "The helper could not finish.", message: "The helper could not finish." })}</p> : null}</div>;
     case "plan": return <p className="text-body text-muted-foreground">{i18n._({ id: "Plan updated: {done} of {total} steps done.", message: "Plan updated: {done} of {total} steps done.", values: { done: Number(args.done ?? 0), total: Number(args.total ?? 0) } })}</p>;
     case "approval": {
       const words = approvalWords(String(args.effect ?? ""));

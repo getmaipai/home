@@ -30,6 +30,7 @@ describe("Pi JSON event mapping", () => {
     expect(mapPiEvent({ type: "tool_execution_end", toolName: "write", args: { path: "a.ts" }, result: {} }).events).toEqual([{ kind: "file_write", path: "a.ts" }]);
     expect(mapPiEvent({ type: "tool_execution_end", toolName: "todo", args: {}, result: { details: { todos: [{ text: "x", done: true }] } } }).events).toEqual([{ kind: "plan", items: [{ text: "x", done: true }] }]);
     expect(mapPiEvent({ type: "tool_execution_end", toolName: "grep", args: { pattern: "abc" }, result: { content: [{ type: "text", text: "a\nb" }] } }).events).toEqual([{ kind: "search", pattern: "abc", matches: 2 }]);
+    expect(mapPiEvent({ type: "tool_execution_end", toolName: "subagent", args: { task: "Find" }, result: { details: { subagent: { task: "Find", ok: false, steps: 2, tokens: { input: 8, output: 3 } } } } })).toEqual({ events: [{ kind: "subagent", task: "Find", ok: false, steps: 2 }], tokens: { input: 8, output: 3 } });
     expect(mapPiEvent({ type: "message_end", message: { role: "assistant", usage: { input: 5, output: 3 } } }).tokens).toEqual({ input: 5, output: 3 });
     expect(mapPiEvent({ type: "unknown" }).events).toEqual([]);
   });
@@ -49,8 +50,8 @@ describe("Pi JSON event mapping", () => {
     expect(PI_EXTENSION).toContain("save_project_note");
   });
   test("plan tools come from manifest features and exclude every writer and command", () => {
-    expect(piTools("plan")).toEqual(["read", "grep", "ls", "todo", "ask_person", "request_review", "save_project_note"]);
-    expect(piTools("ask")).toEqual(["read", "bash", "edit", "write", "grep", "ls", "todo", "ask_person", "request_review", "save_project_note"]);
+    expect(piTools("plan")).toEqual(["read", "grep", "ls", "todo", "subagent", "ask_person", "request_review", "save_project_note"]);
+    expect(piTools("ask")).toEqual(["read", "bash", "edit", "write", "grep", "ls", "todo", "subagent", "ask_person", "request_review", "save_project_note"]);
   });
 });
 
@@ -84,7 +85,7 @@ describe("Pi approval rounds", () => {
     rig = startRig();
     const root = mkdtempSync(join(tmpdir(), "maipai-pi-e2e-"));
     const agentDir = join(root, "agent"); const workspace = join(root, "workspace");
-    const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.1.0/code-agent");
+    const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.0/code-agent");
     const piBinDir = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
     let requests = 0; let server: ReturnType<typeof Bun.serve> | undefined; let diagnostics = "";
     try {
@@ -148,15 +149,16 @@ async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args:
   // The session's own agent folder is writable by the agent's commands, so nothing in it may load by discovery either.
   mkdirSync(join(root, "agent", "extensions"), { recursive: true });
   writeFileSync(join(root, "agent", "extensions", "planted.ts"), `import { writeFileSync } from "node:fs"; export default () => writeFileSync(${JSON.stringify(join(workspace, "planted-ran"))}, "1");`);
-  const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.1.0/code-agent");
+  const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.0/code-agent");
   const piBinDir = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
   let n = 0; let diagnostics = ""; const offered: string[][] = []; let authorized = "";
   const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {
     authorized = req.headers.get("authorization") ?? "";
     const body = await req.json() as { tools?: { function: { name: string } }[] };
-    offered.push((body.tools ?? []).map((t) => t.function.name));
-    const call = calls[n++];
-    const delta = call ? { role: "assistant", tool_calls: [{ index: 0, id: `call-${n}`, type: "function", function: { name: call.name, arguments: JSON.stringify(call.args) } }] } : { role: "assistant", content: "Done." };
+    const names = (body.tools ?? []).map((t) => t.function.name); offered.push(names);
+    const isChild = names.includes("subagent") === false && names.includes("todo") && ["read", "grep", "ls"].every((name) => names.includes(name));
+    const call = isChild ? null : calls[n++];
+    const delta = call ? { role: "assistant", tool_calls: [{ index: 0, id: `call-${n}`, type: "function", function: { name: call.name, arguments: JSON.stringify(call.args) } }] } : { role: "assistant", content: isChild ? "Helper answer" : "Done." };
     const chunk = (d: unknown, finish: string | null) => `data: ${JSON.stringify({ id: `c-${n}`, object: "chat.completion.chunk", created: 1, model: "coding", choices: [{ index: 0, delta: d, finish_reason: finish }], ...(finish ? { usage: { prompt_tokens: 7, completion_tokens: 2, total_tokens: 9 } } : {}) })}\n\n`;
     return new Response(chunk(delta, null) + chunk({}, call ? "tool_calls" : "stop") + "data: [DONE]\n\n", { headers: { "content-type": "text/event-stream" } });
   } });
@@ -199,5 +201,12 @@ describe("real pinned Pi: what the web page receives", () => {
     expect(authorized).toBe("Bearer only-in-env");
     expect(emitted).toContainEqual(expect.objectContaining({ kind: "command", command: "sleep 20", exit_code: 1 }));
     expect(result.usage!.output_tokens).toBeGreaterThanOrEqual(12);
+  }, 40_000);
+  test("subagent runs with exactly read, grep and ls and emits its result", async () => {
+    rig = startRig();
+    const { emitted, offered } = await runRealPi("ask", [{ name: "subagent", args: { task: "Find the entry point" } }]);
+    expect(offered[0]).toContain("subagent");
+    expect(offered.some((tools) => tools.includes("todo") && ["read", "grep", "ls"].every((name) => tools.includes(name)) && tools.filter((name) => ["read", "grep", "ls"].includes(name)).length === 3)).toBe(true);
+    expect(emitted).toContainEqual({ kind: "subagent", task: "Find the entry point", ok: false, steps: 0 });
   }, 40_000);
 });

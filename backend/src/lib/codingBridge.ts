@@ -29,6 +29,7 @@ export type AgentEvent =
   | { kind: "file_write"; path: string }
   | { kind: "external_read" }
   | { kind: "search"; pattern: string; matches: number }
+  | { kind: "subagent"; task: string; ok: boolean; steps: number }
   | { kind: "checkpoint"; id: string; label: string; files: number }
   /** W2-A: the agent asked one numbered question (the ask_person tool). The session reads needs_you until the person answers. */
   /** AV3: `suggested` is the 1-based number of the option the agent would pick, when it named one. */
@@ -220,6 +221,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
           readOutside = true;
           return;
         case "search": write({ type: "search", pattern: event.pattern, matches: event.matches }); return;
+        case "subagent": write({ type: "subagent", task: event.task, ok: event.ok, steps: event.steps }); return;
         case "checkpoint":
           // Recorded on the session (spec `checkpoints`) so Undo can go back to it; the transcript shows a notice with the label.
           addCheckpoint(sessionId, { id: event.id, label: event.label, files: event.files });

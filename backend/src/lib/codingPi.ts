@@ -56,6 +56,10 @@ export function mapPiEvent(raw: any, calls: PiCalls = new Map()): { events: Agen
   if (raw.type !== "tool_execution_end") return { events: [] };
   const call = calls.get(String(raw.toolCallId)); calls.delete(String(raw.toolCallId));
   const args = raw.args ?? call?.args ?? {};
+  if (raw.toolName === "subagent" && raw.result?.details?.subagent) {
+    const detail = raw.result.details.subagent;
+    return { events: [{ kind: "subagent", task: String(detail.task ?? args.task ?? ""), ok: detail.ok === true, steps: Number(detail.steps) || 0 }], tokens: { input: Number(detail.tokens?.input) || 0, output: Number(detail.tokens?.output) || 0 } };
+  }
   if (raw.result?.details?.maipaiCodingEvent) {
     const custom = raw.result.details.maipaiCodingEvent;
     if (custom.tool === "ask_person") { const question = typeof args.question === "string" ? args.question.trim() : ""; const options = Array.isArray(args.options) ? args.options.map((v: unknown) => String(v).trim()).filter(Boolean) : []; const n = Number(args.suggested); if (!question || options.length < 2 || options.length > 9) return { events: [] }; return { events: [{ kind: "question", question, options, ...(Number.isInteger(n) && n >= 1 && n <= options.length ? { suggested: n } : {}) }] }; }
@@ -89,7 +93,7 @@ export function mapPiEvent(raw: any, calls: PiCalls = new Map()): { events: Agen
 export const APP_TOOLS = ["ask_person", "request_review", "save_project_note"];
 export function piTools(mode: string): string[] {
   // The page's search rows and Plan tab need these two, whatever the command line defaults to (the old driver had both).
-  const features = mode === "plan" ? ["plan", "todo"] : [...CODE_AGENT_MANIFEST.defaults, "search", "todo"];
+  const features = mode === "plan" ? ["plan", "todo", "subagents"] : [...CODE_AGENT_MANIFEST.defaults, "search", "todo", "subagents"];
   // --tools is an allowlist over extension tools too, so the app's own tools must be named or Pi never offers them.
   return [...new Set([...CODE_AGENT_MANIFEST.baseTools.filter((tool) => mode !== "plan" || tool === "read"), ...features.flatMap((key) => CODE_AGENT_MANIFEST.features[key]?.tools ?? []), ...APP_TOOLS])];
 }
@@ -114,7 +118,7 @@ const MODELS_SCRIPT = [
   "chmod 700 \"$PI_CODING_AGENT_DIR\"",
   "mkdir -p \"$PI_CODING_AGENT_DIR/extensions\" && cat > \"$PI_CODING_AGENT_DIR/extensions/coding-tools.mjs\" <<\'MAIPAI_PI_TOOLS_EOF\'\n" + PI_EXTENSION + "\nMAIPAI_PI_TOOLS_EOF",
   "node -e 'require(\"node:fs\").writeFileSync(process.env.PI_CODING_AGENT_DIR+\"/models.json\",process.env.MAIPAI_MODELS_JSON)'",
-  "exec pi --mode json --no-extensions --no-approve --no-skills --no-prompt-templates --no-themes --no-mcp --no-context-files -e /opt/maipai-code/extensions/guards.mjs -e /opt/maipai-code/extensions/approval.mjs -e \"$PI_CODING_AGENT_DIR/extensions/coding-tools.mjs\" $PI_TODO_EXTENSION --session-dir \"$PI_SESSION_DIR\" $PI_CONTINUE --provider maipai --model coding --tools \"$PI_TOOLS\" --system-prompt \"$MAIPAI_SYSTEM_PROMPT\" -- \"$1\"",
+  "exec pi --mode json --no-extensions --no-approve --no-skills --no-prompt-templates --no-themes --no-mcp --no-context-files -e /opt/maipai-code/extensions/guards.mjs -e /opt/maipai-code/extensions/approval.mjs -e /opt/maipai-code/extensions/subagent.mjs -e \"$PI_CODING_AGENT_DIR/extensions/coding-tools.mjs\" $PI_TODO_EXTENSION --session-dir \"$PI_SESSION_DIR\" $PI_CONTINUE --provider maipai --model coding --tools \"$PI_TOOLS\" --system-prompt \"$MAIPAI_SYSTEM_PROMPT\" -- \"$1\"",
 ].join("\n");
 export function piCommand(message: string, continued: boolean, tools: string[]): string[] {
   void continued; void tools;
@@ -143,7 +147,7 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       for (let pass = 0; pass <= MAX_APPROVAL_ASKS + 1; pass++) {
         const tools = piTools(row.mode);
         const approval = JSON.stringify({ mode: row.mode, allowWrites, allowCommands, grants });
-        const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: sessionDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SYSTEM_PROMPT: `${SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
+        const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: sessionDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SUBAGENT_MAX: "3", MAIPAI_SYSTEM_PROMPT: `${SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
         const argv = ["sh", "-c", MODELS_SCRIPT, "pi", message];
         let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; let buffer = ""; const calls: PiCalls = new Map();
         for await (const chunk of deps.sandbox!.exec({ sessionId: row.id, argv, cwd: "/workspace", env, signal: input.signal })) {

@@ -234,6 +234,9 @@ export function groupWords(parts: readonly { type: string; toolName?: string }[]
   const searches = count("search");
   if (searches === 1) phrases.push(i18n._({ id: "Searched once", message: "Searched once" }));
   else if (searches > 1) phrases.push(i18n._({ id: "Searched {n} times", message: "Searched {n} times", values: { n: searches } }));
+  const helpers = count("subagent");
+  if (helpers === 1) phrases.push(i18n._({ id: "Used 1 helper", message: "Used 1 helper" }));
+  else if (helpers > 1) phrases.push(i18n._({ id: "Used {n} helpers", message: "Used {n} helpers", values: { n: helpers } }));
   const commands = count("command");
   if (commands === 1) phrases.push(i18n._({ id: "Ran 1 command", message: "Ran 1 command" }));
   else if (commands > 1) phrases.push(i18n._({ id: "Ran {n} commands", message: "Ran {n} commands", values: { n: commands } }));

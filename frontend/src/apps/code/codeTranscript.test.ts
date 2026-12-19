@@ -108,14 +108,16 @@ test("search parts render as shipped tool disclosures with the pattern and match
     { type: "tool", tool: "command", status: "done", summary: "pwd", output: "/workspace" },
     { type: "search", pattern: "TODO", matches: 4 },
     { type: "search", pattern: "src/", matches: 12 },
+    { type: "subagent", task: "Find owner", ok: false, steps: 3 },
     { type: "tool", tool: "file_write", status: "done", summary: "src/a.ts" },
     { type: "plan", items: [{ text: "Inspect", done: true }, { text: "Fix", done: false }] },
   ])], false);
   const parts = out[0]!.content as { type: string; toolName?: string; args?: Record<string, unknown> }[];
-  expect(parts.map((p) => p.toolName ?? p.type)).toEqual(["command", "search", "search", "file_write", "plan"]);
+  expect(parts.map((p) => p.toolName ?? p.type)).toEqual(["command", "search", "search", "subagent", "file_write", "plan"]);
   expect(parts.slice(1, 3).map((p) => p.args)).toEqual([
     { pattern: "TODO", matches: 4 }, { pattern: "src/", matches: 12 },
   ]);
+  expect(parts[3]!.args).toEqual({ task: "Find owner", steps: 3, ok: false });
 });
 test("waiting cards leave the transcript and sit above the composer, oldest first; settled ones stay put", () => {
   const list = [msg(1, [{ type: "question", request_id: "q", question: "Which?", options: ["a"] }, { type: "approval", request_id: "a1", effect: "push", status: "allowed" }]), msg(2, [{ type: "approval", request_id: "a2", effect: "command", status: "pending" }, { type: "review", request_id: "r", summary: "Look", done: true }])];

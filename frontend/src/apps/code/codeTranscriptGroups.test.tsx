@@ -15,6 +15,10 @@ describe("groupWords", () => {
   test("counts search disclosures in a folded tool group", () => {
     expect(groupWords(tools("search", "search", "command"))).toBe("Searched 2 times, ran 1 command");
   });
+  test("counts helpers in a folded tool group", () => {
+    expect(groupWords(tools("subagent"))).toBe("Used 1 helper");
+    expect(groupWords(tools("subagent", "subagent"))).toBe("Used 2 helpers");
+  });
   test("parts that are not these tools are ignored; nothing countable gives undefined", () => {
     expect(groupWords([{ type: "text" }, ...tools("command")])).toBe("Ran 1 command");
     expect(groupWords([{ type: "text" }])).toBeUndefined();
