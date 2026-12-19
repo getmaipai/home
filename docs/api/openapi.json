@@ -43451,7 +43451,8 @@
               "type": "string",
               "enum": [
                 "scene",
-                "ask"
+                "ask",
+                "speaking"
               ],
               "default": "scene"
             },
