@@ -334,7 +334,7 @@ function RoutesInnerContent({ person, onPersonChange, onSignedOut }: { person: R
   const location = useLocation();
   const everyApp = useAppCatalog();
   // ACTIVITY-PAGE-01: a guest has no jobs of their own, so no Activity entry in the rail, the drawer or All apps.
-  const appCatalog = useMemo(() => everyApp.filter((app) => !(person.role === "guest" && app.to === ACTIVITY_PATH) && !(app.to === BROWSER_PATH && !isOwnerOrAdminRole(person.role))), [everyApp, person.role]);
+  const appCatalog = useMemo(() => everyApp.filter((app) => !(person.role === "guest" && app.to === ACTIVITY_PATH) && !(app.to === BROWSER_PATH && !(isOwnerOrAdminRole(person.role) || person.role === "adult"))), [everyApp, person.role]);
   // The kit's phone layouts keep one column and the larger kid targets for a child (docs/design/phone-minimal-2026-10-25.md P4a):
   // the page says whose band it is, the kit's CSS reads it.
   useEffect(() => {
@@ -724,7 +724,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="privacy" element={<PrivacyPage />} />
             <Route path="users" element={<UsersPage person={person} />} />
             <Route path="reference/*" element={<ReferencePage person={person} />} />
-            <Route path="browser" element={isOwnerOrAdminRole(person.role) ? <Suspense fallback={null}><BrowserPage /></Suspense> : <Navigate to="/" replace />} />
+            <Route path="browser" element={isOwnerOrAdminRole(person.role) || person.role === "adult" ? <Suspense fallback={null}><BrowserPage /></Suspense> : <Navigate to="/" replace />} />
             <Route path="wikipedia/*" element={<WikipediaPage person={person} />} />
             <Route path="all-apps" element={<AllAppsPage person={person} />} />
             {/* MEDIA-VIDEOS-01: the Pick up shelf's `/media/<id>` link opens the item in the app that owns its kind. */}

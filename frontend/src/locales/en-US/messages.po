@@ -1375,7 +1375,7 @@ msgstr "{shared}{access}You can get it back from Trash for 30 days."
 #. js-lingui-explicit-id
 #: ../backend/src/lib/notificationCopy.ts:23
 msgid "notification.browser.needs_you"
-msgstr "{site} needs you in the browser: {reason}."
+msgstr "A browser step is waiting for you."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:195

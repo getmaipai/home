@@ -18,6 +18,8 @@ import { MediaRelayGate, IDLE_MS, InputLimiter, inputAllowed, stateAllowed, OneP
 import { BrowserTelemetryLog, RelayCounters, kindOfFrame, sanitizeTelemetry } from "@/lib/browserTelemetry";
 import { classDir } from "@/lib/paths";
 import { join } from "node:path";
+import { browserSessionPerson, rememberBrowserSessionPerson } from "@/lib/stack/browserEvents";
+import { isOwnerOrAdmin } from "@/lib/access";
 import type { PersonRow } from "@/types";
 
 export const browserStackRoutes = apiRouter();
@@ -37,10 +39,17 @@ export function browserGate(c: Context): Response | null {
   if (!sessionKeyOf(getCookie(c, "session"))) return c.json({ error: OWN_SCREEN, code: "own_screen_only" }, 403);
   return null;
 }
+/** An adult who is not an owner or admin may reach only the sessions Home recorded as theirs (an agent session they started). Another person's is 403. */
+export function ownSessionGate(c: Context, id: string): Response | null {
+  const person = c.get("person") as PersonRow;
+  if (isOwnerOrAdmin(person)) return null;
+  if (browserSessionPerson(id) === person.id) return null;
+  return c.json({ error: "That browser session belongs to someone else.", code: "not_your_session" }, 403);
+}
 const audit = (c: Context, what: string, status: number) => console.log(`[hosted-browser] ${what} person=${(c.get("person") as PersonRow).id} status=${status}`);
 
-async function pass(c: Context, what: string, call: () => Promise<Forwarded>): Promise<never> {
-  const denied = browserGate(c);
+async function pass(c: Context, what: string, call: () => Promise<Forwarded>, sessionId?: string): Promise<never> {
+  const denied = browserGate(c) ?? (sessionId === "*" ? null : sessionId === undefined ? (isOwnerOrAdmin(c.get("person") as PersonRow) ? null : c.json({ error: NOT_ADULT, code: "adult_only" }, 403)) : ownSessionGate(c, sessionId));
   if (denied) return denied as never;
   try {
     const answer = await call();
@@ -53,8 +62,14 @@ async function pass(c: Context, what: string, call: () => Promise<Forwarded>): P
 }
 const path = (id: string, tail = "") => `${BASE}/${encodeURIComponent(id)}${tail}`;
 
-browserStackRoutes.openapi(createRoute({ method: "get", path: "/sessions", tags: ["Browser"], summary: "Hosted browser sessions (the Stack's GET /stack/v1/browser/sessions)", middleware: [requireRole("owner", "admin")] as const, responses: ok("The Stack's answer, unchanged.") }),
-  (c) => pass(c, "read", () => forwardToStack("GET", BASE)));
+browserStackRoutes.openapi(createRoute({ method: "get", path: "/sessions", tags: ["Browser"], summary: "Hosted browser sessions (the Stack's GET /stack/v1/browser/sessions)", middleware: [requireRole("owner", "admin", "adult")] as const, responses: ok("The Stack's answer, unchanged.") }),
+  (c) => pass(c, "read", async () => {
+    const answer = await forwardToStack("GET", BASE);
+    const person = c.get("person") as PersonRow;
+    if (isOwnerOrAdmin(person)) return answer;
+    const rows = ((answer.body as { sessions?: Array<{ id?: unknown }> }).sessions ?? []).filter((row) => typeof row.id === "string" && browserSessionPerson(row.id) === person.id);
+    return { ...answer, body: { ...(answer.body as object), sessions: rows } };
+  }, "*"));
 
 // The same before any session exists (a blank new tab): common sites only. Registered ahead of the `{id}` routes.
 browserStackRoutes.openapi(createRoute({ method: "get", path: "/sessions/suggest", tags: ["Browser"], summary: "Common sites that complete what is typed, with no session open (the Stack's GET .../sessions/suggest)", middleware: [requireRole("owner", "admin")] as const, request: { query: z.object({ q: z.string().max(200), profile: z.string().max(40).optional() }) }, responses: ok("The Stack's answer, unchanged.") }),
@@ -80,19 +95,19 @@ browserStackRoutes.openapi(createRoute({ method: "get", path: "/connections", ta
 const CreateBody = z.object({ id: z.string().regex(/^[a-z0-9][a-z0-9-]{5,39}$/), egress: z.string().max(80).optional(), allow_hosts: z.array(z.string().max(253)).max(100).optional(), deny_hosts: z.array(z.string().max(253)).max(100).optional(), confirm: z.enum(["none", "all-actions"]).optional() }).strict();
 type CreateSent = z.infer<typeof CreateBody>;
 browserStackRoutes.openapi(createRoute({ method: "post", path: "/sessions", tags: ["Browser"], summary: "Start a hosted browser session for a person (the Stack's POST /stack/v1/browser/sessions, driver forced to person)", middleware: [requireRole("owner", "admin")] as const, request: { body: json(CreateBody) }, responses: ok("The Stack's answer, unchanged.") }),
-  async (c) => { const sent = c.req.valid("json") as CreateSent; return pass(c, "create", () => forwardToStack("POST", BASE, { ...sent, driver: "person" })); });
+  async (c) => { const sent = c.req.valid("json") as CreateSent; return pass(c, "create", async () => { const answer = await forwardToStack("POST", BASE, { ...sent, driver: "person" }); if (answer.status < 300) rememberBrowserSessionPerson(sent.id, (c.get("person") as PersonRow).id); return answer; }); });
 
-browserStackRoutes.openapi(createRoute({ method: "post", path: "/sessions/{id}/handoff", tags: ["Browser"], summary: "A person takes control (the Stack's POST .../handoff)", middleware: [requireRole("owner", "admin")] as const, request: { params: idParam, body: json(z.object({ reason: z.string().max(300) }).strict()) }, responses: ok("The Stack's answer, unchanged.") }),
-  async (c) => { const { id } = c.req.valid("param"); const sent = c.req.valid("json"); return pass(c, "handoff", () => forwardToStack("POST", path(id, "/handoff"), sent)); });
+browserStackRoutes.openapi(createRoute({ method: "post", path: "/sessions/{id}/handoff", tags: ["Browser"], summary: "A person takes control (the Stack's POST .../handoff)", middleware: [requireRole("owner", "admin", "adult")] as const, request: { params: idParam, body: json(z.object({ reason: z.string().max(300) }).strict()) }, responses: ok("The Stack's answer, unchanged.") }),
+  async (c) => { const { id } = c.req.valid("param"); const sent = c.req.valid("json"); return pass(c, "handoff", () => forwardToStack("POST", path(id, "/handoff"), sent), id); });
 
-browserStackRoutes.openapi(createRoute({ method: "post", path: "/sessions/{id}/resume", tags: ["Browser"], summary: "Control goes back to the agent (the Stack's POST .../resume)", middleware: [requireRole("owner", "admin")] as const, request: { params: idParam }, responses: ok("The Stack's answer, unchanged.") }),
-  (c) => pass(c, "resume", () => forwardToStack("POST", path(c.req.valid("param").id, "/resume"), {})));
+browserStackRoutes.openapi(createRoute({ method: "post", path: "/sessions/{id}/resume", tags: ["Browser"], summary: "Control goes back to the agent (the Stack's POST .../resume)", middleware: [requireRole("owner", "admin", "adult")] as const, request: { params: idParam }, responses: ok("The Stack's answer, unchanged.") }),
+  (c) => pass(c, "resume", () => forwardToStack("POST", path(c.req.valid("param").id, "/resume"), {}), c.req.valid("param").id));
 
-browserStackRoutes.openapi(createRoute({ method: "post", path: "/sessions/{id}/approve", tags: ["Browser"], summary: "A person approves the held action (the Stack's POST .../approve)", middleware: [requireRole("owner", "admin")] as const, request: { params: idParam }, responses: ok("The Stack's answer, unchanged.") }),
-  (c) => pass(c, "approve", () => forwardToStack("POST", path(c.req.valid("param").id, "/approve"), {})));
+browserStackRoutes.openapi(createRoute({ method: "post", path: "/sessions/{id}/approve", tags: ["Browser"], summary: "A person approves the held action (the Stack's POST .../approve)", middleware: [requireRole("owner", "admin", "adult")] as const, request: { params: idParam }, responses: ok("The Stack's answer, unchanged.") }),
+  (c) => pass(c, "approve", () => forwardToStack("POST", path(c.req.valid("param").id, "/approve"), {}), c.req.valid("param").id));
 
-browserStackRoutes.openapi(createRoute({ method: "post", path: "/sessions/{id}/refuse", tags: ["Browser"], summary: "A person refuses the held action (the Stack's POST .../refuse)", middleware: [requireRole("owner", "admin")] as const, request: { params: idParam }, responses: ok("The Stack's answer, unchanged.") }),
-  (c) => pass(c, "refuse", () => forwardToStack("POST", path(c.req.valid("param").id, "/refuse"), {})));
+browserStackRoutes.openapi(createRoute({ method: "post", path: "/sessions/{id}/refuse", tags: ["Browser"], summary: "A person refuses the held action (the Stack's POST .../refuse)", middleware: [requireRole("owner", "admin", "adult")] as const, request: { params: idParam }, responses: ok("The Stack's answer, unchanged.") }),
+  (c) => pass(c, "refuse", () => forwardToStack("POST", path(c.req.valid("param").id, "/refuse"), {}), c.req.valid("param").id));
 
 browserStackRoutes.openapi(createRoute({ method: "delete", path: "/sessions/{id}", tags: ["Browser"], summary: "Close a session (the Stack's DELETE /stack/v1/browser/sessions/{id})", middleware: [requireRole("owner", "admin")] as const, request: { params: idParam }, responses: ok("The Stack's answer, unchanged.") }),
   (c) => pass(c, "close", () => forwardToStack("DELETE", path(c.req.valid("param").id))));
@@ -122,10 +137,10 @@ browserStackRoutes.post("/telemetry",
     return c.json({ ok: true });
   });
 browserStackRoutes.get("/sessions/:id/stream",
-  requireRole("owner", "admin"),
+  requireRole("owner", "admin", "adult"),
   async (c, next) => {
     if (!/^[a-z0-9][a-z0-9-]{5,39}$/.test(c.req.param("id"))) return c.json({ error: "That is not a browser session id.", code: "bad_id" }, 404);
-    const denied = browserGate(c);
+    const denied = browserGate(c) ?? ownSessionGate(c, c.req.param("id"));
     if (denied) return denied;
     if (!sameHostOrigin(c.req.header("origin"), c.req.header("host"))) return c.json({ error: "This page may not open the browser viewer. Open it from Home.", code: "origin_not_allowed" }, 403);
     return next();

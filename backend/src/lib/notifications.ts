@@ -407,7 +407,7 @@ function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDe
     subjectTurnId: row.subjectTurnId,
     ...(row.subjectJobId ? { subjectJobId: row.subjectJobId } : {}),
     memoryIds: row.memoryIds ? (JSON.parse(row.memoryIds) as string[]) : null,
-    ...(row.typeId === "browser.needs_you" ? { action: { kind: "open_screen" as const, screen: "browser" } } : {}),
+    ...(row.typeId === "browser.needs_you" ? { action: { kind: "open_screen" as const, screen: row.subjectJobId ? `browser?session=${encodeURIComponent(row.subjectJobId)}` : "browser" } } : {}),
     // CODE-NOTIFY-01 (alert link): a coding alert opens the session it waits on.
     ...(codingSession ? { action: { kind: "open_screen" as const, screen: `apps/code/${codingSession}` } } : {}),
     ...(summaryConversation ? { action: { kind: "open_conversation" as const, conversationId: summaryConversation } } : {}),

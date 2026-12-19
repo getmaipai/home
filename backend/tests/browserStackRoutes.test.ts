@@ -40,7 +40,7 @@ describe("who may ask", () => {
     const { client, actor } = await admin();
     expect((await new TestClient().get(BASE)).status).toBe(401);
     demote(actor.id, "adult");
-    for (const call of [() => client.get(BASE), () => client.post(BASE, { id: "person-abcd1234" }), () => client.delete(`${BASE}/person-abcd1234`)]) expect((await call()).status).toBe(403);
+    for (const call of [() => client.post(BASE, { id: "person-abcd1234" }), () => client.delete(`${BASE}/person-abcd1234`), () => client.post(`${BASE}/person-abcd1234/approve`, {})]) expect((await call()).status).toBe(403);
     expect(calls).toHaveLength(0);
   });
 

@@ -446,7 +446,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
     id: "browser.needs_you",
     level: "time_sensitive",
     audience: "admins",
-    template: "{site} needs you in the browser: {reason}.",
+    template: "A browser step is waiting for you.",
     configurable: true,
     defaultChannels: ["in_app"],
     toast: true,

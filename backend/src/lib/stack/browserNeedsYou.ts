@@ -15,7 +15,7 @@ export async function applyBrowserNeedsPerson(data: { session: string; host: str
     const audience = personId
       ? [personId]
       : db.select().from(people).all().filter(isOwnerOrAdmin).map((person) => person.id);
-    for (const recipientId of audience) await trigger("browser.needs_you", { site: data.host, reason: data.reason }, { repeatKey, recipientId });
+    for (const recipientId of audience) await trigger("browser.needs_you", {}, { repeatKey, recipientId, subjectJobId: data.session });
     return;
   }
   const rows = db.select({ id: notificationDeliveries.id }).from(notificationDeliveries)
