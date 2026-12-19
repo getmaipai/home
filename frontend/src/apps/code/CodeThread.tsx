@@ -204,7 +204,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     }
     case "file_write": return <p className="truncate font-mono text-body text-muted-foreground">{i18n._({ id: "Changed {path}", message: "Changed {path}", values: { path: String(args.summary ?? "") } })}</p>;
     case "read": case "fetch": return <p className="truncate font-mono text-body text-muted-foreground">{String(args.summary ?? "")}</p>;
-    case "search": return <p className="truncate font-mono text-body text-muted-foreground">{i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } })}</p>;
+    case "search": return <p className="break-words font-mono text-body text-muted-foreground">{i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } })}</p>;
     case "plan": return <p className="text-body text-muted-foreground">{i18n._({ id: "Plan updated: {done} of {total} steps done.", message: "Plan updated: {done} of {total} steps done.", values: { done: Number(args.done ?? 0), total: Number(args.total ?? 0) } })}</p>;
     case "approval": {
       const words = approvalWords(String(args.effect ?? ""));
