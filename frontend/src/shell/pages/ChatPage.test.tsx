@@ -243,6 +243,8 @@ describe("ChatPage (SHELL-02's first slice)", () => {
       await waitFor(() => expect(view.getByTestId("conversation-location").textContent).not.toContain("ask="));
       expect(turnRequestBodies()).toHaveLength(1);
       expect(turnRequestBodies()[0]).toMatchObject({ text: "Please help" });
+      // The words were sent, so they do not stay in the box to be sent again.
+      await waitFor(() => expect((view.getByLabelText("Message input") as HTMLTextAreaElement).value).toBe(""));
     } finally {
       restore();
     }

@@ -1495,6 +1495,8 @@ export function ChatPage({ person }: { person: Roster }) {
     setAskParams(next, { replace: true });
     runtime.thread.composer.setText(askText);
     runtime.thread.composer.send();
+    // Unlike a typed send, this one leaves the words in the box once the new chat takes over, so they would send twice.
+    setTimeout(() => { if (runtime.thread.composer.getState().text === askText) runtime.thread.composer.setText(""); }, 0);
   }, [askText, askParams, setAskParams, runtime, routeLocation.key]);
   const threadListState = useChatThreadListState(runtime);
   const hasThreads = threadListState.threadIds.length > 0;

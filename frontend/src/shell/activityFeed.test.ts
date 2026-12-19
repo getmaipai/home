@@ -55,3 +55,14 @@ test("a note's reply items become offers, bad data none, and the ask names a dra
   expect(draftAskText("Pick a day")).toContain("save it as a draft");
   expect(draftAskText("Pick a day")).toContain("Do not send");
 });
+
+test("a browser or coding step waiting for the person asks to be reviewed and links to its screen", () => {
+  const notice = { id: "n1", typeId: "browser.needs_you", level: "time_sensitive", text: "A browser step is waiting for you.", createdAt: "2026-12-19T12:00:00Z", readAt: null, dismissedAt: null };
+  const row = noticeToFeedItem(notice as never);
+  expect([row.state, row.href]).toEqual(["attention", "/browser"]);
+});
+
+test("the needs-you link names the session, ids only", () => {
+  const notice = { id: "n2", typeId: "browser.needs_you", level: "time_sensitive", text: "A browser step is waiting for you.", values: { session: "s-own-123456" }, createdAt: "2026-12-19T12:00:00Z", readAt: null, dismissedAt: null };
+  expect(noticeToFeedItem(notice as never).href).toBe("/browser?session=s-own-123456");
+});

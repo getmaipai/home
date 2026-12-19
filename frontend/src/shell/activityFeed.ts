@@ -32,12 +32,14 @@ export function noticeToFeedItem(n: NotificationDeliveryView): FeedItem {
   return {
     id: `notice:${n.id}`,
     source: "notice",
-    state: n.level === "immediate" ? "attention" : "done",
+    // A step held for the person is not finished work, so it asks to be reviewed.
+    state: n.level === "immediate" || n.typeId.endsWith(".needs_you") ? "attention" : "done",
     title: notificationLine(n),
     line: null,
     percent: null,
     typicalMinutes: null,
     href: n.action?.kind === "open_conversation" ? `/chat?conversation=${encodeURIComponent(n.action.conversationId)}`
+      : n.typeId === "browser.needs_you" && n.values?.session ? `/browser?session=${encodeURIComponent(n.values.session)}`
       : n.typeId === "coding.needs_you" && n.action ? `/${n.action.screen}` : (NOTIFICATION_RESULT_LINKS[n.typeId] ?? null),
     at: n.createdAt,
     thumbnailUrl: null,

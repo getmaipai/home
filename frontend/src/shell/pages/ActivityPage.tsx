@@ -166,22 +166,28 @@ export function ActivityPage() {
                         action={item.href ? { label: actionLabel(item), onSelect: () => navigate(item.href!), tone: item.state === "waiting" || item.state === "making" ? "quiet" : "primary" } : undefined}
                       />
                       {item.reminderOffers && item.reminderOffers.length > 0 ? (
-                        <div className="mt-2 flex flex-col items-start gap-2">
+                        <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
                           {item.reminderOffers.map((offer) => (
-                            <Button key={offer} type="button" size="sm" shape="pill" variant="outline" onClick={() => navigate(`/chat?ask=${encodeURIComponent(reminderAskText(offer))}`)}>
-                              {i18n._({ id: "Set a reminder: {item}", message: "Set a reminder: {item}", values: { item: offer.length > 50 ? `${offer.slice(0, 49)}…` : offer } })}
-                            </Button>
+                            <li key={offer} className="flex flex-col items-start gap-1">
+                              <span className="min-w-0 break-words text-supporting text-muted-foreground">{offer}</span>
+                              <Button type="button" size="sm" shape="pill" variant="outline" aria-label={i18n._({ id: "Set a reminder: {item}", message: "Set a reminder: {item}", values: { item: offer } })} onClick={() => navigate(`/chat?ask=${encodeURIComponent(reminderAskText(offer))}`)}>
+                                {i18n._({ id: "Set a reminder", message: "Set a reminder" })}
+                              </Button>
+                            </li>
                           ))}
-                        </div>
+                        </ul>
                       ) : null}
                       {item.replyOffers && item.replyOffers.length > 0 ? (
-                        <div className="mt-2 flex flex-col items-start gap-2">
+                        <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
                           {item.replyOffers.map((offer) => (
-                            <Button key={offer} type="button" size="sm" shape="pill" variant="outline" onClick={() => navigate(`/chat?ask=${encodeURIComponent(draftAskText(offer))}`)}>
-                              {i18n._({ id: "Draft a reply: {item}", message: "Draft a reply: {item}", values: { item: offer.length > 50 ? `${offer.slice(0, 49)}…` : offer } })}
-                            </Button>
+                            <li key={offer} className="flex flex-col items-start gap-1">
+                              <span className="min-w-0 break-words text-supporting text-muted-foreground">{offer}</span>
+                              <Button type="button" size="sm" shape="pill" variant="outline" aria-label={i18n._({ id: "Draft a reply: {item}", message: "Draft a reply: {item}", values: { item: offer } })} onClick={() => navigate(`/chat?ask=${encodeURIComponent(draftAskText(offer))}`)}>
+                                {i18n._({ id: "Draft a reply", message: "Draft a reply" })}
+                              </Button>
+                            </li>
                           ))}
-                        </div>
+                        </ul>
                       ) : null}
                     </li>
                   ))}
