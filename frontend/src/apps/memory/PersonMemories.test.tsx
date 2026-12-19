@@ -26,6 +26,7 @@ function record(overrides: Partial<MemoryRecord> = {}): MemoryRecord {
     scope: "person",
     person: "person-a1b2c3",
     companion_id: null,
+    due_at: null,
     subject_id: null,
     source: "conversation-turn-8831",
     importance: 0.4,
