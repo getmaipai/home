@@ -1001,7 +1001,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/imaging/subject.ts` | clippedEdges, subjectBounds, findSubject |
 | `backend/src/lib/imaging/targets.ts` | imagingTargets |
 | `backend/src/lib/imaging/tools.ts` | submitImageTool, fetchImageToolResult, runImageTool, removeBackground, upscale |
-| `backend/src/lib/impressionTool.ts` | IMPRESSION_UNKNOWN_LINE, impressionAvailable, runImpressionTool |
+| `backend/src/lib/impressionState.ts` | startImpression, stopImpression, currentImpression, __resetImpressionStateForTests, styleImpressionBrief, synthImpressionBrief |
+| `backend/src/lib/impressionTool.ts` | IMPRESSION_UNKNOWN_LINE, findSynthByName, impressionAvailable, runImpressionTool |
 | `backend/src/lib/inbound/decide.ts` | decideInbound |
 | `backend/src/lib/inbound/pairing.ts` | createInboundPairing, redeemInboundPairing, __pairingStoreKeysForTests, __resetInboundPairingForTests |
 | `backend/src/lib/inbound/service.ts` | inboundEnabled, linkedCount, unlink, runInboundOnce, startInboundLoop |

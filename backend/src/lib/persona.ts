@@ -103,6 +103,8 @@ export interface Persona {
   examples_by_band?: Partial<Record<AgeBand, readonly string[]>>;
   /** DYNAMIC-COMPANION-01: short style rules for what the dials cannot say, composed after them. */
   behavior?: readonly string[];
+  /** IMPRESSION-02: set for the length of one turn while an impression is on (impressionState.ts); the stable prefix adds it on every surface. */
+  impression_brief?: string;
   /** STATUS-PHRASES-01: this companion's own waiting-line phrases
    * (manifest.schema.json's own `companion.status_phrases`), one moment
    * at a time - `statusPhrases.ts`'s `pickStatusPhrase()` falls back to

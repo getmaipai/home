@@ -94,7 +94,10 @@ describe("conversation tool gate latch", () => {
     expect(await robotOffer(child, "child")).toContain("impression");
     setValue(owner, `person:${owner.id}`, "companions.allowed", false);
     expect(await robotOffer(owner, "adult")).not.toContain("impression");
+    // IMPRESSION-02: chat has the same tool, so it is offered there when companions are on and not when they are off.
     expect(await offered(owner, { surface: "chat", surfaceClass: "spoken", spoken: true })).not.toContain("impression");
+    setValue(owner, `person:${owner.id}`, "companions.allowed", true);
+    expect(await offered(owner, { surface: "chat", surfaceClass: "spoken", spoken: true })).toContain("impression");
   });
   test("SCENE-01c offers scene by surface structure, excludes guests and bare turns, preserves base set and cap", async () => {
     const actor = makePerson("owner", "scene-gate-owner");

@@ -65,7 +65,8 @@ describe("held robot synth guise", () => {
     // A turn the guise does not apply to is the customization layer again: the robot's own voice is spoken, not skipped.
     expect(voiceForSpeech({ actor: child, deviceId: device.deviceId, band: "child" })).toBe("robot-voice");
     expect(voiceForSpeech({ actor: owner, deviceId: device.deviceId, band: "adult" })).toBe(voiceForSpeech({ actor: owner, deviceId: device.deviceId, band: "adult" }));
-    expect(await runImpressionTool({ actor: owner, band: "adult", args: { action: "start", synth: id } })).toContain("robot only");
+    // IMPRESSION-02: with no robot the same call is a chat impression (it needs a conversation); without one it finds nothing.
+    expect(await runImpressionTool({ actor: owner, band: "adult", args: { action: "start", synth: id } })).toBe(IMPRESSION_UNKNOWN_LINE);
     expect(getDeviceSettingValue(device.deviceId, ROBOT_GUISE_KEY)).toBe(id);
   });
   test("speaker band and robot controls apply only the synth audience floor, including real-person synths", async () => {

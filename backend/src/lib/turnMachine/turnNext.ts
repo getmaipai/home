@@ -36,7 +36,7 @@ import { attachDocuments } from "./documents";
 import { hasNormalVoiceTag, hasWhisperTag, stripCueTags, stripWhisperTags } from "@/lib/voiceCues";
 import { isWhisperMode, noteWhisperTag } from "@/lib/whisperTurns";
 import { getDeviceById } from "@/lib/devices";
-import { voiceForSpeech } from "@/lib/voiceForSpeech";
+import { voiceForSpeech, companionOwnVoice } from "@/lib/voiceForSpeech";
 import { validateTurnInput, validateContinuationInput, BareModeForbidden, loadAllManifests, commandOpeners, computedPatternMatch, StreamSafetyRefusal, StreamUnavailable, CRISIS_RESOURCES_TEXT, crisisSupportFor, deriveCrisisResources, judgeStatusAtInsert, variedConstantReply, speechTextFor } from "@/lib/turnShared";
 import { acquireTurnLease, type TurnLease } from "@/lib/turnActivity";
 import { trackChatTurn } from "@/lib/jobs/householdQueue";
@@ -55,6 +55,7 @@ import { getHouseholdCompanion, householdCompanionAuthorId } from "@/lib/househo
 import { companionAreaOn, mayUseCompanion } from "@/lib/companionsApp";
 import { companionFits, companionLayersOf, noteRobotTurnBand, robotControlsOf, robotCompanionOf } from "@/lib/robotCompanion";
 import { synthById, maySeeSynth, synthFloor } from "@/lib/synths";
+import { currentImpression, styleImpressionBrief, synthImpressionBrief } from "@/lib/impressionState";
 import { canHaveTemporaryChat, isOwnerOrAdmin } from "@/lib/access";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { sourcesForChild, structuredPartForBand } from "@/lib/childLinks";
@@ -699,7 +700,13 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   const mentionedPersona = !robotCompanion && !temporary && !bare && opts.mentionCompanionId
     ? mentionedConversationPersona(actor, opts.mentionCompanionId)
     : null;
-  const persona = adaptPersonaToBand(tryPersona ?? (robotGuiseValid ? robotPersona : null) ?? (temporary || bare ? DEFAULT_PERSONA : mentionedPersona ?? conversationPersona(actor, conversation.companion_id)), band);
+  // IMPRESSION-02: an impression the person asked for earlier in this conversation (a synth lends its persona; a style-only one adds a brief and nothing else).
+  const impression = !temporary && !bare && !tryPersona ? currentImpression(conversation.id) : null;
+  const impressionSynth = impression?.synthId ? synthById(impression.synthId) : null;
+  const impressionPersona = impressionSynth && maySeeSynth(actor, impressionSynth) && companionFits(band, synthFloor(impressionSynth)) ? resolvePersona(impressionSynth.id) : null;
+  const basePersona = tryPersona ?? (robotGuiseValid ? robotPersona : null) ?? (temporary || bare ? DEFAULT_PERSONA : impressionPersona ?? mentionedPersona ?? conversationPersona(actor, conversation.companion_id));
+  const briefed = impression && (impressionPersona || !impression.synthId) ? { ...basePersona, impression_brief: impressionPersona ? synthImpressionBrief(impressionPersona.display_name) : styleImpressionBrief(impression.subject) } : basePersona;
+  const persona = adaptPersonaToBand(briefed, band);
   const answerVia: import("@/wire").AnsweredBy["via"] = surface === "robot" ? "device" : temporary || bare || tryPersona ? "conversation" : opts.mentionCompanionId ? mentionedPersona ? (conversation.companion_id ? mentionedPersona.id === conversation.companion_id : mentionedPersona.id === conversationPersona(actor, null).id) ? "conversation" : "mention" : "fallback" : conversation.companion_id && persona.id !== conversation.companion_id ? "fallback" : "conversation";
   // U4/RESP-01: computed once, the register's only length authority -
   // never recomputed by a later node, the same "decided once" shape
@@ -1158,6 +1165,12 @@ async function finalizeNextReply(state: TurnState, rawValue: TurnValue): Promise
   const spokenTurn = surfaceClassOf(state.surface, state.spoken) === "spoken";
   let { text, speech } = value.reply;
   let voice = value.reply.voice;
+  // IMPRESSION-02: the synth being impersonated speaks in its own voice, already on the turn that started it (the persona was fixed before the tool ran).
+  if (!voice && spokenTurn) {
+    const held = currentImpression(state.conversationId);
+    const own = held?.synthId ? companionOwnVoice(held.synthId) : undefined;
+    if (own) voice = own;
+  }
   if (value.reply.language) {
     const language = value.reply.language;
     const voices = await getOfferedVoices();

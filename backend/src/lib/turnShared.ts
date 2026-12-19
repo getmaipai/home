@@ -373,6 +373,11 @@ export function buildStablePrefix(persona: Persona = DEFAULT_PERSONA, surfaceCla
 }
 
 function stablePrefixBody(persona: Persona, surfaceClass: SurfaceClass, identityName?: string): string {
+  const body = stablePrefixCore(persona, surfaceClass, identityName);
+  return persona.impression_brief ? `${body} ${persona.impression_brief}` : body;
+}
+
+function stablePrefixCore(persona: Persona, surfaceClass: SurfaceClass, identityName?: string): string {
   if (surfaceClass === "written") {
     const base = `${identityLine(persona, identityName)} ${stableSuffixFor("written")} ${WRITTEN_ANSWER_GUIDANCE}`;
     const voiceSection = capSection(composePersonaPrompt(persona, "written"), MAX_WRITTEN_VOICE_SECTION_CHARS);

@@ -1,3 +1,4 @@
+import { companionAreaOn } from "@/lib/companionsApp";
 import type { PersonRow } from "@/types";
 import { lookNowAllowed } from "@/lib/robotVision";
 import { lookCameraAllowed } from "@/lib/perception/cameraSource";
@@ -38,7 +39,6 @@ import { codeAllowed } from "@/lib/coding/chatTool";
 import { allowedHouseholdIds } from "@/lib/household";
 import { browserAllowed } from "@/lib/stack/browserTool";
 import { mayUseClipVoices } from "@/lib/access";
-import { impressionAvailable } from "@/lib/impressionTool";
 import { isDeviceConnected } from "@/lib/deviceCommands";
 import { getDeviceState } from "@/lib/deviceStates";
 import { isAdultRole, isChildBand, isTeenBand, isAdultBand } from "@/lib/audience";
@@ -213,7 +213,8 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const writingFormatOk = !input.bare && input.surfaceClass === "written" && safeGate(() => writingFormatsFor(input.actor).length > 0);
   const voiceoverOk = !input.bare && !input.spoken && input.surfaceClass === "written" && speakerAgeBand(input.actor, new Date()) === "adult" && input.actor.role !== "guest" && (await readiness(async () => (await roleHealth("voice")).availability === "ready"));
   const sceneOk = !input.bare && input.actor.role !== "guest" && (input.spoken || input.surfaceClass !== "written" || input.budget.rounds > 0);
-  const impressionOk = !input.bare && input.surface === "robot" && input.surfaceClass === "spoken" && !!input.deviceId && impressionAvailable(input.actor, input.band, input.deviceId);
+  // IMPRESSION-02: the companion turn path has one impression tool for chat and robot alike (a synth lends its voice, or the companion imitates the manner only).
+  const impressionOk = !input.bare && !input.temporary && (input.surface === "chat" || input.surface === "robot") && input.actor.role !== "guest" && safeGate(() => companionAreaOn(input.actor));
   const robotState = input.surface === "robot" && input.deviceId ? getDeviceState(input.deviceId) : null;
   const songNameOk = sceneOk && input.surface === "robot" && !!input.deviceId && isDeviceConnected(input.deviceId) && !!robotState?.reachable && !robotState.muted;
   // ROBOT-LOOK-NOW-01: only a turn on a robot that has its camera on can look.
