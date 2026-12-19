@@ -224,13 +224,16 @@ export function questionChoices(options: readonly string[], suggested?: number):
   return options.map((label, index) => ({ id: String(index), label, ...(suggested === index + 1 ? { suggested: true } : {}) }));
 }
 
-/** What a group of steps holds, in plain words: reads, commands, writes and fetches counted in that order. Undefined when nothing is countable. */
+/** What a group of steps holds, in plain words: reads, searches, commands, writes and fetches counted in that order. Undefined when nothing is countable. */
 export function groupWords(parts: readonly { type: string; toolName?: string }[]): string | undefined {
   const count = (toolName: string) => parts.filter((part) => part.type === "tool-call" && part.toolName === toolName).length;
   const phrases: string[] = [];
   const reads = count("read");
   if (reads === 1) phrases.push(i18n._({ id: "Read 1 file", message: "Read 1 file" }));
   else if (reads > 1) phrases.push(i18n._({ id: "Read {n} files", message: "Read {n} files", values: { n: reads } }));
+  const searches = count("search");
+  if (searches === 1) phrases.push(i18n._({ id: "Searched once", message: "Searched once" }));
+  else if (searches > 1) phrases.push(i18n._({ id: "Searched {n} times", message: "Searched {n} times", values: { n: searches } }));
   const commands = count("command");
   if (commands === 1) phrases.push(i18n._({ id: "Ran 1 command", message: "Ran 1 command" }));
   else if (commands > 1) phrases.push(i18n._({ id: "Ran {n} commands", message: "Ran {n} commands", values: { n: commands } }));

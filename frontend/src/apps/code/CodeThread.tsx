@@ -87,7 +87,7 @@ const StateContext = createContext<CodeThreadState | null>(null);
 const WaitingContext = createContext<ReturnType<typeof pendingCards>>([]);
 const useState_ = (): CodeThreadState => { const s = useContext(StateContext); if (!s) throw new Error("CodeThread slots render inside CodeThread"); return s; };
 
-/** The hub's transcript as assistant-ui messages: the agent's text as text, each command, file change, plan, request and stop as a tool-call part the fallback draws. */
+/** The hub's transcript as assistant-ui messages: the agent's text as text, each command, file change, search, plan, request and stop as a tool-call part the fallback draws. */
 /** CODE-UI-04: an approval, question or look that still waits on the person. */
 export const isPendingCard = (p: CodePart): boolean => (p.type === "approval" && p.status === "pending") || (p.type === "question" && p.answered === undefined) || (p.type === "review" && p.done !== true);
 /** CODE-UI-04: the waiting cards, oldest first, as the tool parts the transcript would have drawn. */
@@ -120,6 +120,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
       const id = `${m.id}:${i}`;
       if (p.type === "text") content.push({ type: "text", text: p.text });
       else if (p.type === "tool") content.push({ type: "tool-call", toolCallId: id, toolName: p.tool, args: { summary: p.summary }, ...(p.status === "running" ? {} : { result: { exit_code: p.exit_code ?? (p.status === "failed" ? 1 : 0), output: p.output ?? "" } }) });
+      else if (p.type === "search") content.push({ type: "tool-call", toolCallId: id, toolName: "search", args: { pattern: p.pattern, matches: p.matches }, result: {} });
       else if (p.type === "plan") content.push({ type: "tool-call", toolCallId: id, toolName: "plan", args: { done: p.items.filter((x) => x.done).length, total: p.items.length }, result: {} });
       // CODE-UI-04: a card still waiting on the person sits above the composer (pendingCards), not in the transcript.
       else if (isPendingCard(p)) return;
@@ -203,6 +204,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     }
     case "file_write": return <p className="truncate font-mono text-body text-muted-foreground">{i18n._({ id: "Changed {path}", message: "Changed {path}", values: { path: String(args.summary ?? "") } })}</p>;
     case "read": case "fetch": return <p className="truncate font-mono text-body text-muted-foreground">{String(args.summary ?? "")}</p>;
+    case "search": return <p className="truncate font-mono text-body text-muted-foreground">{i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } })}</p>;
     case "plan": return <p className="text-body text-muted-foreground">{i18n._({ id: "Plan updated: {done} of {total} steps done.", message: "Plan updated: {done} of {total} steps done.", values: { done: Number(args.done ?? 0), total: Number(args.total ?? 0) } })}</p>;
     case "approval": {
       const words = approvalWords(String(args.effect ?? ""));

@@ -12,6 +12,9 @@ describe("groupWords", () => {
     expect(groupWords(tools("file_write", "read"))).toBe("Read 1 file, wrote 1 file");
     expect(groupWords(tools("fetch", "fetch"))).toBe("Fetched 2 pages");
   });
+  test("counts search disclosures in a folded tool group", () => {
+    expect(groupWords(tools("search", "search", "command"))).toBe("Searched 2 times, ran 1 command");
+  });
   test("parts that are not these tools are ignored; nothing countable gives undefined", () => {
     expect(groupWords([{ type: "text" }, ...tools("command")])).toBe("Ran 1 command");
     expect(groupWords([{ type: "text" }])).toBeUndefined();

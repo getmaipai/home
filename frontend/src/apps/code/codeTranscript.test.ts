@@ -17,6 +17,10 @@ describe("activityOf", () => {
   test("an empty transcript has nothing", () => {
     expect(activityOf([])).toEqual({ commands: [], files: [], plan: null });
   });
+  test("the todo plan data reaches the existing Plan tab without reshaping", () => {
+    const items = [{ text: "Inspect routes", done: true }, { text: "Update tests", done: false }];
+    expect(activityOf([msg(1, [{ type: "plan", items }])]).plan).toEqual({ steps: ["Inspect routes", "Update tests"], done: 1 });
+  });
 });
 
 test("fileTreeOf lists each folder once, ahead of its files", () => {
@@ -98,6 +102,20 @@ test("the hub's transcript becomes thread messages: text, commands with output, 
   const parts = out[1]!.content as { type: string; toolName?: string }[];
   // CODE-UI-04: the pending approval sits above the composer, so the transcript leaves it out.
   expect(parts.map((p) => p.toolName ?? p.type)).toEqual(["text", "command"]);
+});
+test("search parts render as shipped tool disclosures with the pattern and match count", () => {
+  const out = toThreadMessages([msg(1, [
+    { type: "tool", tool: "command", status: "done", summary: "pwd", output: "/workspace" },
+    { type: "search", pattern: "TODO", matches: 4 },
+    { type: "search", pattern: "src/", matches: 12 },
+    { type: "tool", tool: "file_write", status: "done", summary: "src/a.ts" },
+    { type: "plan", items: [{ text: "Inspect", done: true }, { text: "Fix", done: false }] },
+  ])], false);
+  const parts = out[0]!.content as { type: string; toolName?: string; args?: Record<string, unknown> }[];
+  expect(parts.map((p) => p.toolName ?? p.type)).toEqual(["command", "search", "search", "file_write", "plan"]);
+  expect(parts.slice(1, 3).map((p) => p.args)).toEqual([
+    { pattern: "TODO", matches: 4 }, { pattern: "src/", matches: 12 },
+  ]);
 });
 test("waiting cards leave the transcript and sit above the composer, oldest first; settled ones stay put", () => {
   const list = [msg(1, [{ type: "question", request_id: "q", question: "Which?", options: ["a"] }, { type: "approval", request_id: "a1", effect: "push", status: "allowed" }]), msg(2, [{ type: "approval", request_id: "a2", effect: "command", status: "pending" }, { type: "review", request_id: "r", summary: "Look", done: true }])];
