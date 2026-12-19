@@ -387,6 +387,7 @@ export const memoryRecords = sqliteTable("memory_records", {
   lastUsedAt: text("last_used_at").notNull(),
   validFrom: text("valid_from"),
   validTo: text("valid_to"),
+  dueAt: text("due_at"),
   expiredAt: text("expired_at"),
   supersededBy: text("superseded_by"),
   embeddingSpace: text("embedding_space"),

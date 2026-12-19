@@ -34,6 +34,7 @@ export function toMemoryRecord(row: MemoryRecordRow): MemoryRecord {
     last_used_at: row.lastUsedAt,
     valid_from: row.validFrom,
     valid_to: row.validTo,
+    due_at: row.dueAt,
     expired_at: row.expiredAt,
     superseded_by: row.supersededBy,
     embedding_space: row.embeddingSpace,

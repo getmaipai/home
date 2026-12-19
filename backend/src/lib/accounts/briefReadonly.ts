@@ -61,6 +61,7 @@ export type BriefDeps = {
   /** An unattended turn may never park an ask (askAllowed: false) and only names the brief tools. */
   runTurn(input: { conversationId: string; person: BriefPerson; gate: BriefGate; run: object; askAllowed: false; tools: readonly string[] }): Promise<{ text: string }>;
   notify(typeId: string, vars: Record<string, string>, personId: string): Promise<void>;
+  openLoops?(personId: string): Promise<Array<{ text: string; due_at: string | null }>> | Array<{ text: string; due_at: string | null }>;
   /** What the tools did in this run and what policy decided; none wired means no rows. */
   auditRows?(conversationId: string): Promise<BriefAuditRow[]>;
   /** A second sender a caller may wire for its own reasons; this module never calls it, so the notice above rides whatever
@@ -96,7 +97,7 @@ export async function runReadonlyBrief({ person, trigger }: { person: BriefPerso
     const parsed = parseBriefOutput(turn.text);
     if (!parsed.ok) throw new Error("brief answer off schema");
     const auditRows = deps.auditRows ? await deps.auditRows(conversationId) : [];
-    const { sent } = await deliverBrief(parsed.value, auditRows, person.id, deps.notify);
+    const { sent } = await deliverBrief(parsed.value, auditRows, person.id, deps.notify, deps.openLoops ? await deps.openLoops(person.id) : []);
     return { status: "ran", conversationId, channels: ["in_app"], notified: sent };
   } catch {
     // A brief that did not finish says so once, through the same declared channel, and keeps the failure to itself.

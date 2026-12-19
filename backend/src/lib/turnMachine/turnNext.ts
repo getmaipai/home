@@ -68,6 +68,8 @@ import { pickStatusPhrase } from "@/lib/statusPhrases";
 import { getPersonSettingValue, getDeviceSettingValue } from "@/lib/settings";
 import { planFor } from "@/lib/register";
 import { isWrittenAdultTurn, surfaceClassOf } from "@/lib/surfaceClass";
+import { maybeRememberCommitment } from "@/lib/openLoops";
+import { audienceBand } from "@/lib/audience";
 import { languageLineFor } from "@/lib/turnMachine/languageLine";
 import { liveSelfKnowledgeLine } from "@/lib/selfKnowledgeLive";
 import { whisperLineFor } from "@/lib/turnMachine/whisperLine";
@@ -387,7 +389,12 @@ function logResult(state: TurnState, actor: PersonRow, surface: Surface, text: s
   // A turn cut off before any of its reply reached the person (a Stop right after sending, a reopened voice turn) leaves no
   // judge-eligible row, however its words classify: nothing was said back, so nothing is learned from it.
   const nothingDelivered = value.reply.text.trim() === "";
-  logTurn(actor, surface, text, value, { ...opts, answeredBy: value.answered_by ?? null, judgeStatus: state.bare || state.inbound || minorPictureTurn || nothingDelivered ? "skipped" : judgeStatusAtInsert(value, state.signal, text) });
+  const judgeStatus = state.bare || state.inbound || minorPictureTurn || nothingDelivered ? "skipped" : judgeStatusAtInsert(value, state.signal, text);
+  logTurn(actor, surface, text, value, { ...opts, answeredBy: value.answered_by ?? null, judgeStatus });
+  // OPENLOOP-01: the classifier sees only the person's own written chat text; its failure never affects the completed turn.
+  if (judgeStatus !== "skipped" && !state.crisis && !state.ephemeral) {
+    void maybeRememberCommitment({ person: actor, band: audienceBand(actor), surface, temporary: state.temporary, spoken: state.planBasis.surfaceClass !== "written", text: state.utterance }).catch(() => {});
+  }
   // THIN-7E (ASK-01): the question the reply ended with stands as the conversation's pending ask only
   // now that the delivered text is known to carry it (a refusal that lost it commits nothing).
   state.askCommit?.(value.reply.text);

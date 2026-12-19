@@ -75,12 +75,16 @@ export async function deliverBrief(
   auditRows: readonly BriefAuditRow[],
   personId: string,
   notify: (typeId: string, vars: Record<string, string>, personId: string) => Promise<void>,
+  openLoops: readonly { text: string; due_at: string | null }[] = [],
 ): Promise<{ sent: boolean }> {
-  if (output.nothing_new) return { sent: false };
-  const parts = [output.summary, ...output.items.map((item) => item.text), ...needsYouLines(auditRows)];
+  if (output.nothing_new && openLoops.length === 0) return { sent: false };
+  const loopItems = openLoops.slice(0, 3).map((loop) => `${loop.text}${loop.due_at ? ` (due ${loop.due_at.slice(0, 10)})` : ""}. You can set a reminder.`);
+  const parts = [...(output.nothing_new ? [] : [output.summary, ...output.items.map((item) => item.text)]), ...needsYouLines(auditRows), ...loopItems];
   // DRAFT-OFFER-01: the items the note says need an answer ride along as data, so the screen can offer "Draft a reply" on the person's tap.
   // The offer only names the item; the draft itself is an attended turn behind the approval card, never part of this unattended run.
-  const replyItems = replyOffers(output);
-  await notify("brief.ready", { text: scrubNote(parts.join("\n")), ...(replyItems.length > 0 ? { reply_items: JSON.stringify(replyItems) } : {}) }, personId);
+  const replyItems = output.nothing_new ? [] : replyOffers(output);
+  // OPENLOOP-01: a due commitment is its own offer (set a reminder), never a mail reply.
+  const reminderItems = openLoops.slice(0, 3).map((loop) => scrubNote(loop.text));
+  await notify("brief.ready", { text: scrubNote(parts.join("\n")), ...(replyItems.length > 0 ? { reply_items: JSON.stringify(replyItems) } : {}), ...(reminderItems.length > 0 ? { reminder_items: JSON.stringify(reminderItems) } : {}) }, personId);
   return { sent: true };
 }

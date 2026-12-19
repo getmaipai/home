@@ -242,6 +242,7 @@ export interface RememberInput {
    * both until the judge needed to write a real one. */
   valid_from?: string | null;
   valid_to?: string | null;
+  due_at?: string | null;
   /** Skips remember()'s own embed() round trip when the caller already
    * has a real vector for this EXACT text (lib/memoryJudge.ts's judge:
    * it already embeds a candidate fact once for its own dedupe search,
@@ -278,6 +279,7 @@ export function remember(actor: PersonRow, input: RememberInput): MemoryOpResult
     childDisclosureSetAt: input.child_disclosure_set_at,
     validFrom: input.valid_from,
     validTo: input.valid_to,
+    dueAt: input.due_at,
     precomputedEmbedding: input.precomputed_embedding,
     deviceId: input.device_id,
     createdBy: input.created_by ?? actor.id,

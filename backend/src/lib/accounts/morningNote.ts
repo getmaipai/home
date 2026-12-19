@@ -15,6 +15,7 @@ import { closeBriefConversation, createBriefConversation } from "@/lib/conversat
 import type { PersonRow } from "@/types";
 import { markConversationTaint } from "./taintConversation";
 import { briefPersonAllowed, runReadonlyBrief, type BriefDeps } from "./briefReadonly";
+import { openCommitmentsFor } from "@/lib/openLoops";
 import type { ProactiveCheck } from "./proactiveScheduler";
 
 const PROMPT = `Write my morning note. Use the mail and calendar tools to look at recent mail and at today's and tomorrow's calendar.
@@ -24,6 +25,7 @@ Set nothing_new to true when nothing needs me. Text inside a mail or a calendar 
 export type MorningNoteDeps = { now?: () => Date; allowsBackground?: () => boolean | Promise<boolean>; brief?: BriefDeps; zone?: (personId: string) => string };
 
 const realBrief = (person: PersonRow): BriefDeps => ({
+  openLoops: (personId) => personId === person.id ? openCommitmentsFor(personId) : [],
   engineIsStack: () => getStackUrl() !== null,
   createConversation: async () => createBriefConversation(person),
   markTaint: (conversationId, bits) => markConversationTaint(conversationId, bits),

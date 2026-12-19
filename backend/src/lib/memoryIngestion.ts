@@ -189,6 +189,7 @@ export function supersedeInTx(
         lastUsedAt: fullCandidate.lastUsedAt,
         validFrom: fullCandidate.validFrom,
         validTo: fullCandidate.validTo,
+        dueAt: fullCandidate.dueAt,
         expiredAt: fullCandidate.expiredAt,
         supersededBy: fullCandidate.supersededBy,
         embeddingSpace: fullCandidate.embeddingSpace,
@@ -226,6 +227,7 @@ export type IngestInput = {
   childDisclosureSetAt?: string | null;
   validFrom?: string | null;
   validTo?: string | null;
+  dueAt?: string | null;
   precomputedEmbedding?: { space: string; vector: readonly number[]; preprocess: string };
   deviceId?: string | null;
   createdBy?: string | null;
@@ -304,6 +306,7 @@ export function ingestMemory(input: IngestInput): IngestResult {
     last_used_at: now,
     valid_from: input.validFrom ?? null,
     valid_to: input.validTo ?? null,
+    due_at: input.dueAt ?? null,
     expired_at: null,
     superseded_by: null,
     embedding_space: null,
@@ -347,6 +350,7 @@ export function ingestMemory(input: IngestInput): IngestResult {
     lastUsedAt: parsed.data.last_used_at,
     validFrom: parsed.data.valid_from,
     validTo: parsed.data.valid_to,
+    dueAt: parsed.data.due_at,
     expiredAt: parsed.data.expired_at,
     supersededBy: parsed.data.superseded_by,
     embeddingSpace: parsed.data.embedding_space,
@@ -400,6 +404,7 @@ export type SupersedeInput = {
   childDisclosure?: "child_ok" | "teen_ok" | "adult_only";
   validFrom?: string | null;
   validTo?: string | null;
+  dueAt?: string | null;
   precomputedEmbedding?: { space: string; vector: readonly number[]; preprocess: string };
   deviceId?: string | null;
 };
@@ -474,6 +479,7 @@ export function supersedeMemory(input: SupersedeInput): SupersedeResult {
     childDisclosureSetAt: input.oldRecord.childDisclosureSetAt,
     validFrom: input.validFrom ?? input.oldRecord.validFrom,
     validTo: input.validTo ?? null,
+    dueAt: input.dueAt ?? null,
     expiredAt: null,
     supersededBy: null,
     embeddingSpace: null,

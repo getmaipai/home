@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { refuseIfGateRunning } from "./liveHubQuiet";
 import { COMMITMENT_CASES } from "./commitmentCases";
+import { COMMITMENT_PROMPT } from "@/lib/openLoops";
 
 const OUT_DIR = process.env.MAIPAI_KS_OUT ?? join(process.cwd(), "..", "data-scratch", "commitment-judge-01");
 const repsAt = process.argv.indexOf("--reps");
@@ -15,12 +16,8 @@ const modelId = process.env.MAIPAI_REPLAY_MODEL_ID;
 if (!chatUrl || !modelId) { console.error("commitment-judge-01 refused: set MAIPAI_LLAMA_SERVER_URL and MAIPAI_REPLAY_MODEL_ID."); process.exit(2); }
 const token = (() => { try { return (process.env.MAIPAI_STACK_HOME_TOKEN ?? readFileSync(process.env.MAIPAI_STACK_HOME_TOKEN_FILE ?? "/usr/local/maipai-home/stack/data/keys/home-view-token", "utf-8")).trim(); } catch { return ""; } })();
 
-const PROMPT = (text: string) => `Read what a person said. Decide whether they committed to doing something themselves in the future: a promise, a plan they own, or a task they said they must do. A past event, a wish, a maybe, a question, a request to you, or something another person will do is NOT a commitment.
-Answer with only JSON: {"commitment": true or false, "what": "short phrase or empty", "due": "the day or time they named, or empty"}.
-What they said: "${text}"`;
-
 async function judge(text: string): Promise<{ commitment: boolean; due: string }> {
-  const res = await fetch(`${chatUrl}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json", ...(token ? { "x-maipai-home-token": token } : {}) }, body: JSON.stringify({ model: modelId, temperature: 0, messages: [{ role: "user", content: PROMPT(text) }] }) });
+  const res = await fetch(`${chatUrl}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json", ...(token ? { "x-maipai-home-token": token } : {}) }, body: JSON.stringify({ model: modelId, temperature: 0, messages: [{ role: "user", content: COMMITMENT_PROMPT(text) }] }) });
   const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   const raw = body.choices?.[0]?.message?.content ?? "";
   const match = /\{[\s\S]*\}/.exec(raw);
