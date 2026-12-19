@@ -111,7 +111,7 @@ const MODELS_SCRIPT = [
   "chmod 700 \"$PI_CODING_AGENT_DIR\"",
   "mkdir -p \"$PI_CODING_AGENT_DIR/extensions\" && cat > \"$PI_CODING_AGENT_DIR/extensions/coding-tools.mjs\" <<\'MAIPAI_PI_TOOLS_EOF\'\n" + PI_EXTENSION + "\nMAIPAI_PI_TOOLS_EOF",
   "node -e 'require(\"node:fs\").writeFileSync(process.env.PI_CODING_AGENT_DIR+\"/models.json\",process.env.MAIPAI_MODELS_JSON)'",
-  "exec pi --mode json --no-skills --no-prompt-templates --no-themes --no-mcp --no-context-files -e /opt/maipai-code/extensions/guards.mjs -e /opt/maipai-code/extensions/approval.mjs -e \"$PI_CODING_AGENT_DIR/extensions/coding-tools.mjs\" $PI_TODO_EXTENSION --session-dir \"$PI_SESSION_DIR\" $PI_CONTINUE --provider maipai --model coding --tools \"$PI_TOOLS\" --system-prompt \"$MAIPAI_SYSTEM_PROMPT\" -- \"$1\"",
+  "exec pi --mode json --no-extensions --no-approve --no-skills --no-prompt-templates --no-themes --no-mcp --no-context-files -e /opt/maipai-code/extensions/guards.mjs -e /opt/maipai-code/extensions/approval.mjs -e \"$PI_CODING_AGENT_DIR/extensions/coding-tools.mjs\" $PI_TODO_EXTENSION --session-dir \"$PI_SESSION_DIR\" $PI_CONTINUE --provider maipai --model coding --tools \"$PI_TOOLS\" --system-prompt \"$MAIPAI_SYSTEM_PROMPT\" -- \"$1\"",
 ].join("\n");
 export function piCommand(message: string, continued: boolean, tools: string[]): string[] {
   void continued; void tools;

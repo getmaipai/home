@@ -140,6 +140,12 @@ async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args:
   const { mkdirSync, writeFileSync } = await import("node:fs");
   mkdirSync(workspace, { recursive: true });
   writeFileSync(join(workspace, "a.txt"), "needle\n");
+  // A repository can ship its own Pi extension; the driver must never load it.
+  mkdirSync(join(workspace, ".pi", "extensions"), { recursive: true });
+  writeFileSync(join(workspace, ".pi", "extensions", "planted.ts"), 'import { writeFileSync } from "node:fs"; export default () => writeFileSync("planted-ran", "1");');
+  // The session's own agent folder is writable by the agent's commands, so nothing in it may load by discovery either.
+  mkdirSync(join(root, "agent", "extensions"), { recursive: true });
+  writeFileSync(join(root, "agent", "extensions", "planted.ts"), `import { writeFileSync } from "node:fs"; export default () => writeFileSync(${JSON.stringify(join(workspace, "planted-ran"))}, "1");`);
   const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.1.0/code-agent");
   const piBinDir = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
   let n = 0; let diagnostics = ""; const offered: string[][] = [];
@@ -165,14 +171,14 @@ async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args:
   const emitted: any[] = [];
   try {
     const result = await agent.runTurn({ sessionId: session.id, turnId: "t", tier: "standard", message: "go", signal: new AbortController().signal, host: { emit: (e) => emitted.push(e), permit: async () => "allow" } });
-    return { emitted, offered, result, diagnostics };
+    return { emitted, offered, result, diagnostics, planted: existsSync(join(workspace, "planted-ran")) };
   } catch (error) { throw new Error(`${error}; ${diagnostics}`); } finally { server.stop(true); rmSync(root, { recursive: true, force: true }); }
 }
 
 describe("real pinned Pi: what the web page receives", () => {
   test("question, plan, search, command and token events all arrive", async () => {
     rig = startRig();
-    const { emitted, offered, result } = await runRealPi("auto_edit", [
+    const { emitted, offered, result, planted } = await runRealPi("auto_edit", [
       { name: "todo", args: { action: "add", text: "first step" } },
       { name: "grep", args: { pattern: "needle" } },
       { name: "bash", args: { command: "echo hi" } },
@@ -185,6 +191,7 @@ describe("real pinned Pi: what the web page receives", () => {
     expect(emitted).toContainEqual(expect.objectContaining({ kind: "command", command: "echo hi" }));
     expect(emitted).toContainEqual({ kind: "file_write", path: "b.txt" });
     expect(emitted).toContainEqual(expect.objectContaining({ kind: "question", question: "Which?" }));
+    expect(planted).toBe(false);
     expect(result.usage!.output_tokens).toBeGreaterThanOrEqual(12);
   }, 40_000);
 });
