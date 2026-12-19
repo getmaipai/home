@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { makeDir } from "@/lib/classFolders";
 import { dirname, join } from "node:path";
 import { classDir } from "@/lib/paths";
 
@@ -34,7 +35,7 @@ function owners(): Map<string, string> {
 function save(): void {
   const map = owners();
   while (map.size > OWNERS_CAP) map.delete(map.keys().next().value as string);
-  try { mkdirSync(dirname(ownersFile()), { recursive: true }); writeFileSync(ownersFile(), JSON.stringify(Object.fromEntries(map))); } catch { /* the in-memory copy still serves this run */ }
+  try { makeDir(dirname(ownersFile()), { recursive: true }); writeFileSync(ownersFile(), JSON.stringify(Object.fromEntries(map))); } catch { /* the in-memory copy still serves this run */ }
 }
 export function rememberBrowserSessionPerson(sessionId: string, personId: string): void { owners().set(sessionId, personId); save(); }
 export function browserSessionPerson(sessionId: string): string | undefined { return owners().get(sessionId); }

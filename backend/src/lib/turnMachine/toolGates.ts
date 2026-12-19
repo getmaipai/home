@@ -235,7 +235,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   let houseOk = !input.bare && !input.spoken && input.surfaceClass === "written" && input.actor.role !== "guest" && houseMode !== "never" && !(input.surface === "robot");
   if (houseOk && houseAnyConnected()) {
     if (registry) {
-      const band: HouseBand = input.band === "child" || input.band === "teen" ? input.band : "adult";
+      const band = (isChildBand(input.band) || isTeenBand(input.band) ? input.band : "adult") as HouseBand;
       const visible = visibleHouseEntities({ actor: { id: input.actor.id, role: input.actor.role as import("@/lib/house/access").HouseActor["role"], band }, permissions: effectivePermissions(input.actor.id), entities: registry.entities });
       houseOk = visible.length > 0;
       if (houseOk) houseContext = { visible, areas: registry.areas };

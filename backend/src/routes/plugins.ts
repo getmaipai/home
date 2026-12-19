@@ -1,4 +1,4 @@
-import { isAdultBand, isAdultRole } from "@/lib/audience";
+import { isAdultBand, isAdultRole, isChildBand } from "@/lib/audience";
 import { writingFormatsFor } from "@/lib/writingFormats";
 import { join } from "node:path";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -152,7 +152,7 @@ export async function writtenChatToolIds(actor: PersonRow): Promise<Set<string>>
     assistantOk,
     // lookCamera, whoIsThat, identifyThing and investigate stay false here; PERCEPT-54 self_knowledge is by structure, as in toolGates.ts.
     false, false, false, false,
-    band !== "child",
+    !isChildBand(band),
     { paperlessOk, mealieOk },
   );
   return new Set(budget.tools_offered.filter((id) => id === "house" ? Boolean(houseOk && houseContext && houseToolSpec(houseContext)) : id === "uptime" ? uptimeOk : id === "paperless" ? paperlessOk : id === "mealie" ? mealieOk : id === "mail" ? mailOk : id === "calendar" ? calendarOk : id === "assistant" ? assistantOk : (id === VOICEOVER_TOOL_ID || id === CHANGE_VOICE_TOOL_ID || id === MAKE_SPEECH_TOOL_ID ? voiceoverOk : id === MAKE_INSPIRED_VOICE_TOOL_ID ? inspiredVoiceOk : toolSpecFor(id) !== null)));

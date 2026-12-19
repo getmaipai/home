@@ -1,4 +1,5 @@
 import type { PersonRow } from "@/types";
+import { isAdultBand } from "@/lib/audience";
 import { setValue, getDeviceSettingValue } from "@/lib/settings";
 import { getDeviceById } from "@/lib/devices";
 import { listSynths, maySeeSynth, synthById, synthFloor, synthPersona } from "@/lib/synths";
@@ -91,7 +92,7 @@ export async function runImpressionTool(input: { actor: PersonRow; args: Record<
   const kind = input.args.kind === "character" ? "character" : "person";
   if (kind === "person" && householdMemberNamed(requested)) return FAMILY_LINE;
   // A teen or a child gets no real person outside the household or a public figure (SAFETY.md, real people); a made-up character is fine.
-  if (kind === "person" && input.band !== "adult") return REAL_PERSON_LINE;
+  if (kind === "person" && !isAdultBand(input.band)) return REAL_PERSON_LINE;
   startImpression(input.conversationId, { synthId: null, subject: requested.slice(0, 120), kind });
   return `Impression started. ${styleImpressionBrief(requested.slice(0, 120))}`;
 }

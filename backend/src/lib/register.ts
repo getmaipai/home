@@ -1,4 +1,5 @@
 import type { ReplyPlan } from "@maipai/spec/gen/ts/reply-plan.js";
+import { isChildBand, isTeenBand } from "@/lib/audience";
 import type { TurnSignal } from "@maipai/spec/gen/ts/turn-signal.js";
 import type { Persona } from "@/lib/persona";
 import type { Surface } from "@/lib/turnShared";
@@ -241,11 +242,11 @@ export function planFor(input: PlanInput): ReplyPlan {
     if (plan.pick !== "required") forbid("pick");
   }
   if (input.evidence.sources < 1 && !input.evidence.deliverable && plan.point !== "required") forbid("point");
-  if (input.band === "child") {
+  if (isChildBand(input.band)) {
     forbid("point"); maxWords = Math.min(maxWords, 40);
   }
-  const vocabulary = input.band === "child" ? "simple" : input.band === "teen" ? "standard" : (input.companion.vocabulary ?? input.companion.complexity ?? "standard");
-  const explanation_style = input.band === "child" ? "concrete" : input.band === "teen" ? "plain" : "full";
+  const vocabulary = isChildBand(input.band) ? "simple" : isTeenBand(input.band) ? "standard" : (input.companion.vocabulary ?? input.companion.complexity ?? "standard");
+  const explanation_style = isChildBand(input.band) ? "concrete" : isTeenBand(input.band) ? "plain" : "full";
   return {
     moves: plan,
     playfulness,

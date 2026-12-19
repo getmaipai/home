@@ -1,5 +1,5 @@
 import { i18n } from "@lingui/core";
-import { isGuestRole } from "@/lib/audience";
+import { isAdultRole, isGuestRole } from "@/lib/audience";
 import { useQuery } from "@tanstack/react-query";
 import { HeaderSearchOptionsContext } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderSearch";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -337,7 +337,7 @@ function RoutesInnerContent({ person, onPersonChange, onSignedOut }: { person: R
   const location = useLocation();
   const everyApp = useAppCatalog();
   // ACTIVITY-PAGE-01: a guest has no jobs of their own, so no Activity entry in the rail, the drawer or All apps.
-  const appCatalog = useMemo(() => everyApp.filter((app) => !(person.role === "guest" && app.to === ACTIVITY_PATH) && !(app.to === BROWSER_PATH && !(isOwnerOrAdminRole(person.role) || person.role === "adult"))), [everyApp, person.role]);
+  const appCatalog = useMemo(() => everyApp.filter((app) => !(person.role === "guest" && app.to === ACTIVITY_PATH) && !(app.to === BROWSER_PATH && !(isOwnerOrAdminRole(person.role) || isAdultRole(person.role)))), [everyApp, person.role]);
   // The kit's phone layouts keep one column and the larger kid targets for a child (docs/design/phone-minimal-2026-10-25.md P4a):
   // the page says whose band it is, the kit's CSS reads it.
   useEffect(() => {
@@ -728,7 +728,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="privacy" element={<PrivacyPage />} />
             <Route path="users" element={<UsersPage person={person} />} />
             <Route path="reference/*" element={<ReferencePage person={person} />} />
-            <Route path="browser" element={isOwnerOrAdminRole(person.role) || person.role === "adult" ? <Suspense fallback={null}><BrowserPage canCreate={isOwnerOrAdminRole(person.role)} /></Suspense> : <Navigate to="/" replace />} />
+            <Route path="browser" element={isOwnerOrAdminRole(person.role) || isAdultRole(person.role) ? <Suspense fallback={null}><BrowserPage canCreate={isOwnerOrAdminRole(person.role)} /></Suspense> : <Navigate to="/" replace />} />
             <Route path="wikipedia/*" element={<WikipediaPage person={person} />} />
             <Route path="all-apps" element={<AllAppsPage person={person} />} />
             {/* MEDIA-VIDEOS-01: the Pick up shelf's `/media/<id>` link opens the item in the app that owns its kind. */}

@@ -1,4 +1,5 @@
 import { MAKE_BAND_TOOL_ID, runMakeBand } from "@/lib/music/band";
+import { isAdultBand, isTeenBand } from "@/lib/audience";
 import { isStudioTool, runStudioTool } from "@/lib/music/studioTools";
 import { GENERATE_MUSIC_TOOL_ID, EDIT_MUSIC_TOOL_ID, runGenerateMusic, runEditMusic } from "@/lib/music/tool";
 import { MAKE_SOUND_TOOL_ID, runMakeSound } from "@/lib/music/soundMaker";
@@ -644,7 +645,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
 
     if (tool === SELF_KNOWLEDGE_TOOL_ID) {
       const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
-      const outcome = await runSelfKnowledgeTool({ actor: state.actor, band: band === "adult" || band === "teen" ? band : "child", args: args as Record<string, unknown>, callId });
+      const outcome = await runSelfKnowledgeTool({ actor: state.actor, band: (isAdultBand(band) || isTeenBand(band) ? band : "child") as "adult" | "teen" | "child", args: args as Record<string, unknown>, callId });
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
