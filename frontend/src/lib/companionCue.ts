@@ -31,10 +31,10 @@ export const CUE_MOTION: Record<CompanionCue, CueMotionSpec | null> = {
   // a gentle lean-in with a soft glow, held three seconds
   offer: {
     keyframes: [
-      { transform: "translateY(0) scale(1)", filter: "drop-shadow(0 0 0 rgba(255,255,255,0))" },
-      { transform: "translateY(-6px) scale(1.03)", filter: "drop-shadow(0 0 12px rgba(255,255,255,0.45))", offset: 0.15 },
-      { transform: "translateY(-6px) scale(1.03)", filter: "drop-shadow(0 0 12px rgba(255,255,255,0.45))", offset: 0.85 },
-      { transform: "translateY(0) scale(1)", filter: "drop-shadow(0 0 0 rgba(255,255,255,0))" },
+      { transform: "translateY(0) scale(1)", filter: "drop-shadow(0 0 0 color-mix(in srgb, var(--foreground) 0%, transparent))" },
+      { transform: "translateY(-6px) scale(1.03)", filter: "drop-shadow(0 0 12px color-mix(in srgb, var(--foreground) 45%, transparent))", offset: 0.15 },
+      { transform: "translateY(-6px) scale(1.03)", filter: "drop-shadow(0 0 12px color-mix(in srgb, var(--foreground) 45%, transparent))", offset: 0.85 },
+      { transform: "translateY(0) scale(1)", filter: "drop-shadow(0 0 0 color-mix(in srgb, var(--foreground) 0%, transparent))" },
     ],
     options: { duration: 3000, easing: "ease-in-out" },
   },
