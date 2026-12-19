@@ -2,7 +2,7 @@
 
 Home already has most of the agent shape on main: scheduled turns, reply alerts, errands, brakes, undo, a hosted browser. The gap is proof on the live hub. Build proof first, then deliverables, a sensitive-data guard, phone-side approvals and a local two-way channel.
 
-Page type: design plan (a working record, never published). Audience: developer. Status: proposed, for the architect's verdict. Nothing here is built. Review by Fable (read-only), 2026-12-18.
+Page type: design plan (a working record, never published). Audience: developer. Status (2026-12-19): built on main: 2, 6 to 17 and 20 (16 is a measurement only). Blocked on Jesse: 1, 3, 4, 5 and 18. Not started: 19. Nothing here is shipped to the live hub by this status. Review by Fable (read-only), 2026-12-18.
 
 Read against `3ddb85354` on 2026-12-18. Statuses come from `docs/plans/parity-scorecard.md`, plus file and header reads in `backend/src`. No test was run and no screen was opened for this note. New file names below are proposals.
 
@@ -120,21 +120,21 @@ Each slice: one worktree, one failing-first test, `bash scripts/verify.sh code|u
 
 Order: 1 to 5 first. Then 8, 10 and 14 in parallel (no shared files), 6 and 7, 11 and 12, 9, 13, 15. Slices 16 to 20 fill free slots.
 
-### Build status (2026-12-19, from `git log origin/main`; no slice is marked Seen here, previews belong to the session that owns the screen)
+### Build status (2026-12-19, from `git log origin/main`; what was opened on a dev hub is in [parity-scorecard.md](parity-scorecard.md))
 
 | Slice | State | Evidence |
 |---|---|---|
 | 2 | Done | The household model's measured line in `MEASURED_UNATTENDED` now carries the unattended-run and morning-note bench numbers (`4245f24f9`). No `background_turns` field exists in the spec, so none was added |
 | 6 | Done on main | `49578cb07`, schema version `c92fd7159`; `backend/tests/artifactsList.test.ts` |
-| 7 | On main, not opened on screen | `dc30dfc40`; `MadePage.test.tsx` passes, no desktop or 390 preview was taken (dev lease held by another session) |
-| 9 | Done on main, UI not opened on screen | Backend flag `beff168d6`, tap UI `14c9e610a`; `briefDraftOffer.test.ts` and `activityFeed.test.ts`; landed with the plain lander, no medium review run |
+| 7 | Done on main, seen | `dc30dfc40`; `MadePage.test.tsx`; opened with two seeded items at desktop and 390 |
+| 9 | Done on main, seen | Backend flag `beff168d6`, tap UI `14c9e610a`; `briefDraftOffer.test.ts` and `activityFeed.test.ts`; landed with the plain lander, no medium review run; button tapped on a dev hub |
 | 10, 11, 12, 14, 15 | Built by other sessions, on main | `06f472502` (call sheet), `953117a9e` (browser viewer and needs-you alert), `2b07165ff` (findSensitive), `64c528abf` (outbound guard) |
 | 13 | Done on main | `62d00232b`; `backend/tests/projectDelivery.test.ts` |
 | 16 | Measured, bar met | `92fe85865`: 40 pages, 10 planted differences, 3 repeats, found 10 of 10, invented 0. No sectioned comparison built |
-| 17 | Done on main, not opened on screen | OL1 as before; OL2 `d37b1da24`, `backend/tests/openLoops.test.ts`. The commitment call measured 100 percent precision, recall and due phrase on 30 sentences over 3 repeats (`16167e6f6`); the memory judge's own extraction bar (JUDGE-QUALITY-01) is unchanged and was not re-measured |
+| 17 | Done on main | OL1 as before; OL2 `d37b1da24`, `backend/tests/openLoops.test.ts`. The commitment call measured 100 percent precision, recall and due phrase on 30 sentences over 3 repeats (`16167e6f6`); the memory judge's own extraction bar (JUDGE-QUALITY-01) is unchanged and was not re-measured |
 | 18 | Blocked | Needs a Bark server (Jesse) |
 | 19 | Not started | Needs a design note and an architect verdict first |
-| 20 | Done on main | Tools `0af0ac274`, Connections entry `0808ec2c1`; not opened on screen |
+| 20 | Done on main | Tools `0af0ac274`, Connections entry `0808ec2c1`; both added and tested against a local stub on a dev hub |
 | 1, 3, 4, 5 | Need Jesse | A ship word, a mail app password, a Telegram bot, a watched run |
 
 ### What needs Jesse, in one place

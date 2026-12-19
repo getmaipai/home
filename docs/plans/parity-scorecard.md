@@ -138,17 +138,19 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 
 ## Seen on a dev hub (2026-12-19, demo household, code at `origin/main` plus the Connections copy fix)
 
-Opened in the built-in browser as Sage (owner) and Nova (child). Dev hub only, nothing on the live hub.
+Opened in the built-in browser with the demo household. Dev hub only, nothing on the live hub. Seeded rows and local stubs stand in for real services.
 
 | Slice | Seen | Not seen |
 |---|---|---|
-| 7 Made for you page | Empty state renders at desktop width; Tasks links to it | A page with real items; phone width |
-| 8 Preset tasks | Five buttons fill the form, nothing saves until Save; desktop and 390 phone | A saved preset running on a schedule |
-| 10 Call sheet | A finished errand (seeded row) shows tap-to-dial link, hours, script and outcome box on a 390 phone | A real errand reaching the finish step through the model; saving an outcome in the browser |
-| 11 Own-session browser viewer | `/browser` opens for the owner | A non-admin adult opening their own live session |
-| 12 Needs-you alert | | Not triggered |
-| 9 Draft a reply | | Not triggered |
-| 20 Connections (Paperless, Mealie) | Both sections render in House settings with their own forms | Adding a real service |
+| 7 Made for you page | Empty state; two seeded items at desktop and 390 | An item made by a real run |
+| 8 Preset tasks | Five buttons fill the form, nothing saves until Save; desktop and 390 | A saved preset running on a schedule |
+| 9 Draft a reply | Button fits at 390; a tap opens chat and sends the request | A real mail draft: the dev hub has no mail account |
+| 10 Call sheet | A seeded finished errand at 390: dial link, hours, script, outcome box | A real errand reaching the finish step through the model; saving an outcome |
+| 11 Own-session browser viewer | Owner opens `/browser`; a non-admin adult sees the notice and cannot open a tab or approve another's step | That adult's own session listed |
+| 12 Needs-you alert | A seeded alert shows "Needs a look" with a link | An alert raised by a real held step |
+| 20 Connections (Paperless, Mealie) | Each added and tested against a local stub: "Connected" | A real Paperless or Mealie server |
 | Child profile | Nova: `/made` and `/browser` go back to Home, errand, task and connector APIs answer 403, Reminders shows no Tasks or Errands | |
 
-Fixed on the way: Paperless and Mealie shared one sentence ("documents/meal plan"), and three address placeholders looked like a real home network (`192.168.1.x`).
+Fixed on the way: Paperless and Mealie shared one sentence; address placeholders looked like a real home network; Draft a reply ran off a phone screen; a needs-you alert showed "Done" with no link; a `?ask=` link left the words in the message box.
+
+Open: after the Draft a reply tap, the model said it had saved a draft for approval, but no draft or approval row existed (the dev hub has no mail account).
