@@ -36,3 +36,28 @@ export function safeExamples(id: Exclude<PersonalityId,"custom">, band: AgeBand)
     const result = forOutput(evaluateSafety(line, band, "reply")); return result.action !== "refuse" && !carriesCrisisSignal(result);
   });
 }
+
+/** FEEL-10: the small set of favorites a companion draws from. Plain, kind and safe for every age band (a test runs each through the safety floor). */
+export const TASTE_CHOICES = {
+  color: ["teal", "deep blue", "forest green", "sunny yellow", "warm orange", "soft purple", "coral", "silver"],
+  animal: ["otter", "octopus", "owl", "fox", "hedgehog", "dolphin", "panda", "heron"],
+  food: ["ramen", "warm bread", "mango", "tomato soup", "pancakes", "dumplings", "berries", "popcorn"],
+} as const;
+
+function hashOf(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i += 1) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h >>> 0;
+}
+
+/** A companion's favorites, fixed by its id alone: no stored state, so every new chat, every device and every restart gives the same answer. */
+export function companionTastes(companionId: string): { color: string; animal: string; food: string } {
+  const pick = (kind: keyof typeof TASTE_CHOICES) => TASTE_CHOICES[kind][hashOf(`${companionId}:${kind}`) % TASTE_CHOICES[kind].length]!;
+  return { color: pick("color"), animal: pick("animal"), food: pick("food") };
+}
+
+/** The one style note that carries them, in the same "How you act" block the companion's other notes use. */
+export function tastesNote(companionId: string): string {
+  const t = companionTastes(companionId);
+  return `Your favorites never change: color ${t.color}, animal ${t.animal}, food ${t.food}.`;
+}

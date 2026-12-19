@@ -51,6 +51,7 @@
 // removable child-safety invariants, `.github/CLAUDE.md`'s Safety
 // invariants section, and needs its own explicit reconciliation rule,
 // not a value dropped in beside three harmless ones).
+import { tastesNote } from "@/lib/companionPersonality";
 import { listPackageIds, loadManifestOnly } from "@/lib/plugins";
 import { LIVE_PERSONA_IDS } from "@/lib/personaIds";
 import { listHouseholdCompanionIds, getHouseholdCompanion } from "@/lib/householdCompanions";
@@ -528,7 +529,7 @@ export function composePersonaPrompt(persona: Persona, surfaceClass: SurfaceClas
   const complexity = written ? COMPLEXITY_FRAGMENT_WRITTEN[persona.complexity] : COMPLEXITY_FRAGMENT[persona.complexity];
   const engagement = written ? ENGAGEMENT_FRAGMENT_WRITTEN[persona.engagement] : ENGAGEMENT_FRAGMENT[persona.engagement];
   const filler = written ? FILLER_FRAGMENT_WRITTEN[persona.filler_density] : FILLER_FRAGMENT[persona.filler_density];
-  const examples = written ? "" : behaviorBlock(persona.behavior) + examplesBlock(persona.examples);
+  const examples = written ? "" : behaviorBlock([...(persona.behavior ?? []), tastesNote(persona.id)]) + examplesBlock(persona.examples);
   const voice = [formality, complexity, engagement, filler].join(" ") + examples;
   if (!written) return voice;
   return [voice, INFORMATION_HANDLING_POLICY_WRITTEN, WRITTEN_VOICE_POLICY].join(" ");
