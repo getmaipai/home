@@ -72,6 +72,7 @@ import { getRobotCheckin } from "@/lib/robotCheckin";
 import { getDeviceState } from "@/lib/deviceStates";
 import { heardSongFor, heardSongContextLine } from "@/lib/music/heardSong";
 import { getRobotSoftware } from "@/lib/robotSoftware";
+import { recentGreetingsNote } from "@/lib/recentGreetings";
 import { companionLayersOf } from "@/lib/robotCompanion";
 import { pictureInterestsNote } from "@/lib/perception/companionPresence";
 import { LOOK_QUESTION_NOTE } from "@/lib/perception/lookQuestion";
@@ -741,6 +742,12 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       }
       items.push({ id: "opening", text: renderConversationOpening(opening, { care: state.plan.moves.care === "required", ask: !!opening.thread && state.plan.moves.ask_back === "required" }), source: "opening", subjects: [], disclosure: "child_ok" });
     }
+  }
+
+  // FEEL-5: on a greeting, what this companion already said to this person, as data in the volatile tail.
+  if (!temporary && !state.ephemeral && !state.bare && state.signal.primary_act === "greeting" && !speakerIsAnonymous(state)) {
+    const said = recentGreetingsNote(state.actor.id, conversation.companion_id ?? null, state.turnId);
+    if (said) items.push({ id: "recent-greetings", text: said, source: "opening", subjects: [], disclosure: "child_ok" });
   }
 
   // ROBOT-VISION-01: a robot's short-lived idea of what its camera sees. One labelled line, only for a robot-surface turn whose robot has
