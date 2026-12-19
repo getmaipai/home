@@ -135,3 +135,20 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 78 | Have it draw on your screen | S | Not planned (not possible from a web page) | no | skydive row 3 |
 | 79 | Speak a request to a coding session | S | On main, not live (a synthesized sentence became text on a dev hub; a real microphone needs a person) | yes (dev hub) | skydive row 15 |
 | 80 | Let a risky step go ahead after a short pause | S | Not planned (a click is stricter and stays) | no | skydive conflict 4 |
+
+## Seen on a dev hub (2026-12-19, demo household, code at `origin/main` plus the Connections copy fix)
+
+Opened in the built-in browser as Sage (owner) and Nova (child). Dev hub only, nothing on the live hub.
+
+| Slice | Seen | Not seen |
+|---|---|---|
+| 7 Made for you page | Empty state renders at desktop width; Tasks links to it | A page with real items; phone width |
+| 8 Preset tasks | Five buttons fill the form, nothing saves until Save; desktop and 390 phone | A saved preset running on a schedule |
+| 10 Call sheet | A finished errand (seeded row) shows tap-to-dial link, hours, script and outcome box on a 390 phone | A real errand reaching the finish step through the model; saving an outcome in the browser |
+| 11 Own-session browser viewer | `/browser` opens for the owner | A non-admin adult opening their own live session |
+| 12 Needs-you alert | | Not triggered |
+| 9 Draft a reply | | Not triggered |
+| 20 Connections (Paperless, Mealie) | Both sections render in House settings with their own forms | Adding a real service |
+| Child profile | Nova: `/made` and `/browser` go back to Home, errand, task and connector APIs answer 403, Reminders shows no Tasks or Errands | |
+
+Fixed on the way: Paperless and Mealie shared one sentence ("documents/meal plan"), and three address placeholders looked like a real home network (`192.168.1.x`).

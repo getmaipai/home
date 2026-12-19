@@ -42,3 +42,12 @@ test("Paperless and Mealie sections ask for passwords and Paperless add clears i
   await waitFor(() => expect((view.getAllByLabelText("API token")[0] as HTMLInputElement).value).toBe(""));
   expect(view.getByText("Mealie")).toBeTruthy();
 });
+
+test("each service says what Home reads from it, and no placeholder looks like a real home address", async () => {
+  globalThis.fetch = mock(() => Promise.resolve(Response.json({ connectors: [] }))) as unknown as typeof fetch;
+  const view = renderWithQueryClient(<ServiceConnections />);
+  await waitFor(() => expect(view.getAllByText("Nothing added yet.").length).toBeGreaterThan(0));
+  expect(view.getByText(/scanned documents from your own Paperless server/)).toBeTruthy();
+  expect(view.getByText(/recipes and meal plan from your own Mealie server/)).toBeTruthy();
+  for (const input of Array.from(view.container.querySelectorAll("input"))) expect(input.getAttribute("placeholder") ?? "").not.toMatch(/192\.168\./);
+});

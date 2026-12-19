@@ -5681,7 +5681,7 @@ msgstr "Explora este libro"
 #: src/apps/settings/DevicesSection.tsx:28
 #: src/apps/settings/IntegrationReadiness.tsx:23
 #: src/shell/coreLabels.ts:19
-#: src/shell/pages/BrowserPage.tsx:17
+#: src/shell/pages/BrowserPage.tsx:21
 #, needs-review
 msgid "Browser"
 msgstr "Navegador"
