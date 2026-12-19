@@ -7,7 +7,7 @@ import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
 import { afterEach } from "bun:test";
 import { mkdtempSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, resolve, relative } from "node:path";
 
 let rig: ReturnType<typeof startRig>;
 afterEach(() => rig?.restore());
@@ -87,7 +87,7 @@ describe("Pi approval rounds", () => {
     const agentDir = join(root, "agent"); const workspace = join(root, "workspace");
     const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.1/code-agent");
     const piBinDir = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
-    let requests = 0; let server: ReturnType<typeof Bun.serve> | undefined; let diagnostics = "";
+    let requests = 0; const bodies: string[] = []; let server: ReturnType<typeof Bun.serve> | undefined; let diagnostics = "";
     try {
       const { mkdirSync } = await import("node:fs"); mkdirSync(workspace, { recursive: true });
       mkdirSync(agentDir, { recursive: true });
@@ -95,7 +95,7 @@ describe("Pi approval rounds", () => {
       chmodSync(agentDir, 0o555);
       const modelServer = server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {
         if (!new URL(req.url).pathname.endsWith("/chat/completions")) return new Response("not found", { status: 404 });
-        requests++;
+        requests++; bodies.push(await req.text());
         const tool = { index: 0, id: `call-${requests}`, type: "function", function: { name: "write", arguments: JSON.stringify({ path: "blocked.txt", content: "approved" }) } };
         const delta = requests <= 2 ? { role: "assistant", tool_calls: [tool] } : { role: "assistant", content: "The file was written after approval." };
         const finish = requests <= 2 ? "tool_calls" : "stop";
@@ -107,7 +107,7 @@ describe("Pi approval rounds", () => {
       } });
       const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => (async function* () {
         const argv = [...i.argv]; argv[2] = argv[2]!.replaceAll("/opt/maipai-code", packageDir);
-        const env = { ...process.env, ...i.env, PI_CODING_AGENT_DIR: join(root, "session-agent"), PI_SESSION_DIR: join(root, "sessions"), PI_TODO_EXTENSION: (i.env!.PI_TODO_EXTENSION ?? "").replaceAll("/opt/maipai-code", packageDir), MAIPAI_APPROVAL: i.env!.MAIPAI_APPROVAL!, PATH: `${piBinDir}:${process.env.PATH}` } as Record<string, string>;
+        const env = { ...process.env, ...i.env, PI_CODING_AGENT_DIR: join(root, "session-agent"), PI_SESSION_DIR: join(root, "session-agent", relative(i.env!.PI_CODING_AGENT_DIR!, i.env!.PI_SESSION_DIR!)), PI_TODO_EXTENSION: (i.env!.PI_TODO_EXTENSION ?? "").replaceAll("/opt/maipai-code", packageDir), MAIPAI_APPROVAL: i.env!.MAIPAI_APPROVAL!, PATH: `${piBinDir}:${process.env.PATH}` } as Record<string, string>;
         const child = Bun.spawn(argv, { cwd: workspace, env, stdout: "pipe", stderr: "pipe" });
         const [stdout, stderr, exit] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
         if (stdout) yield { stream: "stdout" as const, text: stdout };
@@ -133,6 +133,8 @@ describe("Pi approval rounds", () => {
       expect(existsSync(join(workspace, "blocked.txt"))).toBe(true);
       expect(readFileSync(join(workspace, "blocked.txt"), "utf8")).toBe("approved");
       expect(requests).toBeGreaterThanOrEqual(2);
+      // The round after the approval continues the same conversation: it still carries what the person first asked.
+      expect(bodies[1]).toContain("Write blocked.txt with approved");
     } finally { server?.stop(true); rmSync(root, { recursive: true, force: true }); }
   }, 40_000);
 });
