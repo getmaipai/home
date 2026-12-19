@@ -636,6 +636,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/approvals.ts` | summarizeApproval, requestApproval, listApprovals, decideApproval |
 | `backend/src/lib/apps.ts` | registerAppData, settingsAreaProblems, appLoadProblems, sidebarFor, headerFor, appPackageProblems |
 | `backend/src/lib/artifacts.ts` | toArtifact, createArtifact, updateArtifact, getArtifactRow, currentArtifactRow, deleteArtifactsForTurns |
+| `backend/src/lib/askBackFatigue.ts` | IGNORED_ASKS_TO_STOP, ASK_BACK_QUIET_MS, movedOn, askedBack, askBackIgnored |
 | `backend/src/lib/askForm.ts` | ASK_FORM_TTL_MS, ASK_SUBMITTED_LINE, RESUMED_ASK_CALL_PREFIX, validateAskValues |
 | `backend/src/lib/askNames.ts` | subjectsForTurn, answerWhoTurn, NO_ASK_APPEND, askAppendFor |
 | `backend/src/lib/assistWidened.ts` | WIDENED_SETTING_KEY, WIDENED_PACKAGE_IDS, readWidenedFile, widenedAssistOn, applyWidenedAssist |
