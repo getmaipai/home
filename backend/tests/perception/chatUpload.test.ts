@@ -13,6 +13,7 @@ const print = (hot: number) => ({ model_id: "dinov2", model_sha256: SHA, dim: 16
 const picture = new Uint8Array([0xff, 0xd8, 1, 0xff, 0xd9]);
 let queries: string[] = [];
 const deps = (over: Partial<UploadDeps> = {}): UploadDeps => ({
+  companion: null,
   now: () => 0,
   fingerprint: async () => print(9),
   screen: { classify: async () => "media", readText: async () => ({ lines: [{ text: "The Long Voyage" }], language: "en" }) },
@@ -25,7 +26,7 @@ beforeEach(() => { resetDb(); queries = []; setHouseholdSettingValue("perception
 const rows = () => db.select().from(thingMemory).all().length;
 
 test("a remembered thing is answered from memory, with no search and nothing written", async () => {
-  rememberThing({ kind: "kettle", brand: "Acme", source: "source-kitchen", at: "2026-12-17T10:00:00.000Z", fingerprint: print(9) });
+  rememberThing({ companion: null, kind: "kettle", brand: "Acme", source: "source-kitchen", at: "2026-12-17T10:00:00.000Z", fingerprint: print(9) });
   const before = rows();
   expect(await answerUpload(picture, deps())).toMatchObject({ answer: "Acme kettle", sure: true, from: "memory" });
   expect(queries).toEqual([]);
@@ -41,7 +42,7 @@ test("an unknown picture goes through the loop and teaches nothing", async () =>
 test("child and teen gates stop the search and withhold a name", async () => {
   expect(await answerUpload(picture, deps({ maySearch: () => false }))).toMatchObject({ answer: null, sure: false });
   expect(queries).toEqual([]);
-  rememberThing({ kind: "game", brand: "Night Terrors", source: "s", at: "2026-12-17T10:00:00.000Z", fingerprint: print(9) });
+  rememberThing({ companion: null, kind: "game", brand: "Night Terrors", source: "s", at: "2026-12-17T10:00:00.000Z", fingerprint: print(9) });
   const out = await answerUpload(picture, deps({ mayName: () => false }));
   expect(out).toMatchObject({ answer: null, withheld: true });
   expect(JSON.stringify(out)).not.toContain("Night Terrors");
@@ -60,7 +61,7 @@ test("a fingerprint or screen failure still gives an answer object, not an error
 });
 
 test("asking twice answers the same and deletes nothing", async () => {
-  rememberThing({ kind: "kettle", brand: "Acme", source: "s", at: "2026-12-17T10:00:00.000Z", fingerprint: print(9) });
+  rememberThing({ companion: null, kind: "kettle", brand: "Acme", source: "s", at: "2026-12-17T10:00:00.000Z", fingerprint: print(9) });
   const first = await answerUpload(picture, deps());
   expect(await answerUpload(picture, deps())).toEqual(first);
   expect(first.from).toBe("memory");

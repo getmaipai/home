@@ -39,12 +39,12 @@ beforeEach(() => { resetDb(); seen = []; setHouseholdSettingValue("perception.th
 
 test("teach it, then it is recognised by name next time", async () => {
   const actor = owner();
-  const taught = await runIdentifyThing({ actor, picture: await pictureBytes(), rememberAs: "kettle" }, depsFor());
+  const taught = await runIdentifyThing({ companion: null, actor, picture: await pictureBytes(), rememberAs: "kettle" }, depsFor());
   expect(taught.toLowerCase()).toContain("kettle");
   expect(rows()).toHaveLength(1);
 
   seen = [];
-  const again = await runIdentifyThing({ actor, picture: await pictureBytes() }, depsFor());
+  const again = await runIdentifyThing({ companion: null, actor, picture: await pictureBytes() }, depsFor());
   expect(again.toLowerCase()).toContain("kettle");
   // The picture went to the Stack as one JPEG, longest side capped at 1280.
   expect(seen).toHaveLength(1);
@@ -53,7 +53,7 @@ test("teach it, then it is recognised by name next time", async () => {
 
 test("an unknown picture says how to teach it, and keeps nothing", async () => {
   const actor = owner();
-  const said = await runIdentifyThing({ actor, picture: await pictureBytes() }, depsFor({}, 3));
+  const said = await runIdentifyThing({ companion: null, actor, picture: await pictureBytes() }, depsFor({}, 3));
   expect(said.toLowerCase()).toContain("do not recognise");
   expect(said.toLowerCase()).toContain("name");
   expect(rows()).toHaveLength(0);
@@ -61,7 +61,7 @@ test("an unknown picture says how to teach it, and keeps nothing", async () => {
 
 test("read screen text stays out of the sentence said back", async () => {
   const actor = owner();
-  const said = await runIdentifyThing({ actor, picture: await pictureBytes() }, depsFor({ readText: async () => ({ lines: [{ text: "Marlow: the invoice is attached" }], language: "en" }) }, 3));
+  const said = await runIdentifyThing({ companion: null, actor, picture: await pictureBytes() }, depsFor({ readText: async () => ({ lines: [{ text: "Marlow: the invoice is attached" }], language: "en" }) }, 3));
   expect(JSON.stringify(said)).not.toContain("invoice");
   expect(JSON.stringify(said)).not.toContain("Marlow");
 });
@@ -69,18 +69,18 @@ test("read screen text stays out of the sentence said back", async () => {
 test("a Stack that does not answer says what went wrong and what to do", async () => {
   const actor = owner();
   const down = depsFor({ fingerprint: async () => { throw new Error("the Stack is not running"); } });
-  const taught = await runIdentifyThing({ actor, picture: await pictureBytes(), rememberAs: "router" }, down);
+  const taught = await runIdentifyThing({ companion: null, actor, picture: await pictureBytes(), rememberAs: "router" }, down);
   expect(taught.toLowerCase()).toContain("stack");
   expect(rows()).toHaveLength(0);
 
-  const unknown = await runIdentifyThing({ actor, picture: await pictureBytes() }, depsFor({ fingerprint: async () => { throw new Error("the Stack stopped answering"); } }, 3));
+  const unknown = await runIdentifyThing({ companion: null, actor, picture: await pictureBytes() }, depsFor({ fingerprint: async () => { throw new Error("the Stack stopped answering"); } }, 3));
   expect(unknown.toLowerCase()).toContain("stack");
 });
 
 test("memory refusing the thing is said plainly", async () => {
   const actor = owner();
   setHouseholdSettingValue("perception.thing_memory", false);
-  const said = await runIdentifyThing({ actor, picture: await pictureBytes(), rememberAs: "mountain bike" }, depsFor());
+  const said = await runIdentifyThing({ companion: null, actor, picture: await pictureBytes(), rememberAs: "mountain bike" }, depsFor());
   expect(said.toLowerCase()).toContain("remember things at home");
   expect(rows()).toHaveLength(0);
 });
@@ -95,28 +95,28 @@ test("the tool is offered only to an adult with a picture, and a temporary chat 
 
 test("a taught logo is recognised, and a searched one only from words on a media screen", async () => {
   const actor = owner();
-  await runIdentifyThing({ actor, picture: await pictureBytes(), rememberAs: "Juniper Records", logo: true }, depsFor({}, 5));
-  expect(await runIdentifyThing({ actor, picture: await pictureBytes(), logo: true }, depsFor({}, 5))).toContain("Juniper Records");
+  await runIdentifyThing({ companion: null, actor, picture: await pictureBytes(), rememberAs: "Juniper Records", logo: true }, depsFor({}, 5));
+  expect(await runIdentifyThing({ companion: null, actor, picture: await pictureBytes(), logo: true }, depsFor({}, 5))).toContain("Juniper Records");
 
   const asked: string[] = [];
   const logoCandidates = async (_actor: unknown, query: string) => { asked.push(query); return [{ brand: query, fingerprint: print(7) }]; };
   const media = depsFor({ readText: async () => ({ lines: [{ text: "Marlow" }], language: "en" }), logoCandidates }, 7);
-  expect(await runIdentifyThing({ actor, picture: await pictureBytes(), logo: true }, media)).toContain("Marlow");
+  expect(await runIdentifyThing({ companion: null, actor, picture: await pictureBytes(), logo: true }, media)).toContain("Marlow");
   asked.length = 0;
-  await runIdentifyThing({ actor, picture: await pictureBytes(), logo: true }, depsFor({ classify: async () => "private", logoCandidates }, 8));
+  await runIdentifyThing({ companion: null, actor, picture: await pictureBytes(), logo: true }, depsFor({ classify: async () => "private", logoCandidates }, 8));
   expect(asked).toEqual([]);
 });
 
 test("the very same named picture is looked at once, and a taught name replaces the old one", async () => {
   const actor = owner();
   const picture = await pictureBytes();
-  await runIdentifyThing({ actor, picture, rememberAs: "lamp" }, depsFor({}, 5));
-  expect((await runIdentifyThing({ actor, picture }, depsFor({}, 5))).toLowerCase()).toContain("lamp");
+  await runIdentifyThing({ companion: null, actor, picture, rememberAs: "lamp" }, depsFor({}, 5));
+  expect((await runIdentifyThing({ companion: null, actor, picture }, depsFor({}, 5))).toLowerCase()).toContain("lamp");
   seen = [];
-  expect((await runIdentifyThing({ actor, picture }, depsFor({}, 5))).toLowerCase()).toContain("lamp");
+  expect((await runIdentifyThing({ companion: null, actor, picture }, depsFor({}, 5))).toLowerCase()).toContain("lamp");
   expect(seen).toHaveLength(0);
-  await runIdentifyThing({ actor, picture, rememberAs: "vase" }, depsFor({}, 5));
+  await runIdentifyThing({ companion: null, actor, picture, rememberAs: "vase" }, depsFor({}, 5));
   seen = [];
-  await runIdentifyThing({ actor, picture }, depsFor({}, 5));
+  await runIdentifyThing({ companion: null, actor, picture }, depsFor({}, 5));
   expect(seen.length).toBeGreaterThan(0);
 });

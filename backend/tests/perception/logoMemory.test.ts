@@ -15,7 +15,7 @@ let searches: string[] = [];
 const deps = (candidates: { brand: string; hot: number }[]): LogoDeps => ({
   search: async (query) => { searches.push(query); return candidates.map((c) => ({ brand: c.brand, fingerprint: print(c.hot) })); },
 });
-const seen = (hot: number) => ({ fingerprint: print(hot), words: ["blue bird logo"], source: "source-kitchen", at });
+const seen = (hot: number) => ({ companion: null, fingerprint: print(hot), words: ["blue bird logo"], source: "source-kitchen", at });
 
 // resetDb() does not clear thingMemory, so these hooks wipe it around every test: rows left by an earlier
 // test would otherwise leak into the next one and into thingMemory.test.ts, which shares the same database.
@@ -23,7 +23,7 @@ beforeEach(() => { resetDb(); searches = []; setHouseholdSettingValue("perceptio
 afterEach(() => { forgetAllThings(); });
 
 test("a remembered logo ends the look without a search", async () => {
-  rememberThing({ kind: "logo", brand: "Acme", source: "source-kitchen", at, fingerprint: print(1) });
+  rememberThing({ companion: null, kind: "logo", brand: "Acme", source: "source-kitchen", at, fingerprint: print(1) });
   expect(await identifyLogo(seen(1), deps([]))).toEqual({ brand: "Acme", from: "memory" });
   expect(searches).toEqual([]);
 });
@@ -41,15 +41,15 @@ test("no match means not recognized and nothing written", async () => {
 });
 
 test("a remembered object that is not a logo never names a logo", async () => {
-  rememberThing({ kind: "kettle", brand: "Kettleco", source: "source-kitchen", at, fingerprint: print(4) });
+  rememberThing({ companion: null, kind: "kettle", brand: "Kettleco", source: "source-kitchen", at, fingerprint: print(4) });
   expect(await identifyLogo(seen(4), deps([]))).toBeNull();
-  rememberThing({ kind: "logo", brand: "Signco", source: "source-kitchen", at, fingerprint: print(4) });
-  expect(recallThing(vec(4), "dinov2", SHA, "logo")?.brand).toBe("Signco");
+  rememberThing({ companion: null, kind: "logo", brand: "Signco", source: "source-kitchen", at, fingerprint: print(4) });
+  expect(recallThing(null, vec(4), "dinov2", SHA, "logo")?.brand).toBe("Signco");
 });
 
 test("teaching keeps the name and fingerprint and drops the picture", async () => {
   const picture = new TextEncoder().encode("PICTUREBYTES");
-  const record = await teachLogo({ name: "Sproutco", picture, source: "upload", at }, async () => print(5));
+  const record = await teachLogo({ companion: null, name: "Sproutco", picture, source: "upload", at }, async () => print(5));
   expect(record?.brand).toBe("Sproutco");
   expect(JSON.stringify(db.select().from(thingMemory).all())).not.toContain("PICTUREBYTES");
   expect(picture.every((b) => b === 0)).toBe(true);
@@ -58,7 +58,7 @@ test("teaching keeps the name and fingerprint and drops the picture", async () =
 
 test("with thing memory off nothing is remembered", async () => {
   setHouseholdSettingValue("perception.thing_memory", false);
-  expect(await teachLogo({ name: "Sproutco", picture: new Uint8Array(4), source: "upload", at }, async () => print(5))).toBeNull();
+  expect(await teachLogo({ companion: null, name: "Sproutco", picture: new Uint8Array(4), source: "upload", at }, async () => print(5))).toBeNull();
   expect(await identifyLogo(seen(2), deps([{ brand: "Birdco", hot: 2 }]))).toEqual({ brand: "Birdco", from: "search" });
   expect(db.select().from(thingMemory).all()).toEqual([]);
 });

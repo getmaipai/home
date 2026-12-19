@@ -25,13 +25,14 @@ export const LEARN_AT_HOME_KEY = "people.learn_at_home";
 type PrintRow = typeof biometricPrints.$inferSelect;
 type PersonTable = typeof people.$inferSelect;
 
-/** Every live guest voice print of this model, with its person. These are the names Home holds about people met at home. */
-function metRows(): Array<{ print: PrintRow; person: PersonTable }> {
+/** Every live guest voice print of this model, with its person, that this companion met (PERCEPT-62: no other companion matches it). These are
+ * the names Home holds about people met at home. */
+function metRows(companion: string | null): Array<{ print: PrintRow; person: PersonTable }> {
   return db
     .select({ print: biometricPrints, person: people })
     .from(biometricPrints)
     .innerJoin(people, eq(biometricPrints.personId, people.id))
-    .where(and(eq(people.role, "guest"), eq(biometricPrints.modality, "voice"), eq(biometricPrints.modelId, MET_VOICE_MODEL_ID), isNull(biometricPrints.deletedAt), isNull(people.deletedAt)))
+    .where(and(eq(people.role, "guest"), eq(biometricPrints.modality, "voice"), eq(biometricPrints.modelId, MET_VOICE_MODEL_ID), isNull(biometricPrints.deletedAt), isNull(people.deletedAt), companion === null ? isNull(biometricPrints.companionId) : eq(biometricPrints.companionId, companion)))
     .all();
 }
 
@@ -88,7 +89,7 @@ function householdNames(): Set<string> {
 }
 
 /** The met-at-home store over the database: one guest profile per name, one encrypted voice print each. */
-export function metVoiceStore(actor: PersonRow): MetStore {
+export function metVoiceStore(actor: PersonRow, companion: string | null): MetStore {
   return {
     put(entry: MetEntry): string {
       const vector = JSON.parse(decryptSecret(entry.embeddingEncrypted)) as number[];
@@ -98,11 +99,11 @@ export function metVoiceStore(actor: PersonRow): MetStore {
         return entry.id;
       }
       const id = createGuest(entry.name);
-      enrollMetVoicePrint(actor, id, vector);
+      enrollMetVoicePrint(actor, id, vector, companion);
       return id;
     },
     all(): MetEntry[] {
-      return metRows().map(({ print, person }) => ({
+      return metRows(companion).map(({ print, person }) => ({
         id: person.id,
         name: person.displayName,
         subjectKind: "met_at_home",
@@ -126,11 +127,11 @@ export interface MeetOutcome {
 
 /** Hear one line in the speaker's own voice. Null when the household switch is off, when the line reads as nothing, when nobody said "my name
  * is", or when the voice already belongs to an enrolled household person. */
-export function hearForMeeting(input: { text: string; embedding: number[]; actor: PersonRow }): MeetOutcome | null {
+export function hearForMeeting(input: { text: string; embedding: number[]; actor: PersonRow; companion: string | null }): MeetOutcome | null {
   if (getHouseholdSettingValue(LEARN_AT_HOME_KEY) !== true) return null;
   const parsed = parseNaming(input.text);
   if (!parsed) return null;
-  const store = metVoiceStore(input.actor);
+  const store = metVoiceStore(input.actor, input.companion);
   const met = createMetAtHome(store, () => Date.now());
 
   if (parsed.kind === "forget") {

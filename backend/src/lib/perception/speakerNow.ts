@@ -10,8 +10,8 @@ const HOLD_MS = 60_000;
 const held = new Map<string, { id: string; name: string; at: number }>();
 
 /** The person met at home whose learned voice this is, or null (a stranger, or nobody has been met). */
-export function metSpeakerFor(embedding: number[], actor: PersonRow): { id: string; name: string } | null {
-  const entry = createMetAtHome(metVoiceStore(actor), () => Date.now()).match(embedding);
+export function metSpeakerFor(embedding: number[], actor: PersonRow, companion: string | null): { id: string; name: string } | null {
+  const entry = createMetAtHome(metVoiceStore(actor, companion), () => Date.now()).match(embedding);
   return entry ? { id: entry.id, name: entry.name } : null;
 }
 

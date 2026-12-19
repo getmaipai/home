@@ -34,9 +34,10 @@ function holder(): string | null {
 
 type UnnamedRow = typeof biometricPrints.$inferSelect;
 
-function liveUnnamed(): UnnamedRow[] {
+function liveUnnamed(companion?: string | null): UnnamedRow[] {
+  const own = companion === undefined ? undefined : companion === null ? isNull(biometricPrints.companionId) : eq(biometricPrints.companionId, companion);
   return db.select().from(biometricPrints)
-    .where(and(eq(biometricPrints.subjectKind, "met_at_home"), eq(biometricPrints.modality, "face"), isNull(biometricPrints.personId), isNull(biometricPrints.deletedAt)))
+    .where(and(eq(biometricPrints.subjectKind, "met_at_home"), eq(biometricPrints.modality, "face"), isNull(biometricPrints.personId), isNull(biometricPrints.deletedAt), own))
     .orderBy(asc(biometricPrints.createdAt)).all()
     .filter((row) => (row.subjectId ?? "").startsWith(UNNAMED));
 }
@@ -65,13 +66,14 @@ function memorySeen(embedding: Float32Array, now: number): { id: string; seenBef
   return { id, seenBefore: false };
 }
 
-/** Look up one face vector among the faces already met. The best entry at or above FACE_MATCH_THRESHOLD is a match; otherwise this face joins
+/** PERCEPT-62: only the faces this companion has met are searched, and a new face is kept for this companion alone.
+ * Look up one face vector among the faces already met. The best entry at or above FACE_MATCH_THRESHOLD is a match; otherwise this face joins
  * the store under a fresh id. */
-export function seenBefore(embedding: Float32Array, now = Date.now()): { id: string; seenBefore: boolean } {
+export function seenBefore(companion: string | null, embedding: Float32Array, now = Date.now()): { id: string; seenBefore: boolean } {
   const consent = holder();
   if (!consent) return memorySeen(embedding, now);
   const at = new Date(now).toISOString();
-  let rows = liveUnnamed();
+  let rows = liveUnnamed(companion);
   for (const row of rows) if (now - Date.parse(row.createdAt) > SEEN_BEFORE_TTL_MS) tombstone(row.id, at);
   rows = rows.filter((row) => now - Date.parse(row.createdAt) <= SEEN_BEFORE_TTL_MS);
   let best: { row: UnnamedRow; score: number } | null = null;
@@ -86,7 +88,7 @@ export function seenBefore(embedding: Float32Array, now = Date.now()): { id: str
   db.insert(biometricPrints).values({
     id: newBiometricPrintId(), personId: null, subjectKind: "met_at_home", subjectName: null, subjectId: id, modality: "face",
     modelId: SFACE_MODEL_ID, modelSha256: SFACE_SHA256, dim: embedding.length, embeddingEncrypted: encryptSecret(JSON.stringify(Array.from(embedding))),
-    capturedBy: null, consentAt: at, consentedByPersonId: consent, createdAt: at, updatedAt: at, deletedAt: null, hlc: nextHlc(),
+    capturedBy: null, companionId: companion, consentAt: at, consentedByPersonId: consent, createdAt: at, updatedAt: at, deletedAt: null, hlc: nextHlc(),
   }).run();
   const live = liveUnnamed();
   for (const row of live.slice(0, Math.max(0, live.length - SEEN_BEFORE_LIMIT))) tombstone(row.id, at);

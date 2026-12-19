@@ -10,6 +10,8 @@ export interface LogoDeps {
 }
 
 type Seen = {
+  /** PERCEPT-62: the companion a logo is remembered for and recalled by. */
+  companion: string | null;
   fingerprint: ThingFingerprint;
   words: string[];
   screen?: "media" | "private" | "unsure";
@@ -25,7 +27,7 @@ function matches(a: ThingFingerprint, b: ThingFingerprint): boolean {
 
 /** Identify one seen logo: memory first, then a words-only search whose candidates are compared at home. Only a match is remembered. */
 export async function identifyLogo(seen: Seen, deps: LogoDeps): Promise<{ brand: string | null; from: "memory" | "search" } | null> {
-  const remembered = recallThing(seen.fingerprint.embedding, seen.fingerprint.model_id, seen.fingerprint.model_sha256, "logo");
+  const remembered = recallThing(seen.companion, seen.fingerprint.embedding, seen.fingerprint.model_id, seen.fingerprint.model_sha256, "logo");
   if (remembered) return { brand: remembered.brand, from: "memory" };
 
   const query = buildOutboundQuery(seen.words.map((text) => ({ kind: "logo_text" as const, text, screen: seen.screen })));
@@ -44,13 +46,13 @@ export async function identifyLogo(seen: Seen, deps: LogoDeps): Promise<{ brand:
   }
   if (!best) return null;
 
-  rememberThing({ kind: "logo", brand: best.brand, source: seen.source, at: seen.at, fingerprint: best.fingerprint });
+  rememberThing({ companion: seen.companion, kind: "logo", brand: best.brand, source: seen.source, at: seen.at, fingerprint: best.fingerprint });
   return { brand: best.brand, from: "search" };
 }
 
 /** Teach a logo its name. The picture bytes are overwritten with zeros once the fingerprint is made, also when it throws or memory is off. */
 export async function teachLogo(
-  input: { name: string; picture: Uint8Array; source: string; at: string },
+  input: { companion: string | null; name: string; picture: Uint8Array; source: string; at: string },
   fingerprint: (picture: Uint8Array) => Promise<ThingFingerprint>,
 ): Promise<ThingRecord | null> {
   let fp: ThingFingerprint;
@@ -59,5 +61,5 @@ export async function teachLogo(
   } finally {
     input.picture.fill(0);
   }
-  return rememberThing({ kind: "logo", brand: input.name, source: input.source, at: input.at, fingerprint: fp });
+  return rememberThing({ companion: input.companion, kind: "logo", brand: input.name, source: input.source, at: input.at, fingerprint: fp });
 }

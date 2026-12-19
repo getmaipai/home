@@ -1754,6 +1754,8 @@ export const biometricPrints = sqliteTable(
     dim: integer("dim").notNull(),
     embeddingEncrypted: text("embedding_encrypted"), // NULL once tombstoned
     capturedBy: text("captured_by"), // device/session that captured the sample, nullable
+    // PERCEPT-62: for a met-at-home print, the companion whose bot met them; only that companion ever matches it. Null for household prints.
+    companionId: text("companion_id"),
     consentAt: text("consent_at").notNull(),
     consentedByPersonId: text("consented_by_person_id")
       .notNull()
@@ -1817,6 +1819,8 @@ export const placeLandmarks = sqliteTable(
 // picture is kept, and forgetting one is a real delete.
 export const thingMemory = sqliteTable("thing_memory", {
   id: text("id").primaryKey(),
+  // PERCEPT-62: the companion this was taught to. A thing is only ever matched for that companion; null is the household's own (no companion).
+  companionId: text("companion_id"),
   // JSON of { kind, brand, model, facts, provenance }, encrypted.
   detailEncrypted: text("detail_encrypted").notNull(),
   embeddingEncrypted: text("embedding_encrypted").notNull(),

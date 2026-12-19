@@ -15,5 +15,5 @@ test("only a lasting statement about oneself counts", () => {
 
 test("a voice nobody enrolled writes nothing", () => {
   const embedding = Array.from({ length: 192 }, (_, i) => (i === 1 ? 1 : 0));
-  expect(noteHeardFact({ text: "I work nights at the bakery", embedding, actorId: "person-none" })).toEqual({ written: false });
+  expect(noteHeardFact({ text: "I work nights at the bakery", embedding, actorId: "person-none", companion: null })).toEqual({ written: false });
 });

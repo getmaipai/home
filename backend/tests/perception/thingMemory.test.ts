@@ -8,13 +8,13 @@ import { TestClient } from "../client";
 import { resetDb } from "../reset-db";
 
 const vec = (hot: number) => Array.from({ length: 16 }, (_, i) => (i === hot ? 1 : 0));
-const input = (kind: string, hot: number) => ({ kind, brand: "Acme", model: null, source: "source-kitchen", at: "2026-12-17T10:00:00.000Z", fingerprint: { model_id: "dinov2", model_sha256: "a".repeat(64), dim: 16, embedding: vec(hot) } });
+const input = (kind: string, hot: number) => ({ companion: null as string | null, kind, brand: "Acme", model: null, source: "source-kitchen", at: "2026-12-17T10:00:00.000Z", fingerprint: { model_id: "dinov2", model_sha256: "a".repeat(64), dim: 16, embedding: vec(hot) } });
 
 beforeEach(() => { resetDb(); });
 
 test("off until an admin turns it on", () => {
   expect(rememberThing(input("zanzibar kettle", 1))).toBeNull();
-  expect(recallThing(vec(1), "dinov2", "a".repeat(64))).toBeNull();
+  expect(recallThing(null, vec(1), "dinov2", "a".repeat(64))).toBeNull();
   expect(db.select().from(thingMemory).all()).toEqual([]);
 });
 
@@ -28,14 +28,14 @@ test("a thing is stored encrypted, recalled by a close vector from the same mode
   expect(row).toHaveLength(2);
   expect(JSON.stringify(row)).not.toContain("zanzibar");
   expect(JSON.stringify(row)).not.toContain("Acme");
-  expect(recallThing(vec(1), "dinov2", "a".repeat(64))?.kind).toBe("zanzibar kettle");
-  expect(recallThing(vec(9), "dinov2", "a".repeat(64))).toBeNull();
-  expect(recallThing(vec(1), "dinov2", "b".repeat(64))).toBeNull();
+  expect(recallThing(null, vec(1), "dinov2", "a".repeat(64))?.kind).toBe("zanzibar kettle");
+  expect(recallThing(null, vec(9), "dinov2", "a".repeat(64))).toBeNull();
+  expect(recallThing(null, vec(1), "dinov2", "b".repeat(64))).toBeNull();
   expect(listThings().map((t) => t.kind).sort()).toEqual(["router", "zanzibar kettle"]);
   expect(listThings()[0]!.fingerprint).toBeNull();
   expect(forgetThing(kettle.id)).toBe(true);
   expect(forgetThing(kettle.id)).toBe(false);
-  expect(recallThing(vec(1), "dinov2", "a".repeat(64))).toBeNull();
+  expect(recallThing(null, vec(1), "dinov2", "a".repeat(64))).toBeNull();
   forgetAllThings();
   expect(db.select().from(thingMemory).all()).toEqual([]);
   expect(written.join("\n")).not.toContain("zanzibar");

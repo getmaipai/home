@@ -1,7 +1,7 @@
 // PERCEPT-19 (rules I2 and I4): the thing store. A thing is words and a vector - what it is called, who made it, and the embedding that lets a
 // capture match back to it - with everything encrypted at rest, nothing here a picture, and forgetting a real delete. Matching follows
 // lib/placeMemory.ts: same model_id and model_sha256 or no comparison at all, since a different model is a different embedding space.
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { ThingRecord } from "@maipai/spec/gen/ts/thing-record.js";
 import { db } from "@/db";
 import { thingMemory } from "@/db/schema";
@@ -84,7 +84,7 @@ function recordOf(row: typeof thingMemory.$inferSelect, fingerprint: ThingFinger
 }
 
 /** Remember one thing. Null, and nothing written, while the household setting is off. */
-export function rememberThing(input: { kind: string; brand?: string | null; model?: string | null; source: string; at: string; fingerprint: ThingFingerprint }): ThingRecord | null {
+export function rememberThing(input: { companion: string | null; kind: string; brand?: string | null; model?: string | null; source: string; at: string; fingerprint: ThingFingerprint }): ThingRecord | null {
   if (!enabled()) return null;
   // A vector of another length than it says would be compared on its shared prefix only, and could name the wrong thing.
   if (input.fingerprint.embedding.length !== input.fingerprint.dim) return null;
@@ -106,6 +106,7 @@ export function rememberThing(input: { kind: string; brand?: string | null; mode
   db.insert(thingMemory)
     .values({
       id: record.id,
+      companionId: input.companion,
       detailEncrypted: encode(detail),
       embeddingEncrypted: encode(record.fingerprint!.embedding),
       modelId: record.fingerprint!.model_id,
@@ -119,12 +120,14 @@ export function rememberThing(input: { kind: string; brand?: string | null; mode
   return record;
 }
 
-/** The remembered thing a live vector matches best, or null: only rows of the same model and sha and dim are compared, and the best cosine has
+/** PERCEPT-62: what is remembered is kept for the companion it was taught to (`companion`, null for no companion), and only that companion's
+ * things are compared; no other companion, chat or robot ever reads it. The admin list and forget below see everything.
+ * The remembered thing a live vector matches best, or null: only rows of the same model and sha and dim are compared, and the best cosine has
  * to reach THING_MATCH_THRESHOLD. When `kind` is given, only remembered things of that kind can match. Null while the setting is off. */
-export function recallThing(vector: number[], modelId: string, modelSha256: string, kind?: string): ThingRecord | null {
+export function recallThing(companion: string | null, vector: number[], modelId: string, modelSha256: string, kind?: string): ThingRecord | null {
   if (!enabled()) return null;
   const rows = db.select().from(thingMemory)
-    .where(and(eq(thingMemory.modelId, modelId), eq(thingMemory.modelSha256, modelSha256), eq(thingMemory.dim, vector.length)))
+    .where(and(eq(thingMemory.modelId, modelId), eq(thingMemory.modelSha256, modelSha256), eq(thingMemory.dim, vector.length), companion === null ? isNull(thingMemory.companionId) : eq(thingMemory.companionId, companion)))
     .all();
   let best: { row: (typeof rows)[number]; score: number } | null = null;
   for (const row of rows) {

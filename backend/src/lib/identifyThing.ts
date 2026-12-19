@@ -7,7 +7,7 @@ import { compileMessage } from "@lingui/message-utils/compileMessage";
 import sharp from "sharp";
 import { and, desc, eq, like, or } from "drizzle-orm";
 import { db } from "@/db";
-import { attachments } from "@/db/schema";
+import { attachments, conversations } from "@/db/schema";
 import { readAttachment } from "@/lib/attachments";
 import type { ThingRecord } from "@maipai/spec/gen/ts/thing-record.js";
 import type { PersonRow } from "@/types";
@@ -173,7 +173,7 @@ export function sortVerdict(said: string | null): ScreenVerdict {
 /** Identifies one uploaded picture. With `rememberAs` the thing is kept under that kind and answered by name next time; without it the loop runs
  * and nothing is written. Read screen text stays out of the sentence said back. */
 export async function runIdentifyThing(
-  input: { actor: PersonRow; picture: Uint8Array; rememberAs?: string; logo?: boolean },
+  input: { actor: PersonRow; companion: string | null; picture: Uint8Array; rememberAs?: string; logo?: boolean },
   deps: IdentifyThingDeps = identifyThingDefaultDeps(),
 ): Promise<string> {
   const lang = langFor(input.actor);
@@ -185,12 +185,12 @@ export async function runIdentifyThing(
   }
 
   const wanted = input.rememberAs?.trim();
-  const known = `identify:${input.actor.id}:`;
+  const known = `identify:${input.actor.id}:${input.companion ?? ""}:`;
   if (wanted) forgetKnown(known);
   if (wanted && input.logo) {
     let saved: ThingRecord | null = null;
     try {
-      saved = await teachLogo({ name: wanted, picture: jpeg.slice(), source: SOURCE, at: new Date().toISOString() }, deps.fingerprint);
+      saved = await teachLogo({ companion: input.companion, name: wanted, picture: jpeg.slice(), source: SOURCE, at: new Date().toISOString() }, deps.fingerprint);
     } catch (error) {
       return failureLine(error, lang);
     }
@@ -205,7 +205,7 @@ export async function runIdentifyThing(
     }
     let saved: ThingRecord | null = null;
     try {
-      saved = rememberThing({ kind: wanted, brand: null, source: SOURCE, at: new Date().toISOString(), fingerprint });
+      saved = rememberThing({ companion: input.companion, kind: wanted, brand: null, source: SOURCE, at: new Date().toISOString(), fingerprint });
     } catch {
       saved = null;
     }
@@ -236,10 +236,11 @@ export async function runIdentifyThing(
 /** A line that says the look did not finish, so it is said once and never remembered. */
 class Unsettled extends Error {}
 
-async function lookAtPicture(input: { actor: PersonRow; logo?: boolean }, jpeg: Uint8Array, lang: "en" | "es", deps: IdentifyThingDeps): Promise<string> {
+async function lookAtPicture(input: { actor: PersonRow; companion: string | null; logo?: boolean }, jpeg: Uint8Array, lang: "en" | "es", deps: IdentifyThingDeps): Promise<string> {
   let looked;
   try {
     looked = await answerUpload(jpeg, {
+      companion: input.companion,
       now: Date.now,
       fingerprint: deps.fingerprint,
       screen: { classify: async (picture) => sortVerdict(await deps.classify(picture)), readText: deps.readText },
@@ -260,7 +261,7 @@ async function lookAtPicture(input: { actor: PersonRow; logo?: boolean }, jpeg: 
     try {
       const screen = await lookAtScreen(jpeg, { classify: async (picture) => sortVerdict(await deps.classify(picture)), readText: deps.readText });
       const logo = await identifyLogo(
-        { fingerprint: await deps.fingerprint(jpeg), words: screen.lines, screen: screen.screen, source: SOURCE, at: new Date().toISOString() },
+        { companion: input.companion, fingerprint: await deps.fingerprint(jpeg), words: screen.lines, screen: screen.screen, source: SOURCE, at: new Date().toISOString() },
         { search: async (query) => (deps.logoCandidates ? deps.logoCandidates(input.actor, query) : []) },
       );
       if (logo?.brand) return line("named", { name: logo.brand }, lang);
@@ -303,11 +304,13 @@ export async function identifyThingInChat(
   input: { actor: PersonRow; rememberAs: string; logo?: boolean; conversationId: string; temporary: boolean },
   deps?: IdentifyThingDeps,
 ): Promise<string> {
+  // PERCEPT-62: what is taught or recalled here belongs to this chat's companion and to no other.
+  const companion = db.select({ companionId: conversations.companionId }).from(conversations).where(eq(conversations.id, input.conversationId)).get()?.companionId ?? null;
   // PERCEPT-26: a video newer than any picture is what is being asked about. A temporary chat stores no video, so it has none.
   const video = input.temporary ? null : newestVideo(input.actor, input.conversationId);
   if (video) {
     const { runIdentifyVideo } = await import("@/lib/identifyVideo");
-    return runIdentifyVideo({ actor: input.actor, video });
+    return runIdentifyVideo({ actor: input.actor, companion, video });
   }
   const id = latestPictureId(input.actor, input.conversationId, input.temporary);
   if (!id) return "Send a picture of the thing, then ask again.";
@@ -316,5 +319,5 @@ export async function identifyThingInChat(
   if (!url) return "I could not open that picture. Send it again.";
   // A temporary chat leaves no trace, so nothing is taught from one.
   const rememberAs = input.temporary ? "" : input.rememberAs;
-  return runIdentifyThing({ actor: input.actor, picture: new Uint8Array(Buffer.from(url.slice(url.indexOf(",") + 1), "base64")), rememberAs, logo: input.logo }, deps);
+  return runIdentifyThing({ actor: input.actor, companion, picture: new Uint8Array(Buffer.from(url.slice(url.indexOf(",") + 1), "base64")), rememberAs, logo: input.logo }, deps);
 }

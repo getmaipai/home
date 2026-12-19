@@ -27,7 +27,7 @@ import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
 import { getDeviceSettingValue, getHouseholdSettingValue, setValue } from "@/lib/settings";
 import { parseRobotCommand, runRobotCommand, VOLUME_FLOOR } from "@/lib/robotCommands";
 import { parseDemoCommand, runDemoCommand, setDemoMode } from "@/lib/robotDemoMode";
-import { robotControlsOf } from "@/lib/robotCompanion";
+import { robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
 import { isSleepRequest } from "@/lib/duplexSession";
 import { getStackClient } from "@/lib/stackEngine";
 import { encodeWav } from "@/lib/sttSession";
@@ -227,11 +227,11 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       try {
         const learning = getHouseholdSettingValue(LEARN_AT_HOME_KEY) === true;
         const heard = await embedClip(input.clip);
-        let who = learning && heard ? metSpeakerFor(heard, actor) : null;
+        let who = learning && heard ? metSpeakerFor(heard, actor, robotCompanionOf(robotDeviceId)?.id ?? null) : null;
         const enrolled = !who && heard ? nameVoice(heard) : null;
         if (enrolled) who = { id: enrolled.personId, name: enrolled.displayName } as typeof who;
         noteSpeaker(robotDeviceId, who);
-        if (who && learning && !enrolled && saysSomethingLasting(input.text)) rememberForSpeaker({ personId: who.id, confidence: MET_MATCH_CONFIDENCE }, { text: input.text.trim(), at: new Date().toISOString() });
+        if (who && learning && !enrolled && saysSomethingLasting(input.text)) rememberForSpeaker({ personId: who.id, confidence: MET_MATCH_CONFIDENCE }, robotCompanionOf(robotDeviceId)?.id ?? null, { text: input.text.trim(), at: new Date().toISOString() });
       } catch { noteSpeaker(robotDeviceId, null); }
     }
     // PERCEPT-29 (rule I12): a naming line heard in this speaker's own voice is learned here, behind one household switch. Errors are swallowed
@@ -239,12 +239,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (parseNaming(input.text) !== null) {
       try {
         const metEmbedding = await embedClip(input.clip);
-        if (metEmbedding) void hearForMeeting({ text: input.text, embedding: metEmbedding, actor });
+        if (metEmbedding) void hearForMeeting({ text: input.text, embedding: metEmbedding, actor, companion: robotCompanionOf(robotDeviceId)?.id ?? null });
       } catch { /* learning a name never blocks a turn */ }
     }
     // PERCEPT-52: something lasting said by another household member whose voice is known goes into their own memory, not the robot's person's.
     if (saysSomethingLasting(input.text)) {
-      void embedClip(input.clip).then((heard) => { if (heard) noteHeardFact({ text: input.text, embedding: heard, actorId: actor.id }); }).catch(() => undefined);
+      void embedClip(input.clip).then((heard) => { if (heard) noteHeardFact({ text: input.text, embedding: heard, actorId: actor.id, companion: robotCompanionOf(robotDeviceId)?.id ?? null }); }).catch(() => undefined);
     }
     // The safety pass sets `learn`; a line it took over is never judged for address.
     if (!decision.learn || !addressed) return "allow";

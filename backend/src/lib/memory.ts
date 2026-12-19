@@ -413,8 +413,10 @@ export async function drainPendingEmbeddings(): Promise<{ embedded: number; stil
  * companion (or none) never reads it. A record with no such source (typed on
  * the Memory page, imported, the household's) is shared. `viewerCompanionId`
  * undefined means no filter (the Memory page and the parental views). */
-export function filterToCompanion<T extends { source: string }>(rows: T[], viewerCompanionId: string | null | undefined): T[] {
+export function filterToCompanion<T extends { source: string; companionId?: string | null; scope?: string }>(rows: T[], viewerCompanionId: string | null | undefined): T[] {
   if (viewerCompanionId === undefined || rows.length === 0) return rows;
+  // PERCEPT-62: a person's fact that a bot heard is bound to that bot's companion when it is written; a companion-scope record is the companion's own life and has its own gate.
+  rows = rows.filter((r) => r.scope === "companion" || !r.companionId || r.companionId === viewerCompanionId);
   const sources = [...new Set(rows.map((r) => r.source))];
   const owner = new Map<string, string | null>();
   for (let i = 0; i < sources.length; i += 400) {

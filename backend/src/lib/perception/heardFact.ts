@@ -12,8 +12,8 @@ export function saysSomethingLasting(text: string): boolean {
 }
 
 /** Keep it for the speaker, when the voice is somebody other than the person this robot turn already belongs to (their own turn remembers it). */
-export function noteHeardFact(input: { text: string; embedding: number[]; actorId: string }): { written: boolean } {
+export function noteHeardFact(input: { text: string; embedding: number[]; actorId: string; companion: string | null }): { written: boolean } {
   const speaker = scoreVoice(input.embedding);
   if (!speaker || speaker.personId === input.actorId) return { written: false };
-  return rememberForSpeaker({ personId: speaker.personId, confidence: speaker.score }, { text: input.text.trim(), at: new Date().toISOString() });
+  return rememberForSpeaker({ personId: speaker.personId, confidence: speaker.score }, input.companion, { text: input.text.trim(), at: new Date().toISOString() });
 }

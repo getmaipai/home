@@ -10,6 +10,7 @@ const video = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]);
 let looked: number[] = [];
 let queries: string[] = [];
 const deps = (over: Partial<VideoDeps> = {}): VideoDeps => ({
+  companion: null,
   now: () => 0,
   split: async () => ({ frames: [frame(1), frame(2), frame(3)], audio: new Float32Array(160) }),
   transcribe: async () => "welcome back to the long voyage",

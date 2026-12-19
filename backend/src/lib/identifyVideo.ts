@@ -41,9 +41,10 @@ function samplesToWav(samples: Float32Array): Uint8Array {
   return new Uint8Array(out);
 }
 
-function defaultDeps(): VideoDeps {
+function defaultDeps(companion: string | null): VideoDeps {
   const thing = identifyThingDefaultDeps();
   return {
+    companion,
     now: Date.now,
     split,
     transcribe: (audio) => transcribeAudioClip(samplesToWav(audio), "audio/wav"),
@@ -55,7 +56,7 @@ function defaultDeps(): VideoDeps {
   };
 }
 
-export async function runIdentifyVideo(input: { actor: PersonRow; video: Uint8Array }, deps: VideoDeps = defaultDeps()): Promise<string> {
+export async function runIdentifyVideo(input: { actor: PersonRow; companion: string | null; video: Uint8Array }, deps: VideoDeps = defaultDeps(input.companion)): Promise<string> {
   const say = LINES[notificationLanguage(resolveLocale(input.actor))];
   const result = await answerVideo(input.video, deps);
   if (result.problem) return result.problem;

@@ -23,12 +23,12 @@ test("a restart does not forget the face, and 30 days from the first sighting do
   const { resetDb } = await import("../reset-db");
   resetDb();
   await household();
-  const first = seenBefore(vec(1), 1000);
+  const first = seenBefore(null, vec(1), 1000);
   expect(first.seenBefore).toBe(false);
   __resetSeenBeforeForTests();                                               // the process restarts: memory is gone, the database is not
-  expect(seenBefore(vec(1), 2000)).toEqual({ id: first.id, seenBefore: true });
-  expect(seenBefore(vec(2), 2500).seenBefore).toBe(false);
-  expect(seenBefore(vec(1), 1000 + SEEN_BEFORE_TTL_MS + 1).seenBefore).toBe(false);
+  expect(seenBefore(null, vec(1), 2000)).toEqual({ id: first.id, seenBefore: true });
+  expect(seenBefore(null, vec(2), 2500).seenBefore).toBe(false);
+  expect(seenBefore(null, vec(1), 1000 + SEEN_BEFORE_TTL_MS + 1).seenBefore).toBe(false);
   expect(db.select().from(biometricPrints).where(eq(biometricPrints.subjectId, first.id)).get()?.deletedAt).not.toBeNull();
 });
 
@@ -36,7 +36,7 @@ test("the vector is stored encrypted and carries no person and no name", async (
   const { resetDb } = await import("../reset-db");
   resetDb();
   await household();
-  seenBefore(vec(7), 1000);
+  seenBefore(null, vec(7), 1000);
   const row = db.select().from(biometricPrints).get()!;
   expect(row.personId).toBeNull();
   expect(row.subjectName).toBeNull();
@@ -49,14 +49,14 @@ test("an admin sees and forgets the faces, a child cannot, and a forgotten face 
   const { resetDb } = await import("../reset-db");
   resetDb();
   const { admin, child } = await household();
-  const a = seenBefore(vec(1), 1000);
-  seenBefore(vec(2), 1001);
+  const a = seenBefore(null, vec(1), 1000);
+  seenBefore(null, vec(2), 1001);
   const listed = listUnnamedFaces(admin);
-  expect(listed.ok && listed.faces.map((f) => f.id).sort()).toEqual([a.id, seenBefore(vec(2), 1002).id].sort());
+  expect(listed.ok && listed.faces.map((f) => f.id).sort()).toEqual([a.id, seenBefore(null, vec(2), 1002).id].sort());
   expect(listUnnamedFaces(child)).toMatchObject({ ok: false, status: 403 });
   expect(forgetUnnamedFaces(child)).toMatchObject({ ok: false, status: 403 });
   expect(forgetUnnamedFaces(admin, a.id)).toEqual({ ok: true, forgotten: 1 });
-  expect(seenBefore(vec(1), 3000).seenBefore).toBe(false);
+  expect(seenBefore(null, vec(1), 3000).seenBefore).toBe(false);
   expect(forgetUnnamedFaces(admin)).toMatchObject({ ok: true });
   expect(listUnnamedFaces(admin)).toEqual({ ok: true, faces: [] });
 });
@@ -66,7 +66,7 @@ test("the store keeps no more than 200 faces on disk, dropping the oldest", asyn
   resetDb();
   const { admin } = await household();
   const wide = (hot: number) => Float32Array.from({ length: 256 }, (_, i) => (i === hot ? 1 : 0));
-  for (let i = 0; i < 201; i++) seenBefore(wide(i), 1000 + i);
+  for (let i = 0; i < 201; i++) seenBefore(null, wide(i), 1000 + i);
   const listed = listUnnamedFaces(admin);
   expect(listed.ok && listed.faces.length).toBe(200);
 });

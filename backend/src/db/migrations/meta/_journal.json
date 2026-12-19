@@ -1751,6 +1751,13 @@
       "when": 1797655564259,
       "tag": "0250_lovely_vivisector",
       "breakpoints": true
+    },
+    {
+      "idx": 251,
+      "version": "6",
+      "when": 1797655735415,
+      "tag": "0251_companion_scoped_memory",
+      "breakpoints": true
     }
   ]
 }

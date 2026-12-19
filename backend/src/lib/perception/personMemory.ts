@@ -28,6 +28,8 @@ const HEARD_IMPORTANCE = 0.6;
  * gates still run underneath, so a record that fails them counts as not written too. */
 export function rememberForSpeaker(
   speaker: { personId: string | null; confidence: number } | null,
+  /** PERCEPT-62: the companion of the bot that heard it; only that companion reads the fact back. */
+  companion: string | null,
   fact: { text: string; at: string },
 ): { written: boolean } {
   if (!speaker) return { written: false };
@@ -48,6 +50,7 @@ export function rememberForSpeaker(
     // its gate admits only owner or admin, which would drop every heard fact from an adult who is not an admin.
     scope: "person",
     person: actor.id,
+    companion_id: companion,
     source: `${HEARD_SOURCE}:${actor.id}`,
     importance: HEARD_IMPORTANCE,
     fact_confidence: speaker.confidence,

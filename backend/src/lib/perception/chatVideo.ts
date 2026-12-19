@@ -17,6 +17,8 @@ export type VideoSplit = {
 };
 
 export type VideoDeps = {
+  /** PERCEPT-62: the companion this chat belongs to; only what was taught to it is recalled. */
+  companion: string | null;
   now(): number;
   split(video: Uint8Array): Promise<VideoSplit>;
   transcribe(audio: Float32Array): Promise<string>;
@@ -94,7 +96,7 @@ export async function answerVideo(video: Uint8Array, deps: VideoDeps): Promise<V
     fingerprint = null;
   }
 
-  const remembered = fingerprint ? recallThing(fingerprint.embedding, fingerprint.model_id, fingerprint.model_sha256) : null;
+  const remembered = fingerprint ? recallThing(deps.companion, fingerprint.embedding, fingerprint.model_id, fingerprint.model_sha256) : null;
 
   if (remembered) {
     const name = nameOf(remembered);

@@ -8,6 +8,7 @@ import { resetDb } from "./reset-db";
 beforeEach(() => resetDb());
 const actor = { id: "person-sage", role: "owner", displayName: "Sage", birthdate: null } as unknown as PersonRow;
 const deps = (screen: string): VideoDeps => ({
+  companion: null,
   now: () => 0,
   split: async () => ({ frames: [new Uint8Array([1])], audio: null }),
   transcribe: async () => "",
@@ -19,9 +20,9 @@ const deps = (screen: string): VideoDeps => ({
 });
 
 test("an unknown thing is said to be unknown", async () => {
-  expect((await runIdentifyVideo({ actor, video: new Uint8Array([0]) }, deps("media"))).toLowerCase()).toContain("do not recognise");
+  expect((await runIdentifyVideo({ companion: null, actor, video: new Uint8Array([0]) }, deps("media"))).toLowerCase()).toContain("do not recognise");
 });
 
 test("a private screen is refused", async () => {
-  expect((await runIdentifyVideo({ actor, video: new Uint8Array([0]) }, deps("private"))).toLowerCase()).toContain("will not look");
+  expect((await runIdentifyVideo({ companion: null, actor, video: new Uint8Array([0]) }, deps("private"))).toLowerCase()).toContain("will not look");
 });

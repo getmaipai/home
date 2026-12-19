@@ -28,21 +28,21 @@ beforeEach(() => {
 });
 
 test("the same face returns as the same unnamed person, a different one does not", () => {
-  const first = seenBefore(vec(1), 1000);
+  const first = seenBefore(null, vec(1), 1000);
   expect(first.seenBefore).toBe(false);
-  const again = seenBefore(vec(1), 2000);
+  const again = seenBefore(null, vec(1), 2000);
   expect(again).toEqual({ id: first.id, seenBefore: true });
-  const other = seenBefore(vec(2), 3000);
+  const other = seenBefore(null, vec(2), 3000);
   expect(other.seenBefore).toBe(false);
   expect(other.id).not.toBe(first.id);
 });
 
 test("with no owner yet the face is held in memory only, so a restart forgets it, and so does 30 days, counted from the first sighting", () => {
-  seenBefore(vec(1), 1000);
+  seenBefore(null, vec(1), 1000);
   __resetSeenBeforeForTests();
-  expect(seenBefore(vec(1), 2000).seenBefore).toBe(false);
-  expect(seenBefore(vec(1), 2000 + SEEN_BEFORE_TTL_MS - 1).seenBefore).toBe(true);
-  expect(seenBefore(vec(1), 2000 + SEEN_BEFORE_TTL_MS + 1).seenBefore).toBe(false);
+  expect(seenBefore(null, vec(1), 2000).seenBefore).toBe(false);
+  expect(seenBefore(null, vec(1), 2000 + SEEN_BEFORE_TTL_MS - 1).seenBefore).toBe(true);
+  expect(seenBefore(null, vec(1), 2000 + SEEN_BEFORE_TTL_MS + 1).seenBefore).toBe(false);
   expect(SEEN_BEFORE_TTL_MS).toBe(30 * 24 * 60 * 60 * 1000);
 });
 
@@ -52,7 +52,7 @@ test("recognition remembers an unmatched face only when an admin turned it on, a
   const row = db.select().from(people).get()! as PersonRow;
   const device = "device-seen-before";
   expect((await recognizeFaces(JPEG, device)).seenBefore).toBeUndefined();
-  expect(seenBefore(vec(1)).seenBefore).toBe(false);
+  expect(seenBefore(null, vec(1)).seenBefore).toBe(false);
   expect(forgetUnnamedFaces(row)).toMatchObject({ ok: true, forgotten: 1 });   // the probe above stored one; the admin forgets it
   __resetSeenBeforeForTests();
   expect(setValue(row, `device:${device}`, "robot.perception.seen_before", true).ok).toBe(true);
@@ -66,9 +66,9 @@ test("recognition remembers an unmatched face only when an admin turned it on, a
 
 test("the store keeps no more than 200 faces, dropping the oldest", () => {
   const wide = (hot: number) => Float32Array.from({ length: 256 }, (_, i) => (i === hot ? 1 : 0));
-  for (let i = 0; i < 201; i++) seenBefore(wide(i), i);
-  expect(seenBefore(wide(200), 500).seenBefore).toBe(true);
-  expect(seenBefore(wide(0), 501).seenBefore).toBe(false);
+  for (let i = 0; i < 201; i++) seenBefore(null, wide(i), i);
+  expect(seenBefore(null, wide(200), 500).seenBefore).toBe(true);
+  expect(seenBefore(null, wide(0), 501).seenBefore).toBe(false);
 });
 
 test("someone enrolled who opted out is not remembered as an unnamed face", async () => {
@@ -81,7 +81,7 @@ test("someone enrolled who opted out is not remembered as an unnamed face", asyn
   expect(setValue(row, "device:d1", "robot.perception.seen_before", true).ok).toBe(true);
   await recognizeFaces(JPEG, "d1");
   expect(await recognizeFaces(JPEG, "d1")).toEqual({ names: [], unknown: 1, seenBefore: 0 });
-  expect(seenBefore(vec(1)).seenBefore).toBe(false);
+  expect(seenBefore(null, vec(1)).seenBefore).toBe(false);
 });
 
 test("with nobody enrolled, a frame still says an unnamed face was seen before", async () => {

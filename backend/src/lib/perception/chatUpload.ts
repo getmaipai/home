@@ -7,6 +7,8 @@ import { lookAtScreen, screenEvidence, type ScreenDeps } from "@/lib/perception/
 import { recallThing, type ThingFingerprint } from "@/lib/perception/thingMemory";
 
 export type UploadDeps = {
+  /** PERCEPT-62: the companion this chat belongs to; only what was taught to it is recalled. */
+  companion: string | null;
   now(): number;
   fingerprint(picture: Uint8Array): Promise<ThingFingerprint>;
   screen: ScreenDeps;
@@ -40,7 +42,7 @@ export async function answerUpload(picture: Uint8Array, deps: UploadDeps): Promi
     failed.push("fingerprint");
   }
 
-  const remembered = fingerprint ? recallThing(fingerprint.embedding, fingerprint.model_id, fingerprint.model_sha256) : null;
+  const remembered = fingerprint ? recallThing(deps.companion, fingerprint.embedding, fingerprint.model_id, fingerprint.model_sha256) : null;
 
   if (remembered) {
     const name = nameOf(remembered);

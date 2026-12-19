@@ -2,6 +2,7 @@
 // faces in that picture against the face prints the household consented to, and keeps only the names it matched, in this process's
 // memory, for as long as the scene they came from lasts. Recognition only names: it never raises an age band, opens memory or authorizes
 // an action. Nothing here writes the picture or the vectors to disk, logs them, stores them or returns them through a route.
+import { robotCompanionOf } from "@/lib/robotCompanion";
 import { inArray } from "drizzle-orm";
 import sharp from "sharp";
 import { db } from "@/db";
@@ -132,7 +133,7 @@ export async function recognizeFaces(jpeg: Uint8Array, deviceId: string): Promis
     if (match === null) {
       unknown++;
       // Somebody enrolled who is not to be named (watch off) is never remembered as an unnamed face either.
-      if (vector !== null && remember && bestMatch(vector, enrolled) === null && seenBefore(vector).seenBefore) seen++;
+      if (vector !== null && remember && bestMatch(vector, enrolled) === null && seenBefore(robotCompanionOf(deviceId)?.id ?? null, vector).seenBefore) seen++;
     } else if (!names.some((entry) => entry.personId === match.personId)) names.push({ personId: match.personId, name: match.name });
   }
   return remember ? { names, unknown, seenBefore: seen } : { names, unknown };

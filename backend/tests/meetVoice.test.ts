@@ -34,7 +34,7 @@ describe("the household switch", () => {
   test("off stores nothing at all", () => {
     expect(setHouseholdSettingValue("people.learn_at_home", false).ok).toBe(true);
     __resetSettingsCacheForTests();
-    expect(hearForMeeting({ text: "My name is Nova.", embedding: vec(3), actor: owner })).toBeNull();
+    expect(hearForMeeting({ text: "My name is Nova.", embedding: vec(3), actor: owner, companion: null })).toBeNull();
     expect(guests()).toEqual([]);
     expect(db.select().from(biometricPrints).all()).toEqual([]);
   });
@@ -42,7 +42,7 @@ describe("the household switch", () => {
   test("on learns the name into one guest profile with one voice print", () => {
     expect(setHouseholdSettingValue("people.learn_at_home", true).ok).toBe(true);
     __resetSettingsCacheForTests();
-    expect(hearForMeeting({ text: "My name is Nova.", embedding: vec(4), actor: owner })).toEqual({ kind: "learned", name: "Nova" });
+    expect(hearForMeeting({ text: "My name is Nova.", embedding: vec(4), actor: owner, companion: null })).toEqual({ kind: "learned", name: "Nova" });
     const held = guests();
     expect(held.map((person) => person.displayName)).toEqual(["Nova"]);
     expect(held[0]!.source).toBe("hub");
@@ -57,7 +57,7 @@ describe("the household switch", () => {
   test("a line that only says 'this is' stores nothing", () => {
     expect(setHouseholdSettingValue("people.learn_at_home", true).ok).toBe(true);
     __resetSettingsCacheForTests();
-    expect(hearForMeeting({ text: "This is Nova.", embedding: vec(5), actor: owner })).toBeNull();
+    expect(hearForMeeting({ text: "This is Nova.", embedding: vec(5), actor: owner, companion: null })).toBeNull();
     expect(guests()).toEqual([]);
   });
 
@@ -72,31 +72,31 @@ describe("the household switch", () => {
       embeddingEncrypted: encryptSecret(JSON.stringify(vec(6))), capturedBy: owner.id, consentAt: new Date().toISOString(), consentedByPersonId: owner.id,
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), deletedAt: null, hlc: "1:0:test",
     }).run();
-    expect(hearForMeeting({ text: "My name is Nova.", embedding: vec(6), actor: owner })).toBeNull();
+    expect(hearForMeeting({ text: "My name is Nova.", embedding: vec(6), actor: owner, companion: null })).toBeNull();
     expect(guests()).toEqual([]);
   });
 
   test("forget me removes the guest and their print", () => {
     expect(setHouseholdSettingValue("people.learn_at_home", true).ok).toBe(true);
     __resetSettingsCacheForTests();
-    expect(hearForMeeting({ text: "My name is Marlow.", embedding: vec(7), actor: owner })).toEqual({ kind: "learned", name: "Marlow" });
+    expect(hearForMeeting({ text: "My name is Marlow.", embedding: vec(7), actor: owner, companion: null })).toEqual({ kind: "learned", name: "Marlow" });
     const held = guests();
     expect(printsOf(held[0]!.id)).toHaveLength(1);
-    expect(hearForMeeting({ text: "forget me", embedding: vec(7), actor: owner })).toEqual({ kind: "forgotten" });
+    expect(hearForMeeting({ text: "forget me", embedding: vec(7), actor: owner, companion: null })).toEqual({ kind: "forgotten" });
     expect(guests()).toEqual([]);
     const prints = printsOf(held[0]!.id);
     expect(prints.every((print) => print.embeddingEncrypted === null && print.deletedAt !== null)).toBe(true);
-    expect(hearForMeeting({ text: "forget me", embedding: vec(7), actor: owner })).toBeNull();
+    expect(hearForMeeting({ text: "forget me", embedding: vec(7), actor: owner, companion: null })).toBeNull();
   });
 });
 describe("one person, one record", () => {
   test("saying your name again does not make a second guest, and a household name is never doubled", () => {
     expect(setHouseholdSettingValue("people.learn_at_home", true).ok).toBe(true);
     __resetSettingsCacheForTests();
-    hearForMeeting({ text: "My name is Nova.", embedding: vec(3), actor: owner });
-    hearForMeeting({ text: "My name is Nova.", embedding: vec(3), actor: owner });
+    hearForMeeting({ text: "My name is Nova.", embedding: vec(3), actor: owner, companion: null });
+    hearForMeeting({ text: "My name is Nova.", embedding: vec(3), actor: owner, companion: null });
     expect(guests().map((g) => g.displayName)).toEqual(["Nova"]);
-    expect(hearForMeeting({ text: "My name is Sage.", embedding: vec(5), actor: owner })).toBeNull();
+    expect(hearForMeeting({ text: "My name is Sage.", embedding: vec(5), actor: owner, companion: null })).toBeNull();
     expect(guests().length).toBe(1);
   });
 });

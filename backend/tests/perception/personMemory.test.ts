@@ -23,7 +23,7 @@ async function household() {
 
 test("a sure speaker's fact is written to that person alone", async () => {
   const { marlow } = await household();
-  const out = rememberForSpeaker({ personId: marlow.id, confidence: 0.95 }, fact);
+  const out = rememberForSpeaker({ personId: marlow.id, confidence: 0.95 }, null, fact);
   expect(out.written).toBe(true);
   const rows = db.select().from(memoryRecords).all();
   expect(rows).toHaveLength(1);
@@ -33,14 +33,14 @@ test("a sure speaker's fact is written to that person alone", async () => {
 test("an unsure, unknown or missing speaker writes nothing", async () => {
   const { marlow } = await household();
   for (const speaker of [{ personId: marlow.id, confidence: MIN_SPEAKER_CONFIDENCE - 0.01 }, { personId: marlow.id, confidence: Number.NaN }, { personId: "person-nobody", confidence: 0.99 }, { personId: null, confidence: 0.99 }, null]) {
-    expect(rememberForSpeaker(speaker, fact).written).toBe(false);
+    expect(rememberForSpeaker(speaker, null, fact).written).toBe(false);
   }
   expect(count()).toBe(0);
 });
 
 test("the answer never carries anyone's memories", async () => {
   const { marlow } = await household();
-  rememberForSpeaker({ personId: marlow.id, confidence: 0.95 }, fact);
-  const out = rememberForSpeaker({ personId: marlow.id, confidence: 0.95 }, { ...fact, text: "Marlow likes pears" });
+  rememberForSpeaker({ personId: marlow.id, confidence: 0.95 }, null, fact);
+  const out = rememberForSpeaker({ personId: marlow.id, confidence: 0.95 }, null, { ...fact, text: "Marlow likes pears" });
   expect(Object.keys(out)).toEqual(["written"]);
 });
