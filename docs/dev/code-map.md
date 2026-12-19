@@ -1482,7 +1482,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/referenceLibrary.ts` | KIWIX_CATALOG_URL, resolveReferenceFlavour, removeInstalledReferenceFlavour, installReferenceFlavour, listInstalledReferenceFlavours, getReferenceUpdates |
 | `backend/src/lib/referencePresetEngine.ts` | __setReferenceCatalogUrlForTests, planReference, listReferenceCatalog, getReferenceState, applyReference, resumeReferenceJobsOnBoot |
 | `backend/src/lib/referenceSearch.ts` | searchReference |
-| `backend/src/lib/register.ts` | CUT_IN_MAX_WORDS, planFor, planLine, planLineForTurnMachine |
+| `backend/src/lib/register.ts` | SHORT_QUESTION_WORDS, SHORT_QUESTION_MAX_WORDS, CUT_IN_MAX_WORDS, planFor, planLine, planLineForTurnMachine |
 | `backend/src/lib/relationships.ts` | createRelationship, listRelationships, calledAdminForOwnSettings, updateRelationship, promoteToStated, findRelationship |
 | `backend/src/lib/reminderActions.ts` | pendingReminders, resolveReminder, lastReminderIdFor, restoreReminder, rescheduleReminder, runReminderAction |
 | `backend/src/lib/reminderParsing.ts` | parseReminder, parseQuickAddReminder, parseAlarmRequest, parseTimerDuration |
