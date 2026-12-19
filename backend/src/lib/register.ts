@@ -32,6 +32,8 @@ export interface PlanInput {
   shorterAfterCutIns?: boolean;
   /** FEEL-3: this turn carries a thread from last time to ask about, so a greeting may spend a second sentence on it. Companion dials can still forbid the question. */
   threadOffered?: boolean;
+  /** FEEL-4: the last two follow-up questions were passed over, so this reply asks nothing back. A typed fact, never a prompt sentence. */
+  askBackIgnored?: boolean;
 }
 
 /** FEEL-2: the spoken cap while a person keeps cutting replies off. */
@@ -205,6 +207,8 @@ export function planFor(input: PlanInput): ReplyPlan {
     forbid("say", "pick", "point", "ask_back");
   }
 
+  // FEEL-4: ignored twice, so the question is withdrawn for a while (a required question, like a care move, is not this rule's to remove).
+  if (input.askBackIgnored) forbid("ask_back");
   // FEEL-3: the thread is offered once, ever, so the one time it is carried the reply asks about it, unless a dial above already took the question away.
   if (input.threadOffered && plan.ask_back === "allowed") require("ask_back");
 
