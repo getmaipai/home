@@ -234,12 +234,23 @@
           "status_page": {
             "type": "string",
             "maxLength": 100
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "uptime_kuma",
+              "paperless",
+              "mealie"
+            ]
+          },
+          "token": {
+            "type": "string",
+            "maxLength": 500
           }
         },
         "required": [
           "label",
-          "address",
-          "status_page"
+          "address"
         ]
       }
     },
