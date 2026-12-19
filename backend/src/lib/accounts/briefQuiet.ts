@@ -14,7 +14,7 @@ export type BriefAuditRow = { tool: string; action: string; decision: string; co
 const briefOutputSchema = z.object({
   nothing_new: z.boolean(),
   summary: z.string().max(600),
-  items: z.array(z.object({ text: z.string().max(200) }).strict()).max(10),
+  items: z.array(z.object({ text: z.string().max(200), needs_reply: z.boolean().optional() }).strict()).max(10),
 }).strict();
 
 export type BriefOutput = z.infer<typeof briefOutputSchema>;
@@ -64,6 +64,11 @@ export function scrubNote(text: string): string {
     .replace(/\+?\(?\d[\d\s().-]{7,}\d/g, (match) => (match.replace(/\D/g, "").length >= 9 ? "[number]" : match));
 }
 
+/** The note's items flagged as needing an answer, scrubbed like the note itself, at most three. */
+export function replyOffers(output: BriefOutput): string[] {
+  return output.items.filter((item) => item.needs_reply === true).slice(0, 3).map((item) => scrubNote(item.text));
+}
+
 /** Say the note once, or stay silent. Text = summary, then each item, then the needs-you lines, joined by newlines. */
 export async function deliverBrief(
   output: BriefOutput,
@@ -73,6 +78,9 @@ export async function deliverBrief(
 ): Promise<{ sent: boolean }> {
   if (output.nothing_new) return { sent: false };
   const parts = [output.summary, ...output.items.map((item) => item.text), ...needsYouLines(auditRows)];
-  await notify("brief.ready", { text: scrubNote(parts.join("\n")) }, personId);
+  // DRAFT-OFFER-01: the items the note says need an answer ride along as data, so the screen can offer "Draft a reply" on the person's tap.
+  // The offer only names the item; the draft itself is an attended turn behind the approval card, never part of this unattended run.
+  const replyItems = replyOffers(output);
+  await notify("brief.ready", { text: scrubNote(parts.join("\n")), ...(replyItems.length > 0 ? { reply_items: JSON.stringify(replyItems) } : {}) }, personId);
   return { sent: true };
 }
