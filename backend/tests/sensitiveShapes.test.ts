@@ -18,6 +18,12 @@ describe("findSensitive (SENSITIVE-01)", () => {
     expect(findSensitive("routing number 021000021")).toEqual([{ kind: "us_routing_number", count: 1 }]);
     expect(findSensitive("routing number 021000022")).toEqual([]);
   });
+  test("a card after a reference number or a word-dash is still found; an IBAN before a word too", () => {
+    expect(findSensitive("Ref 12 4111111111111111")).toEqual([{ kind: "payment_card", count: 1 }]);
+    expect(findSensitive("room 305 4111 1111 1111 1111")).toEqual([{ kind: "payment_card", count: 1 }]);
+    expect(findSensitive("Visa-4111111111111111")).toEqual([{ kind: "payment_card", count: 1 }]);
+    expect(findSensitive("ES91 2100 0418 4502 0005 1332 for rent")).toEqual([{ kind: "iban", count: 1 }]);
+  });
   test("ordinary text and phone numbers are clean", () => {
     expect(findSensitive("call 555-123-4567 at 10:30, room 4111")).toEqual([]);
   });

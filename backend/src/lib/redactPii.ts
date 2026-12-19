@@ -42,19 +42,38 @@ function routingOk(d: string): boolean {
   return (3 * (n[0]! + n[3]! + n[6]!) + 7 * (n[1]! + n[4]! + n[7]!) + (n[2]! + n[5]! + n[8]!)) % 10 === 0;
 }
 
-const CARD_RE = /(?<![\d-])\d(?:[ -]?\d){12,18}(?![\d-])/g;
+const CARD_RUN_RE = /\d(?:[ -]?\d)*/g;
 const IBAN_RE = /\b[A-Za-z]{2}\d{2}(?: ?[A-Za-z0-9]{4}){2,7}(?: ?[A-Za-z0-9]{1,3})?\b/g;
 const SSN_RE = /(?<![\d-])(\d{3})-(\d{2})-(\d{4})(?![\d-])/g;
 const ROUTING_RE = /\b(?:routing|aba)(?:\s*(?:number|no\.?|#))?\s*[:=]?\s*(\d{9})\b/gi;
 
 export function findSensitiveSpans(text: string): SensitiveSpan[] {
   const spans: SensitiveSpan[] = [];
-  for (const m of text.matchAll(CARD_RE)) {
-    const digits = m[0].replace(/\D/g, "");
-    if (cardPrefixOk(digits) && luhn(digits)) spans.push({ kind: "payment_card", start: m.index!, end: m.index! + m[0].length });
+  // A card is a window inside a run of digits (a reference number or a room before it must not hide it); windows start and end on group edges.
+  for (const run of text.matchAll(CARD_RUN_RE)) {
+    const at: number[] = [];
+    for (let i = 0; i < run[0].length; i++) if (run[0][i]! >= "0" && run[0][i]! <= "9") at.push(i);
+    const edge = (k: number, after: boolean) => (after ? k === at.length - 1 || at[k + 1]! !== at[k]! + 1 : k === 0 || at[k - 1]! !== at[k]! - 1);
+    for (let k = 0; k < at.length;) {
+      let hit = 0;
+      if (edge(k, false)) {
+        for (const len of [19, 16, 15, 14, 13]) {
+          const end = k + len - 1;
+          if (end >= at.length || !edge(end, true)) continue;
+          const digits = at.slice(k, end + 1).map((i) => run[0][i]).join("");
+          if (cardPrefixOk(digits) && luhn(digits)) { hit = len; spans.push({ kind: "payment_card", start: run.index! + at[k]!, end: run.index! + at[end]! + 1 }); break; }
+        }
+      }
+      k += hit || 1;
+    }
   }
   for (const m of text.matchAll(IBAN_RE)) {
-    if (ibanOk(m[0])) spans.push({ kind: "iban", start: m.index!, end: m.index! + m[0].length });
+    // A trailing word can be swallowed by the pattern: try shorter group prefixes until the checksum holds.
+    const groups = m[0].split(" ");
+    for (let n = groups.length; n >= 3; n--) {
+      const cand = groups.slice(0, n).join(" ");
+      if (ibanOk(cand)) { spans.push({ kind: "iban", start: m.index!, end: m.index! + cand.length }); break; }
+    }
   }
   for (const m of text.matchAll(SSN_RE)) {
     const [, a, g, s] = m;
