@@ -216,3 +216,18 @@ describe("IMPRESSION-09 a child with the tool skipped", () => {
     expect(result.value.reply.text).toContain("made-up character or an animal");
   });
 });
+
+describe("IMPRESSION-10 a robot stop is a code rule too", () => {
+  test("a short stop drops the robot guise even when the model never calls the tool", async () => {
+    addSynth(people.owner, "Quill", "Quentin Example");
+    const device = issueDeviceToken(people.owner.id, "robot", "Test robot");
+    setValue(people.owner, `device:${device.deviceId}`, "robot.controls", "adult"); setValue(people.owner, `device:${device.deviceId}`, "robot.companion.id", "rivet");
+    const robotTurn = (text: string, call?: Script["call"]) => withStub(
+      { reply: () => "Okay.", calls: (request) => call && !request.messages.some((m) => m.role === "tool") && request.tool_choice !== "none" ? [{ id: "c", name: call.name, args: JSON.stringify(call.args) }] : undefined },
+      () => runTurnNext(people.owner, "robot", text, { spoken: true, deviceId: device.deviceId }));
+    await robotTurn("do an impression of Quentin Example", { name: "impression", args: { action: "start", subject: "Quentin Example", kind: "person" } });
+    expect(String(getDeviceSettingValue(device.deviceId, ROBOT_GUISE_KEY) ?? "")).not.toBe("");
+    await robotTurn("ok stop the impression");
+    expect(String(getDeviceSettingValue(device.deviceId, ROBOT_GUISE_KEY) ?? "")).toBe("");
+  });
+});
