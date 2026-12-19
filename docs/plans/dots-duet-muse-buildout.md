@@ -120,6 +120,23 @@ Each slice: one worktree, one failing-first test, `bash scripts/verify.sh code|u
 
 Order: 1 to 5 first. Then 8, 10 and 14 in parallel (no shared files), 6 and 7, 11 and 12, 9, 13, 15. Slices 16 to 20 fill free slots.
 
+### Build status (2026-12-19, from `git log origin/main`; no slice is marked Seen here, previews belong to the session that owns the screen)
+
+| Slice | State | Evidence |
+|---|---|---|
+| 2 | Done | The household model's measured line in `MEASURED_UNATTENDED` now carries the unattended-run and morning-note bench numbers (`4245f24f9`). No `background_turns` field exists in the spec, so none was added |
+| 6 | Done on main | `49578cb07`, schema version `c92fd7159`; `backend/tests/artifactsList.test.ts` |
+| 7 | On main, not opened on screen | `dc30dfc40`; `MadePage.test.tsx` passes, no desktop or 390 preview was taken (dev lease held by another session) |
+| 9 | Done on main, UI not opened on screen | Backend flag `beff168d6`, tap UI `14c9e610a`; `briefDraftOffer.test.ts` and `activityFeed.test.ts`; landed with the plain lander, no medium review run |
+| 10, 11, 12, 14, 15 | Built by other sessions, on main | `06f472502` (call sheet), `953117a9e` (browser viewer and needs-you alert), `2b07165ff` (findSensitive), `64c528abf` (outbound guard) |
+| 13 | Done on main | `62d00232b`; `backend/tests/projectDelivery.test.ts` |
+| 16 | Measured, bar met | `92fe85865`: 40 pages, 10 planted differences, 3 repeats, found 10 of 10, invented 0. No sectioned comparison built |
+| 17 | Half done | OL1 on main: commons `b1e644636`, tag `spec-v0.1.573`, Home pin `40b0e3f40`. OL2 (the judge writes commitments) waits on the judge bar below |
+| 18 | Blocked | Needs a Bark server (Jesse) |
+| 19 | Not started | Needs a design note and an architect verdict first |
+| 20 | Done on main | Tools `0af0ac274`, Connections entry `0808ec2c1`; not opened on screen |
+| 1, 3, 4, 5 | Need Jesse | A ship word, a mail app password, a Telegram bot, a watched run |
+
 ### What needs Jesse, in one place
 
 - His word to ship (1); a mail app password (3); the Telegram bot and his phone (4).
