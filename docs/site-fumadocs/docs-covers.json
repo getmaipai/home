@@ -867,6 +867,16 @@
       "areas": [
         "settings"
       ]
+    },
+    "integrations/paperless": {
+      "areas": [
+        "settings"
+      ]
+    },
+    "integrations/mealie": {
+      "areas": [
+        "settings"
+      ]
     }
   },
   "shots": {
