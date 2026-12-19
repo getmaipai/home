@@ -22,11 +22,25 @@ test("receiptEffects maps only successful mail send and calendar add, change, re
   ];
   expect([...receiptEffects(all)].sort()).toEqual(["deleted", "moved", "scheduled", "sent"]);
   const none = [
-    outcomeOf({ callId: "e", packageId: "mail", status: "succeeded", via: "tool_call", args: { action: "draft" }, durationMs: 0 }),
+    outcomeOf({ callId: "e", packageId: "mail", status: "succeeded", via: "tool_call", args: { action: "search" }, durationMs: 0 }),
     outcomeOf({ callId: "f", packageId: "mail", status: "failed", via: "tool_call", args: { action: "send" }, durationMs: 0 }),
     outcomeOf({ callId: "g", packageId: "calendar", status: "succeeded", via: "tool_call", args: { action: "list" }, durationMs: 0 }),
   ];
   expect(receiptEffects(none).size).toBe(0);
+});
+
+test("a claimed mail draft with no draft receipt is corrected and the wording kept", async () => {
+  const claim = "I saved a draft to Marlow:\n\nSee you Friday.";
+  const result = await checkEffects(claim, [], judgeSaying(["drafted"]));
+  expect(result.unbacked).toEqual(["drafted"]);
+  expect(result.text).toBe(`${EFFECT_NOTHING_LINES.drafted}\n\n${claim}`);
+  const saved = [outcomeOf({ callId: "d", packageId: "mail", status: "succeeded", via: "tool_call", args: { action: "draft" }, durationMs: 0 })];
+  expect((await checkEffects(claim, saved, judgeSaying(["drafted"]))).text).toBe(claim);
+});
+
+test("checking only drafts ignores other claims", async () => {
+  const result = await checkEffects("Here is a draft of your poem.", [], judgeSaying(["sent"]), { only: ["drafted"] });
+  expect(result.unbacked).toEqual([]);
 });
 
 test("the prompt names the four effects and asks for JSON only", () => {

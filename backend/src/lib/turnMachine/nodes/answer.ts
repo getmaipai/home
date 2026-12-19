@@ -300,8 +300,11 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       let replyText = `${covered}${note}`;
       // PC-CHATCODE-01: the same check once this chat has used the code tool, so a reply cannot claim a start, an apply or a run with no receipt.
       const usedCode = state.codeAllowed === true && (state.outcomes.some((o) => o.packageId === "code") || (state.conversationId ? outcomesForConversation(state.conversationId).some((t) => t.outcomes.some((o) => o.packageId === "code")) : false));
-      if (state.mailAllowed || state.calendarAllowed || state.accountGap || usedCode) {
-        try { replyText = (await checkEffects(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge, { code: usedCode })).text; } catch { /* leave the text as written */ }
+      const accountCheck = state.mailAllowed || state.calendarAllowed || state.accountGap || usedCode;
+      // DRAFT-OFFER-01: a reply that talks about a draft is checked even with no mail account, for that claim only.
+      const draftTalk = /\bdraft/i.test(replyText); // rule: effect.draft_talk (DRAFT-OFFER-01)
+      if (accountCheck || draftTalk) {
+        try { replyText = (await checkEffects(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge, { code: usedCode, ...(accountCheck ? {} : { only: ["drafted"] as const }) })).text; } catch { /* leave the text as written */ }
         // A streamed turn's stored reply is what the gate released, so the guarded words ride on the state too.
         state.effectCheckedText = replyText;
       }

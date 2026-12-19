@@ -99,6 +99,7 @@ export const RULES = {
   "lookup.read.hedged_fact": "the draft hedged a checkable fact on a world question",
   "lookup.read.denial": "the draft denied a deliverable",
   "lookup.claim_recheck": "a model-confirmed lookup claim without a call was rechecked",
+  "effect.draft_talk": "a reply that mentions a draft is checked for a claim that a mail draft was saved",
   "lookup.unsupported_answer": "an answer with a claim no source quote backed was re-asked once and, if still unbacked, rewritten",
   "lookup.grounding_research": "an unbacked answer was re-asked and the model searched again",
   "lookup.precall_text_dropped": "text written alongside a read-only lookup call was withheld from the answer",

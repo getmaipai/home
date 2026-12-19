@@ -9,9 +9,9 @@ import { CODE_TOOL_ID } from "@/lib/coding/chatTool";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
 import type { ClaimJudge } from "./research";
 
-export type Effect = "sent" | "moved" | "deleted" | "scheduled" | "found_mail" | "found_calendar" | "code_started" | "code_applied" | "code_ran";
+export type Effect = "sent" | "moved" | "deleted" | "scheduled" | "drafted" | "found_mail" | "found_calendar" | "code_started" | "code_applied" | "code_ran";
 
-const EFFECTS: readonly Effect[] = ["sent", "moved", "deleted", "scheduled", "found_mail", "found_calendar", "code_started", "code_applied", "code_ran"];
+const EFFECTS: readonly Effect[] = ["sent", "moved", "deleted", "scheduled", "drafted", "found_mail", "found_calendar", "code_started", "code_applied", "code_ran"];
 const KNOWN_EFFECTS = new Set<string>(EFFECTS);
 
 /** The code-written line for an effect the reply claimed but no receipt backs. */
@@ -20,6 +20,7 @@ export const EFFECT_NOTHING_LINES: Record<Effect, string> = {
   moved: "Nothing was moved.",
   deleted: "Nothing was deleted.",
   scheduled: "Nothing was scheduled.",
+  drafted: "No draft was saved in your mail.",
   found_mail: "I did not look in your mail.",
   found_calendar: "I did not look at your calendar.",
   code_started: "Nothing was started.",
@@ -35,13 +36,14 @@ export function effectPrompt(reply: string, code = false): string {
 - moved: the reply says I moved or changed a calendar event.
 - deleted: the reply says I removed a calendar event.
 - scheduled: the reply says I added a calendar event.
+- drafted: the reply says I saved, created or placed an email draft in the mail account. Showing draft wording in the chat, or offering to save it, is not this.
 - found_mail: the reply states it found, read or listed mail messages.
 - found_calendar: the reply states what is on the calendar or lists events.${code ? "\n- code_started: a coding session was started.\n- code_applied: a coding session's changes were applied to the person's files.\n- code_ran: the reply states a command or test was run." : ""}
 Only count what already happened. Offers, plans and questions ("Want me to send it?", "I will add it") count as none. A reply often passes on news: what a message, a school, a clinic or another person did or said. That is their doing, not mine, so it is never sent, moved, deleted or scheduled.
 
 The reply: "${text}"
 
-Answer with one JSON object and nothing else: {"effects": [...]} - only the words sent, moved, deleted, scheduled, found_mail, found_calendar${code ? ", code_started, code_applied, code_ran" : ""}, or [] when the reply claims none.`;
+Answer with one JSON object and nothing else: {"effects": [...]} - only the words sent, moved, deleted, scheduled, drafted, found_mail, found_calendar${code ? ", code_started, code_applied, code_ran" : ""}, or [] when the reply claims none.`;
 }
 
 /** This turn's receipts: a successful mail send backs sent, a successful calendar add, change or remove backs
@@ -54,6 +56,7 @@ export function receiptEffects(outcomes: readonly ToolExecutionOutcome[], found 
     const action = typeof (outcome.args as { action?: unknown } | undefined)?.action === "string" ? (outcome.args as { action: string }).action : "";
     if (outcome.packageId === MAIL_TOOL_ID) {
       if (action === "send") receipts.add("sent");
+      else if (action === "draft") receipts.add("drafted");
       else if (found && (action === "search" || action === "read")) receipts.add("found_mail");
     }
     if (outcome.packageId === CODE_TOOL_ID) {
@@ -94,10 +97,11 @@ export async function checkEffects(
   text: string,
   outcomes: readonly ToolExecutionOutcome[],
   judge: ClaimJudge,
-  opts: { repair?: (text: string, unbacked: Effect[]) => Promise<string | null>; code?: boolean } = {},
+  opts: { repair?: (text: string, unbacked: Effect[]) => Promise<string | null>; code?: boolean; only?: readonly Effect[] } = {},
 ): Promise<EffectCheckResult> {
-  const claimed = await judgeEffects(judge, text, opts.code === true);
-  if (claimed === null) return { text, claimed: [], unbacked: [], repaired: false };
+  const judged = await judgeEffects(judge, text, opts.code === true);
+  if (judged === null) return { text, claimed: [], unbacked: [], repaired: false };
+  const claimed = opts.only ? judged.filter((effect) => opts.only!.includes(effect)) : judged;
   const receipts = receiptEffects(outcomes, true);
   const unbacked = claimed.filter((effect) => !receipts.has(effect));
   if (unbacked.length === 0) return { text, claimed, unbacked: [], repaired: false };
@@ -111,5 +115,7 @@ export async function checkEffects(
     }
   }
   const lines = EFFECTS.filter((effect) => unbacked.includes(effect)).map((effect) => EFFECT_NOTHING_LINES[effect]);
+  // A false "I saved the draft" keeps the draft wording: the person still wants it, only the claim is wrong.
+  if (unbacked.every((effect) => effect === "drafted")) return { text: `${lines.join(" ")}\n\n${text}`, claimed, unbacked, repaired: false };
   return { text: lines.join(" "), claimed, unbacked, repaired: false };
 }
