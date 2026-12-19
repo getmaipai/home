@@ -61,6 +61,8 @@
 // defaults to ADD, matching legacy's own catch block) - dedupe deciding
 // "keep both" safely is never wrong enough to burn a turn's whole budget
 // over.
+import { maybeRememberCommitment } from "@/lib/openLoops";
+import { audienceBand } from "@/lib/audience";
 import { companionOfSource } from "@/lib/memoryIngestion";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { eq, and, or, isNull, isNotNull, notInArray, inArray, ne, asc, lt, desc, sql } from "drizzle-orm";
@@ -1753,6 +1755,8 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     return { ok: false, factsWritten: 0 };
   }
   const extracted = extraction.facts;
+  // OPENLOOP-01: an adult's own written commitment is noted here, in the background job, never inside the turn. It never fails the job.
+  if (robotDeviceId === null) await maybeRememberCommitment({ person: speaker, band: audienceBand(speaker), surface: turn.surface, temporary: false, spoken: false, text: turn.userText });
   // The output-side rejection: the prompt's own examples, an unfilled
   // placeholder, a credential, and anything not grounded in the speaker's
   // words (MEM-06 (a); the confirmed assistant line is passed by a later
