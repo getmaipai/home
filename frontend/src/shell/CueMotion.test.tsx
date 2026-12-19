@@ -18,12 +18,12 @@ describe("CueMotion", () => {
     render(<CueMotion><span>face</span></CueMotion>);
     act(() => emitCompanionCue("notice", 10_000));
     expect(animate).toHaveBeenCalledTimes(1);
-    expect((animate.mock.calls[0] as any)[1].duration).toBeLessThan(1000);
+    expect((animate.mock.calls[0] as unknown as [unknown, KeyframeAnimationOptions])[1].duration).toBeLessThan(1000);
     act(() => emitCompanionCue("offer", 10_000 + CUE_GAP_MS - 1));
     expect(animate).toHaveBeenCalledTimes(1);
     act(() => emitCompanionCue("offer", 10_000 + CUE_GAP_MS));
     expect(animate).toHaveBeenCalledTimes(2);
-    expect((animate.mock.calls[1] as any)[1].duration).toBe(3000);
+    expect((animate.mock.calls[1] as unknown as [unknown, KeyframeAnimationOptions])[1].duration).toBe(3000);
   });
 
   test("nothing moves under reduced motion", () => {
