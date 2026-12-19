@@ -17,6 +17,7 @@ test("a planted page title and address appear in neither the text nor the link",
   const row = db.select().from(notificationDeliveries).where(eq(notificationDeliveries.typeId, "browser.needs_you")).get()!;
   const view = listPending(owner)[0]!;
   const everything = JSON.stringify([row, view]);
+  expect(row.subjectJobId).toBeNull();
   for (const planted of ["secret-bank", "token=abc", "Invoice", "Marsha"]) expect(everything).not.toContain(planted);
   expect(row.text).toContain("A browser step is waiting for you.");
   expect(view.action).toEqual({ kind: "open_screen", screen: "browser?session=agent-sess1234" });

@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { invalidateSessionCacheForPerson } from "@/middleware/auth";
 import { __setChoicesFetchForTests } from "@/lib/stackChoicesForward";
-import { forgetBrowserSessionPerson, rememberBrowserSessionPerson } from "@/lib/stack/browserEvents";
+import { __resetBrowserOwnersForTests, forgetBrowserSessionPerson, rememberBrowserSessionPerson } from "@/lib/stack/browserEvents";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 
@@ -59,4 +59,11 @@ test("a child is refused even for a session recorded as theirs", async () => {
   expect((await client.post(`${BASE}/${MINE}/approve`, {})).status).toBe(403);
   expect((await client.get(BASE)).status).toBe(403);
   expect(calls).toHaveLength(0);
+});
+
+test("ownership survives a Home restart (read back from the file)", async () => {
+  const client = await asRole("adult");
+  __resetBrowserOwnersForTests();
+  expect((await client.post(`${BASE}/${MINE}/approve`, {})).status).toBe(200);
+  expect((await client.post(`${BASE}/${THEIRS}/approve`, {})).status).toBe(403);
 });
