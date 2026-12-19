@@ -12,6 +12,8 @@ import { readAttachment } from "@/lib/attachments";
 import type { ThingRecord } from "@maipai/spec/gen/ts/thing-record.js";
 import type { PersonRow } from "@/types";
 import { askPictureBytes } from "@/lib/chatPictures";
+import { describeMark, matchMark, type AskPicture } from "@/lib/perception/logoMark";
+import { rememberedMarks } from "@/lib/perception/thingMemory";
 import { PLACE_MODEL_ID, PLACE_MODEL_SHA256 } from "@/lib/placeSurvey";
 import { answerUpload } from "@/lib/perception/chatUpload";
 import { identifyLogo, teachLogo } from "@/lib/perception/logoMemory";
@@ -96,6 +98,8 @@ export interface IdentifyThingDeps {
   readText(jpeg: Uint8Array): Promise<{ lines: { text: string }[]; language: string }>;
   /** The screen's kind in one word: media, private or unsure. Anything else counts as private. */
   classify(picture: Uint8Array): Promise<string | null>;
+  /** One question to the local vision model about one picture; lets a taught mark be known on another item. */
+  askPicture?: AskPicture;
   /** Pictures found by words, each with the name searched and its fingerprint. Absent means no logo is searched for. */
   logoCandidates?(actor: PersonRow, query: string): Promise<{ brand: string; fingerprint: ThingFingerprint }[]>;
 }
@@ -153,6 +157,7 @@ export function identifyThingDefaultDeps(): IdentifyThingDeps {
       return found;
     },
     classify: async (picture) => askPictureBytes(picture, "image/jpeg", CLASSIFY_SYSTEM, CLASSIFY_QUESTION),
+    askPicture: async (jpeg, system, question) => askPictureBytes(jpeg, "image/jpeg", system, question),
   };
 }
 
@@ -190,7 +195,8 @@ export async function runIdentifyThing(
   if (wanted && input.logo) {
     let saved: ThingRecord | null = null;
     try {
-      saved = await teachLogo({ companion: input.companion, name: wanted, picture: jpeg.slice(), source: SOURCE, at: new Date().toISOString() }, deps.fingerprint);
+      const shape = deps.askPicture ? await describeMark(jpeg, deps.askPicture) : null;
+      saved = await teachLogo({ companion: input.companion, name: wanted, picture: jpeg.slice(), source: SOURCE, at: new Date().toISOString(), shape }, deps.fingerprint);
     } catch (error) {
       return failureLine(error, lang);
     }
@@ -256,6 +262,9 @@ async function lookAtPicture(input: { actor: PersonRow; companion: string | null
   if (looked.answer) return line("named", { name: looked.answer }, lang);
   // A fingerprint that failed means the Stack never answered, which is worth saying rather than passing off as an unknown thing.
   if (looked.failed.includes("fingerprint")) throw new Unsettled(line("stack_down", {}, lang));
+  // PERCEPT-27: a taught mark on another item matches no picture vector, so it is checked by its described shape.
+  const marked = deps.askPicture ? await matchMark(jpeg, rememberedMarks(input.companion), deps.askPicture) : null;
+  if (marked) return line("named", { name: marked }, lang);
   if (input.logo) {
     // Words are searched only when the picture is positively published media (rule I5).
     try {

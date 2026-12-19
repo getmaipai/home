@@ -3,7 +3,7 @@
 // this yet.
 import { ThingRecord } from "@maipai/spec/gen/ts/thing-record.js";
 import { buildOutboundQuery } from "@/lib/perception/outboundWords";
-import { cosine, recallThing, rememberThing, THING_MATCH_THRESHOLD, type ThingFingerprint } from "@/lib/perception/thingMemory";
+import { cosine, MARK_FACT, recallThing, rememberThing, THING_MATCH_THRESHOLD, type ThingFingerprint } from "@/lib/perception/thingMemory";
 
 export interface LogoDeps {
   search(query: string): Promise<Array<{ brand: string; fingerprint: ThingFingerprint }>>;
@@ -52,7 +52,7 @@ export async function identifyLogo(seen: Seen, deps: LogoDeps): Promise<{ brand:
 
 /** Teach a logo its name. The picture bytes are overwritten with zeros once the fingerprint is made, also when it throws or memory is off. */
 export async function teachLogo(
-  input: { companion: string | null; name: string; picture: Uint8Array; source: string; at: string },
+  input: { companion: string | null; name: string; picture: Uint8Array; source: string; at: string; shape?: string | null },
   fingerprint: (picture: Uint8Array) => Promise<ThingFingerprint>,
 ): Promise<ThingRecord | null> {
   let fp: ThingFingerprint;
@@ -61,5 +61,5 @@ export async function teachLogo(
   } finally {
     input.picture.fill(0);
   }
-  return rememberThing({ companion: input.companion, kind: "logo", brand: input.name, source: input.source, at: input.at, fingerprint: fp });
+  return rememberThing({ companion: input.companion, kind: "logo", brand: input.name, source: input.source, at: input.at, fingerprint: fp, facts: input.shape ? [`${MARK_FACT}${input.shape}`] : [] });
 }

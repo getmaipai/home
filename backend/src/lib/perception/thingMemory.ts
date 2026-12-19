@@ -84,7 +84,7 @@ function recordOf(row: typeof thingMemory.$inferSelect, fingerprint: ThingFinger
 }
 
 /** Remember one thing. Null, and nothing written, while the household setting is off. */
-export function rememberThing(input: { companion: string | null; kind: string; brand?: string | null; model?: string | null; source: string; at: string; fingerprint: ThingFingerprint }): ThingRecord | null {
+export function rememberThing(input: { companion: string | null; kind: string; brand?: string | null; model?: string | null; source: string; at: string; fingerprint: ThingFingerprint; facts?: string[] }): ThingRecord | null {
   if (!enabled()) return null;
   // A vector of another length than it says would be compared on its shared prefix only, and could name the wrong thing.
   if (input.fingerprint.embedding.length !== input.fingerprint.dim) return null;
@@ -95,7 +95,7 @@ export function rememberThing(input: { companion: string | null; kind: string; b
     brand: input.brand ?? null,
     model: input.model ?? null,
     provenance: { source: input.source, at: input.at },
-    facts: [],
+    facts: (input.facts ?? []).map((text) => ({ text, learned_at: input.at })),
     fingerprint: input.fingerprint,
     created_at: input.at,
     updated_at: now,
@@ -143,6 +143,22 @@ export function recallThing(companion: string | null, vector: number[], modelId:
   if (!best) return null;
   const stored = decode<number[]>(best.row.embeddingEncrypted)!;
   return recordOf(best.row, { model_id: best.row.modelId, model_sha256: best.row.modelSha256, dim: best.row.dim, embedding: stored });
+}
+
+/** The fact a taught logo carries when its mark could be put into words (perception/logoMark.ts). */
+export const MARK_FACT = "Mark shape: ";
+
+/** This companion's taught logos that have a described mark, newest first and at most eight (PERCEPT-27, PERCEPT-62). Empty while off. */
+export function rememberedMarks(companion: string | null): Array<{ name: string; shape: string }> {
+  if (!enabled()) return [];
+  const rows = db.select().from(thingMemory).where(companion === null ? isNull(thingMemory.companionId) : eq(thingMemory.companionId, companion)).all();
+  const marks: Array<{ name: string; shape: string }> = [];
+  for (const row of rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
+    const detail = decode<Detail>(row.detailEncrypted);
+    const fact = detail?.kind === "logo" ? detail.facts.find((entry) => entry.text.startsWith(MARK_FACT)) : undefined;
+    if (detail?.brand && fact) marks.push({ name: detail.brand, shape: fact.text.slice(MARK_FACT.length) });
+  }
+  return marks.slice(0, 8);
 }
 
 /** Everything the admin page shows. Fingerprints are never returned, so a list carries names and facts only. */

@@ -25,7 +25,8 @@
       "have you seen this before",
       "which of our things is this",
       "whose logo is this",
-      "remember this logo as Juniper Records"
+      "remember this logo as Juniper Records",
+      "which of our remembered logos is this"
     ],
     "patterns": []
   },
@@ -34,7 +35,7 @@
     "properties": {
       "remember_as": {
         "type": "string",
-        "description": "The name to keep this pictured thing or logo under. Empty when only asking what it is."
+        "description": "The name the person just gave, to keep this pictured thing or logo under: 'this is the Acme logo, remember it' gives Acme. Never empty when they ask you to remember. Leave it out only when they ask what it is."
       },
       "logo": {
         "type": "boolean",
