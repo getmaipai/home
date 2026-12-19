@@ -17,6 +17,14 @@ export function zoneWhereItIs(hour: number): string {
   throw new Error(`no zone has local hour ${hour} now`);
 }
 
+/** A time zone where it is daytime now (local hour 9 to 18), so a test that needs the household awake never runs into quiet hours. */
+export function zoneInDaytime(): string {
+  for (const hour of [12, 13, 11, 14, 10, 15, 9, 16, 17, 18]) {
+    try { return zoneWhereItIs(hour); } catch { /* try the next hour */ }
+  }
+  throw new Error("no zone has a daytime hour now");
+}
+
 async function freePort(): Promise<number> {
   const probe = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {}, open() {} } });
   const port = probe.port;

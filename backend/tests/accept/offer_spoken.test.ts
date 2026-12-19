@@ -3,7 +3,7 @@
 // library. With the robot's ambient listening off the same bark is not heard and nothing is said.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { FakeStack, wavWithBursts } from "./fakeStack";
-import { HomeProcess, pairRobot, zoneWhereItIs, type Session } from "./homeProcess";
+import { HomeProcess, pairRobot, zoneInDaytime, type Session } from "./homeProcess";
 import { RobotProcess } from "./robotProcess";
 
 let home: HomeProcess;
@@ -17,7 +17,7 @@ const BARK_AT = 14;
 
 beforeAll(async () => {
   stack = new FakeStack();
-  home = await HomeProcess.boot({ TZ: zoneWhereItIs(12) });          // noon where the hub thinks it is: outside quiet hours
+  home = await HomeProcess.boot({ TZ: zoneInDaytime() });          // noon where the hub thinks it is: outside quiet hours
   owner = home.session();
   expect((await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
   for (const [key, value] of [["engines.stack.url", stack.url], ["voice.duplex", true], ["home.robots.enabled", true]] as const) {
