@@ -5341,8 +5341,8 @@ msgstr ""
 #: src/apps/setup/StorageStep.tsx:32
 #: src/apps/setup/StorageStep.tsx:190
 #: src/shell/components/DataTableRowActions.tsx:53
-#: src/shell/pages/ActivityPage.tsx:183
-#: src/shell/pages/ActivityPage.tsx:208
+#: src/shell/pages/ActivityPage.tsx:192
+#: src/shell/pages/ActivityPage.tsx:217
 #: src/shell/pages/ChatPage.tsx:1715
 #: src/shell/pages/ChatPage.tsx:1731
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
@@ -6560,7 +6560,7 @@ msgid "setting.engines.vision.choice.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:180
+#: src/shell/pages/ActivityPage.tsx:189
 msgid "Choose this conversation only, or everything from this sender."
 msgstr ""
 
@@ -6920,7 +6920,7 @@ msgstr ""
 #: src/apps/memory/PersonMemories.tsx:442
 #: src/apps/settings/VoiceLibraryBrowser.tsx:204
 #: src/shell/pages/ActivityPage.tsx:114
-#: src/shell/pages/ActivityPage.tsx:209
+#: src/shell/pages/ActivityPage.tsx:218
 #: src/shell/pages/StoragePage.tsx:229
 #: src/shell/pages/StoragePage.tsx:239
 msgid "Clear all"
@@ -6932,7 +6932,7 @@ msgid "Clear All"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:204
+#: src/shell/pages/ActivityPage.tsx:213
 msgid "Clear all finished activity?"
 msgstr ""
 
@@ -10622,6 +10622,11 @@ msgstr ""
 #: src/shell/pages/CompanionsPage.tsx:178
 #: src/shell/pages/CompanionsPage.tsx:248
 msgid "Draft · needs a portrait"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/ActivityPage.tsx:172
+msgid "Draft a reply: {item}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -15964,7 +15969,7 @@ msgid "setting.storage.library.generated.mode.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:196
+#: src/shell/pages/ActivityPage.tsx:205
 msgid "Keep going"
 msgstr ""
 
@@ -30577,7 +30582,7 @@ msgstr ""
 #: src/apps/settings/VoiceManagerSection.tsx:123
 #: src/shell/InstallDock.tsx:293
 #: src/shell/pages/ActivityPage.tsx:165
-#: src/shell/pages/ActivityPage.tsx:197
+#: src/shell/pages/ActivityPage.tsx:206
 #: src/shell/pages/companionFlow/AnimateStep.tsx:139
 #: src/shell/pages/companionFlow/AnimateStep.tsx:148
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:310
@@ -30659,7 +30664,7 @@ msgid "Stop recording"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:179
+#: src/shell/pages/ActivityPage.tsx:188
 msgid "Stop these reply alerts?"
 msgstr ""
 
@@ -30669,7 +30674,7 @@ msgid "Stop this robot's installation."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:192
+#: src/shell/pages/ActivityPage.tsx:201
 msgid "Stop this work?"
 msgstr ""
 
@@ -33716,7 +33721,7 @@ msgid "This computer offers no folder yet. Add one in the helper's window on tha
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:184
+#: src/shell/pages/ActivityPage.tsx:193
 msgid "This conversation"
 msgstr ""
 
@@ -33831,7 +33836,7 @@ msgid "This move cannot start yet"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:205
+#: src/shell/pages/ActivityPage.tsx:214
 msgid "This only removes the list. Your pictures, videos and songs stay where they are."
 msgstr ""
 
@@ -33966,7 +33971,7 @@ msgid "This role requires a PIN or password. Enter one above, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:185
+#: src/shell/pages/ActivityPage.tsx:194
 msgid "This sender"
 msgstr ""
 
@@ -36537,7 +36542,7 @@ msgid "area.What is doing the work behind the scenes?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:193
+#: src/shell/pages/ActivityPage.tsx:202
 msgid "What is done so far is lost."
 msgstr ""
 

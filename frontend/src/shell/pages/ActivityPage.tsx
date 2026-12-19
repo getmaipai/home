@@ -9,7 +9,7 @@ import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { dayHeading, dayKey } from "@maipai/ui/src/relativeTime";
 import { api } from "@/lib/api";
 import { ACTIVITY_KEY } from "@/shell/activity";
-import { useActivityFeed, type FeedItem } from "@/shell/activityFeed";
+import { draftAskText, useActivityFeed, type FeedItem } from "@/shell/activityFeed";
 import { ACTIVITY_CARD_KIND, actionLabel, feedIcon, isFinished, leadIcon, lineOf, stateWord } from "@/shell/activityRows";
 import { NOTIFICATIONS_HISTORY_QUERY_KEY, NOTIFICATIONS_QUERY_KEY } from "@/shell/NotificationBell";
 import { useTabItem } from "@/shell/tabIdentity";
@@ -165,6 +165,15 @@ export function ActivityPage() {
                         secondary={(item.canMuteThread || item.canMuteSender) && item.notificationId ? { label: item.canMuteThread && item.canMuteSender ? i18n._({ id: "Mute", message: "Mute" }) : item.canMuteThread ? i18n._({ id: "Mute this conversation", message: "Mute this conversation" }) : i18n._({ id: "Mute this sender", message: "Mute this sender" }), onSelect: () => { if (item.canMuteThread && item.canMuteSender) setMuting(item); else if (item.canMuteThread) void muteThread(item.notificationId!); else void mute(item.notificationId!); } } : isFinished(item) ? { label: i18n._({ id: "Clear this", message: "Clear this" }), onSelect: () => { void (item.source === "notice" && item.notificationId ? clear(null, [item.notificationId]) : clear({ keys: [item.id] })); } } : item.state === "making" && item.id.startsWith("job:") ? { label: i18n._({ id: "Stop", message: "Stop" }), onSelect: () => setStopping(item) } : undefined}
                         action={item.href ? { label: actionLabel(item), onSelect: () => navigate(item.href!), tone: item.state === "waiting" || item.state === "making" ? "quiet" : "primary" } : undefined}
                       />
+                      {item.replyOffers && item.replyOffers.length > 0 ? (
+                        <div className="mt-2 flex flex-col items-start gap-2">
+                          {item.replyOffers.map((offer) => (
+                            <Button key={offer} type="button" size="sm" shape="pill" variant="outline" onClick={() => navigate(`/chat?ask=${encodeURIComponent(draftAskText(offer))}`)}>
+                              {i18n._({ id: "Draft a reply: {item}", message: "Draft a reply: {item}", values: { item: offer.length > 50 ? `${offer.slice(0, 49)}…` : offer } })}
+                            </Button>
+                          ))}
+                        </div>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

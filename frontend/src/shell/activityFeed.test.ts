@@ -45,3 +45,13 @@ test("only a reply alert that names a sender offers Mute this sender", () => {
   expect(noticeToFeedItem(notice({ typeId: "mail.reply_arrived", values: { sender: "marlow@news.example.com" } })).canMuteSender).toBe(true);
   expect(noticeToFeedItem(notice({ typeId: "mail.reply_arrived" })).canMuteSender).toBeUndefined();
 });
+
+import { draftAskText, replyOffersOf } from "@/shell/activityFeed";
+
+test("a note's reply items become offers, bad data none, and the ask names a draft and never a send", () => {
+  expect(replyOffersOf(JSON.stringify(["The clinic asks which day suits you"]))).toEqual(["The clinic asks which day suits you"]);
+  expect(replyOffersOf("not json")).toEqual([]);
+  expect(replyOffersOf(JSON.stringify([1, "", "a", "b", "c", "d"]))).toEqual(["a", "b", "c"]);
+  expect(draftAskText("Pick a day")).toContain("save it as a draft");
+  expect(draftAskText("Pick a day")).toContain("Do not send");
+});

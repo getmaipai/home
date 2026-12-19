@@ -5347,8 +5347,8 @@ msgstr "Can use it now"
 #: src/apps/setup/StorageStep.tsx:32
 #: src/apps/setup/StorageStep.tsx:190
 #: src/shell/components/DataTableRowActions.tsx:53
-#: src/shell/pages/ActivityPage.tsx:183
-#: src/shell/pages/ActivityPage.tsx:208
+#: src/shell/pages/ActivityPage.tsx:192
+#: src/shell/pages/ActivityPage.tsx:217
 #: src/shell/pages/ChatPage.tsx:1715
 #: src/shell/pages/ChatPage.tsx:1731
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
@@ -6566,7 +6566,7 @@ msgid "setting.engines.vision.choice.help"
 msgstr "Choose the model for the Vision role. Auto follows the selected setup plan. Only an admin can change this."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:180
+#: src/shell/pages/ActivityPage.tsx:189
 msgid "Choose this conversation only, or everything from this sender."
 msgstr "Choose this conversation only, or everything from this sender."
 
@@ -6926,7 +6926,7 @@ msgstr "Clear {name}"
 #: src/apps/memory/PersonMemories.tsx:442
 #: src/apps/settings/VoiceLibraryBrowser.tsx:204
 #: src/shell/pages/ActivityPage.tsx:114
-#: src/shell/pages/ActivityPage.tsx:209
+#: src/shell/pages/ActivityPage.tsx:218
 #: src/shell/pages/StoragePage.tsx:229
 #: src/shell/pages/StoragePage.tsx:239
 msgid "Clear all"
@@ -6938,7 +6938,7 @@ msgid "Clear All"
 msgstr "Clear All"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:204
+#: src/shell/pages/ActivityPage.tsx:213
 msgid "Clear all finished activity?"
 msgstr "Clear all finished activity?"
 
@@ -10629,6 +10629,11 @@ msgstr "A Repairs item is raised once free space on the hub's own disk drops bel
 #: src/shell/pages/CompanionsPage.tsx:248
 msgid "Draft · needs a portrait"
 msgstr "Draft · needs a portrait"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/ActivityPage.tsx:172
+msgid "Draft a reply: {item}"
+msgstr "Draft a reply: {item}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:309
@@ -15970,7 +15975,7 @@ msgid "setting.storage.library.generated.mode.help"
 msgstr "Keep generated, or warn when total storage is full. After a day, remove the oldest unpinned items Home made. Pinned items always stay."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:196
+#: src/shell/pages/ActivityPage.tsx:205
 msgid "Keep going"
 msgstr "Keep going"
 
@@ -30593,7 +30598,7 @@ msgstr "Stone"
 #: src/apps/settings/VoiceManagerSection.tsx:123
 #: src/shell/InstallDock.tsx:293
 #: src/shell/pages/ActivityPage.tsx:165
-#: src/shell/pages/ActivityPage.tsx:197
+#: src/shell/pages/ActivityPage.tsx:206
 #: src/shell/pages/companionFlow/AnimateStep.tsx:139
 #: src/shell/pages/companionFlow/AnimateStep.tsx:148
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:310
@@ -30675,7 +30680,7 @@ msgid "Stop recording"
 msgstr "Stop recording"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:179
+#: src/shell/pages/ActivityPage.tsx:188
 msgid "Stop these reply alerts?"
 msgstr "Stop these reply alerts?"
 
@@ -30685,7 +30690,7 @@ msgid "Stop this robot's installation."
 msgstr "Stop this robot's installation."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:192
+#: src/shell/pages/ActivityPage.tsx:201
 msgid "Stop this work?"
 msgstr "Stop this work?"
 
@@ -33732,7 +33737,7 @@ msgid "This computer offers no folder yet. Add one in the helper's window on tha
 msgstr "This computer offers no folder yet. Add one in the helper's window on that computer, then connect it."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:184
+#: src/shell/pages/ActivityPage.tsx:193
 msgid "This conversation"
 msgstr "This conversation"
 
@@ -33847,7 +33852,7 @@ msgid "This move cannot start yet"
 msgstr "This move cannot start yet"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:205
+#: src/shell/pages/ActivityPage.tsx:214
 msgid "This only removes the list. Your pictures, videos and songs stay where they are."
 msgstr "This only removes the list. Your pictures, videos and songs stay where they are."
 
@@ -33982,7 +33987,7 @@ msgid "This role requires a PIN or password. Enter one above, then try again."
 msgstr "This role requires a PIN or password. Enter one above, then try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:185
+#: src/shell/pages/ActivityPage.tsx:194
 msgid "This sender"
 msgstr "This sender"
 
@@ -36553,7 +36558,7 @@ msgid "area.What is doing the work behind the scenes?"
 msgstr "What is doing the work behind the scenes?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:193
+#: src/shell/pages/ActivityPage.tsx:202
 msgid "What is done so far is lost."
 msgstr "What is done so far is lost."
 
