@@ -44,13 +44,13 @@ Say "do an impression of Quill", "talk like a pirate" or "be Quill for a minute"
 ## How your companion behaves
 
 - **Same favorites.** A synth keeps one favorite color, animal and food. Ask in a new chat on another day and it answers the same.
-- **Say that again.** If you speak and Home hears sound but no words, your companion says once that it missed it. It won't repeat that for 20 seconds, and stays quiet while music plays or in quiet hours.
+- **Say that again.** If you speak and Home hears sound but no words, your companion says once that it missed it. It won't repeat that for 20 seconds, and stays quiet while music plays or in quiet hours. In a robot call it only answers this way right after you started the call or it last spoke.
 - **Short questions get short answers.** A question of four words or fewer, spoken, gets one sentence.
 - **Cut off twice, shorter next.** Interrupt two spoken replies in a row and the next five are one short sentence.
 - **Questions back stop.** Skip two of your companion's follow-up questions and it stops asking for ten minutes.
 - **Quiet hours.** Spoken replies at night are one short, calm sentence, and the voice uses fewer sounds. Alarms and safety alerts are unchanged.
 - **Speaking first.** A robot's offers, spoken notices and unprompted replies share one hourly limit per person (the robot initiative setting, 3 by default). Alarms and safety alerts never count.
-- **Little cues.** The avatar gives a quick glance when you say hello and leans in when your companion has something to ask. No sound, and nothing moves if your device is set to reduce motion.
+- **Little cues.** The avatar gives a quick glance when you say hello and leans in when your companion has something to ask. A robot makes the same move with its head. No sound, and nothing moves if your device is set to reduce motion.
 - **Robot at home.** A robot that knows you and sees only you can ask how yesterday's plan went.
 
 ## How your companion behaves

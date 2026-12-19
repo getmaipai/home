@@ -37,6 +37,10 @@ export function makeTranscriber(
         }
         return;
       }
+      // FEEL-1: sound with no words; a listen over a paused reply carries no heard_sound and says nothing.
+      case "no_speech":
+        if (msg.heard_sound === true) buffer.push({ type: "unheard" });
+        return;
       case "partial":
         buffer.push({ type: "partial", text: String(msg.v ?? "") });
         return;

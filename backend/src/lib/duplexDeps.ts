@@ -28,7 +28,9 @@ import { getDeviceSettingValue, getHouseholdSettingValue, setValue } from "@/lib
 import { parseRobotCommand, runRobotCommand, VOLUME_FLOOR } from "@/lib/robotCommands";
 import { parseDemoCommand, runDemoCommand, setDemoMode } from "@/lib/robotDemoMode";
 import { robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
-import { isSleepRequest } from "@/lib/duplexSession";
+import { isSleepRequest, type DuplexReplyOptions } from "@/lib/duplexSession";
+import { robotCue } from "@/lib/robotAddressedCue";
+import { unheardLineFor } from "@/lib/unheardLine";
 import { getStackClient } from "@/lib/stackEngine";
 import { encodeWav } from "@/lib/sttSession";
 import { companionInfo } from "@/lib/robotCompanion";
@@ -258,7 +260,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   async function* reply(
     text: string,
     _history: { role: "user" | "assistant"; text: string }[] = [],
-    options?: { offerId?: string },
+    options?: DuplexReplyOptions,
   ): AsyncIterable<string> {
     if (addressed) addressed.robotReplying();
     let spoken = "";
@@ -290,6 +292,13 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         return;
       }
       conversationId = result.conversationId;
+      // FEEL-9: the turn raises its cue on the side channel; hand it to the call so the body performs it.
+      const passCues = (): void => {
+        for (const event of result.status?.drain() ?? []) {
+          if (event.type === "cue" && event.cue !== "thinking") options?.onCue?.(robotCue(event.cue, options.directionRad));
+        }
+      };
+      passCues();
       // finalize() logs the turn, so it runs exactly once on every path below.
       let finalized = false;
       const finalizeOnce = (replyText: string, outcome?: StreamOutcome): void => {
@@ -306,6 +315,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
             finalizeOnce(fullText.trim(), step.value);
             break;
           }
+          passCues();
           fullText += step.value;
           yield step.value;
         }
@@ -342,6 +352,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   const openingNotice = robotDeviceId ? () => takeRobotNotice(robotDeviceId) : undefined;
   const ambient = robotDeviceId ? makeAmbientListener({ deviceId: robotDeviceId, person: actor, ...(opts.classify ? { classify: opts.classify } : {}) }) : undefined;
   return {
+    unheardLine: () => unheardLineFor(actor, robotDeviceId ?? null),
     ...(ambient ? { ambient } : {}),
     ...(openingOffer ? { openingOffer } : {}),
     ...(openingNotice ? { openingNotice } : {}),

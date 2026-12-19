@@ -40,6 +40,8 @@ const CLIP_MAX_S = 10;
 /** How many "what I see" samples one line may carry to the gates. */
 const EVIDENCE_MAX_SAMPLES = 64;
 
+const UNHEARD_ENGAGED_S = 30;
+
 /** Phrases that cut in the current reply without starting a new turn. */
 const STOP_WORDS = new Set([
   "stop",
@@ -92,7 +94,16 @@ export type TranscriptEvent =
   | { type: "speechStart" }
   | { type: "speechEnd" }
   | { type: "partial"; text: string }
-  | { type: "final"; text: string };
+  | { type: "final"; text: string }
+  | { type: "unheard" };
+
+export type DuplexReplyOptions = {
+  offerId?: string;
+  /** FEEL-9: the turn's body cue, sent to the client as it is raised. */
+  onCue?(cue: RobotCueMessage): void;
+  /** Where the person's voice came from, for a cue that looks toward them. */
+  directionRad?: number;
+};
 
 export type DuplexDirection = { rad: number };
 
@@ -204,7 +215,9 @@ export type DuplexDeps = {
   transcribe: {
     push(pcm: Int16Array): TranscriptEvent[];
   };
-  reply(text: string, history: { role: "user" | "assistant"; text: string }[], options?: { offerId?: string }): AsyncIterable<string>;
+  reply(text: string, history: { role: "user" | "assistant"; text: string }[], options?: DuplexReplyOptions): AsyncIterable<string>;
+  /** FEEL-1: the line for sound with no words, or null when this listener should hear nothing. */
+  unheardLine?(): string | null;
   /** PERCEPT-61: a robot that woke for an offer opens by saying the offer's plain line; the next words the person says answer that offer. */
   openingOffer?(): { offerId: string; line: string } | null;
   /** A plain-text notice Home sent this robot (the notify command): said once at the start, ahead of nothing else. */
@@ -486,11 +499,15 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
    * Start one reply generation. With `modelTurn` false no model call happens:
    * the fixed goodbye is synthesized straight away instead.
    */
+  /** FEEL-1: a mumble is only answered while the call is engaged (just opened, or a reply within this window); background noise in a quiet call is not. */
+  let lastEngagedAt = deps.now();
+  let lastDirectionRad: number | undefined;
   /** The offer the next reply answers: set when the person speaks after the robot said an offer's line. */
   let nextReplyOffer: string | undefined;
   let pendingOffer: string | undefined;
   function startReply(text: string, modelTurn = true, fixedLine = SLEEP_GOODBYE) {
     generation += 1;
+    lastEngagedAt = deps.now();
     stream = new Uint8Array(0);
     streamMs = 0;
     sentBytes = 0;
@@ -543,7 +560,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         } else {
           const offerId = nextReplyOffer;
           nextReplyOffer = undefined;
-          const iterator = deps.reply(text, history, offerId ? { offerId } : undefined)[Symbol.asyncIterator]();
+          const iterator = deps.reply(text, history, {
+            ...(offerId ? { offerId } : {}),
+            onCue: (cue) => { if (!closed && generation === gen) send(cue); },
+            ...(lastDirectionRad === undefined ? {} : { directionRad: lastDirectionRad }),
+          })[Symbol.asyncIterator]();
           replyIterator = iterator;
           for (;;) {
             const step = await nextStep(iterator);
@@ -686,6 +707,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
    */
   function handleFinal(text: string, ignored: boolean, gated = false) {
     const direction = medianDirection(utteranceDirections);
+    if (direction !== undefined) lastDirectionRad = direction;
     utteranceDirections = [];
     const evidence = utteranceEvidence;
     utteranceEvidence = [];
@@ -840,6 +862,12 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           lastWords = event.text.split(/\s+/u).filter((word) => word.length > 0);
           boundary = true;
           if (isStopWords(event.text)) stop = true;
+          break;
+        }
+        case "unheard": {
+          if (replyActive() || deps.now() - lastEngagedAt > UNHEARD_ENGAGED_S) break;
+          const line = deps.unheardLine?.();
+          if (line) startReply("", false, line);
           break;
         }
         case "final": {
