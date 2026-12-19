@@ -18,6 +18,7 @@ export class FakeStack {
   windows = 0;
   readonly shares: Array<[number, number]> = [];
   barks = 0;
+  alarms = 0;
   /** The pitch shares of every voice the Stack was asked to embed, in percent. */
   embedded: number[][] = [];
   /** Voice ids the stand-in says are installed. */
@@ -48,7 +49,9 @@ export class FakeStack {
           this.shares.push([pcm.length, Math.round(share * 100) / 100]);
           const barked = share > 0.5;
           if (barked) this.barks += 1;
-          return Response.json({ events: barked ? [{ class: "dog_barking", score: 0.92 }] : [] });
+          const alarm = !barked && toneShare(pcm, 16000, 2000) > 0.5;       // a strong 2 kHz tone is a smoke alarm
+          if (alarm) this.alarms += 1;
+          return Response.json({ events: barked ? [{ class: "dog_barking", score: 0.92 }] : alarm ? [{ class: "smoke_alarm", score: 0.95 }] : [] });
         }
         if (path.endsWith("/images/looks")) {
           // The stand-in Look: nothing in the picture is named, and the light is bright. (Faces are matched by the hub itself, not here.)
