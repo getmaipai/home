@@ -35,7 +35,8 @@ async function say(client: TestClient, text: string, conversationId?: string) {
   const meta = lines.find((e) => e.type === "turn_meta")!;
   if (!meta) throw new Error(JSON.stringify(lines).slice(0, 600));
   const row = sqlite.query("select plan from conversation_turns where id = ?").get(meta.turn_id) as { plan: string };
-  return { conversationId: meta.conversation_id as string, askBack: JSON.parse(row.plan).moves.ask_back as string };
+  const reply = lines.filter((e) => e.type === "delta").map((e) => e.text).join("");
+  return { reply, conversationId: meta.conversation_id as string, askBack: JSON.parse(row.plan).moves.ask_back as string };
 }
 
 async function signedIn() {
@@ -55,6 +56,10 @@ describe("FEEL-4 stop asking back", () => {
     await say(client, "turn on the lights", a.conversationId); // moved on from question 2
     const e = await say(client, "I went to the beach", a.conversationId);
     expect(e.askBack).toBe("forbidden");
+    // the model's own question is not said once the plan forbids it, and the rest of the reply is
+    expect(a.reply).toContain("Did you stay long?");
+    expect(e.reply).toContain("That sounds nice.");
+    expect(e.reply).not.toContain("?");
     // ten minutes on, the question is back
     sqlite.query("update conversation_turns set created_at = datetime(created_at, '-11 minutes') where conversation_id = ?").run(a.conversationId);
     sqlite.query("update conversation_turns set created_at = replace(created_at, ' ', 'T') || '.000Z' where conversation_id = ? and created_at not like '%Z'").run(a.conversationId);

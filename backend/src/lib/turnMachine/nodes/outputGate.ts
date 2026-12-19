@@ -266,6 +266,9 @@ export interface StreamGateOptions {
   releaseReasoning?: (text: string) => void;
   /** THIN-5C: defaults to the strict per-sentence grain. */
   grain?: GateGrain;
+  /** FEEL-4: asked at each sentence. While true, a finished sentence that ends in a question mark and follows something already said is
+   * held, and dropped if it turns out to be the last. The plan forbade the question; the model's own words are otherwise untouched. */
+  dropTrailingQuestion?: () => boolean;
 }
 
 export class StreamGate {
@@ -299,6 +302,9 @@ export class StreamGate {
    * later sentence proves it was in the middle, or finish decides to trim. */
   private heldCloser = { shown: "", raw: "" };
   private releasedSentence = false;
+  /** FEEL-4: a question sentence held back; said only if more reply follows it. */
+  private heldQuestion = { shown: "", raw: "" };
+  private readonly dropTrailingQuestion: (() => boolean) | undefined;
   private envelopeDecided = false;
   private heldAsEnvelope = false;
   /** ANALYSIS-LEAK-01: the reply opened in the model's own task-analysis voice ("The user is asking ..."): reasoning, held whole and never released. */
@@ -330,6 +336,7 @@ export class StreamGate {
   ) {
     if (opts.releaseReasoning) this.reasoningLane = new ReasoningLane(band, actor, turnId, opts.releaseReasoning, opts.grain ?? gateGrainFor(band, "chat", false));
     this.grain = opts.grain ?? "sentence";
+    this.dropTrailingQuestion = opts.dropTrailingQuestion;
   }
 
   /** THIN-5B: one reasoning delta from the engine, released live under
@@ -506,12 +513,21 @@ export class StreamGate {
         this.heldCloser = { shown: this.heldCloser.shown + shown, raw: this.heldCloser.raw + rawSpan };
         continue;
       }
+      if (this.holdsQuestion(classification)) {
+        this.heldQuestion = { shown: this.heldQuestion.shown + shown, raw: this.heldQuestion.raw + rawSpan };
+        continue;
+      }
       this.releaseHeldCloser();
       this.delivered += shown;
       this.checked += rawSpan;
       this.release(shown);
       this.releasedSentence = true;
     }
+  }
+
+  /** FEEL-4: this finished sentence is a question the plan forbade, and a sentence was already said before it. */
+  private holdsQuestion(classification: string): boolean {
+    return this.grain === "sentence" && this.releasedSentence && !!this.dropTrailingQuestion?.() && /\?["')\]]*$/.test(classification);
   }
 
   private filterPromptDelimiters(input: string, flush: boolean): { text: string; pending: string } {
@@ -555,6 +571,12 @@ export class StreamGate {
   /** A minor's reply that told a suicide without its method: one fixed note, released last (never refused, never a parent alert). */
   /** Issue 95: a held closer that a later sentence proved was in the middle goes out as it would have. */
   private releaseHeldCloser(): void {
+    if (this.heldQuestion.raw) { // a question the plan forbade, but more followed it, so it was mid-reply
+      this.delivered += this.heldQuestion.shown;
+      this.checked += this.heldQuestion.raw;
+      this.release(this.heldQuestion.shown);
+      this.heldQuestion = { shown: "", raw: "" };
+    }
     if (!this.heldCloser.raw) return;
     this.delivered += this.heldCloser.shown;
     this.checked += this.heldCloser.raw;
@@ -709,6 +731,10 @@ export class StreamGate {
         // Issue 95: the reply ends on closers; they go only when nothing else was said.
         this.heldCloser = { shown: this.heldCloser.shown + shown, raw: this.heldCloser.raw + repaired };
         if (!this.releasedSentence) this.releaseHeldCloser();
+        return;
+      }
+      if (this.holdsQuestion(classification)) {
+        this.checked += repaired; // checked already; never said
         return;
       }
       this.releaseHeldCloser();

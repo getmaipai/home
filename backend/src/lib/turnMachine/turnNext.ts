@@ -1400,7 +1400,7 @@ function startStream(actor: PersonRow, surface: Surface, text: string, begunValu
     () => queue.close(),
     () => queue.close(),
     // THIN-5B: reasoning released by the gate goes out as its own event.
-    { releaseReasoning: (text) => status.emit({ type: "reasoning", text }), grain: gateGrainFor(band, surface, state.spoken) },
+    { releaseReasoning: (text) => status.emit({ type: "reasoning", text }), grain: gateGrainFor(band, surface, state.spoken), dropTrailingQuestion: () => state.planBasis?.askBackIgnored === true && state.plan.moves.ask_back === "forbidden" },
   );
   state.streamGate = gate;
 
