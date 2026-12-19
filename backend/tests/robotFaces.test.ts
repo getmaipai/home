@@ -268,6 +268,7 @@ describe("ROBOT-FACE-NAMING: the match and the scene line", () => {
     expect((await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "unknown", purpose: "ask", now: 2_000_000 })).ok).toBe(true);
     const alone = sceneContextLine(deviceId, 2_001_000)!;
     expect(alone).toContain("Recognized from enrolled faces: none.");
+    expect(alone).toContain("is not someone you named earlier");
     expect(alone).toContain("plus 1 not recognized.");
   });
 

@@ -492,7 +492,7 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
     // Anyone whose print is gone, who is deleted or who is now off drops out of the cached names before the line is built.
     const current = faceHooks ? scene.faces.names.filter((entry) => faceHooks!.stillNameable(entry.personId)) : [];
     const recognized = current.length ? current.map((entry) => entry.name).join(", ") : "none";
-    parts.push(`Recognized from enrolled faces: ${recognized}.${scene.faces.unknown > 0 ? ` plus ${scene.faces.unknown} not recognized.` : ""}${scene.faces.seenBefore ? ` ${scene.faces.seenBefore} of them seen before; who they are is not known.` : ""}`);
+    parts.push(`Recognized from enrolled faces: ${recognized}.${scene.faces.unknown > 0 ? ` plus ${scene.faces.unknown} not recognized.` : ""}${scene.faces.seenBefore ? ` ${scene.faces.seenBefore} of them seen before; who they are is not known.` : ""}${!current.length && scene.faces.unknown > 0 ? " The person in view now is not someone you named earlier in this talk; do not call them by any earlier name." : ""}`);
   }
   const light = scene.brightness === "unknown" && scene.look ? scene.look.light : scene.brightness;
   const joined = parts.join("; ");
