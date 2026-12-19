@@ -41,6 +41,10 @@ const CLIP_MAX_S = 10;
 const EVIDENCE_MAX_SAMPLES = 64;
 
 const UNHEARD_ENGAGED_S = 30;
+/** A bark or an alarm also reaches the listener as sound with no words. With ambient listening on, the line waits this long for the
+ * sound to be named, and a named sound within SOUND_NEAR_S of it is never answered with "say that again" (gate G02, 2026-12-19). */
+const UNHEARD_HOLD_S = 2.5;
+const SOUND_NEAR_S = 6;
 
 /** Phrases that cut in the current reply without starting a new turn. */
 const STOP_WORDS = new Set([
@@ -502,9 +506,16 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   /** FEEL-1: a mumble is only answered while the call is engaged (just opened, or a reply within this window); background noise in a quiet call is not. */
   let lastEngagedAt = deps.now();
   let lastDirectionRad: number | undefined;
+  /** When the held "say that again" was due, and when a non-speech sound was last named. */
+  let unheardSince: number | null = null;
+  let lastSoundAt: number | null = null;
   /** The offer the next reply answers: set when the person speaks after the robot said an offer's line. */
   let nextReplyOffer: string | undefined;
   let pendingOffer: string | undefined;
+  function sayUnheard() {
+    const line = deps.unheardLine?.();
+    if (line) startReply("", false, line);
+  }
   function startReply(text: string, modelTurn = true, fixedLine = SLEEP_GOODBYE) {
     generation += 1;
     lastEngagedAt = deps.now();
@@ -833,12 +844,18 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (currentState !== "speaking" && playedMs >= streamMs) {
       try { deps.ambient?.push(pcm); } catch { /* ambient listening never affects the conversation */ }
     }
+    if (unheardSince !== null && deps.now() - unheardSince >= UNHEARD_HOLD_S) {
+      const named = lastSoundAt !== null && lastSoundAt >= unheardSince - SOUND_NEAR_S;
+      unheardSince = null;
+      if (!named && !replyActive()) sayUnheard();
+    }
     const levelDb = frameLevelDb(pcm);
     let boundary = false;
     let stop = false;
     for (const event of events) {
       switch (event.type) {
         case "speechStart":
+          unheardSince = null;
           voiced = true;
           boundary = true;
           speechStartedAt = deps.now();
@@ -866,8 +883,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         }
         case "unheard": {
           if (replyActive() || deps.now() - lastEngagedAt > UNHEARD_ENGAGED_S) break;
-          const line = deps.unheardLine?.();
-          if (line) startReply("", false, line);
+          if (deps.ambient) unheardSince = deps.now();
+          else sayUnheard();
           break;
         }
         case "final": {
@@ -980,6 +997,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
 
   deps.ambient?.onSound((event) => {
     if (closed) return;
+    lastSoundAt = deps.now();
     const fresh = lastDirection && deps.now() - lastDirection.at <= 3 ? lastDirection.rad : undefined;
     send({ type: "command", name: "glance_sound", kind: event.class, ...(fresh === undefined ? {} : { yaw_deg: yawFromBearing(fresh) }) });
   });

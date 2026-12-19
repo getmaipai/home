@@ -42,6 +42,29 @@ describe("robot voice path", () => {
     later.close();
   });
 
+  test("with ambient listening, a sound that gets named is not answered with 'say that again'; a mumble still is", async () => {
+    for (const bark of [true, false]) {
+      let clock = 0, frames = 0;
+      let named: (event: { class: string }) => void = () => {};
+      const said: string[] = [];
+      const session = createDuplexSession({
+        transcribe: { push: () => (frames++ === 0 ? [{ type: "unheard" as const }] : []) },
+        reply: async function* () { yield "model reply"; },
+        synthesize: (sentence) => (async function* () { said.push(sentence); yield new Int16Array(320); })(),
+        unheardLine: () => "Say that again?",
+        ambient: { push() {}, onSound: (cb) => { named = cb; }, close() {} },
+        now: () => clock,
+      }, () => {});
+      const frame = async () => { session.audio(new Int16Array(320)); for (let i = 0; i < 5; i++) await settle(); };
+      await frame();
+      expect(said).toEqual([]);                 // held until the sound has had time to be named
+      clock = 1; if (bark) named({ class: "dog_bark" });
+      clock = 3; await frame();
+      expect(said).toEqual(bark ? [] : ["Say that again?"]);
+      session.close();
+    }
+  });
+
   test("a turn's cue reaches the duplex caller with its bearing", async () => {
     const status = { drain: (() => { let once = true; return () => once ? (once = false, [{ type: "status", text: "x", stage: "thinking" }, { type: "cue", cue: "notice" }]) : []; })() };
     async function* tokens() { yield "Hi there. "; }
