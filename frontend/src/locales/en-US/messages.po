@@ -1409,6 +1409,11 @@ msgid "{start} to {end}"
 msgstr "{start} to {end}"
 
 #. js-lingui-explicit-id
+#: src/apps/code/CodeThread.tsx:209
+msgid "{steps} steps"
+msgstr "{steps} steps"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:199
 msgid "{summarize} - {value} or higher"
 msgstr "{summarize} - {value} or higher"
@@ -1648,6 +1653,11 @@ msgstr "1 repair needs attention"
 #: ../backend/src/routes/settings.ts:96
 msgid "settings.attention.robots.one"
 msgstr "1 robot"
+
+#. js-lingui-explicit-id
+#: src/apps/code/CodeThread.tsx:209
+msgid "1 step"
+msgstr "1 step"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/UpdatesPage.tsx:219
@@ -35663,11 +35673,6 @@ msgstr "Used {n} helpers"
 #: src/apps/code/codeTranscript.ts:238
 msgid "Used 1 helper"
 msgstr "Used 1 helper"
-
-#. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:209
-msgid "Used helper: {steps} steps"
-msgstr "Used helper: {steps} steps"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/ChatSkillsSection.tsx:56
