@@ -18,7 +18,7 @@
         "@hono/zod-openapi": "^1.6.3",
         "@lingui/core": "6.6.0",
         "@lingui/message-utils": "6.6.0",
-        "@maipai/code-agent": "file:../../commons-tags/code-agent-code-agent-v0.2.0/code-agent",
+        "@maipai/code-agent": "file:../../commons-tags/code-agent-code-agent-v0.2.1/code-agent",
         "@maipai/core": "file:../../commons-tags/core-core-v0.1.8/core",
         "@maipai/spec": "file:../../commons-tags/spec-spec-v0.1.573/spec",
         "@modelcontextprotocol/client": "2.4.0",
@@ -3275,7 +3275,7 @@
 
     "@jest/types/chalk": ["chalk@4.1.2", "", { "dependencies": { "ansi-styles": "^4.1.0", "supports-color": "^7.1.0" } }, "sha512-oKnbhFyRIXpUuez8iBMmyEa4nbj4IOQyuhc/wy9kY7/WVPcwIO9VA668Pu8RkO7+0G76SLROeyw9CpQ061i4mA=="],
 
-    "@maipai/home-backend/@maipai/code-agent": ["@maipai/code-agent@file:../commons-tags/code-agent-code-agent-v0.2.0/code-agent", { "dependencies": { "@earendil-works/pi-coding-agent": "1.6.0" } }],
+    "@maipai/home-backend/@maipai/code-agent": ["@maipai/code-agent@file:../commons-tags/code-agent-code-agent-v0.2.1/code-agent", { "dependencies": { "@earendil-works/pi-coding-agent": "1.6.0" } }],
 
     "@maipai/home-backend/@maipai/core": ["@maipai/core@file:../commons-tags/core-core-v0.1.8/core", { "dependencies": { "@hono/zod-openapi": "^1.6.3", "@maipai/spec": "file:../spec", "hono": "^4.10.7", "plist": "^3.1.0", "zod": "^4.0.0" }, "devDependencies": { "@types/bun": "^1.4.1", "@types/plist": "^3.0.5", "eslint": "10.10.0", "typescript": "^5.9.3", "typescript-eslint": "8.69.0" } }],
 
