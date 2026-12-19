@@ -4983,9 +4983,10 @@
                           "relationship",
                           "fact",
                           "state",
-                          "instruction"
+                          "instruction",
+                          "commitment"
                         ],
-                        "description": "What the record is about. instruction: a standing rule the person gave the assistant about how to behave for them (answer in short sentences, check the weather when I say it is cold, do not say X). Durable, person scope."
+                        "description": "What the record is about. commitment: something the person said they would do, or was asked to do, kept open until it is done or dropped (due_at holds the day when one was named; status archived once closed). instruction: a standing rule the person gave the assistant about how to behave for them (answer in short sentences, check the weather when I say it is cold, do not say X). Durable, person scope."
                       },
                       "tier": {
                         "type": "string",
@@ -5384,6 +5385,24 @@
                         ],
                         "default": null
                       },
+                      "due_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "A commitment's own due day, when the person named one. Null for any other category or an undated commitment."
+                          },
+                          {
+                            "nullable": true,
+                            "description": "A commitment's own due day, when the person named one. Null for any other category or an undated commitment."
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "default": null,
+                        "description": "A commitment's own due day, when the person named one. Null for any other category or an undated commitment."
+                      },
                       "valid_to": {
                         "anyOf": [
                           {
@@ -5667,9 +5686,10 @@
                               "relationship",
                               "fact",
                               "state",
-                              "instruction"
+                              "instruction",
+                              "commitment"
                             ],
-                            "description": "What the record is about. instruction: a standing rule the person gave the assistant about how to behave for them (answer in short sentences, check the weather when I say it is cold, do not say X). Durable, person scope."
+                            "description": "What the record is about. commitment: something the person said they would do, or was asked to do, kept open until it is done or dropped (due_at holds the day when one was named; status archived once closed). instruction: a standing rule the person gave the assistant about how to behave for them (answer in short sentences, check the weather when I say it is cold, do not say X). Durable, person scope."
                           },
                           "tier": {
                             "type": "string",
@@ -6068,6 +6088,24 @@
                             ],
                             "default": null
                           },
+                          "due_at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "A commitment's own due day, when the person named one. Null for any other category or an undated commitment."
+                              },
+                              {
+                                "nullable": true,
+                                "description": "A commitment's own due day, when the person named one. Null for any other category or an undated commitment."
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "A commitment's own due day, when the person named one. Null for any other category or an undated commitment."
+                          },
                           "valid_to": {
                             "anyOf": [
                               {
@@ -6307,9 +6345,10 @@
                         "relationship",
                         "fact",
                         "state",
-                        "instruction"
+                        "instruction",
+                        "commitment"
                       ],
-                      "description": "What the record is about. instruction: a standing rule the person gave the assistant about how to behave for them (answer in short sentences, check the weather when I say it is cold, do not say X). Durable, person scope."
+                      "description": "What the record is about. commitment: something the person said they would do, or was asked to do, kept open until it is done or dropped (due_at holds the day when one was named; status archived once closed). instruction: a standing rule the person gave the assistant about how to behave for them (answer in short sentences, check the weather when I say it is cold, do not say X). Durable, person scope."
                     },
                     "tier": {
                       "type": "string",
@@ -6707,6 +6746,24 @@
                         }
                       ],
                       "default": null
+                    },
+                    "due_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "A commitment's own due day, when the person named one. Null for any other category or an undated commitment."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "A commitment's own due day, when the person named one. Null for any other category or an undated commitment."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "default": null,
+                      "description": "A commitment's own due day, when the person named one. Null for any other category or an undated commitment."
                     },
                     "valid_to": {
                       "anyOf": [
