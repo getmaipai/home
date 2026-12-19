@@ -1466,6 +1466,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/recentChats.ts` | recentChatsBlock |
 | `backend/src/lib/recordedSpeech.ts` | __setRecordedSpeechFetchForTests, __setRecordedSpeechReferenceForTests, recordedSpeechReferenceForTest, recordedSpeechStatus, waitForRecordedSpeech, submitRecordedSpeech |
 | `backend/src/lib/recordedTags.ts` | FISH_DRAMA_TAGS, tagsForEngine |
+| `backend/src/lib/redactPii.ts` | findSensitiveSpans, findSensitive, sensitiveLabel |
 | `backend/src/lib/reducedChat.ts` | setReducedChat, reducedChatState, reducedChatNotice, resetReducedTruthForTests, enterStackReducedChat, leaveStackReducedChat |
 | `backend/src/lib/reference/article.ts` | __resetReferenceArticleCacheForTests, loadArticleFor, articlePayloadFor, readArticleImage |
 | `backend/src/lib/reference/keyPoints.ts` | __setReferenceKeyPointsModelForTests, articleText, keyPointsKey, referenceKeyPoints, referenceItemId, readReferenceArticle |
@@ -1591,6 +1592,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/selfKnowledgeLive.ts` | liveSelfKnowledgeLine |
 | `backend/src/lib/selfKnowledgeTool.ts` | SELF_KNOWLEDGE_TOOL_ID, selfKnowledgeToolSpec, runSelfKnowledgeTool |
 | `backend/src/lib/selfUrl.ts` | selfBaseUrl |
+| `backend/src/lib/sensitiveGuard.ts` | SENSITIVE_REFUSED_REASON, guardOutboundText, heldNotice |
 | `backend/src/lib/sentUserMessages.ts` | rememberSentUserMessage, sentUserMessageFor, invalidateSentUserMessages, __clearSentUserMessagesForTests |
 | `backend/src/lib/serverConfig.ts` | SERVER_IDLE_TIMEOUT_SECONDS |
 | `backend/src/lib/serverRebind.ts` | rebindWithRetry |
