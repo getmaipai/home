@@ -2,7 +2,7 @@
 // yet. The print is kept for up to 30 days, encrypted on the hub like every other print (the biometric_prints table, subject kind met_at_home,
 // no person and no name), and kept through a restart. It says only "seen before", never who. An admin can see and forget these prints.
 // With no owner in the household yet there is nobody to hold the consent, so the print stays in this process's memory and a restart forgets it.
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { biometricPrints, people } from "@/db/schema";
 import { isOwnerOrAdmin } from "@/lib/access";
@@ -93,6 +93,28 @@ export function seenBefore(companion: string | null, embedding: Float32Array, no
   const live = liveUnnamed();
   for (const row of live.slice(0, Math.max(0, live.length - SEEN_BEFORE_LIMIT))) tombstone(row.id, at);
   return { id, seenBefore: false };
+}
+
+/** PERCEPT-50: an unnamed face was seen speaking a known voice, so its prints are this person's now. They stay on the hub (met_at_home
+ * prints never sync to a robot) and go when the person is forgotten. */
+export function nameUnnamedFace(id: string, personId: string): boolean {
+  const at = new Date().toISOString();
+  return db.update(biometricPrints).set({ personId, updatedAt: at, hlc: nextHlc() })
+    .where(and(eq(biometricPrints.subjectId, id), eq(biometricPrints.subjectKind, "met_at_home"), eq(biometricPrints.modality, "face"), isNull(biometricPrints.personId), isNull(biometricPrints.deletedAt)))
+    .returning({ id: biometricPrints.id }).all().length > 0;
+}
+
+/** The faces of people met at home that were named from their voice, for this companion only (PERCEPT-62). */
+export function namedMetFaces(companion: string | null | undefined): Array<{ personId: string; embedding: Float32Array }> {
+  const own = companion === undefined ? undefined : companion === null ? isNull(biometricPrints.companionId) : eq(biometricPrints.companionId, companion);
+  return db.select({ print: biometricPrints }).from(biometricPrints)
+    .innerJoin(people, and(eq(biometricPrints.personId, people.id), isNull(people.deletedAt)))
+    .where(and(eq(biometricPrints.subjectKind, "met_at_home"), eq(biometricPrints.modality, "face"), isNotNull(biometricPrints.personId), isNull(biometricPrints.deletedAt), own))
+    .all()
+    .flatMap(({ print: row }) => {
+      const embedding = vectorOf(row);
+      return embedding ? [{ personId: row.personId!, embedding }] : [];
+    });
 }
 
 /** Every unnamed face held, metadata only (never the vector). Owner or admin only. */

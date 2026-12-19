@@ -42,6 +42,8 @@ import { judgeAddressed } from "@/lib/robotAddressedJudge";
 import { takeRobotNotice } from "@/lib/robotNotices";
 import { hearForMeeting, LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
 import { metSpeakerFor, noteSpeaker } from "@/lib/perception/speakerNow";
+import { noteVoice } from "@/lib/perception/speakingMouth";
+import { applyLink } from "@/lib/robotFaces";
 import { rememberForSpeaker } from "@/lib/perception/personMemory";
 import { parseNaming } from "@/lib/perception/naming";
 import { noteHeardFact, saysSomethingLasting } from "@/lib/perception/heardFact";
@@ -233,6 +235,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         const enrolled = !who && heard ? nameVoice(heard) : null;
         if (enrolled) who = { id: enrolled.personId, name: enrolled.displayName } as typeof who;
         noteSpeaker(robotDeviceId, who);
+        if (who && learning && !enrolled) applyLink(noteVoice(robotDeviceId, who.id));
         if (who && learning && !enrolled && saysSomethingLasting(input.text)) rememberForSpeaker({ personId: who.id, confidence: MET_MATCH_CONFIDENCE }, robotCompanionOf(robotDeviceId)?.id ?? null, { text: input.text.trim(), at: new Date().toISOString() });
       } catch { noteSpeaker(robotDeviceId, null); }
     }
@@ -241,7 +244,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (parseNaming(input.text) !== null) {
       try {
         const metEmbedding = await embedClip(input.clip);
-        if (metEmbedding) void hearForMeeting({ text: input.text, embedding: metEmbedding, actor, companion: robotCompanionOf(robotDeviceId)?.id ?? null });
+        if (metEmbedding) {
+          hearForMeeting({ text: input.text, embedding: metEmbedding, actor, companion: robotCompanionOf(robotDeviceId)?.id ?? null });
+          // PERCEPT-50: the voice that just gave its name is also evidence for whose mouth was moving.
+          const met = metSpeakerFor(metEmbedding, actor, robotCompanionOf(robotDeviceId)?.id ?? null);
+          if (met) applyLink(noteVoice(robotDeviceId, met.id));
+        }
       } catch { /* learning a name never blocks a turn */ }
     }
     // PERCEPT-52: something lasting said by another household member whose voice is known goes into their own memory, not the robot's person's.

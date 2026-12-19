@@ -3,15 +3,20 @@
 // memory, for as long as the scene they came from lasts. Recognition only names: it never raises an age band, opens memory or authorizes
 // an action. Nothing here writes the picture or the vectors to disk, logs them, stores them or returns them through a route.
 import { robotCompanionOf } from "@/lib/robotCompanion";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import sharp from "sharp";
 import { db } from "@/db";
+import { getDeviceById } from "@/lib/devices";
+import { audienceBand } from "@/lib/audience";
 import { people } from "@/db/schema";
-import { listPrintsForSync } from "@/lib/biometricPrints";
+import { listPrintsForSync, visionWatchOf } from "@/lib/biometricPrints";
 import { detectFaces, embedFace, faceCosine, type Face } from "@/lib/pictures/likeness/faces";
-import { seenBefore } from "@/lib/perception/seenBefore";
+import { nameUnnamedFace, namedMetFaces, seenBefore } from "@/lib/perception/seenBefore";
+import { noteMouth, speakingFace } from "@/lib/perception/speakingMouth";
+import { maskPictured } from "@/lib/picturedRegions";
+import { LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
 import { setFaceHooks, type EnrolledFace, type FaceRecognition, type FaceWatchLevel } from "@/lib/robotVision";
-import { getDeviceSettingValue } from "@/lib/settings";
+import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
 
 /** A face counts as this person once its vector is at least this close to one of that person's prints. */
 export const FACE_MATCH_THRESHOLD = 0.4;
@@ -31,7 +36,13 @@ export function robotCameraWatchLevel(deviceId: string): FaceWatchLevel {
 /** Every live face print of every enrolled person, each with the name it belongs to. An empty list means recognition never runs and no
  * model loads. */
 export function enrolledFaces(deviceId: string): EnrolledFace[] {
-  const prints = listPrintsForSync().filter((print) => print.modality === "face");
+  const prints = [
+    ...listPrintsForSync().filter((print) => print.modality === "face").map((print) => ({ person_id: print.person_id, vision_watch: print.vision_watch, embedding: print.embedding as ArrayLike<number> })),
+    // PERCEPT-50: people met at home and named from their voice; the hub matches them, nothing is synced.
+    // Only while the household still lets Home learn people, and at each person's own watch level.
+    ...(getHouseholdSettingValue(LEARN_AT_HOME_KEY) === true ? namedMetFaces(robotCompanionOf(deviceId)?.id ?? null) : [])
+      .map((face) => ({ person_id: face.personId, vision_watch: visionWatchOf(face.personId), embedding: face.embedding as ArrayLike<number> })),
+  ];
   if (!prints.length) return [];
   const ids = [...new Set(prints.map((print) => print.person_id))];
   const named = new Map(db.select({ id: people.id, displayName: people.displayName }).from(people).where(inArray(people.id, ids)).all().map((row) => [row.id, row.displayName]));
@@ -46,7 +57,8 @@ export function enrolledFaces(deviceId: string): EnrolledFace[] {
 
 /** True while this person may still be named: their face print is live, they are not deleted, and their watch level is not now off. */
 export function stillNameable(personId: string): boolean {
-  return listPrintsForSync().some((print) => print.person_id === personId && print.vision_watch !== "off");
+  return listPrintsForSync().some((print) => print.person_id === personId && print.vision_watch !== "off")
+    || (getHouseholdSettingValue(LEARN_AT_HOME_KEY) === true && visionWatchOf(personId) !== "off" && namedMetFaces(undefined).some((face) => face.personId === personId));
 }
 
 /** The local face models behind recognition, as one seam so a test can drive them without ONNX. `embed` answers null when the model
@@ -139,5 +151,39 @@ export async function recognizeFaces(jpeg: Uint8Array, deviceId: string): Promis
   return remember ? { names, unknown, seenBefore: seen } : { names, unknown };
 }
 
+/** PERCEPT-50: one picture sent while somebody was talking. A moving mouth on the only face in view becomes evidence. */
+export async function speakingFrame(jpeg: Uint8Array, deviceId: string): Promise<void> {
+  // One picture at a time per robot: a burst is dropped, never stacked in front of chat.
+  if (speakingBusy.has(deviceId)) return;
+  speakingBusy.add(deviceId);
+  try { await weighSpeakingFrame(jpeg, deviceId); } finally { speakingBusy.delete(deviceId); }
+}
+
+const speakingBusy = new Set<string>();
+
+async function weighSpeakingFrame(jpeg: Uint8Array, deviceId: string): Promise<void> {
+  if (getHouseholdSettingValue(LEARN_AT_HOME_KEY) !== true || !remembersUnnamed(deviceId)) return;
+  // Rules I9 to I13: a child's or a guest's robot never turns watching on to learn anyone.
+  const personId = getDeviceById(deviceId)?.personId;
+  const person = personId ? db.select().from(people).where(eq(people.id, personId)).get() : undefined;
+  if (!person || person.role === "guest" || audienceBand(person) !== "adult") return;
+  const face = await speakingFace(deviceId, jpeg);
+  if (!face) return;
+  // PLACE-06: a face on a screen or in a photograph is nobody here.
+  const safe = await maskPictured(jpeg);
+  if (!safe) return;
+  const png = await LOCAL_SEAM.toPng(safe);
+  const found = await LOCAL_SEAM.detect(png);
+  const vector = found.length === 1 ? await LOCAL_SEAM.embed(png, found[0]!) : null;
+  // A household member who enrolled their face is already named by it.
+  if (!vector || bestMatch(vector, enrolledFaces(deviceId)) !== null) return;
+  applyLink(noteMouth(deviceId, seenBefore(robotCompanionOf(deviceId)?.id ?? null, vector).id));
+}
+
+/** Name the face of a finished voice-face link. */
+export function applyLink(link: { voice: string; face: string } | null): void {
+  if (link) nameUnnamedFace(link.face, link.voice);
+}
+
 // The turn path reaches these seams through lib/robotVision.ts alone; loading this module installs them.
-setFaceHooks({ enrolled: enrolledFaces, remembers: remembersUnnamed, recognize: recognizeFaces, stillNameable });
+setFaceHooks({ enrolled: enrolledFaces, remembers: remembersUnnamed, recognize: recognizeFaces, stillNameable, speaking: speakingFrame });

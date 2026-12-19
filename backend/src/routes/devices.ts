@@ -12,7 +12,7 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { apiRouter, errorResponses, idParamSchema, respond, refuseWith } from "@/lib/openapi";
-import { acceptFrame, MAX_FRAME_BYTES, robotVisionMode } from "@/lib/robotVision";
+import { acceptFrame, acceptSpeakingFrame, MAX_FRAME_BYTES, robotVisionMode } from "@/lib/robotVision";
 import { acceptSurveyFrame, finishSurvey } from "@/lib/placeSurvey";
 import "@/lib/robotFaces";
 import { LIVE_VIEW_CONTENT_TYPE, getLiveView, liveViewAdmits, liveViewStream, pushLiveFrame, startLiveView, stopLiveView } from "@/lib/liveView";
@@ -785,7 +785,7 @@ const visionFrameRoute = createRoute({
   middleware: [requireDeviceSession("robot")] as const,
   request: {
     query: z.object({
-      purpose: z.enum(["scene", "ask"]).default("scene"),
+      purpose: z.enum(["scene", "ask", "speaking"]).default("scene"),
       people: z.coerce.number().int().min(0).max(20).optional(),
       light: z.enum(["dark", "dim", "bright"]).optional(),
     }),
@@ -800,6 +800,11 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
   if (declared > MAX_FRAME_BYTES) return c.json({ error: "A camera picture must be under 512 KB. Send a smaller one." }, 413);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   const query = c.req.valid("query");
+  if (query.purpose === "speaking") {
+    const refused = await acceptSpeakingFrame(c.get("deviceId"), bytes);
+    if (refused) return c.json({ error: refused.error, code: refused.code }, refused.status);
+    return c.json({ ok: true as const, expires_in_s: 0, person: true }, 200);
+  }
   const outcome = await acceptFrame({ deviceId: c.get("deviceId"), bytes, people: query.people ?? null, brightness: query.light ?? "unknown", purpose: query.purpose });
   if (!outcome.ok) return c.json({ error: outcome.error, code: outcome.code }, outcome.status);
   // Whether anyone is in view: the Look's own object list or the robot's own face count, either one saying yes.

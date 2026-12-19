@@ -100,6 +100,8 @@ export interface FaceHooks {
   recognize(jpeg: Uint8Array, deviceId: string): Promise<FaceRecognition>;
   /** True while this person may still be named: their print is live, they are not deleted, and they are not now off. */
   stillNameable(personId: string): boolean;
+  /** One picture sent while somebody was talking (PERCEPT-50). */
+  speaking(jpeg: Uint8Array, deviceId: string): Promise<void>;
 }
 
 let faceHooks: FaceHooks | null = null;
@@ -608,6 +610,15 @@ export function pictureOnce(deviceId: string, maxMs = 8_000): Promise<Uint8Array
     taps.push(tap);
     pictureTaps.set(deviceId, taps);
   });
+}
+
+/** A picture sent while somebody was talking: the same checks, no look and no description, nothing kept of it. */
+export async function acceptSpeakingFrame(deviceId: string, bytes: Uint8Array): Promise<Extract<FrameOutcome, { ok: false }> | null> {
+  if (robotVisionMode(deviceId) === "none" || robotVisionMode(deviceId) === "on_demand") return { ok: false, status: 403, code: "vision_off", error: "This robot does not watch on its own. Turn on Robot vision in Settings to let it." };
+  if (bytes.byteLength > MAX_FRAME_BYTES) return { ok: false, status: 413, code: "too_large", error: "A camera picture must be under 512 KB. Send a smaller one." };
+  if (!isJpeg(bytes)) return { ok: false, status: 415, code: "not_jpeg", error: "A camera picture must be a JPEG." };
+  await faceHooks?.speaking(bytes, deviceId);
+  return null;
 }
 
 /** Take one picture from a robot: check the setting, the size, the type and the pace, describe it, drop it, keep the sentence. */

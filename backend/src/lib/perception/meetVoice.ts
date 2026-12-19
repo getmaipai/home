@@ -79,6 +79,9 @@ function forgetPerson(personId: string): void {
   for (const printId of voicePrintIds(personId)) {
     db.update(biometricPrints).set({ embeddingEncrypted: null, deletedAt: now, updatedAt: now, hlc: nextHlc() }).where(eq(biometricPrints.id, printId)).run();
   }
+  // PERCEPT-50: a face named from this voice goes with it.
+  db.update(biometricPrints).set({ embeddingEncrypted: null, deletedAt: now, updatedAt: now, hlc: nextHlc() })
+    .where(and(eq(biometricPrints.personId, personId), eq(biometricPrints.subjectKind, "met_at_home"), eq(biometricPrints.modality, "face"), isNull(biometricPrints.deletedAt))).run();
   db.update(people).set({ deletedAt: now, updatedAt: now, nickname: null, birthdate: null, hlc: nextHlc() }).where(eq(people.id, personId)).run();
 }
 
