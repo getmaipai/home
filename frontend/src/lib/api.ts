@@ -1159,6 +1159,7 @@ export interface ActivityItemView {
 }
 export type ActivityDotState = "none" | "running" | "attention" | "finished";
 export interface ActivityListView { items: ActivityItemView[]; seenAt: string | null; dot: ActivityDotState }
+export interface MadeItem { id: string; title: string; origin: "task" | "errand"; created_at: string; open: { conversation_id: string; turn_id: string } | { errand_id: string } }
 export interface HouseholdActivityView { people: Array<{ person: string; running: number; waiting: number; failed: number }> }
 
 export interface TailscaleStatus { state: "not_installed" | "stopped" | "running"; dnsName: string | null; ips: string[]; installed: boolean; signedIn: boolean; httpsEnabled: boolean; machineName: string | null; enabled: boolean; url: string | null }
@@ -1223,6 +1224,7 @@ export const api = {
   telegramLink: () => request<{ available: boolean; linked: boolean }>("/api/telegram-link"),
   telegramLinkCode: () => request<{ code: string; expires_at: string }>("/api/telegram-link/code", { method: "POST" }),
   telegramUnlink: () => request<{ ok: boolean }>("/api/telegram-link", { method: "DELETE" }),
+  madeForYou: () => request<{ items: MadeItem[] }>("/api/artifacts"),
   errands: () => request<Errand[]>("/api/errands"),
   createErrand: (goal: string) => request<Errand>("/api/errands", { method: "POST", body: JSON.stringify({ goal }) }),
   answerErrand: (id: string, choice: number) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/answer`, { method: "POST", body: JSON.stringify({ choice }) }),

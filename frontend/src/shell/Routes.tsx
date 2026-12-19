@@ -127,6 +127,8 @@ const loadRepairsPage = () => import("@/shell/pages/RepairsPage");
 const RepairsPage = lazyNamed(loadRepairsPage, "RepairsPage");
 const loadActivityPage = () => import("@/shell/pages/ActivityPage");
 const ActivityPage = lazyNamed(loadActivityPage, "ActivityPage");
+const loadMadePage = () => import("@/shell/pages/MadePage");
+const MadePage = lazyNamed(loadMadePage, "MadePage");
 const loadStatusPage = () => import("@/shell/pages/StatusPage");
 const StatusPage = lazyNamed(loadStatusPage, "StatusPage");
 // AUDIT-DEAD-01: the chat showcase and the Elements adoption ledger (77 KB of JSON) are developer tools; `import.meta.env.DEV` is a
@@ -195,6 +197,7 @@ registerRoutePreloaders({
   "/updates": loadUpdatesPage,
   "/repairs": loadRepairsPage,
   "/activity": loadActivityPage,
+  "/made": loadMadePage,
   "/status": loadStatusPage,
   "/backups": loadBackupsPage,
   "/commands": loadCommandsPage,
@@ -717,6 +720,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="updates" element={<UpdatesPage person={person} />} />
             <Route path="repairs" element={<RepairsPage person={person} />} />
             <Route path="activity" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={null}><ActivityPage /></Suspense>} />
+            <Route path="made" element={!meetsMinRole(person.role, "adult") ? <Navigate to="/" replace /> : <Suspense fallback={null}><MadePage /></Suspense>} />
             <Route path="setup/review" element={meetsMinRole(person.role, "admin") ? <SetupReviewPage /> : <Navigate to="/" replace />} />
             <Route path="status" element={<StatusPage person={person} />} />
             <Route path="backups" element={<BackupsPage person={person} />} />

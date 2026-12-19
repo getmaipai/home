@@ -4558,7 +4558,7 @@ msgstr ""
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:258
+#: src/shell/Routes.tsx:261
 msgid "Backups"
 msgstr ""
 
@@ -5938,7 +5938,7 @@ msgstr ""
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:261
+#: src/shell/Routes.tsx:264
 msgid "Chat showcase"
 msgstr ""
 
@@ -7312,7 +7312,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:259
+#: src/shell/Routes.tsx:262
 msgid "Commands"
 msgstr ""
 
@@ -8067,7 +8067,7 @@ msgid "Could not delete this voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:581
+#: src/shell/Routes.tsx:584
 msgid "Could not discard Incognito chats. Try again."
 msgstr ""
 
@@ -8648,7 +8648,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:317
-#: src/shell/Routes.tsx:462
+#: src/shell/Routes.tsx:465
 msgid "Could not reach {name}. Try again."
 msgstr ""
 
@@ -9200,7 +9200,7 @@ msgstr ""
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/MusicWorkspacePage.tsx:111
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:597
+#: src/shell/Routes.tsx:600
 msgid "Create"
 msgstr ""
 
@@ -9511,7 +9511,7 @@ msgid "date unavailable"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:53
+#: src/apps/reminders/TaskSchedulesView.tsx:54
 msgid "Days (none means every day)"
 msgstr ""
 
@@ -9886,13 +9886,13 @@ msgid "Delete song"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:67
-#: src/apps/reminders/TaskSchedulesView.tsx:79
+#: src/apps/reminders/TaskSchedulesView.tsx:68
+#: src/apps/reminders/TaskSchedulesView.tsx:80
 msgid "Delete task"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:67
+#: src/apps/reminders/TaskSchedulesView.tsx:68
 msgid "Delete task: {what}"
 msgstr ""
 
@@ -9922,7 +9922,7 @@ msgid "Delete this session?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:74
+#: src/apps/reminders/TaskSchedulesView.tsx:75
 msgid "Delete this task?"
 msgstr ""
 
@@ -10394,7 +10394,7 @@ msgstr ""
 #: src/apps/reminders/ComingUpRow.tsx:43
 #: src/apps/reminders/ComingUpRow.tsx:58
 #: src/apps/reminders/ErrandsView.tsx:16
-#: src/apps/reminders/TaskSchedulesView.tsx:66
+#: src/apps/reminders/TaskSchedulesView.tsx:67
 #: src/apps/settings/AddRobotSection.tsx:213
 #: src/apps/settings/AddRobotSection.tsx:229
 #: src/apps/settings/CodingSettings.tsx:142
@@ -10410,6 +10410,7 @@ msgstr ""
 #: src/shell/pages/ActivityPage.tsx:133
 #: src/shell/pages/AllAppsPage.tsx:118
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:97
+#: src/shell/pages/MadePage.tsx:41
 #: src/shell/pages/settings/SettingsAreaPage.tsx:267
 #: src/shell/pages/status/StatusBoard.tsx:26
 msgid "Done"
@@ -11836,7 +11837,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:273
-#: src/shell/Routes.tsx:462
+#: src/shell/Routes.tsx:465
 msgid "Find me"
 msgstr ""
 
@@ -12519,6 +12520,16 @@ msgid "From 0:00"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MadePage.tsx:18
+msgid "From a scheduled task, {when}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MadePage.tsx:19
+msgid "From an errand, {when}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:94
 msgid "From your file"
 msgstr ""
@@ -13139,6 +13150,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:122
 #: src/shell/pages/ActivityPage.tsx:147
+#: src/shell/pages/MadePage.tsx:36
 msgid "Good to know"
 msgstr ""
 
@@ -13534,8 +13546,8 @@ msgstr ""
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:595
-#: src/shell/Routes.tsx:655
+#: src/shell/Routes.tsx:598
+#: src/shell/Routes.tsx:658
 msgid "Home"
 msgstr ""
 
@@ -15948,7 +15960,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:42
-#: src/apps/reminders/TaskSchedulesView.tsx:78
+#: src/apps/reminders/TaskSchedulesView.tsx:79
 #: src/apps/settings/AssistantKeysSettings.tsx:113
 #: src/apps/settings/AwaySessionsSection.tsx:50
 #: src/apps/settings/ConnectedAccounts.tsx:200
@@ -16988,7 +17000,7 @@ msgstr ""
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:598
+#: src/shell/Routes.tsx:601
 msgid "Library"
 msgstr ""
 
@@ -18239,6 +18251,12 @@ msgid "Made by {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MadePage.tsx:25
+#: src/shell/pages/MadePage.tsx:32
+msgid "Made for you"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:167
 msgid "Made from"
 msgstr ""
@@ -19143,8 +19161,8 @@ msgstr ""
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:596
-#: src/shell/Routes.tsx:655
+#: src/shell/Routes.tsx:599
+#: src/shell/Routes.tsx:658
 msgid "Media"
 msgstr ""
 
@@ -20392,7 +20410,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1523
-#: src/shell/Routes.tsx:491
+#: src/shell/Routes.tsx:494
 msgid "New chat"
 msgstr ""
 
@@ -21254,7 +21272,7 @@ msgid "setting.music.dj.option.off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:59
+#: src/apps/reminders/TaskSchedulesView.tsx:60
 msgid "No tasks yet."
 msgstr ""
 
@@ -21753,6 +21771,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:38
 msgid "Nothing listed."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MadePage.tsx:36
+msgid "Nothing made yet"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -22359,7 +22382,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:29
-#: src/apps/reminders/TaskSchedulesView.tsx:66
+#: src/apps/reminders/TaskSchedulesView.tsx:67
 #: src/apps/settings/RobotBody.tsx:213
 #: src/apps/settings/RobotBody.tsx:214
 #: src/apps/settings/SafetyChangesSection.tsx:13
@@ -22691,7 +22714,7 @@ msgid "Only if an adult sets it up on purpose, for a specific app or device you 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:50
+#: src/apps/reminders/TaskSchedulesView.tsx:51
 msgid "Only on one date"
 msgstr ""
 
@@ -22774,6 +22797,7 @@ msgstr ""
 #: src/shell/library/useSaveAsCharacter.tsx:63
 #: src/shell/pages/dashboard/HomeHero.tsx:22
 #: src/shell/pages/FilesPage.tsx:414
+#: src/shell/pages/MadePage.tsx:41
 #: src/shell/pages/musicSongStatus.tsx:44
 #: src/shell/pages/performance/EnginesHealthBody.tsx:30
 msgid "Open"
@@ -22785,8 +22809,8 @@ msgid "Open {title}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:495
-#: src/shell/Routes.tsx:496
+#: src/shell/Routes.tsx:498
+#: src/shell/Routes.tsx:499
 msgid "Open a clip in the Studio first"
 msgstr ""
 
@@ -22801,7 +22825,7 @@ msgid "Open a song from your list, then choose Studio."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:493
+#: src/shell/Routes.tsx:496
 msgid "Open Activity"
 msgstr ""
 
@@ -22883,7 +22907,7 @@ msgid "Open in Studio"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:492
+#: src/shell/Routes.tsx:495
 msgid "Open Library"
 msgstr ""
 
@@ -22935,7 +22959,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/HousePage.tsx:46
-#: src/shell/Routes.tsx:494
+#: src/shell/Routes.tsx:497
 msgid "Open Settings"
 msgstr ""
 
@@ -23542,7 +23566,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:254
+#: src/shell/Routes.tsx:257
 msgid "Performance"
 msgstr ""
 
@@ -25338,7 +25362,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
 #: src/shell/pages/MusicStudioView.tsx:201
-#: src/shell/Routes.tsx:496
+#: src/shell/Routes.tsx:499
 msgid "Redo"
 msgstr ""
 
@@ -25831,7 +25855,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:256
+#: src/shell/Routes.tsx:259
 msgid "Repairs"
 msgstr ""
 
@@ -26980,7 +27004,7 @@ msgid "Save Synth"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:56
+#: src/apps/reminders/TaskSchedulesView.tsx:57
 msgid "Save task"
 msgstr ""
 
@@ -27719,6 +27743,11 @@ msgid "See what changes first. You can undo it."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:41
+msgid "See what was made for you"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:162
 #: src/shell/pages/MusicComposer.tsx:332
 msgid "Seed"
@@ -28322,7 +28351,7 @@ msgstr ""
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:47
-#: src/shell/Routes.tsx:655
+#: src/shell/Routes.tsx:658
 msgid "Settings"
 msgstr ""
 
@@ -28609,7 +28638,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:557
+#: src/shell/Routes.tsx:560
 msgid "Show me around"
 msgstr ""
 
@@ -30366,7 +30395,7 @@ msgstr ""
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
-#: src/shell/Routes.tsx:257
+#: src/shell/Routes.tsx:260
 msgid "Status"
 msgstr ""
 
@@ -30587,7 +30616,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:17
 #: src/apps/reminders/PriceWatchesView.tsx:18
-#: src/apps/reminders/TaskSchedulesView.tsx:66
+#: src/apps/reminders/TaskSchedulesView.tsx:67
 #: src/apps/settings/ComputersAdmin.tsx:36
 #: src/shell/pages/CompanionsPage.tsx:316
 #: src/shell/pages/CompanionsPage.tsx:331
@@ -30664,7 +30693,7 @@ msgstr ""
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:253
+#: src/shell/Routes.tsx:256
 msgid "Storage"
 msgstr ""
 
@@ -31048,7 +31077,7 @@ msgid "Tasks"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:42
+#: src/apps/reminders/TaskSchedulesView.tsx:43
 msgid "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching."
 msgstr ""
 
@@ -31266,7 +31295,7 @@ msgid "Tell me at or below"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:46
+#: src/apps/reminders/TaskSchedulesView.tsx:47
 msgid "Tell me what is on my calendar today."
 msgstr ""
 
@@ -31620,7 +31649,7 @@ msgstr ""
 #: src/shell/pages/UpdatesPage.tsx:256
 #: src/shell/pages/UpdatesPage.tsx:287
 #: src/shell/pages/UpdatesPage.tsx:290
-#: src/shell/Routes.tsx:462
+#: src/shell/Routes.tsx:465
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr ""
@@ -34055,7 +34084,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmEditor.tsx:77
 #: src/apps/clock/AlarmEditor.tsx:78
-#: src/apps/reminders/TaskSchedulesView.tsx:49
+#: src/apps/reminders/TaskSchedulesView.tsx:50
 msgid "Time"
 msgstr ""
 
@@ -34624,7 +34653,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:423
-#: src/shell/Routes.tsx:305
+#: src/shell/Routes.tsx:308
 msgid "Turn trace"
 msgstr ""
 
@@ -34896,7 +34925,7 @@ msgstr ""
 #: src/shell/pages/MusicLibrary.tsx:189
 #: src/shell/pages/MusicStudioView.tsx:148
 #: src/shell/pages/MusicStudioView.tsx:200
-#: src/shell/Routes.tsx:495
+#: src/shell/Routes.tsx:498
 #: src/shell/skip/SkipControls.tsx:22
 msgid "Undo"
 msgstr ""
@@ -35177,7 +35206,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:199
-#: src/shell/Routes.tsx:655
+#: src/shell/Routes.tsx:658
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""
@@ -35223,7 +35252,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:85
-#: src/shell/Routes.tsx:255
+#: src/shell/Routes.tsx:258
 msgid "Updates"
 msgstr ""
 
@@ -35577,7 +35606,7 @@ msgstr ""
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:260
+#: src/shell/Routes.tsx:263
 msgid "Users"
 msgstr ""
 
@@ -36518,7 +36547,7 @@ msgid "What should Home find out?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:45
+#: src/apps/reminders/TaskSchedulesView.tsx:46
 msgid "What should it do?"
 msgstr ""
 
@@ -36596,6 +36625,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1415
 msgid "setting.persona.assistant_name.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MadePage.tsx:36
+msgid "What your scheduled tasks and errands finish shows up here."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -38058,6 +38092,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:48
 #: src/shell/pages/ActivityPage.tsx:113
+#: src/shell/pages/MadePage.tsx:32
 msgid "Your Home"
 msgstr ""
 

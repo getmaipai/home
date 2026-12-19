@@ -38,6 +38,7 @@ export function TaskSchedulesView({ data, onChanged }: { data: TurnSchedules | u
     <header className="border-b px-4 py-4">
       <p className="m-0 text-supporting tracking-wider text-muted-foreground">{i18n._({ id: "SMART LIST", message: "SMART LIST" })}</p>
       <h1 className="m-0 text-title">{i18n._({ id: "Tasks", message: "Tasks" })}</h1>
+      <a className="text-supporting underline" href="/made">{i18n._({ id: "See what was made for you", message: "See what was made for you" })}</a>
     </header>
     {data && !data.can_run ? <p className="m-0 border-b px-4 py-3 text-muted-foreground">{i18n._({ id: "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching.", message: "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching." })}</p> : null}
     <form className="grid gap-3 border-b p-4" onSubmit={(event) => { event.preventDefault(); if (text.trim()) void create.run(undefined); }}>
