@@ -12,7 +12,7 @@ import { registerPackageNotificationTypes } from "@/lib/notificationTypes";
 
 const SERVER = "http://bark.example.com";
 const DEVICE = "synthetic-device-key";
-const KEY = "0123456789abcdef0123456789abcdef";
+const KEY = "x".repeat(32);
 let owner: TestClient;
 let row: PersonRow;
 let originalFetch: typeof fetch;

@@ -7207,6 +7207,54 @@
         }
       }
     },
+    "/api/settings/bark/test": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Send an encrypted Bark test to the signed-in person",
+        "responses": {
+          "200": {
+            "description": "Test push result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sent": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "sent"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bark is not configured for this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/attention": {
       "get": {
         "tags": [
@@ -11407,6 +11455,7 @@
                           "enum": [
                             "in_app",
                             "telegram",
+                            "bark",
                             "robot"
                           ]
                         }
@@ -11520,6 +11569,7 @@
                           "enum": [
                             "in_app",
                             "telegram",
+                            "bark",
                             "robot"
                           ]
                         }
@@ -11642,6 +11692,7 @@
                         "enum": [
                           "in_app",
                           "telegram",
+                          "bark",
                           "robot"
                         ]
                       }
