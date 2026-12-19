@@ -7,6 +7,8 @@
 // lib/privacy.ts's platform connections table (unlike Home Assistant,
 // which stays off that page because it's the household's own LAN device,
 // not a third party).
+import { findSensitive } from "@/lib/redactPii";
+import { heldNotice } from "@/lib/sensitiveGuard";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { tryConsume, type TokenBucketOptions } from "@/lib/rateLimiter";
 
@@ -55,7 +57,10 @@ export function __setTelegramTimeoutMsForTests(ms: number | null): void {
   telegramTimeoutMs = ms ?? DEFAULT_TELEGRAM_TIMEOUT_MS;
 }
 
-export async function sendTelegramMessage(chatId: string, text: string): Promise<boolean> {
+export async function sendTelegramMessage(chatId: string, rawText: string): Promise<boolean> {
+  // SENSITIVE-02: a summary or reply that carries a card, bank or ID number leaves as a held notice naming the kind, never the value.
+  const sensitive = findSensitive(rawText);
+  const text = sensitive.length > 0 ? heldNotice(sensitive) : rawText;
   const botToken = getHouseholdSettingValue("notifications.telegram.bot_token") as string | undefined;
   if (!botToken || !chatId) return false;
   if (!tryConsume(TELEGRAM_RATE_LIMIT_KEY, TELEGRAM_RATE_LIMIT)) return false;

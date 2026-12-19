@@ -2,6 +2,7 @@
 // One session per conversation and person: open a url, look or read the page, act on it, close it. Page text is
 // untrusted data, so it goes through the session's inbound redactor, gets capped, and is wrapped in a marker before
 // the model sees it. Audit rows carry the action name only, never arguments, urls or page text.
+import { findSensitive, sensitiveLabel } from "@/lib/redactPii";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import type { ToolSpec } from "@/lib/llm";
@@ -94,13 +95,27 @@ export function browserAllowed(input: BrowserAllowedInput, deps: BrowserAllowedD
   return false;
 }
 
+/** SENSITIVE-02: on a tainted turn typed text with a card, bank or ID number is refused outright. */
+export function browserSensitiveRefused(args: Record<string, unknown>, taint: RunTaint): boolean {
+  if (!taint.untrusted) return false;
+  const parsed = BrowserArgs.safeParse(args);
+  if (!parsed.success) return false;
+  const { action, step, text } = parsed.data;
+  return action === "act" && step === "type" && text !== undefined && findSensitive(text).length > 0;
+}
+
 /** Rule: after a page put untrusted private data in front of the model, the next outbound thing asks the person.
  * Only when both bits are set does the tool hand back a prompt; otherwise it stays null and nothing is asked. */
 export function browserOutboundPrompt(args: Record<string, unknown>, taint: RunTaint): string | null {
-  if (!taint.untrusted || !taint.private) return null;
   const parsed = BrowserArgs.safeParse(args);
   if (!parsed.success) return null;
   const input = parsed.data;
+  // SENSITIVE-02: typed text that carries a card, bank or ID number always asks, naming the kind (never the value).
+  if (input.action === "act" && input.step === "type" && input.text !== undefined) {
+    const kinds = findSensitive(input.text);
+    if (kinds.length > 0) return `Type ${kinds.map((k) => sensitiveLabel(k.kind)).join(" and ")} into the page?`;
+  }
+  if (!taint.untrusted || !taint.private) return null;
   if (input.action === "open" && input.url !== undefined) return `Open this address in the browser? Address: ${input.url}`;
   if (input.action === "act" && input.step === "type" && input.text !== undefined) return `Type this text into the page? Text: "${input.text}"`;
   return null;

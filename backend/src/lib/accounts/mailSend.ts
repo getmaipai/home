@@ -4,6 +4,7 @@
  * addresses, subject or body (rule 6a), and nothing here writes the approvals table: the next slice
  * wires this into the chat tool. */
 
+import { guardOutboundText, SENSITIVE_REFUSED_REASON } from "@/lib/sensitiveGuard";
 import { createHash, randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
@@ -230,6 +231,8 @@ export function mailCardPrompt(i: {
   crossAccount: boolean;
   /** "draft" asks to save a draft and drops the cross-account line; default "send", byte-identical to before. */
   action?: MailAction;
+  /** SENSITIVE-02: names the kind of number the text carries, never the value. */
+  sensitive?: string;
 }): string {
   const action = i.action ?? "send";
   const head = action === "draft" ? `Save this draft in ${i.account}?` : `Send this email from ${i.account}?`;
@@ -239,6 +242,7 @@ export function mailCardPrompt(i: {
   lines.push(`To: ${i.to.join(", ")}`);
   for (const address of i.firstTime) lines.push(`First email to: ${address}`);
   if (i.crossAccount && action !== "draft") lines.push("This is a different account than the one I read.");
+  if (i.sensitive) lines.push(i.sensitive);
   lines.push(`Subject: ${i.subject}`, "");
   return `${lines.join("\n")}\n${i.body}`;
 }
@@ -348,8 +352,11 @@ export function planMailWrite(i: PlanMailWriteInput): PlanMailWriteResult {
     ...(i.readAccountId === undefined ? {} : { readAccountId: i.readAccountId }),
   });
   if (decided.decision === "never") return { kind: "never", reason: decided.reason ?? "parent_required" };
+  // SENSITIVE-02: a card, bank or ID number in the text is refused on a tainted turn and otherwise always asks, draft or send.
+  const sensitive = guardOutboundText({ text: `${subject}\n${body}`, tainted: runTaint(i.context, i.conversationTaint).untrusted });
+  if (sensitive.decision === "never") return { kind: "never", reason: SENSITIVE_REFUSED_REASON };
   const rewritten: Record<string, unknown> = { action, account: account.id, to: resolved.to, subject, body };
-  if (action === "draft" && decided.decision === "do") return { kind: "allow", args: rewritten };
+  if (action === "draft" && decided.decision === "do" && sensitive.decision === "pass") return { kind: "allow", args: rewritten };
   parkedFor(i.run).n += 1;
   if (action === "send") parkSend(sendArgsHash({ account: account.id, to: resolved.to, subject, body }));
   const prompt = mailCardPrompt({
@@ -360,6 +367,7 @@ export function planMailWrite(i: PlanMailWriteInput): PlanMailWriteResult {
     firstTime: resolved.to.filter((addr) => isFirstTimeCorrespondent(i.actor.id, addr)),
     crossAccount: decided.crossAccount,
     action,
+    ...(sensitive.decision === "ask" ? { sensitive: sensitive.line } : {}),
   });
   return { kind: "ask", prompt, args: rewritten };
 }

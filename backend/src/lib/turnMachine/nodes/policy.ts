@@ -49,7 +49,7 @@ import { SELF_KNOWLEDGE_TOOL_ID } from "@/lib/selfKnowledgeTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { householdActionKind, householdToolFor } from "@/lib/household";
 import { CODE_TOOL_ID, codeAskPrompt, validCodeArgs } from "@/lib/coding/chatTool";
-import { BROWSER_TOOL_ID, browserOutboundPrompt } from "@/lib/stack/browserTool";
+import { BROWSER_TOOL_ID, browserOutboundPrompt, browserSensitiveRefused } from "@/lib/stack/browserTool";
 import { ASSISTANT_TOOL_ID, assistantVerdict } from "@/lib/assistant/tool";
 import { MAIL_TOOL_ID, mailEnvelopeFor } from "@/lib/accounts/mailTool";
 import { parseSendAllowlist, planMailWrite } from "@/lib/accounts/mailSend";
@@ -721,7 +721,13 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
         continue;
       }
-      const prompt = browserOutboundPrompt(args, runTaint(state.context, state.conversationTaint));
+      const browserTaint = runTaint(state.context, state.conversationTaint);
+      if (browserSensitiveRefused(args, browserTaint)) {
+        noteRefusal("format_not_here");
+        entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
+        continue;
+      }
+      const prompt = browserOutboundPrompt(args, browserTaint);
       const resumedYes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
       if (prompt && !resumedYes) {
         if (denyMemoHit(proposal, call)) continue;
