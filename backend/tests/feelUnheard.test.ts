@@ -5,7 +5,7 @@ import { __resetStackEngineForTests, __setStackClientForTests } from "@/lib/stac
 import { __resetSileroLoaderForTests, __setSileroLoaderForTests } from "@/lib/sttSession";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { __resetUnheardForTests } from "@/lib/unheardLine";
-import { UNHEARD } from "@/lib/guards";
+import { UNHEARD } from "@/lib/unheardLine";
 import { resetDb } from "./reset-db";
 import { TestClient } from "./client";
 import { startStackFixture, type StackFixture } from "./stackFixture";

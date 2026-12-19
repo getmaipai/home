@@ -41,6 +41,11 @@ export interface PlanInput {
   quietManner?: boolean;
 }
 
+/** FEEL-7: how many words the person said. */
+export function countWords(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
 /** FEEL-7: a question of this many words or fewer is answered in one sentence. */
 export const SHORT_QUESTION_WORDS = 4;
 export const SHORT_QUESTION_MAX_WORDS = 25;

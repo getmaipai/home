@@ -22,6 +22,7 @@
 // claim a regex would have to invent (RULES-AND-LEARNED-COMPONENTS.md's
 // "No hacky rules": understanding language is the model's job, and a
 // text reply here was never granted an action result to misrepresent).
+import { isQuestion } from "@/lib/askBackFatigue";
 import { analysisLead, assessReply, repairReply, repairTail, EMOJI_RE } from "@/lib/wellFormed";
 import { isCloserSentence } from "@/lib/guards";
 import { checkReply, checkText } from "@/lib/filter/textGate";
@@ -527,7 +528,7 @@ export class StreamGate {
 
   /** FEEL-4: this finished sentence is a question the plan forbade, and a sentence was already said before it. */
   private holdsQuestion(classification: string): boolean {
-    return this.grain === "sentence" && this.releasedSentence && !!this.dropTrailingQuestion?.() && /\?["')\]]*$/.test(classification);
+    return this.grain === "sentence" && this.releasedSentence && !!this.dropTrailingQuestion?.() && isQuestion(classification);
   }
 
   private filterPromptDelimiters(input: string, flush: boolean): { text: string; pending: string } {

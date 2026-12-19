@@ -51,3 +51,8 @@ export function askBackIgnored(conversationId: string, currentTurnId: string, cu
   }
   return ignored >= IGNORED_ASKS_TO_STOP && now - lastIgnoredAt <= ASK_BACK_QUIET_MS;
 }
+
+/** FEEL-4: a finished sentence that asks something. */
+export function isQuestion(sentence: string): boolean {
+  return /\?["')\]]*$/.test(sentence);
+}

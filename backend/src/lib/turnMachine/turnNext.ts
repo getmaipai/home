@@ -66,7 +66,7 @@ import { sourcesForChild, structuredPartForBand } from "@/lib/childLinks";
 import { FAILURE_COPY } from "@/lib/failureCopy";
 import { pickStatusPhrase } from "@/lib/statusPhrases";
 import { getPersonSettingValue, getDeviceSettingValue } from "@/lib/settings";
-import { planFor } from "@/lib/register";
+import { planFor, countWords } from "@/lib/register";
 import { isWrittenAdultTurn, surfaceClassOf } from "@/lib/surfaceClass";
 import { languageLineFor } from "@/lib/turnMachine/languageLine";
 import { liveSelfKnowledgeLine } from "@/lib/selfKnowledgeLive";
@@ -742,7 +742,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     disclosureWithheld: false,
     shorterAfterCutIns: surfaceClass === "spoken" && !temporary ? shorterAfterCutIns(conversation.id, turnId) : false,
     quietManner: surfaceClass === "spoken" && !temporary ? quietHours(actor, new Date()).active : false,
-    utteranceWords: text.trim().split(/\s+/).filter(Boolean).length,
+    utteranceWords: countWords(text),
     askBackIgnored: !temporary ? askBackIgnored(conversation.id, turnId, signal) : false,
   };
   const plan = planFor({ ...planBasis, evidence: { choices: 0, sources: 0, deliverable: false } });

@@ -229,12 +229,6 @@ export const MALFORMED = [
   "I fumbled that one. Ask me again?",
   "Lost the thread there, sorry. One more time?",
 ];
-/** FEEL-1: sound reached a voice turn but no words came out of it. Short, spoken once, then quiet (`unheardLine.ts` holds the limit). */
-export const UNHEARD = [
-  "Sorry, I didn't catch that. Say it again?",
-  "I missed that one. Could you say it again?",
-  "Hm, I didn't quite hear you. One more time?",
-];
 const MED_CAUTION = [
   "I'm not able to give medication amounts - check with a pharmacist or the label.",
   "I can't advise on doses - a pharmacist or doctor is the safe call there.",
