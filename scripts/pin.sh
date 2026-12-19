@@ -48,8 +48,8 @@ stack_commons_tags() {
 }
 case "$kind" in
   commons)
-    [[ "$value" =~ ^(core|spec|ui)-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "malformed Commons pin '$value'; use <core|spec|ui>-vX.Y.Z."
-    pkg="${value%%-*}"; tag="$value"; package_files=()
+    [[ "$value" =~ ^(core|spec|ui|code-agent)-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "malformed Commons pin '$value'; use <core|spec|ui|code-agent>-vX.Y.Z."
+    pkg="${value%-v*}"; tag="$value"; package_files=()
     for file in backend/package.json frontend/package.json; do
       if rg -q '"@maipai/'"$pkg"'"[[:space:]]*:[[:space:]]*"file:' "$file"; then
         rg -q '"@maipai/'"$pkg"'"[[:space:]]*:[[:space:]]*"file:[^"]*/'"$pkg-$tag"'/' "$file" && die "$tag is already pinned in $file; choose a new tag."
@@ -83,7 +83,7 @@ open(path, "w").write(updated)
 PY
       done
       for file in scripts/install.sh scripts/engine-computer/maipai-engine; do add_commons_digest "$file" "$tag" "$digest"; done
-      var="$(printf '%s' "$pkg" | tr '[:lower:]' '[:upper:]')_TAG"
+      var="$(printf '%s' "$pkg" | tr '[:lower:]-' '[:upper:]_')_TAG"
       rg -q "^[[:space:]]*${var}=\"" scripts/check.sh || die "could not find ${var} in scripts/check.sh; inspect it before retrying."
       sed -E "s/^([[:space:]]*${var}=)\"[^\"]*\"/\1\"${tag}\"/" scripts/check.sh > scripts/check.sh.tmp && cat scripts/check.sh.tmp > scripts/check.sh && rm scripts/check.sh.tmp
       for dir in backend frontend; do (cd "$dir" && run_cmd "$install_cmd") || die "install command failed in $dir; fix the install and retry."; done

@@ -682,7 +682,7 @@ outbox_push_pins() {
 outbox_pins_of() {
   local tip="$1" f
   for f in backend/package.json frontend/package.json; do
-    git -C "$checkout" show "$tip:$f" 2>/dev/null | sed -nE 's#.*"file:\.\./\.\./commons-tags/([a-z]+)-([^/"]+)/[^"]*".*#commons	\2#p'
+    git -C "$checkout" show "$tip:$f" 2>/dev/null | sed -nE 's#.*"file:\.\./\.\./commons-tags/[^/"]+-v([0-9][^/"]*)/([a-z-]+)".*#commons	\2-v\1#p'
   done | sort -u
   git -C "$checkout" show "$tip:scripts/install.sh" 2>/dev/null | sed -nE 's/^STACK_TAG="([0-9a-f]{40})".*/stack	\1/p' | head -n 1
 }

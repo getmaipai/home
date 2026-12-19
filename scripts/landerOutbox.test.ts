@@ -253,3 +253,11 @@ echo "$path"
     rmSync(snapshot, { force: true });
   }, 60_000);
 });
+
+test("a Commons package with a hyphen in its name is pushed under its real tag", () => {
+  const manifest = `"@maipai/code-agent": "file:../../commons-tags/code-agent-code-agent-v0.1.0/code-agent",\n"@maipai/core": "file:../../commons-tags/core-core-v0.1.8/core",\n`;
+  const source = readFileSync(join(import.meta.dir, "lander.sh"), "utf8");
+  const sed = source.match(/sed -nE '(s#\.\*"file:[^']*commons\t\\2-v\\1#p)'/)![1]!;
+  const out = Bun.spawnSync(["sed", "-nE", sed], { stdin: Buffer.from(manifest) }).stdout.toString();
+  expect(out).toBe("commons\tcode-agent-v0.1.0\ncommons\tcore-v0.1.8\n");
+});
