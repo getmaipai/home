@@ -1744,6 +1744,13 @@
       "when": 1797654885645,
       "tag": "0249_perpetual_la_nuit",
       "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "6",
+      "when": 1797655564259,
+      "tag": "0250_lovely_vivisector",
+      "breakpoints": true
     }
   ]
 }
