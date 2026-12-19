@@ -38,6 +38,7 @@ import { speakerAgeBand } from "@/lib/ageBand";
 import { listActivePeople } from "@/lib/access";
 import { getNotificationType, type NotificationChannel, type NotificationType } from "@/lib/notificationTypes";
 import { issueDeviceCommand } from "@/lib/deviceCommands";
+import { BYPASS_NOTIFICATION_TYPES, noteUnprompted, unpromptedSpent } from "@/lib/unpromptedBudget";
 import { trackBackgroundWork } from "@/lib/backgroundWork";
 import type { PersonRow } from "@/types";
 import { wallClockMinutes } from "@/lib/wallClock";
@@ -107,7 +108,8 @@ function resolveChannelsFor(type: NotificationType, recipient: PersonRow): Notif
       getSettingValueForPerson(recipient.id, "notifications.time_sensitive.robot") === true) {
     const robots = db.select({ id: devices.id }).from(devices)
       .where(and(eq(devices.personId, recipient.id), eq(devices.kind, "robot"))).all();
-    if (robots.length) channels.push("robot");
+    // FEEL-6: a spoken notice draws on the person's one hourly budget for speaking first; alarms and safety alerts never do.
+    if (robots.length && (BYPASS_NOTIFICATION_TYPES.has(type.id) || !unpromptedSpent(recipient.id))) channels.push("robot");
   }
   return channels;
 }
@@ -301,6 +303,7 @@ async function deliver(type: NotificationType, recipient: PersonRow, text: strin
       })
       .run();
     if (channels.includes("robot")) {
+      if (!BYPASS_NOTIFICATION_TYPES.has(type.id)) noteUnprompted(recipient.id);
       const robots = db.select({ id: devices.id }).from(devices)
         .where(and(eq(devices.personId, recipient.id), eq(devices.kind, "robot"))).all();
       const payload = type.privacy === false

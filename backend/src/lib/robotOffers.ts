@@ -18,6 +18,7 @@ import { evaluateSafety } from "@/lib/safety";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { ROBOT_MAY_ADDRESS_KEY, getDeviceSettingValue, getHouseholdSettingValue, getPersonSettingSource, getSettingValueForPerson } from "@/lib/settings";
 import { offersAllowed } from "@/lib/sceneAutoStates";
+import { unpromptedSpent } from "@/lib/unpromptedBudget";
 
 export const OFFER_SNOOZE_MS = 30 * 60_000;
 export const OFFER_BACKOFF_MS = 60 * 60_000;
@@ -99,8 +100,7 @@ export function offerHold(offer: OfferRow, deviceId: string, now: Date): OfferHo
   const open = db.select().from(robotOffers).where(and(eq(robotOffers.deviceId, deviceId), eq(robotOffers.state, "sent"))).all()
     .some((row) => Date.parse(row.expiresAt) > now.getTime());
   if (open) return "outstanding";
-  const max = Number(getHouseholdSettingValue("robot.initiative.max_offers_per_hour") ?? 3);
-  if (sentSince(deviceId, now.getTime() - HOUR_MS).length >= max) return "rate_limit";
+  if (unpromptedSpent(offer.personId, now.getTime())) return "rate_limit"; // FEEL-6: one budget with spoken notices and attentive speaking
   const recent = sentSince(deviceId, 0).slice(0, OFFER_BACKOFF_AFTER_IGNORED);
   if (recent.length === OFFER_BACKOFF_AFTER_IGNORED && recent.every((row) => row.state === "expired")
     && Date.parse(recent[0]!.closedAt ?? recent[0]!.expiresAt) + OFFER_BACKOFF_MS > now.getTime()) return "backoff";

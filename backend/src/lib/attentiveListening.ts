@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 import type { PersonRow } from "@/types";
 import { ATTENTIVE_COOLDOWN_KEY, ATTENTIVE_ENABLED_KEY, ATTENTIVE_WHO_KEY } from "@/settings/robotAttentiveKeys";
 
+import { noteUnprompted, unpromptedSpent } from "@/lib/unpromptedBudget";
 export type WhoCounts = "facing_me" | "facing_or_close" | "anyone_near";
 export type AttentionFrame = {
   /** Is the nearest face turned toward the robot's camera? "unknown" means no face or no reading. */
@@ -32,10 +33,10 @@ export type AttentionFrame = {
 export type AttentionSettings = { enabled: boolean; who: WhoCounts; cooldownMs: number; followUpMs: number };
 export type AttentionReason =
   | "off" | "robot_speaking" | "in_call" | "quiet_hours" | "media" | "not_allowed" | "side_talk" | "cooling_down" | "not_addressed"
-  | "addressed" | "follow_up";
+  | "addressed" | "follow_up" | "rate_limit";
 export type AttentionState = { lastSpokeAt: number | null; lastPersonId: string | null };
 export type AttentionDecision = { speak: boolean; reason: AttentionReason };
-export type AttentionContext = { deviceId: string; speaker: PersonRow | null; quiet: boolean; media: boolean; inCall: boolean; mayAddress: boolean; minor: boolean };
+export type AttentionContext = { deviceId: string; speaker: PersonRow | null; quiet: boolean; media: boolean; inCall: boolean; mayAddress: boolean; minor: boolean; budgetSpent?: boolean };
 
 /** The nearest a person may stand and still count, in meters. */
 export const NEAR_M = 1;
@@ -70,6 +71,7 @@ export function decideAttention(frame: AttentionFrame, settings: AttentionSettin
   if (who === "anyone_near") addressed = frame.face_count > 0 && inRange;
   else if (who === "facing_or_close") addressed = (facing && inRange) || (near && !!ctx.speaker && frame.face_count === 1);
   else addressed = facing && inRange;
+  if (addressed && ctx.budgetSpent) return silent("rate_limit"); // FEEL-6: speaking first is one shared hourly budget
   return addressed ? { speak: true, reason: "addressed" } : silent("not_addressed");
 }
 
@@ -116,6 +118,9 @@ export function attentionFor(deviceId: string, frame: AttentionFrame, now = Date
     quiet: quietPerson ? quietHours(quietPerson, new Date(now)).active : false,
     media: mediaPlaying(deviceId, now),
     inCall: callInProgress(deviceId),
+    budgetSpent: quietPerson ? unpromptedSpent(quietPerson.id, now) : false,
   };
-  return decideAttention(frame, attentionSettings(deviceId), attentionStateFor(deviceId), ctx, now);
+  const decision = decideAttention(frame, attentionSettings(deviceId), attentionStateFor(deviceId), ctx, now);
+  if (decision.speak && decision.reason === "addressed" && quietPerson) noteUnprompted(quietPerson.id, now);
+  return decision;
 }

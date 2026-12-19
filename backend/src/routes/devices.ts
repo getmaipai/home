@@ -890,7 +890,7 @@ const attentionRoute = createRoute({
   },
   responses: {
     200: {
-      content: { "application/json": { schema: z.object({ speak: z.boolean(), reason: z.enum(["off", "robot_speaking", "in_call", "quiet_hours", "media", "not_allowed", "side_talk", "cooling_down", "not_addressed", "addressed", "follow_up"]) }) } },
+      content: { "application/json": { schema: z.object({ speak: z.boolean(), reason: z.enum(["off", "robot_speaking", "in_call", "quiet_hours", "media", "not_allowed", "side_talk", "cooling_down", "not_addressed", "addressed", "follow_up", "rate_limit"]) }) } },
       description: "Whether the robot may answer this utterance, and the plain reason.",
     },
     ...errorResponses({ 401: "Not signed in" }),
