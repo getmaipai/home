@@ -11,10 +11,11 @@ let stack: FakeStack;
 let owner: Session;
 let robot: VoiceSocket;
 const ES = "pocket-tts-voice-es-alba";
+const PT = "pocket-tts-voice-pt-alba";
 
 beforeAll(async () => {
   stack = new FakeStack(() => "Of course.");
-  stack.voices = [ES];
+  stack.voices = [ES, PT];
   home = await HomeProcess.boot();
   owner = home.session();
   expect((await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
@@ -27,7 +28,7 @@ beforeAll(async () => {
 afterAll(async () => { robot?.close(); await stack?.stop(); await home?.destroy(); });
 
 /** Says one thing to the robot and returns the voice of the reply it got, or null when it stayed quiet. */
-async function hear(text: string, language: "en" | "es" | "und", confidence: number): Promise<string | null> {
+async function hear(text: string, language: "en" | "es" | "pt" | "und", confidence: number): Promise<string | null> {
   const before = stack.spoken.length;
   stack.heard = { text, language, confidence };
   await robot.say(1.5);
@@ -35,7 +36,7 @@ async function hear(text: string, language: "en" | "es" | "und", confidence: num
   const replies = stack.spoken.slice(before).filter((s) => s.text.includes("Of course"));
   return replies.length ? replies[replies.length - 1]!.voice : null;
 }
-const language = (voice: string | null) => (voice === null ? "quiet" : voice.startsWith("es/") ? "es" : "en");
+const language = (voice: string | null) => (voice === null ? "quiet" : voice.startsWith("es/") ? "es" : voice.startsWith("pt/") ? "pt" : "en");
 
 test("noise, a bare si and a mumble stay English, a Spanish sentence switches, English returns", async () => {
   await hear("Hello there, how are you today", "en", 0.95);        // the room is in English
@@ -47,4 +48,13 @@ test("noise, a bare si and a mumble stay English, a Spanish sentence switches, E
     await hear("Thank you, that is all I needed to know", "en", 0.95),
   ].map(language);
   expect(seen).toEqual(["en", "en", "en", "es", "en"]);
+}, 240_000);
+
+test("a Brazilian Portuguese sentence switches the reply to the Portuguese voice and English returns", async () => {
+  await hear("Hello there, how are you today", "en", 0.95);
+  const seen = [
+    await hear("Quero saber que horas são agora mesmo por favor", "pt", 0.96),
+    await hear("Thank you, that is all I needed to know", "en", 0.95),
+  ].map(language);
+  expect(seen).toEqual(["pt", "en"]);
 }, 240_000);
