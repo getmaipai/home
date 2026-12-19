@@ -63,6 +63,7 @@ import { speakerAgeBand, type AgeBand } from "@/lib/ageBand";
 import { stripLinksForChild, sourcesForBand, blocksForBand, structuredPartForBand } from "@/lib/childLinks";
 import { visibleText, extractReasoningText } from "@/lib/wellFormed";
 import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings";
+import { robotCompanionOf } from "@/lib/robotCompanion";
 import { complete, type LlmMessage, completeBackground } from "@/lib/llm";
 import { countTokens } from "@/lib/tokenCount";
 import { evaluateReply } from "@/lib/safety";
@@ -1196,8 +1197,10 @@ function buildNewConversationRecord(actor: PersonRow, surface: Surface, companio
   // yet) - persona.active_id always resolves to a real string (the
   // registry default when nobody's ever picked one), never undefined.
   const personaSetting = getPersonSettingValue(actor, "persona.active_id");
+  // A robot's conversation is its own companion's, not the signed-in person's pick: memories kept from it stay with that bot (PERCEPT-62).
+  const robotsOwn = surface === "robot" && deviceId ? robotCompanionOf(deviceId)?.id : undefined;
   const resolvedCompanionId =
-    companionId !== undefined ? companionId : typeof personaSetting === "string" ? personaSetting : null;
+    companionId !== undefined ? companionId : robotsOwn ?? (typeof personaSetting === "string" ? personaSetting : null);
   // Validated against the spec BEFORE writing (memory.ts's remember()
   // precedent): the single source of truth for what a valid conversation
   // looks like is the generated Zod schema, not a hand-kept second copy

@@ -229,7 +229,10 @@ test("PERCEPT-62: a person one bot met, and what that bot heard them say, stay w
   const file = readdirSync(home.dataDir, { recursive: true }).map(String).find((f) => f.endsWith(".db") || f.endsWith(".sqlite"))!;
   const db = new Database(join(home.dataDir, file), { readonly: true });
   const kept = db.query("select text, companion_id from memory_records where text like '%jazz%' or text like '%opera%'").all() as Array<{ text: string; companion_id: string | null }>;
+  const chats = db.query("select device_id, companion_id from conversations where surface = 'robot'").all() as Array<{ device_id: string; companion_id: string | null }>;
   db.close();
+  expect(chats.length, "no robot conversations were kept").toBeGreaterThanOrEqual(2);
+  for (const chat of chats) expect(chat.companion_id, "a robot's conversation is filed under another companion: " + JSON.stringify(chats)).toBe(chat.device_id === idA ? A : B);
   for (const row of kept) expect(row.companion_id, `"${row.text}" was kept for no companion in particular`).not.toBeNull();
   const jazz = kept.find((r) => /jazz/.test(r.text));
   expect(jazz?.companion_id, "what bot A heard is not bound to bot A's companion: " + JSON.stringify(kept)).toBe(A);
