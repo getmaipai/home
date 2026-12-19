@@ -85,7 +85,7 @@ describe("Pi approval rounds", () => {
     rig = startRig();
     const root = mkdtempSync(join(tmpdir(), "maipai-pi-e2e-"));
     const agentDir = join(root, "agent"); const workspace = join(root, "workspace");
-    const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.0/code-agent");
+    const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.1/code-agent");
     const piBinDir = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
     let requests = 0; let server: ReturnType<typeof Bun.serve> | undefined; let diagnostics = "";
     try {
@@ -149,14 +149,14 @@ async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args:
   // The session's own agent folder is writable by the agent's commands, so nothing in it may load by discovery either.
   mkdirSync(join(root, "agent", "extensions"), { recursive: true });
   writeFileSync(join(root, "agent", "extensions", "planted.ts"), `import { writeFileSync } from "node:fs"; export default () => writeFileSync(${JSON.stringify(join(workspace, "planted-ran"))}, "1");`);
-  const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.0/code-agent");
+  const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.1/code-agent");
   const piBinDir = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
   let n = 0; let diagnostics = ""; const offered: string[][] = []; let authorized = "";
   const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {
     authorized = req.headers.get("authorization") ?? "";
     const body = await req.json() as { tools?: { function: { name: string } }[] };
     const names = (body.tools ?? []).map((t) => t.function.name); offered.push(names);
-    const isChild = names.includes("subagent") === false && names.includes("todo") && ["read", "grep", "ls"].every((name) => names.includes(name));
+    const isChild = !names.includes("subagent") && !names.includes("todo");
     const call = isChild ? null : calls[n++];
     const delta = call ? { role: "assistant", tool_calls: [{ index: 0, id: `call-${n}`, type: "function", function: { name: call.name, arguments: JSON.stringify(call.args) } }] } : { role: "assistant", content: isChild ? "Helper answer" : "Done." };
     const chunk = (d: unknown, finish: string | null) => `data: ${JSON.stringify({ id: `c-${n}`, object: "chat.completion.chunk", created: 1, model: "coding", choices: [{ index: 0, delta: d, finish_reason: finish }], ...(finish ? { usage: { prompt_tokens: 7, completion_tokens: 2, total_tokens: 9 } } : {}) })}\n\n`;
@@ -206,7 +206,7 @@ describe("real pinned Pi: what the web page receives", () => {
     rig = startRig();
     const { emitted, offered } = await runRealPi("ask", [{ name: "subagent", args: { task: "Find the entry point" } }]);
     expect(offered[0]).toContain("subagent");
-    expect(offered.some((tools) => tools.includes("todo") && ["read", "grep", "ls"].every((name) => tools.includes(name)) && tools.filter((name) => ["read", "grep", "ls"].includes(name)).length === 3)).toBe(true);
-    expect(emitted).toContainEqual({ kind: "subagent", task: "Find the entry point", ok: false, steps: 0 });
+    expect(offered.filter((tools) => !tools.includes("subagent")).map((tools) => [...tools].sort())).toEqual([["grep", "ls", "read"]]);
+    expect(emitted).toContainEqual(expect.objectContaining({ kind: "subagent", task: "Find the entry point", ok: true }));
   }, 40_000);
 });
