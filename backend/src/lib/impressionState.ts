@@ -38,3 +38,11 @@ export function declinedImpressionReply(outcomes: readonly { packageId?: string;
   const text = last?.result?.reply?.text ?? "";
   return text === FAMILY_LINE ? FAMILY_REPLY : text === REAL_PERSON_LINE ? REAL_PERSON_REPLY : null;
 }
+
+/** A short message that only asks to end the play, in the languages Home speaks. The model may say "stopped" without calling the tool, so the code ends it. */
+const STOP_CUE = /\b(stop|stopp?e?|end|enough|quit|drop|cancel|arret\w*|basta|para|parar|detente|termina\w*|hor\w* auf|aufhoren|fertig|ya basta|chega)\b/;
+export function asksToStopImpression(utterance: string): boolean {
+  const text = utterance.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
+  const words = text.split(" ").filter(Boolean);
+  return words.length > 0 && words.length <= 8 && STOP_CUE.test(text) && !/\b(not|dont|never|ne|pas|nicht|no)\b/.test(text);
+}

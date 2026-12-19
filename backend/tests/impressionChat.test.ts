@@ -196,3 +196,15 @@ describe("IMPRESSION-07 code-level gates, whatever the model does", () => {
     expect(result.value.reply.text).toContain("do not pose as someone who lives here");
   });
 });
+
+describe("IMPRESSION-08 stop is a code rule", () => {
+  test("a short stop ends the impression even when the model never calls the stop tool", async () => {
+    addSynth(people.owner, "Nova", null);
+    const conversation = conversationOf(people.owner);
+    await turn(people.owner, conversation, "do an impression of Nova", { call: { name: "impression", args: { action: "start", subject: "Nova", kind: "character" } } });
+    const stopped = await turn(people.owner, conversation, "ok stop the impression");
+    expect(stopped.value.answered_by?.companion_id).not.toBe("nova");
+    const after = await turn(people.owner, conversation, "thanks");
+    expect(after.value.answered_by?.companion_id).not.toBe("nova");
+  });
+});

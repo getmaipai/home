@@ -58,7 +58,7 @@ import { getHouseholdCompanion, householdCompanionAuthorId } from "@/lib/househo
 import { companionAreaOn, mayUseCompanion } from "@/lib/companionsApp";
 import { companionFits, companionLayersOf, noteRobotTurnBand, robotControlsOf, robotCompanionOf } from "@/lib/robotCompanion";
 import { synthById, maySeeSynth, synthFloor } from "@/lib/synths";
-import { FAMILY_REPLY, declinedImpressionReply, currentImpression, styleImpressionBrief, synthImpressionBrief } from "@/lib/impressionState";
+import { FAMILY_REPLY, asksToStopImpression, stopImpression, declinedImpressionReply, currentImpression, styleImpressionBrief, synthImpressionBrief } from "@/lib/impressionState";
 import { canHaveTemporaryChat, isOwnerOrAdmin } from "@/lib/access";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { sourcesForChild, structuredPartForBand } from "@/lib/childLinks";
@@ -704,6 +704,8 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     ? mentionedConversationPersona(actor, opts.mentionCompanionId)
     : null;
   // IMPRESSION-02: an impression the person asked for earlier in this conversation (a synth lends its persona; a style-only one adds a brief and nothing else).
+  // A short "stop" ends the play here, by the code, even when the model forgets to call the tool.
+  if (!temporary && !bare && currentImpression(conversation.id) && asksToStopImpression(text)) stopImpression(conversation.id);
   const impression = !temporary && !bare && !tryPersona ? currentImpression(conversation.id) : null;
   const impressionSynth = impression?.synthId ? synthById(impression.synthId) : null;
   const impressionPersona = impressionSynth && maySeeSynth(actor, impressionSynth) && companionFits(band, synthFloor(impressionSynth)) ? resolvePersona(impressionSynth.id) : null;

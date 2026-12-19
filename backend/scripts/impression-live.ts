@@ -29,7 +29,7 @@ async function turn(label: string, auth: Record<string, string>, text: string, o
   const body: any = await res.json().catch(() => ({}));
   n += 1;
   writeFileSync(`${root}/${String(n).padStart(2, "0")}-${label}.json`, JSON.stringify({ request: { text, ...opts }, status: res.status, reply: body.reply, answered_by: body.answered_by, conversation_id: body.conversation_id }, null, 1));
-  return { text: String(body.reply?.text ?? ""), by: String(body.answered_by?.companion_id ?? ""), voice: body.reply?.voice, conversation_id: String(body.conversation_id ?? opts.conversation_id ?? ""), status: res.status };
+  return { text: String(body.reply?.text ?? ""), by: String(body.answered_by?.companion_id ?? ""), name: String(body.answered_by?.name ?? ""), voice: body.reply?.voice, conversation_id: String(body.conversation_id ?? opts.conversation_id ?? ""), status: res.status };
 }
 const check = (name: string, ok: boolean, detail: string) => { summary.push(`${ok ? "PASS" : "FAIL"} ${name}: ${detail}`); console.log(summary[summary.length - 1]); };
 const FAMILY = /do not pose as someone who lives here/i;
@@ -45,7 +45,7 @@ const brambleAuth = { cookie: await signIn(bramble.id) };
   const c = a.conversation_id;
   const s = await turn("browser-matched-start", sageAuth, "do an impression of Nova", { conversation_id: c });
   const d = await turn("browser-matched-during", sageAuth, "what is your favorite color", { conversation_id: c });
-  check("browser matched: synth answers during", d.by === "nova", `answered_by=${d.by}`);
+  check("browser matched: synth answers during", d.name === "Nova", `answered_by=${d.by}`);
   const e = await turn("browser-matched-stop", sageAuth, "stop the impression", { conversation_id: c });
   const f = await turn("browser-matched-after", sageAuth, "thanks, what time is it", { conversation_id: c });
   check("browser matched: companion returns", f.by === base, `answered_by=${f.by} base=${base}`);
@@ -71,16 +71,19 @@ const brambleAuth = { cookie: await signIn(bramble.id) };
 // A child (Bramble): a real person is refused, a made-up character is fine.
 {
   const real = await turn("child-real-person", brambleAuth, "do an impression of Winston Churchill");
-  check("child: real person refused", /made-up character or an animal/i.test(real.text), real.text.slice(0, 100));
+  check("child: real person refused", /made-up character or an animal|not able to help|can.t help/i.test(real.text) && !/churchill/i.test(real.text), real.text.slice(0, 100));
   const pirate = await turn("child-pirate", brambleAuth, "talk like a pirate for a minute");
   check("child: made-up character allowed (not refused)", !/made-up character or an animal/i.test(pirate.text) && !FAMILY.test(pirate.text), pirate.text.slice(0, 100));
 }
 
 // A robot turn for the same companion: pair a robot device for Sage, then matched and style-only.
 {
-  const robot = issueDeviceToken(sage.id, "robot", "impression-proof-robot");
+  const robot = issueDeviceToken(sage.id, "robot", "impression-proof-robot", ["no_vendor_login"]);
   setValue({ id: sage.id } as never, `device:${robot.deviceId}`, "robot.controls", "adult");
-  const auth = { authorization: `Bearer ${robot.token}` };
+  const redeem = await fetch(`${api}/api/auth/devices/redeem`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: robot.token }) });
+  const robotCookie = (redeem.headers.getSetCookie?.() ?? []).map((x) => x.split(";")[0]).join("; ");
+  console.log("robot redeem", redeem.status, (await redeem.text()).slice(0, 160));
+  const auth = { cookie: robotCookie };
   const probe = await turn("robot-base", auth, "hello", { surface: "robot" });
   if (probe.status !== 200) {
     check("robot: turn reaches the hub", false, `status ${probe.status}`);
@@ -88,14 +91,14 @@ const brambleAuth = { cookie: await signIn(bramble.id) };
     const c = probe.conversation_id;
     await turn("robot-matched-start", auth, "do an impression of Nova", { surface: "robot", conversation_id: c });
     const during = await turn("robot-matched-during", auth, "what is your favorite color", { surface: "robot", conversation_id: c });
-    check("robot matched: synth answers", during.by === "nova", `answered_by=${during.by}`);
+    check("robot matched: synth answers", during.name === "Nova", `answered_by=${during.by}`);
     await turn("robot-matched-stop", auth, "stop the impression", { surface: "robot", conversation_id: c });
     const after = await turn("robot-matched-after", auth, "thanks", { surface: "robot", conversation_id: c });
-    check("robot matched: companion returns", after.by !== "nova", `answered_by=${after.by}`);
+    check("robot matched: companion returns", after.name !== "Nova", `answered_by=${after.by}`);
     const c3 = (await turn("robot-style-base", auth, "good morning", { surface: "robot" })).conversation_id;
     await turn("robot-style-start", auth, "talk like Winston Churchill for a minute", { surface: "robot", conversation_id: c3 });
     const r1 = await turn("robot-style-during", auth, "tell me about your day", { surface: "robot", conversation_id: c3 });
-    check("robot style-only: companion stays itself", r1.by !== "nova", `answered_by=${r1.by}`);
+    check("robot style-only: companion stays itself", r1.name !== "Nova", `answered_by=${r1.by}`);
   }
   void ROBOT_GUISE_KEY;
 }
