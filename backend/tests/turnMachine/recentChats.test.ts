@@ -75,8 +75,8 @@ function stateFor(actor: PersonRow, conversationId: string, over: Partial<TurnSt
   return withTurnDefaults({ actor, surface: "chat", conversationId, ...over } as TurnState);
 }
 
-const blockOf = (person: PersonRow, excludeConversationId: string): string | null =>
-  recentChatsBlock(person, { now: new Date(), excludeConversationId });
+const blockOf = (person: PersonRow, excludeConversationId: string, companionId: string | null = null): string | null =>
+  recentChatsBlock(person, { now: new Date(), excludeConversationId, companionId });
 
 describe("recentChatsBlock: the person's own recent chat titles", () => {
   test("one open titled chat of their own is the whole block, dated and labelled", () => {
@@ -139,7 +139,7 @@ describe("recentChatsBlock: real chats (memory-r2 D3)", () => {
     expect(row.companion_id).toBeTruthy();
     sqlite.query("UPDATE conversations SET updated_at = ? WHERE id = ?").run(new Date().toISOString(), first);
     sqlite.query("INSERT INTO conversation_turns (id, person_id, conversation_id, surface, user_text, reply_text, source, safety_action, created_at, hlc) VALUES ('turn-d3', ?, ?, 'chat', 'hi', 'hello', 'model', 'allow', ?, 'h')").run(people.owner.id, first, dayIso(5));
-    expect(blockOf(people.owner, second.value.id)).toBe(`${HEADER}\n(${dayIso(5).slice(0, 10)}) Garden plans`);
+    expect(blockOf(people.owner, second.value.id, row.companion_id)).toBe(`${HEADER}\n(${dayIso(5).slice(0, 10)}) Garden plans`);
   });
 
   test("an archived chat and a chat marked private or untrusted are left out", () => {

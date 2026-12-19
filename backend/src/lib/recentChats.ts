@@ -5,10 +5,9 @@
 // `episode` item (rule 4), the same slot the recalled turns use. Titles
 // only: no turns, no summaries, nothing but the person's own chat titles,
 // so the block stays small and holds no other person's words.
-import { and, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { conversations } from "@/db/schema";
-import { PERSONAS } from "@/lib/persona";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
 import { detectCredential } from "@/lib/memoryContentPolicy";
 
@@ -19,14 +18,14 @@ const RECENT_CHAT_TITLE_MAX_CHARS = 60;
 
 /** The person's own recent chat titles, newest first, as one labelled
  * block, or null when there is nothing to show. Reads only this person's
- * open, non-temporary, companion-less, device-less chats that have a
+ * open, non-temporary, device-less chats with this companion or with none that have a
  * title, never the chat being answered (its own turns are the window's
  * job). Each title passes `sanitizeForPrompt` (a person-set title is an
  * injection vector, the same rule as a displayName) and is skipped when
  * `detectCredential` finds a credential in it, so a pasted key never
  * reaches the prompt. `now` pins the prompt clock (promptNow()) and
  * bounds the list: a row stamped after it has no date worth printing. */
-export function recentChatsBlock(person: { id: string; displayName: string }, opts: { now: Date; excludeConversationId: string }): string | null {
+export function recentChatsBlock(person: { id: string; displayName: string }, opts: { now: Date; excludeConversationId: string; companionId: string | null }): string | null {
   const rows = db
     .select({ title: conversations.title, updatedAt: sql<string>`coalesce((SELECT MAX(t.created_at) FROM conversation_turns AS t WHERE t.conversation_id = conversations.id), conversations.updated_at)` })
     .from(conversations)
@@ -38,7 +37,8 @@ export function recentChatsBlock(person: { id: string; displayName: string }, op
       eq(conversations.untrusted, false),
       eq(conversations.private, false),
       ne(conversations.mode, "temporary"),
-      or(isNull(conversations.companionId), inArray(conversations.companionId, PERSONAS.map((p) => p.id))),
+      // PERCEPT-62: a title is that chat's own words, so it stays with the companion the chat was with; a chat with no companion is shared.
+      opts.companionId === null ? isNull(conversations.companionId) : or(isNull(conversations.companionId), eq(conversations.companionId, opts.companionId)),
       isNull(conversations.deviceId),
       isNotNull(conversations.title),
       // memory-r4 C1: a title nobody decided yet is only the first question cut short.

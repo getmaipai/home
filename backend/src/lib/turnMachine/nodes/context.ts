@@ -681,7 +681,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // surface get nothing (rule 0). A temporary chat never reaches this
     // branch at all (this whole block sits inside `!temporary`).
     if (!anonymous && isAdultBand(ageBand) && state.surface === "chat" && surfaceClassOf(state.surface, state.spoken) === "written") {
-      const chatsBlock = recentChatsBlock(state.actor, { now, excludeConversationId: conversation.id });
+      const chatsBlock = recentChatsBlock(state.actor, { now, excludeConversationId: conversation.id, companionId: conversation.companion_id ?? null });
       if (chatsBlock) items.push({ id: "recent-chats", text: chatsBlock, source: "episode", subjects: [], disclosure: "adult_only" });
     }
   }
