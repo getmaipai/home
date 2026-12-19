@@ -17,3 +17,15 @@ test("saving a task posts the words, time and days, then refreshes", async () =>
   await waitFor(() => expect(changed).toHaveBeenCalled());
   expect(sent[0]).toEqual({ text: "Summarize my day.", time: "08:00", days: [] });
 });
+
+test("with a project, the picker is offered", async () => {
+  const sent: Record<string, unknown>[] = [];
+  globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).includes("/api/chat-folders")) return Promise.resolve(Response.json([{ id: "folder-aaaaaa", name: "Mornings" }]));
+    sent.push(JSON.parse(String(init?.body)));
+    return Promise.resolve(Response.json({}));
+  }) as unknown as typeof fetch;
+  const changed = mock(() => {});
+  const view = renderWithQueryClient(<TaskSchedulesView data={{ tasks: [], can_run: true }} onChanged={changed} />);
+  await waitFor(() => expect(view.getByLabelText("Project for the result")).toBeTruthy());
+});

@@ -1737,6 +1737,13 @@
       "when": 1797654570274,
       "tag": "0248_lyrical_mac_gargan",
       "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "6",
+      "when": 1797654885645,
+      "tag": "0249_perpetual_la_nuit",
+      "breakpoints": true
     }
   ]
 }

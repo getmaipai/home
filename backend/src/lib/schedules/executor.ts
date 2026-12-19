@@ -160,7 +160,15 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
   if (once) markDone(row.id, now);
   // Imported late: the turn machine pulls in most of the hub, and a static import here closed a module cycle.
   const { runTurnNext } = await import("@/lib/turnMachine/turnNext");
-  const result = await (deps.runTurn ?? runTurnNext)(person, "chat", what.text, { background: { grants: () => [] } });
+  // PROJECT-DELIVERY-01: a task that names a project runs in a new chat inside it, so the reply and the alert's chat land there.
+  // A project that is gone or no longer the person's is left out: the task still runs.
+  let folderChat: { conversationId: string } | undefined;
+  if (row.folderId) {
+    const { createConversation } = await import("@/lib/conversationHistory");
+    const made = createConversation(person, { folderId: row.folderId });
+    if (made.ok) folderChat = { conversationId: made.value.id };
+  }
+  const result = await (deps.runTurn ?? runTurnNext)(person, "chat", what.text, { ...(folderChat ?? {}), background: { grants: () => [] } });
   if (!result.ok) {
     if (once) markFailed(row.id, now);
     throw new Error("The scheduled message did not finish. It will run again at its next time, if it has one.");

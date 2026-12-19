@@ -1,5 +1,7 @@
 import { i18n } from "@lingui/core";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@maipai/ui/src/ui/select";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Checkbox } from "@maipai/ui/src/ui/checkbox";
@@ -27,10 +29,13 @@ export function TaskSchedulesView({ data, onChanged }: { data: TurnSchedules | u
   const [date, setDate] = useState("");
   const [days, setDays] = useState<number[]>([]);
   const [pending, setPending] = useState<TurnSchedule | null>(null);
+  const [folderId, setFolderId] = useState("none");
+  const folders = useQuery({ queryKey: ["chat-folders", "mine"], queryFn: () => api.chatFolders(undefined, { scope: "mine" }), retry: false });
+  const projects = Array.isArray(folders.data) ? folders.data : [];
   const create = useHubMutation({
     verb: "save the task",
-    mutationFn: () => api.createTurnSchedule(date ? { text: text.trim(), once_at: new Date(`${date}T${time}`).toISOString() } : { text: text.trim(), time, days }),
-    onSuccess: () => { setText(""); setDate(""); setDays([]); onChanged(); },
+    mutationFn: () => api.createTurnSchedule({ ...(date ? { text: text.trim(), once_at: new Date(`${date}T${time}`).toISOString() } : { text: text.trim(), time, days }), ...(folderId !== "none" ? { folder_id: folderId } : {}) }),
+    onSuccess: () => { setText(""); setDate(""); setDays([]); setFolderId("none"); onChanged(); },
   });
   const cancel = useHubMutation({ verb: "cancel the task", mutationFn: (id: string) => api.cancelTurnSchedule(id), onSuccess: () => { setPending(null); onChanged(); } });
   const rows = data?.tasks ?? [];
@@ -54,6 +59,16 @@ export function TaskSchedulesView({ data, onChanged }: { data: TurnSchedules | u
         <legend className="mb-1">{i18n._({ id: "Days (none means every day)", message: "Days (none means every day)" })}</legend>
         {DAYS.map((day) => <label key={day} className="flex items-center gap-2"><Checkbox checked={days.includes(day)} onCheckedChange={(on) => setDays((current) => on === true ? [...current, day].sort() : current.filter((value) => value !== day))} />{dayName(day)}</label>)}
       </fieldset>}
+      {projects.length > 0 ? <div className="grid gap-1">
+        <span>{i18n._({ id: "Keep the result in a project", message: "Keep the result in a project" })}</span>
+        <Select value={folderId} onValueChange={setFolderId}>
+          <SelectTrigger aria-label={i18n._({ id: "Project for the result", message: "Project for the result" })}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">{i18n._({ id: "No project", message: "No project" })}</SelectItem>
+            {projects.map((project) => <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div> : null}
       <div><Button type="submit" disabled={create.busy || !text.trim()}>{i18n._({ id: "Save task", message: "Save task" })}</Button></div>
     </form>
     <ul className="m-0 list-none p-4">

@@ -27,11 +27,11 @@ import type { List as ListRecord } from "@maipai/spec/gen/ts/list.js";
 import type { Alarm } from "@maipai/spec/gen/ts/alarm.js";
 
 export type HouseScheduleItem = { id: string; what: string; when: string; state: "active" | "paused"; note: string | null };
-export type TurnSchedule = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null };
+export type TurnSchedule = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id?: string | null };
 export type TurnSchedules = { tasks: TurnSchedule[]; can_run: boolean };
 export type Errand = { id: string; goal: string; status: "working" | "waiting" | "paused" | "done" | "stopped" | "failed"; step: "look" | "compare" | "ask" | "finish"; question: string | null; choices: { title: string; detail?: string; url: string }[]; link: string | null; error: string | null; created_at: string };
 export type PriceWatch = { id: string; url: string; label: string | null; below: number; currency: string | null; status: "confirming" | "watching" | "reached" | "stuck"; price: number | null; checked_at: string | null; error: string | null };
-export type TurnScheduleCreate = { text: string; once_at?: string; time?: string; days?: number[] };
+export type TurnScheduleCreate = { text: string; once_at?: string; time?: string; days?: number[]; folder_id?: string };
 export type HouseSchedules = { schedules: HouseScheduleItem[]; others: number | null };
 export type ComingUpItem = { id: string; kind: "alarm" | "reminder" | "timer"; text: string; at: string; total_seconds?: number };
 export type QuickTimerView = { id: string; name: string; minutes: number; position: number };

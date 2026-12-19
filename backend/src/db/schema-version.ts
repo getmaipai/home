@@ -12,7 +12,7 @@ import type { Database } from "bun:sqlite";
 // PC-GRANTS-01: computer_access; coding_computers paired_by_person_id, ceiling, offered_folders, hub_host
 // PC-GRANTS-01: computer_audit and its append-only triggers
 // PERCEPT-19: thing_memory table
-export const CURRENT_SCHEMA_VERSION = 192;
+export const CURRENT_SCHEMA_VERSION = 193;
 
 export class SchemaTooNewError extends Error {
   constructor(

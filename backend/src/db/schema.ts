@@ -3113,6 +3113,8 @@ export const scheduledTasks = sqliteTable("scheduled_tasks", {
   updatedAt: text("updated_at").notNull(),
   hlc: text("hlc").notNull(),
   deletedAt: text("deleted_at"),
+  // PROJECT-DELIVERY-01: the person's own project a turn task's chat joins when it runs; Home-internal, not on the spec record.
+  folderId: text("folder_id"),
 }, (table) => [index("scheduled_tasks_person_idx").on(table.person), index("scheduled_tasks_external_ref_idx").on(table.externalRef)]);
 
 // TEMPLATE-02: a template a person saved, in the spec's `media-template` shape (spec 0.1.458): the owner's key is `owner_person_id`, `shared_with` is "household" or absent

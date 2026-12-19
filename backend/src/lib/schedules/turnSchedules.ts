@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { scheduledTasks } from "@/db/schema";
 import { ScheduledTask } from "@maipai/spec/gen/ts/scheduled-task.js";
 import { validateScheduledTask } from "@maipai/spec/records/ts/validate.js";
+import { checkFolderFor } from "@/lib/chatFolders";
 import { nextHlc } from "@/lib/hlc";
 import { newScheduledTaskId } from "@/lib/id";
 import { scheduleActor, type SchedulePerson } from "./guard";
@@ -13,15 +14,15 @@ import { defaultZone, recordOf, type TaskRow } from "./store";
 
 export const TURN_TEXT_MAX = 500;
 
-export type TurnScheduleInput = { person: SchedulePerson; text: string; onceAt?: string; time?: string; days?: number[]; zone?: string; now?: Date };
-export type TurnScheduleView = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null };
+export type TurnScheduleInput = { person: SchedulePerson; text: string; onceAt?: string; time?: string; days?: number[]; zone?: string; folderId?: string; now?: Date };
+export type TurnScheduleView = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id: string | null };
 export type TurnScheduleResult = { ok: true; task: TurnScheduleView } | { ok: false; reason: "not_allowed" | "invalid"; text: string };
 
 function viewOf(row: TaskRow, now: Date): TurnScheduleView {
   return {
     id: row.id, text: (JSON.parse(row.what) as { text: string }).text, once_at: row.onceAt, time: row.time,
     days: row.days === null ? null : (JSON.parse(row.days) as number[]), zone: row.onceAt === null ? row.zone : null,
-    state: row.state, next_run: row.state === "active" ? (nextRunOf(row, now)?.toISOString() ?? null) : null,
+    state: row.state, next_run: row.state === "active" ? (nextRunOf(row, now)?.toISOString() ?? null) : null, folder_id: row.folderId,
   };
 }
 
@@ -31,6 +32,13 @@ export function createTurnSchedule(input: TurnScheduleInput): TurnScheduleResult
   const text = input.text.trim();
   if (!text) return invalid("Say what it should do.");
   if (text.length > TURN_TEXT_MAX) return invalid(`Keep it under ${TURN_TEXT_MAX} characters.`);
+  // PROJECT-DELIVERY-01: only one of the person's own projects; anyone else's, or a deleted one, is refused.
+  let folderId: string | null = null;
+  if (input.folderId !== undefined) {
+    const checked = checkFolderFor(input.person.id!, input.folderId);
+    if (!checked.ok) return invalid("Pick one of your own projects, or none.");
+    folderId = checked.value;
+  }
   const now = input.now ?? new Date();
   const once = input.onceAt !== undefined;
   if (once && (Number.isNaN(Date.parse(input.onceAt!)) || Date.parse(input.onceAt!) <= now.getTime())) return invalid("That time has already passed. Pick a time later than now.");
@@ -41,7 +49,7 @@ export function createTurnSchedule(input: TurnScheduleInput): TurnScheduleResult
     id: newScheduledTaskId(), person: input.person.id!, kind: "turn", executor: "hub",
     onceAt: once ? new Date(input.onceAt!).toISOString() : null, time: once ? null : input.time!, days: once ? null : JSON.stringify(input.days!), zone,
     what: JSON.stringify({ targets: [], text }), enabled: true, state: "active", pausedReason: null, externalRef: null, grantSnapshot: "[]", deliverOn: null,
-    provenance: "app", createdAt: stamp, updatedAt: stamp, hlc: nextHlc(), deletedAt: null,
+    provenance: "app", createdAt: stamp, updatedAt: stamp, hlc: nextHlc(), deletedAt: null, folderId,
   };
   const parsed = ScheduledTask.safeParse(recordOf(row));
   if (!parsed.success || validateScheduledTask(parsed.data).length > 0) return invalid("I could not save that task. Check the time and try again.");
