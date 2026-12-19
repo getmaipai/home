@@ -105,7 +105,8 @@ export function asksImpressionOfHouseholdMember(actor: PersonRow, utterance: str
   if (!text || !IMPRESSION_CUE.test(utterance.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))) return false;
   const padded = ` ${text} `;
   return db.select({ id: people.id, name: people.displayName }).from(people).where(isNull(people.deletedAt)).all().some((row) => {
-    if (row.id === actor.id) return false;
+    // A synth that shares the name is the one being asked for; the tool, not this refusal, answers it.
+    if (row.id === actor.id || findSynthByName(actor, row.name)) return false;
     const full = norm(row.name), first = full.split(" ")[0] ?? "";
     return (!!full && padded.includes(` ${full} `)) || (first.length >= 3 && padded.includes(` ${first} `));
   });
