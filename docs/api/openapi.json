@@ -43949,7 +43949,8 @@
                         "cooling_down",
                         "not_addressed",
                         "addressed",
-                        "follow_up"
+                        "follow_up",
+                        "rate_limit"
                       ]
                     }
                   },

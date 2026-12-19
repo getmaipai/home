@@ -1821,6 +1821,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/uiFixtures.ts` | fixtureListing, DEFAULT_PACE, remaining, UI_FIXTURES, findFixture |
 | `backend/src/lib/unheardLine.ts` | UNHEARD_GAP_MS, __resetUnheardForTests, unheardLineFor |
 | `backend/src/lib/unknownNames.ts` | pronounFamiliesIn, relationFramesIn, properNounsIn, resolveNames, framedName, looksLikeWhoAnswer |
+| `backend/src/lib/unpromptedBudget.ts` | BYPASS_NOTIFICATION_TYPES, unpromptedLimit, unpromptedCount, unpromptedSpent, noteUnprompted, __resetUnpromptedForTests |
 | `backend/src/lib/updates.ts` | isNewerVersion, appUpdateAvailable, checkForAppUpdate, checkForBotUpdate, checkForUpdates, cachedUpdateProjection |
 | `backend/src/lib/uptime/ids.ts` | UPTIME_TOOL_ID |
 | `backend/src/lib/uptime/kuma.ts` | KUMA_SLUG, fetchKumaStatus |
