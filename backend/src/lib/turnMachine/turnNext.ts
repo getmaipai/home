@@ -777,7 +777,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // COMPOSER-04: a hint rides only a written chat turn, is read only when its mode's tool is already offered, and changes no offer.
   __t("gates");
   const composerHint = opts.composer !== undefined && composerHintAllowed({ surface, spoken: opts.spoken === true, deviceId: opts.deviceId, anonymous: speakerIsAnonymous(speaker), bare }) ? await resolveComposerHint(actor, opts.composer, gated.budget.tools_offered) : null;
-  const { budget, answerImagesOk, picturesOk, editPictureOk, editPictureOps, editPictureIds, videosOk, musicOk, musicEditOk, videoEditOk, filmOk, referenceVideoOk, itemRefOk, musicBandOk, musicObject, musicObjectRef, writingFormatOk, voiceoverOk, inspiredVoiceOk, houseOk, houseContext, uptimeOk, mailOk, browserOk, calendarOk, householdIds, sceneOk, codeOk, assistantOk } = gated;
+  const { budget, answerImagesOk, picturesOk, editPictureOk, editPictureOps, editPictureIds, videosOk, musicOk, musicEditOk, videoEditOk, filmOk, referenceVideoOk, itemRefOk, musicBandOk, musicObject, musicObjectRef, writingFormatOk, voiceoverOk, inspiredVoiceOk, houseOk, houseContext, uptimeOk, paperlessOk, mealieOk, mailOk, browserOk, calendarOk, householdIds, sceneOk, codeOk, assistantOk } = gated;
 
   const state: TurnState = {
     turnId,
@@ -823,6 +823,8 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     ...(inspiredVoiceOk ? { inspiredVoiceAllowed: true } : {}),
     ...(houseOk ? { houseAllowed: true, houseContext } : {}),
     ...(uptimeOk ? { uptimeAllowed: true } : {}),
+    ...(paperlessOk ? { paperlessAllowed: true } : {}),
+    ...(mealieOk ? { mealieAllowed: true } : {}),
     ...(mailOk ? { mailAllowed: true } : {}),
     // INTEGRATION-READY-03: the reply guard also runs when mail or calendar is not ready for this person, but only
     // where the household turned it on (integrations.reply_guard_unlinked, off by default), so an off household pays

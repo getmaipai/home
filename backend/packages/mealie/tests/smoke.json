@@ -1,0 +1,17 @@
+{
+  "description": "Fallback recipe stub; native service tool has dedicated tests.",
+  "inputs": {
+    "action": "plan"
+  },
+  "host_setup": {},
+  "expected": {
+    "reply": {
+      "text": "Mealie data is available through the native tool.",
+      "speech": "Mealie data is available through the native tool."
+    },
+    "actions": [],
+    "scheduled_jobs": [],
+    "home_calls": [],
+    "memory_added": []
+  }
+}

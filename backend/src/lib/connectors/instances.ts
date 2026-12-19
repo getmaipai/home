@@ -7,7 +7,7 @@ import { integrations } from "@/db/schema";
 import { createLanFetch, type LanFetchDeps } from "@/lib/lanFetch";
 import { getHouseholdSettingValue } from "@/lib/settings";
 
-export type ConnectorType = "home_assistant" | "uptime_kuma" | "gitea" | "immich" | "unifi" | "plex" | "overseerr" | "frigate" | "synology_drive" | "paddy" | "printer";
+export type ConnectorType = "home_assistant" | "uptime_kuma" | "paperless" | "mealie" | "gitea" | "immich" | "unifi" | "plex" | "overseerr" | "frigate" | "synology_drive" | "paddy" | "printer";
 export const DEFAULT_INSTANCE = "default";
 /** What callers see of an instance. It never carries the secret: `credentialRef` names where the credentials center keeps it. */
 export type ConnectorInstance = {
@@ -39,8 +39,8 @@ export type InstanceLanFetchFailure = { ok: false; reason: "not_set" | "bad_addr
 export type InstanceLanFetchSuccess = { ok: true; lanFetch: ReturnType<typeof createLanFetch>; token: string; host: string; port: number };
 export type InstanceLanFetchResult = InstanceLanFetchSuccess | InstanceLanFetchFailure;
 
-const DEFAULT_PORT: Record<ConnectorType, number> = { home_assistant: 8123, uptime_kuma: 3001, gitea: 3000, immich: 2283, unifi: 443, plex: 32400, overseerr: 5055, frigate: 5000, synology_drive: 5005, paddy: 8080, printer: 631 };
-const NAME: Record<ConnectorType, string> = { home_assistant: "Home Assistant", uptime_kuma: "Uptime Kuma", gitea: "Gitea", immich: "Immich", unifi: "UniFi", plex: "Plex", overseerr: "Overseerr", frigate: "Frigate", synology_drive: "Synology Drive", paddy: "Paddy", printer: "printer" };
+const DEFAULT_PORT: Record<ConnectorType, number> = { home_assistant: 8123, uptime_kuma: 3001, paperless: 8000, mealie: 9000, gitea: 3000, immich: 2283, unifi: 443, plex: 32400, overseerr: 5055, frigate: 5000, synology_drive: 5005, paddy: 8080, printer: 631 };
+const NAME: Record<ConnectorType, string> = { home_assistant: "Home Assistant", uptime_kuma: "Uptime Kuma", paperless: "Paperless-ngx", mealie: "Mealie", gitea: "Gitea", immich: "Immich", unifi: "UniFi", plex: "Plex", overseerr: "Overseerr", frigate: "Frigate", synology_drive: "Synology Drive", paddy: "Paddy", printer: "printer" };
 
 function parseOptions(raw: string): Record<string, string> {
   try {

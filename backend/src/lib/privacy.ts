@@ -382,6 +382,34 @@ export function platformConnections(): PrivacyConnection[] {
       direction: "outbound",
     });
   }
+  if (listInstances("paperless").length > 0) {
+    rows.push({
+      id: "platform:paperless",
+      source: "MaiPai Home",
+      sourceKind: "platform",
+      destination: "your own Paperless on your LAN",
+      when: "when an adult asks to search household documents or read one document",
+      what: "Home searches Paperless or reads the document asked for. Nothing leaves your home network. Paperless is told nothing about who asked.",
+      who: "your household's own Paperless instance",
+      optIn: true,
+      retention: "Home keeps nothing from the response after the answer.",
+      direction: "outbound",
+    });
+  }
+  if (listInstances("mealie").length > 0) {
+    rows.push({
+      id: "platform:mealie",
+      source: "MaiPai Home",
+      sourceKind: "platform",
+      destination: "your own Mealie on your LAN",
+      when: "when an adult asks for the meal plan or a recipe search",
+      what: "Home reads this week's meal plan or searches household recipes. Nothing leaves your home network. Mealie is told nothing about who asked.",
+      who: "your household's own Mealie instance",
+      optIn: true,
+      retention: "Home keeps nothing from the response after the answer.",
+      direction: "outbound",
+    });
+  }
   // ACCT-UI-02: one row per provider with a live linked mail/calendar
   // account, built in lib/accounts/privacyRows.ts so this file stays the
   // single list and the account code owns its own wording.

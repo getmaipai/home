@@ -1,0 +1,16 @@
+{
+  "id": "mealie",
+  "inputs": [
+    {
+      "name": "action",
+      "selector": "text"
+    }
+  ],
+  "steps": [
+    {
+      "op": "format",
+      "as": "reply",
+      "text": "Mealie data is available through the native tool."
+    }
+  ]
+}

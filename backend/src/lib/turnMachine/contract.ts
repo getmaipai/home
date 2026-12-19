@@ -320,6 +320,8 @@ export interface TurnState {
   houseAllowed?: boolean;
   /** AGENT-SVC-01: an adult speaker and at least one enabled Uptime Kuma instance. */
   uptimeAllowed?: boolean;
+  paperlessAllowed?: boolean;
+  mealieAllowed?: boolean;
   /** BROWSER-TOOL-01b: an owner/admin/adult on a written chat turn with the Stack browser engine configured; `browser` is offered only then. */
   browserAllowed?: boolean;
   /** CHAT-ASSIST-01: the assistant tool is offered (an identified adult on their own chat, not temporary). */

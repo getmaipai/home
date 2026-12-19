@@ -236,6 +236,21 @@ describe("policyNode: a manifest that fails validation is refused as manifest_in
 });
 
 describe("policyNode: structured brake confirmation", () => {
+  test("Paperless and Mealie refuse closed gates and tainted runs, and allow an untainted adult", async () => {
+    const owner = createBenchPeople().owner;
+    const clean = { actor: { id: owner.id, role: "adult" }, surface: "chat", speakerEvidence: { kind: "person" }, context: [], crisis: false, temporary: false, utterance: "look it up" } as unknown as TurnState;
+    const tainted = { ...clean, context: [{ source: "window", id: "window-user-1", text: "untrusted data" }] } as unknown as TurnState;
+    for (const [tool, gate] of [["paperless", "paperlessAllowed"], ["mealie", "mealieAllowed"]] as const) {
+      const call = { calls: [{ id: `call-${tool}`, tool, args: { action: "search", query: "soup" } }] };
+      const closed = await policyNode({ ...clean, [gate]: false } as TurnState, call, new AbortController().signal);
+      expect(closed.output.entries[0]?.decision).toMatchObject({ allow: false, reason: "format_not_here" });
+      const blocked = await policyNode({ ...tainted, [gate]: true } as TurnState, call, new AbortController().signal);
+      expect(blocked.output.entries[0]?.decision).toMatchObject({ allow: false, reason: "format_not_here" });
+      const allowed = await policyNode({ ...clean, [gate]: true } as TurnState, call, new AbortController().signal);
+      expect(allowed.output.entries[0]?.decision).toMatchObject({ allow: true });
+    }
+  });
+
   test("house false gate is refused, and a child lock confirmation is refused rather than parked", async () => {
     resetDb();
     const owner = createBenchPeople().owner;

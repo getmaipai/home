@@ -22,6 +22,8 @@ import { blockEventsFor } from "../blockEvents";
 import { HOUSE_TOOL_ID, runHouseTool } from "@/lib/house/tool";
 import { isScheduleAction } from "@/lib/house/scheduleTool";
 import { UPTIME_TOOL_ID, runUptimeTool } from "@/lib/uptime/tool";
+import { PAPERLESS_TOOL_ID, runPaperlessTool } from "@/lib/paperless/tool";
+import { MEALIE_TOOL_ID, runMealieTool } from "@/lib/mealie/tool";
 import { SELF_KNOWLEDGE_TOOL_ID, runSelfKnowledgeTool } from "@/lib/selfKnowledgeTool";
 import { MAIL_TOOL_ID, runMailTool } from "@/lib/accounts/mailTool";
 import { CALENDAR_TOOL_ID, runCalendarTool } from "@/lib/accounts/calendarTool";
@@ -651,6 +653,22 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
 
     if (tool === UPTIME_TOOL_ID) {
       const outcome = await runUptimeTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId });
+      outcomes.push(outcome);
+      if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
+      else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
+      continue;
+    }
+
+    if (tool === PAPERLESS_TOOL_ID) {
+      const outcome = await runPaperlessTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId });
+      outcomes.push(outcome);
+      if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
+      else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
+      continue;
+    }
+
+    if (tool === MEALIE_TOOL_ID) {
+      const outcome = await runMealieTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId });
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });

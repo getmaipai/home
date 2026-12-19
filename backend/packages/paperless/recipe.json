@@ -1,0 +1,16 @@
+{
+  "id": "paperless",
+  "inputs": [
+    {
+      "name": "action",
+      "selector": "text"
+    }
+  ],
+  "steps": [
+    {
+      "op": "format",
+      "as": "reply",
+      "text": "Paperless-ngx data is available through the native tool."
+    }
+  ]
+}

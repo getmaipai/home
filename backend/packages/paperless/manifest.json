@@ -1,0 +1,74 @@
+{
+  "id": "paperless",
+  "version": "0.1.0",
+  "kind": "plugin",
+  "category": "Home",
+  "display": "Paperless-ngx",
+  "description": "Search household documents and read their text.",
+  "offer": {
+    "mode": "conditional",
+    "gate": "paperlessAllowed",
+    "bench_row": "paperless-tool",
+    "priority": 4
+  },
+  "author": "MaiPai",
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/getmaipai/home",
+  "routing": {
+    "examples": [
+      "Find the tax document",
+      "Search for the insurance policy",
+      "Read document 42",
+      "Find receipts from March",
+      "What is the title of document 12?"
+    ],
+    "patterns": []
+  },
+  "args": {
+    "type": "object",
+    "required": [
+      "action"
+    ],
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "search",
+          "read"
+        ]
+      },
+      "query": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "id": {
+        "type": "integer"
+      }
+    },
+    "additionalProperties": false
+  },
+  "incognito": "unaffected",
+  "requires": [],
+  "optional": [],
+  "platforms": [
+    "home"
+  ],
+  "min_role": "adult",
+  "consequential": false,
+  "offline": "unavailable",
+  "returns_blocks": [],
+  "config": [],
+  "data_sources": [],
+  "permissions": [],
+  "notifications": [],
+  "backup": "exclude",
+  "background": false,
+  "contributes": {},
+  "min_app": "0.1.0",
+  "tier": 0,
+  "quality_scale": "bronze",
+  "smoke": {
+    "kind": "recipe_fixture",
+    "fixture": "tests/smoke.json"
+  }
+}

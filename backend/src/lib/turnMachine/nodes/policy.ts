@@ -45,6 +45,8 @@ import { LIST_ACTIONS } from "@/lib/listActions";
 import { isAlarmActionCall } from "@/lib/alarmCalls";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
+import { PAPERLESS_TOOL_ID } from "@/lib/paperless/ids";
+import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
 import { SELF_KNOWLEDGE_TOOL_ID } from "@/lib/selfKnowledgeTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { householdActionKind, householdToolFor } from "@/lib/household";
@@ -597,6 +599,18 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
       const tainted = runTaint(state.context, state.conversationTaint).untrusted;
       if (!state.uptimeAllowed || tainted) {
+        noteRefusal("format_not_here");
+        entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
+      } else entries.push({ proposal, decision: { allow: true } });
+      continue;
+    }
+
+    if (call.tool === PAPERLESS_TOOL_ID || call.tool === MEALIE_TOOL_ID) {
+      const args = (call.args ?? {}) as Record<string, unknown>;
+      const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
+      const tainted = runTaint(state.context, state.conversationTaint).untrusted;
+      const allowed = call.tool === PAPERLESS_TOOL_ID ? state.paperlessAllowed : state.mealieAllowed;
+      if (!allowed || tainted) {
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
       } else entries.push({ proposal, decision: { allow: true } });

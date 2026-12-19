@@ -1,0 +1,74 @@
+{
+  "id": "mealie",
+  "version": "0.1.0",
+  "kind": "plugin",
+  "category": "Home",
+  "display": "Mealie",
+  "description": "Read the household meal plan and search recipes.",
+  "offer": {
+    "mode": "conditional",
+    "gate": "mealieAllowed",
+    "bench_row": "mealie-tool",
+    "priority": 4
+  },
+  "author": "MaiPai",
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/getmaipai/home",
+  "routing": {
+    "examples": [
+      "What is on this week's meal plan?",
+      "Find soup recipes",
+      "Show the weekly dinners",
+      "Search for a quick pasta recipe",
+      "What meals are planned this Friday?"
+    ],
+    "patterns": []
+  },
+  "args": {
+    "type": "object",
+    "required": [
+      "action"
+    ],
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "plan",
+          "recipes"
+        ]
+      },
+      "query": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "id": {
+        "type": "integer"
+      }
+    },
+    "additionalProperties": false
+  },
+  "incognito": "unaffected",
+  "requires": [],
+  "optional": [],
+  "platforms": [
+    "home"
+  ],
+  "min_role": "adult",
+  "consequential": false,
+  "offline": "unavailable",
+  "returns_blocks": [],
+  "config": [],
+  "data_sources": [],
+  "permissions": [],
+  "notifications": [],
+  "backup": "exclude",
+  "background": false,
+  "contributes": {},
+  "min_app": "0.1.0",
+  "tier": 0,
+  "quality_scale": "bronze",
+  "smoke": {
+    "kind": "recipe_fixture",
+    "fixture": "tests/smoke.json"
+  }
+}

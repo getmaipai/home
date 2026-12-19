@@ -30,6 +30,8 @@ import { houseAnyConnected } from "@/lib/house/connection";
 import { peekHouseRegistries, warmHouseRegistries } from "@/lib/house/cache";
 import { visibleHouseEntities, houseToolSpec } from "@/lib/house/tool";
 import { uptimeAllowed } from "@/lib/uptime/tool";
+import { paperlessAllowed } from "@/lib/paperless/tool";
+import { mealieAllowed } from "@/lib/mealie/tool";
 import { mailAllowed } from "@/lib/accounts/mailTool";
 import { mailRoleOverride } from "@/lib/turnMachine/toolGates";
 import { calendarAllowed } from "@/lib/accounts/calendarTool";
@@ -120,6 +122,8 @@ export async function writtenChatToolIds(actor: PersonRow): Promise<Set<string>>
     if (houseOk) houseContext = { visible, areas: registry.areas };
   } else if (houseEligible) warmHouseRegistries();
   const uptimeOk = uptimeAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false });
+  const paperlessOk = paperlessAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false });
+  const mealieOk = mealieAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false });
   const mailOk = mailAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false }, { roleAllowed: mailRoleOverride });
   const calendarOk = calendarAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false }, { roleAllowed: calendarRoleOverride });
   const resolved = await resolveTurnBudgetWithStack(undefined, band);
@@ -149,8 +153,9 @@ export async function writtenChatToolIds(actor: PersonRow): Promise<Set<string>>
     // lookCamera, whoIsThat, identifyThing and investigate stay false here; PERCEPT-54 self_knowledge is by structure, as in toolGates.ts.
     false, false, false, false,
     band !== "child",
+    { paperlessOk, mealieOk },
   );
-  return new Set(budget.tools_offered.filter((id) => id === "house" ? Boolean(houseOk && houseContext && houseToolSpec(houseContext)) : id === "uptime" ? uptimeOk : id === "mail" ? mailOk : id === "calendar" ? calendarOk : id === "assistant" ? assistantOk : (id === VOICEOVER_TOOL_ID || id === CHANGE_VOICE_TOOL_ID || id === MAKE_SPEECH_TOOL_ID ? voiceoverOk : id === MAKE_INSPIRED_VOICE_TOOL_ID ? inspiredVoiceOk : toolSpecFor(id) !== null)));
+  return new Set(budget.tools_offered.filter((id) => id === "house" ? Boolean(houseOk && houseContext && houseToolSpec(houseContext)) : id === "uptime" ? uptimeOk : id === "paperless" ? paperlessOk : id === "mealie" ? mealieOk : id === "mail" ? mailOk : id === "calendar" ? calendarOk : id === "assistant" ? assistantOk : (id === VOICEOVER_TOOL_ID || id === CHANGE_VOICE_TOOL_ID || id === MAKE_SPEECH_TOOL_ID ? voiceoverOk : id === MAKE_INSPIRED_VOICE_TOOL_ID ? inspiredVoiceOk : toolSpecFor(id) !== null)));
 }
 
 pluginsRoutes.openapi(skillsRoute, async (c) => {

@@ -33,6 +33,8 @@ import type { HouseArea, HouseEntity } from "@/lib/house/registry";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import type { HouseBand } from "@/lib/house/access";
 import { uptimeAllowed } from "@/lib/uptime/tool";
+import { paperlessAllowed } from "@/lib/paperless/tool";
+import { mealieAllowed } from "@/lib/mealie/tool";
 import { mailAllowed } from "@/lib/accounts/mailTool";
 import { calendarAllowed } from "@/lib/accounts/calendarTool";
 import { codeAllowed } from "@/lib/coding/chatTool";
@@ -120,6 +122,8 @@ export interface TurnToolGateResult {
   inspiredVoiceOk: boolean;
   houseOk: boolean;
   uptimeOk: boolean;
+  paperlessOk: boolean;
+  mealieOk: boolean;
   /** MAIL-READ-01: an allowed-role speaker (see mailRoleOverride) with a linked mail_read account, on a written turn. */
   mailOk: boolean;
   /** BROWSER-TOOL-01b: the `browser` offer gate (stack/browserTool.ts). */
@@ -238,6 +242,8 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
     } else { warmHouseRegistries(); houseOk = false; }
   } else houseOk = false;
   const uptimeOk = safeGate(() => uptimeAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }));
+  const paperlessOk = safeGate(() => paperlessAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }));
+  const mealieOk = safeGate(() => mealieAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }));
   const mailOk = safeGate(() => mailAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }, { roleAllowed: mailRoleOverride }));
   const browserOk = safeGate(() => browserAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }, { minorsAllowed: browserMinorsOverride }));
   const calendarOk = safeGate(() => calendarAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }, { roleAllowed: calendarRoleOverride }));
@@ -251,7 +257,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const assistantOk = !input.bare && !input.temporary && isAdultBand(input.band) && isAdultRole(input.actor.role) && input.surface === "chat";
   // PERCEPT-54: by structure alone (rule 1: the person's wording is never read): a non-bare turn that is not a child's. The tool answers only about the companion itself.
   const selfKnowledgeOk = !input.bare && !isChildBand(input.band);
-  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds, codeOk, lookNowOk, assistantOk, lookCameraOk, whoIsThatOk, identifyThingOk, investigateOk, selfKnowledgeOk);
+  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds, codeOk, lookNowOk, assistantOk, lookCameraOk, whoIsThatOk, identifyThingOk, investigateOk, selfKnowledgeOk, { paperlessOk, mealieOk });
   // FILM-ROUTING-02: one clip starts from one picture and refuses several (found 2026-11-12: the model kept choosing it for a commercial from four
   // photos). With several pictures attached and the film tool on offer, the single-clip tool is not offered, so the film tool is the video tool.
   const severalPictures = (input.imageCount ?? 0) > 1 && filmOk;
@@ -267,6 +273,8 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
     inspiredVoiceOk,
     houseOk,
     uptimeOk,
+    paperlessOk,
+    mealieOk,
     mailOk,
     browserOk,
     assistantOk,
