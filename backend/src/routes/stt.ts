@@ -20,6 +20,7 @@ import { countLiveVoicePrintsForPerson } from "@/lib/biometricPrints";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { attachSpeechTiming, findVoiceTiming, setCuePlaybackTiming, setFirstSentenceBeforeFinal, setVoiceOutcome, setVoiceTiming, VoiceTimingMessageSchema } from "@/lib/voiceTiming";
 import { scoreEdgePartial } from "@/lib/turnEnd";
+import { unheardLineFor } from "@/lib/unheardLine";
 import { noteListeningActivity } from "@/lib/turnActivity";
 import { computeVoiceVerdict } from "@/lib/voiceMatch";
 import { setVoiceMatchVerdict, voiceMatchSessionKey } from "@/lib/voiceMatchVerdict";
@@ -98,6 +99,11 @@ sttRoutes.get(
             if (msg.t === "vad") speaking = msg.speaking;
             // LISTEN-GATE-01: the person is talking in an open call, so background model work (the memory judge) waits.
             if ((msg.t === "vad" && msg.speaking) || msg.t === "final") noteListeningActivity();
+            if (msg.t === "no_speech" && "heard_sound" in msg) {
+              const line = unheardLineFor(c.get("person"), deviceId);
+              ws.send(JSON.stringify(line ? { ...msg, line } : msg));
+              return;
+            }
             ws.send(JSON.stringify(msg));
           });
           for (const frame of pendingPcm) session.pushPcm(frame);

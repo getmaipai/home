@@ -25,6 +25,7 @@
 // useChatRuntime, not here) and bumps the generation once a reply
 // finishes speaking - the whole state machine is a value the mount
 // effect reacts to, never a manually chained callback tree.
+import { speakOneLine } from "@/lib/voice/speakOneLine";
 import { useEffect, useRef, useState } from "react";
 import { markVoiceInterrupted } from "@/apps/chat/voiceInterrupted";
 import { decideVoiceEarlyStart } from "@/apps/chat/voiceEarlyStart";
@@ -710,6 +711,9 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
           }
           case "no_speech":
             trace("no_speech");
+            // FEEL-1: the hub heard sound but no words and sent one short line to say; it never arrives while a reply is speaking.
+            // The microphone stays closed while the line plays (it would hear her own voice); listening reopens when it ends.
+            const unheardLine = "line" in message && typeof message.line === "string" && message.line && !isReplySpeaking() ? message.line : null;
             activeSpeechRef.current = false;
             micHandle?.stop();
             micHandle = null;
@@ -718,7 +722,8 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
             clearInterval(levelTimer);
             setAmplitude(0);
             setCurrentMode("listening");
-            setListenGeneration((g) => g + 1);
+            if (unheardLine) void speakOneLine(unheardLine).then(() => { if (!cancelled) setListenGeneration((g) => g + 1); });
+            else setListenGeneration((g) => g + 1);
             break;
           // A real server-side STT failure (the spec's own `{ t: "error",
           // v: string }`) - distinct from a dropped socket (onError

@@ -120,6 +120,8 @@ export function isLikelySpeech(text: string): boolean {
 export type SttSessionEvent =
   | SttWireEvent
   | { t: "partial"; v: string; edge: true; end?: TurnEndScore }
+  /** FEEL-1: enough sound to be speech reached the recognizer, but no words came out. `line` is added by the socket route. */
+  | { t: "no_speech"; heard_sound: true; line?: string }
   | { t: "timing"; speech_end_to_final_ms: number; silence_wait_ms: number };
 
 export class SttSession {
@@ -534,7 +536,8 @@ export class SttSession {
     }
     else {
       if (wasPaused) this.resumeReply();
-      this.send({ t: "no_speech" });
+      // A person talking over a paused reply is not "unheard": only a plain listen that got sound and no words says so.
+      this.send(wasPaused ? { t: "no_speech" } : { t: "no_speech", heard_sound: true });
     }
   }
 

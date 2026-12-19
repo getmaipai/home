@@ -1649,6 +1649,23 @@ describe("live voice session", () => {
     expect(sentTexts).toEqual([]);
   });
 
+  test("no_speech with a hub line speaks that one line and then listens again (FEEL-1)", async () => {
+    const speak = spyOn(api, "streamSpeech").mockResolvedValue(new Response(new Uint8Array(0)));
+    const sentTexts: string[] = [];
+    const socketConnections: number[] = [];
+    const fixture: SttFixtureStep[] = [
+      { delayMs: 0, message: { t: "ready" } },
+      { delayMs: 150, message: { t: "no_speech", heard_sound: true, line: "Sorry, I didn't catch that. Say it again?" } },
+    ];
+    const view = render(<Harness open={true} onOpenChange={() => {}} isSpeaking={false} speakingEndedAt={0} fixture={fixture} sentTexts={sentTexts} socketConnections={socketConnections} />);
+    await waitFor(() => expect(speak).toHaveBeenCalled());
+    expect(speak.mock.calls[0]![0]).toBe("Sorry, I didn't catch that. Say it again?");
+    await waitFor(() => expect(socketConnections.length).toBeGreaterThanOrEqual(2));
+    expect(sentTexts).toEqual([]);
+    speak.mockRestore();
+    view.unmount();
+  });
+
   test("onEnd requests that the voice call dialog close", async () => {
     const fixture: SttFixtureStep[] = [{ delayMs: 0, message: { t: "ready" } }];
     const openChanges: boolean[] = [];

@@ -24,6 +24,7 @@
 export type SttServerMessage =
   | import("@maipai/spec/voice/ts/sttTypes.js").SttWireEvent
   | { t: "ready" }
+  | { t: "no_speech"; heard_sound: true; line?: string }
   | { t: "partial"; v: string; edge: true; end?: { unfinished: boolean } }
   | { t: "timing"; speech_end_to_final_ms: number; silence_wait_ms: number };
 export type SttServerMessageWithTiming = SttServerMessage;
