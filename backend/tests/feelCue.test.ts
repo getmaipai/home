@@ -44,8 +44,8 @@ async function spokenTurn(client: TestClient, text: string, cutAfter: number | n
 }
 
 
-async function cuesOf(client: TestClient, text: string, conversationId?: string) {
-  const res = await client.post("/api/turn/stream", { text, spoken: true, ...(conversationId ? { conversation_id: conversationId } : {}) });
+async function cuesOf(client: TestClient, text: string, conversationId?: string, surface?: string) {
+  const res = await client.post("/api/turn/stream", { text, spoken: true, ...(surface ? { surface } : {}), ...(conversationId ? { conversation_id: conversationId } : {}) });
   const lines = (await res.text()).trim().split("\n").filter(Boolean).map((l) => JSON.parse(l) as Record<string, any>);
   const meta = lines.find((e) => e.type === "turn_meta");
   if (!meta) throw new Error(JSON.stringify(lines).slice(0, 400));
@@ -65,6 +65,17 @@ describe("FEEL-9 one cue for body and avatar", () => {
     const question = await cuesOf(client, "what is a volcano and how does one form", first.conversationId);
     expect(question.cues).toEqual([]);
   }, 30_000);
+
+  test("a robot-surface turn carries the same cue name the web avatar gets", async () => {
+    chatUpstream();
+    const client = new TestClient();
+    await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const web = await cuesOf(client, "good morning");
+    __resetCuesForTests();
+    const robot = await cuesOf(client, "good morning", undefined, "robot");
+    expect(robot.cues).toEqual(web.cues);
+    expect(robot.cues).toEqual(["notice"]);
+  }, 20_000);
 
   test("every cue a turn can raise is one the robot body also performs", () => {
     for (const cue of ROBOT_CUES) expect(COMPANION_CUES).toContain(cue);
