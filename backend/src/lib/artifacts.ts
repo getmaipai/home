@@ -42,6 +42,8 @@ export interface CreateArtifactInput {
   body: string;
   createdBy: string;
   provenance: string;
+  /** MADE-FOR-YOU-01: set when the document was made with nobody in the chat; "task" names the scheduled task id. */
+  origin?: { kind: "task"; ref: string };
   now?: Date;
 }
 
@@ -65,6 +67,8 @@ export function createArtifact(input: CreateArtifactInput): ArtifactValue {
     createdAt: now,
     hlc: nextHlc(),
     isCurrent: true,
+    originKind: input.origin?.kind ?? null,
+    originRef: input.origin?.ref ?? null,
   };
   const value = toArtifact(row);
   db.insert(artifacts).values(row).run();
@@ -109,6 +113,8 @@ export function updateArtifact(input: UpdateArtifactInput): OpResult<ArtifactVal
       createdAt: now,
       hlc: nextHlc(),
       isCurrent: true,
+      originKind: current.originKind,
+      originRef: current.originRef,
     };
     tx.update(artifacts).set({ isCurrent: false }).where(eq(artifacts.id, current.id)).run();
     tx.insert(artifacts).values(row).run();

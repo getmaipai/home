@@ -8,6 +8,7 @@ import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
 import { Artifact } from "@maipai/spec/gen/ts/artifact.js";
 import { requireAuth } from "@/middleware/auth";
 import { getArtifactRow, currentArtifactRow, visibleArtifactRow, toArtifact } from "@/lib/artifacts";
+import { listMadeForYou } from "@/lib/madeForYou";
 import { artifactTextForBand } from "@/lib/childLinks";
 import { speakerAgeBand } from "@/lib/ageBand";
 import type { AppEnv } from "@/types";
@@ -20,6 +21,23 @@ const CONTENT_TYPE_BY_KIND: Record<Artifact["kind"], string> = { markdown: "text
 function slugify(title: string): string {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "artifact";
 }
+
+const MadeItemSchema = z.object({
+  id: z.string(), title: z.string(), origin: z.enum(["task", "errand"]), created_at: z.string(),
+  open: z.union([z.object({ conversation_id: z.string(), turn_id: z.string() }), z.object({ errand_id: z.string() })]),
+});
+const listMadeRoute = createRoute({
+  method: "get",
+  path: "/",
+  tags: ["Artifacts"],
+  summary: "List what Home made for the signed-in person while they were away: finished scheduled tasks and errands, newest first",
+  middleware: [requireAuth] as const,
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ items: z.array(MadeItemSchema) }) } }, description: "The person's own results, newest first." },
+    ...errorResponses({ 401: "Sign in first" }),
+  },
+});
+artifactsRoutes.openapi(listMadeRoute, (c) => c.json({ items: listMadeForYou(c.get("person")) }, 200));
 
 const getArtifactRoute = createRoute({
   method: "get",

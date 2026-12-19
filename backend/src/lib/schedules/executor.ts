@@ -165,6 +165,16 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
     if (once) markFailed(row.id, now);
     throw new Error("The scheduled message did not finish. It will run again at its next time, if it has one.");
   }
+  // MADE-FOR-YOU-01: the reply is also kept as a document that names the task, so the person finds it under Made for you.
+  // Rule 6: nothing here may fail the run.
+  if (result.kind === "immediate") {
+    try {
+      const { createArtifact } = await import("@/lib/artifacts");
+      const { madeTitle } = await import("@/lib/madeForYou");
+      const reply = result.value.reply.text.trim();
+      if (reply) createArtifact({ conversationId: result.value.conversation_id, turnId: result.value.turn_id, kind: "markdown", title: madeTitle(what.text), body: reply, createdBy: person.id, provenance: "scheduled task", origin: { kind: "task", ref: row.id } });
+    } catch { /* the chat still holds the reply */ }
+  }
   // The result is told in fixed words; the reply itself stays in its own chat, which the alert opens (rule 6a).
   await trigger("task.finished", {}, { personId: person.id, ...(result.kind === "immediate" ? { subjectTurnId: result.value.turn_id } : {}) });
 }

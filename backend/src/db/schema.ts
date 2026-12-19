@@ -1080,6 +1080,9 @@ export const artifacts = sqliteTable(
     createdAt: text("created_at").notNull(),
     hlc: text("hlc").notNull(),
     isCurrent: integer("is_current", { mode: "boolean" }).notNull().default(true),
+    // MADE-FOR-YOU-01: what made this when nobody was in the chat (a scheduled task); Home-internal like artifactKey, never on the spec record.
+    originKind: text("origin_kind"),
+    originRef: text("origin_ref"),
   },
   (table) => [
     index("artifacts_artifact_key_idx").on(table.artifactKey),
