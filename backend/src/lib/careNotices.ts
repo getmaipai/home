@@ -113,6 +113,12 @@ function recipients(named: string[], rows: PersonRow[]): Array<{ id: string; adu
   return rows.filter((row) => row.role === "owner" && audienceBand(row) === "adult").map((row) => ({ id: row.id, adult: true, owner: true }));
 }
 
+/** The wait before a stove or an open door is told. An installer or a test may shorten it with the named environment variable; unset, it is the default. */
+function limitMs(name: string, fallback: number): number {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
 function careConfig(named: string[], rows: PersonRow[]): CareConfig {
   return {
     enabled: true,
@@ -121,8 +127,8 @@ function careConfig(named: string[], rows: PersonRow[]): CareConfig {
     localHour: (at) => new Date(at).getHours(),
     nightFrom: NIGHT_FROM_HOUR,
     nightTo: NIGHT_TO_HOUR,
-    stoveAfterMs: STOVE_AFTER_MS,
-    doorOpenAfterMs: DOOR_OPEN_AFTER_MS,
+    stoveAfterMs: limitMs("MAIPAI_CARE_STOVE_AFTER_MS", STOVE_AFTER_MS),
+    doorOpenAfterMs: limitMs("MAIPAI_CARE_DOOR_OPEN_AFTER_MS", DOOR_OPEN_AFTER_MS),
     throughQuietHours: false,
   };
 }
