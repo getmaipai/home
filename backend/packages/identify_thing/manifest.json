@@ -4,7 +4,7 @@
   "kind": "plugin",
   "category": "Utilities",
   "display": "What is this thing?",
-  "description": "Say what is in an attached video or name a thing this home was taught, since you cannot see a video without this.",
+  "description": "Name, or keep with remember_as, a pictured thing or logo, or say what a video shows, which remember cannot.",
   "offer": {
     "mode": "conditional",
     "gate": "identifyThingAllowed",
@@ -33,7 +33,8 @@
     "type": "object",
     "properties": {
       "remember_as": {
-        "type": "string"
+        "type": "string",
+        "description": "The name to keep this pictured thing or logo under. Empty when only asking what it is."
       },
       "logo": {
         "type": "boolean",
