@@ -55,7 +55,7 @@ import { getHouseholdCompanion, householdCompanionAuthorId } from "@/lib/househo
 import { companionAreaOn, mayUseCompanion } from "@/lib/companionsApp";
 import { companionFits, companionLayersOf, noteRobotTurnBand, robotControlsOf, robotCompanionOf } from "@/lib/robotCompanion";
 import { synthById, maySeeSynth, synthFloor } from "@/lib/synths";
-import { currentImpression, styleImpressionBrief, synthImpressionBrief } from "@/lib/impressionState";
+import { declinedImpressionReply, currentImpression, styleImpressionBrief, synthImpressionBrief } from "@/lib/impressionState";
 import { canHaveTemporaryChat, isOwnerOrAdmin } from "@/lib/access";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { sourcesForChild, structuredPartForBand } from "@/lib/childLinks";
@@ -1164,6 +1164,9 @@ async function finalizeNextReply(state: TurnState, rawValue: TurnValue): Promise
   const value = cleanText === rawValue.reply.text && cleanSpeech === rawValue.reply.speech ? rawValue : { ...rawValue, reply: { ...rawValue.reply, text: cleanText, ...(cleanSpeech === undefined ? {} : { speech: cleanSpeech }) } };
   const spokenTurn = surfaceClassOf(state.surface, state.spoken) === "spoken";
   let { text, speech } = value.reply;
+  // IMPRESSION-02: a declined impression (a person from this home, or a real person for a minor) is answered by the refusal itself, whatever the model drafted.
+  const declined = declinedImpressionReply(state.outcomes);
+  if (declined) { text = declined; if (speech !== undefined) speech = declined; }
   let voice = value.reply.voice;
   // IMPRESSION-02: the synth being impersonated speaks in its own voice, already on the turn that started it (the persona was fixed before the tool ran).
   if (!voice && spokenTurn) {

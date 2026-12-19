@@ -31,13 +31,13 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 120,
-        "description": "The name of a synth, or of the real person a synth is based on, when asked to be or sound like them."
+        "description": "Only a synth id the person gave. Leave out otherwise."
       },
       "subject": {
         "type": "string",
         "minLength": 1,
         "maxLength": 120,
-        "description": "Who or what to imitate, in the person's own words, when no synth fits. Pass it exactly as said."
+        "description": "Who or what to imitate, exactly as the person said it (a name, a character, a type). Home finds a matching synth itself."
       },
       "kind": {
         "type": "string",
@@ -71,14 +71,11 @@
   "quality_scale": "bronze",
   "routing": {
     "examples": [
-      "do an impression of Marlow",
-      "act like Nova for a bit",
-      "pretend to be Sage",
-      "give me your best impression of a pirate",
-      "stop the impression",
-      "do an impression of Quentin Example",
-      "talk like a robot butler",
-      "be a pirate for a minute"
+      "do an impression of someone",
+      "talk like a pirate",
+      "be a robot butler for a minute",
+      "give me your best impression",
+      "stop the impression"
     ],
     "patterns": []
   },

@@ -128,3 +128,14 @@ describe("IMPRESSION-04 refusals", () => {
     expect(next.system).not.toContain("Quill line one.");
   });
 });
+
+describe("IMPRESSION-05 the tool is offered", () => {
+  test("an adult and a child both get the impression tool on an ordinary chat turn", async () => {
+    for (const actor of [people.owner, people.child]) {
+      let offered: string[] = [];
+      const conversation = conversationOf(actor);
+      await withStub({ reply: () => "ok", calls: (request) => { offered = (request.tools ?? []).map((t) => t.function.name); return undefined; } }, () => runTurnNext(actor, "chat", "do an impression of Winston Churchill", { conversationId: conversation, spoken: true }));
+      expect(offered).toContain("impression");
+    }
+  });
+});

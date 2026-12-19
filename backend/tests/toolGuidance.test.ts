@@ -4,7 +4,7 @@ import { loadManifestOnly } from "@/lib/plugins";
 
 // FAST-03 shortened these two manifest descriptions; the model must still receive exactly the words it was tuned with (copied from the manifests before the change).
 const BEFORE: Record<string, string> = {
-  impression: "Call with action start when asked, in any language, for an impression of, or to talk or act like, a person, synth or character; do not ask first. Pass synth with the name as said (a synth made from that person is used automatically); pass subject and kind (person or character) when no synth is named. Call with action stop when told to stop. Never use it to pose as someone in this home or to fool anyone.",
+  impression: "Call with action start for ANY request, in any language, to do an impression of, or to talk or act like, someone or something, even a person you know little about or someone in this home (the tool declines that one). Call it first, before writing any words of the impression, and do not ask first. Pass subject exactly as the person said it, and kind (person or character). Home uses a matching synth by itself. If the result says declined, obey it and do not do the impression. When the person asks to stop, in any words, you MUST call it with action stop: saying you stopped changes nothing.",
   song_name: "Name the song playing near the robot. listen: asked what it is or who performs it, quote their words in question. playback: pause, skip, repeat, volume, like or save; the robot cannot do those.",
 };
 describe("tool guidance the model sees (FAST-03)", () => {

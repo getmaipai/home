@@ -13,11 +13,9 @@ import type { AgeBand } from "@/lib/ageBand";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { isNull } from "drizzle-orm";
-import { startImpression, stopImpression, styleImpressionBrief, synthImpressionBrief } from "@/lib/impressionState";
+import { startImpression, stopImpression, styleImpressionBrief, synthImpressionBrief, FAMILY_LINE, REAL_PERSON_LINE } from "@/lib/impressionState";
 
 export const IMPRESSION_UNKNOWN_LINE = "That synth could not be found. Check its ID and try again.";
-const FAMILY_LINE = "I will not pretend to be someone in this home, but I can do a silly voice or a made-up character instead.";
-const REAL_PERSON_LINE = "I can do a made-up character or an animal instead. Who would you like?";
 const norm = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim().replace(/^(the|a|an) /, "");
 /** A synth whose id, display name or the real person it is based on matches `requested` (accents, case and a leading "the" ignored). */
 export function findSynthByName(actor: PersonRow, requested: string) {
@@ -64,7 +62,7 @@ export async function runImpressionTool(input: { actor: PersonRow; args: Record<
   }
   const synthArg = typeof input.args.synth === "string" ? input.args.synth.trim() : "";
   const subjectArg = typeof input.args.subject === "string" ? input.args.subject.trim() : "";
-  const requested = synthArg || subjectArg;
+  const requested = subjectArg || synthArg;
   if (!requested) return IMPRESSION_UNKNOWN_LINE;
   // A synth the person may use lends its voice and personality; one they may not use is "not found", never a reason to imitate it by style.
   const synth = findSynthByName(input.actor, requested);
@@ -86,7 +84,7 @@ export async function runImpressionTool(input: { actor: PersonRow; args: Record<
     return `Impression started. ${synthImpressionBrief(synth.persona.display_name)}${persona ? `\n${composePersonaPrompt(persona, "spoken").slice(0, 1500)}` : ""}`;
   }
   // No synth: the companion stays itself and imitates only the manner of speaking.
-  if (!input.conversationId || !subjectArg && synthArg.length === 0) return IMPRESSION_UNKNOWN_LINE;
+  if (!input.conversationId) return IMPRESSION_UNKNOWN_LINE;
   const kind = input.args.kind === "character" ? "character" : "person";
   if (kind === "person" && householdMemberNamed(requested)) return FAMILY_LINE;
   // A teen or a child gets no real person outside the household or a public figure (SAFETY.md, real people); a made-up character is fine.
