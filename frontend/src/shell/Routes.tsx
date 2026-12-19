@@ -728,7 +728,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="privacy" element={<PrivacyPage />} />
             <Route path="users" element={<UsersPage person={person} />} />
             <Route path="reference/*" element={<ReferencePage person={person} />} />
-            <Route path="browser" element={isOwnerOrAdminRole(person.role) || person.role === "adult" ? <Suspense fallback={null}><BrowserPage /></Suspense> : <Navigate to="/" replace />} />
+            <Route path="browser" element={isOwnerOrAdminRole(person.role) || person.role === "adult" ? <Suspense fallback={null}><BrowserPage canCreate={isOwnerOrAdminRole(person.role)} /></Suspense> : <Navigate to="/" replace />} />
             <Route path="wikipedia/*" element={<WikipediaPage person={person} />} />
             <Route path="all-apps" element={<AllAppsPage person={person} />} />
             {/* MEDIA-VIDEOS-01: the Pick up shelf's `/media/<id>` link opens the item in the app that owns its kind. */}
