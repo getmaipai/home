@@ -5,7 +5,7 @@ import { createDuplexSession } from "@/lib/duplexSession";
 type TranscriptEvent =
   | { type: "speechStart" }
   | { type: "speechEnd" }
-  | { type: "partial"; text: string }
+  | { type: "partial"; text: string; edge?: boolean }
   | { type: "final"; text: string };
 
 type SentMsg =
