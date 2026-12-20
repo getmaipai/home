@@ -69,6 +69,8 @@ describe("fetch_stack_commons", () => {
         expect(readFileSync(join(resolved, "package.json"), "utf8"), spec).toContain(`"name":"${name}"`);
       }
       expect(join(workspace, "stack", "backend", "../../commons-tags/core-core-v0.1.0/core")).toBe(join(workspace, "commons-tags", "core-core-v0.1.0", "core"));
+      // core names spec as file:../spec: that sibling must exist next to core and be the spec tag the Stack names (without it bun fails to link the Stack).
+      expect(readFileSync(join(workspace, "commons-tags", "core-core-v0.1.0", "spec", "package.json"), "utf8")).toContain('"name":"@maipai/spec"');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

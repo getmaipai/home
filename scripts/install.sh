@@ -2689,6 +2689,9 @@ fetch_stack_commons() {
   while read -r pkg dir tag; do
     fetch_one_stack_commons "$work" "$pkg" "$dir" "$tag" || return 1
   done <<< "$deps"
+  # A package the Stack names can itself name a sibling as file:../<name> (core-v0.1.8 names spec): link it to the spec tag the Stack
+  # names, or bun cannot link it and no Stack built after that tag was ever placed.
+  link_commons_siblings "$work" "$deps"
   fetch_stack_admin_ui "$work" "$deps"
 }
 
