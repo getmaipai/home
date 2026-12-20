@@ -38,6 +38,16 @@ case "$GATE_COMMON_DIR" in /*) ;; *) GATE_COMMON_DIR="$(cd "$GATE_COMMON_DIR" &&
 GATE_HOME_ROOT="$(cd "$GATE_COMMON_DIR/.." && pwd)"
 GATE_STATS_OUTPUT="${MAIPAI_GATE_STATS_OUTPUT:-$GATE_HOME_ROOT/data-scratch/gate-stats/runs.jsonl}"
 
+# GATE-OLD-05: the frontend typecheck runs out of heap unless Node gets a bigger old space, so every tsc run here inherits it. A NODE_OPTIONS the caller already set wins; only the missing flag is added.
+if [ -z "${NODE_OPTIONS:-}" ]; then
+  export NODE_OPTIONS="--max-old-space-size=8192"
+else
+  case " ${NODE_OPTIONS} " in
+    *" --max-old-space-size"*) ;;
+    *) export NODE_OPTIONS="${NODE_OPTIONS} --max-old-space-size=8192" ;;
+  esac
+fi
+
 FULL_FORCED=0
 DOCS_REQUESTED=0
 PRE_ONLY=0
