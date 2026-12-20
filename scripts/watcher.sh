@@ -329,6 +329,9 @@ run_suite() {
       (( min_shards > shards )) && min_shards="$shards"
       leg_limit="${MAIPAI_WATCH_LEG_MAX_SECONDS:-1500}"
       [[ "$leg_limit" =~ ^[0-9]+$ ]] || leg_limit=1500
+      yield_allowance="${MAIPAI_GATE_YIELD_MAX:-600}"
+      [[ "$yield_allowance" =~ ^[0-9]+$ ]] || yield_allowance=600
+      leg_deadline=$((leg_limit + yield_allowance))
       timed_out=""
       local_started="$(date +%s)"
       (cd "$checkout" && export MAIPAI_GATE_MIN_SHARDS="$min_shards" MAIPAI_GATE_YIELD_FILE="${MAIPAI_LAND_DATA:-$main/data-scratch/land}/current-entry" MAIPAI_COMMONS_DIR="$(cd "$main/.." && pwd -P)/commons" MAIPAI_STANDARDS_DIR="$(cd "$main/.." && pwd -P)/.github" && exec perl -e 'setpgrp(0, 0); exec @ARGV' -- bash -c 'started=$(date +%s); nice -n ${MAIPAI_WATCH_NICE:-10} bun scripts/gate/shardTests.ts --dir "$1" --root "$2" --shards "$3"; rc=$?; printf "%s %s\n" "$rc" "$(( $(date +%s) - started ))" > "$4"; exit "$rc"' _ "$leg" "$root" "$shards" "$leg_status") >"$leg_output" 2>&1 &
@@ -337,7 +340,7 @@ run_suite() {
       idle_watch "$leg_pid" "$leg_output" "$leg_status.idle" &
       idle_pid=$!
       if (( leg_limit > 0 )); then
-        ( sleep "$leg_limit"; if kill -0 "$leg_pid" 2>/dev/null; then : > "$leg_status.timeout"; kill -TERM -"$leg_pid" 2>/dev/null || true; sleep 10; kill -KILL -"$leg_pid" 2>/dev/null || true; fi ) &
+        ( sleep "$leg_deadline"; if kill -0 "$leg_pid" 2>/dev/null; then : > "$leg_status.timeout"; kill -TERM -"$leg_pid" 2>/dev/null || true; sleep 10; kill -KILL -"$leg_pid" 2>/dev/null || true; fi ) &
         watchdog_pid=$!
         if wait "$leg_pid"; then wait_rc=0; else wait_rc=$?; fi
         pkill -P "$watchdog_pid" 2>/dev/null || true

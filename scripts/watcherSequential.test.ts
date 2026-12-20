@@ -124,6 +124,7 @@ describe("watcher suite scheduling", () => {
       MAIPAI_WATCH_SUITE_CMD: "",
       MAIPAI_WATCH_LEGS: "backend",
       MAIPAI_WATCH_LEG_MAX_SECONDS: "2",
+      MAIPAI_GATE_YIELD_MAX: "0",
     });
     const sha = git(f.warm, "rev-parse", "origin/main");
     expect(result.status).toBe(0);
@@ -133,6 +134,24 @@ describe("watcher suite scheduling", () => {
     expect(existsSync(join(f.data, "reds", `${sha}.md`))).toBe(false);
     expect(existsSync(join(f.data, "green", sha))).toBe(false);
     expect(existsSync(join(f.scratch, "issue.calls"))).toBe(false);
+  }, 20_000);
+
+  test("allows the configured landing-yield budget beyond the running leg limit", () => {
+    const f = fixture();
+    const bin = join(f.scratch, "fake-bin");
+    mkdirSync(bin);
+    writeFileSync(join(bin, "bun"), "#!/usr/bin/env bash\nsleep 3\necho 'all green'\n");
+    chmodSync(join(bin, "bun"), 0o755);
+    const result = run(f, "watcher.sh", ["run-once"], {
+      ...f.env,
+      PATH: bin + ":" + (process.env.PATH ?? ""),
+      MAIPAI_WATCH_SUITE_CMD: "",
+      MAIPAI_WATCH_LEGS: "backend",
+      MAIPAI_WATCH_LEG_MAX_SECONDS: "2",
+      MAIPAI_GATE_YIELD_MAX: "2",
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("green at");
   }, 20_000);
 
   test("WATCHER-STARVED-01: a leg with no output and no CPU past the idle limit is stopped and the pass is unverified, long before the leg limit", () => {
