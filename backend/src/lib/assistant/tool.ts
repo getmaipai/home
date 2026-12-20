@@ -129,12 +129,12 @@ function statusText(personId: string): string {
 }
 
 /** The reply text of one call, or `{ error }` in words the model can pass on. */
-async function perform(actor: PersonRow, args: AssistantArgs): Promise<string | { error: string }> {
+async function perform(actor: PersonRow, args: AssistantArgs, companionId: string): Promise<string | { error: string }> {
   const fail = (error: string) => ({ error });
   switch (args.action) {
     case "status": return statusText(actor.id);
     case "errand_start": {
-      const row = await createErrand(actor.id, (args.goal ?? "").trim().slice(0, 500));
+      const row = await createErrand(actor.id, (args.goal ?? "").trim().slice(0, 500), companionId);
       if (!args.goal?.trim()) return fail("there is no goal to work on");
       if (row === "refused") return fail("Home can't take that on");
       if (row === "full") return fail("there are already 10 errands open");
@@ -149,7 +149,7 @@ async function perform(actor: PersonRow, args: AssistantArgs): Promise<string | 
       return row ? `Stopped the errand "${row.goal}".` : fail("there is no open errand like that");
     }
     case "task_add": {
-      const result = createTurnSchedule({ person: actor, text: args.text ?? "", onceAt: args.at, time: args.time, days: args.days });
+      const result = createTurnSchedule({ person: actor, text: args.text ?? "", onceAt: args.at, time: args.time, days: args.days, companionId });
       return result.ok ? `Scheduled "${result.task.text}"${result.task.next_run ? `, next run ${result.task.next_run}` : ""}.` : fail(result.text);
     }
     case "task_update": {
@@ -166,7 +166,7 @@ async function perform(actor: PersonRow, args: AssistantArgs): Promise<string | 
     case "task_stop": return cancelTurnSchedule(actor.id, args.id ?? "") ? "Stopped that scheduled task." : fail("there is no scheduled task like that");
     case "watch_add": {
       if (!args.url?.startsWith("https://") || !(Number(args.below) > 0)) return fail("a watch needs an https address and a price to wait for");
-      const row = await createWatch(actor.id, { url: args.url, below: Number(args.below), ...(args.label ? { label: args.label.slice(0, 120) } : {}) });
+      const row = await createWatch(actor.id, { url: args.url, below: Number(args.below), ...(args.label ? { label: args.label.slice(0, 120) } : {}) }, undefined, companionId);
       if (row === "full") return fail("there are already 20 price watches");
       if (row === "refused") return fail("price watches are for adults");
       const price = row.observations.at(-1)?.price;
@@ -200,9 +200,10 @@ async function perform(actor: PersonRow, args: AssistantArgs): Promise<string | 
   }
 }
 
-export async function runAssistantTool(input: { actor: PersonRow; args: AssistantArgs; callId: string }): Promise<ToolExecutionOutcome> {
+export async function runAssistantTool(input: { actor: PersonRow; args: AssistantArgs; callId: string; companionId?: string | null }): Promise<ToolExecutionOutcome> {
   const actor = db.select().from(people).where(eq(people.id, input.actor.id)).get() ?? input.actor;
-  const result = await perform(actor, input.args);
+  const companionId = input.companionId ?? (await import("@/lib/companionsApp")).currentCompanionId(actor);
+  const result = await perform(actor, input.args, companionId);
   const base = { callId: input.callId, packageId: ASSISTANT_TOOL_ID, via: "tool_call" as const, args: input.args as Record<string, unknown> };
   return typeof result === "string"
     ? outcomeOf({ ...base, status: "succeeded", result: { reply: { text: result }, actions: [] } })

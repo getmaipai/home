@@ -51,6 +51,7 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { applyWidenedAssist } from "@/lib/assistWidened";
 import { PACKAGES_DIR, statMtimeMs, isValidPackageId } from "@/lib/paths";
 import { cachedMtimeMs, invalidateManifestStats } from "@/lib/manifestStat";
+import { invalidatePass } from "@/lib/filter/passCache";
 import { resolvePackageDir, listInstalledPackageIds, getActiveInstall } from "@/lib/packageResolve";
 import { promptNow, seededOutcomeFor } from "@/lib/benchSampling";
 import { cardMoon, moonTile } from "@/lib/weatherMoon";
@@ -160,11 +161,20 @@ const manifestWarnedAtMtime = new Map<string, number>();
 
 export function __resetPackageCachesForTests(): void {
   invalidateManifestStats();
+  invalidatePass();
   manifestCache.clear();
   packageCache.clear();
   manifestWarnedAtMtime.clear();
   projectPlanCache.clear();
   projectTypeWarnedAtMtime.clear();
+}
+
+// OVERRIDES-01: package install/update/remove changes which packages each person may use.
+export function invalidatePluginPackageCaches(): void {
+  invalidateManifestStats();
+  invalidatePass();
+  manifestCache.clear();
+  packageCache.clear();
 }
 
 // MANIFEST-REFUSAL-01: the bracketed-tag console.warn convention

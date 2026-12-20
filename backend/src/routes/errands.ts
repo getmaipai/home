@@ -3,6 +3,7 @@ import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { isAdultRole } from "@/lib/audience";
 import { answerErrand, cancelErrand, createErrand, listErrands, pauseErrand, recordCallOutcome, resumeErrand, type ErrandRow } from "@/lib/errands/errand";
+import { LIVE_PERSONA_IDS } from "@/lib/personaIds";
 
 export const errandRoutes = apiRouter();
 
@@ -18,8 +19,9 @@ const rowSchema = z.object({
   error: z.string().nullable(),
   created_at: z.string(),
   call_sheet: z.object({ phone: z.string().nullable(), tel: z.string().nullable(), hours: z.string(), script: z.string(), outcome: z.string().nullable() }).nullable(),
+  companion_id: z.string().nullable(),
 });
-const view = (row: ErrandRow) => ({ id: row.id, goal: row.goal, status: row.status as "working", step: row.step as "look", question: row.question, choices: row.choices, link: row.link, error: row.error, call_sheet: row.callSheet ? { ...row.callSheet, tel: row.callSheet.phone ? `tel:${row.callSheet.phone}` : null } : null, created_at: row.createdAt });
+const view = (row: ErrandRow) => ({ id: row.id, goal: row.goal, status: row.status as "working", step: row.step as "look", question: row.question, choices: row.choices, link: row.link, error: row.error, call_sheet: row.callSheet ? { ...row.callSheet, tel: row.callSheet.phone ? `tel:${row.callSheet.phone}` : null } : null, created_at: row.createdAt, companion_id: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) ? row.companionId : null });
 const json = <T extends z.ZodTypeAny>(schema: T, description: string) => ({ content: { "application/json": { schema } }, description });
 const refusals = errorResponses({ 401: "Not signed in", 403: ADULTS });
 
@@ -39,7 +41,7 @@ errandRoutes.openapi(createRoute({
 }), async (context) => {
   const person = context.get("person");
   if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
-  const row = await createErrand(person.id, context.req.valid("json").goal);
+  const row = await createErrand(person.id, context.req.valid("json").goal, (await import("@/lib/companionsApp")).currentCompanionId(person));
   if (row === "refused") return context.json({ error: "Home can't take that on. Try asking for something else." }, 400);
   if (row === "full") return context.json({ error: "You already have 10 errands open. Cancel one to start another." }, 409);
   return context.json(view(row), 201);

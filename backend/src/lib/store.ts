@@ -21,7 +21,7 @@ import { installRefusal } from "@/lib/capabilities";
 import { PackageManifest } from "@maipai/spec/gen/ts/manifest.js";
 import { appPackageProblems } from "@/lib/apps";
 import { killLiveProcessForInstallChange } from "@/lib/denoHost";
-import { invalidateManifestStats } from "@/lib/manifestStat";
+import { invalidatePluginPackageCaches } from "@/lib/plugins";
 import type { Result } from "@/lib/result";
 import { beginInstall, finishInstall, markInstallStep, recoverInterruptedInstalls } from "@/lib/installJournal";
 import {
@@ -360,7 +360,7 @@ async function installLocked(opts: InstallOptions): Promise<InstallResult> {
   // the smoke check below so that check (the first real caller after
   // install) lazily respawns fresh against the version just installed,
   // never a stale handle to the one before it.
-  invalidateManifestStats();
+  invalidatePluginPackageCaches();
     await killLiveProcessForInstallChange(opts.id);
 
   const smoke = await runSmoke(opts.id);
@@ -406,7 +406,7 @@ export async function rollback(id: string): Promise<StoreResult<{ version: strin
     // The now-active version's own files just changed under whatever
     // sandbox process might still be running the OLD one - see
     // killLiveProcessForInstallChange()'s own doc comment.
-    invalidateManifestStats();
+    invalidatePluginPackageCaches();
     await killLiveProcessForInstallChange(id);
 
     return { ok: true, value: { version: active.previousVersion } };
@@ -437,7 +437,7 @@ export async function uninstall(id: string): Promise<StoreResult<true>> {
     // The files a live sandbox process might be running just disappeared
     // (or the package fell back to its bundled copy) - see
     // killLiveProcessForInstallChange()'s own doc comment.
-    invalidateManifestStats();
+    invalidatePluginPackageCaches();
     await killLiveProcessForInstallChange(id);
     return { ok: true, value: true };
   });

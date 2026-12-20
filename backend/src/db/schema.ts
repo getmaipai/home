@@ -3120,6 +3120,7 @@ export const scheduledTasks = sqliteTable("scheduled_tasks", {
   deletedAt: text("deleted_at"),
   // PROJECT-DELIVERY-01: the person's own project a turn task's chat joins when it runs; Home-internal, not on the spec record.
   folderId: text("folder_id"),
+  companionId: text("companion_id"),
 }, (table) => [index("scheduled_tasks_person_idx").on(table.person), index("scheduled_tasks_external_ref_idx").on(table.externalRef)]);
 
 // TEMPLATE-02: a template a person saved, in the spec's `media-template` shape (spec 0.1.458): the owner's key is `owner_person_id`, `shared_with` is "household" or absent
@@ -3217,6 +3218,7 @@ export const priceWatches = sqliteTable("price_watches", {
   deletedAt: text("deleted_at"),
   provenance: text("provenance").notNull(),
   hlc: text("hlc").notNull(),
+  companionId: text("companion_id"),
 }, (table) => [index("price_watches_person_idx").on(table.personId)]);
 
 /** INBOUND-TELEGRAM-01: a Telegram account one adult linked to their own profile (the numeric id only). Never synced. */
@@ -3254,4 +3256,5 @@ export const errands = sqliteTable("errands", {
   deletedAt: text("deleted_at"),
   provenance: text("provenance").notNull(),
   hlc: text("hlc").notNull(),
+  companionId: text("companion_id"),
 });

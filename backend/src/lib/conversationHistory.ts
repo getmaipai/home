@@ -1261,7 +1261,7 @@ export function resolveOrCreateConversation(
   actor: PersonRow,
   surface: Surface,
   conversationId?: string,
-  opts: { temporary?: boolean; deviceId?: string | null; placement?: Conversation["placement"]; idleNewMs?: number } = {},
+  opts: { temporary?: boolean; deviceId?: string | null; placement?: Conversation["placement"]; idleNewMs?: number; companionId?: string | null } = {},
 ): ConversationOpResult<Conversation> {
   const placement = opts.placement ?? "chat";
   if (conversationId) {
@@ -1332,14 +1332,17 @@ export function resolveOrCreateConversation(
     .from(conversations)
     .where(and(eq(conversations.personId, actor.id), eq(conversations.surface, surface), eq(conversations.placement, placement), eq(conversations.status, "open")))
     .all().filter((r) => surface !== "robot" || r.deviceId === (opts.deviceId ?? null));
-  if (openOnes.length > 0) {
-    openOnes.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    const latest = openOnes[0]!;
+  const companionOpenOnes = opts.companionId !== undefined
+    ? openOnes.filter((r) => (r.companionId ?? null) === opts.companionId)
+    : openOnes;
+  if (companionOpenOnes.length > 0) {
+    companionOpenOnes.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const latest = companionOpenOnes[0]!;
     const stale = opts.idleNewMs !== undefined && Date.now() - Date.parse(latest.updatedAt) > opts.idleNewMs;
     if (!stale) return { ok: true, value: toConversationRecord(latest) };
   }
 
-  return { ok: true, value: insertNewConversation(actor, surface, undefined, "chat", placement, surface === "robot" ? opts.deviceId ?? null : null) };
+  return { ok: true, value: insertNewConversation(actor, surface, opts.companionId, "chat", placement, surface === "robot" ? opts.deviceId ?? null : null) };
 }
 
 // ==== Session C step 2: pendingAsk (Tier 2 confirmation / ask continuation) ====

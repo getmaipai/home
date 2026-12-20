@@ -3,6 +3,7 @@ import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { isAdultRole } from "@/lib/audience";
 import { confirmWatch, createWatch, listWatches, removeWatch, type WatchRow } from "@/lib/priceWatch/watch";
+import { LIVE_PERSONA_IDS } from "@/lib/personaIds";
 
 export const priceWatchRoutes = apiRouter();
 
@@ -17,11 +18,12 @@ const rowSchema = z.object({
   price: z.number().nullable(),
   checked_at: z.string().nullable(),
   error: z.string().nullable(),
+  companion_id: z.string().nullable(),
 });
 const view = (row: WatchRow) => {
   const last = row.observations.at(-1);
   const price = [...row.observations].reverse().find((seen) => seen.price !== undefined)?.price;
-  return { id: row.id, url: row.url, label: row.label, below: row.below, currency: row.currency, status: row.status as "watching", price: price ?? null, checked_at: last?.at ?? null, error: last?.error ?? null };
+  return { id: row.id, url: row.url, label: row.label, below: row.below, currency: row.currency, status: row.status as "watching", price: price ?? null, checked_at: last?.at ?? null, error: last?.error ?? null, companion_id: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) ? row.companionId : null };
 };
 const json = <T extends z.ZodTypeAny>(schema: T, description: string) => ({ content: { "application/json": { schema } }, description });
 const refusals = errorResponses({ 401: "Not signed in", 403: ADULTS });
@@ -42,7 +44,7 @@ priceWatchRoutes.openapi(createRoute({
 }), async (context) => {
   const person = context.get("person");
   if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
-  const row = await createWatch(person.id, context.req.valid("json"));
+  const row = await createWatch(person.id, context.req.valid("json"), undefined, (await import("@/lib/companionsApp")).currentCompanionId(person));
   if (row === "refused") return context.json({ error: ADULTS }, 403);
   if (row === "full") return context.json({ error: "You're already watching 20 prices. Remove one to add another." }, 409);
   return context.json(view(row), 201);

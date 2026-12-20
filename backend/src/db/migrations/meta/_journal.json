@@ -1765,6 +1765,13 @@
       "when": 1797664001394,
       "tag": "0252_flawless_darkstar",
       "breakpoints": true
+    },
+    {
+      "idx": 253,
+      "version": "6",
+      "when": 1797665000000,
+      "tag": "0253_task_companions",
+      "breakpoints": true
     }
   ]
 }

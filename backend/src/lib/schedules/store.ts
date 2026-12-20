@@ -58,6 +58,7 @@ export type PublicSchedule = {
   state: string;
   paused_reason: string | null;
   created_at: string;
+  companion_id: string | null;
 };
 
 export type CreateScheduleResult =
@@ -97,6 +98,7 @@ export function defaultZone(personId: string): string {
 export function recordOf(row: TaskRow): Record<string, unknown> {
   return {
     id: row.id, person: row.person, kind: row.kind, executor: row.executor,
+    ...(row.companionId !== null ? { companion_id: row.companionId } : {}),
     ...(row.onceAt !== null ? { once_at: row.onceAt } : {}),
     ...(row.time !== null ? { time: row.time } : {}),
     ...(row.days !== null ? { days: jsonOf<number[]>(row.days, []) } : {}),
@@ -117,6 +119,7 @@ function publicOf(row: TaskRow): PublicSchedule {
     id: row.id, kind: row.kind, executor: row.executor, once_at: row.onceAt, time: row.time,
     days: row.days === null ? null : jsonOf<number[]>(row.days, []), zone: row.onceAt === null ? row.zone : null,
     what: jsonOf(row.what, { targets: [] }), enabled: row.enabled, state: row.state, paused_reason: row.pausedReason, created_at: row.createdAt,
+    companion_id: row.companionId,
   };
 }
 
@@ -183,7 +186,7 @@ export async function createDeviceSchedule(input: CreateScheduleInput, deps: Sch
     provenance: input.provenance ?? "chat", createdAt: stamp, updatedAt: stamp, hlc: nextHlc(), deletedAt: null,
   } as const;
 
-  let row: TaskRow = { ...base, executor: "home_assistant", externalRef: null, folderId: null };
+  let row: TaskRow = { ...base, executor: "home_assistant", externalRef: null, folderId: null, companionId: null };
   const rowSpec = automationSpecOf(row);
   const body = rowSpec ? buildAutomationBody(rowSpec) : null;
   let made: string | null = null;

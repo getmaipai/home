@@ -11,20 +11,21 @@ import { newScheduledTaskId } from "@/lib/id";
 import { scheduleActor, type SchedulePerson } from "./guard";
 import { HUB_FIRE_JOB, nextRunOf, queueHubRun } from "./executor";
 import { defaultZone, recordOf, type TaskRow } from "./store";
+import { LIVE_PERSONA_IDS } from "@/lib/personaIds";
 
 export const TURN_TEXT_MAX = 500;
 
-export type TurnScheduleInput = { person: SchedulePerson; text: string; onceAt?: string; time?: string; days?: number[]; zone?: string; folderId?: string; now?: Date };
+export type TurnScheduleInput = { person: SchedulePerson; text: string; onceAt?: string; time?: string; days?: number[]; zone?: string; folderId?: string; companionId?: string | null; now?: Date };
 /** What a change may touch: the words, or the time it runs. Anything left out keeps what the task already had. */
 export type TurnSchedulePatch = { text?: string; time?: string; days?: number[]; onceAt?: string };
-export type TurnScheduleView = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id: string | null };
+export type TurnScheduleView = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id: string | null; companion_id: string | null };
 export type TurnScheduleResult = { ok: true; task: TurnScheduleView } | { ok: false; reason: "not_allowed" | "invalid"; text: string };
 
 function viewOf(row: TaskRow, now: Date): TurnScheduleView {
   return {
     id: row.id, text: (JSON.parse(row.what) as { text: string }).text, once_at: row.onceAt, time: row.time,
     days: row.days === null ? null : (JSON.parse(row.days) as number[]), zone: row.onceAt === null ? row.zone : null,
-    state: row.state, next_run: row.state === "active" ? (nextRunOf(row, now)?.toISOString() ?? null) : null, folder_id: row.folderId,
+    state: row.state, next_run: row.state === "active" ? (nextRunOf(row, now)?.toISOString() ?? null) : null, folder_id: row.folderId, companion_id: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) ? row.companionId : null,
   };
 }
 
@@ -60,7 +61,7 @@ export function createTurnSchedule(input: TurnScheduleInput): TurnScheduleResult
     id: newScheduledTaskId(), person: input.person.id!, kind: "turn", executor: "hub",
     onceAt: checked.onceAt, time: checked.time, days: checked.days === null ? null : JSON.stringify(checked.days), zone,
     what: JSON.stringify({ targets: [], text: checked.text }), enabled: true, state: "active", pausedReason: null, externalRef: null, grantSnapshot: "[]", deliverOn: null,
-    provenance: "app", createdAt: stamp, updatedAt: stamp, hlc: nextHlc(), deletedAt: null, folderId,
+    provenance: "app", createdAt: stamp, updatedAt: stamp, hlc: nextHlc(), deletedAt: null, folderId, companionId: input.companionId ?? null,
   };
   const parsed = ScheduledTask.safeParse(recordOf(row));
   if (!parsed.success || validateScheduledTask(parsed.data).length > 0) return invalid("I could not save that task. Check the time and try again.");

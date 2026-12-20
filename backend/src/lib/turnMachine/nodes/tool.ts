@@ -600,7 +600,8 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     // reply goes out), so there's no deadline race to run it under.
     // CHAT-ASSIST-01: the policy node already checked the offer, the person and the card.
     if (tool === ASSISTANT_TOOL_ID) {
-      const outcome = await runAssistantTool({ actor: state.actor, args: args as AssistantArgs, callId });
+      const foundConversation = state.conversationId ? (await import("@/lib/conversationHistory")).getConversation(state.actor, state.conversationId) : null;
+      const outcome = await runAssistantTool({ actor: state.actor, args: args as AssistantArgs, callId, companionId: foundConversation?.ok ? foundConversation.value.companion_id : undefined });
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });

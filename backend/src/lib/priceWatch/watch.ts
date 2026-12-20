@@ -69,10 +69,10 @@ export async function checkWatch(row: WatchRow, read: PageReader = fetchPage, no
   return next;
 }
 
-export async function createWatch(personId: string, input: { url: string; below: number; label?: string }, read: PageReader = fetchPage): Promise<WatchRow | "full" | "refused"> {
+export async function createWatch(personId: string, input: { url: string; below: number; label?: string }, read: PageReader = fetchPage, companionId: string | null = null): Promise<WatchRow | "full" | "refused"> {
   if (!isAdultRole(db.select().from(people).where(eq(people.id, personId)).get()?.role ?? "")) return "refused";
   if (listWatches(personId).length >= MAX_WATCHES) return "full";
-  const row: WatchRow = { id: newPriceWatchId(), personId, url: input.url, label: input.label ?? null, below: input.below, currency: null, status: "confirming", failures: 0, observations: [], createdAt: new Date().toISOString(), deletedAt: null, provenance: "home", hlc: nextHlc() };
+  const row: WatchRow = { id: newPriceWatchId(), personId, url: input.url, label: input.label ?? null, below: input.below, currency: null, status: "confirming", failures: 0, observations: [], createdAt: new Date().toISOString(), deletedAt: null, provenance: "home", hlc: nextHlc(), companionId };
   db.insert(priceWatches).values(row).run();
   return checkWatch(row, read);
 }

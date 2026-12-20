@@ -119,6 +119,8 @@ import { countTokens } from "@/lib/tokenCount";
 import { consumeVoiceMatchVerdict, voiceMatchSessionKey } from "@/lib/voiceMatchVerdict";
 
 export interface RunTurnNextOpts {
+  /** A durable background task's recorded companion, used for its conversation. */
+  backgroundCompanionId?: string | null;
   voiceMatchSessionId?: string;
   robotName?: string;
   deviceId?: string;
@@ -556,7 +558,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   }
 
   __t("roleHealth");
-  const resolved = resolveOrCreateConversation(actor, surface, opts.conversationId, { temporary: opts.temporary, deviceId: surface === "robot" ? opts.deviceId : null, ...(opts.spoken === true ? { idleNewMs: SPOKEN_IDLE_NEW_CONVERSATION_MS } : {}) });
+  const resolved = resolveOrCreateConversation(actor, surface, opts.conversationId, { temporary: opts.temporary, deviceId: surface === "robot" ? opts.deviceId : null, ...(opts.backgroundCompanionId !== undefined ? { companionId: opts.backgroundCompanionId } : {}), ...(opts.spoken === true ? { idleNewMs: SPOKEN_IDLE_NEW_CONVERSATION_MS } : {}) });
   if (!resolved.ok) return { ok: false, result: { ok: false, status: resolved.status as 400 | 503, code: resolved.code ?? "invalid_input", error: resolved.error } };
   const conversation = resolved.value;
   // The robot device id is session evidence and is carried through the
