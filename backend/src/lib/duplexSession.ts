@@ -97,7 +97,7 @@ function isFillerWords(text: string): boolean {
 export type TranscriptEvent =
   | { type: "speechStart" }
   | { type: "speechEnd" }
-  | { type: "partial"; text: string }
+  | { type: "partial"; text: string; /** The first silent stretch of a pause: the words so far are very likely the whole line. */ edge?: boolean }
   | { type: "final"; text: string }
   | { type: "unheard" };
 
@@ -230,6 +230,8 @@ export type DuplexDeps = {
   openingNotice?(): { id: string; text: string } | null;
   synthesize(sentence: string): SpeechSource | Promise<SpeechSource>;
   now(): number;
+  /** The words so far at the edge of a pause, with the bearing heard so far. Work that only costs time (never a turn, never a stored thing) may start here; the final words decide whether its result is used. */
+  edge?(text: string, directionRad?: number): void;
   /** Primes the prompt cache while the person is still speaking. Fire and forget; never starts a reply. */
   warm?(): void;
   /**
@@ -881,6 +883,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           lastWords = event.text.split(/\s+/u).filter((word) => word.length > 0);
           boundary = true;
           if (isStopWords(event.text)) stop = true;
+          else if (event.edge === true && deps.edge) {
+            try { deps.edge(event.text, medianDirection(utteranceDirections)); } catch { /* an early start never affects the conversation */ }
+          }
           break;
         }
         case "unheard": {

@@ -45,7 +45,7 @@ export function makeTranscriber(
         if (msg.heard_sound === true) buffer.push({ type: "unheard" });
         return;
       case "partial":
-        buffer.push({ type: "partial", text: String(msg.v ?? "") });
+        buffer.push({ type: "partial", text: String(msg.v ?? ""), ...(msg.edge === true ? { edge: true } : {}) });
         return;
       case "final":
         buffer.push({ type: "final", text: String(msg.v ?? "") });

@@ -4,7 +4,7 @@
 // spoken: the face reading for this line, whether the robot looked there, and whether that direction has been found empty before.
 // Step 3 runs each decision through the offer state and returns the body cues.
 import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke } from "@/lib/attentiveListening";
-import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, isDismissal, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeReading, type RecentLine } from "@/lib/robotAddressed";
+import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeReading, type RecentLine } from "@/lib/robotAddressed";
 import { makeEmptyDirections, type EvidenceSummary } from "@/lib/robotSourceEvidence";
 import { getDeviceSettingValue } from "@/lib/settings";
 import { labelFromNextLine, type PendingDecision } from "@/lib/robotAddressedLabels";
@@ -49,6 +49,8 @@ export interface AddressedGate {
   on(): boolean;
   decide(input: AddressedGateInput): Promise<GateDecision | null>;
   decideSync(input: AddressedGateInput): GateDecision | null;
+  /** Duplex speed: the words at the edge of a pause. Starts the judge call early; decide() uses its answer only for the same context. Nothing is decided, recorded or stored here. */
+  prefetch(text: string, directionRad?: number): void;
   /** A person just woke the robot (wake word or antenna): the next line is for it, name or no name. */
   woke(): void;
   /** True until that first line is decided or the window runs out. */
@@ -70,8 +72,16 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
   // Step 4: the last decision, held in memory only (its words included) until the next line labels it. The words are never stored.
   let pending: (PendingDecision & { id: string | null }) | null = null;
   let lastReading: JudgeReading | null = null;
+  // Duplex speed: one judge call started on the edge partial. It is used only when decide() builds the identical judge context.
+  let prefetched: { key: string; reading: Promise<JudgeReading | null> } | null = null;
   const judge: AddressedJudge | undefined = options.judge
-    ? async (ctx) => { const reading = await options.judge!(ctx); lastReading = reading; return reading; }
+    ? async (ctx) => {
+      const hit = prefetched !== null && prefetched.key === JSON.stringify(ctx) ? prefetched.reading : null;
+      prefetched = null;
+      const reading = await (hit ?? options.judge!(ctx));
+      lastReading = reading;
+      return reading;
+    }
     : undefined;
 
   const pushRecent = (line: RecentLine): void => {
@@ -214,6 +224,17 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       labelPrevious(input.text);
       const addressedInput = inputFor(input);
       return finish(input, addressedInput, decideWoke(addressedInput) ?? decideByRules(addressedInput) ?? decideFromJudge(addressedInput, null), startedMs);
+    },
+    prefetch(text: string, directionRad?: number): void {
+      if (!on() || !options.judge || wokePending()) return;
+      try {
+        const early: AddressedInput = { text, names: options.names(), nowMs: now(), recent: [...recent], lastSpokeAtMs: attentionStateFor(options.deviceId).lastSpokeAt, followUpMs: followUpFor() };
+        if (typeof directionRad === "number") early.directionRad = directionRad;
+        if (decideByRules(early) !== null) return;
+        const ctx = judgeContextFor(early);
+        const reading = Promise.resolve(options.judge(ctx)).catch(() => null);
+        prefetched = { key: JSON.stringify(ctx), reading };
+      } catch { prefetched = null; }
     },
     woke(): void { wokeAt = now(); },
     wokePending,

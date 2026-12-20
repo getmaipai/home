@@ -174,3 +174,43 @@ describe("the addressed gate on the duplex path", () => {
     expect(reply).toContain("addressed.robotReplied(");
   });
 });
+
+describe("the judge started on the edge partial (duplex speed, 2026-12-20)", () => {
+  const line = "How tall is the Eiffel Tower?";
+
+  test("a prefetch for the same words is the judge's answer at decide time, with one judge call in all", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, true);
+    const g = gate();
+    g.prefetch(line, A);
+    const decision = await g.decide({ text: line, directionRad: A });
+    expect(judged).toHaveLength(1);
+    expect(decision?.judged).toBe(true);
+  });
+
+  test("different final words call the judge again and never use the old answer", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, true);
+    const g = gate();
+    g.prefetch(line, A);
+    await g.decide({ text: "How tall is the Statue of Liberty?", directionRad: A });
+    expect(judged.map((ctx) => ctx.text)).toEqual([line, "How tall is the Statue of Liberty?"]);
+  });
+
+  test("a prefetch with the setting off or the first line after a wake calls no judge", async () => {
+    const g = gate();
+    g.prefetch(line, A);
+    expect(judged).toEqual([]);
+    setDevice(ROBOT_ADDRESSED_KEY, true);
+    g.woke();
+    g.prefetch(line, A);
+    expect(judged).toEqual([]);
+  });
+
+  test("the prefetched answer is used once: the next line is judged fresh", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, true);
+    const g = gate();
+    g.prefetch(line, A);
+    await g.decide({ text: line, directionRad: A });
+    await g.decide({ text: line, directionRad: A });
+    expect(judged).toHaveLength(2);
+  });
+});

@@ -374,7 +374,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     warm,
     utteranceGate,
     safetyFirstGate,
-    ...(addressed ? { woke: () => addressed.woke() } : {}),
+    ...(addressed ? { woke: () => addressed.woke(), edge: (text: string, directionRad?: number) => addressed.prefetch(text, directionRad) } : {}),
     wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
     ...(robotDeviceId ? { robotCommand: (text: string) => robotCommandFor(text, robotDeviceId) } : {}),

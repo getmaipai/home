@@ -131,3 +131,16 @@ async function expectCollect(frames: AsyncIterable<Int16Array>): Promise<Int16Ar
   for await (const frame of frames) out.push(frame);
   return out;
 }
+
+describe("makeTranscriber edge partials", () => {
+  test("an edge partial keeps its mark and a plain partial does not gain one", () => {
+    let send: ((msg: unknown) => void) | undefined;
+    const t = makeTranscriber((s) => { send = s; return { pushPcm() {}, close() {} }; });
+    send!({ t: "partial", v: "what time is it", edge: true });
+    send!({ t: "partial", v: "what" });
+    expect(t.push(new Int16Array([1]))).toEqual([
+      { type: "partial", text: "what time is it", edge: true },
+      { type: "partial", text: "what" },
+    ]);
+  });
+});
