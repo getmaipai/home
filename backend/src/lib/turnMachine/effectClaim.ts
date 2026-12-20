@@ -145,6 +145,10 @@ function writeClaimShaped(text: string): boolean {
   const s = text.trim();
   if (/^(?:done|okay,? noted|noted)[.!?…]*$/i.test(s)) return true;
   if (/\b(?:i(?:'ll|’ll) remember|i\s+(?:added|set|saved|turned|removed|forgot|changed|dimmed|locked)|(?:is|are)\s+on\s+(?:the|your)\s+[^.!?\n]+?\s+list|(?:is|are)\s+(?:dimmed|off|on)|your\s+(?:alarm|reminder)\s+(?:is|has been)\s+set|\d{1,2}(?::\d{2})?\s*am\s+alarm\s+is\s+set|\b(?:saved|added)\b)/i.test(s)) return true;
+  if (/\bi\s*(?:'|’)?\s*(?:ve|have)?\s+(?:deleted|cleared|emptied|wiped|cancelled|canceled)\b/i.test(s)) return true;
+  if (/\b(?:list|reminders?|alarms?)\s+(?:is|are)\s+(?:now\s+)?(?:empty|gone|cleared|deleted|cancelled|canceled)\b/i.test(s)) return true;
+  if (/\b(?:is|are)\s+gone\b/i.test(s)) return true;
+  if (/^(?:deleted|cleared|emptied|cancelled|canceled)\b/i.test(s)) return true;
   return /^(?:got it|yes)\b.*(?:again|too|also|done|set|added|saved|changed|off|on|remember|forgot)/i.test(s);
 }
 

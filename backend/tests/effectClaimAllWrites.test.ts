@@ -7,7 +7,7 @@ const cases: Array<{ effect: Effect; reply: string; honest: string; packageId: s
   { effect: "reminder_set", reply: "I set your reminder.", honest: EFFECT_NOTHING_LINES.reminder_set, packageId: "remind", action: "create_reminder", message: "Remind me tomorrow" },
   { effect: "alarm_set", reply: "I set your alarm for 7:15.", honest: EFFECT_NOTHING_LINES.alarm_set, packageId: "timer", action: "set_alarm", message: "Set an alarm" },
   { effect: "device_changed", reply: "I turned off the porch light.", honest: EFFECT_NOTHING_LINES.device_changed, packageId: "lights-off", action: "off", message: "Turn off the porch light" },
-  { effect: "memory_saved", reply: "Saved — you like oat milk.", honest: EFFECT_NOTHING_LINES.memory_saved, packageId: "remember", action: "", message: "Remember I like oat milk" },
+  { effect: "memory_saved", reply: "Saved: you like oat milk.", honest: EFFECT_NOTHING_LINES.memory_saved, packageId: "remember", action: "", message: "Remember I like oat milk" },
 ];
 const judge = (effect: Effect) => async () => JSON.stringify({ effects: [effect] });
 const outcome = (c: typeof cases[number]): ToolExecutionOutcome => ({ callId: `call-${c.effect}`, packageId: c.packageId, args: c.packageId === "remember" ? { fact: "likes oat milk" } : { action: c.action, ...(c.action === "" ? { expression: "tomorrow" } : {}) }, status: "succeeded" });
@@ -79,6 +79,39 @@ describe("TRUTH-02 all write claims", () => {
       await checkWriteClaims(reply, [], async () => { called = true; return '{"effects":[]}'; });
       expect(called).toBe(true);
     }
+  });
+  test("deletion and clear claims reach the judge", async () => {
+    const replies = ["I deleted your shopping list.", "I've cleared the list.", "I have cleared the list.", "I emptied it.", "I wiped the reminders.", "I cancelled your 7 am alarm.", "I canceled your 7 am alarm.", "Your list is empty now.", "The reminders are gone.", "Your alarms are cleared.", "Deleted.", "Cleared the list.", "Emptied it.", "Cancelled.", "Canceled the alarm."];
+    for (const reply of replies) {
+      let called = false;
+      await checkWriteClaims(reply, [], async () => { called = true; return '{"effects":[]}'; });
+      expect(called, reply).toBe(true);
+    }
+  });
+  test("delete offers and questions do not reach the judge", async () => {
+    const replies = ["Want me to delete your shopping list?", "Should I clear the list?", "I can delete that.", "I'll delete it.", "I will delete it.", "Would you like me to clear the list?"];
+    for (const reply of replies) {
+      let called = false;
+      await checkWriteClaims(reply, [], async () => { called = true; return '{"effects":[]}'; });
+      expect(called, reply).toBe(false);
+    }
+  });
+  test("an unbacked delete claim becomes the list nothing-changed line", async () => {
+    const reply = "I deleted your shopping list.";
+    const result = await checkWriteClaims(reply, [], judge("list_changed"));
+    expect(result.unbacked).toContain("list_changed");
+    expect(result.text).toBe(EFFECT_NOTHING_LINES.list_changed);
+  });
+  test("a delete_list receipt keeps the delete claim", async () => {
+    const reply = "I deleted your shopping list.";
+    const receipt: ToolExecutionOutcome = { callId: "call-delete-list", packageId: "remind", args: { action: "delete_list" }, status: "succeeded" };
+    expect((await checkWriteClaims(reply, [receipt], judge("list_changed"))).text).toBe(reply);
+  });
+  test("a plain answer skips the judge", async () => {
+    let called = false;
+    const reply = "The capital of France is Paris.";
+    expect((await checkWriteClaims(reply, [], async () => { called = true; return '{"effects":[]}'; })).text).toBe(reply);
+    expect(called).toBe(false);
   });
   test("write prompt omits the person's request", async () => {
     let prompt = "";
