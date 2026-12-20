@@ -363,6 +363,30 @@ describe("SignInPage credential step is a numeric keypad (MOBILE-LIVE-01)", () =
     }
   });
 
+  test('"Show password" un-masks the password field and flips its own label to "Hide password"', async () => {
+    const { restore } = await openCredentialStep();
+    try {
+      await act(async () => {
+        fireEvent.click(buttonByText(/use a password instead/i));
+      });
+      const field = document.body.querySelector('#secret') as HTMLInputElement;
+      const reactPropsKey = Object.keys(field).find((key) => key.startsWith("__reactProps$"));
+      expect(reactPropsKey).toBeDefined();
+      expect((field as unknown as Record<string, { style?: { WebkitTextSecurity?: string } }>)[reactPropsKey!]?.style?.WebkitTextSecurity).toBe("disc");
+      const toggle = buttonByText(/^show password$/i);
+      expect(toggle.getAttribute("aria-pressed")).toBe("false");
+      await act(async () => {
+        fireEvent.click(toggle);
+      });
+      const shown = document.body.querySelector('#secret') as HTMLInputElement;
+      const shownPropsKey = Object.keys(shown).find((key) => key.startsWith("__reactProps$"));
+      expect((shown as unknown as Record<string, { style?: { WebkitTextSecurity?: string } }>)[shownPropsKey!]?.style?.WebkitTextSecurity).toBeUndefined();
+      expect(buttonByText(/^hide password$/i).textContent).toBe("Hide password");
+    } finally {
+      restore();
+    }
+  });
+
   test("'Use a password instead' reaches a password field and signs in, and 'Use a PIN instead' returns to the keypad", async () => {
     let sent: { secret?: string } = {};
     const { restore, onSignedIn } = await openCredentialStep({

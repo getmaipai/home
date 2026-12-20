@@ -62,6 +62,7 @@ export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
   // The hub restarting or updating: ask again by itself as soon as it answers.
   useWhenHubBack(profilesQuery.isError && isHubUnreachable(profilesQuery.error), () => { void profilesQuery.refetch(); });
   const [wantsPassword, setUsePassword] = useState(false);
+  const [showSecret, setShowSecret] = useState(false);
   const { selected, secret, setSecret, pendingToken, totpCode, setTotpCode, secretError, locked, attempt, tapError, busy, handleSecretSubmit, handleTotpSubmit, handleProfileTap, backToPicker } =
     useProfileSignIn(onSignedIn);
 
@@ -116,7 +117,7 @@ export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
                         shape="pill"
                         fill="surface"
                         // eslint-disable-next-line shadcn/no-inline-styles -- WebkitTextSecurity preserves the masked appearance of this text input.
-                        style={{ WebkitTextSecurity: "disc" } as MaskedSecretStyle}
+                        style={showSecret ? undefined : ({ WebkitTextSecurity: "disc" } as MaskedSecretStyle)}
                         autoCapitalize="off"
                         autoCorrect="off"
                         spellCheck={false}
@@ -136,6 +137,9 @@ export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
                         autoFocus
                         required
                       />
+                      <Button type="button" variant="ghost" size="sm" aria-pressed={showSecret} onClick={() => setShowSecret((v) => !v)}>
+                        {showSecret ? i18n._({ id: "Hide password", message: "Hide password" }) : i18n._({ id: "Show password", message: "Show password" })}
+                      </Button>
                     </div>
                   ) : (
                     <div className="flex flex-col items-center gap-3">
