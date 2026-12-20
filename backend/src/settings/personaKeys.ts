@@ -4,15 +4,15 @@
 // household member picks their own persona for their own conversations,
 // not one voice for the whole house.
 import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
-import { PERSONA_IDS } from "@/lib/persona";
+import { LIVE_PERSONA_IDS, STARTING_PERSONA_ID } from "@/lib/personaIds";
 
 export const PERSONA_SETTINGS_KEYS: SettingsKey[] = [
   SettingsKey.parse({
     key: "persona.active_id",
     scope: "person",
     selector: "select",
-    range: { options: [...PERSONA_IDS] },
-    default: "tessa",
+    range: { options: [...LIVE_PERSONA_IDS] },
+    default: STARTING_PERSONA_ID,
     label: "Personality",
     help: "How MaiPai talks to you: formality, complexity, and how much it follows up on what you say.",
     level: "basic",
