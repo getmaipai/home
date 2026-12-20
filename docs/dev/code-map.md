@@ -1363,6 +1363,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/chatVideo.ts` | MAX_FRAMES, answerVideo |
 | `backend/src/lib/perception/companionPresence.ts` | presenceOf, companionPresenceFor, pictureInterestsNote |
 | `backend/src/lib/perception/frigateEvents.ts` | FRIGATE_NOTICE_TEXT, createFrigateNotices |
+| `backend/src/lib/perception/greetingLine.ts` | greetingLine |
 | `backend/src/lib/perception/heardFact.ts` | saysSomethingLasting, noteHeardFact |
 | `backend/src/lib/perception/intake.ts` | takeIn, robotSource, CHAT_UPLOAD_SOURCE |
 | `backend/src/lib/perception/interactive.ts` | REMARK_LIMITS, newRemarkState, noteRemark, mayRemark |
