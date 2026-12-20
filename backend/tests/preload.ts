@@ -42,6 +42,35 @@ process.env.MAIPAI_FOCAL_DOWNLOAD ??= "0";
 // Song naming asks Shazam over the network; a test run must never reach it (a test that injects its own fetch still can).
 process.env.MAIPAI_SHAZAM_OFFLINE ??= "1";
 
+// Tests never inherit a developer's live engine endpoints. A deliberate
+// bench may opt into those endpoints with MAIPAI_BENCH=1.
+const LIVE_ENGINE_URL_KEYS = ["MAIPAI_LLAMA_SERVER_URL", "MAIPAI_BACKGROUND_URL", "MAIPAI_EMBED_URL"] as const;
+const INHERITED_ENGINE_PORTS = new Set<string>();
+for (const key of LIVE_ENGINE_URL_KEYS) {
+  const value = process.env[key];
+  if (!value) continue;
+  try {
+    const url = new URL(value);
+    if (["localhost", "127.0.0.1", "::1", "[::1]"].includes(url.hostname) && url.port) INHERITED_ENGINE_PORTS.add(url.port);
+  } catch { /* invalid configured URL is handled by its consumer */ }
+}
+if (process.env.MAIPAI_BENCH !== "1") for (const key of LIVE_ENGINE_URL_KEYS) delete process.env[key];
+
+// Refuse accidental connections to this machine's engine and Stack ports.
+// Random-port fixtures remain available to ordinary tests.
+const LIVE_MODEL_PORTS = new Set(["3000", "8770", "8771", "8772", "8773", "8774", "8775", "8776", "8777", "8787", "8788", "8789", "8790", "8791", "8792", "8793", "8794"]);
+const nativeFetch = globalThis.fetch.bind(globalThis);
+globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+  const request = input instanceof Request
+    ? init === undefined ? input : new Request(input, init)
+    : new Request(String(input), init);
+  const url = new URL(request.url);
+  if (process.env.MAIPAI_BENCH !== "1" && ["localhost", "127.0.0.1", "::1", "[::1]"].includes(url.hostname) && (LIVE_MODEL_PORTS.has(url.port) || INHERITED_ENGINE_PORTS.has(url.port))) {
+    throw new Error(`Tests cannot reach a live model or Stack on port ${url.port}; set MAIPAI_BENCH=1 to declare a bench.`);
+  }
+  return nativeFetch(input, init);
+}) as typeof fetch;
+
 let defaultScriptedStack: StackFixture;
 
 // FLAKE-LOAD-01 (cause d, port collision): a test server started with `Bun.serve({ port: 0 })` and no hostname binds the
@@ -220,7 +249,7 @@ beforeEach(async () => {
 // registration order can get wrong.
 afterEach(async () => {
   await __drainBackgroundWorkForTests();
-  delete process.env.MAIPAI_LLAMA_SERVER_URL;
+  if (process.env.MAIPAI_BENCH !== "1") for (const key of LIVE_ENGINE_URL_KEYS) delete process.env[key];
   __setDefaultStackClientForTests(defaultScriptedStack.client);
 });
 
