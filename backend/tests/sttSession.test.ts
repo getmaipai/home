@@ -626,6 +626,21 @@ describe("SttSession - RMS fallback VAD (no Silero model installed in tests)", (
     session.close();
   });
 
+  test("a session with its own edge silence marks the edge partial that early, and the default still waits 0.2 s", async () => {
+    for (const [edgeSilenceS, pauseMs, expected] of [[0.1, 140, 1], [undefined, 140, 0], [undefined, 250, 1]] as const) {
+      scriptTranscript("what is a good name for a small grey cat?");
+      const events: SttTestEvent[] = [];
+      const session = new SttSession({ ...config({ silenceTimeoutS: 0.9 }), ...(edgeSilenceS === undefined ? {} : { edgeSilenceS }) }, (e) => events.push(e));
+      for (let i = 0; i < 30; i++) session.pushPcm(loudFrame());
+      await flush();
+      await pushPause(session, pauseMs);
+      await flush();
+      expect(events.filter((e) => e.t === "partial" && "edge" in e)).toHaveLength(expected);
+      session.close();
+      fixture?.stop();
+    }
+  });
+
   test("silence alone never opens an utterance or calls transcribe", async () => {
     const events: SttTestEvent[] = [];
     const session = new SttSession(config(), (e) => events.push(e));

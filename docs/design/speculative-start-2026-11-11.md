@@ -188,3 +188,7 @@ household keeps at most 8 conversations warm (the oldest is dropped when a newer
 sends nothing), and a conversation is warmed again after a fold only within 30 minutes of its last warm; older ones are dropped
 and left to their next turn, which warms them again. One warm per conversation stays in flight (unchanged). Tests:
 `backend/tests/prefixPrewarm.test.ts` (the ninth conversation drops the first; a 31-minute-old warm is not repeated).
+
+## Robot duplex call (owner-approved 2026-12-20)
+
+The robot's duplex path starts a held turn on the edge partial (0.1 s into a pause) and reuses it only when the final words match exactly. The turn runs with the robot's ordinary band and gates; a crisis, repair or hub-target turn is dropped, and nothing is released, spoken or stored until the final words match and the safety and addressed gates pass. Counts-only logs as for chat.

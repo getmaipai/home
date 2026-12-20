@@ -28,6 +28,8 @@ export interface SttSessionConfig {
   partialIntervalS: number;
   /** Silence after a finished sentence that commits the turn. Defaults to SENTENCE_END_COMMIT_S; the robot call asks for less. */
   sentenceCommitS?: number;
+  /** Silence before the transcript at the first silent frame is marked as the edge of the pause. Defaults to EDGE_SILENCE_S. */
+  edgeSilenceS?: number;
   endpointing?: { endpointer: Endpointer; holdS: number };
   /** Crisis checked unfinished marker for the speculative start path. */
   turnEnd?: (text: string) => TurnEndScore;
@@ -278,7 +280,7 @@ export class SttSession {
         if (this.partialInFlight) this.redecodeAtEdge = true;
         else void this.emitPartial(true);
       }
-      if (this.pendingEdge !== null && this.silenceSamples >= EDGE_SILENCE_S * this.cfg.sampleRate) { const text = this.pendingEdge; this.pendingEdge = null; this.sendEdge(text); }
+      if (this.pendingEdge !== null && this.silenceSamples >= (this.cfg.edgeSilenceS ?? EDGE_SILENCE_S) * this.cfg.sampleRate) { const text = this.pendingEdge; this.pendingEdge = null; this.sendEdge(text); }
       const endpointing = this.cfg.endpointing;
       const baseSamples = this.cfg.silenceTimeoutS * this.cfg.sampleRate;
       const sentenceSamples = (this.cfg.sentenceCommitS ?? SENTENCE_END_COMMIT_S) * this.cfg.sampleRate;
@@ -438,7 +440,7 @@ export class SttSession {
           if (!this.closed && !this.finalizing) {
             if (!edge) this.send({ t: "partial", v: text });
             else if (!this.speaking || this.silenceSamples === 0) this.send({ t: "partial", v: text }); // the voice came back while it decoded
-            else if (this.silenceSamples >= EDGE_SILENCE_S * this.cfg.sampleRate) this.sendEdge(text);
+            else if (this.silenceSamples >= (this.cfg.edgeSilenceS ?? EDGE_SILENCE_S) * this.cfg.sampleRate) this.sendEdge(text);
             else this.pendingEdge = text;
           }
         }

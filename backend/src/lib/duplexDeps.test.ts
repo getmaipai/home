@@ -195,3 +195,78 @@ describe("splitSentences", () => {
     expect(await collect(splitSentences(chunks()))).toEqual(["It costs 3.50 dollars."]);
   });
 });
+
+describe("speculative start on the duplex path (owner-approved 2026-12-20)", () => {
+  type Run = { text: string; opts: Record<string, unknown>; released: boolean };
+  /** A fake turn whose model starts at once: it queues its tokens as soon as it is pulled and notes whether its hold ever came true. */
+  function fakeTurn(extra: Record<string, unknown> = {}) {
+    const runs: Run[] = [];
+    const run = ((_a: unknown, _s: string, text: string, opts: Record<string, unknown>) => {
+      const entry: Run = { text, opts, released: false };
+      runs.push(entry);
+      void (opts.speculation as { confirmed: Promise<boolean> } | undefined)?.confirmed.then((ok) => { entry.released = ok; });
+      async function* tokens() { yield "It is half past two. "; yield "Anything else?"; return { done: true }; }
+      return Promise.resolve({ ok: true, kind: "stream", conversationId: "conv-s", signal: { target: "chat", repair: "none" }, cueSuppressed: false, tokens: tokens(), finalize: () => ({}), ...extra }) as never;
+    }) as never;
+    return { runs, run };
+  }
+  const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 20));
+
+  test("an edge partial starts one held run and the same final words use it: one turn in all, released on the final", async () => {
+    const { runs, run } = fakeTurn();
+    const deps = makeDuplexDeps(actor, run);
+    deps.edge?.("what time is it", undefined);
+    await settle();
+    expect(runs).toHaveLength(1);
+    expect(runs[0]?.opts.speculation).toBeDefined();
+    expect(runs[0]?.released).toBe(false);
+    expect(await collect(deps.reply("what time is it", []))).toEqual(["It is half past two. ", "Anything else?"]);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]?.released).toBe(true);
+  });
+
+  test("different final words discard the held run and start an ordinary turn", async () => {
+    const { runs, run } = fakeTurn();
+    const deps = makeDuplexDeps(actor, run);
+    deps.edge?.("what time is it", undefined);
+    await settle();
+    await collect(deps.reply("what time is it in Paris", []));
+    expect(runs.map((r) => r.text)).toEqual(["what time is it", "what time is it in Paris"]);
+    expect(runs[0]?.released).toBe(false);
+    expect(runs[1]?.opts.speculation).toBeUndefined();
+  });
+
+  test("a crisis, repair or hub-target turn is never held: it is dropped and the final starts an ordinary turn", async () => {
+    for (const extra of [{ cueSuppressed: true }, { signal: { target: "chat", repair: "again" } }, { signal: { target: "hub", repair: "none" } }]) {
+      const { runs, run } = fakeTurn(extra);
+      const deps = makeDuplexDeps(actor, run);
+      deps.edge?.("what time is it", undefined);
+      await settle();
+      await collect(deps.reply("what time is it", []));
+      expect(runs).toHaveLength(2);
+      expect(runs[0]?.released).toBe(false);
+    }
+  });
+
+  test("a held run that failed to start, or an answer to an offer, never replaces the ordinary turn", async () => {
+    const calls: string[] = [];
+    const deps = makeDuplexDeps(actor, ((_a: unknown, _s: string, text: string, opts: Record<string, unknown>) => {
+      calls.push(opts.speculation ? "held" : "plain");
+      return Promise.resolve(opts.speculation ? { ok: false } : { ok: true, kind: "immediate", value: { reply: { text: "Fine." }, conversation_id: "c" } }) as never;
+    }) as never);
+    deps.edge?.("hello there", undefined);
+    await settle();
+    expect(await collect(deps.reply("hello there", []))).toEqual(["Fine."]);
+    expect(calls).toEqual(["held", "plain"]);
+  });
+
+  test("a held stream that fails ends in the same failure line an ordinary turn gives", async () => {
+    const deps = makeDuplexDeps(actor, (() => {
+      async function* tokens() { yield "Start. "; throw new Error("engine went away"); }
+      return Promise.resolve({ ok: true, kind: "stream", conversationId: "c", signal: { target: "chat", repair: "none" }, cueSuppressed: false, tokens: tokens(), finalize: () => ({}) }) as never;
+    }) as never);
+    deps.edge?.("tell me more", undefined);
+    await settle();
+    expect(await collect(deps.reply("tell me more", []))).toEqual(["I could not finish that answer. Please try again."]);
+  });
+});

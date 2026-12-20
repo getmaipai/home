@@ -16,7 +16,8 @@ import { makeSynthesizer, makeTranscriber } from "@/lib/duplexSpeech";
 import { prewarmPrefix } from "@/lib/prefixPrewarm";
 import type { DuplexDeps, GateResult } from "@/lib/duplexSession";
 import type { PersonRow } from "@/types";
-import { StreamSafetyRefusal, type StreamOutcome } from "@/lib/turnShared";
+import { StreamSafetyRefusal, conversationInCrisis, type StreamOutcome } from "@/lib/turnShared";
+import { SPECULATION_HOLD_MS, SPECULATION_MAX_WORDS, SPECULATIVE_START_KEY, newSpeculationHold, noteSpeculation, wordCount, type SpeculationHold } from "@/lib/speculation";
 import { safetyRefusalLine } from "@/lib/failureCopy";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { nameVoice, voicePrintAllowed } from "@/lib/perception/robotVoiceName";
@@ -268,6 +269,84 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     return gateOutcome(verdict);
   }
 
+  // Speculative start (owner-approved 2026-12-20, RULES.md rule 9): the turn begins on the edge partial and is held. Its model runs and its
+  // tokens are kept here; nothing is spoken, stored or executed until the final words match exactly and every gate has passed, because
+  // reply() is only called then. A different final, a crisis, repair or hub-target turn, a failed start, or 20 s of waiting discards it.
+  type TurnResult = Awaited<ReturnType<RunTurn>>;
+  type HeldRun = { text: string; hold: SpeculationHold; controller: AbortController; chunks: string[]; done: boolean; outcome: StreamOutcome | undefined; error: unknown; wake: (() => void) | null; timer: ReturnType<typeof setTimeout>; result: Promise<TurnResult | null>; iterator: AsyncIterator<string> | null };
+  let held: HeldRun | null = null;
+  const same = (a: string, b: string): boolean => a.trim() === b.trim();
+  function discardHeld(kind: "discarded" | "aborted" = "discarded"): void {
+    const run = held;
+    held = null;
+    if (!run) return;
+    clearTimeout(run.timer);
+    run.hold.resolve(false);
+    run.controller.abort();
+    void run.iterator?.return?.(undefined as never)?.catch?.(() => undefined);
+    noteSpeculation(kind);
+  }
+  function startHeld(text: string): void {
+    if (getHouseholdSettingValue(SPECULATIVE_START_KEY) !== true) return;
+    if (text.trim() === "" || wordCount(text) > SPECULATION_MAX_WORDS) return;
+    if (held && same(held.text, text)) return;
+    discardHeld();
+    const hold = newSpeculationHold();
+    const controller = new AbortController();
+    const run: HeldRun = { text, hold, controller, chunks: [], done: false, outcome: undefined, error: undefined, wake: null, iterator: null, result: Promise.resolve(null),
+      timer: setTimeout(() => { if (held === run) discardHeld("aborted"); }, SPECULATION_HOLD_MS) };
+    (run.timer as { unref?: () => void }).unref?.();
+    held = run;
+    noteSpeculation("started");
+    run.result = (async () => {
+      const result: any = await runTurn(actor, "robot", text, { spoken: true, conversationId, signal: controller.signal, speculation: { confirmed: hold.promise }, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}) });
+      if (!result?.ok || result.kind !== "stream") { if (held === run) discardHeld("aborted"); return null; }
+      if (conversationInCrisis(result.conversationId) || result.cueSuppressed || result.signal?.repair !== "none" || result.signal?.target === "hub") {
+        noteSpeculation("refused", "crisis, repair or hub-target turn");
+        if (held === run) discardHeld("aborted");
+        return null;
+      }
+      const iterator = result.tokens[Symbol.asyncIterator]() as AsyncIterator<string>;
+      run.iterator = iterator;
+      void (async () => {
+        try {
+          for (;;) {
+            const step = await iterator.next();
+            if (step.done) { run.outcome = step.value as unknown as StreamOutcome; break; }
+            run.chunks.push(step.value);
+            run.wake?.();
+          }
+        } catch (error) { run.error = error; }
+        run.done = true;
+        run.wake?.();
+      })();
+      async function* replay(): AsyncGenerator<string, StreamOutcome | undefined> {
+        let at = 0;
+        for (;;) {
+          if (at < run.chunks.length) { yield run.chunks[at++]!; continue; }
+          if (run.error !== undefined) throw run.error;
+          if (run.done) return run.outcome;
+          await new Promise<void>((resolve) => { run.wake = resolve; });
+        }
+      }
+      result.tokens = replay();
+      return result as TurnResult;
+    })().catch(() => { if (held === run) discardHeld("aborted"); return null; });
+  }
+  /** The held run's result when the final words are exactly its words; otherwise it is discarded and null comes back. */
+  async function takeHeld(text: string, offerId: string | undefined): Promise<TurnResult | null> {
+    const run = held;
+    if (!run) return null;
+    if (offerId !== undefined || !same(run.text, text)) { discardHeld(); return null; }
+    const result = await run.result;
+    if (result === null || held !== run) return null;
+    held = null;
+    clearTimeout(run.timer);
+    run.hold.resolve(true);
+    noteSpeculation("confirmed");
+    return result;
+  }
+
   async function* reply(
     text: string,
     _history: { role: "user" | "assistant"; text: string }[] = [],
@@ -290,7 +369,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       return pending;
     }
     try {
-      const result = yield* orFiller(runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
+      const heldResult = await takeHeld(text, options?.offerId);
+      const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
       if (!result.ok) {
         spoken = "I could not answer that. Please try again.";
         yield spoken;
@@ -374,7 +454,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     warm,
     utteranceGate,
     safetyFirstGate,
-    ...(addressed ? { woke: () => addressed.woke(), edge: (text: string, directionRad?: number) => addressed.prefetch(text, directionRad) } : {}),
+    ...(addressed ? { woke: () => addressed.woke() } : {}),
+    edge: (text: string, directionRad?: number) => { addressed?.prefetch(text, directionRad); startHeld(text); },
     wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
     ...(robotDeviceId ? { robotCommand: (text: string) => robotCommandFor(text, robotDeviceId) } : {}),
