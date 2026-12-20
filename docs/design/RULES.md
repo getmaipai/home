@@ -653,7 +653,7 @@ R3. **The look is context, never a claim.** A live description rides into that r
     and to say plainly when it cannot see. It applies to every age band; a child's or teen's robot gets the same data protections and the usual output gate.
 R4. **A robot turn still carries no picture.** The turn route's rule that pictures ride only on written chat turns is unchanged; the
     robot's look reaches the model only as the description above.
-R5. Recognition only names; it never raises an age band, opens memory or authorizes an action.
+R5. Recognition only names; it never raises an age band or authorizes an action, and it never opens memory, with one exception. On a robot, a voice that matches an enrolled adult's own voice print at the confirmed level, while that adult's voice print enrollment is on, is speaker evidence for that adult's own memory, and only while no other person is present. It never applies to a child or a teen, never to a face match alone, never to a claimed name, and never to another person's memory. When the match is anything less than confirmed, the turn is treated as an unknown speaker.
 
 ## Place memory
 
