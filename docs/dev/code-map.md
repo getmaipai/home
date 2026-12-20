@@ -344,7 +344,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/UpdateOverlay.tsx` | parseUpdateStatus, UpdateOverlay |
 | `frontend/src/shell/VoiceStage.tsx` | VoiceStage |
 | `frontend/src/shell/activityRows.tsx` | isFinished, ACTIVITY_CARD_KIND, stateWord, actionLabel, sourceName, lineOf |
-| `frontend/src/shell/ambientRing.tsx` | ambientRingFromWake, effectiveAmbientRing, chatAmbientRing, AmbientRingProvider, useAmbientRing, useAmbientRingValue |
+| `frontend/src/shell/ambientRing.tsx` | AMBIENT_DONE_CLEARED_EVENT, ambientRingFromWake, effectiveAmbientRing, backgroundAmbientRing, chatAmbientRing, AmbientRingProvider |
 | `frontend/src/shell/audioSessionContext.tsx` | AudioSessionProvider, useAudioSession, useAudioSessionState, useMiniBar, useAudioRegistration |
 | `frontend/src/shell/components/DataTableControls.tsx` | DataTableControls |
 | `frontend/src/shell/components/DataTableRowActions.tsx` | DataTableRowActions |
