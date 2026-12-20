@@ -43,14 +43,37 @@ describe("ComposerVoiceControls (HANDSFREE-01 (b); mounted via ComposerExtraEnd,
   // list is now the overview-not-answered-yet case (the query's first
   // render, or a genuinely broken /api/engines) - readyRole() still has
   // to read that as not-ready, not crash.
-  test("absent when the overview reports no roles at all", async () => {
+  // CHAT-09: not-ready reads as a disabled pill carrying the reason, not as an absent row.
+  test("disabled with the reason when the overview reports no roles at all", async () => {
     const restore = stubEngines([]);
     try {
       const view = renderWithQueryClient(<AdminContext.Provider value><ComposerVoiceControls /></AdminContext.Provider>);
-      await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
-      expect(view.queryByLabelText("Start a voice conversation")).toBeNull();
+      const button = await view.findByLabelText(/Start a voice conversation/);
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+      expect(button.getAttribute("aria-label")).toBe("Start a voice conversation. Voice is not set up on this hub yet.");
+      expect(button.textContent).toContain("Voice is not set up on this hub yet.");
     } finally {
       restore();
+    }
+  });
+
+  // CHAT-09: the one moment the row really is absent - before the health row has been read at all.
+  test("absent only while the health row has not arrived yet", async () => {
+    let releaseHealth: (value: Response) => void = () => {};
+    const healthGate = new Promise<Response>((resolve) => { releaseHealth = resolve; });
+    const original = globalThis.fetch;
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("/api/health")) return healthGate;
+      return Promise.resolve(new Response("{}", { status: 200 }));
+    }) as unknown as typeof fetch;
+    try {
+      const view = renderWithQueryClient(<AdminContext.Provider value><ComposerVoiceControls /></AdminContext.Provider>);
+      expect(view.queryByLabelText(/Start a voice conversation/)).toBeNull();
+      releaseHealth(Response.json({ voice_call_ready: true, engines: {} }));
+      expect(await view.findByLabelText("Start a voice conversation")).toBeTruthy();
+    } finally {
+      globalThis.fetch = original;
     }
   });
 
@@ -99,30 +122,31 @@ describe("ComposerVoiceControls (HANDSFREE-01 (b); mounted via ComposerExtraEnd,
   });
 
   for (const bad of ["offline", "notInstalled"]) {
-    test(`absent when tts is ${bad}`, async () => {
+    test(`disabled with the reason when tts is ${bad}`, async () => {
       const restore = stubEngines([
         { id: "stt", state: "ready" },
         { id: "tts", state: bad },
       ]);
       try {
         const view = renderWithQueryClient(<AdminContext.Provider value><ComposerVoiceControls /></AdminContext.Provider>);
-        await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
-        await new Promise((r) => setTimeout(r, 50));
-        expect(view.queryByLabelText("Start a voice conversation")).toBeNull();
+        const button = await view.findByLabelText(/Start a voice conversation/);
+        expect((button as HTMLButtonElement).disabled).toBe(true);
+        expect(button.getAttribute("aria-label")).toBe("Start a voice conversation. Voice is not set up on this hub yet.");
       } finally {
         restore();
       }
     });
   }
 
-  test("absent when only stt is present and tts has no role", async () => {
+  test("disabled with the reason when only stt is present and tts has no role", async () => {
     const restore = stubEngines([
       { id: "stt", state: "ready" },
     ]);
     try {
       const view = renderWithQueryClient(<AdminContext.Provider value><ComposerVoiceControls /></AdminContext.Provider>);
-      await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
-      expect(view.queryByLabelText("Start a voice conversation")).toBeNull();
+      const button = await view.findByLabelText(/Start a voice conversation/);
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+      expect(button.getAttribute("aria-label")).toBe("Start a voice conversation. Voice is not set up on this hub yet.");
     } finally {
       restore();
     }

@@ -55,10 +55,15 @@ function WaveformButton({ onClick, engineDown, on, busy }: { onClick: () => void
   );
 }
 
-/** Renders only when both `stt` and `tts` roles are installed, loaded or ready (HANDSFREE-01's
- * own acceptance: "voice and glance have no controls" without them) -
- * absent, not disabled, the same posture Create image and the composer
- * Attach's other role-gated rows already take. */
+// CHAT-09: the pill used to vanish until both speech roles answered, so the icon came and went while the
+// health row loaded and stayed gone forever on a hub with no voice set up. It is on the bar from the first
+// reading onward, and the reason it cannot start a call rides along in the tooltip and the aria-label.
+const NOT_READY_REASON = "Voice is not set up on this hub yet.";
+
+/** Renders as soon as the health row has been read (`useHealthQuery().data` is no longer `undefined`) and
+ * stays there: enabled once `voice_call_ready` is true, disabled with the reason carried in its tooltip and
+ * aria-label while it is not (CHAT-09). Before that first reading nothing is known about the hub yet, so the
+ * row is absent rather than a button that would lie about what it can do. */
 export function ComposerVoiceControls({ disabled = false, engineDown }: { disabled?: boolean; engineDown?: string | undefined }) {
   // VOICE-LIVE-02: `null` here (no VoiceSessionProvider in this tree)
   // means this component was mounted somewhere other than ChatPage's
@@ -67,8 +72,10 @@ export function ComposerVoiceControls({ disabled = false, engineDown }: { disabl
   // posture the rest of this file already takes for a role that isn't
   // ready.
   const session = useVoiceSession();
+  const health = useHealthQuery().data;
   // A running written turn dims the button, it never removes it: a long Thinking or Max answer would otherwise
   // make the icon vanish and come back (owner, 2026-11-01).
-  if (!useVoiceCallReady(false, engineDown)) return null;
-  return <WaveformButton onClick={() => session?.setOpen(true)} engineDown={engineDown} on={session?.open === true} busy={disabled} />;
+  if (health === undefined) return null;
+  const reason = health.voice_call_ready === true ? engineDown : engineDown ?? NOT_READY_REASON;
+  return <WaveformButton onClick={() => session?.setOpen(true)} engineDown={reason} on={session?.open === true} busy={disabled} />;
 }
