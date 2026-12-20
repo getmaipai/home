@@ -260,7 +260,8 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
         if (row.surface !== "chat") throw new Error("This conversation is not a chat.");
         if (row.status === "closed") closedConversationIds.add(remoteId);
         else closedConversationIds.delete(remoteId);
-        return { status: "regular", remoteId: row.id, title: row.title ?? undefined };
+        // The same metadata list() gives: without it an opened chat drops out of its project and its pin in the column.
+        return { status: "regular", remoteId: row.id, title: row.title ?? undefined, custom: rememberCustom(row.id, { pinned: row.pinned, folder_id: row.folder_id ?? null }) };
       } catch (error) {
         onOpenFailed?.(remoteId);
         throw error;

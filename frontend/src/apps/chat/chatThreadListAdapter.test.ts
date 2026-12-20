@@ -191,6 +191,11 @@ describe("saved conversations", () => {
 // Chat's thread list - each covered by the test BACKLOG.md's own exit
 // check names, rather than one broad smoke test.
 describe("HOME-UI-02e: restored Conversations functions", () => {
+  test("an opened chat keeps its project and pin, the same metadata the list gives", async () => {
+    globalThis.fetch = mock(async () => Response.json({ id: "conv-inproject", surface: "chat", title: "In a project", status: "open", pinned: true, folder_id: "folder-a" })) as unknown as typeof fetch;
+    expect((await createChatThreadListAdapter("Sage").fetch("conv-inproject")).custom).toEqual({ pinned: true, folder_id: "folder-a" });
+  });
+
   test("a person picker: an admin viewing a child's own id lists only that child's conversations", async () => {
     let requestedPath = "";
     globalThis.fetch = mock(async (input: RequestInfo | URL) => {
