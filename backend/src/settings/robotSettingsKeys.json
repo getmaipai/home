@@ -208,6 +208,24 @@
     ]
   },
   {
+    "key": "robot.follow_gaze",
+    "scope": "device",
+    "selector": "boolean",
+    "default": false,
+    "label": "Look where people look",
+    "help": "The robot sometimes glances at what a person is looking at, then looks back. It uses its own camera and keeps no picture. Off when the camera is off.",
+    "copy": {
+      "does": "Lets the robot sometimes glance at what a person is looking at."
+    },
+    "level": "basic",
+    "secret": false,
+    "lives_in": "robot.hello",
+    "honoured_by": [
+      "home",
+      "bot"
+    ]
+  },
+  {
     "key": "robot.follow_up.seconds",
     "scope": "device",
     "selector": "number",
