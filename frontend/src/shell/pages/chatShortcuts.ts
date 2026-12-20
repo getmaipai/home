@@ -3,6 +3,28 @@ import { CHAT_COMMAND_SHORTCUTS } from "@/apps/chat/chatCommands";
 
 export const CHAT_SHORTCUTS = CHAT_COMMAND_SHORTCUTS.map(({ name, shortcut }) => [name, shortcut] as const);
 
+// CHAT-01: the chat shortcuts find their control by a marker the markup already carries, never by an English aria-label, so the
+// same binding works in every language. The composer's field sits inside the kit composer shell (`data-slot="aui_composer-shell"`),
+// the conversation column's search is the kit section sidebar's own search slots, and the column toggle is either the kit sidebar's
+// toggle or show button or the phone header's button pointing at the thread column.
+/** Where the composer's text field lives, best marker first: the kit composer
+ * shell's slot, then the kit field's own class, then any labelled field. */
+export const COMPOSER_FIELD_SELECTORS = ['[data-slot="aui_composer-shell"] textarea', "textarea.aui-composer-input", "textarea[aria-label]"] as const;
+
+/** The composer's text field, or null when the page draws none. Markers are tried in order, so the first hit is the real field
+ * rather than whichever labelled textarea happens to sit earlier in the document. */
+export function composerField(root: ParentNode = document): HTMLElement | null {
+  for (const selector of COMPOSER_FIELD_SELECTORS) {
+    const found = root.querySelector<HTMLElement>(selector);
+    if (found) return found;
+  }
+  return null;
+}
+/** The conversation column's search control, open or closed. */
+export const CHAT_SEARCH_SELECTOR = '[data-slot="section-sidebar-search"], [data-slot="section-sidebar-search-button"], [data-slot="section-sidebar-search-input"], [data-slot="section-sidebar-show"], button[aria-controls="next-chat-threads"]';
+/** The conversation column's collapse/expand control, desktop or phone. */
+export const SIDEBAR_TOGGLE_SELECTOR = '[data-slot="section-sidebar-toggle"], [data-slot="section-sidebar-show"], button[aria-controls="next-chat-threads"]';
+
 /** The one Cmd/Ctrl+B binding for the current app column. Chat and Settings
  * both provide their own shared column hook's toggle here. */
 export function registerSidebarToggleShortcut(toggleSidebar?: () => void): () => void {
@@ -61,7 +83,7 @@ export function registerChatShortcuts({
       if (onNew) onNew(); else void aui.threads.switchToNewThread();
     } else if (matches("focus-composer")) {
       event.preventDefault();
-      document.querySelector<HTMLElement>('[aria-label="Message input"]')?.focus();
+      composerField()?.focus();
     } else if (matches("stop-reply") && isRunning && !event.defaultPrevented) {
       // ACTIVITY-01d: an Esc an open panel or menu already used to close
       // itself (Radix prevents its default) is not also a stop.

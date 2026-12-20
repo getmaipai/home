@@ -6,6 +6,7 @@ import { ConversationMap } from "@maipai/ui/src/elements/conversation-map";
 import { messagesForSearch, useScrollToMessage, useVisibleMessageIds } from "@maipai/ui/src/elements/thread.aui";
 import { ChatExtrasContext } from "@/apps/chat/ChatThread";
 import { buildChatCommands, type ChatCommandAction } from "@/apps/chat/chatCommands";
+import { CHAT_SEARCH_SELECTOR, SIDEBAR_TOGGLE_SELECTOR, composerField } from "@/shell/pages/chatShortcuts";
 import { ChatAvailabilityContext } from "@/apps/chat/useChatAvailability";
 import { useIncognitoContext } from "@/shell/incognitoContext";
 import { setPendingChatFolder } from "@/apps/chat/chatThreadListAdapter";
@@ -46,7 +47,7 @@ export function ChatThreadExtras() {
       setPendingChatFolder(null);
       void aui.threads.switchToNewThread();
     },
-    focusComposer: () => document.querySelector<HTMLElement>('[aria-label="Message input"]')?.focus(),
+    focusComposer: () => composerField()?.focus(),
     stopReply: () => aui.thread.cancelRun(),
     openPalette: () => setPaletteOpen(true),
     toggleSidebar,
@@ -61,8 +62,8 @@ export function ChatThreadExtras() {
   const commands = useMemo(() => buildChatCommands(actions, {
     isRunning,
     canUseIncognito,
-    canSearchChats: threadIds.length > 0 && Boolean(document.querySelector('[aria-label="Search chats"], [aria-label="Show conversations"], [aria-label="Show threads"]')),
-    canToggleSidebar: Boolean(document.querySelector('[aria-label="Show conversations"], [aria-label="Hide conversations"], [aria-label="Show threads"], [aria-label="Hide threads"]')),
+    canSearchChats: threadIds.length > 0 && Boolean(document.querySelector(CHAT_SEARCH_SELECTOR)),
+    canToggleSidebar: Boolean(document.querySelector(SIDEBAR_TOGGLE_SELECTOR)),
     available: availability !== "unavailable",
     canOpenSettings: Boolean(openSettings),
     paletteOpen,
