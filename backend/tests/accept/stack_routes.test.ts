@@ -165,3 +165,17 @@ test("PERCEPT-24: an unknown picture is investigated (fingerprint, then its word
     expect(ran.some((p) => p.endsWith("/images/things/fingerprint")), `round ${round}: no fingerprint check`).toBe(true);
   }
 }, 300_000);
+
+test("PERCEPT-05: the Stack's text reader reads a Spanish sign, tags it Spanish", async () => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600"><rect width="1200" height="600" fill="#fdf6e3"/>
+    <text x="600" y="200" font-size="64" font-family="Helvetica" fill="#101010" text-anchor="middle">Biblioteca del barrio</text>
+    <text x="600" y="330" font-size="56" font-family="Helvetica" fill="#101010" text-anchor="middle">Abierta todos los días</text>
+    <text x="600" y="450" font-size="56" font-family="Helvetica" fill="#101010" text-anchor="middle">por favor cierre la puerta</text></svg>`;
+  const seen = answered.length;
+  await ask("What is this?", new Uint8Array(await sharp(Buffer.from(svg)).png().toBuffer()));
+  const read = answered.slice(seen).find((a) => a.path.endsWith("/images/text/read"));
+  expect(read?.status, JSON.stringify(read?.body)).toBe(200);
+  expect(JSON.stringify(read!.body.lines)).toMatch(/Biblioteca/i);
+  expect(JSON.stringify(read!.body.lines)).toMatch(/puerta/i);
+  expect(read!.body.language).toBe("es");
+}, 300_000);

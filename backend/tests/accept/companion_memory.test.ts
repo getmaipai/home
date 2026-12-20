@@ -97,7 +97,7 @@ beforeAll(async () => {
       if (!/what is this|recognise|remember|logo/i.test(said) || lastToolReply(request)) return undefined;
       // A turn where the person names the mark carries that name into the call; a plain ask carries none.
       const named = /remember/i.test(said);
-      return [{ id: "call-1", type: "function", function: { name: "identify_thing", arguments: JSON.stringify({ remember_as: named ? BRAND : "", logo: named }) } }];
+      return [{ id: "call-1", type: "function", function: { name: "identify_thing", arguments: JSON.stringify({ remember_as: named ? (/This is our (.+?) mark/.exec(said)?.[1] ?? BRAND) : "", logo: named }) } }];
     },
   );
   stack.vision = true;
@@ -241,3 +241,16 @@ test("PERCEPT-62: a person one bot met, and what that bot heard them say, stay w
   const jazz = kept.find((r) => /jazz/.test(r.text));
   expect(jazz?.companion_id, "what bot A heard is not bound to bot A's companion: " + JSON.stringify(kept)).toBe(A);
 }, 600_000);
+
+test("PERCEPT-L62: two companions taught different names for one picture each recall only their own", async () => {
+  const picture = new Uint8Array(await sharp({ create: { width: 640, height: 480, channels: 3, background: "#5a3d8a" } }).png().toBuffer());
+  const [mine, theirs] = ["Sprout Cycling", "Marlow Bakery"];
+  expect(await ask(A, `This is our ${mine} mark. Remember it as a logo.`, picture)).toContain(mine);
+  expect(await ask(B, `This is our ${theirs} mark. Remember it as a logo.`, picture)).toContain(theirs);
+  const fromA = await ask(A, "What is this?", picture);
+  expect(fromA, "companion A lost its own name for the picture").toContain(mine);
+  expect(fromA, "companion A said what companion B was taught").not.toContain(theirs);
+  const fromB = await ask(B, "What is this?", picture);
+  expect(fromB, "companion B lost its own name for the picture").toContain(theirs);
+  expect(fromB, "companion B said what companion A was taught").not.toContain(mine);
+}, 400_000);

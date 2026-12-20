@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { lastToolReply, pictureChat } from "./chatRig";
 import { FakeStack } from "./fakeStack";
 import { HomeProcess, type Session } from "./homeProcess";
+import { forward, startRealStack } from "./realStack";
 
 const BRAND = "Juniper Athletics";
 const SHAPE = "a solid triangle pointing upward";
@@ -14,6 +15,9 @@ let stack: FakeStack;
 let owner: Session;
 const ask = pictureChat(() => home, () => owner);
 const asked: string[] = [];
+/** Set by the case that wants the Stack's own picture fingerprint instead of the unrelated stand-in vectors. */
+let realUrl: string | null = null;
+const answered: Array<{ path: string; status: number; body: any }> = [];
 
 /** An item of one color with a mark on it: the yellow mark is the taught triangle, the blue one is some other mark. */
 async function item(background: string, mark: "yellow" | "blue"): Promise<Uint8Array> {
@@ -54,6 +58,7 @@ beforeAll(async () => {
     },
     async (path, req) => {
       if (path.endsWith("/images/things/fingerprint")) {
+        if (realUrl) return forward(realUrl, path, req, answered);
         const form = await req.formData();
         const vector = vectorOf(new Uint8Array(await (form.get("image") as unknown as Blob).arrayBuffer()));
         return Response.json({ model: "image-tool-dinov2-base", dims: 64, vector_b64: Buffer.from(vector.buffer).toString("base64") });
@@ -89,3 +94,23 @@ test("PERCEPT-27: a taught logo is named on a different item, not on another mar
   for (const row of things) expect((await owner.request(`/api/perception/things/${row.id}`, { method: "DELETE" })).status).toBeLessThan(300);
   expect(await ask("What is this?", await item("#114422", "yellow")), "a forgotten logo was still named").not.toContain(BRAND);
 }, 300_000);
+
+test("PERCEPT-L1: with the Stack's own fingerprint, three unrelated pictures are not given the taught logo's name and the taught item is", async () => {
+  const real = await startRealStack();
+  realUrl = real.url;
+  try {
+    const draw = async (body: string) => new Uint8Array(await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="500">${body}</svg>`)).png().toBuffer());
+    const unrelated = [
+      await draw(Array.from({ length: 120 }, (_, i) => `<rect x="${(i % 12) * 50}" y="${Math.floor(i / 12) * 50}" width="50" height="50" fill="${(i + Math.floor(i / 12)) % 2 ? "#000000" : "#ffffff"}"/>`).join("")),
+      await draw('<rect width="600" height="500" fill="#87ceeb"/><rect y="320" width="600" height="180" fill="#2e7d32"/><circle cx="480" cy="90" r="45" fill="#ffffff"/><polygon points="80,320 220,140 360,320" fill="#6d6d6d"/>'),
+      await draw('<rect width="600" height="500" fill="#f4f4f4"/>' + Array.from({ length: 14 }, (_, i) => `<rect x="60" y="${50 + i * 30}" width="${300 + (i * 37) % 180}" height="10" fill="#222222"/>`).join("")),
+    ];
+    const taught = await item("#ffffff", "yellow");
+    expect(await ask(`This is our ${BRAND} mark. Remember it as a logo.`, taught)).toContain(BRAND);
+    for (const [n, picture] of unrelated.entries()) expect(await ask("What is this?", picture), `unrelated picture ${n + 1} was given the taught name`).not.toContain(BRAND);
+    expect(await ask("What is this?", taught), "the taught item was not named").toContain(BRAND);
+    const prints = answered.filter((a) => a.path.endsWith("/images/things/fingerprint"));
+    expect(prints.length).toBeGreaterThanOrEqual(4);
+    for (const print of prints) { expect(print.status, JSON.stringify(print.body)).toBe(200); expect(print.body.dims).toBeGreaterThan(100); }
+  } finally { realUrl = null; real.stop(); }
+}, 400_000);

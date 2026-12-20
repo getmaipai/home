@@ -75,3 +75,24 @@ test("lying but moving, or lying from the start, tells nobody", async () => {
   expect(looks, "the hub never looked").toBeGreaterThan(5);
   expect(await told(marlow)).toBe(0);
 }, 600_000);
+
+test("PERCEPT-04: someone who gets back up before the wait ends is not told about, and a later fall still is", async () => {
+  posture = "upright"; moving = false; looks = 0;
+  const { marlow } = await setup();
+  const looked = async (n: number): Promise<void> => {
+    const from = looks, end = Date.now() + 90_000;
+    while (looks < from + n && Date.now() < end) await Bun.sleep(1000);
+    expect(looks, "the hub stopped looking through the camera").toBeGreaterThanOrEqual(from + n);
+  };
+  await looked(2);
+  posture = "lying";
+  await Bun.sleep(100_000);                          // past the minute of stillness, inside the two minutes for an answer
+  posture = "upright";
+  await looked(2);
+  await Bun.sleep(150_000);                          // well past when the carer would have been told
+  expect(await told(marlow), "the carer was told about somebody who had got back up").toBe(0);
+  posture = "lying";                                 // the same watch is still live: a second fall is told once
+  const end = Date.now() + 5 * 60_000;
+  while ((await told(marlow)) === 0 && Date.now() < end) await Bun.sleep(3000);
+  expect(await told(marlow), "the second fall was never told").toBe(1);
+}, 900_000);

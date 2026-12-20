@@ -7,12 +7,16 @@ import sharp from "sharp";
 import { FakeStack, wavWithBursts } from "./fakeStack";
 import { HomeProcess, pairRobot, type Session } from "./homeProcess";
 import { RobotProcess } from "./robotProcess";
+import { forward, startRealStack } from "./realStack";
 
 let home: HomeProcess;
 let stack: FakeStack;
 let owner: Session;
 let deviceToken = "";
 let robot: RobotProcess | undefined;
+/** Set by the case that wants the Stack's own text reader instead of the stand-in that knows this file's screens. */
+let realUrl: string | null = null;
+const answered: Array<{ path: string; status: number; body: any }> = [];
 const TITLE = "The Wandering Lighthouse";
 const textOf = (request: any) => JSON.stringify(request?.messages ?? "");
 
@@ -50,6 +54,7 @@ beforeAll(async () => {
     },
     async (path, req) => {
       if (!path.endsWith("/images/text/read")) return undefined;
+      if (realUrl) return forward(realUrl, path, req, answered);
       const form = await req.formData();
       const jpeg = new Uint8Array(await (form.get("image") as unknown as Blob).arrayBuffer());
       const mine = await signature(jpeg);
@@ -100,3 +105,27 @@ test("a frame with a title on it is named, and a blank frame is not", async () =
   expect(blank, "the robot named a title from a blank screen").not.toContain(TITLE);
   expect(blank.toLowerCase(), "the robot did not say it could not tell").toMatch(/could not|cannot|can't|not sure|did not look into/);
 }, 400_000);
+
+test("PERCEPT-01: the Stack's own reader reads a title no stand-in knows off the screen, and the robot says it", async () => {
+  const real = await startRealStack();
+  realUrl = real.url;
+  try {
+    const other = "The Copper Orchard";
+    const said = await askAbout(await frame(other));
+    const read = answered.find((a) => a.path.endsWith("/images/text/read"));
+    expect(read?.status, JSON.stringify(read?.body)).toBe(200);
+    expect(JSON.stringify(read!.body.lines)).toContain("Copper Orchard");
+    expect(said, "the robot did not say the title that was on the screen").toContain("Copper Orchard");
+    expect(said).not.toContain(TITLE);
+  } finally { realUrl = null; real.stop(); }
+}, 400_000);
+
+test("PERCEPT-L3: a busy picture with no words on it is given no show's name", async () => {
+  const shapes = Array.from({ length: 60 }, (_, i) => `<circle cx="${(i * 211) % 1280}" cy="${(i * 97) % 720}" r="${20 + (i % 5) * 14}" fill="${["#c33", "#3c6", "#36c", "#dc3"][i % 4]}"/>`).join("");
+  const picture = new Uint8Array(await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="#234"/>${shapes}</svg>`)).jpeg({ quality: 90 }).toBuffer());
+  const before = stack.paths.length;
+  const said = await askAbout(picture);
+  expect(stack.paths.slice(before).some((p) => p.endsWith("/images/text/read")), "the screen was never read").toBe(true);
+  expect(said, "a show was named from a picture with no words").not.toContain(TITLE);
+  expect(said.toLowerCase(), "the robot did not say it could not tell").toMatch(/could not|cannot|can't|not sure|did not look into/);
+}, 300_000);

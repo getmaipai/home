@@ -73,3 +73,21 @@ test("a face is named, still named after both processes restart, and a stranger 
   const other = await lookAndAsk(await stranger());
   expect(other, "a stranger was named Sage").not.toMatch(/Recognized from enrolled faces: Sage/);
 }, 600_000);
+
+test("PERCEPT-L2: a second named face is called by its own name, and neither is called by the other's", async () => {
+  const made = await owner.post("/api/people", { displayName: "Juniper", role: "adult", secret: "correcthorse" });
+  expect(made.status, await made.clone().text()).toBe(201);
+  const enrolling = await faceNumbers(await stranger());
+  expect(enrolling, "no face found in the second enrolment picture").not.toBeNull();
+  const saved = await owner.post("/api/biometric-prints/enrollments", { person_id: ((await made.json()) as { id: string }).id, model_id: "sface-2021dec", samples: [{ embedding: enrolling }] });
+  expect(saved.status, await saved.clone().text()).toBe(201);
+  const recognized = (text: string) => /Recognized from enrolled faces: ([^.\\"]*)/.exec(text)?.[1] ?? "";
+  await home.restart();                                              // nothing of an earlier scene is left
+  const other = recognized(await lookAndAsk(new Uint8Array(await sharp(`${FACE_MODELS}/stranger.jpg`).modulate({ brightness: 1.1 }).jpeg({ quality: 75 }).toBuffer())));
+  expect(other, "the second named face was not recognized").toContain("Juniper");
+  expect(other).not.toContain("Sage");
+  await home.restart();
+  const first = recognized(await lookAndAsk(await person(1)));
+  expect(first, "the first named face was not recognized").toContain("Sage");
+  expect(first).not.toContain("Juniper");
+}, 600_000);

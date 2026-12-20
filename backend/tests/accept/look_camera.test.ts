@@ -97,3 +97,31 @@ test("a child is refused and no camera is touched", async () => {
   expect(haCalls.slice(from), "a child's turn reached the camera").toEqual([]);
   expect(JSON.stringify(stack.requests().slice(before))).not.toContain(SEEN);
 }, 240_000);
+
+test("PERCEPT-33: a question sent with a picture reaches the model with the line to ask rather than assert, and a turn without one does not", async () => {
+  const me = ((await (await owner.get("/api/people")).json()) as Array<{ id: string; role?: string }>).find((p) => p.role === "owner")!.id;
+  expect((await owner.put("/api/settings", { scope: `person:${me}`, key: "chat.photo_uploads", value: true })).status).toBe(200);
+  const line = "end with one question for the person that would settle it";
+  const picture = new Uint8Array(await sharp({ create: { width: 320, height: 240, channels: 3, background: { r: 240, g: 240, b: 235 } } }).png().toBuffer());
+  const ask = async (text: string): Promise<void> => {               // as the app sends it: the picture first, then the streamed turn
+    const turnId = `turn-${Math.random().toString(36).slice(2, 12)}`;
+    const form = new FormData();
+    form.append("file", new File([picture], "picture.png", { type: "image/png" }));
+    form.append("turn_id", turnId);
+    const uploaded = await fetch(new URL("/api/attachments/upload", home.base), { method: "POST", headers: { cookie: owner.cookieHeader() }, body: form });
+    expect(uploaded.status, await uploaded.clone().text()).toBe(201);
+    const stored = (await uploaded.json()) as { conversation_id: string; image: unknown };
+    const res = await owner.post("/api/turn/stream", { surface: "chat", text, conversation_id: stored.conversation_id, turn_id: turnId, images: [stored.image] });
+    expect(res.status, await res.clone().text()).toBe(200);
+    await res.text();
+  };
+  const before = stack.requests().length;
+  await ask("Is that salt?");
+  const withPicture = stack.requests().slice(before).map((r: any) => String((r.messages ?? []).at(-1)?.content ?? "")).filter((m) => m.includes("Is that salt?"));
+  expect(withPicture.some((m) => m.includes(line)), "the question with a picture travelled without the line").toBe(true);
+  const from = stack.requests().length;
+  await turn(owner, "Do you like the smell of rain?");
+  const without = stack.requests().slice(from).map((r: any) => String((r.messages ?? []).at(-1)?.content ?? "")).filter((m) => m.includes("smell of rain"));
+  expect(without.length, "the plain question never reached the model").toBeGreaterThan(0);
+  expect(without.some((m) => m.includes(line)), "a turn with no picture carried the picture line").toBe(false);
+}, 240_000);

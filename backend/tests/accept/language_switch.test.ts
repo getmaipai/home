@@ -58,3 +58,20 @@ test("a Brazilian Portuguese sentence switches the reply to the Portuguese voice
   ].map(language);
   expect(seen).toEqual(["pt", "en"]);
 }, 240_000);
+
+test("PERCEPT-02: once Latin American Spanish or Brazilian Portuguese holds the voice, a hum or one stray English word does not take it back", async () => {
+  await hear("Hello there, how are you today", "en", 0.95);
+  const spanish = [
+    await hear("Ahorita quiero que me prendas la luz de la recámara", "es", 0.96),
+    await hear("okay", "en", 0.95),                                 // one word
+    await hear("mm hmm uh huh", "en", 0.95),                        // a hum
+    await hear("Thank you, that is all I needed to know", "en", 0.95),
+  ].map(language);
+  expect(spanish).toEqual(["es", "es", "es", "en"]);
+  const portuguese = [
+    await hear("A gente vai pegar o ônibus daqui a pouco, tá bom", "pt", 0.96),
+    await hear("okay", "en", 0.95),
+    await hear("Thank you, that is all I needed to know", "en", 0.95),
+  ].map(language);
+  expect(portuguese).toEqual(["pt", "pt", "en"]);
+}, 240_000);
