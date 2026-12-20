@@ -17,7 +17,7 @@ decision history live in `docs/dev.md` and the records under `docs/plans/` and `
 
 - [ ] **TRUTH-01: confirm whether a reply can claim an action no tool did** (S).
 - [x] **TRUTH-02: the assistant never says it did something that no tool did** (M). Landed 2026-12-20 (5d8953a).
-- [ ] **TRUTH-03: one fixture case per write kind for the claim check, with a canary** (S).
+- [x] **TRUTH-03: one fixture case per write kind for the claim check, with a canary** (S). Landed 2026-12-20 (b943c05).
 - [x] **TRUTH-04: a one-time reminder or alarm never fires twice after a crash** (S). Landed 2026-12-20 (c8ba867).
 - [x] **TRUTH-05: a calendar write that differs from what was asked is said** (M). Landed 2026-12-20 (7bb216b).
 - [x] **TRUTH-06: the same list or reminder write twice in one turn happens once** (S). Landed 2026-12-20 (7f7fb2f).
