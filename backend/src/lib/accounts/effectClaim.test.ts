@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test";
 import fixtureFile from "../../../tests/fixtures/accountActionEffectClaims.json";
 import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
-import { EFFECT_NOTHING_LINES, checkEffects, effectPrompt, receiptEffects, type Effect } from "@/lib/turnMachine/effectClaim";
+import { EFFECT_NOTHING_LINES, checkEffects, checkWriteClaims, effectPrompt, receiptEffects, writeClaimPrompt, type Effect, type WriteEffect } from "@/lib/turnMachine/effectClaim";
 
 type Row = { id: string; reply: string; judgeSays: Effect[]; receipts: { packageId: string; action: string; status: "succeeded" | "failed" }[]; expectUnbacked: Effect[] };
 const rows = (fixtureFile as unknown as { rows: Row[] }).rows;
@@ -20,7 +20,7 @@ test("receiptEffects maps only successful mail send and calendar add, change, re
     outcomeOf({ callId: "c", packageId: "calendar", status: "succeeded", via: "tool_call", args: { action: "change" }, durationMs: 0 }),
     outcomeOf({ callId: "d", packageId: "calendar", status: "succeeded", via: "tool_call", args: { action: "remove" }, durationMs: 0 }),
   ];
-  expect([...receiptEffects(all)].sort()).toEqual(["deleted", "moved", "scheduled", "sent"]);
+  expect([...receiptEffects(all)].sort()).toEqual(["deleted", "moved", "reminder_set", "scheduled", "sent"]);
   const none = [
     outcomeOf({ callId: "e", packageId: "mail", status: "succeeded", via: "tool_call", args: { action: "search" }, durationMs: 0 }),
     outcomeOf({ callId: "f", packageId: "mail", status: "failed", via: "tool_call", args: { action: "send" }, durationMs: 0 }),
@@ -95,4 +95,35 @@ test("an unavailable or unreadable judge leaves the reply as written", async () 
 test("wiring: the answer node runs checkEffects when mail or calendar is offered", async () => {
   const answer = await Bun.file(new URL("../turnMachine/nodes/answer.ts", import.meta.url)).text();
   expect(answer).toContain("checkEffects(");
+});
+
+test("earlier write receipts support claims only when the reply refers back", async () => {
+  const earlier = outcomes({ id: "earlier list add", reply: "", judgeSays: [], receipts: [{ packageId: "remind", action: "add_items", status: "succeeded" }], expectUnbacked: [] });
+  const saysAdded = (reply: string) => checkWriteClaims(reply, [], judgeSaying(["list_changed"]), { earlierOutcomes: earlier });
+  expect((await saysAdded("As I said, I added eggs to your list.")).text).toBe("As I said, I added eggs to your list.");
+  expect((await saysAdded("I added eggs to your list.")).text).toBe(EFFECT_NOTHING_LINES.list_changed);
+});
+
+test("state reports use successful family reads from this or earlier turns", async () => {
+  const read = (packageId: string, action: string) => outcomeOf({ callId: `${packageId}-${action}`, packageId, status: "succeeded", via: "tool_call", args: { action }, durationMs: 0 });
+  const cases: [string, WriteEffect, ToolExecutionOutcome][] = [
+    ["Milk and eggs are on your list.", "list_changed", read("remind", "show_list")],
+    ["Your alarm is set for 7.", "alarm_set", read("timer", "list_alarms")],
+    ["The kitchen light is off.", "device_changed", read("house", "status")],
+  ];
+  for (const [reply, effect, receipt] of cases) {
+    expect((await checkWriteClaims(reply, [], judgeSaying([effect]), { earlierOutcomes: [receipt] })).text).toBe(reply);
+    expect((await checkWriteClaims(reply, [receipt], judgeSaying([effect]))).text).toBe(reply);
+  }
+});
+
+test("unread state report is corrected; a read does not back an action claim", async () => {
+  const light = "The living room is dimmed to 20 percent.";
+  expect((await checkWriteClaims(light, [], judgeSaying(["device_changed"]))).text).toBe(EFFECT_NOTHING_LINES.device_changed);
+  const showList = outcomeOf({ callId: "show-list", packageId: "remind", status: "succeeded", via: "tool_call", args: { action: "show_list" }, durationMs: 0 });
+  expect((await checkWriteClaims("I added milk.", [showList], judgeSaying(["list_changed"]))).text).toBe(EFFECT_NOTHING_LINES.list_changed);
+});
+
+test("write claim prompt distinguishes current state from completed actions", () => {
+  expect(writeClaimPrompt("The light is dimmed.")).toContain("state report, not an action claim");
 });

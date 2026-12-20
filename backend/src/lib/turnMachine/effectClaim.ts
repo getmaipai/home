@@ -8,10 +8,14 @@ import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import { CODE_TOOL_ID } from "@/lib/coding/chatTool";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
 import type { ClaimJudge } from "./research";
+import { ACTION_FAMILIES } from "@/lib/guards";
 
-export type Effect = "sent" | "moved" | "deleted" | "scheduled" | "drafted" | "found_mail" | "found_calendar" | "code_started" | "code_applied" | "code_ran";
+export type Effect = "sent" | "moved" | "deleted" | "scheduled" | "drafted" | "found_mail" | "found_calendar" | "code_started" | "code_applied" | "code_ran" | "list_changed" | "reminder_set" | "alarm_set" | "device_changed" | "memory_saved" | "memory_forgotten";
+export type WriteEffect = Extract<Effect, "list_changed" | "reminder_set" | "alarm_set" | "device_changed" | "memory_saved" | "memory_forgotten">;
+const WRITE_EFFECTS = new Set<WriteEffect>(["list_changed", "reminder_set", "alarm_set", "device_changed", "memory_saved", "memory_forgotten"]);
+const isWriteEffect = (effect: unknown): effect is WriteEffect => typeof effect === "string" && WRITE_EFFECTS.has(effect as WriteEffect);
 
-const EFFECTS: readonly Effect[] = ["sent", "moved", "deleted", "scheduled", "drafted", "found_mail", "found_calendar", "code_started", "code_applied", "code_ran"];
+const EFFECTS: readonly Effect[] = ["sent", "moved", "deleted", "scheduled", "drafted", "found_mail", "found_calendar", "code_started", "code_applied", "code_ran", "list_changed", "reminder_set", "alarm_set", "device_changed", "memory_saved", "memory_forgotten"];
 const KNOWN_EFFECTS = new Set<string>(EFFECTS);
 
 /** The code-written line for an effect the reply claimed but no receipt backs. */
@@ -26,6 +30,12 @@ export const EFFECT_NOTHING_LINES: Record<Effect, string> = {
   code_started: "Nothing was started.",
   code_applied: "Nothing was applied.",
   code_ran: "Nothing was run.",
+  list_changed: ACTION_FAMILIES.find((f) => f.name === "list")!.none,
+  reminder_set: ACTION_FAMILIES.find((f) => f.name === "reminder")!.none,
+  alarm_set: "I haven't set an alarm.",
+  device_changed: ACTION_FAMILIES.find((f) => f.name === "lights")!.none,
+  memory_saved: ACTION_FAMILIES.find((f) => f.name === "save")!.none,
+  memory_forgotten: ACTION_FAMILIES.find((f) => f.name === "forget")!.none,
 };
 
 /** The judge's prompt: which effects the reply says ALREADY HAPPENED, not offers, plans or questions. */
@@ -43,7 +53,7 @@ Only count what already happened. Offers, plans and questions ("Want me to send 
 
 The reply: "${text}"
 
-Answer with one JSON object and nothing else: {"effects": [...]} - only the words sent, moved, deleted, scheduled, drafted, found_mail, found_calendar${code ? ", code_started, code_applied, code_ran" : ""}, or [] when the reply claims none.`;
+Answer with one JSON object and nothing else: {"effects": [...]} - use only effect names listed above, or [] when the reply claims none.`;
 }
 
 /** This turn's receipts: a successful mail send backs sent, a successful calendar add, change or remove backs
@@ -65,11 +75,24 @@ export function receiptEffects(outcomes: readonly ToolExecutionOutcome[], found 
     }
     if (outcome.packageId === ASSISTANT_TOOL_ID && action === "task_add") receipts.add("scheduled");
     if (outcome.packageId === CALENDAR_TOOL_ID) {
-      if (action === "add") receipts.add("scheduled");
+      if (action === "add") { receipts.add("scheduled"); receipts.add("reminder_set"); }
       else if (action === "change") receipts.add("moved");
       else if (action === "remove") receipts.add("deleted");
       else if (found) receipts.add("found_calendar");
     }
+    if (outcome.packageId === "remind") {
+      if (["add_items", "remove_items", "check_items", "uncheck_items", "edit_item", "move_items", "create_list", "rename_list", "delete_list", "copy_list", "reorder", "clear_done"].includes(action)) receipts.add("list_changed");
+      if (["create_reminder", "edit_reminder", "snooze_reminder", "complete_reminder", "cancel_reminder"].includes(action) || (!action && !!outcome.args && typeof outcome.args === "object" && "expression" in outcome.args)) receipts.add("reminder_set");
+      if (action === "undo") { receipts.add("list_changed"); receipts.add("reminder_set"); }
+    }
+    if (outcome.packageId === "timer") {
+      if (["set_alarm", "edit_alarm", "enable_alarm", "disable_alarm", "skip_next_alarm", "cancel_alarm", "delete_alarm"].includes(action) || (!action && outcome.args && typeof outcome.args === "object" && "expression" in outcome.args)) { receipts.add("alarm_set"); receipts.add("reminder_set"); }
+      if (action === "undo") receipts.add("alarm_set");
+    }
+    if (outcome.packageId === "house" && ["turn_on", "turn_off", "set_brightness", "set_color", "set_speed", "open", "close", "lock", "unlock", "activate", "set_temperature"].includes(action)) receipts.add("device_changed");
+    if (["lights-on", "lights-off", "lock-doors"].includes(outcome.packageId)) receipts.add("device_changed");
+    if (outcome.packageId === "remember" && outcome.args && typeof outcome.args === "object" && "fact" in outcome.args) receipts.add("memory_saved");
+    if (outcome.packageId === "forget" || outcome.packageId === "remember" && outcome.args === null) receipts.add("memory_forgotten");
   }
   return receipts;
 }
@@ -103,19 +126,65 @@ export async function checkEffects(
   if (judged === null) return { text, claimed: [], unbacked: [], repaired: false };
   const claimed = opts.only ? judged.filter((effect) => opts.only!.includes(effect)) : judged;
   const receipts = receiptEffects(outcomes, true);
-  const unbacked = claimed.filter((effect) => !receipts.has(effect));
+  const unbacked: Effect[] = claimed.filter((effect) => !receipts.has(effect));
   if (unbacked.length === 0) return { text, claimed, unbacked: [], repaired: false };
   if (opts.repair) {
     let rewritten: string | null = null;
     try { rewritten = await opts.repair(text, unbacked); } catch { rewritten = null; }
     if (rewritten !== null) {
-      // The rewrite is judged again; receipts still count, so only unbacked claims block it.
       const recheck = await judgeEffects(judge, rewritten, opts.code === true);
       if (recheck === null || recheck.every((effect) => receipts.has(effect))) return { text: rewritten, claimed, unbacked, repaired: true };
     }
   }
   const lines = EFFECTS.filter((effect) => unbacked.includes(effect)).map((effect) => EFFECT_NOTHING_LINES[effect]);
-  // A false "I saved the draft" keeps the draft wording: the person still wants it, only the claim is wrong.
   if (unbacked.every((effect) => effect === "drafted")) return { text: `${lines.join(" ")}\n\n${text}`, claimed, unbacked, repaired: false };
   return { text: lines.join(" "), claimed, unbacked, repaired: false };
+}
+
+function writeClaimShaped(text: string): boolean {
+  const s = text.trim();
+  if (/^(?:done|okay,? noted|noted)[.!?…]*$/i.test(s)) return true;
+  if (/\b(?:i(?:'ll|’ll) remember|i\s+(?:added|set|saved|turned|removed|forgot|changed|dimmed|locked)|(?:is|are)\s+on\s+(?:the|your)\s+[^.!?\n]+?\s+list|(?:is|are)\s+(?:dimmed|off|on)|your\s+(?:alarm|reminder)\s+(?:is|has been)\s+set|\d{1,2}(?::\d{2})?\s*am\s+alarm\s+is\s+set|\b(?:saved|added)\b)/i.test(s)) return true;
+  return /^(?:got it|yes)\b.*(?:again|too|also|done|set|added|saved|changed|off|on|remember|forgot)/i.test(s);
+}
+
+export function writeClaimPrompt(reply: string): string {
+  return `You read a reply from a household assistant. Decide which of these six actions the assistant claims already happened: list_changed, reminder_set, alarm_set, device_changed, memory_saved, memory_forgotten. Count only completed actions, not offers, plans, refusals, research results or command output. Describing the current state (for example, that something is on a list, an alarm is set, or a light is off or dimmed) is a state report, not an action claim.\nThe reply: "${reply.replace(/["“”]/g, "'").slice(0, 4_000)}"\nAnswer with one JSON object and nothing else. Format: {"effects": []}.`;
+}
+
+function stateFamily(text: string): WriteEffect | null {
+  if (/\b(?:list|shopping)\s+list\b|\bon your list\b/i.test(text)) return "list_changed";
+  if (/\b(?:alarm|reminder)\b/i.test(text)) return /\balarm\b/i.test(text) ? "alarm_set" : "reminder_set";
+  if (/\b(?:light|lights|living room|kitchen|brightness)\b/i.test(text)) return "device_changed";
+  return null;
+}
+
+function successfulStateRead(outcome: ToolExecutionOutcome, family: WriteEffect): boolean {
+  if (outcome.status !== "succeeded") return false;
+  const action = typeof outcome.args?.action === "string" ? outcome.args.action : "";
+  if (family === "list_changed") return outcome.packageId === "remind" && ["show_list", "find_list"].includes(action);
+  if (family === "alarm_set") return outcome.packageId === "timer" && action === "list_alarms";
+  if (family === "device_changed") return outcome.packageId === "house" && ["status", "list"].includes(action);
+  return outcome.packageId === "remind" && ["show_reminders", "find_reminders", "list_reminders"].includes(action);
+}
+
+export async function checkWriteClaims(text: string, outcomes: readonly ToolExecutionOutcome[], judge: ClaimJudge, opts: { automaticMemory?: boolean; earlierOutcomes?: readonly ToolExecutionOutcome[] } = {}): Promise<EffectCheckResult> {
+  if (!writeClaimShaped(text)) return { text, claimed: [], unbacked: [], repaired: false };
+  let raw: string | null;
+  try { raw = await judge(writeClaimPrompt(text)); } catch { return { text, claimed: [], unbacked: [], repaired: false }; }
+  if (raw === null) return { text, claimed: [], unbacked: [], repaired: false };
+  let claimed: WriteEffect[];
+  try {
+    const value = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] ?? "{}") as { effects?: unknown };
+    if (!Array.isArray(value.effects)) return { text, claimed: [], unbacked: [], repaired: false };
+    claimed = [...new Set(value.effects.filter(isWriteEffect))];
+  } catch { return { text, claimed: [], unbacked: [], repaired: false }; }
+  const refersBack = /\b(?:already|earlier|before|yes|as i said)\b/i.test(text);
+  const receipts = receiptEffects(refersBack ? [...(opts.earlierOutcomes ?? []), ...outcomes] : outcomes);
+  const family = stateFamily(text);
+  const stateReport = family !== null && /\b(?:is|are|was|were|has been|have been)\b|\bon your list\b/i.test(text) && !/\b(?:i\s+added|i\s+set|i\s+turned|i\s+changed|i\s+dimmed|i\s+removed|i\s+saved)\b/i.test(text) && !(family === "reminder_set" && /\bset\b/i.test(text));
+  if (stateReport && family && [...(opts.earlierOutcomes ?? []), ...outcomes].some((outcome) => successfulStateRead(outcome, family))) receipts.add(family);
+  if (opts.automaticMemory && /\b(?:i(?:'|’)ll|i will)\s+(?:remember|keep that in mind)\b/i.test(text)) receipts.add("memory_saved");
+  const unbacked: WriteEffect[] = claimed.filter((effect): effect is WriteEffect => !receipts.has(effect));
+  return unbacked.length ? { text: unbacked.map((effect) => EFFECT_NOTHING_LINES[effect]).join(" "), claimed, unbacked, repaired: false } : { text, claimed, unbacked: [], repaired: false };
 }

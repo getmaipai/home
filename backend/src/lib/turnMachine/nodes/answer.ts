@@ -1,10 +1,11 @@
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 import { outcomesForConversation } from "@/lib/conversationHistory";
+import { judgeStatusAtInsert } from "@/lib/turnShared";
 import { markUnsourcedNames } from "../fabrication";
 import { summaryFromOutcomes } from "@/lib/agentRun/summary";
 import { isWrittenAdultTurn } from "@/lib/surfaceClass";
 import { checkClaims, dropUnknownCitations, dropUnsupportedCredits, evidenceBySource, researchEvidence, type ClaimJudge } from "../research";
-import { checkEffects } from "../effectClaim";
+import { checkEffects, checkWriteClaims } from "../effectClaim";
 import { partsFor, type AnalysisClaim } from "../researchPipeline";
 import { completeBackground } from "@/lib/llm";
 import { MUSIC_NOT_HERE_LINE, MUSIC_REFUSAL_LINE } from "@/lib/music/policy";
@@ -300,14 +301,23 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       let replyText = `${covered}${note}`;
       // PC-CHATCODE-01: the same check once this chat has used the code tool, so a reply cannot claim a start, an apply or a run with no receipt.
       const usedCode = state.codeAllowed === true && (state.outcomes.some((o) => o.packageId === "code") || (state.conversationId ? outcomesForConversation(state.conversationId).some((t) => t.outcomes.some((o) => o.packageId === "code")) : false));
+      const earlierOutcomes = state.conversationId ? outcomesForConversation(state.conversationId).flatMap((turn) => turn.outcomes) : [];
+      const effectOutcomes = state.outcomes;
       const accountCheck = state.mailAllowed || state.calendarAllowed || state.accountGap || usedCode;
-      // DRAFT-OFFER-01: a reply that talks about a draft is checked even with no mail account, for that claim only.
       const draftTalk = /\bdraft/i.test(replyText); // rule: effect.draft_talk (DRAFT-OFFER-01)
       if (accountCheck || draftTalk) {
-        try { replyText = (await checkEffects(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge, { code: usedCode, ...(accountCheck ? {} : { only: ["drafted"] as const }) })).text; } catch { /* leave the text as written */ }
+        try { replyText = (await checkEffects(replyText, effectOutcomes, claimJudgeOverride ?? lightModelJudge, { code: usedCode, ...(accountCheck ? {} : { only: ["drafted"] as const }) })).text; } catch { /* leave the text as written */ }
         // A streamed turn's stored reply is what the gate released, so the guarded words ride on the state too.
         state.effectCheckedText = replyText;
       }
+      // DRAFT-OFFER-01: a draft offer is not a completed write.
+      const beforeWriteCheck = replyText;
+      let memoryCaptureEligible = false;
+      try {
+        memoryCaptureEligible = !state.temporary && state.ephemeral !== true && judgeStatusAtInsert({ source: "model" }, state.signal, state.utterance ?? "") !== "skipped";
+      } catch { /* memory eligibility must never fail the answer */ }
+      try { replyText = (await checkWriteClaims(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge, { automaticMemory: memoryCaptureEligible, earlierOutcomes })).text; } catch { /* leave the text as written */ }
+      if (replyText !== beforeWriteCheck) state.effectCheckedText = replyText;
       return { outcome: { ok: true }, output: { text: replyText, sources } };
     }
     case "from_outcomes": {
