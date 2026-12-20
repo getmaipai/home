@@ -1392,6 +1392,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/robotVoiceName.ts` | VOICE_NAME_MIN_SCORE, VOICE_NAME_MARGIN, voicePrintAllowed, nameVoice, scoreVoice |
 | `backend/src/lib/perception/scenarios.ts` | SCENARIOS, BUILT_RULES, offeredScenarios, scenarioFor |
 | `backend/src/lib/perception/seenBefore.ts` | SEEN_BEFORE_TTL_MS, seenBefore, nameUnnamedFace, namedMetFaces, listUnnamedFaces, forgetUnnamedFaces |
+| `backend/src/lib/perception/sharedLook.ts` | SHARED_LOOK_TTL_MS, noteSharedLook, labelSharedLook, sharedLookLine, sharedLookLineFor, clearSharedLook |
 | `backend/src/lib/perception/speakerNow.ts` | metSpeakerFor |
 | `backend/src/lib/perception/speakerRegistry.ts` | noteSpeaker, speakerNow, speakerContextLine |
 | `backend/src/lib/perception/speakingMouth.ts` | speakingFace, noteMouth, noteVoice |

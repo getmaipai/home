@@ -43504,12 +43504,22 @@
               "enum": [
                 "scene",
                 "ask",
-                "speaking"
+                "speaking",
+                "shared_look"
               ],
               "default": "scene"
             },
             "required": false,
             "name": "purpose",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "nullable": true
+            },
+            "required": false,
+            "name": "bearing_deg",
             "in": "query"
           },
           {
