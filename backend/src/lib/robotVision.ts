@@ -714,6 +714,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     ...(look ? { look: mergeLook(scenes.get(input.deviceId)?.look, look, now) } : {}),
     ...(faces ? { faces } : {}),
   };
+  if (faces) void import("@/lib/perception/greetOnArrival").then(({ greetArrivals }) => greetArrivals(input.deviceId, faces!.names, now)).catch(() => undefined);
   if (now >= (forgottenAt.get(input.deviceId) ?? 0)) {
     scenes.set(input.deviceId, result);
     if (caption) noteHistory(input.deviceId, caption, now);

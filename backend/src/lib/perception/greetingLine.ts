@@ -62,7 +62,7 @@ export function greetingLine(input: {
   locale: string;
   variant: number;
 }): string {
-  const table = input.locale === "es" ? es : en;
+  const table = input.locale.toLowerCase().startsWith("es") ? es : en;
   const index = ((input.variant % 4) + 4) % 4;
   return table[input.dayPart][index](input.name);
 }

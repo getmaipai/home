@@ -29,3 +29,8 @@ describe("greetingLine", () => {
       .not.toBe(greetingLine({ name: null, dayPart: "morning", locale: "en", variant: 0 }));
   });
 });
+
+test("a regional Spanish locale such as es-MX uses the Spanish lines", () => {
+  expect(greetingLine({ name: null, dayPart: "morning", locale: "es-MX", variant: 0 }))
+    .toBe(greetingLine({ name: null, dayPart: "morning", locale: "es", variant: 0 }));
+});
