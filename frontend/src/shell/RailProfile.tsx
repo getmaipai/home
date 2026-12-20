@@ -7,6 +7,7 @@ import { api, type Roster } from "@/lib/api";
 import { ROLE_LABELS } from "@/apps/people/roles";
 import { useNotificationsQuery } from "@/shell/NotificationBell";
 import { useStatusSummary } from "@/shell/StatusIndicator";
+import { clearPersonDrafts } from "@/apps/chat/draftStore";
 
 const HELP_URL = "https://github.com/getmaipai/home/blob/main/docs/user/README.md";
 
@@ -53,6 +54,7 @@ export function RailProfile({
       helpHref={HELP_URL}
       helpEntries={helpEntries}
       onLogout={() => {
+        clearPersonDrafts(person.id);
         // The next person on this browser must never see this person's
         // cached answers, so the whole query cache goes with the session.
         api.logout().then(() => {

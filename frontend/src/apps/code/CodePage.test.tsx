@@ -8,6 +8,7 @@ import { CodePage, sessionIdOf } from "./CodePage";
 import { codeErrorLine, pollDelay } from "./codeShared";
 import { ApiError } from "@/lib/api";
 import { readDraft } from "@/apps/chat/draftStore";
+import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 
 const realFetch = globalThis.fetch;
 const session = { id: "csess-abc123", title: "Fix the thermostat", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, mode: "ask", state: "idle", tier: "standard", changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-11-21T10:00:00.000Z" };
@@ -39,7 +40,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); globalThis.fetch = realFetch; });
 
-const open = (at: string) => renderWithQueryClient(<MemoryRouter initialEntries={[at]}><CodePage /></MemoryRouter>);
+const open = (at: string) => renderWithQueryClient(<WakeWordPersonContext.Provider value={{ id: "person-a" } as never}><MemoryRouter initialEntries={[at]}><CodePage /></MemoryRouter></WakeWordPersonContext.Provider>);
 
 describe("the Code readiness notice (CODE-FIX-02)", () => {
   const notReady = (can_fix: boolean) => ({ ready: false, reason: "exec", line: can_fix ? "Code is not ready. The engine cannot run commands in a sandbox yet. Update the engine." : "Code is not ready. Ask an admin to check it in Settings, Coding.", can_fix });
@@ -310,7 +311,7 @@ describe("the Code app page", () => {
     const first = open("/apps/code");
     const box = await waitFor(() => { const el = document.querySelector('[data-slot="code-new-session"] textarea') as HTMLTextAreaElement | null; if (!el) throw new Error("no box"); return el; });
     fireEvent.change(box, { target: { value: "Fix the thermostat bug" } });
-    await waitFor(() => expect(readDraft("code-new")?.text).toBe("Fix the thermostat bug"));
+    await waitFor(() => expect(readDraft("person-a", "code-new")?.text).toBe("Fix the thermostat bug"));
     first.unmount();
     open("/apps/code");
     expect(await within(document.body).findByText(/Fix the thermostat bug/)).toBeTruthy();

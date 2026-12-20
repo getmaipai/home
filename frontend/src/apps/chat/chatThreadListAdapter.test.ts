@@ -418,10 +418,11 @@ describe("HOME-UI-02e: restored Conversations functions", () => {
 // thread, no stored chat listed or opened) and turning it off discards that thread with no draft left behind.
 describe("THIN-INC row 5: the Incognito thread list", () => {
   const temporaryRow = (id: string) => ({ id, title: null, surface: "chat", mode: "temporary", created_at: "2026-10-03T00:00:00Z", last_turn_at: null, pinned: false, archived: false });
-  const draftKey = (id: string) => `maipai:chat-draft:${id}`;
+  const personId = "person-nova";
+  const draftKey = (id: string) => `maipai:chat-draft:${personId}:${id}`;
   afterEach(async () => {
     globalThis.fetch = mock(async () => Response.json({ discarded: 0 })) as unknown as typeof fetch;
-    await discardIncognitoThreads();
+    await discardIncognitoThreads(personId);
     window.localStorage.clear();
   });
 
@@ -483,7 +484,7 @@ describe("THIN-INC row 5: the Incognito thread list", () => {
     const requests: string[] = [];
     globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
       requests.push(`${init?.method ?? "GET"} ${String(input)}`);
-      if (String(input) === "/api/conversations/incognito/discard") return Response.json({ discarded: 1 });
+      if (String(input).startsWith("/api/conversations/incognito/discard")) return Response.json({ discarded: 1 });
       if (String(input) === "/api/conversations/incognito") return Response.json([temporaryRow("conv-temp-quill")]);
       return Response.json(temporaryRow("conv-temp-quill"), { status: 201 });
     }) as unknown as typeof fetch;
@@ -492,8 +493,8 @@ describe("THIN-INC row 5: the Incognito thread list", () => {
     await adapter.list();
     window.localStorage.setItem(draftKey("conv-temp-quill"), JSON.stringify({ text: "private", savedAt: "2026-10-03T00:00:00Z" }));
     window.localStorage.setItem(draftKey("conv-stored-oliver"), JSON.stringify({ text: "keep me", savedAt: "2026-10-03T00:00:00Z" }));
-    await discardIncognitoThreads();
-    expect(requests).toContain("POST /api/conversations/incognito/discard");
+    await discardIncognitoThreads(personId);
+    expect(requests).toContain(`POST /api/conversations/incognito/discard?person=${personId}`);
     expect(window.localStorage.getItem(draftKey("conv-temp-quill"))).toBeNull();
     expect(window.localStorage.getItem(draftKey("conv-stored-oliver"))).not.toBeNull();
     // The discarded thread is no longer this device's to open.
@@ -502,12 +503,12 @@ describe("THIN-INC row 5: the Incognito thread list", () => {
 
   test("a failed discard keeps the thread known so the next attempt can still clear it, and the error reaches the caller", async () => {
     globalThis.fetch = mock(async (input: RequestInfo | URL) => {
-      if (String(input) === "/api/conversations/incognito/discard") return Response.json({ error: "down" }, { status: 500 });
+      if (String(input).startsWith("/api/conversations/incognito/discard")) return Response.json({ error: "down" }, { status: 500 });
       return Response.json(temporaryRow("conv-temp-sage"), { status: 201 });
     }) as unknown as typeof fetch;
     await createChatThreadListAdapter("Nova", { incognito: true }).initialize("local-temp");
     window.localStorage.setItem(draftKey("conv-temp-sage"), JSON.stringify({ text: "x", savedAt: "2026-10-03T00:00:00Z" }));
-    await expect(discardIncognitoThreads()).rejects.toThrow();
+    await expect(discardIncognitoThreads(personId)).rejects.toThrow();
     expect(window.localStorage.getItem(draftKey("conv-temp-sage"))).toBeNull();
   });
 });

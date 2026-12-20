@@ -542,7 +542,7 @@ describe("Routes Incognito toggle", () => {
       if (url === "/api/conversations" && init?.method === "POST") {
         return Response.json({ id: "conv-toggle-incognito", title: null, surface: "chat", mode: "temporary", created_at: "2026-10-03T00:00:00Z", pinned: false }, { status: 201 });
       }
-      if (url === "/api/conversations/incognito/discard") {
+      if (url.startsWith("/api/conversations/incognito/discard")) {
         discardCalls.push(url);
         return Response.json({ discarded: 1 });
       }
@@ -564,7 +564,7 @@ describe("Routes Incognito toggle", () => {
       expect(incognitoRow.textContent).toContain("On");
       fireEvent.click(incognitoRow);
       expect(startViewTransition).not.toHaveBeenCalled();
-      await waitFor(() => expect(discardCalls).toEqual(["/api/conversations/incognito/discard"]));
+      await waitFor(() => expect(discardCalls).toEqual(["/api/conversations/incognito/discard?person=person-abc123"]));
       await expect(createChatThreadListAdapter("Nova", { incognito: true }).fetch("conv-toggle-incognito")).rejects.toThrow();
     } finally {
       delete (document as unknown as { startViewTransition?: unknown }).startViewTransition;

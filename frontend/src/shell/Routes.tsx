@@ -579,7 +579,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
       // The state switches the chat adapter immediately; after temporary
       // sessions are discarded, tell the mounted chat runtime to reload
       // once more so its list cannot retain stale Incognito rows.
-      void discardIncognitoThreads().then(() => {
+      void discardIncognitoThreads(person.id).then(() => {
         window.dispatchEvent(new Event(INCOGNITO_DISCARDED_EVENT));
       }).catch(() => toast.error(i18n._({ id: "Could not discard Incognito chats. Try again.", message: "Could not discard Incognito chats. Try again." })));
     }

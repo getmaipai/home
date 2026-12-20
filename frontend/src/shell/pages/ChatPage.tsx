@@ -427,7 +427,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
   // Send hold ChatThread keeps while that chat is opening.
   const [unopenableConversationId, setUnopenableConversationId] = useState<string | undefined>(undefined);
   const forgetUnopenableConversation = useCallback(() => setUnopenableConversationId(undefined), []);
-  const threadListAdapter = useMemo(() => createChatThreadListAdapter(person.display_name, { incognito: temporaryNext, folderIdRef, onArchiveUnavailable, onSettingsLoaded: onConversationSettingsLoaded, onOpenFailed: setUnopenableConversationId }), [person.display_name, temporaryNext, onArchiveUnavailable, onConversationSettingsLoaded]);
+  const threadListAdapter = useMemo(() => createChatThreadListAdapter(person.display_name, { personId: person.id, incognito: temporaryNext, folderIdRef, onArchiveUnavailable, onSettingsLoaded: onConversationSettingsLoaded, onOpenFailed: setUnopenableConversationId }), [person.id, person.display_name, temporaryNext, onArchiveUnavailable, onConversationSettingsLoaded]);
   // SHELL-02 slice 6: the same real adapters ChatPage.tsx's composer
   // already uses - images plus, new here, text/Markdown files through
   // the shipped `SimpleTextAttachmentAdapter` (client-side only, no
@@ -505,7 +505,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
     const chatModelAdapter = useMemo(
       () =>
         createChatModelAdapter({
-          onDraftSent: () => { if (!temporaryModeRef.current) discardDraft(visibleConversationIdRef.current); },
+          onDraftSent: () => { if (!temporaryModeRef.current) discardDraft(person.id, visibleConversationIdRef.current); },
           getConversationId: async () => {
             const { remoteId } = await aui.threadListItem().initialize();
             await settingsWriteRef.current;

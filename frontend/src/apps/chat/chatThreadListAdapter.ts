@@ -55,7 +55,7 @@ const incognitoThreadIds = new Set<string>();
  * under their ids (the composer never writes one for a temporary chat; this is the belt to that brace).
  * Local forgetting happens first and the ids are kept if the hub call fails, so a retry still clears them. */
 export async function discardIncognitoThreads(personId?: string): Promise<void> {
-  for (const id of incognitoThreadIds) discardDraft(id);
+  for (const id of incognitoThreadIds) discardDraft(personId, id);
   await api.discardIncognitoConversations(personId);
   incognitoThreadIds.clear();
 }
