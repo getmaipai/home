@@ -1583,7 +1583,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/schedules/guard.ts` | scheduleActor, parseTarget, schedulableDomain, isUnknownReason, checkTargets, loadScheduleRegistry |
 | `backend/src/lib/schedules/reconcile.ts` | reconcileSchedules, registerScheduleReconcile, hasActiveAutomationTasks, reconcileAllInstances, registerScheduleRecheck, __resetReconcileForTests |
 | `backend/src/lib/schedules/store.ts` | pendingAutomationIds, automationDeps, defaultZone, recordOf, wallClock, automationSpecOf |
-| `backend/src/lib/schedules/turnSchedules.ts` | TURN_TEXT_MAX, createTurnSchedule, listTurnSchedules, cancelTurnSchedule |
+| `backend/src/lib/schedules/turnSchedules.ts` | TURN_TEXT_MAX, createTurnSchedule, updateTurnSchedule, setTurnSchedulePaused, listTurnSchedules, cancelTurnSchedule |
 | `backend/src/lib/scoreJobs.ts` | scoreNotesOf, startScoreJob, resumeScoreJob |
 | `backend/src/lib/search/providers.ts` | SEARCH_PROVIDERS, runProviders, matchScore, rankGroups |
 | `backend/src/lib/searchAddressSave.ts` | SEARXNG_URL_KEY, testOrSaveSearchAddress, clearSearchAddress |
