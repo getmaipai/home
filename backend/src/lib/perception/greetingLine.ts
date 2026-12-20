@@ -64,5 +64,6 @@ export function greetingLine(input: {
 }): string {
   const table = input.locale === "es" ? es : en;
   const index = ((input.variant % 4) + 4) % 4;
-  return table[input.dayPart][index](input.name);
+  const greetings = table[input.dayPart];
+  return (greetings[index] ?? greetings[0] ?? ((name) => name ?? ""))(input.name);
 }
