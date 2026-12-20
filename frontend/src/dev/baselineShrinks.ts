@@ -6,8 +6,8 @@ export function baselineGrowth(before: BaselineValue, after: BaselineValue, path
     return after > before ? [path || "<root>"] : [];
   }
   if (Array.isArray(before) && Array.isArray(after)) {
-    const prior = new Set(before);
-    return after.filter((entry) => !prior.has(entry)).map((entry) => `${path}[${JSON.stringify(entry)}]`);
+    const prior = new Set(before.map((entry) => JSON.stringify(entry)));
+    return after.filter((entry) => !prior.has(JSON.stringify(entry))).map((entry) => `${path}[${JSON.stringify(entry)}]`);
   }
   if (isObject(before) && isObject(after)) {
     return Object.entries(after).flatMap(([key, value]) => {

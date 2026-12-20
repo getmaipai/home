@@ -30,6 +30,21 @@ describe("lint baselines only shrink", () => {
     expect(baselineGrowth(["known"], ["known", "new"])).toEqual(['["new"]']);
   });
 
+  test("detects an added entry in each allowance file shape", () => {
+    const allowanceFiles = ["frontend/src/dev/color-lint-allowlist.json", "frontend/src/dev/i18n-allowlist.json", "frontend/src/dev/elements-adoption.json"];
+    for (const relative of allowanceFiles) {
+      const prior = atBase(mergeBase(), relative);
+      if (prior === null) continue;
+      const added: BaselineValue =
+        Array.isArray(prior)
+          ? [...prior, "new allowance"]
+          : typeof prior === "object" && prior !== null
+            ? { ...prior, addedAllowance: 1 }
+            : [prior, "new allowance"];
+      expect(baselineGrowth(prior, added), relative).not.toEqual([]);
+    }
+  });
+
   test("allows removed keys, lowered counts, and unchanged values", () => {
     expect(baselineGrowth({ a: 2, b: 1 }, { a: 1 })).toEqual([]);
     expect(baselineGrowth(["known", "removed"], ["known"])).toEqual([]);
@@ -39,7 +54,9 @@ describe("lint baselines only shrink", () => {
   test("all current lint baselines are clean against the origin/main merge-base", () => {
     const base = mergeBase();
     const files = [
-      ...readdirSync(FRONTEND_DEV).filter((name) => name.endsWith("baseline.json")).map((name) => `frontend/src/dev/${name}`),
+      ...readdirSync(FRONTEND_DEV)
+        .filter((name) => name.endsWith("baseline.json") || name.endsWith("allowlist.json") || name === "elements-adoption.json")
+        .map((name) => `frontend/src/dev/${name}`),
       "backend/rules-baseline.json",
     ];
     const missing = files.filter((relative) => !existsSync(`${ROOT}/${relative}`));
@@ -50,6 +67,6 @@ describe("lint baselines only shrink", () => {
       const current = JSON.parse(readFileSync(`${ROOT}/${relative}`, "utf8")) as BaselineValue;
       return baselineGrowth(prior, current).map((path) => `${relative}:${path}`);
     });
-    expect(growth, "lint baselines may only shrink").toEqual([]);
+    expect(growth, "lint baselines and allowlists may only shrink").toEqual([]);
   });
 });
