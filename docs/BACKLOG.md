@@ -16,7 +16,7 @@ decision history live in `docs/dev.md` and the records under `docs/plans/` and `
 ## Truth and safety net
 
 - [ ] **TRUTH-01: confirm whether a reply can claim an action no tool did** (S).
-- [ ] **TRUTH-02: the assistant never says it did something that no tool did** (M).
+- [x] **TRUTH-02: the assistant never says it did something that no tool did** (M). Landed 2026-12-20 (5d8953a).
 - [ ] **TRUTH-03: one fixture case per write kind for the claim check, with a canary** (S).
 - [x] **TRUTH-04: a one-time reminder or alarm never fires twice after a crash** (S). Landed 2026-12-20 (c8ba867).
 - [x] **TRUTH-05: a calendar write that differs from what was asked is said** (M). Landed 2026-12-20 (7bb216b).
