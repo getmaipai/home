@@ -1009,6 +1009,7 @@ export interface NotificationDeliveryView {
   subjectTurnId: string | null;
   subjectJobId?: string | null;
   memoryIds: string[] | null;
+  link?: string | null;
   action?: { kind: "open_screen"; screen: string } | { kind: "open_conversation"; conversationId: string } | null;
   toast: boolean;
 }

@@ -16,13 +16,13 @@ describe("noticeToFeedItem", () => {
     expect(noticeToFeedItem(notice({ level: "immediate" })).state).toBe("attention");
   });
   test("a finished clip notice opens the result", () => {
-    expect(noticeToFeedItem(notice({ typeId: "video.clip_ready" })).href).toBe("/apps/video/create");
+    expect(noticeToFeedItem(notice({ typeId: "video.clip_ready", link: "/apps/video/create" })).href).toBe("/apps/video/create");
   });
   test("a coding alert with an action opens its session screen", () => {
-    expect(noticeToFeedItem(notice({ typeId: "coding.needs_you", values: { session: "csess-abc123" }, action: { kind: "open_screen", screen: "apps/code/csess-abc123" } })).href).toBe("/apps/code/csess-abc123");
+    expect(noticeToFeedItem(notice({ typeId: "coding.needs_you", link: "/apps/code", values: { session: "csess-abc123" }, action: { kind: "open_screen", screen: "apps/code/csess-abc123" } })).href).toBe("/apps/code/csess-abc123");
   });
-  test("a coding alert with no action keeps the type's own link (none here)", () => {
-    expect(noticeToFeedItem(notice({ typeId: "coding.needs_you", values: { session: "csess-abc123" } })).href).toBeNull();
+  test("a coding alert without an action uses its declared link", () => {
+    expect(noticeToFeedItem(notice({ typeId: "coding.needs_you", link: "/apps/code", values: { session: "csess-abc123" } })).href).toBe("/apps/code");
   });
 });
 
@@ -38,7 +38,7 @@ describe("mergeFeed", () => {
 });
 
 test("a reply alert with a summary opens that chat", () => {
-  expect(noticeToFeedItem(notice({ typeId: "mail.reply_arrived", action: { kind: "open_conversation", conversationId: "conv-1" } })).href).toBe("/chat?conversation=conv-1");
+  expect(noticeToFeedItem(notice({ typeId: "mail.reply_arrived", link: "/apps/mail", action: { kind: "open_conversation", conversationId: "conv-1" } })).href).toBe("/chat?conversation=conv-1");
 });
 
 test("only a reply alert that names a sender offers Mute this sender", () => {
@@ -57,12 +57,12 @@ test("a note's reply items become offers, bad data none, and the ask names a dra
 });
 
 test("a browser or coding step waiting for the person asks to be reviewed and links to its screen", () => {
-  const notice = { id: "n1", typeId: "browser.needs_you", level: "time_sensitive", text: "A browser step is waiting for you.", createdAt: "2026-12-19T12:00:00Z", readAt: null, dismissedAt: null };
+  const notice = { id: "n1", typeId: "browser.needs_you", level: "time_sensitive", text: "A browser step is waiting for you.", link: "/browser", createdAt: "2026-12-19T12:00:00Z", readAt: null, dismissedAt: null };
   const row = noticeToFeedItem(notice as never);
   expect([row.state, row.href]).toEqual(["attention", "/browser"]);
 });
 
 test("the needs-you link names the session, ids only", () => {
-  const notice = { id: "n2", typeId: "browser.needs_you", level: "time_sensitive", text: "A browser step is waiting for you.", values: { session: "s-own-123456" }, createdAt: "2026-12-19T12:00:00Z", readAt: null, dismissedAt: null };
+  const notice = { id: "n2", typeId: "browser.needs_you", link: "/browser", level: "time_sensitive", text: "A browser step is waiting for you.", values: { session: "s-own-123456" }, createdAt: "2026-12-19T12:00:00Z", readAt: null, dismissedAt: null };
   expect(noticeToFeedItem(notice as never).href).toBe("/browser?session=s-own-123456");
 });

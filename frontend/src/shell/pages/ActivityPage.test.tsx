@@ -11,7 +11,7 @@ afterEach(() => cleanup());
 const at = (daysAgo: number, hour = 10) => { const d = new Date(); d.setDate(d.getDate() - daysAgo); d.setHours(hour, 0, 0, 0); return d.toISOString(); };
 const item = (over: Partial<ActivityItemView>): ActivityItemView => ({ id: "picture:1", source: "picture", state: "done", title: "A red fox", line: null, percent: null, typicalMinutes: null, href: "/files", at: at(0), ...over });
 
-function mockActivity(initial: ActivityListView) {
+function mockActivity(initial: ActivityListView, withNotice = false) {
   let list = initial;
   const original = globalThis.fetch;
   const calls: string[] = [];
@@ -25,6 +25,7 @@ function mockActivity(initial: ActivityListView) {
       return Promise.resolve(Response.json(list));
     }
     if (url.includes("/api/activity/seen")) return Promise.resolve(Response.json({ seenAt: new Date().toISOString() }));
+    if (url.includes("/api/notifications/history")) return Promise.resolve(Response.json(withNotice ? [{ id: "notice-1", typeId: "updates.available", level: "passive", text: "Update ready", link: "/settings/updates", channels: ["in_app"], createdAt: at(0), readAt: null, dismissedAt: null, subjectTurnId: null, memoryIds: null, toast: false }] : []));
     if (url.includes("/api/activity")) return Promise.resolve(Response.json(list));
     return Promise.resolve(new Response("{}", { status: 200 }));
   }) as unknown as typeof fetch;
@@ -32,7 +33,7 @@ function mockActivity(initial: ActivityListView) {
 }
 
 function page() {
-  return renderWithQueryClient(<MemoryRouter initialEntries={["/activity"]}><Routes><Route path="/activity" element={<ActivityPage />} /><Route path="/apps/video/create" element={<p>Videos create page</p>} /></Routes></MemoryRouter>);
+  return renderWithQueryClient(<MemoryRouter initialEntries={["/activity"]}><Routes><Route path="/activity" element={<ActivityPage />} /><Route path="/apps/video/create" element={<p>Videos create page</p>} /><Route path="/settings/updates" element={<p>Updates destination</p>} /></Routes></MemoryRouter>);
 }
 
 describe("ActivityPage", () => {
@@ -81,6 +82,16 @@ describe("ActivityPage", () => {
       await waitFor(() => expect(view.getByText("Rain on a tin roof")).toBeTruthy());
       fireEvent.click(view.getByRole("button", { name: "Try again" }));
       await waitFor(() => expect(view.getByText("Videos create page")).toBeTruthy());
+    } finally { api.restore(); }
+  });
+
+  test("a notification opens the destination declared on its delivery", async () => {
+    const api = mockActivity({ seenAt: null, dot: "attention", items: [] }, true);
+    try {
+      const view = page();
+      await waitFor(() => expect(view.getByText("Update ready")).toBeTruthy());
+      fireEvent.click(view.getByRole("button", { name: "Open" }));
+      await waitFor(() => expect(view.getByText("Updates destination")).toBeTruthy());
     } finally { api.restore(); }
   });
 

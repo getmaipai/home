@@ -386,6 +386,7 @@ export interface NotificationDeliveryView {
   dismissedAt: string | null;
   subjectTurnId: string | null;
   subjectJobId?: string | null;
+  link: string | null;
   memoryIds: string[] | null;
   action?: { kind: "open_screen"; screen: string } | { kind: "open_conversation"; conversationId: string } | null;
   /** Whether the shell's NotificationBell fires a Toast for this delivery,
@@ -421,6 +422,7 @@ function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDe
     subjectTurnId: row.subjectTurnId,
     ...(row.subjectJobId ? { subjectJobId: row.subjectJobId } : {}),
     memoryIds: row.memoryIds ? (JSON.parse(row.memoryIds) as string[]) : null,
+    link: getNotificationType(row.typeId)?.link ?? null,
     ...(row.typeId === "browser.needs_you" ? { action: { kind: "open_screen" as const, screen: values?.session && BROWSER_SESSION_OK.test(values.session) ? `browser?session=${encodeURIComponent(values.session)}` : "browser" } } : {}),
     // CODE-NOTIFY-01 (alert link): a coding alert opens the session it waits on.
     ...(codingSession ? { action: { kind: "open_screen" as const, screen: `apps/code/${codingSession}` } } : {}),

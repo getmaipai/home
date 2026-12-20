@@ -98,6 +98,7 @@ import { installRoutePreloadListeners, registerRoutePreloaders, preloadRoute } f
 import { RouteScrollReset } from "@/shell/RouteScrollReset";
 import { ChatShortcutReference } from "@/shell/pages/ChatShortcutReference";
 import { useActionCommands, runActionCommand } from "@/shell/commands/useActionCommands";
+export { FRONTEND_ROUTE_PATTERNS } from "@/shell/routePatterns";
 
 // BUNDLE-SPLIT-01 (2026-10-17): every page but the two a person lands on (Home and Chat) loads on first visit, not
 // with the shell. The shell chunk had grown to 3.84 MB against the 4 MiB PWA precache ceiling; the pages below hold
@@ -172,6 +173,7 @@ const loadSettingsHomePage = () => import("@/shell/pages/settings/SettingsHomePa
 const SettingsHomePage = lazyNamed(loadSettingsHomePage, "SettingsHomePage");
 const loadSetupReviewPage = () => import("@/apps/setup/SetupReviewPage");
 const SetupReviewPage = lazyNamed(loadSetupReviewPage, "SetupReviewPage");
+
 
 // MEDIA-POLISH-01: package app pages load on demand. They carry the schema interpreter, the kit Player and Media Chrome, which pushed
 // the Routes chunk past the 4 MiB service-worker precache ceiling (vite.config.ts, src/apps/setup/preview/bundle.test.ts).

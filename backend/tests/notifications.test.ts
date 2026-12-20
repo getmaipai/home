@@ -629,9 +629,10 @@ describe("HTTP: /api/notifications", () => {
     const { client } = await owner();
     await trigger("model.download_ready", { modelName: "Test Model" });
 
-    const pending = (await (await client.get("/api/notifications")).json()) as Array<{ id: string; readAt: string | null }>;
+    const pending = (await (await client.get("/api/notifications")).json()) as Array<{ id: string; readAt: string | null; link: string | null }>;
     expect(pending.length).toBe(1);
     expect(pending[0]!.readAt).toBeNull();
+    expect(pending[0]!.link).toBe("/settings/stack?tab=models");
 
     const read = await client.post(`/api/notifications/${pending[0]!.id}/read`, {});
     expect(read.status).toBe(200);
@@ -640,8 +641,9 @@ describe("HTTP: /api/notifications", () => {
     expect(dismissed.status).toBe(200);
 
     expect(((await (await client.get("/api/notifications")).json()) as unknown[]).length).toBe(0);
-    const history = (await (await client.get("/api/notifications/history")).json()) as unknown[];
+    const history = (await (await client.get("/api/notifications/history")).json()) as Array<{ link: string | null }>;
     expect(history.length).toBe(1);
+    expect(history[0]!.link).toBe("/settings/stack?tab=models");
   });
 
   test("POST /dismiss requires auth", async () => {

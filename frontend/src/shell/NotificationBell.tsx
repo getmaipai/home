@@ -5,9 +5,6 @@ import { useToast } from "@maipai/ui/src/primitives/Toast";
 import { NOTIFICATION_COPY } from "@maipai/home-backend/src/lib/notificationCopy";
 import { api, type NotificationDeliveryView } from "@/lib/api";
 
-/** ACTIVITY-PAGE-01: a notification that says a job finished opens its result (existing types only; no new notification type). */
-export const NOTIFICATION_RESULT_LINKS: Readonly<Record<string, string>> = { "video.clip_ready": "/apps/video/create", "browser.needs_you": "/browser" };
-
 /** I18N-B1: a typed notification renders from its { typeId, values } in the viewer's language; a row with no values or no template (an older
  * row, a pass-through type, a safety or child line) shows the English text it was stored with. */
 export function notificationLine(n: Pick<NotificationDeliveryView, "typeId" | "text" | "values">): string {

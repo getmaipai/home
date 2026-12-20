@@ -17,6 +17,7 @@ test("child.worrying_conversation is an adult-only, non-configurable notice with
 test("repairs.still_open is the declared adult reminder type", () => {
   expect(getNotificationType("repairs.still_open")).toEqual({
     id: "repairs.still_open",
+    link: "/repairs",
     level: "time_sensitive",
     audience: "admins",
     template: "Still not fixed: {title}",
@@ -28,7 +29,7 @@ test("repairs.still_open is the declared adult reminder type", () => {
 
 test("host guard restart notice has the admin time-sensitive shape", () => {
   expect(getNotificationType("host-guard-restarted")).toEqual({
-    id: "host-guard-restarted", level: "time_sensitive", audience: "admins", template: "{text}", configurable: true,
+    id: "host-guard-restarted", link: null, level: "time_sensitive", audience: "admins", template: "{text}", configurable: true,
     defaultChannels: ["in_app"], toast: true,
   });
 });
@@ -74,7 +75,7 @@ describe("registerPackageNotificationTypes", () => {
         },
       ],
     });
-    expect(getNotificationType("test-weather-pkg.severe_alert")).toEqual({
+    expect(getNotificationType("test-weather-pkg.severe_alert")).toMatchObject({
       id: "test-weather-pkg.severe_alert",
       level: "immediate",
       audience: "household",

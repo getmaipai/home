@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, type ActivityItemView, type NotificationDeliveryView } from "@/lib/api";
 import { useActivity } from "@/shell/activity";
-import { NOTIFICATIONS_HISTORY_QUERY_KEY, notificationLine, NOTIFICATION_RESULT_LINKS } from "@/shell/NotificationBell";
+import { NOTIFICATIONS_HISTORY_QUERY_KEY, notificationLine } from "@/shell/NotificationBell";
 
 // ACTIVITY-MERGE-01: Activity and Notifications are one list. A notification becomes a feed row shaped like a job row so the kit
 // popover (and later the Activity page) can render one merged, time-sorted feed instead of two surfaces saying the same thing.
@@ -40,7 +40,7 @@ export function noticeToFeedItem(n: NotificationDeliveryView): FeedItem {
     typicalMinutes: null,
     href: n.action?.kind === "open_conversation" ? `/chat?conversation=${encodeURIComponent(n.action.conversationId)}`
       : n.typeId === "browser.needs_you" && n.values?.session ? `/browser?session=${encodeURIComponent(n.values.session)}`
-      : n.typeId === "coding.needs_you" && n.action ? `/${n.action.screen}` : (NOTIFICATION_RESULT_LINKS[n.typeId] ?? null),
+      : n.action?.kind === "open_screen" ? `/${n.action.screen}` : (n.link ?? null),
     at: n.createdAt,
     thumbnailUrl: null,
     notificationId: n.id,
