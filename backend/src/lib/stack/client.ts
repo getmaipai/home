@@ -7,6 +7,7 @@ import { stackFetch } from "./stackFetch";
 import { withStackCaller } from "./caller";
 import { withTimeout } from "@maipai/core/src/withTimeout";
 import type { SttEndpointResponse } from "@maipai/spec/voice/ts/sttTypes.js";
+import type { VoiceTone } from "@maipai/spec/gen/ts/voice-tone.js";
 import { StackJob as StackJobSchema } from "@maipai/spec/stack/ts/stack-job.js";
 import type { StackPartList } from "@maipai/spec/stack/ts/stack-part-list.js";
 import type { StackJobsCatalogRead } from "./jobsCatalogShape";
@@ -144,6 +145,8 @@ export type StackReducedResult =
 export interface StackClient {
   /** POST /v1/audio/events: bounded raw mono PCM classification; the Stack drops the audio after the call. */
   audioEvents?(pcm16: Uint8Array, sampleRate: number, opts?: { signal?: AbortSignal }): Promise<{ data: { events: Array<{ class: string; score: number }> }; identity: EngineIdentity }>;
+  /** POST /v1/audio/voice-tone: bounded raw mono PCM in, how it sounded out; the Stack drops the audio after the call. */
+  voiceTone?(pcm: Int16Array, sampleRate: number, opts?: { signal?: AbortSignal }): Promise<{ data: VoiceTone; identity: EngineIdentity }>;
   disk?(opts?: { signal?: AbortSignal }): Promise<StackDiskReading>;
   diskConfig?(body: { warn_free_gb: number; critical_free_gb: number }, opts?: { signal?: AbortSignal }): Promise<unknown>;
   /** PUT /stack/v1/storage/declared-folders (STORAGE-DECLARED-01): Home's data and backup folders, replacing what it sent before. Absent on a Stack older than the route. */
@@ -462,6 +465,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
 
   return {
     audioEvents: (pcm16, sampleRate, opts) => call(`/v1/audio/events?sampleRate=${encodeURIComponent(sampleRate)}`, { method: "POST", headers: { "content-type": "audio/pcm;format=s16le;channels=1" }, body: pcm16 }, rawJson<{ events: Array<{ class: string; score: number }> }>, opts),
+    voiceTone: (pcm, sampleRate, opts) => call(`/v1/audio/voice-tone?sampleRate=${encodeURIComponent(sampleRate)}`, { method: "POST", headers: { "content-type": "audio/pcm;format=s16le;channels=1" }, body: new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength) }, rawJson<VoiceTone>, opts),
     disk: (opts) => call("/stack/v1/disk", { method: "GET" }, json<StackDiskReading>, opts),
     declareFolders: (body, opts) => call("/stack/v1/storage/declared-folders", { ...jsonInit(body), method: "PUT" }, json<unknown>, opts),
     diskConfig: (body, opts) => call("/stack/v1/disk/config", { method: "POST", body: JSON.stringify(body) }, json<unknown>, opts),
