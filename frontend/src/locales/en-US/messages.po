@@ -4446,7 +4446,7 @@ msgstr "Azelma"
 #: src/shell/pages/PackageAppPage.tsx:326
 #: src/shell/pages/settings/settingsBackLink.ts:51
 #: src/shell/pages/settings/settingsBackLink.ts:56
-#: src/shell/pages/SignInPage.tsx:188
+#: src/shell/pages/SignInPage.tsx:192
 msgid "Back"
 msgstr "Back"
 
@@ -5857,7 +5857,7 @@ msgid "failure.composer.reduced_swap.more"
 msgstr "Chat comes back by itself in a few seconds."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThreadExtras.tsx:122
+#: src/apps/chat/ChatThreadExtras.tsx:123
 msgid "Chat commands"
 msgstr "Chat commands"
 
@@ -7694,7 +7694,7 @@ msgstr "Continual"
 #: src/shell/pages/CompanionsPage.tsx:169
 #: src/shell/pages/dashboard/HomeShelves.tsx:46
 #: src/shell/pages/dashboard/HomeShelves.tsx:86
-#: src/shell/pages/SignInPage.tsx:164
+#: src/shell/pages/SignInPage.tsx:168
 msgid "Continue"
 msgstr "Continue"
 
@@ -8595,7 +8595,7 @@ msgid "Could not load your undo history."
 msgstr "Could not load your undo history."
 
 #. js-lingui-explicit-id
-#: src/shell/RailProfile.tsx:61
+#: src/shell/RailProfile.tsx:63
 msgid "Could not log out. Try again."
 msgstr "Could not log out. Try again."
 
@@ -11166,7 +11166,7 @@ msgid "Enter the engine computer's name or its home network address, for example
 msgstr "Enter the engine computer's name or its home network address, for example 192.168.1.20."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/SignInPage.tsx:142
+#: src/shell/pages/SignInPage.tsx:146
 msgid "Enter your {digits}-digit passcode"
 msgstr "Enter your {digits}-digit passcode"
 
@@ -11176,7 +11176,7 @@ msgid "Enter your {digits}-digit passcode to continue."
 msgstr "Enter your {digits}-digit passcode to continue."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/SignInPage.tsx:104
+#: src/shell/pages/SignInPage.tsx:105
 msgid "Enter your 6-digit code"
 msgstr "Enter your 6-digit code"
 
@@ -13208,7 +13208,7 @@ msgid "setting.search.source_mode.web.option.live"
 msgstr "Goes to the internet even when the library already has a match."
 
 #. js-lingui-explicit-id
-#: src/shell/RailProfile.tsx:42
+#: src/shell/RailProfile.tsx:43
 msgid "Good"
 msgstr "Good"
 
@@ -13473,6 +13473,11 @@ msgstr "Hide details"
 #: src/apps/reminders/ListMain.tsx:67
 msgid "Hide done"
 msgstr "Hide done"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/SignInPage.tsx:141
+msgid "Hide password"
+msgstr "Hide password"
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionList.tsx:59
@@ -17694,7 +17699,7 @@ msgstr "Loading Home highlight"
 #. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:174
 #: src/shell/pages/FamilyPage.tsx:42
-#: src/shell/pages/SignInPage.tsx:88
+#: src/shell/pages/SignInPage.tsx:89
 msgid "Loading household"
 msgstr "Loading household"
 
@@ -23501,7 +23506,7 @@ msgstr "Passed"
 #. js-lingui-explicit-id
 #: src/apps/settings/ConnectedAccounts.tsx:195
 #: src/apps/settings/SignInSecretSection.tsx:67
-#: src/shell/pages/SignInPage.tsx:110
+#: src/shell/pages/SignInPage.tsx:111
 msgid "Password"
 msgstr "Password"
 
@@ -28825,6 +28830,7 @@ msgstr "Show names beside the menu icons. The menu still folds away by itself in
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotWifi.tsx:64
+#: src/shell/pages/SignInPage.tsx:141
 msgid "Show password"
 msgstr "Show password"
 
@@ -29037,7 +29043,7 @@ msgid "Sidebar"
 msgstr "Sidebar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/SignInPage.tsx:164
+#: src/shell/pages/SignInPage.tsx:168
 msgid "Sign in"
 msgstr "Sign in"
 
@@ -29114,7 +29120,7 @@ msgid "Signed-in sessions"
 msgstr "Signed-in sessions"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/SignInPage.tsx:164
+#: src/shell/pages/SignInPage.tsx:168
 msgid "Signing in…"
 msgstr "Signing in…"
 
@@ -31818,7 +31824,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/RepairsPage.tsx:124
 #: src/shell/pages/settings/SettingsAreaPage.tsx:275
 #: src/shell/pages/settings/SettingsRenderer.tsx:193
-#: src/shell/pages/SignInPage.tsx:208
+#: src/shell/pages/SignInPage.tsx:212
 #: src/shell/pages/SoundExtras.tsx:82
 #: src/shell/pages/status/StatusBoard.tsx:41
 #: src/shell/pages/status/StatusBoard.tsx:68
@@ -35569,13 +35575,13 @@ msgid "setting.robot.greetings.mode.help"
 msgstr "Use a gesture by default; spoken greeting remains subject to person and age-band rules."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/SignInPage.tsx:176
+#: src/shell/pages/SignInPage.tsx:180
 #: src/shell/sessionLockContext.tsx:140
 msgid "Use a password instead"
 msgstr "Use a password instead"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/SignInPage.tsx:176
+#: src/shell/pages/SignInPage.tsx:180
 #: src/shell/sessionLockContext.tsx:140
 msgid "Use a PIN instead"
 msgstr "Use a PIN instead"
@@ -35879,7 +35885,7 @@ msgid "setting.news.my_mix.does"
 msgstr "Uses your reading on this hub to choose stories for My Mix."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/SignInPage.tsx:160
+#: src/shell/pages/SignInPage.tsx:164
 msgid "Using a password? Tap \"Use a password instead\"."
 msgstr "Using a password? Tap \"Use a password instead\"."
 

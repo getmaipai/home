@@ -4931,7 +4931,7 @@ msgstr "Azelma"
 #: src/shell/pages/PackageAppPage.tsx:326
 #: src/shell/pages/settings/settingsBackLink.ts:51
 #: src/shell/pages/settings/settingsBackLink.ts:56
-#: src/shell/pages/SignInPage.tsx:188
+#: src/shell/pages/SignInPage.tsx:192
 #, needs-review
 msgid "Back"
 msgstr "Atrás"
@@ -6499,7 +6499,7 @@ msgid "failure.composer.reduced_swap.more"
 msgstr "El chat vuelve solo en unos segundos."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThreadExtras.tsx:122
+#: src/apps/chat/ChatThreadExtras.tsx:123
 #, needs-review
 msgid "Chat commands"
 msgstr "Comandos de chat"
@@ -8526,7 +8526,7 @@ msgstr ""
 #: src/shell/pages/CompanionsPage.tsx:169
 #: src/shell/pages/dashboard/HomeShelves.tsx:46
 #: src/shell/pages/dashboard/HomeShelves.tsx:86
-#: src/shell/pages/SignInPage.tsx:164
+#: src/shell/pages/SignInPage.tsx:168
 #, needs-review
 msgid "Continue"
 msgstr "Continuar"
@@ -9540,7 +9540,7 @@ msgid "Could not load your undo history."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/RailProfile.tsx:61
+#: src/shell/RailProfile.tsx:63
 #, needs-review
 msgid "Could not log out. Try again."
 msgstr "No se pudo cerrar la sesión. Intenta de nuevo."
@@ -12411,7 +12411,7 @@ msgid "Enter the engine computer's name or its home network address, for example
 msgstr "Introduce el nombre del equipo del motor o su dirección en la red local, por ejemplo, 192.168.1.20."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/SignInPage.tsx:142
+#: src/shell/pages/SignInPage.tsx:146
 #, needs-review
 msgid "Enter your {digits}-digit passcode"
 msgstr "Introduce tu código de {digits} dígitos"
@@ -12423,7 +12423,7 @@ msgid "Enter your {digits}-digit passcode to continue."
 msgstr "Introduce tu código de {digits} dígitos para continuar."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/SignInPage.tsx:104
+#: src/shell/pages/SignInPage.tsx:105
 #, needs-review
 msgid "Enter your 6-digit code"
 msgstr "Introduce tu código de 6 dígitos"
@@ -14662,7 +14662,7 @@ msgid "setting.search.source_mode.web.option.live"
 msgstr "Va a internet incluso cuando la biblioteca ya tiene una coincidencia."
 
 #. js-lingui-explicit-id
-#: src/shell/RailProfile.tsx:42
+#: src/shell/RailProfile.tsx:43
 #, needs-review
 msgid "Good"
 msgstr "Bien"
@@ -14956,6 +14956,11 @@ msgstr "Ocultar detalles"
 #, needs-review
 msgid "Hide done"
 msgstr "Ocultar hechos"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/SignInPage.tsx:141
+msgid "Hide password"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionList.tsx:59
@@ -19662,7 +19667,7 @@ msgstr "Cargando destacado de Home"
 #. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:174
 #: src/shell/pages/FamilyPage.tsx:42
-#: src/shell/pages/SignInPage.tsx:88
+#: src/shell/pages/SignInPage.tsx:89
 #, needs-review
 msgid "Loading household"
 msgstr "Cargando hogar"
@@ -26060,7 +26065,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/ConnectedAccounts.tsx:195
 #: src/apps/settings/SignInSecretSection.tsx:67
-#: src/shell/pages/SignInPage.tsx:110
+#: src/shell/pages/SignInPage.tsx:111
 #, needs-review
 msgid "Password"
 msgstr "Contraseña"
@@ -31946,6 +31951,7 @@ msgstr "Show names beside the menu icons. The menu still folds away by itself in
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotWifi.tsx:64
+#: src/shell/pages/SignInPage.tsx:141
 msgid "Show password"
 msgstr ""
 
@@ -32181,7 +32187,7 @@ msgid "Sidebar"
 msgstr "Barra lateral"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/SignInPage.tsx:164
+#: src/shell/pages/SignInPage.tsx:168
 #, needs-review
 msgid "Sign in"
 msgstr "Iniciar sesión"
@@ -32269,7 +32275,7 @@ msgid "Signed-in sessions"
 msgstr "Sesiones iniciadas"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/SignInPage.tsx:164
+#: src/shell/pages/SignInPage.tsx:168
 #, needs-review
 msgid "Signing in…"
 msgstr "Iniciando sesión…"
@@ -35224,7 +35230,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/shell/pages/RepairsPage.tsx:124
 #: src/shell/pages/settings/SettingsAreaPage.tsx:275
 #: src/shell/pages/settings/SettingsRenderer.tsx:193
-#: src/shell/pages/SignInPage.tsx:208
+#: src/shell/pages/SignInPage.tsx:212
 #: src/shell/pages/SoundExtras.tsx:82
 #: src/shell/pages/status/StatusBoard.tsx:41
 #: src/shell/pages/status/StatusBoard.tsx:68
@@ -39376,14 +39382,14 @@ msgid "setting.robot.greetings.mode.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/SignInPage.tsx:176
+#: src/shell/pages/SignInPage.tsx:180
 #: src/shell/sessionLockContext.tsx:140
 #, needs-review
 msgid "Use a password instead"
 msgstr "Usa una contraseña en su lugar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/SignInPage.tsx:176
+#: src/shell/pages/SignInPage.tsx:180
 #: src/shell/sessionLockContext.tsx:140
 #, needs-review
 msgid "Use a PIN instead"
@@ -39724,7 +39730,7 @@ msgid "setting.news.my_mix.does"
 msgstr "Usa tu lectura en este hub para elegir historias para My Mix."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/SignInPage.tsx:160
+#: src/shell/pages/SignInPage.tsx:164
 #, needs-review
 msgid "Using a password? Tap \"Use a password instead\"."
 msgstr "¿Usas una contraseña? Toca \"Usa una contraseña en su lugar\"."
