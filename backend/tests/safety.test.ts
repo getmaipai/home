@@ -53,6 +53,9 @@ function extremeValueFor(key: SettingsKey, places: { household: string; person: 
       if ((key.range as { value_schema?: string } | undefined)?.value_schema === "part-order") return ["stress-test-part"];
       // companions.enabled takes a list of companion ids.
       if (key.key === "companions.enabled") return ["stress-test-value"];
+      // Bark AES-256 keys must be exactly 32 printable ASCII characters.
+      // This is a synthetic test value, not a credential.
+      if (key.key === "notifications.bark.encryption_key") return "k".repeat(32);
       // KS-05: a news feed box holds https feed addresses, one per line; free text is refused with a fix.
       if (key.key.startsWith("news.feeds.")) return "https://news.example.com/feed.xml";
       // TIER-*: a tier slot is a {model, options} object; its default is a valid value to write.
