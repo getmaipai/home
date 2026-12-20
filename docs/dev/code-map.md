@@ -1333,7 +1333,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/offline/media.ts` | matches, playableItem, keepRefusal, missing, mediaManifest, mediaFile |
 | `backend/src/lib/offline/reference.ts` | referenceOfflineProvider |
 | `backend/src/lib/offline/registry.ts` | registerOfflineProvider, offlineProvider |
-| `backend/src/lib/openLoops.ts` | COMMITMENT_PROMPT, __setOpenLoopJudgeForTests, classifyCommitment, dueAtFrom, maybeRememberCommitment, openCommitmentsFor |
+| `backend/src/lib/openLoops.ts` | COMMITMENT_PROMPT, __setOpenLoopJudgeForTests, classifyCommitment, dueAtFrom, spokenSpeakerConfirmed, maybeRememberCommitment |
 | `backend/src/lib/openapi.ts` | apiRouter, emptyJsonBodyAsObject, refuseWith, respond |
 | `backend/src/lib/operatorDiagnose.ts` | newsView, MAX_TURNS, DEFAULT_TURNS, BIG_PROMPT_TOKENS, turnsView, summaryView |
 | `backend/src/lib/operatorEngine.ts` | ENGINE_SETTING_KEY, ENGINE_CHOICES, ENGINE_CHANGES_PER_DAY, __resetOperatorEngineForTests, operatorEngineView, setOperatorEngine |
