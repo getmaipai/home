@@ -185,6 +185,11 @@ function isoLocal(d: Date): string {
   return `${isoDay(d)}T${d.toTimeString().slice(0, 8)}`;
 }
 
+/** Compare calendar values by their parsed instant, including zone-less local times. */
+function sameCalendarTime(a: string, b: string): boolean {
+  return new Date(a).getTime() === new Date(b).getTime();
+}
+
 /** "2026-12-09 14:00-15:00" from two ISO strings (same-day spans drop the second date), local time, minute precision. */
 function span(start: string, end: string): string {
   const show = (iso: string): string => {
@@ -426,7 +431,40 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
         });
         if (result.status === "done") {
           used.writes += 1;
-          const sentence = op.kind === "add" ? `Added "${cell(redactor, op.input.title)}".` : op.kind === "change" ? "Changed it." : "Removed it.";
+          let sentence = op.kind === "add" ? `Added "${cell(redactor, op.input.title)}".` : op.kind === "change" ? "Changed it." : "Removed it.";
+          if (op.kind !== "remove") {
+            try {
+              const day = (value: string) => value.slice(0, 10);
+              const expected = op.kind === "add" ? op.input : op.patch;
+              const targetRef = result.ref;
+              const bounds = events.get(input.id ?? "");
+              const fromBase = day(expected.start ?? bounds?.start ?? now().toISOString());
+              const toBase = day(expected.end ?? expected.start ?? bounds?.end ?? fromBase);
+              const shiftDay = (value: string, amount: number) => isoDay(new Date(new Date(`${value}T00:00:00`).getTime() + amount * 86_400_000));
+              const from = shiftDay(fromBase, -1);
+              const to = shiftDay(toBase, 1);
+              const matches = (await session.list({ from, to, calendar: targetRef.calendar }))
+                .filter((event) => event.uid === targetRef.uid);
+              const requestedStart = expected.start;
+              const stored = matches.find((event) => event.id === bounds?.id || event.id === input.id)
+                ?? (requestedStart === undefined ? undefined : matches.find((event) => sameCalendarTime(event.start, requestedStart)))
+                ?? (op.kind === "add" ? matches[0] : undefined);
+              if (stored === undefined) sentence += " I could not confirm the event was stored.";
+              else {
+                const mismatches: string[] = [];
+                if (op.kind === "add" && matches.length !== 1) mismatches.push("event count");
+                const sameTime = (a: string | undefined, b: string) => a === undefined || sameCalendarTime(a, b);
+                const sameDay = (a: string | undefined, b: string) => a === undefined || a.slice(0, 10) === b.slice(0, 10);
+                const timeMismatch = ("allDay" in expected && expected.allDay)
+                  ? !sameDay(expected.start, stored.start) || !sameDay(expected.end, stored.end)
+                  : !sameTime(expected.start, stored.start) || !sameTime(expected.end, stored.end);
+                if (timeMismatch) mismatches.push("date or time");
+                if (mismatches.length) sentence += ` The saved ${mismatches.join(" and ")} differs from what you asked for.`;
+              }
+            } catch {
+              sentence += " I could not confirm the saved event.";
+            }
+          }
           audit({ personId: actor.id, tool: CALENDAR_TOOL_ID, action: safeAction, decision: "do", band, count: 1 });
           return { outcome: success(callId, sentence, safeAction, { undoId: result.undoId }) };
         }
