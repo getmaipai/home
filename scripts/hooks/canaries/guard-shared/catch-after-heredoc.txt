@@ -1,0 +1,4 @@
+cat <<'EOF'
+launchctl kickstart is mentioned here
+EOF
+launchctl kickstart system/x

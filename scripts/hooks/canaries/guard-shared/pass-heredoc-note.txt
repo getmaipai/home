@@ -1,0 +1,4 @@
+cat > /tmp/x <<'EOF'
+launchctl kickstart system/x
+git push origin main
+EOF
