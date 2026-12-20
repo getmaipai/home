@@ -309,6 +309,27 @@ describe("ChatHeaderBar", () => {
       expect(await view.findByText("MaiPai")).toBeVisible();
     });
 
+    test("shows activity only while work is active", async () => {
+      const view = renderShells(baseData({ companionActivityLine: undefined }));
+      expect(await view.findByText("MaiPai")).toBeVisible();
+      expect(view.queryByText("Working on: kettle errand")).toBeNull();
+      view.rerender(<QueryClientProvider client={new QueryClient()}><TooltipProvider><MemoryRouter><ChatHeaderDataProvider><TestBridge data={baseData({ companionActivityLine: "Working on: kettle errand" })} /><ChatHeaderBar shells /></ChatHeaderDataProvider></MemoryRouter></TooltipProvider></QueryClientProvider>);
+      expect(await view.findByText("Working on: kettle errand")).toBeVisible();
+    });
+
+    test("opens identity details from the name and keeps the chevron for switching", async () => {
+      const onOpenCompanion = mock(() => {});
+      const onCompanionChange = mock(async (_id: string | null) => {});
+      const view = renderShells(baseData({ companionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }, { id: "rivet", name: "Rivet" }], onOpenCompanion, onCompanionChange }));
+      fireEvent.click(await view.findByRole("button", { name: "Open Sprout" }));
+      expect(onOpenCompanion).toHaveBeenCalledTimes(1);
+      expect(view.queryByRole("menuitemradio", { name: "Sprout" })).toBeNull();
+      const picker = view.getByRole("button", { name: "Change companion" });
+      act(() => { fireEvent.pointerDown(picker, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(picker); });
+      expect(await view.findByRole("menuitemradio", { name: "Sprout" })).toBeVisible();
+      expect(onOpenCompanion).toHaveBeenCalledTimes(1);
+    });
+
     test("the menu button calls onMenu, and Call shows only when onCall is given", async () => {
       const onMenu = mock(() => {});
       const onCall = mock(() => {});

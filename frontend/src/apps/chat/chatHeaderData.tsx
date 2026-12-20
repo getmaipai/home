@@ -36,6 +36,8 @@ export interface ChatHeaderData {
   conversationExists?: boolean;
   companionName?: string;
   assistantReplySignal?: string | number;
+  companionActivityLine?: string;
+  onOpenCompanion?: () => void;
   /** The signed-in person's selected companion for a not-yet-created chat. */
   defaultCompanionId?: string | null;
   companions: Array<{ id: string; name: string; tagline?: string; portrait?: string | null }>;
@@ -101,11 +103,13 @@ export function useSetChatHeaderData(data: ChatHeaderData | null): void {
   const companions = data?.companions;
   const companionName = data?.companionName;
   const assistantReplySignal = data?.assistantReplySignal;
+  const companionActivityLine = data?.companionActivityLine;
+  const onOpenCompanion = data?.onOpenCompanion;
   const sheetOpen = data?.sheetOpen;
   const inShellBar = data?.inShellBar;
   useEffect(() => {
     setData(dataRef.current);
     return () => setData(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberately narrower than `data` itself; see this function's own comment above.
-  }, [data === null, title, ttsAvailable, autoReadReplies, pinnable, pinned, companionId, conversationExists, companionName, assistantReplySignal, defaultCompanionId, companions, sheetOpen, inShellBar, setData]);
+  }, [data === null, title, ttsAvailable, autoReadReplies, pinnable, pinned, companionId, conversationExists, companionName, assistantReplySignal, defaultCompanionId, companions, sheetOpen, inShellBar, companionActivityLine, onOpenCompanion, setData]);
 }

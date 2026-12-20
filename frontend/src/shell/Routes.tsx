@@ -480,6 +480,12 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     onContinue: (id) => { if (id) navigate(`/chat?conversation=${encodeURIComponent(id)}`); },
     side: sideChat,
   });
+  const openAmbientCompanion = ambientPaneProps.openCompanionPane as (() => void) | undefined;
+  useEffect(() => {
+    const open = () => openAmbientCompanion?.();
+    window.addEventListener("maipai:open-companion-pane", open);
+    return () => window.removeEventListener("maipai:open-companion-pane", open);
+  }, [openAmbientCompanion]);
   paneControlRef.current = ambientPaneProps.control;
   // SEARCH-MODERN-04: the palette's empty query lists the person's own recent chats (the same actor-scoped list the chat
   // sidebar reads, nothing stored locally), and its "Ask" row sends the typed text to the companion as an ordinary message.

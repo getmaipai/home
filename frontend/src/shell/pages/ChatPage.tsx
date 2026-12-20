@@ -99,6 +99,7 @@ import { AskHandoff } from "@/apps/chat/AskHandoff";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
 import { selectedSpeakerFromCache } from "@/apps/chat/selectedSpeaker";
 import { incognitoHeaderCompanion } from "@/apps/chat/incognitoCompanion";
+import { useCompanionHeader } from "@/apps/chat/useCompanionHeader";
 import { ArtifactOpenContext, AdminContext, ChatAgeBandContext, type CompareTarget, CompareOpenContext, SourcesOpenContext, DetailsOpenContext, ThinkingModeContext, ThinkingModeCapabilityContext, BareModeContext, TemporaryChatContext, DraftConversationContext, WakeWordPersonContext, ConnectionStateContext, ChatComposerNoticeContext, CompanionSpeechContext, type ConnectionState } from "@/apps/chat/chatThreadContexts";
 import { ConfirmAskAnswerProvider, ReloadMainThreadProvider } from "@/apps/chat/chatToolUis";
 import { CompareIcon, toolCallPartFromMessage } from "@/apps/chat/chatThreadSlots";
@@ -870,6 +871,8 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     ?? companionList.data?.default_id
     ?? null;
   const assistantName = useAssistantName(person.id);
+  const ambientCompanionId = conversation.data?.companion_id ?? defaultCompanionId ?? null;
+  const companionHeader = useCompanionHeader(ambientCompanionId, !incognito && !trying);
   const title = useAuiState((s) => s.threadListItem.title) ?? "";
   const pinned = useAuiState((s) => isThreadPinned(s.threadListItem.custom));
   const assistantReplySignal = useAuiState((s) => {
@@ -897,6 +900,8 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     // ASSIST-NAME-01: the person's own name for their assistant stands for their default companion only.
     companionName: assistantName && (!conversation.data?.companion_id || conversation.data.companion_id === defaultCompanionId) ? assistantName : answeredByName,
     assistantReplySignal,
+    companionActivityLine: companionHeader.line,
+    onOpenCompanion: () => window.dispatchEvent(new Event("maipai:open-companion-pane")),
     defaultCompanionId,
     companions: companionChoices,
     ...(trying ? { defaultCompanionId: null } : {}),
