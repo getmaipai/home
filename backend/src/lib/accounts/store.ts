@@ -1,12 +1,15 @@
 // ACCT-STORE-01: a person's linked mail/calendar accounts (spec linked-account). The secret (a password or an OAuth refresh
 // token) is a write-only secret kept encrypted with the household keystore (lib/secrets); no function here returns it on the
 // wire, nothing here logs it, and only `secretFor` reads it back, and only for the owner with a verb the row grants.
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { linkedAccounts } from "@/db/schema";
+import { linkedAccounts, people } from "@/db/schema";
 import { newLinkedAccountId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { encryptSecret, decryptSecret } from "@/lib/secrets";
+import { audienceBand, isAdultBand } from "@/lib/audience";
+import { getPersonSettingSource, setValue } from "@/lib/settings";
+import type { PersonRow } from "@/types";
 
 export type LinkedAccountVerb = "mail_read" | "mail_send" | "calendar_read" | "calendar_write" | "contacts_read" | "contacts_write";
 export type LinkedAccountAuth = "password" | "oauth";
@@ -56,7 +59,24 @@ export function linkAccount(personId: string, input: LinkAccountInput): LinkedAc
     expiresAt: input.expiresAt ?? null, secretEncrypted: encryptSecret(input.secret), createdAt: at,
     provenance: input.provenance, hlc: nextHlc(), updatedAt: at,
   }).returning().get();
+  ensureMorningNoteDefault(personId);
   return wire(row);
+}
+
+/** Whether this person has a mail or calendar account of their own that is live right now: revoked and expired rows do not count. */
+function hasLiveMailOrCalendarAccount(personId: string): boolean {
+  return listAccounts(personId).some((account) => account.status === "active" && (account.verbs.includes("mail_read") || account.verbs.includes("calendar_read")));
+}
+
+/** AUTO-03: stores the morning-note default so the settings switch reads the truth. An adult with no stored
+ * `brief.morning.enabled` and a live mail or calendar account of their own gets `true` written through the normal
+ * settings write path. A stored value is never overwritten, and children and teens are never written for. */
+export function ensureMorningNoteDefault(personId: string): void {
+  const person = db.select().from(people).where(and(eq(people.id, personId), isNull(people.deletedAt))).get() as PersonRow | undefined;
+  if (!person || !isAdultBand(audienceBand(person))) return;
+  if (getPersonSettingSource(personId, "brief.morning.enabled") !== undefined) return;
+  if (!hasLiveMailOrCalendarAccount(personId)) return;
+  setValue(person, `person:${personId}`, "brief.morning.enabled", true);
 }
 
 /** Replaces the secret on a live account the person owns (a re-authenticated password or a refreshed OAuth token): status back to

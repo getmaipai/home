@@ -1,4 +1,4 @@
-// MN1: the scheduler side of the morning note (docs/plans/morning-note-wiring-2026-12-16.md). One check per adult who turned it on; the note
+// MN1: the scheduler side of the morning note (docs/plans/morning-note-wiring-2026-12-16.md). One check per adult who gets one; the note
 // itself is BRIEF-READONLY-01's `runReadonlyBrief`: its own chat, tainted before the turn, mail and calendar reads only, one in-app notice.
 // Dark until the household model is marked for unattended turns: the model is asked inside each run, so a model that is not
 // marked writes no row and runs no brief.
@@ -15,6 +15,7 @@ import { closeBriefConversation, createBriefConversation } from "@/lib/conversat
 import type { PersonRow } from "@/types";
 import { markConversationTaint } from "./taintConversation";
 import { briefPersonAllowed, runReadonlyBrief, type BriefDeps } from "./briefReadonly";
+import { ensureMorningNoteDefault } from "./store";
 import { openCommitmentsFor } from "@/lib/openLoops";
 import type { ProactiveCheck } from "./proactiveScheduler";
 
@@ -43,14 +44,26 @@ const realBrief = (person: PersonRow): BriefDeps => ({
   notify: async (typeId, vars, personId) => { await trigger(typeId, vars, { personId }); },
 });
 
-/** A check per switched-on adult. Each run writes at most one note per local day, at or after the chosen time. */
+/** Who gets a note: the stored choice, which AUTO-03 keeps in step with reality. An adult who never chose and has a live
+ * mail or calendar account of their own gets `true` stored for them when an account is linked or when the checks are built,
+ * so the plain setting reads the truth and the settings switch never disagrees with the note. */
+function morningNoteIsOn(person: PersonRow): boolean {
+  return getPersonSettingValue(person, "brief.morning.enabled") === true;
+}
+
+/** A check per adult who gets a note. Each run writes at most one note per local day, at or after the chosen time. */
 export function morningNoteChecks(deps: MorningNoteDeps = {}): ProactiveCheck[] {
   const rows = db.select().from(people).where(isNull(people.deletedAt)).all() as PersonRow[];
+  // AUTO-03: already-linked adults get their default stored here too, so a household that predates the write path still
+  // shows the truth in Settings. Stored values are never overwritten.
+  for (const person of rows) {
+    if (person.enabled && briefPersonAllowed({ role: person.role, band: audienceBand(person) })) ensureMorningNoteDefault(person.id);
+  }
   // Building the checks is synchronous, so a caller that brings no answer of its own is filtered by what the engine already
   // reported; a household whose model is not marked sees no checks at all until the engine names one that is.
   if (deps.allowsBackground === undefined && !knownModelAllowsBackgroundTurns()) return [];
   return rows
-    .filter((person) => person.enabled && briefPersonAllowed({ role: person.role, band: audienceBand(person) }) && getPersonSettingValue(person, "brief.morning.enabled") === true)
+    .filter((person) => person.enabled && briefPersonAllowed({ role: person.role, band: audienceBand(person) }) && morningNoteIsOn(person))
     .map((person) => ({
       id: `morning-note:${person.id}`,
       personId: person.id,
