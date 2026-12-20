@@ -320,7 +320,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/ActivityBell.tsx` | activityPopoverItems, activityRunningLabel, activityMetersFromSummary, activityBlocked, useRunStatus, useActivityPopoverProps |
 | `frontend/src/shell/AdultLockHost.tsx` | unlockRequest, sendLock, AdultLockController, useAdultLockProps |
 | `frontend/src/shell/AlarmRinger.tsx` | AlarmRinger |
-| `frontend/src/shell/AmbientCompanionPane.tsx` | AMBIENT_QUICK_ACTIONS, ambientQuickActionsForApp, ambientQuickActionPrompt, readAmbientPaneState, isProtectedReply, ambientHistoryItems |
+| `frontend/src/shell/AmbientCompanionPane.tsx` | AMBIENT_QUICK_ACTIONS, ambientQuickActionsForApp, ambientQuickActionPrompt, companionActivityItems, readAmbientPaneState, isProtectedReply |
 | `frontend/src/shell/BrowserAlerts.tsx` | shouldShowBrowserAlert, requestBrowserAlertPermission, BrowserAlerts |
 | `frontend/src/shell/CueMotion.tsx` | CueMotion |
 | `frontend/src/shell/GlobalMiniPlayer.tsx` | onPlayPageOf, useFullPlayerOnPage, GlobalMiniPlayer |
@@ -510,6 +510,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/reader/SearchBox.tsx` | ReaderSearchBox |
 | `frontend/src/shell/reader/SearchResults.tsx` | SearchResults |
 | `frontend/src/shell/sessionLockContext.tsx` | useSessionLocked, SessionLockGate |
+| `frontend/src/shell/sheetCoordinator.tsx` | SheetCoordinator, useSheetCoordinator |
 | `frontend/src/shell/skip/AdDetailsSheet.tsx` | OPEN_AD_DETAILS, openAdDetails, adRangesOf, AdDetailsHost, adMarkOf, AdMark |
 | `frontend/src/shell/skip/ScanBadge.tsx` | scanWord, ScanBadge |
 | `frontend/src/shell/skip/SkipControls.tsx` | SkipRanges, SkippedPill, SkipButton, SkipTrack |
