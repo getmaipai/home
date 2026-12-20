@@ -26,7 +26,7 @@ interface DuplexWatermark {
 
 const dayOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
-function readWatermark(row: typeof devices.$inferSelect): DuplexWatermark | null {
+function readWatermark(row: { watermarks: string }): DuplexWatermark | null {
   const parsed = (JSON.parse(row.watermarks) as Record<string, unknown>)["duplex"];
   if (parsed === null || typeof parsed !== "object") return null;
   const mark = parsed as Partial<DuplexWatermark>;
