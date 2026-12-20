@@ -33,7 +33,7 @@ function renderBootFailure(): void {
     <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;font-family:system-ui,sans-serif;text-align:center;background:var(--background);color:var(--foreground);">
       <div style="max-width:28rem;">
         <h1 style="font-size:1.25rem;margin-bottom:0.5rem;">MaiPai couldn't start</h1>
-        <p style="color:var(--muted-foreground);line-height:1.5">Try closing and reopening this page. If it keeps happening, restart the hub.</p>
+        <p style="color:var(--muted-foreground);line-height:1.5">Try closing and reopening this page. If it keeps happening, restart MaiPai.</p>
       </div>
     </div>`;
 }
