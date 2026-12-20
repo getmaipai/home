@@ -9,6 +9,7 @@ import type { DiskFacts } from "@maipai/core/src/diskFacts";
 import { DATA_CLASSES } from "@/lib/dataClasses";
 import type { BootLocations } from "@/lib/dataRecord";
 import { listLocations } from "@/lib/storageLocations";
+import { setStorageLocationSeamsForTest } from "@/routes/storage";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 
@@ -137,6 +138,7 @@ describe("listLocations()", () => {
 
 describe("GET /api/storage/locations", () => {
   test("an adult without an admin role is refused", async () => {
+    setStorageLocationSeamsForTest({ volumes: () => [] });
     resetDb();
     const ownerClient = new TestClient();
     await ownerClient.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
@@ -150,6 +152,7 @@ describe("GET /api/storage/locations", () => {
     expect(ownerRes.status).toBe(200);
     const body = (await ownerRes.json()) as { classes: Array<{ id: string }> };
     expect(body.classes.map((row) => row.id)).toEqual(DATA_CLASSES.map((cls) => cls.id));
+    setStorageLocationSeamsForTest({});
   });
 });
 
@@ -168,7 +171,11 @@ describe("listLocations() and mounted drives", () => {
         ["/", factsFor({ id: "disk1", label: "Internal", mountPoint: "/" })],
       ]),
       {
-        volumes: () => [open, shut],
+      volumes: () => [open, shut],
+      probeVolume: reader([
+        [open, factsFor({ id: "disk2", label: "Open", mountPoint: open }, { kind: "external" })],
+        [shut, factsFor({ id: "disk3", label: "Shut", mountPoint: shut }, { kind: "external" })],
+      ]),
         platform: "darwin",
         readDir: (path) => {
           if (path === shut) throw Object.assign(new Error("EPERM"), { code: "EPERM", path });
@@ -179,5 +186,39 @@ describe("listLocations() and mounted drives", () => {
     expect(disks.map((disk) => disk.label)).toEqual(["Open", "Shut"]);
     expect(disks[0]!.warnings).toEqual([]);
     expect(disks[1]!.warnings.join(" ")).toContain("Full Disk Access");
+  });
+
+  test("a volume probe that never resolves becomes an unavailable disk", async () => {
+    const { locations } = checkout("hung-volume");
+    const volume = "/fake/hung-volume";
+    const { disks } = await listLocations(
+      locations,
+      reader([["/", factsFor({ id: "disk1", label: "Internal", mountPoint: "/" })]]),
+      {
+        volumes: () => [volume],
+        probeVolume: () => new Promise<DiskFacts>(() => {}),
+        volumeTimeoutMs: 10,
+      },
+    );
+    const unavailable = disks.find((disk) => disk.mountPoint === volume)!;
+    expect(unavailable.label).toBe("hung-volume");
+    expect(unavailable.warnings).toEqual(["This drive is unavailable. Check that it is connected and try again."]);
+  });
+
+  test("facts can resolve while a hung folder read becomes unavailable", async () => {
+    const { locations } = checkout("hung-read");
+    const volume = "/fake/hung-read";
+    const { disks } = await listLocations(
+      locations,
+      reader([["/", factsFor({ id: "disk1", label: "Internal", mountPoint: "/" })]]),
+      {
+        volumes: () => [volume],
+        probeVolume: async () => factsFor({ id: "disk2", label: "Hung read", mountPoint: volume }, { kind: "external" }),
+        readVolumeDir: () => new Promise<never>(() => {}),
+        volumeTimeoutMs: 10,
+      },
+    );
+    const unavailable = disks.find((disk) => disk.mountPoint === volume)!;
+    expect(unavailable.warnings).toEqual(["This drive is unavailable. Check that it is connected and try again."]);
   });
 });

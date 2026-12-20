@@ -3,7 +3,8 @@
 // own order), plus one row per distinct volume those folders sit on. Nothing
 // here creates a folder: a class whose drive is away reads as unavailable
 // with a size of 0, which is the whole point of the row.
-import { readdirSync, realpathSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
+import { readdir, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { diskFacts as readDiskFacts, type DiskFacts } from "@maipai/core/src/diskFacts";
 import { DATA_CLASSES } from "@/lib/dataClasses";
@@ -77,26 +78,36 @@ function diskKey(facts: DiskFacts): string {
 /** The drives plugged into or mounted on a Mac, whether or not they hold
  * anything of MaiPai's. The startup disk's entry is a link to / and is left to
  * the class rows. Other systems list only the drives in use. */
-export function mountedVolumes(): string[] {
+export async function mountedVolumes(): Promise<string[]> {
   if (process.platform !== "darwin") return [];
   try {
-    return readdirSync("/Volumes")
-      .filter((name) => !name.startsWith("."))
-      .map((name) => join("/Volumes", name))
-      .filter((path) => {
-        try {
-          return realpathSync(path) === path;
-        } catch {
-          return true;
-        }
-      });
+    const paths = (await readdir("/Volumes")).filter((name) => !name.startsWith(".")).map((name) => join("/Volumes", name));
+    return (await Promise.all(paths.map(async (path) => {
+      try { return await realpath(path) === path ? path : null; }
+      catch { return path; }
+    }))).filter((path): path is string => path !== null);
   } catch {
     return [];
   }
 }
 
 export interface ListSeams extends AccessSeams {
-  volumes?: () => string[];
+  readVolumeDir?: (path: string) => string[] | Promise<string[]>;
+  volumes?: () => string[] | Promise<string[]>;
+  probeVolume?: (path: string) => Promise<DiskFacts>;
+  volumeTimeoutMs?: number;
+}
+
+async function withTimeout<T>(probe: () => Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      probe(),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("volume probe timed out")), timeoutMs); }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 /** Every class of DATA_CLASSES, in order, with its folder, size and disk, and
@@ -108,13 +119,16 @@ export async function listLocations(
   facts: (path: string) => Promise<DiskFacts> = readDiskFacts,
   seams: ListSeams = {},
 ): Promise<StorageLocations> {
-  const readDir = seams.readDir ?? ((path: string) => readdirSync(path));
+  const readDir = seams.readVolumeDir ?? seams.readDir ?? ((path: string) => readdir(path));
   /** Why MaiPai cannot read a folder, or null when the OS does not refuse it. */
-  const refusal = (path: string): string | null => {
+  const refusal = async (path: string): Promise<string | null> => {
     try {
-      readDir(path);
+      await withTimeout(() => Promise.resolve(readDir(path)), seams.volumeTimeoutMs ?? 3000);
     } catch (err) {
       if (isAccessError(err)) return accessMessage(err, path, seams);
+      if (err instanceof Error && err.message === "volume probe timed out") {
+        return "This drive is unavailable. Check that it is connected and try again.";
+      }
     }
     return null;
   };
@@ -210,13 +224,14 @@ export async function listLocations(
 
   // Mounted drives that hold nothing yet: a person picking where to move a
   // folder sees them here, with the fix when MaiPai is not allowed to read one.
-  for (const volume of seams.volumes?.() ?? []) {
+  for (const volume of await (seams.volumes?.() ?? [])) {
     let value: DiskFacts | null = null;
     try {
-      value = await readOnce(volume);
+      const probe = seams.probeVolume ?? facts;
+      value = await withTimeout(() => probe(volume), seams.volumeTimeoutMs ?? 3000);
     } catch { /* the OS cannot name it; the refusal below may still */ }
     // A network share that stopped answering would block this read, so only drives are probed.
-    const why = value?.identity.network ? null : refusal(volume);
+    const why = !value ? "This drive is unavailable. Check that it is connected and try again." : value.identity.network ? null : await refusal(volume);
     if (!value && !why) continue;
     const key = value ? diskKey(value) : volume;
     if (seen.has(key)) continue;

@@ -6,7 +6,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireRoleOrGrant, requireRole, requireAuth } from "@/middleware/auth";
 import { storageSummary, storageImpact } from "@/lib/storage";
-import { listLocations, mountedVolumes } from "@/lib/storageLocations";
+import { listLocations, mountedVolumes, type ListSeams } from "@/lib/storageLocations";
 import { bootLocations } from "@/lib/paths";
 import { storageUsageOverview } from "@/lib/storage/usage";
 import { listNasMounts, createNasMount, deleteNasMount } from "@/lib/nasMounts";
@@ -25,6 +25,8 @@ import { deleteOldCopyFromSettings, moveStatus, preflightFromSettings, startMove
 import { FileObject as FileRecordSchema } from "@/lib/fileRecordObject";
 
 export const storageRoutes = apiRouter();
+let locationSeams: ListSeams = {};
+export function setStorageLocationSeamsForTest(seams: ListSeams): void { locationSeams = seams; }
 
 const CleanupItemSchema = z.object({ id: z.string(), kind: z.enum(["superseded", "orphan_folder", "partial_download", "package_cache", "previews", "rollback_copies"]), label: z.string(), bytes: z.number().nonnegative(), reversible: z.boolean(), how: z.string(), blocked: z.string().nullable() });
 const underTest = () => process.env.NODE_ENV === "test" && !!process.env.MAIPAI_ROLLBACK_HELPER;
@@ -203,7 +205,7 @@ const locationsRoute = createRoute({
     ...errorResponses({ 403: "Not owner/admin" }),
   },
 });
-storageRoutes.openapi(locationsRoute, async (c) => c.json(await listLocations(bootLocations, undefined, { volumes: mountedVolumes }), 200));
+storageRoutes.openapi(locationsRoute, async (c) => c.json(await listLocations(bootLocations, undefined, { volumes: mountedVolumes, ...locationSeams }), 200));
 
 // DATA-LOCATION-02c: the move from Settings > Storage. Owner or admin only.
 // Preflight changes nothing; a move takes a backup, records the plan, and
