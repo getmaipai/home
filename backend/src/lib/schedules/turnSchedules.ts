@@ -77,7 +77,8 @@ const ownRow = (personId: string, taskId: string): TaskRow | undefined =>
 /** The person a change is made for, held to the same rule as making one: an adult who is still here. */
 function actorOf(personId: string): SchedulePerson | null {
   const person = db.select().from(people).where(eq(people.id, personId)).get();
-  return person && person.deletedAt === null && person.enabled ? scheduleActor(person) : null;
+  if (!person || person.deletedAt !== null || !person.enabled) return null;
+  return scheduleActor(person) ? { id: person.id, role: person.role } : null;
 }
 
 /** No pending run of this task is left behind, so a change moves the run instead of adding a second one. */

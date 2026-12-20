@@ -42,7 +42,7 @@ describe("AUTO-06 edit and pause a scheduled message by chat", () => {
     if (!made.ok) return;
     const taskId = made.task.id;
     expect(made.task.next_run).not.toBeNull();
-    expect(firesOf(taskId).map((job) => job.when)).toEqual([made.task.next_run]);
+    expect(firesOf(taskId).map((job) => job.when)).toEqual([made.task.next_run!]);
 
     const changed = updateTurnSchedule(SAGE, taskId, { text: "Tell me the weather and the tide", time: "18:30", days: [3] }, NOW);
     expect(changed.ok).toBe(true);
@@ -55,7 +55,7 @@ describe("AUTO-06 edit and pause a scheduled message by chat", () => {
     expect(rowOf(taskId).what).toContain("the tide");
     const jobs = db.select().from(scheduledJobs).where(eq(scheduledJobs.job, HUB_FIRE_JOB)).all();
     expect(jobs.filter((job) => job.status === "cancelled")).toHaveLength(1);
-    expect(firesOf(taskId).map((job) => job.when)).toEqual([changed.task.next_run]);
+    expect(firesOf(taskId).map((job) => job.when)).toEqual([changed.task.next_run!]);
     expect(listTurnSchedules(SAGE, NOW)[0]!.next_run).toBe(changed.task.next_run);
   });
 
@@ -92,7 +92,7 @@ describe("AUTO-06 edit and pause a scheduled message by chat", () => {
     expect(resumed.task.state).toBe("active");
     expect(rowOf(taskId).enabled).toBe(true);
     // Resuming puts the next run on the job table straight away.
-    expect(firesOf(taskId).map((job) => job.when)).toEqual([resumed.task.next_run]);
+    expect(firesOf(taskId).map((job) => job.when)).toEqual([resumed.task.next_run!]);
 
     await fireHubTurnTask(db.select().from(scheduledJobs).where(eq(scheduledJobs.id, jobId)).get()!, {
       now: () => new Date("2026-11-09T12:00:00.000Z"), allowsBackground: () => true,
