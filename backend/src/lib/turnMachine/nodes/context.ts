@@ -544,6 +544,21 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // here to a child or teen: an adult is never told something is held
     // back, so an adult's plan stays as it was.
     disclosureWithheld = (ageBand === "child" || ageBand === "teen") && recalled.withheldForBand > 0;
+    // COMP-06: each companion keeps its own life, so a turn held in one
+    // companion's conversation reads that companion's companion-scope
+    // records and the shared ones, never a sibling companion's. recall()'s
+    // own companion filter cannot do this part: it lets every
+    // companion-scope row through on purpose (each has its own read gate,
+    // which an owner or admin passes for every synth), and it binds a row
+    // to a companion only through its source turn's conversation. A record
+    // written outside a chat (a life beat, a Memory page save) therefore
+    // arrives here with no owner to compare against, so the comparison is
+    // made on the record's own companion_id. A conversation with no
+    // companion set binds nothing, so nothing is hidden behind one.
+    const conversationCompanionId = conversation.companion_id ?? null;
+    const companionScoped = conversationCompanionId
+      ? recalled.filter((m) => m.record.scope !== "companion" || !m.record.companion_id || m.record.companion_id === conversationCompanionId)
+      : recalled;
     // MEM-AUDIT-01: the profile card (lib/memoryProfile.ts): the signed-in
     // person's own standing facts (identity, instructions to the assistant,
     // pinned preferences), at most 8 dated lines under 400 characters, behind
@@ -556,7 +571,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // record recalled as a fact: one copy of a fact in the prompt, never two.
     const card = anonymous ? null : buildProfileCard(state.actor, now, { withholdSensitive, viewerCompanionId: conversation.companion_id ?? null });
     const cardLineIds = new Set((card?.lines ?? []).map((line) => line.id));
-    const matches = recalled
+    const matches = companionScoped
       .filter((m) => m.forceInclude || m.score >= MEMORY_CONTEXT_MIN_SCORE)
       // THIN-0D: effectiveBand() treats an unidentified robot speaker as
       // the child band, so the household records it may see are the
