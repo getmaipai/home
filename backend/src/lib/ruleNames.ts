@@ -104,6 +104,7 @@ export const RULES = {
   "lookup.grounding_research": "an unbacked answer was re-asked and the model searched again",
   "lookup.precall_text_dropped": "text written alongside a read-only lookup call was withheld from the answer",
   "search.explicit": "an exact whole-message search command was honored through the query writer",
+  "tool.repeated_write_refused": "repeated identical list, reminder and timer writes are recognized by the tool's write actions",
   "composition.grounded_fallback": "a lookup composition named a span absent from its rows and rendered the rows directly",
   "composition.empty_rows": "a lookup returned no rows and used the fixed empty-result line",
   "media.image_filtered": "image rows were filtered before inline media delivery",

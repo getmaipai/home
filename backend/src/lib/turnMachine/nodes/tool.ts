@@ -294,8 +294,8 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     // no action at all; when an action is present, only the manifest-backed
     // write actions count (list/read actions must remain repeatable).
     const writeActions: Record<string, ReadonlySet<string>> = {
-      remind: new Set(["add_items", "create_reminder", "edit_reminder", "complete_reminder", "cancel_reminder", "create_list", "rename_list", "delete_list", "remove_items", "check_items", "uncheck_items", "edit_item", "move_items", "copy_list", "reorder", "clear_done"]),
-      timer: new Set(["set_alarm", "edit_alarm", "enable_alarm", "disable_alarm", "skip_next_alarm", "cancel_alarm", "delete_alarm"]),
+      remind: new Set(["add_items", "create_reminder", "edit_reminder", "complete_reminder", "cancel_reminder", "create_list", "rename_list", "delete_list", "remove_items", "check_items", "uncheck_items", "edit_item", "move_items", "copy_list", "reorder", "clear_done"]), // rule: tool.repeated_write_refused (TRUTH-04)
+      timer: new Set(["set_alarm", "edit_alarm", "enable_alarm", "disable_alarm", "skip_next_alarm", "cancel_alarm", "delete_alarm"]), // rule: tool.repeated_write_refused (TRUTH-04)
     };
     const allowedWriteActions = tool === "remind" || tool === "timer" ? writeActions[tool] : undefined;
     const isReminderOrTimerWrite = allowedWriteActions !== undefined &&
