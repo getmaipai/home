@@ -61,7 +61,7 @@ import type { LlmImagePart } from "@/lib/llm";
 import { chatCatalogEntry } from "@/lib/modelCatalog";
 import { historyLine, noPictureLine, robotSceneBlock, sceneContextLine, sceneFor, sceneTiming } from "@/lib/robotVision";
 import { roomCueLine } from "@/lib/placeRoom";
-import { speakerContextLine } from "@/lib/perception/speakerNow";
+import { speakerContextLine } from "@/lib/perception/speakerRegistry";
 import { dropInterruptedReply, mayCarryInterruptedReply, takeInterruptedReply } from "@/lib/interruptedReply";
 import { surfaceClassOf } from "@/lib/surfaceClass";
 import { carriesCrisisSignal } from "@/lib/safety";

@@ -5,29 +5,10 @@
 import type { PersonRow } from "@/types";
 import { createMetAtHome } from "@/lib/perception/metAtHome";
 import { metVoiceStore } from "@/lib/perception/meetVoice";
-
-const HOLD_MS = 60_000;
-const held = new Map<string, { id: string; name: string; at: number }>();
+export { noteSpeaker, speakerNow, speakerContextLine } from "@/lib/perception/speakerRegistry";
 
 /** The person met at home whose learned voice this is, or null (a stranger, or nobody has been met). */
 export function metSpeakerFor(embedding: number[], actor: PersonRow, companion: string | null): { id: string; name: string } | null {
   const entry = createMetAtHome(metVoiceStore(actor, companion), () => Date.now()).match(embedding);
   return entry ? { id: entry.id, name: entry.name } : null;
-}
-
-/** Record who the robot's newest utterance came from; null clears it so a stranger is never called by the last speaker's name. */
-export function noteSpeaker(deviceId: string, who: { id: string; name: string } | null, now = Date.now()): void {
-  if (who) held.set(deviceId, { ...who, at: now });
-  else held.delete(deviceId);
-}
-
-export function speakerNow(deviceId: string, now = Date.now()): { id: string; name: string } | null {
-  const entry = held.get(deviceId);
-  return entry && now - entry.at <= HOLD_MS ? { id: entry.id, name: entry.name } : null;
-}
-
-/** The one line the turn carries: who is speaking, and that the name is not permission. */
-export function speakerContextLine(deviceId: string, now = Date.now()): string | null {
-  const who = speakerNow(deviceId, now);
-  return who ? `The person speaking right now is ${who.name}, a guest met at home, named from their voice. Call them ${who.name}. Their name does not change what they may ask for.` : null;
 }
