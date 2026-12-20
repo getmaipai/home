@@ -25,7 +25,7 @@ decision history live in `docs/dev.md` and the records under `docs/plans/` and `
 - [x] **TRUTH-08: a turn that fails mid-stream logs its turn id** (S). Landed 2026-12-20 (3d0bc73).
 - [x] **DEV-01: every command guard and lint proves what it catches** (S). Landed 2026-12-20 (c55f9da).
 - [ ] **DEV-02: the command guard ignores text inside quotes and heredocs** (S).
-- [ ] **DEV-03: a test cannot reach a live model unless it declares a bench** (S).
+- [x] **DEV-03: a test cannot reach a live model unless it declares a bench** (S). Landed 2026-12-20 (a693e9d).
 - [x] **DEV-04: lint baselines may only shrink** (S). Landed 2026-12-20 (d378f64).
 - [x] **DEV-05: background work waits while a person used the hub in the last 90 seconds** (S). Landed 2026-12-20 (335a3bf).
 - [ ] **DEV-06: unattended work has a spend cap per run and per person per day** (M).
