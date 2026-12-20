@@ -133,7 +133,7 @@ export async function writtenChatToolIds(actor: PersonRow): Promise<Set<string>>
   // SCENE-01c: the same gate a real turn applies (toolGates.ts): a person who is not a guest, on a turn that has tool rounds.
   const sceneOk = !isGuestRole(actor.role) && resolved.rounds > 0;
   // IMPRESSION-02: match the written chat gate in toolGates.ts.
-  const impressionOk = actor.role !== "guest" && companionAreaOn(actor);
+  const impressionOk = !isGuestRole(actor.role) && companionAreaOn(actor);
   const budget = withTurnToolGates(
     resolved,
     answerImagesAllowed({ actor, band, surfaceClass: "written", spoken: false, temporary: false, bare: false, ephemeral: false }),
