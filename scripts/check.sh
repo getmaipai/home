@@ -459,7 +459,7 @@ if [ "$SCOPE" != "docs" ]; then
   CORE_TAG="core-v0.1.8"
   CODE_AGENT_TAG="code-agent-v0.2.1"
   UI_TAG="ui-v0.5.970"
-  SPEC_TAG="spec-v0.1.574"
+  SPEC_TAG="spec-v0.1.575"
   SHARED_REPO="${MAIPAI_COMMONS_DIR:-../commons}"
   if [ ! -d "$SHARED_REPO" ]; then
     echo "getmaipai/commons is missing at $SHARED_REPO (set MAIPAI_COMMONS_DIR); backend and frontend import @maipai/core, @maipai/ui and @maipai/spec from its workspaces."
