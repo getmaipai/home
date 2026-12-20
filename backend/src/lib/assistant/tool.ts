@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { answerErrand, cancelErrand, createErrand, isOpen, listErrands } from "@/lib/errands/errand";
-import { cancelTurnSchedule, createTurnSchedule, listTurnSchedules } from "@/lib/schedules/turnSchedules";
+import { cancelTurnSchedule, createTurnSchedule, listTurnSchedules, setTurnSchedulePaused, updateTurnSchedule } from "@/lib/schedules/turnSchedules";
 import { confirmWatch, createWatch, listWatches, removeWatch } from "@/lib/priceWatch/watch";
 import { freshMediaPresence, ownScreens, playOnScreen } from "@/lib/handoff";
 import { isDeviceConnected } from "@/lib/deviceCommands";
@@ -26,14 +26,14 @@ const MODE_RULES: Record<string, { key: string; label: string }> = {
 };
 const MAIL_RULE = "mail_recipients";
 
-const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_stop", "watch_add", "watch_confirm", "watch_stop", "media_move", "rules_list", "rule_set"] as const;
+const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "watch_add", "watch_confirm", "watch_stop", "media_move", "rules_list", "rule_set"] as const;
 /** These ask the person first, on a card that names what will change. */
-const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "watch_confirm", "watch_stop", "rule_set"]);
+const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "watch_confirm", "watch_stop", "rule_set"]);
 const READS: ReadonlySet<string> = new Set(["status", "rules_list"]);
 
 export type AssistantArgs = {
   action?: string; goal?: string; id?: string; choice?: number; text?: string; at?: string; time?: string; days?: number[];
-  url?: string; below?: number; label?: string; screen?: string; rule?: string; value?: string;
+  url?: string; below?: number; label?: string; screen?: string; rule?: string; value?: string; paused?: boolean;
 };
 
 export function assistantToolSpec(): ToolSpec {
@@ -41,6 +41,7 @@ export function assistantToolSpec(): ToolSpec {
     id: ASSISTANT_TOOL_ID,
     description:
       "Only for these, not for anything you can answer or do now: an errand to keep looking into over time (errand_start goal; errand_answer id choice), a request to run later or repeatedly (task_add text, at or time days 0=Sunday), " +
+      "changing or holding one of your scheduled messages (task_update id with text, at or time days; task_pause id paused true or false), " +
       "a price watch (watch_add url below; watch_confirm id), moving what is playing to another screen (media_move screen), what is running (status), stopping one (errand_stop, task_stop, watch_stop id), " +
       `or your permission rules (rules_list; rule_set rule value: ${Object.keys(MODE_RULES).join(", ")} take do, ask or never, ${MAIL_RULE} the whole address list).`,
     args: {
@@ -50,7 +51,7 @@ export function assistantToolSpec(): ToolSpec {
         action: { type: "string", enum: [...ACTIONS] },
         goal: { type: "string" }, id: { type: "string" }, choice: { type: "integer" }, text: { type: "string" }, at: { type: "string" },
         time: { type: "string" }, days: { type: "array", items: { type: "integer" } }, url: { type: "string" }, below: { type: "number" },
-        label: { type: "string" }, screen: { type: "string" }, rule: { type: "string" }, value: { type: "string" },
+        label: { type: "string" }, screen: { type: "string" }, rule: { type: "string" }, value: { type: "string" }, paused: { type: "boolean" },
       },
       additionalProperties: false,
     },
@@ -76,6 +77,17 @@ function confirmPrompt(actor: PersonRow, args: AssistantArgs): string | null {
   if (args.action === "task_stop") {
     const row = listTurnSchedules(actor.id).find((item) => item.id === id);
     return row ? `Stop the scheduled task "${row.text}"?` : null;
+  }
+  if (args.action === "task_update") {
+    const row = listTurnSchedules(actor.id).find((item) => item.id === id);
+    if (!row) return null;
+    const when = args.at ?? (args.time && args.days ? `${args.time} on ${args.days.join(", ")}` : row.next_run ?? "its next time");
+    return `Change the scheduled task "${row.text}" to "${(args.text ?? row.text).trim()}", running ${when}?`;
+  }
+  if (args.action === "task_pause") {
+    const row = listTurnSchedules(actor.id).find((item) => item.id === id);
+    if (!row) return null;
+    return args.paused === false ? `Run the scheduled task "${row.text}" again?` : `Hold the scheduled task "${row.text}"?`;
   }
   if (args.action === "watch_stop" || args.action === "watch_confirm") {
     const row = listWatches(actor.id).find((item) => item.id === id);
@@ -139,6 +151,17 @@ async function perform(actor: PersonRow, args: AssistantArgs): Promise<string | 
     case "task_add": {
       const result = createTurnSchedule({ person: actor, text: args.text ?? "", onceAt: args.at, time: args.time, days: args.days });
       return result.ok ? `Scheduled "${result.task.text}"${result.task.next_run ? `, next run ${result.task.next_run}` : ""}.` : fail(result.text);
+    }
+    case "task_update": {
+      const result = updateTurnSchedule(actor.id, args.id ?? "", { ...(args.text !== undefined ? { text: args.text } : {}), ...(args.at !== undefined ? { onceAt: args.at } : {}), ...(args.time !== undefined ? { time: args.time } : {}), ...(args.days !== undefined ? { days: args.days } : {}) });
+      return result.ok ? `Changed it. "${result.task.text}" runs next${result.task.next_run ? ` at ${result.task.next_run}` : ""}.` : fail(result.text);
+    }
+    case "task_pause": {
+      const result = setTurnSchedulePaused(actor.id, args.id ?? "", args.paused !== false);
+      if (!result.ok) return fail(result.text);
+      return args.paused === false
+        ? `It runs again, next${result.task.next_run ? ` at ${result.task.next_run}` : ""}.`
+        : `Held. "${result.task.text}" waits until you let it run again.`;
     }
     case "task_stop": return cancelTurnSchedule(actor.id, args.id ?? "") ? "Stopped that scheduled task." : fail("there is no scheduled task like that");
     case "watch_add": {
