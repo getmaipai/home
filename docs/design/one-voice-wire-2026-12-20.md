@@ -42,4 +42,4 @@ Keeping two permanent voice wires duplicates behavior and leaves StackChan and R
 
 ## Where to read more
 
-See [the humanism plan](../../data-scratch/reports/humanism-plan-2026-12-20.md) for the conflict-reviewed context and [the duplex session implementation](../../backend/src/lib/duplexSession.ts) for message definitions.
+See [the duplex session implementation](../../backend/src/lib/duplexSession.ts) for message definitions.
