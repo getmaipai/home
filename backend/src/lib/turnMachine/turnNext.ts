@@ -191,7 +191,7 @@ export interface RunTurnNextOpts {
   ephemeral?: boolean;
   // ACT-POLICY-ALLOWLIST-01: an unattended (scheduled or background) turn; rides onto TurnState.background so the policy node refuses every tool that is not on the read list or granted.
   /** `readonlyBrief` is set only by the morning note (MN1): mail and calendar reads, nothing else. No route or client can set it. */
-  background?: { grants: () => readonly string[]; readonlyBrief?: boolean };
+  background?: { grants: () => readonly string[]; readonlyBrief?: boolean; scheduledPreviousResult?: string };
   /** A message from outside the home (docs/plans/inbound-telegram-wiring-2026-12-16.md). Only the receiver sets it; no route can. */
   inbound?: boolean;
 }
@@ -353,6 +353,7 @@ async function measuredContextSegments(state: TurnState): Promise<Partial<Record
 }
 
 function logResult(state: TurnState, actor: PersonRow, surface: Surface, text: string, value: TurnValue): void {
+  if (value.scheduled_unchanged) return;
   // THIN-7C: an ephemeral turn (a Home card's fixed question) is never stored.
   if (state.ephemeral) return;
   // THIN-0L: the row marks a self-harm signal on this turn's input or on
@@ -1134,6 +1135,10 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
     const gateText = state.effectCheckedText ?? gateOutput?.text ?? "";
     settleAnswerBlocks(state, gateText);
     value = buildTurnValue(state, startedAt, source, gateText, gateOutput?.speech, gateOutput?.reasoningOut, gateOutput?.sources, contextSegments, gateOutput?.language);
+    if (state.background?.scheduledPreviousResult !== undefined && gateText.trim() === "<scheduled-unchanged>") {
+      value.scheduled_unchanged = true;
+      value.reply.text = "";
+    }
     // 2026-10-03: after a successful tool call the reply is the model's
     // own composition, not a package's canned line. The stats stay on
     // source "plugin" (per-package counts), and routing tier "tool"

@@ -364,6 +364,8 @@ export interface CrisisSupport {
 }
 
 export interface TurnValue {
+  /** Internal scheduled-turn sentinel; never serialized to a chat client. */
+  scheduled_unchanged?: boolean;
   answered_by?: AnsweredBy | null;
   reply: TurnReply;
   // "confirm" (Session C step 2): a pendingAsk resolved to "no" - the

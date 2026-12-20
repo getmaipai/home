@@ -223,7 +223,7 @@ function isStableContext(source: ContextItem["source"]): boolean {
  * prefix NEXT-CACHE-01 needed. The plan line follows labelled context
  * and precedes the raw words, as the approved CHAT-LATE-SYSTEM-01
  * verdict requires for every model and surface class. */
-export function contextToMessages(context: readonly ContextItem[], utterance: string, persona: Persona, plan: ReplyPlan, signal: TurnSignal, surfaceClass: SurfaceClass, pictures: readonly LlmImagePart[] = [], cutAfterMemory = false, topicBlock = "", identityName?: string, languageLine = ""): LlmMessage[] {
+export function contextToMessages(context: readonly ContextItem[], utterance: string, persona: Persona, plan: ReplyPlan, signal: TurnSignal, surfaceClass: SurfaceClass, pictures: readonly LlmImagePart[] = [], cutAfterMemory = false, topicBlock = "", identityName?: string, languageLine = "", scheduledPreviousResult?: string): LlmMessage[] {
   // VISION-02c: pictures ride with the person's raw words on the final
   // user message; the labelled text section never replaces the image parts.
   const windowItems = context.filter((item) => item.source === "window");
@@ -284,6 +284,7 @@ export function contextToMessages(context: readonly ContextItem[], utterance: st
   ];
   const clockLines = clockItems.map(renderContextLine);
   let userContent = "Context for this turn (background data first; the person's words follow):";
+  if (scheduledPreviousResult !== undefined) userContent += `\n\nThis is a recurring scheduled check. Its previously delivered result was:\n${scheduledPreviousResult}\nCompare the current facts with that result. If nothing materially changed, answer with exactly this machine-readable marker and no other text: <scheduled-unchanged>. If something changed, give the updated result normally. If you cannot tell whether anything changed, give a normal answer explaining the uncertainty.`;
   if (memoryBlock) userContent += `\n\n${memoryBlock}`;
   if (memoryDataLines.length > 0) userContent += `\n\nEarlier conversation records:\n${memoryDataLines.join("\n\n")}`;
   if (!cutAfterMemory && dataLines.length > 0) userContent += `\n\nOther labelled context:\n${dataLines.join("\n\n")}`;

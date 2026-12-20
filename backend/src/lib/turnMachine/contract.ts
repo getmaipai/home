@@ -180,7 +180,7 @@ export interface TurnBudget {
 
 export interface TurnState {
   /** ACT-POLICY-ALLOWLIST-01: set only for an unattended (scheduled or background) turn. `grants` is called on every tool call, never cached. */
-  background?: { grants: () => readonly string[]; readonlyBrief?: boolean };
+  background?: { grants: () => readonly string[]; readonlyBrief?: boolean; scheduledPreviousResult?: string };
   /** RESEARCH-TIER-01: the answer style the person picked for this message (research.ts). Absent reads as instant. */
   answerStyle?: import("./research").AnswerStyle;
   /** RESEARCH-AUTO-01 (escalation): this turn was PROMOTED by a websearch call's depth "deep" (machine.ts's promoteDeep), not picked as Thinking or Max; only such a turn may grow from the Thinking rounds to the Max ones. */

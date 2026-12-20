@@ -2,9 +2,9 @@
 // cannot express, or Home Assistant's automation API was unavailable when it was made) runs from the scheduler's job loop
 // as the core job `schedules.device.fire`. The creator's access is checked again every time it runs. Nothing here writes a
 // tool audit row, a log line or an error that carries a task, entity, instance or person id (rule 6a).
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { people, scheduledJobs, scheduledTasks } from "@/db/schema";
+import { artifacts, people, scheduledJobs, scheduledTasks } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { newJobId } from "@/lib/id";
 import { nextOccurrence, type JobRow } from "@/lib/scheduler";
@@ -168,11 +168,19 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
     const made = createConversation(person, { folderId: row.folderId });
     if (made.ok) folderChat = { conversationId: made.value.id };
   }
-  const result = await (deps.runTurn ?? runTurnNext)(person, "chat", what.text, { ...(folderChat ?? {}), background: { grants: () => [] } });
+  const previousResult = !once ? db.select({ body: artifacts.body }).from(artifacts)
+    .where(and(eq(artifacts.originKind, "task"), eq(artifacts.originRef, row.id)))
+    .orderBy(desc(artifacts.createdAt)).limit(1).get()?.body : undefined;
+  const result = await (deps.runTurn ?? runTurnNext)(person, "chat", what.text, { ...(folderChat ?? {}), background: { grants: () => [], ...(previousResult !== undefined ? { scheduledPreviousResult: previousResult } : {}) } });
   if (!result.ok) {
     if (once) markFailed(row.id, now);
     throw new Error("The scheduled message did not finish. It will run again at its next time, if it has one.");
   }
+  const replyText = result.kind === "immediate" && typeof result.value?.reply?.text === "string" ? result.value.reply.text.trim() : "";
+  const normalizedReply = replyText.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const priorNormalized = (previousResult ?? "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  if (!once && priorNormalized && normalizedReply === priorNormalized) return;
+  if (result.value.scheduled_unchanged === true && !once) return;
   // MADE-FOR-YOU-01: the reply is also kept as a document that names the task, so the person finds it under Made for you.
   // Rule 6: nothing here may fail the run.
   if (result.kind === "immediate") {
