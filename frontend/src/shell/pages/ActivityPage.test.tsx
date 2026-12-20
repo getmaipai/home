@@ -66,6 +66,14 @@ describe("ActivityPage", () => {
     } finally { api.restore(); }
   });
 
+  test("shows the companion name on a companion started task", async () => {
+    const api = mockActivity({ seenAt: null, dot: "attention", items: [item({ id: "errand:e1", source: "job", state: "attention", title: "Find a book", companion: { name: "Marlow", companion_id: "companion-1" } })] });
+    try {
+      const view = page();
+      await waitFor(() => expect(view.getByText("Marlow: Find a book")).toBeTruthy());
+    } finally { api.restore(); }
+  });
+
   test("a making job with no percent says how long it usually takes", async () => {
     const api = mockActivity({ seenAt: null, dot: "running", items: [item({ id: "song:9", source: "song", state: "making", title: "Lullaby", line: "Making your song.", percent: null, typicalMinutes: 2, href: null })] });
     try {

@@ -117,7 +117,7 @@ describe("ACTIVITY-PAGE-01: the list", () => {
 });
 
 describe("ACTIVITY-PAGE-01: the dot", () => {
-  const item = (state: ActivityItem["state"], at: string): ActivityItem => ({ id: state, source: "picture", state, title: "t", line: null, percent: null, typicalMinutes: null, href: null, at });
+  const item = (state: ActivityItem["state"], at: string): ActivityItem => ({ id: state, source: "picture", state, title: "t", line: null, percent: null, typicalMinutes: null, href: null, at, companion: null });
   const t0 = "2026-11-09T10:00:00.000Z", t1 = "2026-11-09T11:00:00.000Z";
   test("idle is no dot; running pulses; finished is steady until opened; needs a look wins", () => {
     expect(activityDot([], null)).toBe("none");

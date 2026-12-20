@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getIcon } from "@maipai/ui/src/icons";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ActivityFeed } from "@maipai/ui/src/elements/activity-feed";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { Badge } from "@maipai/ui/src/elements/ui/badge";
@@ -292,7 +292,10 @@ export function useAmbientCompanionPane({ person, companionName, companionId, av
   side: ReturnType<typeof useSideChat>;
 }) {
   const navigate = useNavigate();
-  const [tab, setTab] = useState("companion");
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const [tab, setTab] = useState(() => params.get("tab") === "tasks" ? "tasks" : "companion");
+  useEffect(() => { if (params.get("tab") === "tasks" && (params.get("companion") === companionId || location.pathname === `/companions/${encodeURIComponent(companionId)}`)) { setTab("tasks"); if (!state.open) onStateChange({ ...state, open: true }); } }, [location.pathname, location.search, companionId, state, onStateChange]);
   const [openError, setOpenError] = useState(false);
   const [paneProblem, setPaneProblem] = useState("");
   const [finding, setFinding] = useState(false);
@@ -324,6 +327,17 @@ export function useAmbientCompanionPane({ person, companionName, companionId, av
     queryFn: () => api.conversationList(undefined, undefined, "include", "all"),
     enabled: state.open && tab === "history",
   });
+  const errands = useQuery({ queryKey: ["errands"], queryFn: api.errands, enabled: state.open && tab === "tasks", refetchInterval: 30_000 });
+  const schedules = useQuery({ queryKey: ["turn-schedules"], queryFn: api.turnSchedules, enabled: state.open && tab === "tasks", refetchInterval: 30_000 });
+  const watches = useQuery({ queryKey: ["price-watches"], queryFn: api.priceWatches, enabled: state.open && tab === "tasks", refetchInterval: 30_000 });
+  const taskRows = [
+    ...(errands.data ?? []).filter((row) => row.companion_id === companionId && ["working", "waiting"].includes(row.status)).map((row) => ({ id: `errand:${row.id}`, at: row.created_at, title: row.goal, state: row.status, detail: row.question, answer: row.status === "waiting" && row.question ? row : null })),
+    ...(schedules.data?.tasks ?? []).filter((row) => row.companion_id === companionId && row.state !== "cancelled").map((row) => ({ id: `schedule:${row.id}`, at: row.next_run ?? row.once_at ?? "", title: row.text, state: row.state, detail: row.next_run ? `Next run: ${row.next_run}` : null, answer: null })),
+    ...(watches.data ?? []).filter((row) => row.companion_id === companionId && ["watching", "confirming"].includes(row.status)).map((row) => ({ id: `watch:${row.id}`, at: row.checked_at ?? "", title: row.label ?? row.url, state: row.status, detail: row.price == null ? "Waiting for a price check" : `Current price: ${row.currency ?? ""} ${row.price}`, answer: null })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  const [answering, setAnswering] = useState<string | null>(null);
+  const [answerChoice, setAnswerChoice] = useState<Record<string, number>>({});
+  const tasksTab = { id: "tasks", label: "Tasks", content: <section aria-label="Companion tasks" className="flex flex-col gap-3 p-4">{taskRows.length ? taskRows.map((row) => <article key={row.id}><h3>{row.title}</h3><p>{row.state}</p>{row.detail ? <p>{row.detail}</p> : null}{row.answer ? <><select aria-label="Choose an answer" value={answerChoice[row.answer.id] ?? ""} onChange={(event) => setAnswerChoice({ ...answerChoice, [row.answer!.id]: Number(event.target.value) })}><option value="">Choose an answer</option>{row.answer.choices.map((choice, index) => <option key={choice.url} value={index}>{choice.title}</option>)}</select><Button type="button" disabled={answering === row.answer.id || answerChoice[row.answer.id] === undefined} onClick={() => { const errand = row.answer!; setAnswering(errand.id); void api.answerErrand(errand.id, answerChoice[errand.id] ?? 0).then(() => errands.refetch()).finally(() => setAnswering(null)); }}>Answer</Button></> : null}</article>) : <p>No running or waiting tasks.</p>}</section> };
   const rows = useMemo(() => (conversations.data ?? []).filter((row) => {
     return row.companion_id === companionId && (bot ? row.device_id === bot.id : !row.device_id);
   }).sort((a, b) => (b.last_turn_at ?? b.created_at).localeCompare(a.last_turn_at ?? a.created_at)), [bot, companionId, conversations.data]);
@@ -341,5 +355,5 @@ export function useAmbientCompanionPane({ person, companionName, companionId, av
   const roomLine = bot ? (bot.online ? bot.area ? `In the ${bot.area.toLowerCase()}${bot.state?.battery_level != null ? `, on battery ${formatUnit(bot.state.battery_level, "percent")}` : bot.state?.on_battery === false ? ", plugged in" : ""}` : "Online" : `Offline since ${formatTime(bot.lastSeenAt ?? bot.createdAt, { hour: "numeric", minute: "2-digit" })}`) : undefined;
   const paneTitle = companionName;
   const companionTab = { id: "companion", label: i18n._({ id: "Talk", message: "Talk" }), content: companionId ? <>{paneCard}{openError ? <p role="alert">{i18n._({ id: "Could not open that conversation. Check your connection and try again.", message: "Could not open that conversation. Check your connection and try again." })}</p> : null}{roomLine ? <p className="px-4 py-2 text-sm text-muted-foreground">{roomLine}</p> : null}<SideChat person={person} companionName={companionName} clips={clips} still={still} mouthStill={mouthStill} pack={pack} bot={bot} incognito={incognito} onRing={onRing} register={register} registerCall={(start) => askQueueRef.current?.registerCall(start)} side={side} ask={ask} finding={finding} findMe={findMe} onClose={() => onStateChange({ ...state, open: false })} /></> : null };
-  return { open: state.open, onOpenChange: (open: boolean) => onStateChange({ ...state, open }), pinned: state.pinned, onPinnedChange: (pinned: boolean) => onStateChange({ ...state, pinned }), companionTab, tabs: [historyTab, settingsTab], activeTab: tab, onActiveTabChange: setTab, title: paneTitle, control: { ask, newChat, load, continueInChat, startCall: () => { openCompanionPane(); askQueueRef.current?.startCall(); } } satisfies AmbientPaneControl, headerActions: <>{wake ? <Button type="button" variant="ghost" size="icon-sm" aria-label={`${wake.listening}. Turn off`} title={`${wake.listening}. Turn off`} onClick={wake.onTurnOff}><MicIcon aria-hidden="true" /></Button> : null}{action ? <Button type="button" variant="ghost" size="icon-sm" onClick={action.onClick}>{action.label}</Button> : null}<Button type="button" variant="ghost" size="icon-sm" aria-label={i18n._({ id: "New conversation", message: "New conversation" })} title={i18n._({ id: "New conversation", message: "New conversation" })} onClick={newChat}><PlusIcon aria-hidden="true" /></Button><Button type="button" variant="ghost" size="icon-sm" aria-label={i18n._({ id: "Continue in Chat", message: "Continue in Chat" })} title={i18n._({ id: "Continue in Chat", message: "Continue in Chat" })} onClick={continueInChat}><ContinueIcon aria-hidden="true" /></Button></>, avatar, pinLabel: "Pin pane", closeLabel: "Close pane", label: i18n._({ id: "{name} companion pane", message: "{name} companion pane", values: { name: companionName } }) };
+  return { open: state.open, onOpenChange: (open: boolean) => onStateChange({ ...state, open }), pinned: state.pinned, onPinnedChange: (pinned: boolean) => onStateChange({ ...state, pinned }), companionTab, tabs: [historyTab, tasksTab, settingsTab], activeTab: tab, onActiveTabChange: setTab, title: paneTitle, control: { ask, newChat, load, continueInChat, startCall: () => { openCompanionPane(); askQueueRef.current?.startCall(); } } satisfies AmbientPaneControl, headerActions: <>{wake ? <Button type="button" variant="ghost" size="icon-sm" aria-label={`${wake.listening}. Turn off`} title={`${wake.listening}. Turn off`} onClick={wake.onTurnOff}><MicIcon aria-hidden="true" /></Button> : null}{action ? <Button type="button" variant="ghost" size="icon-sm" onClick={action.onClick}>{action.label}</Button> : null}<Button type="button" variant="ghost" size="icon-sm" aria-label={i18n._({ id: "New conversation", message: "New conversation" })} title={i18n._({ id: "New conversation", message: "New conversation" })} onClick={newChat}><PlusIcon aria-hidden="true" /></Button><Button type="button" variant="ghost" size="icon-sm" aria-label={i18n._({ id: "Continue in Chat", message: "Continue in Chat" })} title={i18n._({ id: "Continue in Chat", message: "Continue in Chat" })} onClick={continueInChat}><ContinueIcon aria-hidden="true" /></Button></>, avatar, pinLabel: "Pin pane", closeLabel: "Close pane", label: i18n._({ id: "{name} companion pane", message: "{name} companion pane", values: { name: companionName } }) };
 }

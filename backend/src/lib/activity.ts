@@ -24,6 +24,8 @@ import { getPersonSettingValue, readLayerRow, setValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
 import { listFilmRunsInStates } from "@/lib/films/store";
 import { filmShotJobIds } from "@/lib/films/progressStore";
+import { LIVE_PERSONA_IDS } from "@/lib/personaIds";
+import { resolvePersona } from "@/lib/persona";
 
 /** The five states of the one status card (section 20): WAITING, MAKING NOW, DONE, NEEDS A LOOK, COULD NOT FINISH. */
 export type ActivityState = "waiting" | "making" | "done" | "attention" | "failed";
@@ -49,6 +51,7 @@ export interface ActivityItem {
   isSound?: boolean;
   /** Epoch-ish ISO time of the last change (what the list sorts and groups by). */
   at: string;
+  companion: { name: string; companion_id: string } | null;
 }
 
 export type ActivityDot = "none" | "running" | "attention" | "finished";
@@ -110,7 +113,7 @@ export function pictureActivityItem(actor: PersonRow, job: NonNullable<ReturnTyp
   if (job.state === "cancelled" || pictureJobLockState(actor, job) !== "open") return null;
   const href = job.conversationId ? `/chat?conversation=${encodeURIComponent(job.conversationId)}` : "/files";
   const title = titleFor(actor, "picture", plainPrompt(job.prompt), "A picture");
-  const base = { id: `picture:${job.id}`, source: "picture" as const, title, at: job.updatedAt, href };
+  const base = { id: `picture:${job.id}`, source: "picture" as const, title, at: job.updatedAt, href, companion: null };
   if (job.state === "queued") return { ...base, state: "waiting", line: jobQueueCopy("queued", "queue", job.position, null, audience), percent: null, typicalMinutes: null };
   if (job.state === "running") return { ...base, state: "making", line: plainStageLabel(job.phase, audience) ?? "Making your picture.", percent: percentOf(job.percent), typicalMinutes: TYPICAL_MINUTES.picture, thumbnailUrl: livePreview(audience, "pictures", job.id) };
   if (job.state === "failed") return { ...base, state: "failed", line: audience === "child" ? CHILD_FAILED_LINE : job.error ?? "The picture did not finish. Try again.", percent: null, typicalMinutes: null };
@@ -145,7 +148,7 @@ function videoItems(actor: PersonRow): ActivityItem[] {
     if (job.state === "done" && (!job.files[0] || !fileIsLive(actor, job.files[0].id))) continue;
     const href = job.conversationId ? `/chat?conversation=${encodeURIComponent(job.conversationId)}` : "/apps/video/create";
     const title = job.request.refProgress ? "Video from your pictures" : titleFor(actor, "video", job.prompt, "A video");
-    const base = { id: `video:${job.id}`, source: "video" as const, title, at: job.updatedAt, href };
+    const base = { id: `video:${job.id}`, source: "video" as const, title, at: job.updatedAt, href, companion: null };
     if (job.state === "queued") out.push({ ...base, state: "waiting", line: phaseLabel(job, audience), percent: null, typicalMinutes: null });
     else if (job.state === "running") out.push({ ...base, state: "making", line: phaseLabel(job, audience), percent: percentOf(job.percent), typicalMinutes: TYPICAL_MINUTES.video, thumbnailUrl: livePreview(audience, "videos", job.id) });
     else if (job.state === "failed") out.push({ ...base, state: "failed", line: audience === "child" ? CHILD_FAILED_LINE : job.error ?? "The video did not finish. Try again.", percent: null, typicalMinutes: null });
@@ -168,7 +171,7 @@ function songItems(actor: PersonRow): ActivityItem[] {
     // A sound is a text2music job with `request.sound`; an edit or stem split is its own row. Each says what it is (MUSIC-PORT-01 MP-01).
     const noun = request.score ? "score" : request.speech ? "speech" : request.sound ? "sound" : row.task === "stems" ? "stems" : row.task === "text2music" ? "song" : "song edit";
     const title = noun === "score" ? "A song score" : noun === "speech" ? "A speech recording" : titleFor(actor, "song", request.title ?? request.description ?? "", noun === "sound" ? "A sound" : noun === "stems" ? "Song stems" : noun === "song edit" ? "A song edit" : "A song");
-    const base = { id: `song:${row.id}`, source: "song" as const, title, at: row.updatedAt, href: noun === "speech" ? "/apps/audio/voices" : `/apps/audio/create?song=${encodeURIComponent(row.id)}`, ...(noun === "sound" ? { isSound: true } : {}) };
+    const base = { id: `song:${row.id}`, source: "song" as const, title, at: row.updatedAt, href: noun === "speech" ? "/apps/audio/voices" : `/apps/audio/create?song=${encodeURIComponent(row.id)}`, companion: null, ...(noun === "sound" ? { isSound: true } : {}) };
     if (row.state === "queued") out.push({ ...base, state: "waiting", line: jobQueueCopy("queued", "queue", row.position, null, audience), percent: null, typicalMinutes: null });
     else if (row.state === "running") out.push({ ...base, state: "making", line: plainStageLabel(row.stage, audience) ?? `Making your ${noun}.`, percent: percentOf(row.progress * 100), typicalMinutes: TYPICAL_MINUTES.song });
     else if (row.state === "failed") out.push({ ...base, state: "failed", line: audience === "child" ? CHILD_FAILED_LINE : row.errorLine ?? `The ${noun} did not finish. Open it to try again.`, percent: null, typicalMinutes: null });
@@ -195,7 +198,7 @@ function otherItems(actor: PersonRow): ActivityItem[] {
     // A Studio picture edit opens back in the Studio (its result ref); the title is the plain label, never the person's words.
     const href = conversationId ? `/chat?conversation=${encodeURIComponent(conversationId)}` : kind === "backup" || kind === "import" ? "/backups" : kind === "picture_edit" && typeof row.resultRef === "string" ? row.resultRef : null;
     const line = state === "attention" ? "This is waiting for your answer." : state === "failed" ? "It did not finish. Open it to try again." : null;
-    out.push({ id: `job:${String(row.id)}`, source: "job", state, title: oneLine(row.title), line, percent: null, typicalMinutes: null, href, at });
+    out.push({ id: `job:${String(row.id)}`, source: "job", state, title: oneLine(row.title), line, percent: null, typicalMinutes: null, href, at, companion: null });
   }
   return out;
 }
@@ -208,7 +211,7 @@ function filmItems(actor: PersonRow): ActivityItem[] {
     if (run.state === "cancelled" && !(run.plan && run.production_id)) continue; // FILM-CANCEL-01: only a stopped film that can carry on is listed
     const state: ActivityState = run.state === "done" ? "done" : run.state === "failed" ? "failed" : run.state === "waiting_for_go" ? "attention" : run.state === "cancelled" ? "waiting" : "making"; // a stopped film waits for its Resume: never Failed, and no bell dot
     const line = run.state === "cancelled" ? "Stopped. The shots already made are kept. Press Resume to carry on." : run.state === "planning" ? "Planning the shots." : run.state === "waiting_for_go" ? "Your shot list is waiting for you." : run.state === "failed" ? "It did not finish. Open it to try again." : run.state === "running" ? `${run.stage ?? "Working"}, step ${Math.min(run.done_steps, run.total_steps)} of ${run.total_steps}.` : null;
-    out.push({ id: `film:${run.id}`, source: "job", state, title: oneLine(run.plan?.title ?? run.idea), line, percent: run.state === "running" && run.total_steps > 0 ? percentOf(Math.round((run.done_steps / run.total_steps) * 100)) : null, typicalMinutes: null, href: run.state === "running" ? "/apps/video/film-render" : "/apps/video/film-maker", at: run.updated_at });
+    out.push({ id: `film:${run.id}`, source: "job", state, title: oneLine(run.plan?.title ?? run.idea), line, percent: run.state === "running" && run.total_steps > 0 ? percentOf(Math.round((run.done_steps / run.total_steps) * 100)) : null, typicalMinutes: null, href: run.state === "running" ? "/apps/video/film-render" : "/apps/video/film-maker", at: run.updated_at, companion: null });
   }
   return out;
 }
@@ -257,6 +260,7 @@ function errandItems(actor: PersonRow): ActivityItem[] {
     id: `errand:${row.id}`, source: "job" as const, state: row.status === "waiting" ? "attention" as const : row.status === "paused" ? "waiting" as const : "making" as const,
     title: oneLine(row.goal), line: row.status === "waiting" ? "This is waiting for your answer." : row.status === "paused" ? "Paused." : null,
     percent: null, typicalMinutes: null, href: "/reminders", at: row.updatedAt,
+    companion: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) ? { name: resolvePersona(row.companionId).display_name, companion_id: row.companionId } : null,
   }));
 }
 

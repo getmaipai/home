@@ -121,6 +121,7 @@ function resolveChannelsFor(type: NotificationType, recipient: PersonRow): Notif
 }
 
 export interface TriggerOptions {
+  link?: string;
   /** Stable producer event identity. The notification store deduplicates
    * this key per type and recipient, including after a Home restart. */
   repeatKey?: string;
@@ -432,7 +433,7 @@ function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDe
     subjectTurnId: row.subjectTurnId,
     ...(row.subjectJobId ? { subjectJobId: row.subjectJobId } : {}),
     memoryIds: row.memoryIds ? (JSON.parse(row.memoryIds) as string[]) : null,
-    link: getNotificationType(row.typeId)?.link ?? null,
+    link: values?.link ?? getNotificationType(row.typeId)?.link ?? null,
     ...(row.typeId === "browser.needs_you" ? { action: { kind: "open_screen" as const, screen: values?.session && BROWSER_SESSION_OK.test(values.session) ? `browser?session=${encodeURIComponent(values.session)}` : "browser" } } : {}),
     // CODE-NOTIFY-01 (alert link): a coding alert opens the session it waits on.
     ...(codingSession ? { action: { kind: "open_screen" as const, screen: `apps/code/${codingSession}` } } : {}),

@@ -516,7 +516,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   { id: "watch.triggered", link: null, level: "passive", audience: "person", template: "{label} is now {price}.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "watch.stuck", link: null, level: "passive", audience: "person", template: "The price of {label} could not be read three times in a row.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // ERRAND-01: fixed words, no goal or choice in the alert.
-  { id: "errand.question", link: null, level: "time_sensitive", audience: "person", template: "An errand has a question for you.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  { id: "errand.question", link: "/companions", level: "time_sensitive", audience: "person", template: "An errand has a question for you.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "errand.done", link: null, level: "passive", audience: "person", template: "An errand is finished.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "errand.stopped", link: null, level: "passive", audience: "person", template: "An errand stopped before it finished.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "mail.reply_arrived", link: "/chat", level: "passive", audience: "person", template: "A reply came in to a message you sent.", configurable: true, defaultChannels: ["in_app"], toast: true },

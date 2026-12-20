@@ -28,6 +28,59 @@ function usePane(side: ReturnType<typeof useSideChat>, onContinue: (id: string) 
 afterEach(() => { cleanup(); mock.restore(); });
 
 describe("ambient companion pane controls", () => {
+  test("Tasks shows running and waiting errands, posts the selected answer, and lists schedules and watches", async () => {
+    const originals = { errands: api.errands, turnSchedules: api.turnSchedules, priceWatches: api.priceWatches, answerErrand: api.answerErrand };
+    const answer = mock(async () => ({ id: "waiting", goal: "Pick a lamp", status: "working", step: "look", question: null, choices: [], link: null, error: null, call_sheet: null, created_at: "2026-12-01", companion_id: "companion-1" } as never));
+    api.errands = async () => [
+      { id: "running", goal: "Find a garden bench", status: "working", step: "look", question: null, choices: [], link: null, error: null, call_sheet: null, created_at: "2026-12-02", companion_id: "companion-1" },
+      { id: "waiting", goal: "Pick a lamp", status: "waiting", step: "ask", question: "Which finish do you prefer?", choices: [{ title: "Oak", url: "https://example.test/oak" }, { title: "Black", url: "https://example.test/black" }], link: null, error: null, call_sheet: null, created_at: "2026-12-03", companion_id: "companion-1" },
+    ] as never;
+    api.turnSchedules = async () => ({ tasks: [{ id: "schedule", text: "Water the plants", once_at: null, time: "08:00", days: [1], zone: null, state: "active", next_run: "Tomorrow", companion_id: "companion-1" }] } as never);
+    api.priceWatches = async () => [{ id: "watch", url: "https://example.test/kettle", label: "Blue kettle", below: 40, currency: "USD", status: "watching", price: 35, checked_at: "2026-12-04", error: null, companion_id: "companion-1" }] as never;
+    api.answerErrand = answer as never;
+    try {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      client.setQueryData(["errands"], [
+        { id: "running", goal: "Find a garden bench", status: "working", step: "look", question: null, choices: [], link: null, error: null, call_sheet: null, created_at: "2026-12-02", companion_id: "companion-1" },
+        { id: "waiting", goal: "Pick a lamp", status: "waiting", step: "ask", question: "Which finish do you prefer?", choices: [{ title: "Oak", url: "https://example.test/oak" }, { title: "Black", url: "https://example.test/black" }], link: null, error: null, call_sheet: null, created_at: "2026-12-03", companion_id: "companion-1" },
+      ]);
+      client.setQueryData(["turn-schedules"], { tasks: [{ id: "schedule", text: "Water the plants", once_at: null, time: "08:00", days: [1], zone: null, state: "active", next_run: "Tomorrow", companion_id: "companion-1" }] });
+      client.setQueryData(["price-watches"], [{ id: "watch", url: "https://example.test/kettle", label: "Blue kettle", below: 40, currency: "USD", status: "watching", price: 35, checked_at: "2026-12-04", error: null, companion_id: "companion-1" }]);
+      const taskWrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>;
+      const side = { newSideChat: noop, openConversation: mock(async () => true), handOff: mock(async () => undefined) } as never;
+      const { result } = renderHook(() => useAmbientCompanionPane({ person, companionName: "Companion", companionId: "companion-1", avatar: null, bot: null as never, incognito: false, state: { open: true, pinned: false }, onStateChange: noop, onContinue: noop, onRing: noop, side }), { wrapper: taskWrapper });
+      act(() => result.current.onActiveTabChange("tasks"));
+      const view = render(<>{result.current.tabs.find((tab) => tab.id === "tasks")!.content}</>, { wrapper: taskWrapper });
+      expect(await view.findByText("Find a garden bench")).toBeTruthy();
+      expect(view.getByText("Pick a lamp")).toBeTruthy();
+      expect(view.getByText("Which finish do you prefer?")).toBeTruthy();
+      fireEvent.change(view.getByRole("combobox", { name: "Choose an answer" }), { target: { value: "1" } });
+      view.rerender(<>{result.current.tabs.find((tab) => tab.id === "tasks")!.content}</>);
+      fireEvent.click(view.getByRole("button", { name: "Answer" }));
+      await waitFor(() => expect(answer).toHaveBeenCalledWith("waiting", 1));
+      expect(view.getByText("Water the plants")).toBeTruthy();
+      expect(view.getByText("Blue kettle")).toBeTruthy();
+    } finally {
+      api.errands = originals.errands; api.turnSchedules = originals.turnSchedules; api.priceWatches = originals.priceWatches; api.answerErrand = originals.answerErrand;
+    }
+  });
+
+  test("Tasks empty state uses plain words", async () => {
+    const originals = { errands: api.errands, turnSchedules: api.turnSchedules, priceWatches: api.priceWatches };
+    api.errands = async () => [];
+    api.turnSchedules = async () => ({ tasks: [], can_run: true });
+    api.priceWatches = async () => [];
+    try {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const taskWrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>;
+      const side = { newSideChat: noop, openConversation: mock(async () => true), handOff: mock(async () => undefined) } as never;
+      const { result } = renderHook(() => useAmbientCompanionPane({ person, companionName: "Companion", companionId: "companion-1", avatar: null, bot: null as never, incognito: false, state: { open: true, pinned: false }, onStateChange: noop, onContinue: noop, onRing: noop, side }), { wrapper: taskWrapper });
+      act(() => result.current.onActiveTabChange("tasks"));
+      const view = render(<>{result.current.tabs.find((tab) => tab.id === "tasks")!.content}</>, { wrapper: taskWrapper });
+      expect(await view.findByText("No running or waiting tasks.")).toBeTruthy();
+    } finally { api.errands = originals.errands; api.turnSchedules = originals.turnSchedules; api.priceWatches = originals.priceWatches; }
+  });
+
   test("a preview ask queues until the runtime mounts, then sends exactly once", () => {
     const send = mock(() => {});
     const queue = createAmbientAskQueue();

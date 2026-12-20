@@ -210,7 +210,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
       if (!choices.length) return end(claimed, "failed", "It could not find a choice it can show you.");
       write(claimed, { choices, step: "ask", question: "Which one should I open?" });
     } else if (claimed.step === "ask") {
-      if (write(claimed, { status: "waiting" })) await trigger("errand.question", {}, { personId: claimed.personId });
+      if (write(claimed, { status: "waiting" })) await trigger("errand.question", { link: claimed.companionId ? `/companions/${encodeURIComponent(claimed.companionId)}?tab=tasks` : "/companions?tab=tasks" }, { personId: claimed.personId });
     } else if (write(claimed, { status: "done", found: [], callSheet: await buildCallSheet(claimed, deps) })) {
       await trigger("errand.done", {}, { personId: claimed.personId });
     }

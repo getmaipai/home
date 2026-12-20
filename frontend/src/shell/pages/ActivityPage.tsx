@@ -44,7 +44,7 @@ export function ActivityPage() {
   const feed = useActivityFeed();
   const household = useQuery({ queryKey: ["activity-household"], queryFn: api.householdActivity, retry: false, enabled: !!person && isOwnerOrAdminRole(person.role) });
   const marked = useRef(false);
-  const senderIds = [...new Set(feed.items.flatMap((item) => item.sender ? [item.sender.companion_id] : []))];
+  const senderIds = [...new Set(feed.items.flatMap((item) => [item.sender?.companion_id, item.companion?.companion_id].filter((id): id is string => !!id)))];
   const stills = useCompanionStills(senderIds);
   const rowsWithStills = useMemo(() => withSenderStills(feed.items, stills), [feed.items, stills]);
   const groups = useMemo(() => groupByDay(rowsWithStills), [rowsWithStills]);
@@ -161,7 +161,7 @@ export function ActivityPage() {
                         kind={ACTIVITY_CARD_KIND[item.state]}
                         tone={item.state === "done" || item.state === "waiting" ? "neutral" : undefined}
                         stateWord={stateWord(item.state)}
-                        title={item.sender ? `${item.sender.name}: ${item.title}` : item.title}
+                        title={item.sender ? `${item.sender.name}: ${item.title}` : item.companion ? `${item.companion.name}: ${item.title}` : item.title}
                         line={lineOf(item)}
                         thumb={item.thumbnailUrl ?? undefined}
                         icon={feedIcon(item)}
