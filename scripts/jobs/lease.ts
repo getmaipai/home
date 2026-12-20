@@ -76,6 +76,9 @@ function factsUrl(): string {
   try { port = /<key>PORT<\/key><string>(\d+)<\/string>/.exec(readFileSync("/Library/LaunchDaemons/com.maipai.home.plist", "utf-8"))?.[1] ?? port; } catch { /* no service file */ }
   return `http://127.0.0.1:${port}/api/health/ship`;
 }
+/** HOST-LAUNCH-02: in gated mode development work also yields while the hub reports a person was active within this many seconds
+ * (the claim file's `last_active_at`, written by backend/src/lib/familyActivity.ts). One place, named. */
+export const RECENT_ACTIVITY_WINDOW_S = 90;
 /** Family turns the hub reports, or null when it cannot say. */
 function hubReportedTurns(): number | null {
   const r = spawnSync("curl", ["-fsS", "-m", "2", factsUrl()], { encoding: "utf-8", timeout: 5_000 });
@@ -88,7 +91,12 @@ function hubFamily(mode: Mode): Lease[] {
   const now = Date.now() / 1000;
   let closed = false;
   for (const f of familyActivityFiles()) {
-    try { const c = JSON.parse(readFileSync(f, "utf-8")) as { active?: number; until?: number }; if ((c.active ?? 0) > 0 && (c.until ?? 0) > now) return [familyLease("hub-family", now, c.until!)]; }
+    try {
+      const c = JSON.parse(readFileSync(f, "utf-8")) as { active?: number; until?: number; last_active_at?: number };
+      if ((c.active ?? 0) > 0 && (c.until ?? 0) > now) return [familyLease("hub-family", now, c.until!)];
+      // A person used the hub recently, even between turns: development work yields for RECENT_ACTIVITY_WINDOW_S after their last activity.
+      if (typeof c.last_active_at === "number" && now - c.last_active_at <= RECENT_ACTIVITY_WINDOW_S) return [familyLease("hub-family", now, c.last_active_at + RECENT_ACTIVITY_WINDOW_S)];
+    }
     catch (e) { if (["EACCES", "EPERM"].includes((e as NodeJS.ErrnoException).code ?? "")) closed = true; }
   }
   if (!closed || mode !== "gated") return [];

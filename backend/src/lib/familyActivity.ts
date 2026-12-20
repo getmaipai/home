@@ -14,6 +14,7 @@ const CLAIM_SECONDS = 60;
 const REFRESH_MS = 20_000;
 
 let active = 0;
+let lastActiveAt = 0; // epoch seconds of the most recent family chat turn start; the dev lease broker reads it to yield to a person who just used the hub
 let timer: ReturnType<typeof setInterval> | null = null;
 
 function write(): void {
@@ -21,7 +22,7 @@ function write(): void {
     const f = familyActivityPath();
     makeDir(dirname(f), { recursive: true });
     const tmp = `${f}.tmp.${process.pid}`;
-    writeFileSync(tmp, JSON.stringify({ active, until: Math.floor(Date.now() / 1000) + CLAIM_SECONDS }), { mode: 0o644 });
+    writeFileSync(tmp, JSON.stringify({ active, until: Math.floor(Date.now() / 1000) + CLAIM_SECONDS, last_active_at: lastActiveAt }), { mode: 0o644 });
     renameSync(tmp, f);
   } catch { /* advisory: a dev tool reading this must never be able to stop a chat turn */ }
 }
@@ -29,6 +30,7 @@ function write(): void {
 /** Counts one family chat turn until the lease's own release (once). Returns the same lease. */
 export function trackFamilyTurn<T extends { release(): void }>(lease: T): T {
   active += 1;
+  lastActiveAt = Math.floor(Date.now() / 1000);
   write();
   if (!timer) { timer = setInterval(write, REFRESH_MS); timer.unref?.(); }
   const release = lease.release.bind(lease);
@@ -45,5 +47,7 @@ export function trackFamilyTurn<T extends { release(): void }>(lease: T): T {
 
 /** For the health facts (lib/shipHealth.ts): the claim file sits in a folder only the service account reads. */
 export const familyActiveCount = (): number => active;
+/** Epoch seconds of the most recent family chat turn start, or 0 when none has been seen since the hub started. */
+export const familyLastActive = (): number => lastActiveAt;
 
-export function __resetFamilyActivityForTests(): void { active = 0; if (timer) { clearInterval(timer); timer = null; } }
+export function __resetFamilyActivityForTests(): void { active = 0; lastActiveAt = 0; if (timer) { clearInterval(timer); timer = null; } }

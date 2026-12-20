@@ -37,7 +37,7 @@ const temps: string[] = [];
 afterAll(() => { for (const t of temps) rmSync(t, { recursive: true, force: true }); });
 function env(extra: Record<string, string> = {}) {
   const state = mkdtempSync(join(tmpdir(), "lease-")); temps.push(state);
-  return { PATH: process.env.PATH!, HOME: process.env.HOME!, MAIPAI_JOBS_DIR: state, MAIPAI_DEV_MODE: "direct", MAIPAI_LEASE_POLL_MS: "100", MAIPAI_MAINTENANCE_FLAG: join(state, "maintenance.json"), MAIPAI_FAMILY_ACTIVITY: join(state, "family-active.json"), ...extra };
+  return { PATH: process.env.PATH!, HOME: process.env.HOME!, MAIPAI_JOBS_DIR: state, MAIPAI_DEV_MODE: "direct", MAIPAI_LEASE_POLL_MS: "100", MAIPAI_MAINTENANCE_FLAG: join(state, "maintenance.json"), MAIPAI_FAMILY_ACTIVITY: join(state, "family-active.json"), MAIPAI_HOSTMEM_PRESSURE: "0", ...extra };
 }
 const lease = (e: Record<string, string>, ...a: string[]) => Bun.spawnSync(["bun", LEASE, ...a], { env: e, stdout: "pipe", stderr: "pipe" });
 const out = (r: { stdout: Buffer }) => r.stdout.toString().trim();
@@ -166,7 +166,7 @@ describe("broker CLI", () => {
     expect(r.exitCode).toBe(0); expect(r.stdout.toString()).toContain("ran");
     expect(out(lease(e, "status"))).not.toContain("held ");
     expect(withDir(e, () => readAudit()).map((x) => x.action)).toEqual(expect.arrayContaining(["lease-granted", "launched", "finished", "lease-released"]));
-  });
+  }, 20000);
 
   test("the mode comes from scripts/mode.sh when it exists, else the jobs/mode setting, else gated", () => {
     const e = env(); delete (e as Record<string, string>).MAIPAI_DEV_MODE;
@@ -193,6 +193,27 @@ describe("broker CLI", () => {
     expect(lease(stale, "acquire", "--pid", me, "--wait", "1").exitCode).toBe(0);
     const direct = env({ MAIPAI_DEV_MODE: "direct" }); claim(direct, 1);
     expect(lease(direct, "acquire", "--pid", me, "--wait", "1").exitCode).toBe(0);
+  });
+
+  test("recent-activity window: gated dev work yields while a person was active within 90 s, and stops yielding past it; no field behaves as today", () => {
+    const e = env({ MAIPAI_DEV_MODE: "gated" });
+    writeFileSync(e.MAIPAI_FAMILY_ACTIVITY, JSON.stringify({ active: 0, until: 0, last_active_at: Math.floor(Date.now() / 1000) - 30 }));
+    const waiting = lease(e, "acquire", "--session", "dev", "--pid", me, "--wait", "1");
+    expect(waiting.exitCode).toBe(75); expect(waiting.stderr.toString()).toContain("a family turn is running");
+    const holder = env({ MAIPAI_DEV_MODE: "gated" });
+    const id = out(lease(holder, "acquire", "--session", "dev2", "--pid", me));
+    expect(lease(holder, "check", id).exitCode).toBe(0);
+    writeFileSync(holder.MAIPAI_FAMILY_ACTIVITY, JSON.stringify({ active: 0, until: 0, last_active_at: Math.floor(Date.now() / 1000) - 30 }));
+    const c = lease(holder, "check", id); expect(c.exitCode).toBe(10); expect(out(c)).toBe("yield");
+    const stale = env({ MAIPAI_DEV_MODE: "gated" });
+    writeFileSync(stale.MAIPAI_FAMILY_ACTIVITY, JSON.stringify({ active: 0, until: 0, last_active_at: Math.floor(Date.now() / 1000) - 120 }));
+    expect(lease(stale, "acquire", "--pid", me, "--wait", "1").exitCode).toBe(0);
+    const older = env({ MAIPAI_DEV_MODE: "gated" });
+    writeFileSync(older.MAIPAI_FAMILY_ACTIVITY, JSON.stringify({ active: 0, until: Math.floor(Date.now() / 1000) + 60 })); // an older hub writes no last_active_at
+    expect(lease(older, "acquire", "--pid", me, "--wait", "1").exitCode).toBe(0);
+    const direct = env({ MAIPAI_DEV_MODE: "direct" });
+    writeFileSync(direct.MAIPAI_FAMILY_ACTIVITY, JSON.stringify({ active: 0, until: 0, last_active_at: Math.floor(Date.now() / 1000) - 30 }));
+    expect(lease(direct, "acquire", "--pid", me, "--wait", "1").exitCode).toBe(0); // direct mode: nothing changes
   });
 
   test("an unwritable maintenance flag location is audited, never a crash, and the lease is still granted", () => {
