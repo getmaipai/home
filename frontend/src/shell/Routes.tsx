@@ -698,10 +698,10 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
           <Route path="apps/image/props" element={<LegacyImageCastRedirect page="props" />} />
           <Route path="apps/image/productions" element={<LegacyImageCastRedirect page="productions" />} />
           <Route path="apps/image/character-sheet" element={<LegacyImageCastRedirect page="character-sheet" />} />
-          <Route path="apps/audio/like-this" element={<Suspense fallback={null}><MusicLikeThisPage person={person} /></Suspense>} />
-          <Route path="apps/news/discuss" element={<Suspense fallback={null}><NewsDiscussPage person={person} /></Suspense>} />
-          <Route path="apps/code/*" element={<Suspense fallback={null}><CodePage /></Suspense>} />
-          <Route path="apps/*" element={<Suspense fallback={null}><PackageAppPage person={person} tourRunner={tourRunner} /></Suspense>} />
+          <Route path="apps/audio/like-this" element={<Suspense fallback={<PageSkeleton />}><MusicLikeThisPage person={person} /></Suspense>} />
+          <Route path="apps/news/discuss" element={<Suspense fallback={<PageSkeleton />}><NewsDiscussPage person={person} /></Suspense>} />
+          <Route path="apps/code/*" element={<Suspense fallback={<PageSkeleton />}><CodePage /></Suspense>} />
+          <Route path="apps/*" element={<Suspense fallback={<PageSkeleton />}><PackageAppPage person={person} tourRunner={tourRunner} /></Suspense>} />
           <Route element={<PageHeaderLayout />}>
             <Route index element={<DashboardPage person={person} />} />
             <Route path="companions" element={<CompanionsPage />} />
@@ -712,15 +712,15 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="companions/:id/edit" element={<CompanionEditRedirect />} />
             <Route path="companions/:id" element={<CompanionDetailPage />} />
             <Route path="people" element={<FamilyPage person={person} />} />
-            <Route path="house" element={<Suspense fallback={null}><HousePage /></Suspense>} />
+            <Route path="house" element={<Suspense fallback={<PageSkeleton />}><HousePage /></Suspense>} />
             <Route path="people/:id" element={location.search.includes("tab=memories") ? <LegacyProfileMemoriesRedirect selfId={person.id} /> : <PersonProfilePage person={person} onPersonChange={onPersonChange} />} />
             <Route path="storage" element={<StoragePage person={person} />} />
             <Route path="performance" element={<PerformancePage />} />
             <Route path="trace/:turnId" element={<TurnTracePage />} />
             <Route path="updates" element={<UpdatesPage person={person} />} />
             <Route path="repairs" element={<RepairsPage person={person} />} />
-            <Route path="activity" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={null}><ActivityPage /></Suspense>} />
-            <Route path="made" element={!meetsMinRole(person.role, "adult") ? <Navigate to="/" replace /> : <Suspense fallback={null}><MadePage /></Suspense>} />
+            <Route path="activity" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={<PageSkeleton />}><ActivityPage /></Suspense>} />
+            <Route path="made" element={!meetsMinRole(person.role, "adult") ? <Navigate to="/" replace /> : <Suspense fallback={<PageSkeleton />}><MadePage /></Suspense>} />
             <Route path="setup/review" element={meetsMinRole(person.role, "admin") ? <SetupReviewPage /> : <Navigate to="/" replace />} />
             <Route path="status" element={<StatusPage person={person} />} />
             <Route path="backups" element={<BackupsPage person={person} />} />
@@ -728,7 +728,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="privacy" element={<PrivacyPage />} />
             <Route path="users" element={<UsersPage person={person} />} />
             <Route path="reference/*" element={<ReferencePage person={person} />} />
-            <Route path="browser" element={isOwnerOrAdminRole(person.role) || isAdultRole(person.role) ? <Suspense fallback={null}><BrowserPage canCreate={isOwnerOrAdminRole(person.role)} /></Suspense> : <Navigate to="/" replace />} />
+            <Route path="browser" element={isOwnerOrAdminRole(person.role) || isAdultRole(person.role) ? <Suspense fallback={<PageSkeleton />}><BrowserPage canCreate={isOwnerOrAdminRole(person.role)} /></Suspense> : <Navigate to="/" replace />} />
             <Route path="wikipedia/*" element={<WikipediaPage person={person} />} />
             <Route path="all-apps" element={<AllAppsPage person={person} />} />
             {/* MEDIA-VIDEOS-01: the Pick up shelf's `/media/<id>` link opens the item in the app that owns its kind. */}
@@ -737,9 +737,9 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="notifications" element={<Navigate to="/activity" replace />} />
           <Route path="household" element={<Navigate to="/reminders" replace />} />
           <Route path="household/coming-up" element={<Navigate to="/reminders" replace />} />
-            <Route path="reminders" element={<Suspense fallback={null}><RemindersPage /></Suspense>} />
+            <Route path="reminders" element={<Suspense fallback={<PageSkeleton />}><RemindersPage /></Suspense>} />
             <Route path="reminders/coming-up" element={<Navigate to="/reminders" replace />} />
-            <Route path="clock" element={<Suspense fallback={null}><ClockPage /></Suspense>} />
+            <Route path="clock" element={<Suspense fallback={<PageSkeleton />}><ClockPage /></Suspense>} />
             {UiShowcasePage ? <Route path="dev/ui" element={<UiShowcasePage person={person} />} /> : null}
             <Route path="mic-test" element={<MicTestPage />} />
             <Route path="*" element={<NotFoundPage />} />
