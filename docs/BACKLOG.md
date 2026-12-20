@@ -20,7 +20,7 @@ decision history live in `docs/dev.md` and the records under `docs/plans/` and `
 - [ ] **TRUTH-03: one fixture case per write kind for the claim check, with a canary** (S).
 - [x] **TRUTH-04: a one-time reminder or alarm never fires twice after a crash** (S). Landed 2026-12-20 (c8ba867).
 - [ ] **TRUTH-05: a calendar write that differs from what was asked is said** (M).
-- [ ] **TRUTH-06: the same list or reminder write twice in one turn happens once** (S).
+- [x] **TRUTH-06: the same list or reminder write twice in one turn happens once** (S). Landed 2026-12-20 (7f7fb2f).
 - [x] **TRUTH-07: a test proves personal text never lands in logs, traces or counts** (S). Landed 2026-12-20 (575dd52).
 - [x] **TRUTH-08: a turn that fails mid-stream logs its turn id** (S). Landed 2026-12-20 (3d0bc73).
 - [x] **DEV-01: every command guard and lint proves what it catches** (S). Landed 2026-12-20 (c55f9da).
