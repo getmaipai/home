@@ -333,7 +333,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/MediaPickerDialog.tsx` | SAY_PREFIX, SAY_MAX_LENGTH, thumbUrlFor, MediaPickerBody, StudioPickerBody |
 | `frontend/src/shell/MediaPlayerRegistration.tsx` | chaptersWithEnds, audioKindOfApp, MediaPlayerRegistration |
 | `frontend/src/shell/MemoriesRedirect.tsx` | MemoriesRedirect, LegacyProfileMemoriesRedirect |
-| `frontend/src/shell/NotificationBell.tsx` | NOTIFICATION_RESULT_LINKS, notificationLine, POLL_MS, NOTIFICATIONS_QUERY_KEY, NOTIFICATIONS_HISTORY_QUERY_KEY, useNotificationsQuery |
+| `frontend/src/shell/NotificationBell.tsx` | notificationLine, POLL_MS, NOTIFICATIONS_QUERY_KEY, NOTIFICATIONS_HISTORY_QUERY_KEY, useNotificationsQuery, usePendingNotificationCount |
 | `frontend/src/shell/PageHeading.tsx` | PageHeading |
 | `frontend/src/shell/RailProfile.tsx` | RailProfile |
 | `frontend/src/shell/RouteScrollReset.tsx` | RouteScrollReset |
