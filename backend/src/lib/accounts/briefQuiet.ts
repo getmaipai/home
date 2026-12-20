@@ -76,10 +76,12 @@ export async function deliverBrief(
   personId: string,
   notify: (typeId: string, vars: Record<string, string>, personId: string) => Promise<void>,
   openLoops: readonly { text: string; due_at: string | null }[] = [],
+  waitingErrands: readonly { text: string }[] = [],
+  calendarClashes: readonly { text: string }[] = [],
 ): Promise<{ sent: boolean }> {
-  if (output.nothing_new && openLoops.length === 0) return { sent: false };
+  if (output.nothing_new && openLoops.length === 0 && waitingErrands.length === 0 && calendarClashes.length === 0) return { sent: false };
   const loopItems = openLoops.slice(0, 3).map((loop) => `${loop.text}${loop.due_at ? ` (due ${loop.due_at.slice(0, 10)})` : ""}. You can set a reminder.`);
-  const parts = [...(output.nothing_new ? [] : [output.summary, ...output.items.map((item) => item.text)]), ...needsYouLines(auditRows), ...loopItems];
+  const parts = [...(output.nothing_new ? [] : [output.summary, ...output.items.map((item) => item.text)]), ...needsYouLines(auditRows), ...loopItems, ...waitingErrands.slice(0, 3).map((item) => scrubNote(item.text)), ...calendarClashes.slice(0, 3).map((item) => scrubNote(item.text))];
   // DRAFT-OFFER-01: the items the note says need an answer ride along as data, so the screen can offer "Draft a reply" on the person's tap.
   // The offer only names the item; the draft itself is an attended turn behind the approval card, never part of this unattended run.
   const replyItems = output.nothing_new ? [] : replyOffers(output);

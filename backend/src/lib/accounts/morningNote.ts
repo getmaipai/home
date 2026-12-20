@@ -17,6 +17,10 @@ import { markConversationTaint } from "./taintConversation";
 import { briefPersonAllowed, runReadonlyBrief, type BriefDeps } from "./briefReadonly";
 import { ensureMorningNoteDefault } from "./store";
 import { openCommitmentsFor } from "@/lib/openLoops";
+import { listErrands } from "@/lib/errands/errand";
+import { listAccounts } from "./store";
+import { openCalendarSessionFor } from "./sessions";
+import type { CalendarEvent } from "./calendarSession";
 import type { ProactiveCheck } from "./proactiveScheduler";
 
 const PROMPT = `Write my morning note. Use the mail and calendar tools to look at recent mail and at today's and tomorrow's calendar.
@@ -27,6 +31,39 @@ export type MorningNoteDeps = { now?: () => Date; allowsBackground?: () => boole
 
 const realBrief = (person: PersonRow): BriefDeps => ({
   openLoops: (personId) => personId === person.id ? openCommitmentsFor(personId) : [],
+  waitingErrands: (personId) => {
+    if (personId !== person.id) return [];
+    try { return listErrands(personId).filter((row) => row.status === "waiting" && row.question).map((row) => ({ text: `Errand waiting for you: ${row.goal} — ${row.question}` })); }
+    catch { return []; }
+  },
+  async calendarClashes(personId) {
+    if (personId !== person.id) return [];
+    const accounts = listAccounts(personId).filter((account) => account.status === "active" && account.verbs.includes("calendar_read"));
+    const now = new Date();
+    const events: CalendarEvent[] = [];
+    let failed = false;
+    for (const account of accounts) {
+      let session: Awaited<ReturnType<typeof openCalendarSessionFor>> | undefined;
+      try {
+        session = await openCalendarSessionFor(person, account, "calendar_read");
+        events.push(...await session.list({ from: now.toISOString(), to: new Date(now.getTime() + 48 * 60 * 60_000).toISOString() }));
+      } catch {
+        failed = true;
+      } finally {
+        try { await session?.close(); } catch { failed = true; }
+      }
+    }
+    const clashes: Array<{ text: string }> = [];
+    for (let i = 0; i < events.length; i += 1) for (let j = i + 1; j < events.length; j += 1) {
+      const a = events[i]!, b = events[j]!;
+      if (a.allDay || b.allDay) continue;
+      const as = Date.parse(a.start), ae = Date.parse(a.end), bs = Date.parse(b.start), be = Date.parse(b.end);
+      if ([as, ae, bs, be].some(Number.isNaN) || !(as < be && bs < ae)) continue;
+      clashes.push({ text: `Calendar clash: ${a.title} overlaps ${b.title}.` });
+    }
+    if (failed) clashes.push({ text: "Calendar could not be read." });
+    return clashes;
+  },
   engineIsStack: () => getStackUrl() !== null,
   createConversation: async () => createBriefConversation(person),
   markTaint: (conversationId, bits) => markConversationTaint(conversationId, bits),

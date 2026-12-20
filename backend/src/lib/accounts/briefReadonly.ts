@@ -62,6 +62,8 @@ export type BriefDeps = {
   runTurn(input: { conversationId: string; person: BriefPerson; gate: BriefGate; run: object; askAllowed: false; tools: readonly string[] }): Promise<{ text: string }>;
   notify(typeId: string, vars: Record<string, string>, personId: string): Promise<void>;
   openLoops?(personId: string): Promise<Array<{ text: string; due_at: string | null }>> | Array<{ text: string; due_at: string | null }>;
+  waitingErrands?(personId: string): Promise<Array<{ text: string }>> | Array<{ text: string }>;
+  calendarClashes?(personId: string): Promise<Array<{ text: string }>> | Array<{ text: string }>;
   /** What the tools did in this run and what policy decided; none wired means no rows. */
   auditRows?(conversationId: string): Promise<BriefAuditRow[]>;
   /** A second sender a caller may wire for its own reasons; this module never calls it, so the notice above rides whatever
@@ -97,7 +99,14 @@ export async function runReadonlyBrief({ person, trigger }: { person: BriefPerso
     const parsed = parseBriefOutput(turn.text);
     if (!parsed.ok) throw new Error("brief answer off schema");
     const auditRows = deps.auditRows ? await deps.auditRows(conversationId) : [];
-    const { sent } = await deliverBrief(parsed.value, auditRows, person.id, deps.notify, deps.openLoops ? await deps.openLoops(person.id) : []);
+    const safeRead = async <T>(read: (() => T | Promise<T>) | undefined, fallback: T): Promise<{ value: T; failed: boolean }> => {
+      if (!read) return { value: fallback, failed: false };
+      try { return { value: await read(), failed: false }; } catch { return { value: fallback, failed: true }; }
+    };
+    const errands = await safeRead(deps.waitingErrands ? () => deps.waitingErrands!(person.id) : undefined, [] as Array<{ text: string }>);
+    const calendar = await safeRead(deps.calendarClashes ? () => deps.calendarClashes!(person.id) : undefined, [] as Array<{ text: string }>);
+    const calendarData = calendar.failed ? [...calendar.value, { text: "Calendar could not be read." }] : calendar.value;
+    const { sent } = await deliverBrief(parsed.value, auditRows, person.id, deps.notify, deps.openLoops ? await deps.openLoops(person.id) : [], errands.value, calendarData);
     return { status: "ran", conversationId, channels: ["in_app"], notified: sent };
   } catch {
     // A brief that did not finish says so once, through the same declared channel, and keeps the failure to itself.
