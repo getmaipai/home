@@ -13,12 +13,14 @@ import { createChatModelAdapter } from "@/apps/chat/chatModelAdapter";
 import { assistantStreamWriter, ASSISTANT_STREAM_HEADERS } from "../../tests/assistantStreamBody";
 import { FakeAudioContext } from "../../tests/fakeAudioContext";
 import type { ChatModelRunOptions } from "@assistant-ui/react";
+import { SheetCoordinator } from "@/shell/sheetCoordinator";
+import { companionPaneLayout } from "@/shell/companionPaneLayout";
 
 const person = { id: "person-1", display_name: "Sage", role: "adult", age_band: "adult" } as Roster;
 const noop = () => {};
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return <QueryClientProvider client={client}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>;
+  return <QueryClientProvider client={client}><MemoryRouter><SheetCoordinator>{children}</SheetCoordinator></MemoryRouter></QueryClientProvider>;
 }
 function usePane(side: ReturnType<typeof useSideChat>, onContinue: (id: string) => void, wake?: { listening: string; onTurnOff: () => void }, bot?: { id: string; name: string; online?: boolean }) {
   const [state, setState] = useState<AmbientPaneState>({ open: false, pinned: false });
@@ -26,6 +28,12 @@ function usePane(side: ReturnType<typeof useSideChat>, onContinue: (id: string) 
 }
 
 afterEach(() => { cleanup(); mock.restore(); });
+
+describe("companion pane layout", () => {
+  test.each([[375, "sheet", "sheet"], [768, "column", "sheet"], [1024, "column", "sheet"], [1280, "column", "column"], [1600, "column", "column"]] as const)("at %i pixels", (width, artifacts, companion) => {
+    expect(companionPaneLayout(width)).toEqual({ chat: "column", artifacts, companion });
+  });
+});
 
 describe("ambient companion pane controls", () => {
   test("Tasks shows running and waiting errands, posts the selected answer, and lists schedules and watches", async () => {
@@ -46,7 +54,7 @@ describe("ambient companion pane controls", () => {
       ]);
       client.setQueryData(["turn-schedules"], { tasks: [{ id: "schedule", text: "Water the plants", once_at: null, time: "08:00", days: [1], zone: null, state: "active", next_run: "Tomorrow", companion_id: "companion-1" }] });
       client.setQueryData(["price-watches"], [{ id: "watch", url: "https://example.test/kettle", label: "Blue kettle", below: 40, currency: "USD", status: "watching", price: 35, checked_at: "2026-12-04", error: null, companion_id: "companion-1" }]);
-      const taskWrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>;
+      const taskWrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><MemoryRouter><SheetCoordinator>{children}</SheetCoordinator></MemoryRouter></QueryClientProvider>;
       const side = { newSideChat: noop, openConversation: mock(async () => true), handOff: mock(async () => undefined) } as never;
       const { result } = renderHook(() => useAmbientCompanionPane({ person, companionName: "Companion", companionId: "companion-1", avatar: null, bot: null as never, incognito: false, state: { open: true, pinned: false }, onStateChange: noop, onContinue: noop, onRing: noop, side }), { wrapper: taskWrapper });
       act(() => result.current.onActiveTabChange("tasks"));
@@ -72,7 +80,7 @@ describe("ambient companion pane controls", () => {
     api.priceWatches = async () => [];
     try {
       const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-      const taskWrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>;
+      const taskWrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><MemoryRouter><SheetCoordinator>{children}</SheetCoordinator></MemoryRouter></QueryClientProvider>;
       const side = { newSideChat: noop, openConversation: mock(async () => true), handOff: mock(async () => undefined) } as never;
       const { result } = renderHook(() => useAmbientCompanionPane({ person, companionName: "Companion", companionId: "companion-1", avatar: null, bot: null as never, incognito: false, state: { open: true, pinned: false }, onStateChange: noop, onContinue: noop, onRing: noop, side }), { wrapper: taskWrapper });
       act(() => result.current.onActiveTabChange("tasks"));

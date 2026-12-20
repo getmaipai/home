@@ -98,6 +98,7 @@ import { installRoutePreloadListeners, registerRoutePreloaders, preloadRoute } f
 import { RouteScrollReset } from "@/shell/RouteScrollReset";
 import { ChatShortcutReference } from "@/shell/pages/ChatShortcutReference";
 import { useActionCommands, runActionCommand } from "@/shell/commands/useActionCommands";
+import { SheetCoordinator } from "@/shell/sheetCoordinator";
 export { FRONTEND_ROUTE_PATTERNS } from "@/shell/routePatterns";
 
 // BUNDLE-SPLIT-01 (2026-10-17): every page but the two a person lands on (Home and Chat) loads on first visit, not
@@ -330,7 +331,7 @@ function ShellInstallStrip({ person }: { person: Roster }) {
 // which needs to return `<ThemeProvider>` before anything inside it
 // can call a hook that reads from it.
 function RoutesInner({ person, onPersonChange, onSignedOut }: { person: Roster; onPersonChange: () => void | Promise<void>; onSignedOut: () => void }) {
-  return <><RouteScrollReset /><RoutesInnerContent person={person} onPersonChange={onPersonChange} onSignedOut={onSignedOut} /></>;
+  return <SheetCoordinator><RouteScrollReset /><RoutesInnerContent person={person} onPersonChange={onPersonChange} onSignedOut={onSignedOut} /></SheetCoordinator>;
 }
 
 function RoutesInnerContent({ person, onPersonChange, onSignedOut }: { person: Roster; onPersonChange: () => void | Promise<void>; onSignedOut: () => void }) {

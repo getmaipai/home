@@ -43,6 +43,10 @@ import { useAmbientPageContext } from "@/shell/pageContext";
 import { useSpokenReply } from "@/shell/spokenReply";
 import { formatTime, formatUnit } from "@/lib/format";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
+import { useActivityFeed, type FeedItem } from "@/shell/activityFeed";
+import { groupByDay } from "@/shell/pages/ActivityPage";
+import { useSheetCoordinator } from "@/shell/sheetCoordinator";
+import { companionPaneLayout } from "@/shell/companionPaneLayout";
 
 export const AMBIENT_QUICK_ACTIONS = ["Help with this page", "Find something", "Take an action"] as const;
 const QUICK_ACTION_PROMPTS: Record<(typeof AMBIENT_QUICK_ACTIONS)[number], string> = {
@@ -65,6 +69,13 @@ const PlusIcon = getIcon("plus");
 const CloseIcon = getIcon("x");
 
 export type AmbientPaneState = { open: boolean; pinned: boolean };
+
+export { companionPaneLayout };
+
+export function companionActivityItems(items: readonly FeedItem[], companionId: string): FeedItem[] {
+  return items.filter((item) => item.sender?.companion_id === companionId || item.companion?.companion_id === companionId)
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
 
 export function readAmbientPaneState(): AmbientPaneState {
   try {
@@ -291,10 +302,11 @@ export function useAmbientCompanionPane({ person, companionName, companionId, av
   onContinue: (id: string) => void; onRing: (ring: AmbientRing | undefined) => void;
   side: ReturnType<typeof useSideChat>;
 }) {
+  const coordinatedSheets = useSheetCoordinator();
   const navigate = useNavigate();
   const location = useLocation();
   const params = new URLSearchParams(location.search);
-  const [tab, setTab] = useState(() => params.get("tab") === "tasks" ? "tasks" : "companion");
+  const [tab, setTab] = useState(() => params.get("tab") === "tasks" ? "tasks" : "activity");
   useEffect(() => { if (params.get("tab") === "tasks" && (params.get("companion") === companionId || location.pathname === `/companions/${encodeURIComponent(companionId)}`)) { setTab("tasks"); if (!state.open) onStateChange({ ...state, open: true }); } }, [location.pathname, location.search, companionId, state, onStateChange]);
   const [openError, setOpenError] = useState(false);
   const [paneProblem, setPaneProblem] = useState("");
@@ -303,9 +315,10 @@ export function useAmbientCompanionPane({ person, companionName, companionId, av
   if (!askQueueRef.current) askQueueRef.current = createAmbientAskQueue();
   const register = useCallback((actions: Pick<AmbientPaneControl, "ask"> | null) => askQueueRef.current?.register(actions), []);
   const openCompanionPane = useCallback(() => {
+    coordinatedSheets.show("companion");
     setTab("companion");
     onStateChange({ ...state, open: true });
-  }, [onStateChange, state]);
+  }, [coordinatedSheets, onStateChange, state]);
   const ask = useCallback((text: string) => {
     if (!text.trim()) return;
     openCompanionPane();
@@ -327,6 +340,10 @@ export function useAmbientCompanionPane({ person, companionName, companionId, av
     queryFn: () => api.conversationList(undefined, undefined, "include", "all"),
     enabled: state.open && tab === "history",
   });
+  const feed = useActivityFeed(state.open && tab === "activity");
+  const companionItems = useMemo(() => companionActivityItems(feed.items, companionId), [feed.items, companionId]);
+  const companionGroups = useMemo(() => groupByDay(companionItems), [companionItems]);
+  const files = useQuery({ queryKey: ["ambient-companion-files", person.id], queryFn: () => api.library({ owner: "me", sort: "newest", limit: 20 }), enabled: state.open && tab === "files" });
   const errands = useQuery({ queryKey: ["errands"], queryFn: api.errands, enabled: state.open && tab === "tasks", refetchInterval: 30_000 });
   const schedules = useQuery({ queryKey: ["turn-schedules"], queryFn: api.turnSchedules, enabled: state.open && tab === "tasks", refetchInterval: 30_000 });
   const watches = useQuery({ queryKey: ["price-watches"], queryFn: api.priceWatches, enabled: state.open && tab === "tasks", refetchInterval: 30_000 });
@@ -351,9 +368,11 @@ export function useAmbientCompanionPane({ person, companionName, companionId, av
   const toggleReadAloud = () => { const next = !side.readAloud; side.setReadAloud(next); setPaneProblem(next && !side.ttsAvailable ? i18n._({ id: "Read aloud is unavailable because voice output is not ready. Check Voice settings and try again.", message: "Read aloud is unavailable because voice output is not ready. Check Voice settings and try again." }) : ""); };
   const paneCard = paneProblem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={paneProblem} /> : null;
   const ReadIcon = side.readAloud ? SpeakerIcon : SpeakerOffIcon;
-  const settingsTab = { id: "settings", label: i18n._({ id: "Settings", message: "Settings" }), content: <>{paneCard}<div className="flex items-center justify-between gap-3 px-4 py-3"><span>{i18n._({ id: "Read replies aloud", message: "Read replies aloud" })}</span><TooltipIconButton tooltip={side.readAloud ? "Turn off read replies aloud" : "Read replies aloud"} aria-label={i18n._({ id: "Read replies aloud", message: "Read replies aloud" })} aria-pressed={side.readAloud} onClick={toggleReadAloud}><ReadIcon aria-hidden="true" /></TooltipIconButton></div><CompanionSettings person={person} companionId={companionId} bot={bot} /></> };
+  const settingsTab = { id: "settings", label: i18n._({ id: "Customize", message: "Customize" }), content: <>{paneCard}<div className="flex items-center justify-between gap-3 px-4 py-3"><span>{i18n._({ id: "Read replies aloud", message: "Read replies aloud" })}</span><TooltipIconButton tooltip={side.readAloud ? "Turn off read replies aloud" : "Read replies aloud"} aria-label={i18n._({ id: "Read replies aloud", message: "Read replies aloud" })} aria-pressed={side.readAloud} onClick={toggleReadAloud}><ReadIcon aria-hidden="true" /></TooltipIconButton></div><CompanionSettings person={person} companionId={companionId} bot={bot} /></> };
+  const activityTab = { id: "activity", label: i18n._({ id: "Activity", message: "Activity" }), content: <section aria-label={i18n._({ id: "Companion activity", message: "Companion activity" })} className="flex flex-col gap-3 p-4">{feed.activity.isLoading ? <p>{i18n._({ id: "Loading activity", message: "Loading activity" })}</p> : companionGroups.length ? companionGroups.map((group) => <section key={group.key}><h3>{group.heading}</h3>{group.items.map((item) => <article key={item.id}><h4>{item.title}</h4><p>{item.state}</p><time dateTime={item.at}>{formatRelative(item.at)}</time></article>)}</section>) : <p>{i18n._({ id: "No activity from this companion yet.", message: "No activity from this companion yet." })}</p>}</section> };
+  const filesTab = { id: "files", label: i18n._({ id: "Files", message: "Files" }), content: <section aria-label={i18n._({ id: "Recent files", message: "Recent files" })} className="flex flex-col gap-3 p-4"><p>{i18n._({ id: "These are your recent files. Home does not currently record which companion produced or was asked about each file.", message: "These are your recent files. Home does not currently record which companion produced or was asked about each file." })}</p>{files.isLoading ? <p>{i18n._({ id: "Loading files", message: "Loading files" })}</p> : (files.data?.items ?? []).filter((item) => item.owner.id === person.id).map((item) => <Link key={item.id} to={`/files?file=${encodeURIComponent(item.id)}`}>{item.name}</Link>)}</section> };
   const roomLine = bot ? (bot.online ? bot.area ? `In the ${bot.area.toLowerCase()}${bot.state?.battery_level != null ? `, on battery ${formatUnit(bot.state.battery_level, "percent")}` : bot.state?.on_battery === false ? ", plugged in" : ""}` : "Online" : `Offline since ${formatTime(bot.lastSeenAt ?? bot.createdAt, { hour: "numeric", minute: "2-digit" })}`) : undefined;
   const paneTitle = companionName;
   const companionTab = { id: "companion", label: i18n._({ id: "Talk", message: "Talk" }), content: companionId ? <>{paneCard}{openError ? <p role="alert">{i18n._({ id: "Could not open that conversation. Check your connection and try again.", message: "Could not open that conversation. Check your connection and try again." })}</p> : null}{roomLine ? <p className="px-4 py-2 text-sm text-muted-foreground">{roomLine}</p> : null}<SideChat person={person} companionName={companionName} clips={clips} still={still} mouthStill={mouthStill} pack={pack} bot={bot} incognito={incognito} onRing={onRing} register={register} registerCall={(start) => askQueueRef.current?.registerCall(start)} side={side} ask={ask} finding={finding} findMe={findMe} onClose={() => onStateChange({ ...state, open: false })} /></> : null };
-  return { open: state.open, onOpenChange: (open: boolean) => { if (open) window.dispatchEvent(new Event(AMBIENT_DONE_CLEARED_EVENT)); onStateChange({ ...state, open }); }, pinned: state.pinned, onPinnedChange: (pinned: boolean) => onStateChange({ ...state, pinned }), openCompanionPane, companionTab, tabs: [historyTab, tasksTab, settingsTab], activeTab: tab, onActiveTabChange: (next: string) => { if (next === "tasks") window.dispatchEvent(new Event(AMBIENT_DONE_CLEARED_EVENT)); setTab(next); }, title: paneTitle, control: { ask, newChat, load, continueInChat, startCall: () => { openCompanionPane(); askQueueRef.current?.startCall(); } } satisfies AmbientPaneControl, headerActions: <>{wake ? <Button type="button" variant="ghost" size="icon-sm" aria-label={`${wake.listening}. Turn off`} title={`${wake.listening}. Turn off`} onClick={wake.onTurnOff}><MicIcon aria-hidden="true" /></Button> : null}{action ? <Button type="button" variant="ghost" size="icon-sm" onClick={action.onClick}>{action.label}</Button> : null}<Button type="button" variant="ghost" size="icon-sm" aria-label={i18n._({ id: "New conversation", message: "New conversation" })} title={i18n._({ id: "New conversation", message: "New conversation" })} onClick={newChat}><PlusIcon aria-hidden="true" /></Button><Button type="button" variant="ghost" size="icon-sm" aria-label={i18n._({ id: "Continue in Chat", message: "Continue in Chat" })} title={i18n._({ id: "Continue in Chat", message: "Continue in Chat" })} onClick={continueInChat}><ContinueIcon aria-hidden="true" /></Button></>, avatar, pinLabel: "Pin pane", closeLabel: "Close pane", label: i18n._({ id: "{name} companion pane", message: "{name} companion pane", values: { name: companionName } }) };
+  return { open: state.open, onOpenChange: (open: boolean) => { if (open) coordinatedSheets.show("companion"); else coordinatedSheets.close("companion"); onStateChange({ ...state, open }); }, pinned: state.pinned, onPinnedChange: (pinned: boolean) => onStateChange({ ...state, pinned }), openCompanionPane, companionTab, tabs: [activityTab, filesTab, settingsTab, tasksTab, historyTab], activeTab: tab, onActiveTabChange: (next: string) => { if (next === "tasks") window.dispatchEvent(new Event(AMBIENT_DONE_CLEARED_EVENT)); setTab(next); }, title: paneTitle, control: { ask, newChat, load, continueInChat, startCall: () => { openCompanionPane(); askQueueRef.current?.startCall(); } } satisfies AmbientPaneControl, headerActions: <>{wake ? <Button type="button" variant="ghost" size="icon-sm" aria-label={`${wake.listening}. Turn off`} title={`${wake.listening}. Turn off`} onClick={wake.onTurnOff}><MicIcon aria-hidden="true" /></Button> : null}{action ? <Button type="button" variant="ghost" size="icon-sm" onClick={action.onClick}>{action.label}</Button> : null}<Button type="button" variant="ghost" size="icon-sm" aria-label={i18n._({ id: "New conversation", message: "New conversation" })} title={i18n._({ id: "New conversation", message: "New conversation" })} onClick={newChat}><PlusIcon aria-hidden="true" /></Button><Button type="button" variant="ghost" size="icon-sm" aria-label={i18n._({ id: "Continue in Chat", message: "Continue in Chat" })} title={i18n._({ id: "Continue in Chat", message: "Continue in Chat" })} onClick={continueInChat}><ContinueIcon aria-hidden="true" /></Button></>, avatar, pinLabel: "Pin pane", closeLabel: "Close pane", label: i18n._({ id: "{name} companion pane", message: "{name} companion pane", values: { name: companionName } }) };
 }

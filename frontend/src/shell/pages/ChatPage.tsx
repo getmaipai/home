@@ -95,6 +95,8 @@ import { ChatColumnControlContext } from "@/apps/chat/chatColumnControl";
 import { CHAT_COLUMN_ID, CHAT_SETTINGS_PATH, chatColumnSheetContent, chatColumnShortcutLabel, searchableThreadsFor, useChatColumn, useChatThreadListState } from "@/shell/pages/ChatColumn";
 import { INCOGNITO_DISCARDED_EVENT, useIncognitoContext } from "@/shell/incognitoContext";
 import { useNotificationsQuery } from "@/shell/NotificationBell";
+import { companionPaneLayout } from "@/shell/companionPaneLayout";
+import { useSheetCoordinator } from "@/shell/sheetCoordinator";
 import { AskHandoff } from "@/apps/chat/AskHandoff";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
 import { selectedSpeakerFromCache } from "@/apps/chat/selectedSpeaker";
@@ -1326,6 +1328,7 @@ export function ChatPage({ person }: { person: Roster }) {
   // browser), its thread search, and the phone sheet. lg (960px) is where
   // the column stops being a sheet.
   const chatColumnBreakpoint = useBreakpoint();
+  const coordinatedSheets = useSheetCoordinator();
   const column = useChatColumn({ isDesktop: chatColumnBreakpoint.atLeast(960) });
   const { sheetOpen, setSheetOpen } = column;
   // On a phone the conversation's title and actions sit in the shell's top bar, not in a second row under it.
@@ -1393,7 +1396,12 @@ export function ChatPage({ person }: { person: Roster }) {
   // surfaces mutually exclusive: the Sheet is never actually open at
   // desktop width, so there is no overlay and no outside-click handler
   // to misfire.
-  const isDesktopCanvas = chatColumnBreakpoint.atLeast(1024);
+  const companionLayout = companionPaneLayout(typeof window === "undefined" ? 0 : window.innerWidth);
+  const isDesktopCanvas = companionLayout.artifacts === "column";
+  useEffect(() => {
+    if (openArtifactId !== null && !isDesktopCanvas) coordinatedSheets.show("artifact");
+    else if (openArtifactId === null) coordinatedSheets.close("artifact");
+  }, [openArtifactId, isDesktopCanvas, coordinatedSheets]);
   // ADMIN-COMPARE-01: the identical desktop-pane/mobile-sheet split
   // openArtifactId already has, one state slot instead of a whole second
   // "which panel is open" enum - only ever one of the two is non-null in
@@ -1610,7 +1618,7 @@ export function ChatPage({ person }: { person: Roster }) {
   const bareModeValue = useMemo(() => ({ on: bareMode, toggle: () => setBareMode((value) => !value) }), [bareMode, setBareMode]);
   const packageScopeValue = useMemo(() => ({ scope: packageScope, setScope: setPackageScope }), [packageScope, setPackageScope]);
   const temporaryChatValue = useMemo(() => ({ on: temporaryNext }), [temporaryNext]);
-  const closeArtifact = () => setOpenArtifactId(null);
+  const closeArtifact = () => { setOpenArtifactId(null); coordinatedSheets.close("artifact"); };
   const closeCompare = () => setCompareTarget(null);
   const artifactCanvasId = isDesktopCanvas ? lastCanvasArtifactId : openArtifactId;
   const artifactQuery = useArtifactCanvas(artifactCanvasId);
@@ -1681,7 +1689,7 @@ export function ChatPage({ person }: { person: Roster }) {
       <ChatAmbientRing isSpeaking={isSpeaking} voiceListening={voiceSession.mode === "listening"} wakeListening={chatWake.indicator?.listening.startsWith("Listening for") === true} person={person} conversationId={temporaryNext ? undefined : draftConversationId} />
       <ChatAvailabilityContext.Provider value={chatAvailability}>
       <ChatComposerNoticeContext.Provider value={composerNotice}>
-      <ArtifactOpenContext.Provider value={setOpenArtifactId}>
+      <ArtifactOpenContext.Provider value={(id) => { if (id !== null && !isDesktopCanvas) coordinatedSheets.show("artifact"); else if (id === null) coordinatedSheets.close("artifact"); setOpenArtifactId(id); }}>
       <ReloadMainThreadProvider>
       <ConfirmAskAnswerProvider askAnswerRef={askAnswerRef}>
       <AdminContext.Provider value={isOwnerOrAdminRole(person.role)}>
@@ -1956,7 +1964,7 @@ export function ChatPage({ person }: { person: Roster }) {
             check (computed against this Sheet's own CSS-hidden,
             zero-footprint content) fires on every click, including one
             inside the real desktop canvas next to it. */}
-        <Sheet open={!isDesktopCanvas && openArtifactId !== null} onOpenChange={(next) => { if (!next) closeArtifact(); }}>
+        <Sheet open={!isDesktopCanvas && openArtifactId !== null && coordinatedSheets.open !== "companion"} onOpenChange={(next) => { if (next && !isDesktopCanvas) coordinatedSheets.show("artifact"); else if (!next) closeArtifact(); }}>
           {/* eslint-disable-next-line shadcn/no-restyle, shadcn/no-arbitrary-values -- max-height and scroll are intentional for the mobile artifact sheet; max-h-[85vh] has no scale-token equivalent since Sheet has no max-height prop of its own (commons/ui/docs/dashboard-upstream.md) */}
           <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto lg:hidden">
             {/* eslint-disable-next-line shadcn/no-restyle -- sr-only hides the header visually while keeping it accessible */}
