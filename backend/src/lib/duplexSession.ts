@@ -220,6 +220,8 @@ export type DuplexDeps = {
     push(pcm: Int16Array): TranscriptEvent[];
   };
   reply(text: string, history: { role: "user" | "assistant"; text: string }[], options?: DuplexReplyOptions): AsyncIterable<string>;
+  /** The robot says a person just woke it: the first line after that needs no name. */
+  woke?(): void;
   /** FEEL-1: the line for sound with no words, or null when this listener should hear nothing. */
   unheardLine?(): string | null;
   /** PERCEPT-61: a robot that woke for an offer opens by saying the offer's plain line; the next words the person says answer that offer. */

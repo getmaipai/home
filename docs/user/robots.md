@@ -53,8 +53,9 @@ The robot does not answer speech that sounds like a video, a show or an advert, 
 
 A robot can stay quiet until you talk to it. Open the robot's card in **Settings**, then **Apps and devices**, then the **Devices** tab, and turn on **Answer only when spoken to**. It is off to start.
 
-With it on, the robot replies in three cases:
+With it on, the robot replies in four cases:
 
+- You just woke it, with its wake word or an antenna. The first thing you say after the chime needs no name. This needs a robot whose software tells Home how it was woken.
 - You say its name to it: "Reachy, what time is it?" or "What do you think, Reachy?"
 - You keep talking to it right after it answered. You do not need the name again for a few seconds.
 - It sees you where your voice comes from, you are the only one talking, and what you said sounds like it could be for the robot. You do not need the name.

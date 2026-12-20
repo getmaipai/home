@@ -92,7 +92,8 @@ export function createDuplexSocket(
         if (parsed === null || typeof parsed !== "object") return;
         const record = parsed as Record<string, unknown>;
         if (record.type === "hello") {
-          // endpoint is any string; device may be absent. Nothing to do yet.
+          // endpoint is any string; device may be absent. `woke` is optional: how a person just woke this robot.
+          if (record.woke === "wake_word" || record.woke === "antenna") deps.woke?.();
           return;
         }
         if (record.type === "played") {

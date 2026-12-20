@@ -176,10 +176,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     void prewarmPrefix(actor.id, "spoken").catch(() => undefined);
   }
   async function gate(input: { clip: Float32Array; text: string; sustainedMs: number }): Promise<"take" | "ignore"> {
+    const woken = addressed?.wokePending() === true;
     const print = voicePrintAllowed(actor) ? await embedClip(input.clip) : null;
     const verdict = decide(partners, { text: input.text, sustainedMs: input.sustainedMs, print }, name);
     partners = verdict.state;
-    return verdict.action;
+    // The first line after a wake, over an opening notice or offer, is the person who woke the robot.
+    return woken ? "take" : verdict.action;
   }
 
   /** True when this line is a demo mode command. A sleep request also ends demo mode for this robot. */
@@ -372,6 +374,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     warm,
     utteranceGate,
     safetyFirstGate,
+    ...(addressed ? { woke: () => addressed.woke() } : {}),
     wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
     ...(robotDeviceId ? { robotCommand: (text: string) => robotCommandFor(text, robotDeviceId) } : {}),

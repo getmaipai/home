@@ -5,7 +5,7 @@ export type AddressedVerdict = "answer" | "notice" | "offer" | "ignore";
 export type AddressedReason =
   | "name_address" | "name_about" | "follow_up" | "dismissal" | "name_no_face" | "face_could_be"
   | "judge_to" | "judge_about" | "judge_broadcast" | "judge_not_for_me" | "judge_could_be" | "judge_unsure"
-  | "judge_failed_name" | "judge_failed" | "follow_up_judge" | "judge_name_unheard";
+  | "judge_failed_name" | "judge_failed" | "follow_up_judge" | "judge_name_unheard" | "woke";
 export interface AddressedDecision { verdict: AddressedVerdict; reason: AddressedReason; closeWindow?: boolean; judged?: boolean }
 export interface RecentLine { role: "heard" | "robot"; text: string; atMs: number; directionRad?: number; /** Step 4b: a heard line the robot did not answer (ignored or only offered), a dismissal aside. */ broadcast?: true; /** True when the robot looked where this line came from and saw no face. */ noFaceAtVoice?: boolean }
 export interface JudgeReading { style: "conversation" | "broadcast"; could_be_for_me: "yes" | "no" | "unsure"; name_use: "to" | "about" | "none"; /** Step 4b: asked only inside the follow-up window. */ continues_exchange?: "yes" | "no" | "unsure" }

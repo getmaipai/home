@@ -4,7 +4,7 @@
 // spoken: the face reading for this line, whether the robot looked there, and whether that direction has been found empty before.
 // Step 3 runs each decision through the offer state and returns the body cues.
 import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke } from "@/lib/attentiveListening";
-import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeReading, type RecentLine } from "@/lib/robotAddressed";
+import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, isDismissal, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeReading, type RecentLine } from "@/lib/robotAddressed";
 import { makeEmptyDirections, type EvidenceSummary } from "@/lib/robotSourceEvidence";
 import { getDeviceSettingValue } from "@/lib/settings";
 import { labelFromNextLine, type PendingDecision } from "@/lib/robotAddressedLabels";
@@ -23,6 +23,10 @@ export const ADDRESSED_JUDGE_TIMEOUT_MS = 1500;
 export const SPEECH_MS_PER_CHAR = 65;
 
 const MAX_RECENT_LINES = 40;
+/** How long after a wake the first line still counts as said to the robot. */
+export const WOKE_WINDOW_MS = 30_000;
+/** Words that, around the name, are the wake phrase itself and not yet a remark. */
+const WAKE_PHRASE_WORDS = new Set(["hey", "hi", "hello", "ok", "okay"]);
 
 export interface AddressedGateOptions {
   deviceId: string;
@@ -45,6 +49,10 @@ export interface AddressedGate {
   on(): boolean;
   decide(input: AddressedGateInput): Promise<GateDecision | null>;
   decideSync(input: AddressedGateInput): GateDecision | null;
+  /** A person just woke the robot (wake word or antenna): the next line is for it, name or no name. */
+  woke(): void;
+  /** True until that first line is decided or the window runs out. */
+  wokePending(): boolean;
   robotReplying(): void;
   robotReplied(text: string): void;
 }
@@ -58,6 +66,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
   const empty = makeEmptyDirections();
   let answeredDirectionRad: number | undefined;
   let replyStartedAt: number | null = null;
+  let wokeAt: number | null = null;
   // Step 4: the last decision, held in memory only (its words included) until the next line labels it. The words are never stored.
   let pending: (PendingDecision & { id: string | null }) | null = null;
   let lastReading: JudgeReading | null = null;
@@ -85,6 +94,19 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     } catch (error) {
       log(`[robot-addressed] label failed ${error instanceof Error ? error.name : "error"}`);
     }
+  };
+
+  const wokePending = (): boolean => wokeAt !== null && now() - wokeAt < WOKE_WINDOW_MS;
+
+  /** The wake hands the floor to the first line. A dismissal still ends it, and a place already marked as a loudspeaker keeps the usual rules. */
+  const decideWoke = (input: AddressedInput): AddressedDecision | null => {
+    if (!wokePending() || input.loudspeakerSuspected === true || isDismissal(input.text, input.names)) return null;
+    const words = input.text.toLowerCase().split(/[^a-z']+/).filter(Boolean);
+    // "Hey Reachy" caught on its own is the wake itself: leave the wake for the remark that follows.
+    const rest = words.filter((word) => !WAKE_PHRASE_WORDS.has(word));
+    if (rest.length === 1 && nameUse(input.text, input.names) === "address") return null;
+    wokeAt = null;
+    return { verdict: "answer", reason: "woke" };
   };
 
   const followUpFor = (): number => {
@@ -176,7 +198,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       const startedMs = Date.now();
       labelPrevious(input.text);
       const addressedInput = inputFor(input);
-      const settled = decideByRules(addressedInput);
+      const settled = decideWoke(addressedInput) ?? decideByRules(addressedInput);
       if (settled) return finish(input, addressedInput, settled, startedMs);
       let timer: ReturnType<typeof setTimeout> | undefined;
       const raced = await Promise.race([
@@ -191,8 +213,10 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       const startedMs = Date.now();
       labelPrevious(input.text);
       const addressedInput = inputFor(input);
-      return finish(input, addressedInput, decideByRules(addressedInput) ?? decideFromJudge(addressedInput, null), startedMs);
+      return finish(input, addressedInput, decideWoke(addressedInput) ?? decideByRules(addressedInput) ?? decideFromJudge(addressedInput, null), startedMs);
     },
+    woke(): void { wokeAt = now(); },
+    wokePending,
     robotReplying(): void {
       if (!on()) return;
       replyStartedAt = now();
