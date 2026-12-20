@@ -60,21 +60,21 @@ export class HomeProcess {
   private proc: ReturnType<typeof Bun.spawn> | null = null;
   readonly log: string[] = [];
 
-  private constructor(dataDir: string, readonly port: number, private readonly env: Record<string, string>) {
+  private constructor(dataDir: string, readonly port: number, private readonly env: Record<string, string>, private readonly backend: string) {
     this.dataDir = dataDir;
     this.base = `http://127.0.0.1:${port}`;
   }
 
   /** Start a hub on a fresh data directory (or the one given, to restart it) and wait until it answers. */
-  static async boot(env: Record<string, string> = {}, dataDir?: string): Promise<HomeProcess> {
-    const home = new HomeProcess(dataDir ?? mkdtempSync(join(tmpdir(), "home-accept-")), await freePort(), env);
+  static async boot(env: Record<string, string> = {}, dataDir?: string, backend: string = BACKEND): Promise<HomeProcess> {
+    const home = new HomeProcess(dataDir ?? mkdtempSync(join(tmpdir(), "home-accept-")), await freePort(), env, backend);
     await home.start();
     return home;
   }
 
   private async start(): Promise<void> {
     this.proc = Bun.spawn(["bun", "run", "src/index.ts"], {
-      cwd: BACKEND, stdout: "pipe", stderr: "pipe",
+      cwd: this.backend, stdout: "pipe", stderr: "pipe",
       env: { ...process.env, NODE_ENV: "development", MAIPAI_DATA_DIR: this.dataDir, PORT: String(this.port), MAIPAI_WYOMING_PORT: "off", ...this.env },
     });
     for (const stream of [this.proc.stdout, this.proc.stderr]) {

@@ -4,6 +4,7 @@
 // scope BACKLOG.md's "Sessions per device under Profile with revoke"
 // describes - not a household-wide admin view (that's a later, undecided
 // feature; nothing in this wave's contract asks for one).
+import { robotSource, takeIn } from "@/lib/perception/intake";
 import { registerHandoffRoutes, requireChannelDevice } from "@/routes/handoff";
 import { getCookie } from "hono/cookie";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -800,6 +801,8 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
   if (declared > MAX_FRAME_BYTES) return c.json({ error: "A camera picture must be under 512 KB. Send a smaller one." }, 413);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   const query = c.req.valid("query");
+  // PERCEPT-17: a robot's picture enters through the same intake as a camera's and a chat upload's.
+  if (bytes.length > 0) takeIn(robotSource(c.get("deviceId")), { media: "picture", at: new Date().toISOString(), bytes });
   if (query.purpose === "speaking") {
     const refused = await acceptSpeakingFrame(c.get("deviceId"), bytes);
     if (refused) return c.json({ error: refused.error, code: refused.code }, refused.status);

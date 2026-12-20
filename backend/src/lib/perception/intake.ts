@@ -84,3 +84,6 @@ export function takeIn(
     can: src.can,
   };
 }
+/** The two sources that hand pictures to the hub besides a camera: a paired robot's eyes and the chat's upload box. */
+export const robotSource = (deviceId: string): SourceDescription => ({ id: `source-${deviceId.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, kind: "robot", can: { see: true, hear: true, aim: "head_body", over_time: false } });
+export const CHAT_UPLOAD_SOURCE: SourceDescription = { id: "source-chat-upload", kind: "chat_upload", can: { see: true, hear: false, aim: "none", over_time: false } };

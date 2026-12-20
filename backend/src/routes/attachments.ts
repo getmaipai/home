@@ -1,4 +1,5 @@
 import { requireAdultActor } from "@/lib/perception/cameraSource";
+import { CHAT_UPLOAD_SOURCE, takeIn } from "@/lib/perception/intake";
 import { and, eq } from "drizzle-orm";
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
@@ -105,7 +106,9 @@ attachmentsRoutes.openapi(uploadRoute, async (c) => {
     : db.select({ id: attachments.id }).from(attachments).where(and(eq(attachments.turnId, turnId), eq(attachments.conversationId, conversationId))).all().length;
   if (priorCount >= MAX_CHAT_IMAGES) return c.json({ error: CHAT_IMAGE_REFUSAL }, 400);
   try {
-    const cleaned = await cleanChatImage(new Uint8Array(await file.arrayBuffer()));
+    // PERCEPT-17: a chat picture enters through the same intake as a camera's and a robot's.
+    const taken = takeIn(CHAT_UPLOAD_SOURCE, { media: "picture", at: new Date().toISOString(), bytes: new Uint8Array(await file.arrayBuffer()) });
+    const cleaned = await cleanChatImage(taken.bytes);
     const name = redactCredentials(file.name.replace(/[\r\n\0]/g, "").slice(0, 255)).trim() || "picture.jpg";
     let id: string;
     if (temporary) {
