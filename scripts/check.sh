@@ -585,6 +585,7 @@ NODE
   fi
 
   preflight_stage "pre: UI rules and shrinking baselines"
+  bash scripts/hooks/guard-canaries.test.sh
   (cd frontend && env -u MAIPAI_SKIP_UI_RULES bun run lint:ui-rules >/dev/null)
   preflight_stage "pre: i18n lint, catalogs and safety review flags"
   (cd frontend && bun run lint:i18n >/dev/null)

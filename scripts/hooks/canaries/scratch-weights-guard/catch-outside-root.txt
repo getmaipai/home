@@ -1,0 +1,1 @@
+hf download model/name --local-dir /tmp/model
