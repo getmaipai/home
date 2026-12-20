@@ -16,7 +16,8 @@ export const VOICE_NAME_MARGIN = 0.05;
 /** May this person's voice be compared with their own recorded samples: the role rule plus their own opt-in. Defined once here; lib/duplexDeps.ts imports it back. */
 export function voicePrintAllowed(person: PersonRow): boolean {
   if (!isVoicePrintRoleAllowed(person.role)) return false;
-  return getSettingValueForPerson(person.id, "person.voice.match") === true;
+  return getSettingValueForPerson(person.id, "person.voice.match") === true
+    && getSettingValueForPerson(person.id, "person.voice_print.enrollment") === true;
 }
 
 /** Cosine of two vectors of the same length; zero when either has no energy. */

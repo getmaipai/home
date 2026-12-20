@@ -2,7 +2,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { people } from "@/db/schema";
+import { people, settingsValues } from "@/db/schema";
 import { enrollVoiceSample } from "@/lib/biometricPrints";
 import { nameVoice } from "@/lib/perception/robotVoiceName";
 import { setValue } from "@/lib/settings";
@@ -13,6 +13,7 @@ import type { PersonRow } from "@/types";
 const vec = (...hot: [number, number][]) => { const v = new Array(192).fill(0); for (const [i, x] of hot) v[i] = x; return v as number[]; };
 const row = (name: string) => db.select().from(people).where(eq(people.displayName, name)).get()! as PersonRow;
 const optIn = (owner: PersonRow, who: PersonRow, on: boolean) => expect(setValue(who, `person:${who.id}`, "person.voice.match", on).ok).toBe(true);
+const enrollVoice = (who: PersonRow, on: boolean) => db.insert(settingsValues).values({ scope: `person:${who.id}`, key: "person.voice_print.enrollment", value: JSON.stringify(on), hlc: "00000000000000000000000000", source: "test", setBy: null, updatedAt: new Date().toISOString() }).run();
 
 beforeEach(() => { resetDb(); });
 
@@ -32,6 +33,7 @@ async function household() {
 test("an opted-in voice is named", async () => {
   const { owner, marlow, juniper } = await household();
   optIn(owner, marlow, true); optIn(owner, juniper, true);
+  enrollVoice(marlow, true); enrollVoice(juniper, true);
   expect(nameVoice(vec([0, 1], [5, 0.2]))).toEqual({ personId: marlow.id, displayName: "Marlow" });
   expect(nameVoice(vec([1, 1]))).toEqual({ personId: juniper.id, displayName: "Juniper" });
 });
@@ -39,6 +41,7 @@ test("an opted-in voice is named", async () => {
 test("a stranger, a voice between two people and a wrong-sized vector are unknown", async () => {
   const { owner, marlow, juniper } = await household();
   optIn(owner, marlow, true); optIn(owner, juniper, true);
+  enrollVoice(marlow, true); enrollVoice(juniper, true);
   expect(nameVoice(vec([9, 1]))).toBeNull();
   expect(nameVoice(vec([0, 1], [1, 1]))).toBeNull();
   expect(nameVoice([1, 0, 0])).toBeNull();
@@ -48,14 +51,32 @@ test("a person who has not opted in is never named", async () => {
   const { owner, marlow } = await household();
   expect(nameVoice(vec([0, 1]))).toBeNull();
   optIn(owner, marlow, true);
+  enrollVoice(marlow, true);
   expect(nameVoice(vec([0, 1]))?.personId).toBe(marlow.id);
   optIn(owner, marlow, false);
   expect(nameVoice(vec([0, 1]))).toBeNull();
 });
 
+test("a person whose voice print enrollment is unset is never named", async () => {
+  const { owner, marlow } = await household();
+  optIn(owner, marlow, true);
+  expect(nameVoice(vec([0, 1]))).toBeNull();
+  enrollVoice(marlow, true);
+  resetDb();
+  const fresh = await household();
+  optIn(fresh.owner, fresh.marlow, true);
+  enrollVoice(fresh.marlow, true);
+  expect(nameVoice(vec([0, 1]))?.personId).toBe(fresh.marlow.id);
+});
+
 test("naming returns a name only and changes nothing about the person", async () => {
   const { owner, marlow } = await household();
   optIn(owner, marlow, true);
+  enrollVoice(marlow, true);
+  resetDb();
+  const fresh = await household();
+  optIn(fresh.owner, fresh.marlow, true);
+  enrollVoice(fresh.marlow, true);
   const before = row("Marlow");
   expect(Object.keys(nameVoice(vec([0, 1]))!).sort()).toEqual(["displayName", "personId"]);
   expect(row("Marlow")).toEqual(before);
