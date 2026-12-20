@@ -23,6 +23,14 @@ import type { PersonRow } from "@/types";
 const NOW = new Date(2026, 9, 28, 9, 30, 0);
 const DAY = 86_400_000;
 const iso = (daysAgo: number) => new Date(NOW.getTime() - daysAgo * DAY).toISOString();
+/** A commitment row as the reader hands it over: due on the day `daysAgo` counts back from now. */
+const commitment = (over: Partial<OpeningRecord> & { dueDaysAgo?: number } = {}) => {
+  const { dueDaysAgo = 1, ...rest } = over;
+  return record({
+    id: "c1", category: "commitment", text: "Sage plans to call the dentist", status: "active", archivedReason: null,
+    expiredAt: null, createdAt: iso(4), validTo: null, dueAt: iso(dueDaysAgo), ...rest,
+  });
+};
 
 const adult: OpeningPerson = { id: "p1", band: "adult", pickUpThreads: true };
 const turns: OpeningTurns = { firstTurn: true, noTask: true, lastTurnAt: iso(3), sharedOrUnidentified: false, incognito: false };
@@ -30,7 +38,7 @@ const turns: OpeningTurns = { firstTurn: true, noTask: true, lastTurnAt: iso(3),
 function record(over: Partial<OpeningRecord> = {}): OpeningRecord {
   return {
     id: "m1", scope: "person", person: "p1", category: "event", text: "dentist appointment on Tuesday", status: "archived", archivedReason: "end_date",
-    deletedAt: null, expiredAt: iso(2), createdAt: iso(6), validTo: iso(2).slice(0, 10), supersededBy: null, sensitive: false, offerWithheld: null,
+    deletedAt: null, expiredAt: iso(2), createdAt: iso(6), validTo: iso(2).slice(0, 10), dueAt: null, supersededBy: null, sensitive: false, offerWithheld: null,
     sourceReplaced: false, alreadyOffered: false, ...over,
   };
 }
@@ -98,6 +106,42 @@ describe("conversationOpening gates", () => {
     expect(renderConversationOpening(o, { care: false })).not.toContain("stressed");
     expect(renderConversationOpening(o, { care: true })).toContain("stressed");
     expect(conversationOpening(adult, NOW, turns, [{ ...state, createdAt: iso(9) }])?.mood).toBeUndefined();
+  });
+
+  // HUM-21: a commitment that is due now is a thread of its own, ranked under an event that just ended
+  // and over any goal or project.
+  test("a commitment due yesterday is picked", () => {
+    const o = conversationOpening(adult, NOW, turns, [commitment()]);
+    expect(o?.thread).toMatchObject({ record_id: "c1", kind: "commitment", subject: "Sage plans to call the dentist", when: iso(1).slice(0, 10) });
+  });
+
+  test("a commitment due in 5 days is not picked, nor one left five days", () => {
+    expect(conversationOpening(adult, NOW, turns, [commitment({ dueDaysAgo: -5 })])?.thread).toBeUndefined();
+    expect(conversationOpening(adult, NOW, turns, [commitment({ dueDaysAgo: 5 })])?.thread).toBeUndefined();
+  });
+
+  test("an event that ended today outranks a commitment due today", () => {
+    const endedToday = record({ id: "e1", text: "the recital", expiredAt: iso(0), validTo: iso(0).slice(0, 10) });
+    const o = conversationOpening(adult, NOW, turns, [commitment(), endedToday]);
+    expect(o?.thread).toMatchObject({ record_id: "e1", kind: "event" });
+  });
+
+  test("a commitment outranks a goal and a project", () => {
+    const goal = record({ id: "g1", category: "goal", status: "active", archivedReason: null, expiredAt: null, createdAt: iso(2), validTo: null, text: "run a 10k" });
+    const project = record({ id: "p1", category: "project", status: "active", archivedReason: null, expiredAt: null, createdAt: iso(3), validTo: null, text: "fix the bike" });
+    expect(conversationOpening(adult, NOW, turns, [goal, commitment()])?.thread).toMatchObject({ record_id: "c1", kind: "commitment" });
+    expect(conversationOpening(adult, NOW, turns, [project, commitment()])?.thread).toMatchObject({ record_id: "c1", kind: "commitment" });
+  });
+
+  test("a child band gets no commitment thread", () => {
+    expect(conversationOpening({ ...adult, band: "child" }, NOW, turns, [commitment()])?.thread).toBeUndefined();
+  });
+
+  test("a commitment renders its own line with the due day and the text", () => {
+    const text = renderConversationOpening(conversationOpening(adult, NOW, turns, [commitment()])!, { care: false });
+    expect(text).toContain(`They said they would do this and it was due ${iso(1).slice(0, 10)}: "Sage plans to call the dentist".`);
+    expect(text).toContain("If it fits, ask once how it went. Do not nag.");
+    expect(text).not.toContain("c1");
   });
 
   test("the render carries no record id (rule 6a is about logs, the prompt names the subject only)", () => {
@@ -186,6 +230,20 @@ describe("archive reasons, the reader and forget", () => {
     const old = mk(actor, { text: "an old picnic", valid_to: new Date(now.getTime() - 21 * DAY).toISOString() });
     sqlite.query("UPDATE memory_records SET created_at = ? WHERE id = ?").run(new Date(now.getTime() - 30 * DAY).toISOString(), old);
     expect(readOpeningRecords(actor.id, now).map((r) => r.id)).toEqual([id]);
+  });
+
+  // HUM-21: the reader folds in the same commitments the morning note reads, so one record is never offered twice.
+  test("the reader adds a commitment due yesterday and skips one due in 5 days", async () => {
+    const actor = await sage();
+    const now = new Date();
+    const near = mk(actor, { text: "Sage plans to call the dentist", category: "commitment", due_at: new Date(now.getTime() - DAY).toISOString() });
+    const far = mk(actor, { text: "Sage plans to renew the passport", category: "commitment", due_at: new Date(now.getTime() + 5 * DAY).toISOString() });
+    const rows = readOpeningRecords(actor.id, now);
+    expect(rows.map((r) => r.id)).toContain(near);
+    expect(rows.find((r) => r.id === near)).toMatchObject({ category: "commitment", text: "Sage plans to call the dentist" });
+    expect(rows.map((r) => r.id)).not.toContain(far);
+    const opening = conversationOpening({ id: actor.id, band: "adult", pickUpThreads: true }, now, { ...turns, lastTurnAt: new Date(now.getTime() - 3 * DAY).toISOString() }, rows);
+    expect(opening?.thread).toMatchObject({ record_id: near, kind: "commitment" });
   });
 
   test("the reader returns an ended event, marks an offered one, and forget removes the thread rows", async () => {

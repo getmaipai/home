@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { conversationTurns, memoryRecords, openQuestions } from "@/db/schema";
 import { markOpenQuestionAsked, queueOpenQuestion } from "@/lib/conversationHistory";
 
+import { openCommitmentsFor } from "@/lib/openLoops";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
 import { threadOfferFloor } from "@/lib/threadOfferFloor";
 import { wallClockParts } from "@/lib/wallClock";
@@ -19,7 +20,7 @@ export type DayPart = "morning" | "afternoon" | "evening" | "night";
 
 export interface OpeningThread {
   record_id: string;
-  kind: "event" | "goal" | "project";
+  kind: "event" | "goal" | "project" | "commitment";
   subject: string;
   when: string;
 }
@@ -72,6 +73,8 @@ export interface OpeningRecord {
   expiredAt: string | null;
   createdAt: string;
   validTo: string | null;
+  /** HUM-21: the day a commitment is due; null for every other kind. */
+  dueAt: string | null;
   supersededBy: string | null;
   sensitive: boolean;
   offerWithheld: boolean | null;
@@ -118,12 +121,43 @@ const ageMs = (iso: string | null, now: Date): number | null => {
   return Number.isNaN(t) ? null : now.getTime() - t;
 };
 
-function threadOf(record: OpeningRecord, person: OpeningPerson, now: Date): { thread: OpeningThread; at: number } | null {
+/** Whole-day distance between a stored instant and `now`: negative when it lies behind us. */
+function daySpread(at: string, now: Date): number | null {
+  const t = new Date(at);
+  if (Number.isNaN(t.getTime())) return null;
+  const dayOf = (d: Date) => Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / DAY_MS);
+  return dayOf(t) - dayOf(now);
+}
+
+/** Where a candidate sits in the choice: an event that just ended leads, a commitment that is due comes next,
+ * and a goal, a project or an older event follows. Ties break on recency inside the band. */
+function threadRank(kind: OpeningThread["kind"], endedAt: string | null, now: Date): number {
+  if (kind === "commitment") return 2;
+  if (kind === "event") {
+    const spread = endedAt === null ? null : daySpread(endedAt, now);
+    return spread !== null && spread >= -1 ? 3 : 1;
+  }
+  return 1;
+}
+
+function threadOf(record: OpeningRecord, person: OpeningPerson, now: Date): { thread: OpeningThread; at: number; rank: number } | null {
   if (record.scope !== "person" || record.person !== person.id) return null;
   if (record.deletedAt !== null || record.supersededBy !== null || record.sourceReplaced || record.alreadyOffered) return null;
-  if (!threadOfferFloor({ category: record.category, text: record.text, sensitive: record.sensitive, offerWithheld: record.offerWithheld === true }).offerable) return null;
+  // The floor's kind set is for memory rows; a commitment asks as an event so it still carries the sensitive,
+  // withheld and adult-to-tell checks.
+  const floorCategory = record.category === "commitment" ? "event" : record.category;
+  if (!threadOfferFloor({ category: floorCategory, text: record.text, sensitive: record.sensitive, offerWithheld: record.offerWithheld === true }).offerable) return null;
   const kind = record.category as OpeningThread["kind"];
   const window = THREAD_WINDOW_DAYS * DAY_MS;
+  if (kind === "commitment") {
+    // The same span the morning note reads: due yesterday, today or tomorrow, and no further out.
+    const due = record.dueAt;
+    if (record.status !== "active" || due === null) return null;
+    const spread = daySpread(due, now);
+    if (spread === null || spread < -1 || spread > 1) return null;
+    const at = new Date(due).getTime();
+    return { thread: { record_id: record.id, kind, subject: record.text, when: due.slice(0, 10) }, at, rank: threadRank(kind, due, now) };
+  }
   if (kind === "event") {
     // Only an event whose own end date passed qualifies; person, decay, edit, forgotten and unset reasons never do.
     // MEM-AUDIT-04: an event keeps EVENT_GRACE_DAYS past its date before maintenance archives it as "event_passed"
@@ -135,12 +169,12 @@ function threadOf(record: OpeningRecord, person: OpeningPerson, now: Date): { th
     // The window runs from the event's own end date; the archive time only stands in when no end date was kept.
     const age = ageMs(endedAt, now);
     if (age === null || age < 0 || age > window) return null;
-    return { thread: { record_id: record.id, kind, subject: record.text, when: endedAt!.slice(0, 10) }, at: now.getTime() - age };
+    return { thread: { record_id: record.id, kind, subject: record.text, when: endedAt!.slice(0, 10) }, at: now.getTime() - age, rank: threadRank(kind, endedAt, now) };
   }
   if (record.status !== "active") return null;
   const age = ageMs(record.createdAt, now);
   if (age === null || age < 0 || age > window) return null;
-  return { thread: { record_id: record.id, kind, subject: record.text, when: record.createdAt.slice(0, 10) }, at: now.getTime() - age };
+  return { thread: { record_id: record.id, kind, subject: record.text, when: record.createdAt.slice(0, 10) }, at: now.getTime() - age, rank: threadRank(kind, record.createdAt, now) };
 }
 
 function moodOf(record: OpeningRecord, person: OpeningPerson, now: Date): { mood: OpeningMood; at: number } | null {
@@ -168,11 +202,11 @@ export function conversationOpening(person: OpeningPerson, now: Date, turns: Ope
   if (since === null) return null;
   const opening: ConversationOpening = { since_last: since, day_part: dayPartAt(now, person.timeZone ?? personZone(person.id)) };
   if (person.band === "child" || !person.pickUpThreads) return opening;
-  let best: { thread: OpeningThread; at: number } | null = null;
+  let best: { thread: OpeningThread; at: number; rank: number } | null = null;
   let mood: { mood: OpeningMood; at: number } | null = null;
   for (const record of records) {
     const t = threadOf(record, person, now);
-    if (t && (best === null || t.at > best.at)) best = t;
+    if (t && (best === null || t.rank > best.rank || (t.rank === best.rank && t.at > best.at))) best = t;
     const m = moodOf(record, person, now);
     if (m && (mood === null || m.at > mood.at)) mood = m;
   }
@@ -188,14 +222,18 @@ const GAP_WORDS: Record<SinceLast, string> = {
   months: "months ago",
 };
 
-const KIND_WORDS: Record<OpeningThread["kind"], string> = { event: "an event", goal: "a goal", project: "a project" };
+const KIND_WORDS: Record<OpeningThread["kind"], string> = { event: "an event", goal: "a goal", project: "a project", commitment: "a commitment" };
 
 /** The labelled block's text. The mood line is added only when the reply plan already requires the care move. */
 export function renderConversationOpening(opening: ConversationOpening, options: { care: boolean; ask?: boolean }): string {
   const lines = [`It is ${opening.day_part}. You last talked with this person ${GAP_WORDS[opening.since_last]}.`];
   if (opening.thread) {
     const subject = sanitizeForPrompt(opening.thread.subject).slice(0, MAX_SUBJECT_CHARS);
-    lines.push(`Last time they told you about ${KIND_WORDS[opening.thread.kind]} (${opening.thread.when}): ${subject}. ${options.ask ? "Ask how it went, once, lightly, in your own words" : "You may ask how it went, once, lightly, in your own words, and only if it fits"}; do not repeat it if they move on.`);
+    if (opening.thread.kind === "commitment") {
+      lines.push(`They said they would do this and it was due ${opening.thread.when}: "${subject}". If it fits, ask once how it went. Do not nag.`);
+    } else {
+      lines.push(`Last time they told you about ${KIND_WORDS[opening.thread.kind]} (${opening.thread.when}): ${subject}. ${options.ask ? "Ask how it went, once, lightly, in your own words" : "You may ask how it went, once, lightly, in your own words, and only if it fits"}; do not repeat it if they move on.`);
+    }
   }
   if (opening.mood && options.care) {
     lines.push(`Last time they mentioned feeling: ${sanitizeForPrompt(opening.mood.state).slice(0, MAX_SUBJECT_CHARS)}. Do not bring it up unless they do.`);
@@ -205,7 +243,7 @@ export function renderConversationOpening(opening: ConversationOpening, options:
 
 type CandidateRow = typeof memoryRecords.$inferSelect;
 
-/** The bounded read: this person's own event, goal, project and state rows from the last 14 days, newest first, at most 40:
+/** The bounded read: this person's own event, goal, project, state and due commitment rows, newest first, at most 40:
  * a row archived in the window, a row created in the window, or an active event whose own end date lies in the window
  * (an event told about three weeks before it happened is still "last time they told you about an event" the morning
  * after; `threadOf` reads the same end date). Reads nothing in Incognito (the caller does not call it). */
@@ -233,7 +271,17 @@ export function readOpeningRecords(personId: string, now: Date): OpeningRecord[]
     .orderBy(desc(memoryRecords.createdAt))
     .limit(40)
     .all();
-  if (rows.length === 0) return [];
+  // HUM-21: the commitments the morning note reads (due yesterday, today or tomorrow) join the candidates, so the
+  // opening can ask about one without a second notion of what is due. A row already fetched stays as it is, and the
+  // merged set keeps the newest-first order and the same bound.
+  const have = new Set(rows.map((r) => r.id));
+  const missingCommitments = openCommitmentsFor(personId, now).filter((c) => !have.has(c.id)).map((c) => c.id);
+  const candidates = missingCommitments.length === 0
+    ? rows
+    : [...rows, ...db.select().from(memoryRecords).where(inArray(memoryRecords.id, missingCommitments)).all()]
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
+        .slice(0, 40);
+  if (candidates.length === 0) return [];
   const offered = new Set(
     db
       .select({ subjectId: openQuestions.subjectId })
@@ -242,7 +290,7 @@ export function readOpeningRecords(personId: string, now: Date): OpeningRecord[]
       .all()
       .map((r) => r.subjectId),
   );
-  const sources = [...new Set(rows.map((r) => r.source))];
+  const sources = [...new Set(candidates.map((r) => r.source))];
   const replaced = new Set(
     sources.length === 0
       ? []
@@ -253,7 +301,7 @@ export function readOpeningRecords(personId: string, now: Date): OpeningRecord[]
           .all()
           .map((r) => r.supersedes),
   );
-  return rows.map((r) => ({
+  return candidates.map((r) => ({
     id: r.id,
     scope: r.scope,
     person: r.person,
@@ -265,6 +313,7 @@ export function readOpeningRecords(personId: string, now: Date): OpeningRecord[]
     expiredAt: r.expiredAt ?? null,
     createdAt: r.createdAt,
     validTo: r.validTo ?? null,
+    dueAt: r.dueAt ?? null,
     supersededBy: r.supersededBy ?? null,
     sensitive: r.sensitive,
     offerWithheld: r.offerWithheld ?? null,
