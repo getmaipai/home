@@ -9,6 +9,14 @@ export function companionHeaderLine(activity: readonly { title: string; state: s
   return working ? `Working on: ${working.title}` : undefined;
 }
 
+export function companionBackgroundState(activity: readonly { state: string; needs_you?: boolean }[]): { needsYou: boolean; working: boolean; done: boolean } {
+  return {
+    needsYou: activity.some((item) => item.needs_you),
+    working: activity.some((item) => item.state === "running" || item.state === "queued"),
+    done: activity.some((item) => item.state === "done"),
+  };
+}
+
 export function useCompanionHeader(companionId: string | null | undefined, enabled = true) {
   const query = useQuery({
     queryKey: ["companion-dock-activity", companionId ?? null],
@@ -18,5 +26,5 @@ export function useCompanionHeader(companionId: string | null | undefined, enabl
     refetchOnWindowFocus: true,
   });
   const line = useMemo(() => companionHeaderLine(query.data?.activity.filter((item) => item.kind !== "chat") ?? []), [query.data]);
-  return { line };
+  return { line, activity: query.data?.activity.filter((item) => item.kind !== "chat") ?? [] };
 }

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { useEffect } from "react";
 import { CompanionAvatar } from "@maipai/ui/src/elements/companion-avatar";
 import { CompanionPreview } from "@maipai/ui/src/elements/companion-preview";
-import { AmbientRingProvider, ambientRingFromWake, chatAmbientRing, effectiveAmbientRing, useAmbientRing, useAmbientRingValue, useAmbientWake } from "@/shell/ambientRing";
+import { AmbientRingProvider, ambientRingFromWake, backgroundAmbientRing, chatAmbientRing, effectiveAmbientRing, useAmbientRing, useAmbientRingValue, useAmbientWake } from "@/shell/ambientRing";
 
 const clips = { idle: { h264: "/idle.mp4", still: "/idle.png", loop: true } };
 
@@ -31,6 +31,23 @@ function WakePreview() {
 afterEach(() => { cleanup(); mock.restore(); });
 
 describe("ambient ring and wake preview", () => {
+  test("background precedence covers every combination", () => {
+    for (const needsYou of [false, true]) for (const working of [false, true]) for (const done of [false, true]) {
+      expect(backgroundAmbientRing({ needsYou, working, done })).toBe(needsYou ? "needs-you" : working ? "working" : done ? "done" : null);
+    }
+  });
+  test("live conversation states win over all background states", () => {
+    for (const live of ["listening", "thinking", "speaking"] as const) {
+      expect(effectiveAmbientRing(null, live, null, { needsYou: true, working: true, done: true })).toBe(live);
+    }
+  });
+  test("renders each background ring", () => {
+    for (const ring of ["working", "needs-you", "done"] as const) {
+      const view = render(<CompanionAvatar name="Companion" clips={clips} size="xs" animated={false} ring={ring} />);
+      expect(view.getByRole("img", { name: `Companion, ${ring}` }).getAttribute("data-ring")).toBe(ring);
+      view.unmount();
+    }
+  });
   test("pane activity takes precedence, then Chat, then wake listening", () => {
     expect(effectiveAmbientRing("thinking", "speaking", "listening")).toBe("thinking");
     expect(effectiveAmbientRing("speaking", null, "listening")).toBe("speaking");

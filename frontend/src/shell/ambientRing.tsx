@@ -1,12 +1,18 @@
 import { createContext, useContext, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 
-export type AmbientRing = "idle" | "listening" | "thinking" | "speaking" | null;
+export type AmbientRing = "idle" | "listening" | "thinking" | "speaking" | "working" | "needs-you" | "done" | null;
+export type AmbientBackgroundState = { needsYou: boolean; working: boolean; done: boolean };
 export type AmbientWakeIndicator = { listening: string; onTurnOff: () => void } | null;
+export const AMBIENT_DONE_CLEARED_EVENT = "maipai.ambient.done-cleared";
 export function ambientRingFromWake(indicator: Pick<NonNullable<AmbientWakeIndicator>, "listening"> | null): AmbientRing {
   return indicator ? "listening" : null;
 }
-export function effectiveAmbientRing(pane: AmbientRing, chat: AmbientRing, wake: AmbientRing): AmbientRing {
-  return pane === "thinking" || pane === "speaking" ? pane : chat ?? wake;
+export function effectiveAmbientRing(pane: AmbientRing, chat: AmbientRing, wake: AmbientRing, background: AmbientBackgroundState = { needsYou: false, working: false, done: false }): AmbientRing {
+  return isLiveRing(pane) ? pane : isLiveRing(chat) ? chat : isLiveRing(wake) ? wake : backgroundAmbientRing(background);
+}
+function isLiveRing(ring: AmbientRing): boolean { return ring === "listening" || ring === "thinking" || ring === "speaking"; }
+export function backgroundAmbientRing(input: { needsYou: boolean; working: boolean; done: boolean }): AmbientRing {
+  return input.needsYou ? "needs-you" : input.working ? "working" : input.done ? "done" : null;
 }
 /** The ring the chat page asks for. The mic belongs to the person, so listening shows for any companion; thinking and responding show only for the ambient companion
  * itself, so a chat with another companion never lights the avatar of this one. A reply that is streaming text counts as responding, and the strongest ring shows for it. */

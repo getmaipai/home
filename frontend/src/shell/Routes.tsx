@@ -53,7 +53,7 @@ import { Avatar as SeededAvatar } from "@maipai/ui/src/primitives/Avatar";
 import { Button } from "@maipai/ui/src/elements/ui/button";
 import { useAmbientCompanion } from "@/shell/useAmbientCompanion";
 import { RobotFace } from "@maipai/ui/src/elements/robot-face";
-import { AmbientRingProvider, ambientRingFromWake, effectiveAmbientRing, type AmbientRing, type AmbientWakeIndicator } from "@/shell/ambientRing";
+import { AmbientRingProvider, ambientRingFromWake, effectiveAmbientRing, AMBIENT_DONE_CLEARED_EVENT, type AmbientRing, type AmbientWakeIndicator } from "@/shell/ambientRing";
 import { ChatAvailabilityContext, useChatAvailability } from "@/apps/chat/useChatAvailability";
 import { RailProfile } from "@/shell/RailProfile";
 import { IncomingCall } from "@/shell/IncomingCall";
@@ -415,7 +415,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const updatePaneState = (next: AmbientPaneState) => {
     setPaneState(next);
     try { window.localStorage.setItem("maipai.ambient.pane", JSON.stringify(next)); } catch { /* local storage may be unavailable */ }
-    if (next.open) { setLastLine(""); setPreviewOpen(false); }
+    if (next.open) { setLastLine(""); setPreviewOpen(false); window.dispatchEvent(new Event(AMBIENT_DONE_CLEARED_EVENT)); }
   };
   const openChatWithCall = useCallback(() => {
     if (!ambient) { navigate("/chat?wake=1"); return; }
@@ -443,7 +443,12 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     else if (!onChatPage) setWakeIndicator(null);
   }, [shellListeningLine, shellTurnOff, onChatPage]);
   useEffect(() => { if (coarse && wakeIndicator) setPreviewOpen(true); }, [coarse, wakeIndicator]);
-  const effectiveRing = effectiveAmbientRing(paneRing, ring, ambientRingFromWake(shellListeningLine ? { listening: shellListeningLine } : null));
+  const ambientActivityQuery = useQuery({ queryKey: ["companion-dock-activity", ambientCompanionId || null], queryFn: () => api.companionActivity(ambientCompanionId), enabled: Boolean(ambientCompanionId) && !incognito, staleTime: 0, refetchOnWindowFocus: true });
+  const [doneClearedAt, setDoneClearedAt] = useState(0);
+  useEffect(() => { const clear = () => setDoneClearedAt(Date.now()); window.addEventListener(AMBIENT_DONE_CLEARED_EVENT, clear); return () => window.removeEventListener(AMBIENT_DONE_CLEARED_EVENT, clear); }, []);
+  const ambientActivity = ambientActivityQuery.data?.activity.filter((item) => item.kind !== "chat") ?? [];
+  const backgroundRing: AmbientRing = ambientActivity.some((item) => item.needs_you) ? "needs-you" : ambientActivity.some((item) => item.state === "running" || item.state === "queued") ? "working" : ambientActivity.some((item) => item.state === "done" && Date.parse(item.updated_at ?? item.created_at ?? "") > doneClearedAt) ? "done" : null;
+  const effectiveRing = effectiveAmbientRing(paneRing, ring, ambientRingFromWake(shellListeningLine ? { listening: shellListeningLine } : null), { needsYou: backgroundRing === "needs-you", working: backgroundRing === "working", done: backgroundRing === "done" });
   const currentApp = appCatalog.find((app) => location.pathname === app.to || location.pathname.startsWith(`${app.to}/`));
   const appName = currentApp?.label ?? (location.pathname === "/" ? "Home" : undefined);
   const ambientName = ambient?.kind === "bot" ? ambient.name : ambient?.companion.name;
