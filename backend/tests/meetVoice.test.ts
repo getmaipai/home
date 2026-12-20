@@ -64,6 +64,7 @@ describe("the household switch", () => {
   test("an enrolled household voice is not learned twice", () => {
     expect(setHouseholdSettingValue("people.learn_at_home", true).ok).toBe(true);
     expect(setValue(owner, `person:${owner.id}`, "person.voice.match", true).ok).toBe(true);
+    expect(setValue(owner, `person:${owner.id}`, "person.voice_print.enrollment", true).ok).toBe(true);
     __resetSettingsCacheForTests();
     // Enroll the household member first, then hear them say their own name.
     db.insert(biometricPrints).values({
@@ -74,6 +75,21 @@ describe("the household switch", () => {
     }).run();
     expect(hearForMeeting({ text: "My name is Nova.", embedding: vec(6), actor: owner, companion: null })).toBeNull();
     expect(guests()).toEqual([]);
+  });
+
+  test("a stored household print with enrollment off is not named by voice, but the household name is not doubled", () => {
+    expect(setHouseholdSettingValue("people.learn_at_home", true).ok).toBe(true);
+    expect(setValue(owner, `person:${owner.id}`, "person.voice.match", true).ok).toBe(true);
+    expect(setValue(owner, `person:${owner.id}`, "person.voice_print.enrollment", false).ok).toBe(true);
+    __resetSettingsCacheForTests();
+    db.insert(biometricPrints).values({
+      id: "print-household-sage-off", personId: owner.id, subjectKind: "household", modality: "voice", modelId: "nemo-titanet-small-v1",
+      modelSha256: "ad4a1802485d8b34c722d2a9d04249662f2ece5d28a7a039063ca22f515a789e", dim: 192,
+      embeddingEncrypted: encryptSecret(JSON.stringify(vec(6))), capturedBy: owner.id, consentAt: new Date().toISOString(), consentedByPersonId: owner.id,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), deletedAt: null, hlc: "1:0:test",
+    }).run();
+    expect(hearForMeeting({ text: "My name is Nova.", embedding: vec(6), actor: owner, companion: null })).toEqual({ kind: "learned", name: "Nova" });
+    expect(guests().map((person) => person.displayName)).toEqual(["Nova"]);
   });
 
   test("forget me removes the guest and their print", () => {
