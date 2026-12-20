@@ -15,6 +15,7 @@ import { ROBOT_VISION_KEY } from "@/settings/robotVisionKeys";
 import { maskPictured } from "@/lib/picturedRegions";
 import { activeTask } from "@/lib/perception/taskSession";
 import { onScene, onTaskFrame } from "@/lib/perception/watchTask";
+import { labelSharedLook } from "@/lib/perception/sharedLook";
 import type { LookResult } from "@maipai/spec/gen/ts/look-result.js";
 
 export type RobotVisionMode = "continual" | "on_demand" | "none";
@@ -715,6 +716,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     ...(look ? { look: mergeLook(scenes.get(input.deviceId)?.look, look, now) } : {}),
     ...(faces ? { faces } : {}),
   };
+  if (look) labelSharedLook(input.deviceId, look.objects.map((o) => ({ label: o.label, count: o.count })), input.now ?? Date.now());
   if (faces) void import("@/lib/perception/greetOnArrival").then(({ greetArrivals }) => greetArrivals(input.deviceId, faces!.names, now)).catch(() => undefined);
   if (now >= (forgottenAt.get(input.deviceId) ?? 0)) {
     scenes.set(input.deviceId, result);

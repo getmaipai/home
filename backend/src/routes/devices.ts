@@ -14,6 +14,7 @@ import { people } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { apiRouter, errorResponses, idParamSchema, respond, refuseWith } from "@/lib/openapi";
 import { acceptFrame, acceptSpeakingFrame, MAX_FRAME_BYTES, robotVisionMode } from "@/lib/robotVision";
+import { clearSharedLook, noteSharedLook } from "@/lib/perception/sharedLook";
 import { acceptSurveyFrame, finishSurvey } from "@/lib/placeSurvey";
 import "@/lib/robotFaces";
 import { LIVE_VIEW_CONTENT_TYPE, getLiveView, liveViewAdmits, liveViewStream, pushLiveFrame, startLiveView, stopLiveView } from "@/lib/liveView";
@@ -786,7 +787,8 @@ const visionFrameRoute = createRoute({
   middleware: [requireDeviceSession("robot")] as const,
   request: {
     query: z.object({
-      purpose: z.enum(["scene", "ask", "speaking"]).default("scene"),
+      purpose: z.enum(["scene", "ask", "speaking", "shared_look"]).default("scene"),
+      bearing_deg: z.coerce.number().optional(),
       people: z.coerce.number().int().min(0).max(20).optional(),
       light: z.enum(["dark", "dim", "bright"]).optional(),
     }),
@@ -801,14 +803,32 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
   if (declared > MAX_FRAME_BYTES) return c.json({ error: "A camera picture must be under 512 KB. Send a smaller one." }, 413);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   const query = c.req.valid("query");
+  const deviceId = c.get("deviceId");
+  const mode = robotVisionMode(deviceId);
+  // HUM-85: with the camera off nothing about what was looked at is kept, so it goes at once.
+  if (mode === "none") clearSharedLook(deviceId);
+  let purpose: "scene" | "ask" | "speaking" | "shared_look" = query.purpose;
+  // HUM-85: a shared look carries the head angle of where the person was looking. The picture is then described exactly like a scene
+  // picture, and only the direction and the commonest thing that is not a person are kept in this process's memory for a minute.
+  if (purpose === "shared_look") {
+    const bearing = query.bearing_deg;
+    if (bearing === undefined || !Number.isFinite(bearing) || bearing < -180 || bearing > 180) {
+      return c.json({ error: "A shared_look picture needs bearing_deg, a number from -180 to 180 (positive is to the robot's left). Send the bearing of where the person was looking.", code: "bad_bearing" }, 400);
+    }
+    if (mode !== "continual") {
+      return c.json({ error: "This robot looks only when someone asks it to. A shared_look picture is sent only while the camera setting is continual.", code: "vision_on_demand" }, 403);
+    }
+    noteSharedLook(deviceId, bearing, Date.now());
+    purpose = "scene";
+  }
   // PERCEPT-17: a robot's picture enters through the same intake as a camera's and a chat upload's.
-  if (bytes.length > 0) takeIn(robotSource(c.get("deviceId")), { media: "picture", at: new Date().toISOString(), bytes });
-  if (query.purpose === "speaking") {
-    const refused = await acceptSpeakingFrame(c.get("deviceId"), bytes);
+  if (bytes.length > 0) takeIn(robotSource(deviceId), { media: "picture", at: new Date().toISOString(), bytes });
+  if (purpose === "speaking") {
+    const refused = await acceptSpeakingFrame(deviceId, bytes);
     if (refused) return c.json({ error: refused.error, code: refused.code }, refused.status);
     return c.json({ ok: true as const, expires_in_s: 0, person: true }, 200);
   }
-  const outcome = await acceptFrame({ deviceId: c.get("deviceId"), bytes, people: query.people ?? null, brightness: query.light ?? "unknown", purpose: query.purpose });
+  const outcome = await acceptFrame({ deviceId, bytes, people: query.people ?? null, brightness: query.light ?? "unknown", purpose });
   if (!outcome.ok) return c.json({ error: outcome.error, code: outcome.code }, outcome.status);
   // Whether anyone is in view: the Look's own object list or the robot's own face count, either one saying yes.
   const person = (outcome.scene.look?.objects.some((object) => object.label === "person") ?? false) || (outcome.scene.people ?? 0) > 0;

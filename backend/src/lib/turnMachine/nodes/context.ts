@@ -60,6 +60,7 @@ import { chatModelReadsPictures, describePictures, loadPictureParts, picturePart
 import type { LlmImagePart } from "@/lib/llm";
 import { chatCatalogEntry } from "@/lib/modelCatalog";
 import { historyLine, noPictureLine, robotSceneBlock, sceneContextLine, sceneFor, sceneTiming } from "@/lib/robotVision";
+import { sharedLookLineFor } from "@/lib/perception/sharedLook";
 import { roomCueLine } from "@/lib/placeRoom";
 import { speakerContextLine } from "@/lib/perception/speakerRegistry";
 import { dropInterruptedReply, mayCarryInterruptedReply, takeInterruptedReply } from "@/lib/interruptedReply";
@@ -783,6 +784,9 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     if (speaking) items.push({ id: "robot-speaker", text: speaking, source: "memory", subjects: [], disclosure: "child_ok" });
     const earlier = historyLine(state.deviceId);
     if (earlier) items.push({ id: "robot-history", text: earlier, source: "camera", subjects: [], disclosure: "child_ok" });
+    // HUM-85: where the person was looking a moment ago, and what they were looking at, as one line of this process's memory only.
+    const looked = sharedLookLineFor(state.deviceId, turnAgeBand(state.surface, state.actor, state.speakerEvidence, now, state.deviceId), now.getTime());
+    if (looked) items.push({ id: "robot-shared-look", text: looked, source: "camera", subjects: [], disclosure: "teen_ok" });
     const song = heardSongFor(state.deviceId, now.getTime());
     if (song) {
       items.push({ id: "heard-song", text: heardSongContextLine(song, now.getTime()), source: "scene", subjects: [], disclosure: "child_ok" });
