@@ -80,6 +80,7 @@ import { runShelfTick, pruneShelf } from "@/lib/shelf/shelfJobs";
 import { withTimeout } from "@maipai/core/src/withTimeout";
 import { markBusy, markIdle } from "@/lib/perfWatch";
 import { validTimeZone } from "@/lib/wallClock";
+import { turnActiveWithin } from "@/lib/turnActivity";
 import type { PluginOpResult } from "@/lib/plugins";
 import type { PluginResult } from "@maipai/spec/interpreters/ts/recipe-interpreter.js";
 import type { PersonRow } from "@/types";
@@ -330,6 +331,7 @@ const IDLE: CoreJobIdle = { idle: true };
 const QUIET_CORE_JOBS = new Set(["notifications.deliver_held", "robot.offers.tick", "memory.embedding_retry", "memory.judge", "memory.hindsight", "news.full_text.prefetch", "stack.image_jobs", "talent.history.refresh", "voice.whisper_samples", "ratings.sweep"]);
 let talentShowsDuePromise: Promise<void> | null = null;
 export function isQuietCoreJob(job: string): boolean { return QUIET_CORE_JOBS.has(job); }
+const PERSON_BUSY_WINDOW_MS = 90_000;
 
 const CORE_JOBS: Record<string, CoreJobHandler> = {
   // RATE-INGEST-01 (RULES.md C9): stored content is rated here, in the background, never while a person waits for a list.
@@ -611,6 +613,25 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   },
 };
 
+// Keep model calls and heavy Stack work pending while a household turn is live or recent.
+// Delivery and time-critical jobs must remain runnable during turns.
+const DEFERRABLE_CORE_JOBS = new Set([
+  "talent.life.tick",
+  "talent.history.refresh",
+  "talent.shows.due",
+  "tools.install_planned",
+  "stack.updates.maintenance",
+  "stack.image_jobs",
+  "voice.whisper_samples",
+  "memory.embedding_retry",
+  "memory.judge",
+  "memory.hindsight",
+  "memory.consolidate",
+  "news.full_text.prefetch",
+  "news.shelf.summaries",
+  "news.shelf.poll",
+]);
+
 // A code review (2026-09-05, the same pass that made this function async
 // so a `fetch` step could really await host.fetch) found the "no
 // concurrent invocations" guarantee this function's own header comment
@@ -750,6 +771,9 @@ async function runDueJobsUnguarded(
   let ran = 0;
   let errors = 0;
   for (const row of due) {
+    // Leave model/heavy core work pending while a household turn is live or recent.
+    // Time-critical jobs run in their separate lane and never reach this gate.
+    if (lane === "general" && row.kind === "core" && DEFERRABLE_CORE_JOBS.has(row.job) && turnActiveWithin(PERSON_BUSY_WINDOW_MS)) continue;
     // core jobs are unique by name; a plugin job's own `job` label isn't
     // guaranteed unique ACROSS packages, so it's qualified by packageId
     // too - the same key shape lib/denoHost.ts's own Repairs issues use

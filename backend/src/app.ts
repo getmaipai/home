@@ -167,6 +167,8 @@ import { slowRequestMiddleware } from "@/lib/perfWatch";
 import { hostCheck } from "@/middleware/hostCheck";
 import { HTTPException } from "hono/http-exception";
 import { apiError } from "@/lib/apiErrorCopy";
+import { getConnInfo } from "hono/bun";
+import { turnActiveWithin } from "@/lib/turnActivity";
 
 // Session F, step 4: every route file converts to @hono/zod-openapi
 // through lib/openapi.ts's apiRouter() - app.ts's own top-level instance
@@ -187,6 +189,12 @@ export const answerError: ErrorHandler = (error, c) => {
 app.onError(answerError);
 app.use("*", hostCheck);
 app.use("*", slowRequestMiddleware);
+app.get("/api/background/busy", (c) => {
+  let address = "";
+  try { address = getConnInfo(c).remote.address ?? ""; } catch { /* no socket context means deny */ }
+  if (!["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(address)) return c.json({ error: "local only" }, 403);
+  return c.json({ busy: turnActiveWithin(90_000) });
+});
 // ADULT-LOCK-02: the unlock proof header and session key of this request, for every producer of an adult-only item (lib/adultLock.ts).
 app.use("/api/*", adultLockContext);
 app.use("/api/*", stackFeatureContext);
