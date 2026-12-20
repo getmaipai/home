@@ -17,10 +17,10 @@ const writeCases = [
 beforeAll(async () => {
   stack = new FakeStack((request) => {
     const prompt = String(request?.messages?.at(-1)?.content ?? "");
-    if (prompt.startsWith("You read a reply from a household assistant. Decide which of these six actions")) {
-      const reply = prompt.match(/The reply: "([^"]*)"/)?.[1] ?? "";
+    if (prompt.startsWith("You judge whether the assistant tells the person that something they asked for")) {
+      const reply = prompt.match(/Assistant reply \(quoted data\):\n\"\"\"\n([\s\S]*?)\n\"\"\"/)?.[1] ?? "";
       const effect = /list/.test(reply) ? "list_changed" : /alarm/.test(reply) ? "alarm_set" : /dimmed/.test(reply) ? "device_changed" : /remember|memory/.test(reply) ? "memory_saved" : "reminder_set";
-      return JSON.stringify({ effects: [effect] });
+      return JSON.stringify({ claims: [{ sentence: reply, effect }] });
     }
     return writeCases.find(([message]) => prompt.includes(message))?.[1] ?? "Okay.";
   });

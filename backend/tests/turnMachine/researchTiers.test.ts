@@ -71,7 +71,7 @@ beforeEach(() => {
   extraRows = [];
   emptyWhen = null;
   refillPace = false;
-  __setClaimJudgeForTests(async () => '{"supported": true}');
+  __setClaimJudgeForTests(async () => '{"claims":[]}');
   __setQueryWriterForTests(async () => null);
   __setEvidenceFloorOffForTests(true); // the scripted harness writes no notes, so every turn is thin; the floor's own tests switch it on
   __setNoteWriterForTests(async () => null);
@@ -204,10 +204,18 @@ describe("research rounds follow the answer style", () => {
 
   test("an Instant answer is never claim-checked", async () => {
     let calls = 0;
-    __setClaimJudgeForTests(async () => { calls += 1; return '{"supported": false}'; });
-    const { result } = await turn("owner", 1);
+    __setClaimJudgeForTests(async (prompt) => { if (prompt.startsWith("You check one sentence from a research answer")) calls += 1; return '{"supported": false}'; });
+    let result;
+    try { ({ result } = await turn("owner", 1)); }
+    finally { __setClaimJudgeForTests(async () => '{"claims":[]}'); }
     expect(calls).toBe(0);
-    expect(result.value.reply.text).not.toContain("not confirmed");
+    expect(result!.value.reply.text).not.toContain("not confirmed");
+    __setClaimJudgeForTests(async (prompt) => { if (prompt.startsWith("You check one sentence from a research answer")) calls += 1; return '{"supported": false}'; });
+    try {
+      const thinking = await turn("owner", 1, { thinking: true });
+      expect(thinking.result.value.reply.text).toContain("not confirmed");
+    } finally { __setClaimJudgeForTests(async () => '{"claims":[]}'); }
+    expect(calls).toBeGreaterThan(0);
   });
 
   test("Max asked for without holding the lease runs as Thinking at most", async () => {
