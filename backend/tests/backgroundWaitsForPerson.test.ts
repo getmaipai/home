@@ -40,6 +40,16 @@ describe("background work waits for household activity", () => {
     expect(await (await request()).json()).toEqual({ busy: false });
   });
 
+  test("refuses loopback requests carrying forwarding headers", async () => {
+    const names = ["x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "forwarded", "x-real-ip", "tailscale-user-login", "tailscale-user-name", "tailscale-tailnet"];
+    for (const name of names) {
+      const response = await app.request("http://localhost/api/background/busy", { headers: { [name]: "proxy-value" } }, { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } });
+      expect(response.status).toBe(403);
+    }
+    const direct = await app.request("http://localhost/api/background/busy", {}, { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } });
+    expect(direct.status).toBe(200);
+  });
+
   test("delivers held notifications during a household turn", async () => {
     const when = new Date(clock - 1_000).toISOString();
     db.insert(scheduledJobs).values({ id: "held-delivery", kind: "core", packageId: "core", job: "notifications.deliver_held", inputs: "{}", when, recurring: false, nextRunAt: when, status: "pending", createdAt: when }).run();

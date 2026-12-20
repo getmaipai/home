@@ -9,7 +9,10 @@ export const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (c) => ({ "&
 /** Only the machine itself sees full paths: these pages have no sign-in. A
  * forwarded request came through a proxy, so it is not the machine itself. */
 export function isFromThisMachine(address: string | undefined, headers: Headers): boolean {
-  if (headers.has("x-forwarded-for") || headers.has("forwarded")) return false;
+  for (const name of headers.keys()) {
+    const lower = name.toLowerCase();
+    if (lower === "forwarded" || lower === "x-real-ip" || lower.startsWith("x-forwarded-") || lower.startsWith("tailscale-")) return false;
+  }
   return address === "127.0.0.1" || address === "::1" || address === "::ffff:127.0.0.1";
 }
 
