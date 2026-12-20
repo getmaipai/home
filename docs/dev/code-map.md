@@ -337,7 +337,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/PageHeading.tsx` | PageHeading |
 | `frontend/src/shell/RailProfile.tsx` | RailProfile |
 | `frontend/src/shell/RouteScrollReset.tsx` | RouteScrollReset |
-| `frontend/src/shell/Routes.tsx` | Routes |
+| `frontend/src/shell/Routes.tsx` | RouteMainFocus, Routes |
 | `frontend/src/shell/ShellSkeleton.tsx` | ShellSkeleton |
 | `frontend/src/shell/StatusIndicator.tsx` | useStatusSummary, StatusIndicator |
 | `frontend/src/shell/ThemeToggle.tsx` | useIsDark, ThemeToggle |
