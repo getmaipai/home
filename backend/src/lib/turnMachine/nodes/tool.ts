@@ -128,6 +128,14 @@ function failureKindOf(code: string | undefined): FailureKind {
 }
 
 const MAX_DETAIL_CHARS = 2000;
+function sameStructuredValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((value, i) => sameStructuredValue(value, b[i]));
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
+  const left = a as Record<string, unknown>, right = b as Record<string, unknown>;
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length && keys.every((key) => Object.hasOwn(right, key) && sameStructuredValue(left[key], right[key]));
+}
 /** A form the speaker may not get: the fields go, the package's text prompt stays (as `ask.prompt`, and as the reply when the package sent none). */
 function sanitizeAskResult<T extends { ask?: unknown; reply?: { text?: string } }>(value: T): T {
   const ask = (value.ask ?? {}) as { prompt?: string; expects?: string };
@@ -275,6 +283,32 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     // STT-SMARTTURN-01: a held (speculative) run executes nothing, search included, until the final transcript confirms it;
     // a discarded or aborted run ends here with no package run (the abort already ends the turn).
     if (state.speculation && !(await speculationConfirmed(state.speculation.confirmed, signal))) throw new Error("speculative turn discarded before its tool ran");
+    // TRUTH-06: once a list/reminder/alarm/timer write succeeded in this
+    // turn, an identical write must not reach the package a second time.
+    // Reads and failed attempts remain eligible, and args are compared as
+    // structured values rather than by their serialized key order.
+    const writeArgs = modelFacingArgs(tool, proposal.request.args);
+    const writeCallArgs = proposal.request.args;
+    const action = writeCallArgs.action;
+    // These packages accept free-form expressions. Their write calls have
+    // no action at all; when an action is present, only the manifest-backed
+    // write actions count (list/read actions must remain repeatable).
+    const writeActions: Record<string, ReadonlySet<string>> = {
+      remind: new Set(["add_items", "create_reminder", "edit_reminder", "complete_reminder", "cancel_reminder", "create_list", "rename_list", "delete_list", "remove_items", "check_items", "uncheck_items", "edit_item", "move_items", "copy_list", "reorder", "clear_done"]),
+      timer: new Set(["set_alarm", "edit_alarm", "enable_alarm", "disable_alarm", "skip_next_alarm", "cancel_alarm", "delete_alarm"]),
+    };
+    const allowedWriteActions = tool === "remind" || tool === "timer" ? writeActions[tool] : undefined;
+    const isReminderOrTimerWrite = allowedWriteActions !== undefined &&
+      (action === undefined
+        ? typeof writeCallArgs.expression === "string" && writeCallArgs.expression.length > 0
+        : typeof action === "string" && allowedWriteActions.has(action));
+    if (isReminderOrTimerWrite && [...state.outcomes, ...outcomes].some((prior) =>
+      prior.status === "succeeded" && prior.packageId === tool && sameStructuredValue(modelFacingArgs(prior.packageId, prior.args ?? {}), writeArgs))) {
+      const outcome = outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args: proposal.request.args, durationMs: 0, result: { reply: { text: "This identical action was already done earlier in this turn." }, actions: [] } });
+      outcomes.push(outcome);
+      toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
+      continue;
+    }
     // LOOP-LADDER-01: every tool is checked against the run so far before it runs. A third sighting runs with a note beside
     // its result, a fifth is refused, and a fourth refusal in a row ends the run. A refused call is an ordinary failed
     // outcome: the model is told only the kind of failure, and the answer never fails with it (RULES.md rule 6).
