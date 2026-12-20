@@ -53,3 +53,12 @@ test("PERCEPT-08: a taught logo is listed as a thing record of the shared shape,
   expect(record.hlc.length).toBeGreaterThan(0);
   expect(JSON.stringify(things[0])).not.toMatch(/vector|embedding/);
 }, 200_000);
+
+test("PERCEPT-08 a forgotten thing leaves the listing", async () => {
+  await ask("This is our Juniper Records mark. Remember it as a logo.", new Uint8Array(await sharp({ create: { width: 300, height: 200, channels: 3, background: "#962" } }).png().toBuffer()));
+  const list = async () => ((await (await owner.get("/api/perception/things")).json()) as { things: Array<{ id: string }> }).things;
+  const kept = await list();
+  expect(kept.length).toBeGreaterThan(0);
+  for (const row of kept) expect((await owner.request(`/api/perception/things/${row.id}`, { method: "DELETE" })).status).toBeLessThan(300);
+  expect(await list()).toEqual([]);
+}, 120_000);

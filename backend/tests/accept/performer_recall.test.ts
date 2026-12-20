@@ -78,3 +78,13 @@ test("PERCEPT-09: a remembered performer's print is its own kind, apart from a h
   expect(performers, "the performer named on screen is not kept as a performer").toContain(EXPECTED);
   expect(JSON.stringify(mine), "a performer's print sits among a household member's").not.toContain(EXPECTED);
 }, 200_000);
+
+test("PERCEPT-09 a forgotten performer's print is gone", async () => {
+  const list = async () => (await (await owner.get("/api/biometric-prints/performers")).json()) as unknown;
+  await whoIsOnScreen();
+  const rows = (value: unknown) => (Array.isArray(value) ? value : (value as { performers: unknown[] }).performers) as Array<{ id: string }>;
+  const kept = rows(await list());
+  expect(kept.length).toBeGreaterThan(0);
+  for (const row of kept) expect((await owner.request(`/api/biometric-prints/performers/${row.id}`, { method: "DELETE" })).status).toBeLessThan(300);
+  expect(JSON.stringify(await list())).not.toContain(EXPECTED);
+}, 120_000);

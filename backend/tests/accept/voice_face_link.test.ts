@@ -2,8 +2,9 @@
 // after the hub restarts. A still mouth, or two faces, names nobody.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { boot, open, say, shut, shutDown, talk, two, whoIsThat } from "./voiceFaceRig";
+import { HomeProcess } from "./homeProcess";
 
-beforeAll(boot, 300_000);
+beforeAll(async () => boot(await HomeProcess.boot()), 300_000);
 afterAll(shutDown);
 
 test("a still mouth and two faces name nobody; a face seen speaking twice is named, also after a restart", async () => {

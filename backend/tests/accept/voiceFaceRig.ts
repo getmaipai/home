@@ -17,9 +17,9 @@ let deviceToken = "";
 export let robotId = "";
 let robot: RobotProcess | undefined;
 
-export async function boot(): Promise<void> {
+export async function boot(booted: HomeProcess): Promise<void> {
   stack = new FakeStack(() => "I can see someone.");
-  home = await HomeProcess.boot();
+  home = booted;
   owner = home.session();
   expect((await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
   for (const [key, value] of [["engines.stack.url", stack.url], ["voice.duplex", true], ["home.robots.enabled", true], ["people.learn_at_home", true]] as const) {

@@ -2,8 +2,9 @@
 // switched on, the same person is named by their face.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { boot, open, owner, robotId, shut, shutDown, talk, whoIsThat } from "./voiceFaceRig";
+import { HomeProcess } from "./homeProcess";
 
-beforeAll(boot, 300_000);
+beforeAll(async () => boot(await HomeProcess.boot()), 300_000);
 afterAll(shutDown);
 
 const seenBefore = async (value: boolean) => expect((await owner.put("/api/settings", { scope: `device:${robotId}`, key: "robot.perception.seen_before", value })).status).toBe(200);
