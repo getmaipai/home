@@ -29,6 +29,7 @@ decision history live in `docs/dev.md` and the records under `docs/plans/` and `
 - [x] **DEV-04: lint baselines may only shrink** (S). Landed 2026-12-20 (d378f64).
 - [x] **DEV-05: background work waits while a person used the hub in the last 90 seconds** (S). Landed 2026-12-20 (335a3bf).
 - [ ] **DEV-06: unattended work has a spend cap per run and per person per day** (M).
+- [ ] **PERCEPT-L5-RESTORE: a learned voice stays linked after a hub restart; unskip its accept test** (S). `backend/tests/accept/voice_learn.test.ts` has failed since `05c0bc2be` and is skipped.
 
 ## Reasoning reserve
 
