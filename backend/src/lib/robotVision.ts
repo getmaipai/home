@@ -25,6 +25,7 @@ export const SCENE_TTL_MS = 90_000;
 /** One picture per robot at most this often; the robot's cadence is slower, this is the hub's own floor. */
 export const MIN_FRAME_INTERVAL_MS = 300;
 /** ROBOT-VISION-BUSY-01: the background look is the lowest priority (chat, then pictures, then video, then the rest), so it is rare. */
+/** Four seconds is the hub scene cadence decision for cost and fewer pictures leaving the robot. HUM-10's two sightings in 90 seconds and speaking-frame bypass rely on it; fast reactions stay on the robot. */
 export const SCENE_FRAME_INTERVAL_MS = 4_000;
 /** A changed scene gets a new description at most this often, so a moving room does not spend a model call every frame. */
 export const RECAPTION_MIN_GAP_MS = 10_000;
