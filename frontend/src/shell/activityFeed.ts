@@ -6,7 +6,12 @@ import { NOTIFICATIONS_HISTORY_QUERY_KEY, notificationLine } from "@/shell/Notif
 // ACTIVITY-MERGE-01: Activity and Notifications are one list. A notification becomes a feed row shaped like a job row so the kit
 // popover (and later the Activity page) can render one merged, time-sorted feed instead of two surfaces saying the same thing.
 
-export type FeedItem = Omit<ActivityItemView, "source"> & { source: ActivityItemView["source"] | "notice"; notificationId?: string; replyOffers?: string[]; reminderOffers?: string[]; canMuteSender?: boolean; canMuteThread?: boolean };
+export type FeedItem = Omit<ActivityItemView, "source"> & { source: ActivityItemView["source"] | "notice"; notificationId?: string; sender?: { name: string; companion_id: string } | null; replyOffers?: string[]; reminderOffers?: string[]; canMuteSender?: boolean; canMuteThread?: boolean };
+
+/** Apply a companion's still to sender rows, preserving an existing thumbnail if no still is available. */
+export function withSenderStills<T extends { sender?: { name: string; companion_id: string } | null; thumbnailUrl?: string | null }>(rows: readonly T[], stills: Record<string, string | undefined>): T[] {
+  return rows.map((row) => row.sender ? { ...row, thumbnailUrl: stills[row.sender.companion_id] ?? row.thumbnailUrl } : row);
+}
 
 const THIRTY_DAYS_MS = 30 * 24 * 3_600_000;
 
@@ -44,6 +49,7 @@ export function noticeToFeedItem(n: NotificationDeliveryView): FeedItem {
     at: n.createdAt,
     thumbnailUrl: null,
     notificationId: n.id,
+    sender: n.sender,
     ...(n.typeId === "brief.ready" && n.values?.reply_items ? { replyOffers: replyOffersOf(n.values.reply_items) } : {}),
     ...(n.typeId === "brief.ready" && n.values?.reminder_items ? { reminderOffers: replyOffersOf(n.values.reminder_items) } : {}),
     ...(n.typeId === "mail.reply_arrived" && n.values?.sender ? { canMuteSender: true } : {}),

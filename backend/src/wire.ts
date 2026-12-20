@@ -1012,6 +1012,7 @@ export interface NotificationDeliveryView {
   link?: string | null;
   action?: { kind: "open_screen"; screen: string } | { kind: "open_conversation"; conversationId: string } | null;
   toast: boolean;
+  sender: { name: string; companion_id: string } | null;
 }
 
 // GET /api/dashboard (SHELL-01): mirrors lib/dashboard.ts's own Dashboard/

@@ -3,6 +3,9 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { ActivityPage } from "@/shell/pages/ActivityPage";
+import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
+import { makePerson } from "@/shell/pages/settings/settingsTestKit";
+import type { Roster } from "@/lib/api";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
 afterEach(() => cleanup());
@@ -26,7 +29,9 @@ function setup() {
   return { calls, restore: () => { globalThis.fetch = original; } };
 }
 
-const page = () => renderWithQueryClient(<MemoryRouter initialEntries={["/activity"]}><Routes><Route path="/activity" element={<ActivityPage />} /></Routes></MemoryRouter>);
+// The shell wraps every route in WakeWordPersonContext.Provider (src/shell/Routes.tsx), so the
+// page tests hand the same context down here: useCompanionStills stays disabled without a person.
+const page = (person: Roster | null = null) => renderWithQueryClient(<WakeWordPersonContext.Provider value={person}><MemoryRouter initialEntries={["/activity"]}><Routes><Route path="/activity" element={<ActivityPage />} /></Routes></MemoryRouter></WakeWordPersonContext.Provider>);
 
 describe("ActivityPage with notifications merged in", () => {
   test("shows a notice in the same card style as a job, a thumbnail for the finished picture, and no Older messages link", async () => {
@@ -52,11 +57,30 @@ describe("ActivityPage with notifications merged in", () => {
     } finally { api.restore(); }
   });
 
+  test("a sender row shows the companion still through the StatusCard thumbnail", async () => {
+    const api = setup();
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
+      if (url.includes("/api/notifications/history")) return Promise.resolve(Response.json([]));
+      if (url.includes("/api/companions/avatar")) return Promise.resolve(Response.json({ avatar: { id: "companion-1", name: "Marlow", key: "marlow", version: "1", portrait: "/api/companions/companion-1/still", states: {} } }));
+      if (url.includes("/api/activity/seen")) return Promise.resolve(Response.json({ seenAt: now() }));
+      if (url.includes("/api/activity")) return Promise.resolve(Response.json({ ...list, items: [{ id: "notice:sender", source: "notice", state: "done", title: "A note arrived", line: null, percent: null, typicalMinutes: null, href: null, at: now(), thumbnailUrl: null, sender: { name: "Marlow", companion_id: "companion-1" } }] }));
+      return Promise.resolve(new Response("{}", { status: 200 }));
+    }) as unknown as typeof fetch;
+    try {
+      const view = page(makePerson("owner"));
+      await waitFor(() => expect(view.getByText("Marlow: A note arrived")).toBeTruthy());
+      await waitFor(() => expect(document.querySelector('img[src="/api/companions/companion-1/still"]')).not.toBeNull());
+    } finally { api.restore(); globalThis.fetch = originalFetch; }
+  });
+
   test("an empty list says messages too, and still has no Older messages link", async () => {
     const original = globalThis.fetch;
     globalThis.fetch = mock((input: RequestInfo | URL) => {
       const url = typeof input === "string" ? input : input.toString();
       if (url.includes("/api/notifications/history")) return Promise.resolve(Response.json([]));
+      if (url.includes("/api/companions/avatar")) return Promise.resolve(Response.json({ avatar: { id: "companion-1", name: "Marlow", key: "marlow", version: "1", portrait: "/api/companions/companion-1/still", states: {} } }));
       if (url.includes("/api/activity/seen")) return Promise.resolve(Response.json({ seenAt: now() }));
       if (url.includes("/api/activity")) return Promise.resolve(Response.json({ seenAt: null, dot: "none", items: [] }));
       return Promise.resolve(new Response("{}", { status: 200 }));

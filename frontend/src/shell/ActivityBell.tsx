@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { i18n } from "@lingui/core";
 import type { ActivityPopoverItem, ActivityNotice } from "@maipai/ui/src/elements/activity-popover";
 import { ACTIVITY_KEY, ACTIVITY_PATH } from "@/shell/activity";
-import { useActivityFeed, type FeedItem } from "@/shell/activityFeed";
+import { useActivityFeed, withSenderStills, type FeedItem } from "@/shell/activityFeed";
 import { ACTIVITY_CARD_KIND, actionLabel, feedIcon, isFinished, lineOf, stateWord } from "@/shell/activityRows";
 import { NOTIFICATIONS_HISTORY_QUERY_KEY, NOTIFICATIONS_QUERY_KEY } from "@/shell/NotificationBell";
 import { api } from "@/lib/api";
@@ -12,6 +12,7 @@ import { requestJson } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 import type { ActivityMeters } from "@maipai/ui/src/elements/activity-popover";
 import { useStatusSummary } from "@/shell/StatusIndicator";
+import { useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 
 // The Activity bell in the header (STUDIO-LOOK-01, Artlist-style): the viewer's own making jobs with a thumbnail and live progress.
 // The rows come from the same helpers as the Activity page (state word, line, icon and card kind are shared there). The rail's Activity entry stays.
@@ -73,7 +74,8 @@ export function useRunStatus(enabled: boolean, ageBand?: string) {
   const computer = useQuery({ queryKey: ["ai-stack-resources-summary"], queryFn: () => requestJson<ComputerSummary>("/api/ai/stack/resources/summary"), enabled, refetchInterval: 5_000, retry: false });
   const tasks = activityPopoverItems(feed.items);
   const running = tasks.find((item) => item.state === "running");
-  const notices: ActivityNotice[] = feed.items.filter((row) => row.source === "notice").map((row) => ({ id: row.id, title: row.title, ...(row.line ? { line: row.line } : {}), tone: row.state === "attention" ? "attention" : "info" }));
+  const noticeRows = feed.items.filter((row) => row.source === "notice");
+  const notices: ActivityNotice[] = noticeRows.map((row) => ({ id: row.id, title: row.title, ...(row.line ? { line: row.line } : {}), tone: row.state === "attention" ? "attention" : "info" }));
   return {
     idle: { level: summary.level, text: summary.text },
     ...(running ? { running: { ...(running.progress === undefined ? {} : { percent: running.progress }), title: running.title } } : {}),
@@ -90,6 +92,9 @@ export function useActivityPopoverProps(enabled: boolean, ageBand?: string) {
   const client = useQueryClient();
   const feed = useActivityFeed(enabled);
   const runStatus = useRunStatus(enabled, ageBand);
+  const noticeRows = feed.items.filter((row) => row.source === "notice");
+  const senderIds = [...new Set(noticeRows.flatMap((row) => row.sender ? [row.sender.companion_id] : []))];
+  const stills = useCompanionStills(senderIds);
   const clear = (row: FeedItem) => {
     void (async () => {
       try {
@@ -106,7 +111,11 @@ export function useActivityPopoverProps(enabled: boolean, ageBand?: string) {
       }
     })();
   };
-  const items = activityPopoverItems(feed.items, clear);
+  const rowsWithStills = withSenderStills(feed.items, stills);
+  const items = activityPopoverItems(rowsWithStills, clear).map((item) => {
+    const row = rowsWithStills.find((candidate) => candidate.id === item.id);
+    return row?.sender ? { ...item, subtitle: `${row.sender.name}:` } : item;
+  });
   return {
     items,
     trigger: "capsule" as const,

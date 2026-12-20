@@ -18,6 +18,7 @@ import { getHouseholdCompanion, householdCompanionAuthorId, listHouseholdCompani
 import type { PersonRow } from "@/types";
 import { readLook } from "@/lib/companionLook";
 import { getDeviceSettingValue } from "@/lib/settings";
+import { registerNotificationCompanionResolver } from "@/lib/notificationCompanion";
 
 const FORMALITY: Record<Persona["formality"], string> = {
   casual: "Talks like a friend.",
@@ -99,6 +100,13 @@ export function currentCompanionId(person: PersonRow): string {
   const band = speakerAgeBand(person, new Date());
   const picked = resolvePersona(getPersonSettingValue(person, "persona.active_id"));
   return companionFits(band, picked.floor) ? picked.id : "default";
+}
+
+export function registerCompanionNotificationResolver(): void {
+  registerNotificationCompanionResolver((person) => {
+    const persona = resolvePersona(currentCompanionId(person));
+    return { id: persona.id, display_name: persona.display_name };
+  });
 }
 
 /** Whether this person may see and pick this companion. */

@@ -1943,6 +1943,7 @@ describe("ChatPage (getmaipai/home#181: project result reload)", () => {
       subjectTurnId,
       memoryIds: null,
       toast: true,
+      sender: null,
     };
   }
 

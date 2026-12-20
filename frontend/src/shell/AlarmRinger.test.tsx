@@ -12,7 +12,7 @@ spyOnToast();
 afterEach(cleanup);
 
 function alarm(id: string, createdAt: string, subjectJobId = `job-${id}`, text = "Your alarm"): NotificationDeliveryView {
-  return { id, typeId: "alarm.due", level: "time_sensitive", text, channels: ["in_app"], createdAt, readAt: null, dismissedAt: null, subjectTurnId: null, subjectJobId, memoryIds: null, toast: false };
+  return { id, typeId: "alarm.due", level: "time_sensitive", text, channels: ["in_app"], createdAt, readAt: null, dismissedAt: null, subjectTurnId: null, subjectJobId, memoryIds: null, toast: false, sender: null };
 }
 
 describe("AlarmRinger", () => {

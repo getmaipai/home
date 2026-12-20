@@ -9,7 +9,7 @@ afterEach(cleanup);
 
 const person = { id: "person-1", display_name: "Nova", role: "adult" } as Roster;
 function notification(id: string, typeId: string): NotificationDeliveryView {
-  return { id, typeId, level: typeId === "engines.problem" ? "time_sensitive" : typeId === "safety.flagged_turn" ? "immediate" : "passive", text: "Engine issue", channels: ["in_app"], createdAt: "2026-09-30T00:00:00Z", readAt: null, dismissedAt: null, subjectTurnId: null, memoryIds: null, toast: true };
+  return { id, typeId, level: typeId === "engines.problem" ? "time_sensitive" : typeId === "safety.flagged_turn" ? "immediate" : "passive", text: "Engine issue", channels: ["in_app"], createdAt: "2026-09-30T00:00:00Z", readAt: null, dismissedAt: null, subjectTurnId: null, memoryIds: null, toast: true, sender: null };
 }
 
 describe("browser alerts", () => {

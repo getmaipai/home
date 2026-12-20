@@ -16,6 +16,7 @@ import { calendarClashChecks } from "@/lib/accounts/calendarClash";
 import { openCalendarSessionFor, openReplyCheckClient } from "@/lib/accounts/sessions";
 import { sweepNowPlaying } from "@/lib/music/nowPlaying";
 import { startLiveArtSweep } from "@/lib/companionArtCheck";
+import { registerCompanionNotificationResolver } from "@/lib/companionsApp";
 import { reconcileInterruptedPackJobs } from "@/lib/companionPackMaker";
 import { reconcileInterruptedEditJobs } from "@/lib/imageEdit";
 import { sweepStalePresence } from "@/lib/handoff";
@@ -327,6 +328,7 @@ ensureCoreJob("packages.warm", "every:15m");
 // real, dispatchable ones in F's registry before the first turn or
 // scheduled job could ever try to trigger() one.
 registerAllPackageNotificationTypes();
+registerCompanionNotificationResolver();
 // PROJECT-PKGTYPE-01: every bundled `kind: "project"` package's own
 // manifest + plan.json becomes a real, registered project type before
 // the first turn could ever offer start_project.

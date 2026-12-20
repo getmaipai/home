@@ -63,6 +63,7 @@ function notification(id: string, text: string, opts?: { typeId?: string; toast?
     memoryIds: null,
     // Default to true; the memory.updated tests pass `toast: false`.
     toast: opts?.toast ?? true,
+    sender: null,
   };
 }
 

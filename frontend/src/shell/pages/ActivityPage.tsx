@@ -9,7 +9,7 @@ import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { dayHeading, dayKey } from "@maipai/ui/src/relativeTime";
 import { api } from "@/lib/api";
 import { ACTIVITY_KEY } from "@/shell/activity";
-import { draftAskText, reminderAskText, useActivityFeed, type FeedItem } from "@/shell/activityFeed";
+import { draftAskText, reminderAskText, useActivityFeed, withSenderStills, type FeedItem } from "@/shell/activityFeed";
 import { ACTIVITY_CARD_KIND, actionLabel, feedIcon, isFinished, leadIcon, lineOf, stateWord } from "@/shell/activityRows";
 import { NOTIFICATIONS_HISTORY_QUERY_KEY, NOTIFICATIONS_QUERY_KEY } from "@/shell/NotificationBell";
 import { useTabItem } from "@/shell/tabIdentity";
@@ -17,6 +17,7 @@ import { PageHeading } from "@/shell/PageHeading";
 import { isOwnerOrAdminRole } from "@/lib/api";
 import { useContext } from "react";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
+import { useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 
 // ACTIVITY-PAGE-01 (PRO-LOOK-01 sections 20 to 25; RULES.md S6, the Activity row) plus ACTIVITY-MERGE-01: the viewer's own jobs and
 // status messages in one list, newest first, grouped by day, each drawn as the kit StatusCard. The hub words every line
@@ -43,7 +44,10 @@ export function ActivityPage() {
   const feed = useActivityFeed();
   const household = useQuery({ queryKey: ["activity-household"], queryFn: api.householdActivity, retry: false, enabled: !!person && isOwnerOrAdminRole(person.role) });
   const marked = useRef(false);
-  const groups = useMemo(() => groupByDay(feed.items), [feed.items]);
+  const senderIds = [...new Set(feed.items.flatMap((item) => item.sender ? [item.sender.companion_id] : []))];
+  const stills = useCompanionStills(senderIds);
+  const rowsWithStills = useMemo(() => withSenderStills(feed.items, stills), [feed.items, stills]);
+  const groups = useMemo(() => groupByDay(rowsWithStills), [rowsWithStills]);
 
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -157,7 +161,7 @@ export function ActivityPage() {
                         kind={ACTIVITY_CARD_KIND[item.state]}
                         tone={item.state === "done" || item.state === "waiting" ? "neutral" : undefined}
                         stateWord={stateWord(item.state)}
-                        title={item.title}
+                        title={item.sender ? `${item.sender.name}: ${item.title}` : item.title}
                         line={lineOf(item)}
                         thumb={item.thumbnailUrl ?? undefined}
                         icon={feedIcon(item)}

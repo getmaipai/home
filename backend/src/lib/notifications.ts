@@ -46,6 +46,7 @@ import { wallClockMinutes } from "@/lib/wallClock";
 import { renderNotification, renderNotificationFor } from "@/lib/i18nServer";
 import type { Result } from "@/lib/result";
 import { isOwnerOrAdmin } from "@/lib/access";
+import { notificationCompanionFor } from "@/lib/notificationCompanion";
 
 function renderTemplate(template: string, vars: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (match, name: string) => vars[name] ?? match);
@@ -396,6 +397,7 @@ export interface NotificationDeliveryView {
    * registered a type whose manifest predates the field) is treated as
    * `true` - toasting is the least surprising default. */
   toast: boolean;
+  sender: { name: string; companion_id: string } | null;
 }
 
 /** A coding alert's session id, validated so a bad value never lands in a screen path. */
@@ -409,6 +411,14 @@ function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDe
   const summaryConversation = (row.typeId === "mail.reply_arrived" || row.typeId === "task.finished") && row.subjectTurnId
     ? db.select({ conversationId: conversationTurns.conversationId }).from(conversationTurns).where(eq(conversationTurns.id, row.subjectTurnId)).get()?.conversationId ?? null
     : null;
+  const type = getNotificationType(row.typeId);
+  // A sender is meaningful only for a private, person-audience delivery. Resolve from
+  // this row's recipient, never from subjectPersonId or another household member.
+  const recipient = type?.audience === "person"
+    ? db.select().from(people).where(and(eq(people.id, row.recipientId), isNull(people.deletedAt))).get() as PersonRow | undefined
+    : undefined;
+  const companion = recipient ? notificationCompanionFor(recipient) : null;
+  const sender = companion ? { name: assistantNameFor(recipient!.id) ?? companion.display_name, companion_id: companion.id } : null;
   return {
     id: row.id,
     typeId: row.typeId,
@@ -428,6 +438,7 @@ function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDe
     ...(codingSession ? { action: { kind: "open_screen" as const, screen: `apps/code/${codingSession}` } } : {}),
     ...(summaryConversation ? { action: { kind: "open_conversation" as const, conversationId: summaryConversation } } : {}),
     toast: getNotificationType(row.typeId)?.toast ?? true,
+    sender,
   };
 }
 

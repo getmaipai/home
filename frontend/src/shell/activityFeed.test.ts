@@ -1,6 +1,6 @@
 // ACTIVITY-MERGE-01: Activity and Notifications are one list. A notification becomes a feed row shaped like a job row, and the two sort together.
 import { describe, expect, test } from "bun:test";
-import { mergeFeed, noticeToFeedItem } from "@/shell/activityFeed";
+import { mergeFeed, noticeToFeedItem, withSenderStills } from "@/shell/activityFeed";
 import type { ActivityItemView, NotificationDeliveryView } from "@/lib/api";
 
 const day = 24 * 3_600_000;
@@ -65,4 +65,13 @@ test("a browser or coding step waiting for the person asks to be reviewed and li
 test("the needs-you link names the session, ids only", () => {
   const notice = { id: "n2", typeId: "browser.needs_you", link: "/browser", level: "time_sensitive", text: "A browser step is waiting for you.", values: { session: "s-own-123456" }, createdAt: "2026-12-19T12:00:00Z", readAt: null, dismissedAt: null };
   expect(noticeToFeedItem(notice as never).href).toBe("/browser?session=s-own-123456");
+});
+
+test("sender rows use the companion still while keeping their thumbnail fallback", () => {
+  const rows = [
+    { ...noticeToFeedItem(notice()), sender: { name: "Marlow", companion_id: "companion-1" } },
+    { ...noticeToFeedItem(notice({ id: "n2" })), sender: { name: "Sage", companion_id: "companion-2" }, thumbnailUrl: "/existing" },
+  ];
+  const out = withSenderStills(rows, { "companion-1": "/still/marlow", "companion-2": undefined });
+  expect(out.map((row) => row.thumbnailUrl)).toEqual(["/still/marlow", "/existing"]);
 });
