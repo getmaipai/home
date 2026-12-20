@@ -783,7 +783,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionTalkJobs.ts` | talkJobBusy, talkJobFor, startCompanionTalk, publicTalkJob, cancelTalkJob, clearCompanionTalkJobs |
 | `backend/src/lib/companionTalkMaker.ts` | TALK_SHAPES, TALK_KEEP, TALK_EYES, talkCropGeometry, makeTalkPicture, cutTalkCrop |
 | `backend/src/lib/companions.ts` | companionsAllowed |
-| `backend/src/lib/companionsApp.ts` | currentCompanionId, mayUseCompanion, companionAreaOn, canCreateCompanion, cardOf, listCompanionCards |
+| `backend/src/lib/companionsApp.ts` | currentCompanionId, registerCompanionNotificationResolver, mayUseCompanion, companionAreaOn, canCreateCompanion, cardOf |
 | `backend/src/lib/composer.ts` | COMPOSE_FALLBACK_LINE, COMPOSER_MAX_CALLS, COMPOSE_FAILURE_LINE, DEFAULT_MOVES, groundedIn, emptyLookupLine |
 | `backend/src/lib/composer/modes.ts` | qualityFor, composerModesFor, composerHintSpec |
 | `backend/src/lib/composerHint.ts` | composerHintAllowed, resolveComposerHint, composerHintItem, fillComposerDefaults |
@@ -1324,6 +1324,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/newsMinorFloor.ts` | applyNewsMinorFloor |
 | `backend/src/lib/noLinkWalk.ts` | walkNoLinks |
 | `backend/src/lib/notAvailable.ts` | NOT_AVAILABLE_HERE |
+| `backend/src/lib/notificationCompanion.ts` | registerNotificationCompanionResolver, notificationCompanionFor |
 | `backend/src/lib/notificationCopy.ts` | NOTIFICATION_COPY |
 | `backend/src/lib/notificationCopyEs.ts` | NOTIFICATION_ES |
 | `backend/src/lib/notificationTypes.ts` | NOTIFICATION_TYPES, registerPackageNotificationTypes, getNotificationType |
