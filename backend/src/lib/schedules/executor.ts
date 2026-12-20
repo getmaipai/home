@@ -165,7 +165,11 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
   let folderChat: { conversationId: string } | undefined;
   if (row.folderId) {
     const { createConversation } = await import("@/lib/conversationHistory");
-    const made = createConversation(person, { folderId: row.folderId, companionId: row.companionId });
+    const { resolvePersona } = await import("@/lib/persona");
+    const { currentCompanionId } = await import("@/lib/companionsApp");
+    const folderPersona = row.companionId ? resolvePersona(row.companionId) : null;
+    const folderCompanion = row.companionId === null ? currentCompanionId(person) : folderPersona?.id === row.companionId ? row.companionId : null;
+    const made = createConversation(person, { folderId: row.folderId, companionId: folderCompanion });
     if (made.ok) folderChat = { conversationId: made.value.id };
   }
   const previousResult = !once ? db.select({ body: artifacts.body }).from(artifacts)
@@ -173,7 +177,7 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
     .orderBy(desc(artifacts.createdAt)).limit(1).get()?.body : undefined;
   const { resolvePersona } = await import("@/lib/persona");
   const resolved = row.companionId ? resolvePersona(row.companionId) : null;
-  const savedCompanion = resolved?.id === row.companionId ? row.companionId : null;
+  const savedCompanion = row.companionId === null ? undefined : resolved?.id === row.companionId ? row.companionId : null;
   const result = await (deps.runTurn ?? runTurnNext)(person, "chat", what.text, { ...(folderChat ?? {}), backgroundCompanionId: savedCompanion, background: { grants: () => [], ...(previousResult !== undefined ? { scheduledPreviousResult: previousResult } : {}) } });
   if (!result.ok) {
     if (once) markFailed(row.id, now);

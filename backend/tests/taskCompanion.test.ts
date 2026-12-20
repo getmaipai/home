@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, mock, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { conversations, memoryRecords, people, scheduledJobs, scheduledTasks } from "@/db/schema";
+import { createChatFolder } from "@/lib/chatFolders";
 import { createConversation, resolveOrCreateConversation } from "@/lib/conversationHistory";
 import { HUB_FIRE_JOB, fireHubTurnTask } from "@/lib/schedules/executor";
 import { topicMessagesForId } from "@/lib/topicPrompt";
@@ -72,6 +73,54 @@ test("a scheduled turn runs in the saved companion conversation, not the latest 
   expect(captured.conversationId).toBeUndefined();
   const resolved = resolveOrCreateConversation(person, "chat", undefined, { companionId: "default" });
   expect(resolved.ok && resolved.value.companion_id).toBe("default");
+});
+
+test("a legacy scheduled turn with no companion uses the current companion", async () => {
+  const client = new TestClient();
+  await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+  const person = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
+  const now = new Date();
+  db.insert(scheduledTasks).values({ id: "task-legacy-companion", person: person.id, kind: "turn", executor: "hub", onceAt: now.toISOString(), time: null, days: null, zone: "UTC", what: JSON.stringify({ text: "hello" }), enabled: true, state: "active", pausedReason: null, externalRef: null, grantSnapshot: "[]", deliverOn: null, provenance: "app", createdAt: now.toISOString(), updatedAt: now.toISOString(), hlc: "1:0:test", deletedAt: null, folderId: null, companionId: null }).run();
+  const job = { id: "job-legacy-companion", kind: "core", packageId: "core", job: HUB_FIRE_JOB, personId: person.id, inputs: JSON.stringify({ taskId: "task-legacy-companion" }), when: now.toISOString(), recurring: false, nextRunAt: now.toISOString(), status: "pending", createdAt: now.toISOString() };
+  let captured: { backgroundCompanionId?: string | null } = {};
+  await fireHubTurnTask(job as never, { now: () => now, allowsBackground: () => true, runTurn: async (_p, _s, _t, opts) => { captured = opts; return { ok: true, kind: "immediate", value: {} } as unknown as TurnImmediateResult; } });
+  expect(captured.backgroundCompanionId).toBeUndefined();
+});
+
+test("a folder scheduled turn ignores a removed companion", async () => {
+  const client = new TestClient();
+  await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+  const person = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
+  const now = new Date();
+  db.insert(scheduledTasks).values({ id: "task-removed-companion", person: person.id, kind: "turn", executor: "hub", onceAt: now.toISOString(), time: null, days: null, zone: "UTC", what: JSON.stringify({ text: "hello" }), enabled: true, state: "active", pausedReason: null, externalRef: null, grantSnapshot: "[]", deliverOn: null, provenance: "app", createdAt: now.toISOString(), updatedAt: now.toISOString(), hlc: "1:0:test", deletedAt: null, folderId: "folder-missing", companionId: "companion-removed" }).run();
+  const job = { id: "job-removed-companion", kind: "core", packageId: "core", job: HUB_FIRE_JOB, personId: person.id, inputs: JSON.stringify({ taskId: "task-removed-companion" }), when: now.toISOString(), recurring: false, nextRunAt: now.toISOString(), status: "pending", createdAt: now.toISOString() };
+  let folderCompanion: string | null | undefined;
+  let captured: { backgroundCompanionId?: string | null } = {};
+  // Missing folder means no chat is created, but the task still reaches the turn runner.
+  await fireHubTurnTask(job as never, { now: () => now, allowsBackground: () => true, runTurn: async (_p, _s, _t, opts) => { folderCompanion = opts.conversationId; captured = opts; return { ok: true, kind: "immediate", value: {} } as unknown as TurnImmediateResult; } });
+  expect(folderCompanion).toBeUndefined();
+  expect(captured.backgroundCompanionId).toBeNull();
+});
+
+test("a legacy folder task uses the current companion in its folder conversation", async () => {
+  const client = new TestClient();
+  await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+  const person = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
+  const { currentCompanionId } = await import("@/lib/companionsApp");
+  const expectedCompanion = currentCompanionId(person);
+  const now = new Date();
+  const folder = createChatFolder(person, { name: "Project" } as never);
+  if (!folder.ok) throw new Error(folder.error);
+  const folderId = folder.value.id;
+  const taskId = "task-current-folder-companion";
+  db.insert(scheduledTasks).values({ id: taskId, person: person.id, kind: "turn", executor: "hub", onceAt: now.toISOString(), time: null, days: null, zone: "UTC", what: JSON.stringify({ text: "hello" }), enabled: true, state: "active", pausedReason: null, externalRef: null, grantSnapshot: "[]", deliverOn: null, provenance: "app", createdAt: now.toISOString(), updatedAt: now.toISOString(), hlc: "1:0:test", deletedAt: null, folderId, companionId: null }).run();
+  const job = { id: "job-current-folder-companion", kind: "core", packageId: "core", job: HUB_FIRE_JOB, personId: person.id, inputs: JSON.stringify({ taskId }), when: now.toISOString(), recurring: false, nextRunAt: now.toISOString(), status: "pending", createdAt: now.toISOString() };
+  let captured: { backgroundCompanionId?: string | null; conversationId?: string } = {};
+  await fireHubTurnTask(job as never, { now: () => now, allowsBackground: () => true, runTurn: async (_p, _s, _t, opts) => { captured = opts; return { ok: true, kind: "immediate", value: {} } as unknown as TurnImmediateResult; } });
+  expect(captured.conversationId).toBeDefined();
+  const conversation = db.select().from(conversations).where(eq(conversations.id, captured.conversationId!)).get();
+  expect(conversation?.folderId).toBe(folderId);
+  expect(conversation?.companionId).toBe(expectedCompanion);
 });
 
 test("errand prompt uses only its companion persona and companion plus shared memories", async () => {
