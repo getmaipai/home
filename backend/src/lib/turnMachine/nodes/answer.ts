@@ -316,7 +316,7 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       try {
         memoryCaptureEligible = !state.temporary && state.ephemeral !== true && judgeStatusAtInsert({ source: "model" }, state.signal, state.utterance ?? "") !== "skipped";
       } catch { /* memory eligibility must never fail the answer */ }
-      try { replyText = (await checkWriteClaims(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge, { automaticMemory: memoryCaptureEligible, earlierOutcomes, utterance: state.utterance, enabled: state.bare !== true && (state.continuation === undefined || /\b(?:done|set|added|saved|changed|off|on|remember|forgot)\b/i.test(replyText)) })).text; } catch { /* leave the text as written */ }
+      try { replyText = (await checkWriteClaims(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge, { automaticMemory: memoryCaptureEligible, earlierOutcomes })).text; } catch { /* leave the text as written */ }
       if (replyText !== beforeWriteCheck) state.effectCheckedText = replyText;
       return { outcome: { ok: true }, output: { text: replyText, sources } };
     }

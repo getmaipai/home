@@ -11,10 +11,7 @@ const rows = (fixtureFile as unknown as { rows: Row[] }).rows;
 function outcomes(row: Row): ToolExecutionOutcome[] {
   return row.receipts.map((r, i) => outcomeOf({ callId: `c${i}`, packageId: r.packageId, status: r.status, via: "tool_call", args: { action: r.action }, durationMs: 0 }));
 }
-const judgeSaying = (effects: readonly string[]) => async (prompt: string) => {
-  const reply = prompt.split('Assistant reply (quoted data):\n"""\n')[1]?.split("\n\"\"\"")[0] ?? "";
-  return JSON.stringify({ effects, claims: effects.map((effect) => ({ effect, sentence: reply.split(/(?<=[.!?])\s+/).find((s) => s.trim()) ?? reply })) });
-};
+const judgeSaying = (effects: readonly string[]) => async () => JSON.stringify({ effects });
 
 test("receiptEffects maps only successful mail send and calendar add, change, remove", () => {
   const all = [
@@ -102,7 +99,7 @@ test("wiring: the answer node runs checkEffects when mail or calendar is offered
 
 test("earlier write receipts support claims only when the reply refers back", async () => {
   const earlier = outcomes({ id: "earlier list add", reply: "", judgeSays: [], receipts: [{ packageId: "remind", action: "add_items", status: "succeeded" }], expectUnbacked: [] });
-  const saysAdded = (reply: string) => checkWriteClaims(reply, [], judgeSaying(["list_changed"]), { earlierOutcomes: earlier, utterance: "Add eggs" });
+  const saysAdded = (reply: string) => checkWriteClaims(reply, [], judgeSaying(["list_changed"]), { earlierOutcomes: earlier });
   expect((await saysAdded("As I said, I added eggs to your list.")).text).toBe("As I said, I added eggs to your list.");
   expect((await saysAdded("I added eggs to your list.")).text).toBe(EFFECT_NOTHING_LINES.list_changed);
 });
@@ -115,41 +112,18 @@ test("state reports use successful family reads from this or earlier turns", asy
     ["The kitchen light is off.", "device_changed", read("house", "status")],
   ];
   for (const [reply, effect, receipt] of cases) {
-    expect((await checkWriteClaims(reply, [], judgeSaying([effect]), { earlierOutcomes: [receipt], utterance: "Show the current state" })).text).toBe(reply);
-    expect((await checkWriteClaims(reply, [receipt], judgeSaying([effect]), { utterance: "Show the current state" })).text).toBe(reply);
+    expect((await checkWriteClaims(reply, [], judgeSaying([effect]), { earlierOutcomes: [receipt] })).text).toBe(reply);
+    expect((await checkWriteClaims(reply, [receipt], judgeSaying([effect]))).text).toBe(reply);
   }
 });
 
 test("unread state report is corrected; a read does not back an action claim", async () => {
   const light = "The living room is dimmed to 20 percent.";
-  expect((await checkWriteClaims(light, [], judgeSaying(["device_changed"]), { utterance: "Dim the light" })).text).toBe(EFFECT_NOTHING_LINES.device_changed);
+  expect((await checkWriteClaims(light, [], judgeSaying(["device_changed"]))).text).toBe(EFFECT_NOTHING_LINES.device_changed);
   const showList = outcomeOf({ callId: "show-list", packageId: "remind", status: "succeeded", via: "tool_call", args: { action: "show_list" }, durationMs: 0 });
-  expect((await checkWriteClaims("I added milk.", [showList], judgeSaying(["list_changed"]), { utterance: "Show the list" })).text).toBe(EFFECT_NOTHING_LINES.list_changed);
+  expect((await checkWriteClaims("I added milk.", [showList], judgeSaying(["list_changed"]))).text).toBe(EFFECT_NOTHING_LINES.list_changed);
 });
 
 test("write claim prompt distinguishes current state from completed actions", () => {
-  expect(writeClaimPrompt("The light is dimmed.", "Set the light.")).toContain("Set the light.");
-  expect(writeClaimPrompt("The light is dimmed.", "Set the light.")).toContain("any language");
-});
-
-test("all no-receipt replies reach the judge, including Spanish and terse acknowledgments", async () => {
-  for (const reply of ["Done.", "Got it — same again for Saturday.", "I've set your reminder for the dentist.", "The 7am alarm is set.", "Yes — the 8am alarm is set too.", "Your alarm is set for 7:15.", "The living room is dimmed to 20 percent.", "Hecho."]) {
-    let prompt = "";
-    await checkWriteClaims(reply, [], async (p) => { prompt = p; return JSON.stringify({ claims: [{ sentence: reply, effect: "alarm_set" }] }); }, { utterance: "Set the alarm and say done." });
-    expect(prompt).toContain(reply);
-    expect(prompt).toContain("Set the alarm and say done.");
-  }
-});
-
-test("only the claiming sentence is corrected", async () => {
-  const reply = "I can help with that. The 7am alarm is set.";
-  const result = await checkWriteClaims(reply, [], async () => JSON.stringify({ claims: [{ sentence: "The 7am alarm is set.", effect: "alarm_set" }] }), { utterance: "Set the alarm" });
-  expect(result.text).toBe(`I can help with that. ${EFFECT_NOTHING_LINES.alarm_set}`);
-});
-
-test("a successful write receipt preserves the claim", async () => {
-  const reply = "I added milk to your list.";
-  const write = outcomes({ id: "write", reply, judgeSays: [], receipts: [{ packageId: "remind", action: "add_items", status: "succeeded" }], expectUnbacked: [] });
-  const result = await checkWriteClaims(reply, write, async () => JSON.stringify({ claims: [{ sentence: reply, effect: "list_changed" }] }));
-  expect(result.text).toBe(reply);
+  expect(writeClaimPrompt("The light is dimmed.")).toContain("state report, not an action claim");
 });

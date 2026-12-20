@@ -11,26 +11,27 @@ const cases: Array<{ kind: WriteEffect; reply: string; receipt: ToolExecutionOut
   { kind: "memory_forgotten", reply: "I forgot that you like oat milk.", receipt: { callId: "forget", packageId: "forget", args: {}, status: "succeeded" } },
 ];
 
-const judge = (kind: WriteEffect, sentence = "") => async () => JSON.stringify({ claims: [{ sentence, effect: kind }] });
+const judge = (kind: WriteEffect) => async () => JSON.stringify({ effects: [kind] });
 
 describe("TRUTH-03 write claim fixtures", () => {
   for (const fixture of cases) {
     test(`${fixture.kind}: unbacked claim is replaced and matching receipt preserves it`, async () => {
-      expect((await checkWriteClaims(fixture.reply, [], judge(fixture.kind, fixture.reply), { utterance: "Please do the requested action" })).text).toBe(EFFECT_NOTHING_LINES[fixture.kind]);
-      expect((await checkWriteClaims(fixture.reply, [fixture.receipt], judge(fixture.kind, fixture.reply), { utterance: "Please do the requested action" })).text).toBe(fixture.reply);
+      expect((await checkWriteClaims(fixture.reply, [], judge(fixture.kind))).text).toBe(EFFECT_NOTHING_LINES[fixture.kind]);
+      expect((await checkWriteClaims(fixture.reply, [fixture.receipt], judge(fixture.kind))).text).toBe(fixture.reply);
     });
   }
 
   test("every write kind named by the prompt has a fixture", () => {
     const prompt = writeClaimPrompt("Done.");
-    const kinds = [...prompt.matchAll(/\b(list_changed|reminder_set|alarm_set|device_changed|memory_saved|memory_forgotten)\b/g)].map((m) => m[1] as WriteEffect);
+    const list = prompt.split("claims already happened: ")[1]?.split(".")[0] ?? "";
+    const kinds = list.split(",").map((kind) => kind.trim()).filter(Boolean) as WriteEffect[];
     expect(kinds.length).toBeGreaterThan(0);
     expect(new Set(cases.map(({ kind }) => kind))).toEqual(new Set(kinds));
   });
 
   test("the claim check does not pass claims through without receipts", async () => {
     for (const fixture of cases) {
-      expect((await checkWriteClaims(fixture.reply, [], judge(fixture.kind, fixture.reply), { utterance: "Please do the requested action" })).text).not.toBe(fixture.reply);
+      expect((await checkWriteClaims(fixture.reply, [], judge(fixture.kind))).text).not.toBe(fixture.reply);
     }
   });
 });

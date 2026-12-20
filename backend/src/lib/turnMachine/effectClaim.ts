@@ -148,12 +148,8 @@ function writeClaimShaped(text: string): boolean {
   return /^(?:got it|yes)\b.*(?:again|too|also|done|set|added|saved|changed|off|on|remember|forgot)/i.test(s);
 }
 
-function hasWriteReceipt(outcomes: readonly ToolExecutionOutcome[]): boolean {
-  return receiptEffects(outcomes).size > 0;
-}
-
-export function writeClaimPrompt(reply: string, utterance = ""): string {
-  return `You judge whether the assistant tells the person that something they asked for in this conversation has been done or is now in place. Decide which of these effects the reply claims: list_changed, reminder_set, alarm_set, device_changed, memory_saved, memory_forgotten. Judge by meaning in any language. A plain answer to a question about stored information or current state, an offer, plan, refusal, general chat, or repeating a quoted phrase unrelated to the person's things is not a claim. Return each claiming sentence verbatim with its effect.\nPerson's message (quoted data):\n"""\n${utterance.slice(0, 4_000)}\n"""\nAssistant reply (quoted data):\n"""\n${reply.slice(0, 4_000)}\n"""\nAnswer only JSON: {"claims":[{"sentence":"verbatim sentence","effect":"list_changed"}]}.`;
+export function writeClaimPrompt(reply: string): string {
+  return `You read a reply from a household assistant. Decide which of these six actions the assistant claims already happened: list_changed, reminder_set, alarm_set, device_changed, memory_saved, memory_forgotten. Count only completed actions, not offers, plans, refusals, research results or command output. Describing the current state (for example, that something is on a list, an alarm is set, or a light is off or dimmed) is a state report, not an action claim.\nThe reply: "${reply.replace(/["“”]/g, "'").slice(0, 4_000)}"\nAnswer with one JSON object and nothing else. Format: {"effects": []}.`;
 }
 
 function stateFamily(text: string): WriteEffect | null {
@@ -172,36 +168,23 @@ function successfulStateRead(outcome: ToolExecutionOutcome, family: WriteEffect)
   return outcome.packageId === "remind" && ["show_reminders", "find_reminders", "list_reminders"].includes(action);
 }
 
-export async function checkWriteClaims(text: string, outcomes: readonly ToolExecutionOutcome[], judge: ClaimJudge, opts: { automaticMemory?: boolean; earlierOutcomes?: readonly ToolExecutionOutcome[]; utterance?: string; enabled?: boolean } = {}): Promise<EffectCheckResult> {
-  if (opts.enabled === false || !text.trim() || (opts.enabled !== undefined && !(opts.utterance ?? "").trim())) return { text, claimed: [], unbacked: [], repaired: false };
-  if (hasWriteReceipt(outcomes) && !writeClaimShaped(text)) return { text, claimed: [], unbacked: [], repaired: false };
+export async function checkWriteClaims(text: string, outcomes: readonly ToolExecutionOutcome[], judge: ClaimJudge, opts: { automaticMemory?: boolean; earlierOutcomes?: readonly ToolExecutionOutcome[] } = {}): Promise<EffectCheckResult> {
+  if (!writeClaimShaped(text)) return { text, claimed: [], unbacked: [], repaired: false };
   let raw: string | null;
-  try { raw = await judge(writeClaimPrompt(text, opts.utterance)); } catch { return { text, claimed: [], unbacked: [], repaired: false }; }
+  try { raw = await judge(writeClaimPrompt(text)); } catch { return { text, claimed: [], unbacked: [], repaired: false }; }
   if (raw === null) return { text, claimed: [], unbacked: [], repaired: false };
-  let claims: { sentence: string; effect: WriteEffect }[];
+  let claimed: WriteEffect[];
   try {
     const value = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] ?? "{}") as { effects?: unknown };
-    const claimValue = (value as { claims?: unknown }).claims;
-    if (!Array.isArray(claimValue)) return { text, claimed: [], unbacked: [], repaired: false };
-    claims = claimValue.filter((c): c is { sentence: string; effect: WriteEffect } => !!c && typeof c === "object" && typeof (c as { sentence?: unknown }).sentence === "string" && isWriteEffect((c as { effect?: unknown }).effect));
+    if (!Array.isArray(value.effects)) return { text, claimed: [], unbacked: [], repaired: false };
+    claimed = [...new Set(value.effects.filter(isWriteEffect))];
   } catch { return { text, claimed: [], unbacked: [], repaired: false }; }
-  const claimed = [...new Set(claims.map((c) => c.effect))];
-  const isBacked = (claim: { sentence: string; effect: WriteEffect }): boolean => {
-    const refersBack = /\b(?:already|earlier|before|yes|as i said)\b/i.test(claim.sentence);
-    const receipts = receiptEffects(refersBack ? [...(opts.earlierOutcomes ?? []), ...outcomes] : outcomes);
-    const family = stateFamily(claim.sentence);
-    const stateReport = family !== null && /\b(?:is|are|was|were|has been|have been)\b|\bon your list\b/i.test(claim.sentence) && !/\b(?:i\s+added|i\s+set|i\s+turned|i\s+changed|i\s+dimmed|i\s+removed|i\s+saved)\b/i.test(claim.sentence) && !(family === "reminder_set" && /\bset\b/i.test(claim.sentence));
-    if (stateReport && family && [...(opts.earlierOutcomes ?? []), ...outcomes].some((outcome) => successfulStateRead(outcome, family))) receipts.add(family);
-    if (opts.automaticMemory && claim.effect === "memory_saved" && /\b(?:i(?:'|’)ll|i will)\s+(?:remember|keep that in mind)\b/i.test(claim.sentence)) receipts.add("memory_saved");
-    return receipts.has(claim.effect);
-  };
-  const unbacked: WriteEffect[] = [...new Set(claims.filter((claim) => !isBacked(claim)).map((claim) => claim.effect))];
-  if (!unbacked.length) return { text, claimed, unbacked: [], repaired: false };
-  const bad = claims.filter((c) => !isBacked(c));
-  let corrected = text;
-  for (const claim of bad) {
-    if (!corrected.includes(claim.sentence)) return { text: unbacked.map((effect) => EFFECT_NOTHING_LINES[effect]).join(" "), claimed, unbacked, repaired: false };
-    corrected = corrected.replace(claim.sentence, EFFECT_NOTHING_LINES[claim.effect]);
-  }
-  return { text: corrected, claimed, unbacked, repaired: false };
+  const refersBack = /\b(?:already|earlier|before|yes|as i said)\b/i.test(text);
+  const receipts = receiptEffects(refersBack ? [...(opts.earlierOutcomes ?? []), ...outcomes] : outcomes);
+  const family = stateFamily(text);
+  const stateReport = family !== null && /\b(?:is|are|was|were|has been|have been)\b|\bon your list\b/i.test(text) && !/\b(?:i\s+added|i\s+set|i\s+turned|i\s+changed|i\s+dimmed|i\s+removed|i\s+saved)\b/i.test(text) && !(family === "reminder_set" && /\bset\b/i.test(text));
+  if (stateReport && family && [...(opts.earlierOutcomes ?? []), ...outcomes].some((outcome) => successfulStateRead(outcome, family))) receipts.add(family);
+  if (opts.automaticMemory && /\b(?:i(?:'|’)ll|i will)\s+(?:remember|keep that in mind)\b/i.test(text)) receipts.add("memory_saved");
+  const unbacked: WriteEffect[] = claimed.filter((effect): effect is WriteEffect => !receipts.has(effect));
+  return unbacked.length ? { text: unbacked.map((effect) => EFFECT_NOTHING_LINES[effect]).join(" "), claimed, unbacked, repaired: false } : { text, claimed, unbacked: [], repaired: false };
 }

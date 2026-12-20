@@ -34,7 +34,6 @@ import { StatusChannel } from "@/lib/statusChannel";
 import { resolveOrCreateConversation, turnSubjectsOf } from "@/lib/conversationHistory";
 import type { ChatCompletionRequest } from "@maipai/spec/llm/ts/types.js";
 import type { PersonRow } from "@/types";
-import { __setClaimJudgeForTests } from "@/lib/turnMachine/nodes/answer";
 import type { SafetyResult } from "@maipai/spec/gen/ts/safety-result.js";
 import { getPersonSettingValue, setHouseholdSettingValue } from "@/lib/settings";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
@@ -45,7 +44,6 @@ beforeEach(() => {
   resetDb();
   __resetThrottleForTests();
   __resetRateLimiterForTests();
-  __setClaimJudgeForTests(async () => '{"claims":[]}');
 });
 
 describe("ACT-03 reply plans", () => {
@@ -91,7 +89,6 @@ describe("ACT-03 reply plans", () => {
 
 afterEach(() => {
   __resetLlmSupervisorForTests();
-  __setClaimJudgeForTests(undefined);
 });
 
 async function owner() {
@@ -614,26 +611,6 @@ describe("CHAT-01: one turn context shared by generation and the guards", () => 
     if (!result.ok) return;
     expect(result.value.source).toBe("model");
     expect(result.value.reply.text).toBe(LOCATION_REPLY);
-  });
-
-  test("write claims follow the surface gates", async () => {
-    const { client, actor } = await ownerWithPippa();
-    const child = db.select().from(people).where(eq(people.displayName, "Pippa")).get()!;
-    const falseClaim = "I turned off the porch light.";
-    const honest = "I haven't changed the lights.";
-    const claimJudge = async (prompt: string) => prompt.includes("You judge whether the assistant tells the person")
-      ? JSON.stringify({ claims: [{ sentence: falseClaim, effect: "device_changed" }] })
-      : '{"claims":[]}';
-    __setClaimJudgeForTests(claimJudge);
-    const childResult = await turnWith(child, "turn off the porch light", falseClaim);
-    expect(childResult.result.ok).toBe(true);
-    if (childResult.result.ok) expect(childResult.result.value.reply.text).toBe(honest);
-
-    const spokenResult = await turnWith(actor, "turn off the porch light", falseClaim, { speakerEvidence: { person: actor.id, basis: "voice", level: "confirmed" } });
-    expect(spokenResult.result.ok).toBe(true);
-    if (spokenResult.result.ok) expect(spokenResult.result.value.reply.text).toBe(honest);
-
-    void client;
   });
 });
 
