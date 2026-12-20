@@ -97,6 +97,8 @@ const REPLY_HANGOVER_S = 0.1;
 const REPLY_PAUSE_BUDGET = 2;
 const REPLY_PAUSE_WINDOW_MS = 10_000;
 const PLAYBACK_FRESH_MS = 700;
+// HUM-31: below this much voiced audio a pause is too short to read as "still thinking".
+export const HOLD_MIN_SPEECH_S = 1.5;
 
 // The Stack recognizer sometimes transcribes non-speech
 // sounds as bracketed/parenthetical annotations - "[BLANK_AUDIO]",
@@ -124,6 +126,9 @@ export type SttSessionEvent =
   | { t: "partial"; v: string; edge: true; end?: TurnEndScore }
   /** FEEL-1: enough sound to be speech reached the recognizer, but no words came out. `line` is added by the socket route. */
   | { t: "no_speech"; heard_sound: true; line?: string }
+  /** HUM-31: the endpointer answered not complete after at least HOLD_MIN_SPEECH_S of voiced audio, so the person paused without finishing.
+   * Serves both the robot's nod (HUM-32) and DUPLEX-07's spoken continuer. Sent at most once per utterance. Additive. */
+  | { t: "hold" }
   | { t: "timing"; speech_end_to_final_ms: number; silence_wait_ms: number };
 
 export class SttSession {
@@ -160,6 +165,8 @@ export class SttSession {
   private endpointDecision: boolean | null = null;
   private endpointGeneration = 0;
   private endpointCheckScheduled = false;
+  // HUM-31: whether a hold was already sent for the current utterance.
+  private holdSent = false;
   private chain: Promise<void> = Promise.resolve();
   private now: () => number;
   private playbackAt = 0;
@@ -398,6 +405,10 @@ export class SttSession {
         this.endpointDecision = timedOut ? true : complete;
         this.endpointPending = false;
         if (timedOut) console.info("STT endpointer timed out; finalizing at base silence");
+        if (!timedOut && !complete && !this.holdSent && this.lastVoicedLen >= HOLD_MIN_SPEECH_S * this.cfg.sampleRate) {
+          this.holdSent = true;
+          this.send({ t: "hold" });
+        }
         this.scheduleEndpointCheck();
       })
       .catch(() => {
@@ -578,6 +589,7 @@ export class SttSession {
     this.endpointDecision = null;
     this.endpointGeneration++;
     this.endpointCheckScheduled = false;
+    this.holdSent = false;
     this.silero?.reset();
   }
 }

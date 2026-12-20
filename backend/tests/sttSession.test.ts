@@ -780,6 +780,60 @@ describe("SttSession - RMS fallback VAD (no Silero model installed in tests)", (
   });
 });
 
+describe("SttSession hold event (HUM-31)", () => {
+  test("a not-complete answer after 2 s of speech sends one hold", async () => {
+    scriptTranscript("still thinking about it");
+    const events: SttTestEvent[] = [];
+    const session = new SttSession(endpointConfig({ isComplete: async () => false }, 0.8), (e) => events.push(e));
+    for (let i = 0; i < 200; i++) { session.pushPcm(loudFrame()); if (i % 50 === 49) await flush(); }
+    await flush();
+    await pushPause(session, 500);
+    expect(events.filter((event) => event.t === "hold")).toHaveLength(1);
+    session.close();
+  });
+
+  test("after 1 s of speech a not-complete answer sends no hold", async () => {
+    scriptTranscript("short burst");
+    const events: SttTestEvent[] = [];
+    const session = new SttSession(endpointConfig({ isComplete: async () => false }, 0.8), (e) => events.push(e));
+    for (let i = 0; i < 100; i++) { session.pushPcm(loudFrame()); if (i % 50 === 49) await flush(); }
+    await flush();
+    await pushPause(session, 500);
+    expect(events.filter((event) => event.t === "hold")).toHaveLength(0);
+    session.close();
+  });
+
+  test("a complete answer sends no hold", async () => {
+    scriptTranscript("finished thought");
+    const events: SttTestEvent[] = [];
+    const session = new SttSession(endpointConfig({ isComplete: async () => true }, 0.8), (e) => events.push(e));
+    for (let i = 0; i < 200; i++) { session.pushPcm(loudFrame()); if (i % 50 === 49) await flush(); }
+    await flush();
+    await pushPause(session, 500);
+    await flush();
+    expect(finals(events)).toHaveLength(1);
+    expect(events.filter((event) => event.t === "hold")).toHaveLength(0);
+    session.close();
+  });
+
+  test("two pauses in one utterance send one hold", async () => {
+    scriptTranscript("pausing twice");
+    const events: SttTestEvent[] = [];
+    let calls = 0;
+    // Not complete on the first silence run only: the second pause ends the utterance.
+    const session = new SttSession(endpointConfig({ isComplete: async () => ++calls > 1 }, 0.8), (e) => events.push(e));
+    for (let i = 0; i < 200; i++) { session.pushPcm(loudFrame()); if (i % 50 === 49) await flush(); }
+    await flush();
+    await pushPause(session, 500);
+    for (let i = 0; i < 100; i++) { session.pushPcm(loudFrame()); if (i % 50 === 49) await flush(); }
+    await flush();
+    await pushPause(session, 500);
+    for (let i = 0; i < 30 && finals(events).length === 0; i++) await flush();
+    expect(events.filter((event) => event.t === "hold")).toHaveLength(1);
+    session.close();
+  });
+});
+
 describe("isLikelySpeech()", () => {
   test("real words are speech", () => {
     expect(isLikelySpeech("hello there")).toBe(true);
