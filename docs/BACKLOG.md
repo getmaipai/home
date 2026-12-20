@@ -30,6 +30,11 @@ decision history live in `docs/dev.md` and the records under `docs/plans/` and `
 - [x] **DEV-05: background work waits while a person used the hub in the last 90 seconds** (S). Landed 2026-12-20 (335a3bf).
 - [ ] **DEV-06: unattended work has a spend cap per run and per person per day** (M).
 - [ ] **PERCEPT-L5-RESTORE: a learned voice stays linked after a hub restart; unskip its accept test** (S). `backend/tests/accept/voice_learn.test.ts` has failed since `05c0bc2be` and is skipped.
+- [ ] **GATE-OLD-01: the tool-gate latch tests pass again** (S). `backend/tests/turnMachine/toolGates.test.ts`, 4 failures that predate 2026-12-20.
+- [ ] **GATE-OLD-02: the picture-part tests pass again** (S). `backend/tests/turnMachine/pictureParts.test.ts`, 2 failures.
+- [ ] **GATE-OLD-03: the offered-skills and topic-prompt tests pass again** (S). `backend/tests/skillsOffered.test.ts` and `topicPrompt.test.ts`, 1 failure each.
+- [ ] **GATE-OLD-04: backend tests do not poison each other in a shared process** (M). A two-shard full check fails dozens of tests that pass alone.
+- [ ] **GATE-OLD-05: the full check typechecks the frontend without running out of memory** (S). `tsc` aborts at the default 4 GB heap.
 
 ## Reasoning reserve
 
