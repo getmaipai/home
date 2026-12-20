@@ -15,7 +15,6 @@ function face(over: Partial<Face> & { years?: number | null }): Face {
     box: [0, 0, 100, 100],
     face_px: 100,
     quality: "ok",
-    age: over.years == null ? null : { years: over.years, low: over.years - 3, high: over.years + 3 },
     gender: null,
     race: null,
     expression: null,
@@ -25,7 +24,7 @@ function face(over: Partial<Face> & { years?: number | null }): Face {
 }
 const man = (c: number) => ({ label: "man", confidence: c }) as Face["gender"];
 const woman = (c: number) => ({ label: "woman", confidence: c }) as Face["gender"];
-const happy = (c: number) => ({ label: "happy", confidence: c }) as Face["expression"];
+const happy = (c: number) => ({ label: "smiling", confidence: c, valence: 0.5, arousal: 0.5 }) as Face["expression"];
 
 const D = "dev1";
 
@@ -72,7 +71,7 @@ describe("personAttributes (HUM-53)", () => {
     noteAttributes(D, [{ key: "p1", attrs: face({ expression: happy(0.5) as never }) }], 1000);
     expect(attributesFor(D, 2_000)["p1"]!.expression).toBeNull();
     noteAttributes(D, [{ key: "p1", attrs: face({ expression: happy(0.7) as never }) }], 2000);
-    expect(attributesFor(D, 3_000)["p1"]!.expression).toBe("happy");
+    expect(attributesFor(D, 3_000)["p1"]!.expression).toBe("smiling");
   });
 
   test("nothing lives past 90 seconds, and forgetting a device clears it", () => {

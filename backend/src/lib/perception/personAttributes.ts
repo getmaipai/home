@@ -145,7 +145,7 @@ export function possibleMinor(deviceId: string, now: number): boolean {
       continue;
     }
     if (aged.length === 1) {
-      if (aged[0]!.years < MINOR_AGE) return true;
+      if ((aged[0]!.years ?? Infinity) < MINOR_AGE) return true;
       continue;
     }
     // No age at all: two clean looks are enough to treat the face as a possible minor.
