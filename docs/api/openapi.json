@@ -53671,6 +53671,10 @@
                           "folder_id": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "companion_id": {
+                            "type": "string",
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -53682,7 +53686,8 @@
                           "zone",
                           "state",
                           "next_run",
-                          "folder_id"
+                          "folder_id",
+                          "companion_id"
                         ]
                       }
                     },
@@ -53778,6 +53783,10 @@
                     "folder_id": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "companion_id": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -53789,7 +53798,8 @@
                     "zone",
                     "state",
                     "next_run",
-                    "folder_id"
+                    "folder_id",
+                    "companion_id"
                   ]
                 }
               }
@@ -55879,6 +55889,10 @@
                       "error": {
                         "type": "string",
                         "nullable": true
+                      },
+                      "companion_id": {
+                        "type": "string",
+                        "nullable": true
                       }
                     },
                     "required": [
@@ -55890,7 +55904,8 @@
                       "status",
                       "price",
                       "checked_at",
-                      "error"
+                      "error",
+                      "companion_id"
                     ]
                   }
                 }
@@ -56001,6 +56016,10 @@
                     "error": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "companion_id": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -56012,7 +56031,8 @@
                     "status",
                     "price",
                     "checked_at",
-                    "error"
+                    "error",
+                    "companion_id"
                   ]
                 }
               }
@@ -56123,6 +56143,10 @@
                     "error": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "companion_id": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -56134,7 +56158,8 @@
                     "status",
                     "price",
                     "checked_at",
-                    "error"
+                    "error",
+                    "companion_id"
                   ]
                 }
               }
@@ -56340,6 +56365,10 @@
                           "script",
                           "outcome"
                         ]
+                      },
+                      "companion_id": {
+                        "type": "string",
+                        "nullable": true
                       }
                     },
                     "required": [
@@ -56352,7 +56381,8 @@
                       "link",
                       "error",
                       "created_at",
-                      "call_sheet"
+                      "call_sheet",
+                      "companion_id"
                     ]
                   }
                 }
@@ -56507,6 +56537,10 @@
                         "script",
                         "outcome"
                       ]
+                    },
+                    "companion_id": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -56519,7 +56553,8 @@
                     "link",
                     "error",
                     "created_at",
-                    "call_sheet"
+                    "call_sheet",
+                    "companion_id"
                   ]
                 }
               }
@@ -56706,6 +56741,10 @@
                         "script",
                         "outcome"
                       ]
+                    },
+                    "companion_id": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -56718,7 +56757,8 @@
                     "link",
                     "error",
                     "created_at",
-                    "call_sheet"
+                    "call_sheet",
+                    "companion_id"
                   ]
                 }
               }
@@ -56894,6 +56934,10 @@
                         "script",
                         "outcome"
                       ]
+                    },
+                    "companion_id": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -56906,7 +56950,8 @@
                     "link",
                     "error",
                     "created_at",
-                    "call_sheet"
+                    "call_sheet",
+                    "companion_id"
                   ]
                 }
               }
@@ -57062,6 +57107,10 @@
                         "script",
                         "outcome"
                       ]
+                    },
+                    "companion_id": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -57074,7 +57123,8 @@
                     "link",
                     "error",
                     "created_at",
-                    "call_sheet"
+                    "call_sheet",
+                    "companion_id"
                   ]
                 }
               }
@@ -57230,6 +57280,10 @@
                         "script",
                         "outcome"
                       ]
+                    },
+                    "companion_id": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -57242,7 +57296,8 @@
                     "link",
                     "error",
                     "created_at",
-                    "call_sheet"
+                    "call_sheet",
+                    "companion_id"
                   ]
                 }
               }
@@ -57398,6 +57453,10 @@
                         "script",
                         "outcome"
                       ]
+                    },
+                    "companion_id": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -57410,7 +57469,8 @@
                     "link",
                     "error",
                     "created_at",
-                    "call_sheet"
+                    "call_sheet",
+                    "companion_id"
                   ]
                 }
               }
