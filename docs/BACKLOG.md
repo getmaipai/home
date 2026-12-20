@@ -35,6 +35,7 @@ decision history live in `docs/dev.md` and the records under `docs/plans/` and `
 - [ ] **GATE-OLD-03: the offered-skills and topic-prompt tests pass again** (S). `backend/tests/skillsOffered.test.ts` and `topicPrompt.test.ts`, 1 failure each.
 - [ ] **GATE-OLD-04: backend tests do not poison each other in a shared process** (M). A two-shard full check fails dozens of tests that pass alone.
 - [ ] **GATE-OLD-05: the full check typechecks the frontend without running out of memory** (S). `tsc` aborts at the default 4 GB heap.
+- [ ] **TOOLS-LOAD-01: tools past the cap are loaded on demand instead of dropped** (M).
 
 ## Reasoning reserve
 
