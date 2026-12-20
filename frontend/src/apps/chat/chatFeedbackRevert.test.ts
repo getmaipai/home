@@ -11,7 +11,7 @@ test("a failed save removes the lit thumb", async () => {
 });
 
 test("a saved rating leaves the thumb alone", async () => {
-  spyOn(api, "submitConversationFeedback").mockResolvedValue(undefined);
+  spyOn(api, "submitConversationFeedback").mockResolvedValue({ id: "rf-test", verdict: "down", reason: null, reasons: null, note: null } as never);
   const clearRating = mock(() => {});
   createChatFeedbackAdapter({ clearRating }).submit({ type: "negative", message: { id: "m2", metadata: { custom: { turnId: "t2" } } } } as never);
   await new Promise((r) => setTimeout(r, 0));
