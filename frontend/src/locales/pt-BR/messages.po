@@ -439,7 +439,7 @@ msgid "{count} episodes are ready. New ones are prepared as they come out; the r
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:123
+#: src/shell/pages/ActivityPage.tsx:127
 msgid "{count} failed"
 msgstr ""
 
@@ -475,7 +475,7 @@ msgid "settings.attention.robots.many"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:123
+#: src/shell/pages/ActivityPage.tsx:127
 msgid "{count} running"
 msgstr ""
 
@@ -510,7 +510,7 @@ msgid "{count} voices"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:123
+#: src/shell/pages/ActivityPage.tsx:127
 msgid "{count} waiting"
 msgstr ""
 
@@ -941,12 +941,12 @@ msgid "{name} can be closed again if it is on the Always close list."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:344
+#: src/shell/AmbientCompanionPane.tsx:358
 msgid "{name} companion pane"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:336
+#: src/shell/AmbientCompanionPane.tsx:350
 msgid "{name} conversations"
 msgstr ""
 
@@ -2459,8 +2459,8 @@ msgstr ""
 #: src/shell/coreLabels.ts:20
 #: src/shell/InstallDock.tsx:263
 #: src/shell/InstallDock.tsx:293
-#: src/shell/pages/ActivityPage.tsx:40
-#: src/shell/pages/ActivityPage.tsx:113
+#: src/shell/pages/ActivityPage.tsx:41
+#: src/shell/pages/ActivityPage.tsx:117
 #: src/shell/pages/CompanionsPage.tsx:334
 #: src/shell/pages/CompanionsPage.tsx:336
 msgid "Activity"
@@ -2472,7 +2472,7 @@ msgid "area.Activity"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:143
+#: src/shell/pages/ActivityPage.tsx:147
 msgid "Activity could not load. Check that this computer is online, then try again."
 msgstr ""
 
@@ -2482,7 +2482,7 @@ msgid "setting.ui.activity_seen_at.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:117
+#: src/shell/pages/ActivityPage.tsx:121
 msgid "Activity was not cleared"
 msgstr ""
 
@@ -3751,6 +3751,7 @@ msgid "Another program is using the port the coding gateway needs (3100 unless c
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/AmbientCompanionPane.tsx:340
 #: src/shell/IncomingCall.tsx:34
 msgid "Answer"
 msgstr ""
@@ -4552,7 +4553,7 @@ msgstr ""
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:261
+#: src/shell/Routes.tsx:263
 msgid "Backups"
 msgstr ""
 
@@ -5370,8 +5371,8 @@ msgstr ""
 #: src/apps/setup/StorageStep.tsx:32
 #: src/apps/setup/StorageStep.tsx:190
 #: src/shell/components/DataTableRowActions.tsx:53
-#: src/shell/pages/ActivityPage.tsx:207
-#: src/shell/pages/ActivityPage.tsx:232
+#: src/shell/pages/ActivityPage.tsx:211
+#: src/shell/pages/ActivityPage.tsx:236
 #: src/shell/pages/ChatPage.tsx:1717
 #: src/shell/pages/ChatPage.tsx:1733
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
@@ -5783,7 +5784,7 @@ msgstr ""
 #: src/apps/code/SessionView.tsx:192
 #: src/apps/settings/AiFeatureModes.tsx:18
 #: src/apps/settings/performanceModel.ts:9
-#: src/shell/AmbientCompanionPane.tsx:331
+#: src/shell/AmbientCompanionPane.tsx:345
 #: src/shell/coreLabels.ts:8
 #: src/shell/pageHeaderTitle.tsx:96
 #: src/shell/pages/ChatPage.tsx:1787
@@ -5982,7 +5983,7 @@ msgstr ""
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:264
+#: src/shell/Routes.tsx:266
 msgid "Chat showcase"
 msgstr ""
 
@@ -6075,9 +6076,9 @@ msgid "failure.advice.unreachable.next_step"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:117
-#: src/shell/pages/ActivityPage.tsx:130
-#: src/shell/pages/ActivityPage.tsx:136
+#: src/shell/pages/ActivityPage.tsx:121
+#: src/shell/pages/ActivityPage.tsx:134
+#: src/shell/pages/ActivityPage.tsx:140
 msgid "Check that this computer is online, then try again."
 msgstr ""
 
@@ -6449,6 +6450,12 @@ msgid "setting.mail.reply_delivery.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/AmbientCompanionPane.tsx:340
+#: src/shell/AmbientCompanionPane.tsx:340
+msgid "Choose an answer"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/BringSong.tsx:38
 msgid "Choose an audio file or drop it here"
 msgstr ""
@@ -6589,7 +6596,7 @@ msgid "setting.engines.vision.choice.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:204
+#: src/shell/pages/ActivityPage.tsx:208
 msgid "Choose this conversation only, or everything from this sender."
 msgstr ""
 
@@ -6948,8 +6955,8 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:442
 #: src/apps/settings/VoiceLibraryBrowser.tsx:204
-#: src/shell/pages/ActivityPage.tsx:114
-#: src/shell/pages/ActivityPage.tsx:233
+#: src/shell/pages/ActivityPage.tsx:118
+#: src/shell/pages/ActivityPage.tsx:237
 #: src/shell/pages/StoragePage.tsx:229
 #: src/shell/pages/StoragePage.tsx:239
 msgid "Clear all"
@@ -6961,7 +6968,7 @@ msgid "Clear All"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:228
+#: src/shell/pages/ActivityPage.tsx:232
 msgid "Clear all finished activity?"
 msgstr ""
 
@@ -7022,7 +7029,7 @@ msgid "Clear the search"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:165
+#: src/shell/pages/ActivityPage.tsx:169
 msgid "Clear this"
 msgstr ""
 
@@ -7356,7 +7363,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:262
+#: src/shell/Routes.tsx:264
 msgid "Commands"
 msgstr ""
 
@@ -7412,6 +7419,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:181
 msgid "Companion settings"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/AmbientCompanionPane.tsx:340
+msgid "Companion tasks"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -7693,8 +7705,8 @@ msgid "Continue"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:344
-#: src/shell/AmbientCompanionPane.tsx:344
+#: src/shell/AmbientCompanionPane.tsx:358
+#: src/shell/AmbientCompanionPane.tsx:358
 msgid "Continue in Chat"
 msgstr ""
 
@@ -7782,7 +7794,7 @@ msgid "setting.household.conversation_retention_days.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:133
+#: src/shell/pages/ActivityPage.tsx:137
 msgid "Conversation muted"
 msgstr ""
 
@@ -7792,7 +7804,7 @@ msgid "Conversation with {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:330
+#: src/shell/AmbientCompanionPane.tsx:344
 #: src/shell/pages/ChatPage.tsx:1538
 #: src/shell/pages/ChatPage.tsx:1940
 #: src/shell/pages/ChatPage.tsx:1943
@@ -8042,7 +8054,7 @@ msgid "Could not complete engine setup."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:313
+#: src/shell/AmbientCompanionPane.tsx:316
 msgid "Could not continue this side chat. Try again."
 msgstr ""
 
@@ -8116,7 +8128,7 @@ msgid "Could not delete this voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:584
+#: src/shell/Routes.tsx:586
 msgid "Could not discard Incognito chats. Try again."
 msgstr ""
 
@@ -8145,10 +8157,10 @@ msgstr ""
 #: src/shell/activityRows.tsx:17
 #: src/shell/InstallDock.tsx:259
 #: src/shell/InstallDock.tsx:314
-#: src/shell/pages/ActivityPage.tsx:117
-#: src/shell/pages/ActivityPage.tsx:120
-#: src/shell/pages/ActivityPage.tsx:130
-#: src/shell/pages/ActivityPage.tsx:136
+#: src/shell/pages/ActivityPage.tsx:121
+#: src/shell/pages/ActivityPage.tsx:124
+#: src/shell/pages/ActivityPage.tsx:134
+#: src/shell/pages/ActivityPage.tsx:140
 #: src/shell/pages/musicSongStatus.tsx:37
 msgid "Could not finish"
 msgstr ""
@@ -8236,7 +8248,7 @@ msgid "Could not load commands."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:336
+#: src/shell/AmbientCompanionPane.tsx:350
 msgid "Could not load conversations. Check your connection and try again."
 msgstr ""
 
@@ -8635,7 +8647,7 @@ msgid "Could not open a chat. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:343
+#: src/shell/AmbientCompanionPane.tsx:357
 msgid "Could not open that conversation. Check your connection and try again."
 msgstr ""
 
@@ -8696,8 +8708,8 @@ msgid "Could not push. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:319
-#: src/shell/Routes.tsx:465
+#: src/shell/AmbientCompanionPane.tsx:322
+#: src/shell/Routes.tsx:467
 msgid "Could not reach {name}. Try again."
 msgstr ""
 
@@ -9264,7 +9276,7 @@ msgstr ""
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/MusicWorkspacePage.tsx:111
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:600
+#: src/shell/Routes.tsx:602
 msgid "Create"
 msgstr ""
 
@@ -9407,6 +9419,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/SignInSecretSection.tsx:69
 msgid "Current PIN or password"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/AmbientCompanionPane.tsx:336
+msgid "Current price: {currency} {price}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -10470,8 +10487,8 @@ msgstr ""
 #: src/shell/activityRows.tsx:15
 #: src/shell/AlarmRinger.tsx:60
 #: src/shell/InstallDock.tsx:259
-#: src/shell/pages/ActivityPage.tsx:127
-#: src/shell/pages/ActivityPage.tsx:133
+#: src/shell/pages/ActivityPage.tsx:131
+#: src/shell/pages/ActivityPage.tsx:137
 #: src/shell/pages/AllAppsPage.tsx:118
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:97
 #: src/shell/pages/MadePage.tsx:41
@@ -10674,12 +10691,12 @@ msgid "Draft · needs a portrait"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:186
+#: src/shell/pages/ActivityPage.tsx:190
 msgid "Draft a reply"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:185
+#: src/shell/pages/ActivityPage.tsx:189
 msgid "Draft a reply: {item}"
 msgstr ""
 
@@ -10805,7 +10822,7 @@ msgid "Each take is a different song from the same words."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:33
+#: src/shell/pages/ActivityPage.tsx:34
 msgid "Earlier"
 msgstr ""
 
@@ -11911,7 +11928,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:275
-#: src/shell/Routes.tsx:465
+#: src/shell/Routes.tsx:467
 msgid "Find me"
 msgstr ""
 
@@ -13222,8 +13239,8 @@ msgid "Good morning, {displayName}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:122
-#: src/shell/pages/ActivityPage.tsx:147
+#: src/shell/pages/ActivityPage.tsx:126
+#: src/shell/pages/ActivityPage.tsx:151
 #: src/shell/pages/MadePage.tsx:36
 msgid "Good to know"
 msgstr ""
@@ -13564,7 +13581,7 @@ msgid "Hint"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:336
+#: src/shell/AmbientCompanionPane.tsx:350
 msgid "History"
 msgstr ""
 
@@ -13625,8 +13642,8 @@ msgstr ""
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:598
-#: src/shell/Routes.tsx:658
+#: src/shell/Routes.tsx:600
+#: src/shell/Routes.tsx:660
 msgid "Home"
 msgstr ""
 
@@ -14524,7 +14541,7 @@ msgid "Household"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:122
+#: src/shell/pages/ActivityPage.tsx:126
 msgid "Household activity"
 msgstr ""
 
@@ -15823,7 +15840,7 @@ msgid "It is shared with everyone in the home."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:120
+#: src/shell/pages/ActivityPage.tsx:124
 msgid "It may have finished already. Refresh the page and try again."
 msgstr ""
 
@@ -16013,7 +16030,7 @@ msgid "setting.storage.library.generated.mode.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:220
+#: src/shell/pages/ActivityPage.tsx:224
 msgid "Keep going"
 msgstr ""
 
@@ -17073,7 +17090,7 @@ msgstr ""
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:601
+#: src/shell/Routes.tsx:603
 msgid "Library"
 msgstr ""
 
@@ -17573,7 +17590,7 @@ msgid "Loading {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:144
+#: src/shell/pages/ActivityPage.tsx:148
 msgid "Loading activity"
 msgstr ""
 
@@ -17639,7 +17656,7 @@ msgid "Loading connections"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:336
+#: src/shell/AmbientCompanionPane.tsx:350
 msgid "Loading conversations"
 msgstr ""
 
@@ -19234,8 +19251,8 @@ msgstr ""
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:599
-#: src/shell/Routes.tsx:658
+#: src/shell/Routes.tsx:601
+#: src/shell/Routes.tsx:660
 msgid "Media"
 msgstr ""
 
@@ -20016,7 +20033,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/music/MusicPendingBar.tsx:35
 #: src/shell/music/MusicPlayerBar.tsx:160
-#: src/shell/pages/ActivityPage.tsx:165
+#: src/shell/pages/ActivityPage.tsx:169
 msgid "Mute"
 msgstr ""
 
@@ -20033,12 +20050,12 @@ msgid "Mute or unmute"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:165
+#: src/shell/pages/ActivityPage.tsx:169
 msgid "Mute this conversation"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:165
+#: src/shell/pages/ActivityPage.tsx:169
 msgid "Mute this sender"
 msgstr ""
 
@@ -20481,7 +20498,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1525
-#: src/shell/Routes.tsx:494
+#: src/shell/Routes.tsx:496
 msgid "New chat"
 msgstr ""
 
@@ -20496,8 +20513,8 @@ msgid "New Coding key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:344
-#: src/shell/AmbientCompanionPane.tsx:344
+#: src/shell/AmbientCompanionPane.tsx:358
+#: src/shell/AmbientCompanionPane.tsx:358
 msgid "New conversation"
 msgstr ""
 
@@ -20697,6 +20714,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/RoutinesView.tsx:22
 msgid "Next run {when}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/AmbientCompanionPane.tsx:335
+msgid "Next run: {time}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -20921,7 +20943,7 @@ msgid "No connections to show yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:336
+#: src/shell/AmbientCompanionPane.tsx:350
 msgid "No conversations with {name} yet."
 msgstr ""
 
@@ -21223,6 +21245,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/RoutinesView.tsx:21
 msgid "No run planned"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/AmbientCompanionPane.tsx:340
+msgid "No running or waiting tasks."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -21783,7 +21810,7 @@ msgid "Nothing has finished yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:147
+#: src/shell/pages/ActivityPage.tsx:151
 msgid "Nothing here yet"
 msgstr ""
 
@@ -21824,7 +21851,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:88
-#: src/shell/ActivityBell.tsx:119
+#: src/shell/ActivityBell.tsx:128
 #: src/shell/pages/CompanionsPage.tsx:339
 msgid "Nothing is running."
 msgstr ""
@@ -22866,7 +22893,7 @@ msgstr ""
 #: src/shell/activityRows.tsx:23
 #: src/shell/activityRows.tsx:24
 #: src/shell/activityRows.tsx:25
-#: src/shell/AmbientCompanionPane.tsx:334
+#: src/shell/AmbientCompanionPane.tsx:348
 #: src/shell/InstallDock.tsx:262
 #: src/shell/InstallDock.tsx:360
 #: src/shell/library/LibraryItems.tsx:44
@@ -22885,8 +22912,8 @@ msgid "Open {title}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:498
-#: src/shell/Routes.tsx:499
+#: src/shell/Routes.tsx:500
+#: src/shell/Routes.tsx:501
 msgid "Open a clip in the Studio first"
 msgstr ""
 
@@ -22901,7 +22928,7 @@ msgid "Open a song from your list, then choose Studio."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:496
+#: src/shell/Routes.tsx:498
 msgid "Open Activity"
 msgstr ""
 
@@ -22983,7 +23010,7 @@ msgid "Open in Studio"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:495
+#: src/shell/Routes.tsx:497
 msgid "Open Library"
 msgstr ""
 
@@ -23035,7 +23062,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/HousePage.tsx:46
-#: src/shell/Routes.tsx:497
+#: src/shell/Routes.tsx:499
 msgid "Open Settings"
 msgstr ""
 
@@ -23652,7 +23679,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:257
+#: src/shell/Routes.tsx:259
 msgid "Performance"
 msgstr ""
 
@@ -24247,7 +24274,7 @@ msgid "setting.access.tier.max.option.pictures"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:147
+#: src/shell/pages/ActivityPage.tsx:151
 msgid "Pictures, videos, songs and messages show up here."
 msgstr ""
 
@@ -25241,7 +25268,7 @@ msgid "setting.ease.read_aloud.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:337
+#: src/shell/AmbientCompanionPane.tsx:351
 msgid "Read aloud is unavailable because voice output is not ready. Check Voice settings and try again."
 msgstr ""
 
@@ -25263,8 +25290,8 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:228
 #: src/apps/chat/chatHeaderBar.tsx:326
-#: src/shell/AmbientCompanionPane.tsx:340
-#: src/shell/AmbientCompanionPane.tsx:340
+#: src/shell/AmbientCompanionPane.tsx:354
+#: src/shell/AmbientCompanionPane.tsx:354
 msgid "Read replies aloud"
 msgstr ""
 
@@ -25453,7 +25480,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
 #: src/shell/pages/MusicStudioView.tsx:201
-#: src/shell/Routes.tsx:499
+#: src/shell/Routes.tsx:501
 msgid "Redo"
 msgstr ""
 
@@ -25944,7 +25971,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:259
+#: src/shell/Routes.tsx:261
 msgid "Repairs"
 msgstr ""
 
@@ -27847,7 +27874,7 @@ msgid "See"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ActivityBell.tsx:121
+#: src/shell/ActivityBell.tsx:130
 #: src/shell/pages/PersonProfilePage.tsx:206
 msgid "See all"
 msgstr ""
@@ -28055,7 +28082,7 @@ msgid "setting.notifications.timer.done.bark.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:127
+#: src/shell/pages/ActivityPage.tsx:131
 msgid "Sender muted"
 msgstr ""
 
@@ -28159,12 +28186,12 @@ msgid "Set a ratio above 1 or some make-up gain in the Compressor panel first."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:174
+#: src/shell/pages/ActivityPage.tsx:178
 msgid "Set a reminder"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:173
+#: src/shell/pages/ActivityPage.tsx:177
 msgid "Set a reminder: {item}"
 msgstr ""
 
@@ -28500,13 +28527,13 @@ msgid "Setting up your AI"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:340
+#: src/shell/AmbientCompanionPane.tsx:354
 #: src/shell/coreLabels.ts:13
 #: src/shell/pageHeaderTitle.tsx:98
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:47
-#: src/shell/Routes.tsx:658
+#: src/shell/Routes.tsx:660
 msgid "Settings"
 msgstr ""
 
@@ -28793,7 +28820,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:560
+#: src/shell/Routes.tsx:562
 msgid "Show me around"
 msgstr ""
 
@@ -29016,7 +29043,7 @@ msgid "Shuffle"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:331
+#: src/shell/AmbientCompanionPane.tsx:345
 msgid "Side chat"
 msgstr ""
 
@@ -30556,7 +30583,7 @@ msgstr ""
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
-#: src/shell/Routes.tsx:260
+#: src/shell/Routes.tsx:262
 msgid "Status"
 msgstr ""
 
@@ -30671,8 +30698,8 @@ msgstr ""
 #: src/apps/settings/VoiceLibraryBrowser.tsx:251
 #: src/apps/settings/VoiceManagerSection.tsx:123
 #: src/shell/InstallDock.tsx:293
-#: src/shell/pages/ActivityPage.tsx:165
-#: src/shell/pages/ActivityPage.tsx:221
+#: src/shell/pages/ActivityPage.tsx:169
+#: src/shell/pages/ActivityPage.tsx:225
 #: src/shell/pages/companionFlow/AnimateStep.tsx:139
 #: src/shell/pages/companionFlow/AnimateStep.tsx:148
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:310
@@ -30754,7 +30781,7 @@ msgid "Stop recording"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:203
+#: src/shell/pages/ActivityPage.tsx:207
 msgid "Stop these reply alerts?"
 msgstr ""
 
@@ -30764,7 +30791,7 @@ msgid "Stop this robot's installation."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:216
+#: src/shell/pages/ActivityPage.tsx:220
 msgid "Stop this work?"
 msgstr ""
 
@@ -30848,7 +30875,7 @@ msgstr ""
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:256
+#: src/shell/Routes.tsx:258
 msgid "Storage"
 msgstr ""
 
@@ -31213,7 +31240,7 @@ msgid "Takes of {title}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:343
+#: src/shell/AmbientCompanionPane.tsx:357
 msgid "Talk"
 msgstr ""
 
@@ -31241,6 +31268,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:45
 #: src/apps/reminders/TaskSchedulesView.tsx:46
+#: src/shell/AmbientCompanionPane.tsx:340
 #: src/shell/pages/CompanionsPage.tsx:334
 #: src/shell/pages/CompanionsPage.tsx:339
 msgid "Tasks"
@@ -31768,7 +31796,7 @@ msgstr ""
 #: src/apps/settings/VoiceManagerSection.tsx:102
 #: src/shell/AmbientCompanionPane.tsx:182
 #: src/shell/AmbientCompanionPane.tsx:270
-#: src/shell/AmbientCompanionPane.tsx:338
+#: src/shell/AmbientCompanionPane.tsx:352
 #: src/shell/InstallDock.tsx:352
 #: src/shell/library/LibraryViewer.tsx:128
 #: src/shell/library/LibraryViewer.tsx:134
@@ -31822,7 +31850,7 @@ msgstr ""
 #: src/shell/pages/UpdatesPage.tsx:256
 #: src/shell/pages/UpdatesPage.tsx:287
 #: src/shell/pages/UpdatesPage.tsx:290
-#: src/shell/Routes.tsx:465
+#: src/shell/Routes.tsx:467
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr ""
@@ -32446,7 +32474,7 @@ msgid "The contact sheet could not be made. Check that Home is running, then try
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:136
+#: src/shell/pages/ActivityPage.tsx:140
 msgid "The conversation was not muted"
 msgstr ""
 
@@ -33298,7 +33326,7 @@ msgid "The seed is a whole number from 1 up, or leave it empty."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:130
+#: src/shell/pages/ActivityPage.tsx:134
 msgid "The sender was not muted"
 msgstr ""
 
@@ -33590,7 +33618,7 @@ msgid "The weather needs a Home location."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:120
+#: src/shell/pages/ActivityPage.tsx:124
 msgid "The work was not stopped"
 msgstr ""
 
@@ -33829,7 +33857,7 @@ msgid "This computer offers no folder yet. Add one in the helper's window on tha
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:208
+#: src/shell/pages/ActivityPage.tsx:212
 msgid "This conversation"
 msgstr ""
 
@@ -33944,7 +33972,7 @@ msgid "This move cannot start yet"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:229
+#: src/shell/pages/ActivityPage.tsx:233
 msgid "This only removes the list. Your pictures, videos and songs stay where they are."
 msgstr ""
 
@@ -34079,7 +34107,7 @@ msgid "This role requires a PIN or password. Enter one above, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:209
+#: src/shell/pages/ActivityPage.tsx:213
 msgid "This sender"
 msgstr ""
 
@@ -34831,7 +34859,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:423
-#: src/shell/Routes.tsx:308
+#: src/shell/Routes.tsx:310
 msgid "Turn trace"
 msgstr ""
 
@@ -35103,7 +35131,7 @@ msgstr ""
 #: src/shell/pages/MusicLibrary.tsx:189
 #: src/shell/pages/MusicStudioView.tsx:148
 #: src/shell/pages/MusicStudioView.tsx:200
-#: src/shell/Routes.tsx:498
+#: src/shell/Routes.tsx:500
 #: src/shell/skip/SkipControls.tsx:22
 msgid "Undo"
 msgstr ""
@@ -35384,7 +35412,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:199
-#: src/shell/Routes.tsx:658
+#: src/shell/Routes.tsx:660
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""
@@ -35430,7 +35458,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:85
-#: src/shell/Routes.tsx:258
+#: src/shell/Routes.tsx:260
 msgid "Updates"
 msgstr ""
 
@@ -35794,7 +35822,7 @@ msgstr ""
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:263
+#: src/shell/Routes.tsx:265
 msgid "Users"
 msgstr ""
 
@@ -36318,6 +36346,11 @@ msgid "waiting for {price}"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/AmbientCompanionPane.tsx:336
+msgid "Waiting for a price check"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:34
 #: src/apps/settings/RobotBody.tsx:181
 msgid "Waiting for first report"
@@ -36660,7 +36693,7 @@ msgid "area.What is doing the work behind the scenes?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:217
+#: src/shell/pages/ActivityPage.tsx:221
 msgid "What is done so far is lost."
 msgstr ""
 
@@ -38052,12 +38085,12 @@ msgid "You went back to a checkpoint"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:133
+#: src/shell/pages/ActivityPage.tsx:137
 msgid "You will not get reply alerts for this conversation. You can change the muted conversations list in Settings."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:127
+#: src/shell/pages/ActivityPage.tsx:131
 msgid "You will not get reply alerts from them. You can change the muted senders list in Settings."
 msgstr ""
 
@@ -38289,7 +38322,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:48
-#: src/shell/pages/ActivityPage.tsx:113
+#: src/shell/pages/ActivityPage.tsx:117
 #: src/shell/pages/MadePage.tsx:32
 msgid "Your Home"
 msgstr ""
