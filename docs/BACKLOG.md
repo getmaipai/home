@@ -27,7 +27,7 @@ decision history live in `docs/dev.md` and the records under `docs/plans/` and `
 - [ ] **DEV-02: the command guard ignores text inside quotes and heredocs** (S).
 - [ ] **DEV-03: a test cannot reach a live model unless it declares a bench** (S).
 - [x] **DEV-04: lint baselines may only shrink** (S). Landed 2026-12-20 (d378f64).
-- [ ] **DEV-05: background work waits while a person used the hub in the last 90 seconds** (S).
+- [x] **DEV-05: background work waits while a person used the hub in the last 90 seconds** (S). Landed 2026-12-20 (335a3bf).
 - [ ] **DEV-06: unattended work has a spend cap per run and per person per day** (M).
 
 ## Reasoning reserve
