@@ -138,6 +138,19 @@ export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "household.ai_advanced",
     honoured_by: ["home"],
   }),
+  // HUM-22: a commitment said aloud by a confirmed adult is remembered like a typed one (OPENLOOP-01's judge decides). An admin
+  // switch, off until the judge bench passes: spoken input makes a wrong "commitment" more likely than typed input does.
+  SettingsKey.parse({
+    key: "voice.spoken_commitments",
+    scope: "household",
+    selector: "boolean",
+    default: false,
+    label: "Remember spoken plans",
+    help: "When an adult whose voice Home has confirmed says what they will do, such as calling someone tomorrow, Home remembers it and may bring it up on the day. Off by default. Never for children or teens.",
+    level: "advanced",
+    lives_in: "household.ai_advanced",
+    honoured_by: ["home"],
+  }),
   // Step 3b: full-duplex voice, so a person can talk over a reply and Home adjusts as it speaks.
   SettingsKey.parse({
     key: "voice.duplex",

@@ -1,5 +1,6 @@
 import { completeBackground, type LlmMessage } from "@/lib/llm";
 import { remember } from "@/lib/memory";
+import { getHouseholdSettingValue } from "@/lib/settings";
 import { audienceBand, isAdultBand } from "@/lib/audience";
 import type { PersonRow } from "@/types";
 import { memoryRecords, people } from "@/db/schema";
@@ -41,8 +42,12 @@ export function dueAtFrom(due: string, now = new Date()): string | null {
   return at(date);
 }
 
-export async function maybeRememberCommitment(input: { person: PersonRow; band: string; surface: string; temporary: boolean; spoken: boolean; text: string }): Promise<import("@maipai/spec/gen/ts/memory-record.js").MemoryRecord | null> {
-  if (!isAdultBand(input.band) || !["owner", "admin", "adult"].includes(input.person.role) || input.surface !== "chat" || input.temporary || input.spoken || !input.text.trim()) return null;
+export async function maybeRememberCommitment(input: { person: PersonRow; band: string; surface: string; temporary: boolean; spoken: boolean; speakerConfirmed: boolean; text: string }): Promise<import("@maipai/spec/gen/ts/memory-record.js").MemoryRecord | null> {
+  if (!isAdultBand(input.band) || !["owner", "admin", "adult"].includes(input.person.role) || input.temporary || !input.text.trim()) return null;
+  const surfaceAllowed = input.spoken
+    ? input.speakerConfirmed && getHouseholdSettingValue("voice.spoken_commitments") === true && ["chat", "phone", "robot"].includes(input.surface)
+    : input.surface === "chat";
+  if (!surfaceAllowed) return null;
   try {
     const result = await judge([{ role: "user", content: COMMITMENT_PROMPT(input.text) }]);
     if (!result.ok) return null;
@@ -51,7 +56,7 @@ export async function maybeRememberCommitment(input: { person: PersonRow; band: 
     const due = dueAtFrom(parsed.due);
     const text = `${input.person.displayName} plans to ${parsed.what}`;
     if (commitmentRows(input.person.id).some((row) => row.text === text)) return null;
-    const stored = remember(input.person, { text, category: "commitment", tier: "episodic", scope: "person", person: input.person.id, source: "open_loop.chat", importance: 0.7, due_at: due });
+    const stored = remember(input.person, { text, category: "commitment", tier: "episodic", scope: "person", person: input.person.id, source: input.spoken ? "open_loop.spoken" : "open_loop.chat", importance: 0.7, due_at: due });
     return stored.ok ? stored.value : null;
   } catch { return null; }
 }

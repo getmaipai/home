@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { deliverBrief } from "@/lib/accounts/briefQuiet";
 import { owner } from "./support/testAuth";
 import { resetDb } from "./reset-db";
+import { setHouseholdSettingValue } from "@/lib/settings";
 
 // Every file in one `bun test` process shares @/db, so this file clears the
 // tables itself in beforeEach: without it a previous file's people rows make
@@ -15,23 +16,45 @@ describe("OPENLOOP-01", () => {
   test("saves an adult's commitment with due_at", async () => {
     const adult = (await owner()).row;
     __setOpenLoopJudgeForTests(async () => ({ ok: true, text: JSON.stringify({ commitment: true, what: "call the dentist", due: "Monday" }) }));
-    const result = await maybeRememberCommitment({ person: adult, band: "adult", surface: "chat", temporary: false, spoken: false, text: "I'll call the dentist Monday" });
+    const result = await maybeRememberCommitment({ person: adult, band: "adult", surface: "chat", temporary: false, spoken: false, speakerConfirmed: false, text: "I'll call the dentist Monday" });
     expect(result?.category).toBe("commitment");
     expect(result?.due_at).toBeTruthy();
     expect(db.select().from(memoryRecords).where((await import("drizzle-orm")).eq(memoryRecords.id, result!.id)).get()?.dueAt).toBe(result!.due_at);
   });
+  test("a spoken commitment is refused while voice.spoken_commitments is off, which is the default", async () => {
+    const adult = (await owner()).row;
+    __setOpenLoopJudgeForTests(async () => ({ ok: true, text: JSON.stringify({ commitment: true, what: "call mum", due: "tomorrow" }) }));
+    const spoken = { person: adult, band: "adult", surface: "robot", temporary: false, spoken: true, speakerConfirmed: true, text: "I'll call mum tomorrow" };
+    expect(await maybeRememberCommitment(spoken)).toBeNull();
+    setHouseholdSettingValue("voice.spoken_commitments", true);
+    expect(await maybeRememberCommitment(spoken)).not.toBeNull();
+  });
+  test("stores only confirmed spoken commitments from chat, phone, or robot surfaces", async () => {
+    setHouseholdSettingValue("voice.spoken_commitments", true);
+    const adult = (await owner()).row;
+    __setOpenLoopJudgeForTests(async () => ({ ok: true, text: JSON.stringify({ commitment: true, what: "call mum", due: "tomorrow" }) }));
+    const spoken = { person: adult, band: "adult", temporary: false, spoken: true, speakerConfirmed: true, text: "I'll call mum tomorrow" };
+    expect(await maybeRememberCommitment({ ...spoken, surface: "robot" })).not.toBeNull();
+    __setOpenLoopJudgeForTests(async () => ({ ok: true, text: JSON.stringify({ commitment: true, what: "email mum", due: "tomorrow" }) }));
+    expect(await maybeRememberCommitment({ ...spoken, surface: "phone" })).not.toBeNull();
+    expect(await maybeRememberCommitment({ ...spoken, surface: "robot", speakerConfirmed: false })).toBeNull();
+    expect(await maybeRememberCommitment({ ...spoken, surface: "robot", speakerConfirmed: false })).toBeNull();
+    expect(await maybeRememberCommitment({ ...spoken, surface: "robot", band: "teen" })).toBeNull();
+    __setOpenLoopJudgeForTests(async () => ({ ok: true, text: JSON.stringify({ commitment: true, what: "visit dad", due: "tomorrow" }) }));
+    expect(await maybeRememberCommitment({ person: adult, band: "adult", surface: "chat", temporary: false, spoken: false, speakerConfirmed: false, text: "I'll visit dad tomorrow" })).not.toBeNull();
+  });
   test("rejects past events and questions", async () => {
     const adult = (await owner()).row;
     __setOpenLoopJudgeForTests(async () => ({ ok: true, text: JSON.stringify({ commitment: false, what: "", due: "" }) }));
-    expect(await maybeRememberCommitment({ person: adult, band: "adult", surface: "chat", temporary: false, spoken: false, text: "I called the dentist Monday" })).toBeNull();
-    expect(await maybeRememberCommitment({ person: adult, band: "adult", surface: "chat", temporary: false, spoken: false, text: "Should I call the dentist?" })).toBeNull();
+    expect(await maybeRememberCommitment({ person: adult, band: "adult", surface: "chat", temporary: false, spoken: false, speakerConfirmed: false, text: "I called the dentist Monday" })).toBeNull();
+    expect(await maybeRememberCommitment({ person: adult, band: "adult", surface: "chat", temporary: false, spoken: false, speakerConfirmed: false, text: "Should I call the dentist?" })).toBeNull();
   });
   test("never saves for child or teen and ignores bad JSON", async () => {
     const adult = (await owner()).row;
     __setOpenLoopJudgeForTests(async () => ({ ok: true, text: '{bad' }));
-    expect(await maybeRememberCommitment({ person: adult, band: "child", surface: "chat", temporary: false, spoken: false, text: "I'll call" })).toBeNull();
-    expect(await maybeRememberCommitment({ person: adult, band: "teen", surface: "chat", temporary: false, spoken: false, text: "I'll call" })).toBeNull();
-    expect(await maybeRememberCommitment({ person: adult, band: "adult", surface: "chat", temporary: false, spoken: false, text: "I'll call" })).toBeNull();
+    expect(await maybeRememberCommitment({ person: adult, band: "child", surface: "chat", temporary: false, spoken: false, speakerConfirmed: false, text: "I'll call" })).toBeNull();
+    expect(await maybeRememberCommitment({ person: adult, band: "teen", surface: "chat", temporary: false, spoken: false, speakerConfirmed: false, text: "I'll call" })).toBeNull();
+    expect(await maybeRememberCommitment({ person: adult, band: "adult", surface: "chat", temporary: false, spoken: false, speakerConfirmed: false, text: "I'll call" })).toBeNull();
   });
   test("a quiet morning still names a due commitment", async () => {
     const sent: string[] = [];
@@ -49,7 +72,7 @@ describe("OPENLOOP-01", () => {
   test("offers only commitments due within a day, never the same one twice", async () => {
     const adult = (await owner()).row;
     __setOpenLoopJudgeForTests(async () => ({ ok: true, text: JSON.stringify({ commitment: true, what: "water the plants", due: "tomorrow" }) }));
-    const input = { person: adult, band: "adult", surface: "chat", temporary: false, spoken: false, text: "I'll water the plants tomorrow" };
+    const input = { person: adult, band: "adult", surface: "chat", temporary: false, spoken: false, speakerConfirmed: false, text: "I'll water the plants tomorrow" };
     expect(await maybeRememberCommitment(input)).not.toBeNull();
     expect(await maybeRememberCommitment(input)).toBeNull();
     expect(openCommitmentsFor(adult.id).map((row) => row.text).some((text) => text.includes("water the plants"))).toBe(true);

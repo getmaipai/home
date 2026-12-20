@@ -1756,7 +1756,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
   }
   const extracted = extraction.facts;
   // OPENLOOP-01: an adult's own written commitment is noted here, in the background job, never inside the turn. It never fails the job.
-  if (robotDeviceId === null) await maybeRememberCommitment({ person: speaker, band: audienceBand(speaker), surface: turn.surface, temporary: false, spoken: false, text: turn.userText });
+  await maybeRememberCommitment({ person: speaker, band: audienceBand(speaker), surface: turn.surface, temporary: false, spoken: turn.surface !== "chat", speakerConfirmed: speakerEvidenceOf(turn)?.person === speaker.id && speakerEvidenceOf(turn)?.level === "confirmed", text: turn.userText });
   // The output-side rejection: the prompt's own examples, an unfilled
   // placeholder, a credential, and anything not grounded in the speaker's
   // words (MEM-06 (a); the confirmed assistant line is passed by a later
