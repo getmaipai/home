@@ -1045,7 +1045,10 @@ export async function* streamTurnEvents(
     // now self-heals the one cause found so far (a dead backend process),
     // but this catch is the generic "something failed mid-turn" case and
     // will keep catching failures that fix doesn't cover.
-    console.error("[turn/stream] failed mid-stream:", err);
+    // TRUTH-08: the turn id and the error's own name go on this line, so one
+    // failure can be matched to its trace. The whole error object stays out of
+    // it: its message can carry prompt words, a person's name or a host.
+    console.error(`[turn/stream] failed mid-stream: turn=${result.turnId} error=${err instanceof Error ? err.name : typeof err}`);
     // Headers (and a 200 status) are already committed by the time
     // generation can fail here - an HTTP error status is no longer
     // possible, so the failure has to travel as its own event instead
