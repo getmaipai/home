@@ -1362,7 +1362,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/companionPresence.ts` | presenceOf, companionPresenceFor, pictureInterestsNote |
 | `backend/src/lib/perception/frigateEvents.ts` | FRIGATE_NOTICE_TEXT, createFrigateNotices |
 | `backend/src/lib/perception/heardFact.ts` | saysSomethingLasting, noteHeardFact |
-| `backend/src/lib/perception/intake.ts` | takeIn |
+| `backend/src/lib/perception/intake.ts` | takeIn, robotSource, CHAT_UPLOAD_SOURCE |
 | `backend/src/lib/perception/interactive.ts` | REMARK_LIMITS, newRemarkState, noteRemark, mayRemark |
 | `backend/src/lib/perception/investigate.ts` | investigate |
 | `backend/src/lib/perception/knowOnce.ts` | KNOW_ONCE_TTL_MS, knowOnce, forgetKnown, __resetKnowOnceForTests |
