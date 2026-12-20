@@ -39,6 +39,7 @@ import { calendarRoleOverride } from "@/lib/turnMachine/toolGates";
 import { effectivePermissions } from "@/lib/permissions";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { mayUse } from "@/lib/filter/pass";
+import { companionAreaOn } from "@/lib/companionsApp";
 import "@/lib/imageApp";
 import "@/lib/elementsApp";
 
@@ -131,6 +132,8 @@ export async function writtenChatToolIds(actor: PersonRow): Promise<Set<string>>
   const assistantOk = isAdultBand(band) && isAdultRole(actor.role);
   // SCENE-01c: the same gate a real turn applies (toolGates.ts): a person who is not a guest, on a turn that has tool rounds.
   const sceneOk = !isGuestRole(actor.role) && resolved.rounds > 0;
+  // IMPRESSION-02: match the written chat gate in toolGates.ts.
+  const impressionOk = actor.role !== "guest" && companionAreaOn(actor);
   const budget = withTurnToolGates(
     resolved,
     answerImagesAllowed({ actor, band, surfaceClass: "written", spoken: false, temporary: false, bare: false, ephemeral: false }),
@@ -143,8 +146,8 @@ export async function writtenChatToolIds(actor: PersonRow): Promise<Set<string>>
     false,
     sceneOk,
     // MAIL-READ-01 / CAL-TOOL-01: the same gates a real written turn applies (toolGates.ts), so the list matches what the chat sends.
-    // songName/impression/videoFrameToPicture/musicSong/musicMinorEdit stay false; browserOk stays false (no engine read here); calendarOk is the last positional argument.
-    false, false, false, false, false,
+    // songName stays false; impression uses the same companion switch as written chat. browserOk stays false (no engine read here); calendarOk is the last positional argument.
+    false, impressionOk, false, false, false,
     mailOk,
     false,
     calendarOk,
