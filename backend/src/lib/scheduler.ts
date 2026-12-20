@@ -767,6 +767,17 @@ async function runDueJobsUnguarded(
     if (!quiet) writeActivity("running", "running", false);
     const busyName = row.kind === "core" ? row.job : `scheduler:${row.packageId}:${row.job}`;
     markBusy(busyName);
+    // TRUTH-04: claim a one-shot job in the database BEFORE its handler runs. Today the row is only written after the awaited
+    // handler resolves, so a hub that stops in between leaves the row still "pending" and past due, and the next start fires the
+    // same reminder or alarm a second time. Claiming first means a stop costs the result record, never a second fire. The claim is
+    // scoped to rows still pending, so a job another lane already took is left alone. Recurring jobs keep their own reschedule
+    // math below untouched.
+    if (!row.recurring) {
+      db.update(scheduledJobs)
+        .set({ status: "done", lastRunAt: now.toISOString() })
+        .where(and(eq(scheduledJobs.id, row.id), eq(scheduledJobs.status, "pending")))
+        .run();
+    }
     try {
       if (row.kind === "core") {
         const handler = extraCoreJobs[row.job] ?? CORE_JOBS[row.job];
