@@ -302,7 +302,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       (action === undefined
         ? typeof writeCallArgs.expression === "string" && writeCallArgs.expression.length > 0
         : typeof action === "string" && allowedWriteActions.has(action));
-    if (isReminderOrTimerWrite && [...state.outcomes, ...outcomes].some((prior) =>
+    if (isReminderOrTimerWrite && [...(state.outcomes ?? []), ...(outcomes ?? [])].some((prior) =>
       prior.status === "succeeded" && prior.packageId === tool && sameStructuredValue(modelFacingArgs(prior.packageId, prior.args ?? {}), writeArgs))) {
       const outcome = outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args: proposal.request.args, durationMs: 0, result: { reply: { text: "This identical action was already done earlier in this turn." }, actions: [] } });
       outcomes.push(outcome);
