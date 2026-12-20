@@ -56,6 +56,8 @@ export function createChatFeedbackAdapter(options: { clearRating?: (messageId: s
       else form.close(turnId);
       void api.submitConversationFeedback(turnId, type === "positive" ? "up" : "down").catch(() => {
         toast.error(i18n._({ id: "Couldn't save feedback - try again.", message: "Couldn't save feedback - try again." }));
+        useFeedbackFormStore.getState().close(turnId);
+        options.clearRating?.(message.id);
       });
     },
   };
