@@ -177,6 +177,17 @@ describe("Send", () => {
 });
 
 describe("offline controls stay enabled while chat is paused", () => {
+  test("a completed reply is announced once in one polite live region", async () => {
+    let call = 0;
+    const adapter: ChatModelAdapter = { run: async function* () { call += 1; yield { content: [{ type: "text" as const, text: `Announced ${call}` }] }; } };
+    const view = renderThread("ready", { initialMessages: MESSAGES.slice(0, 2), adapter });
+    act(() => harnessRuntime!.thread.getMessageByIndex(1).reload());
+    await waitFor(() => expect(view.container.querySelector('[aria-live="polite"][aria-atomic="true"]')?.textContent).toBe("Announced 1"));
+    const region = view.container.querySelectorAll('[aria-live="polite"][aria-atomic="true"]');
+    expect(region).toHaveLength(1);
+    expect(region[0]?.textContent).toBe("Announced 1");
+  });
+
   test("Copy (reply and prompt), Read aloud, thumbs and More are enabled", async () => {
     const view = renderThread("unavailable");
     const { assistant, user } = await rows(view);
@@ -233,7 +244,7 @@ describe("offline controls stay enabled while chat is paused", () => {
     const adapter: ChatModelAdapter = { run: async function* () { call += 1; yield { content: [{ type: "text" as const, text: `Answer ${call}` }] }; } };
     const view = renderThread("ready", { initialMessages: MESSAGES.slice(0, 2), adapter });
     act(() => harnessRuntime!.thread.getMessageByIndex(1).reload());
-    await waitFor(() => expect(view.getByText("Answer 1")).toBeTruthy());
+    await waitFor(() => expect(view.getAllByText("Answer 1").length).toBeGreaterThan(0));
     view.set("unavailable");
     const previous = await view.findByRole("button", { name: "Previous" });
     expect(isDisabled(previous)).toBe(false);

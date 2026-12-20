@@ -314,6 +314,29 @@ function PageHeaderLayout() {
   );
 }
 
+export function RouteMainFocus() {
+  const location = useLocation();
+  const main = useRef<HTMLElement | null>(null);
+  const previous = useRef<string | null>(null);
+  const focusBeforeRouteChange = useRef(false);
+  useEffect(() => {
+    const rememberFocus = () => {
+      const workspace = main.current;
+      focusBeforeRouteChange.current = Boolean(workspace && (document.activeElement === workspace || workspace.contains(document.activeElement)));
+    };
+    document.addEventListener("focusin", rememberFocus);
+    return () => document.removeEventListener("focusin", rememberFocus);
+  }, []);
+  useEffect(() => {
+    const route = `${location.pathname}${location.search}`;
+    if (previous.current !== null && previous.current !== route && focusBeforeRouteChange.current && document.activeElement === document.body) main.current?.focus();
+    focusBeforeRouteChange.current = false;
+    previous.current = route;
+  }, [location.pathname, location.search]);
+  useEffect(() => { main.current = document.querySelector('[data-slot="rail-workspace"]'); if (main.current) { main.current.id = "route-main"; main.current.tabIndex = -1; } }, []);
+  return <a href="#route-main" onClick={(event) => { event.preventDefault(); main.current?.focus(); }} className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:shadow-lg">{i18n._({ id: "Skip to content", message: "Skip to content" })}</a>;
+}
+
 /** The one install line, pinned to the bottom of every page for everyone signed in. Admins and the owner can
  * open it for details; the Home settings AI page already shows its own copy. */
 function ShellInstallStrip({ person }: { person: Roster }) {
@@ -655,7 +678,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             Notifications, System status, Incognito, Settings, Help and Log
             out. Pages draw their own slim title bar; chat draws its own
             beside the history column. */}
-        <Route element={<HeaderSearchOptionsContext.Provider value={headerSearchOptions}><><FullLayout headerSurface="glass-on-scroll" rail={{ items: railItemsForCatalog(appCatalog, railApps(appCatalog, pinnedRoutes).filter((app) => app.pinned).map((app) => app.url), updatesRailDestination(pendingUpdates)), groups: RAIL_GROUPS.map((group) => ({ ...group, label: group.label ? i18n._({ id: group.label, message: group.label }) : undefined })), expanded: railExpanded && person.age_band !== "child" && document.documentElement.getAttribute("data-ease-targets") !== "large", onExpandedChange: (value: boolean) => { setRailExpanded(value); setRailUserExpanded(value); }, autoCollapse: railAutoCollapseActive(location.pathname, railUserExpanded) }} topRight={paneState.open || phoneChat ? undefined : <>{person.role !== "guest" ? <ActivityPopover {...activityPopover} /> : null}{ambientTopRight}</>} topRightBand={!(onChatPage && !onPhone)} fallbackTitle={onChatPage && !onPhone ? undefined : location.pathname.startsWith("/settings") ? i18n._({ id: "Settings", message: "Settings" }) : appName ?? (location.pathname === "/" ? i18n._({ id: "Home", message: "Home" }) : undefined)} rightPane={ambientRightPane} mobileSections={<>{pendingUpdates.length > 0 ? <PhoneUpdatesLink label={i18n._({ id: "Update available", message: "Update available" })} title={updatesItemStatus(pendingUpdates)?.title ?? ""} /> : null}{drawerSections}<div className="mt-3 border-t border-border pt-3"><PhoneMenuLinks /></div></>} activeAppHref={selectedAppHref} railApps={railApps(appCatalog, pinnedRoutes)} railCoreDestinations={[{ name: i18n._({ id: "Media", message: "Media" }), url: "/media", icon: "cast" }]} onRailAppPinChange={(url) => togglePin(url)} railAllAppsHref={ALL_APPS_PATH} settingsHref="/settings" headerSearchRemote={(query) => searchWithCoreApps(query, appCatalog, incognito)} railTourId="shell.rail" railItemTourId={(item) => item.url === "/chat" ? "rail.chat" : undefined} incognitoTourId="shell.incognito" railProfile={<RailProfile person={person} incognito={incognito} onIncognitoChange={onIncognitoChange} onSignedOut={onSignedOut} helpEntries={helpEntries} />} sidebarItemStatus={(item) => item.url === ACTIVITY_PATH ? activityItemStatus(activityDot) : item.url === UPDATES_PATH ? updatesItemStatus(pendingUpdates) : sidebarItemStatus(statusAppsQuery.data ?? [], item)} />{taskFloat.visible ? <TaskFloatElement jobs={taskFloat.jobs} onOpen={taskFloat.onOpen} onStop={taskFloat.onStop} /> : null}</></HeaderSearchOptionsContext.Provider>}>
+        <Route element={<HeaderSearchOptionsContext.Provider value={headerSearchOptions}><><RouteMainFocus /><FullLayout headerSurface="glass-on-scroll" rail={{ items: railItemsForCatalog(appCatalog, railApps(appCatalog, pinnedRoutes).filter((app) => app.pinned).map((app) => app.url), updatesRailDestination(pendingUpdates)), groups: RAIL_GROUPS.map((group) => ({ ...group, label: group.label ? i18n._({ id: group.label, message: group.label }) : undefined })), expanded: railExpanded && person.age_band !== "child" && document.documentElement.getAttribute("data-ease-targets") !== "large", onExpandedChange: (value: boolean) => { setRailExpanded(value); setRailUserExpanded(value); }, autoCollapse: railAutoCollapseActive(location.pathname, railUserExpanded) }} topRight={paneState.open || phoneChat ? undefined : <>{person.role !== "guest" ? <ActivityPopover {...activityPopover} /> : null}{ambientTopRight}</>} topRightBand={!(onChatPage && !onPhone)} fallbackTitle={onChatPage && !onPhone ? undefined : location.pathname.startsWith("/settings") ? i18n._({ id: "Settings", message: "Settings" }) : appName ?? (location.pathname === "/" ? i18n._({ id: "Home", message: "Home" }) : undefined)} rightPane={ambientRightPane} mobileSections={<>{pendingUpdates.length > 0 ? <PhoneUpdatesLink label={i18n._({ id: "Update available", message: "Update available" })} title={updatesItemStatus(pendingUpdates)?.title ?? ""} /> : null}{drawerSections}<div className="mt-3 border-t border-border pt-3"><PhoneMenuLinks /></div></>} activeAppHref={selectedAppHref} railApps={railApps(appCatalog, pinnedRoutes)} railCoreDestinations={[{ name: i18n._({ id: "Media", message: "Media" }), url: "/media", icon: "cast" }]} onRailAppPinChange={(url) => togglePin(url)} railAllAppsHref={ALL_APPS_PATH} settingsHref="/settings" headerSearchRemote={(query) => searchWithCoreApps(query, appCatalog, incognito)} railTourId="shell.rail" railItemTourId={(item) => item.url === "/chat" ? "rail.chat" : undefined} incognitoTourId="shell.incognito" railProfile={<RailProfile person={person} incognito={incognito} onIncognitoChange={onIncognitoChange} onSignedOut={onSignedOut} helpEntries={helpEntries} />} sidebarItemStatus={(item) => item.url === ACTIVITY_PATH ? activityItemStatus(activityDot) : item.url === UPDATES_PATH ? updatesItemStatus(pendingUpdates) : sidebarItemStatus(statusAppsQuery.data ?? [], item)} />{taskFloat.visible ? <TaskFloatElement jobs={taskFloat.jobs} onOpen={taskFloat.onOpen} onStop={taskFloat.onStop} /> : null}</></HeaderSearchOptionsContext.Provider>}>
           <Route path="chat" element={<ChatPage person={person} />} />
           <Route path="chat/projects" element={<ProjectsPage person={person} />} />
           <Route path="chat/projects/:id" element={<ChatPage person={person} />} />

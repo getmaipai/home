@@ -108,6 +108,18 @@ export function ChatThread({ temporary, onEditSend, thinkingModeVisible = false,
   // control, through the kit Thread's one `engineDown` prop.
   const engineDown = engineDownReason(useContext(ChatAvailabilityContext));
   const originMessages = useAuiState((s) => s.thread.messages);
+  const running = useAuiState((s) => s.thread.isRunning);
+  const [finishedReply, setFinishedReply] = useState("");
+  const wasRunning = useRef(false);
+  const announcedReply = useRef<string | null>(null);
+  useEffect(() => {
+    if (running) { wasRunning.current = true; return; }
+    if (!wasRunning.current) return;
+    wasRunning.current = false;
+    const reply = [...originMessages].reverse().find((message) => message.role === "assistant");
+    const text = reply?.content.filter((part) => part.type === "text").map((part) => part.text).join(" ").trim() ?? "";
+    if (reply && text && announcedReply.current !== reply.id) { announcedReply.current = reply.id; setFinishedReply(text); }
+  }, [running, originMessages]);
   const originIsLoading = useAuiState((s) => s.thread.isLoading);
   const originRemoteId = useAuiState((s) => s.threadListItem.remoteId);
   useEffect(() => {
@@ -270,6 +282,7 @@ export function ChatThread({ temporary, onEditSend, thinkingModeVisible = false,
     >
       {TOOL_BINDINGS.map((binding) => <ElementBinding key={binding.toolName} binding={binding} />)}
       {DATA_BINDINGS.map((binding) => <DataElementBinding key={binding.name} binding={binding} />)}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">{finishedReply}</div>
       <div className="flex justify-center">
         <ChatConnectionBanner />
       </div>
