@@ -21,13 +21,14 @@ let inEffect = "auto";
 let pending: string | null = null;
 let stackSettingsPut: Array<Record<string, unknown>> = [];
 let speechForms: Array<Record<string, string>> = [];
-const stackVoice = (id: string, voiceEngine: string) => ({ id, name: id, description: "A voice", language: "en", country: "US", gender: "female", source: "preset", engine: voiceEngine, onDisk: true, licence: null, revision: "r1" });
+let clipsFlag: boolean | undefined;
+const stackVoice = (id: string, voiceEngine: string) => ({ id, name: id, description: "A voice", language: "en", country: "US", gender: "female", source: "preset", engine: voiceEngine, ...(clipsFlag === undefined ? {} : { clips: clipsFlag }), onDisk: true, licence: null, revision: "r1" });
 const settingsBody = () => ({ sections: [], settings: [{ key: "stack.voice.engine", scope: "device", selector: "select", default: "auto", label: "Voice engine", level: "basic", lives_in: "stack", honoured_by: ["home"], needs_restart: true, in_effect: inEffect, pending }] });
 
 beforeEach(() => {
   resetDb();
   if (existsSync(clonedVoicesDir)) for (const f of readdirSync(clonedVoicesDir)) rmSync(join(clonedVoicesDir, f), { force: true });
-  engine = "voxcpm2"; inEffect = "auto"; pending = null; stackSettingsPut = []; speechForms = [];
+  engine = "voxcpm2"; inEffect = "auto"; pending = null; stackSettingsPut = []; speechForms = []; clipsFlag = undefined;
   __setClonedVoiceTranscriberForTests(async () => "hello there");
   fixture = startStackFixture({
     "GET /stack/v1/voices": () => Response.json({ voices: [stackVoice("voxcpm2-default", engine)] }),
@@ -78,6 +79,16 @@ describe("clip voices on VoxCPM2", () => {
       expect((await listed(h.adult)).find((v) => v.id === made.id)?.engine).toBe(live);
     }
     engine = "pocket";
+    expect((await listed(h.adult)).some((v) => v.id === made.id)).toBe(false);
+  });
+  test("an engine Home has never heard of is offered clip voices when the Stack says its built-in voice copies clips, and not when it says it cannot", async () => {
+    const h = await household();
+    const made = await makeVoice(h.owner);
+    engine = "future-engine";
+    expect((await listed(h.adult)).some((v) => v.id === made.id)).toBe(false);
+    clipsFlag = true;
+    expect((await listed(h.adult)).find((v) => v.id === made.id)?.engine).toBe("future-engine");
+    clipsFlag = false;
     expect((await listed(h.adult)).some((v) => v.id === made.id)).toBe(false);
   });
   test("the stored clip words go to the Stack as voice_text; a voice without words sends none", async () => {
