@@ -4,9 +4,13 @@ import { memoryRecords } from "@/db/schema";
 import { db } from "@/db";
 import { deliverBrief } from "@/lib/accounts/briefQuiet";
 import { owner } from "./support/testAuth";
+import { resetDb } from "./reset-db";
 
+// Every file in one `bun test` process shares @/db, so this file clears the
+// tables itself in beforeEach: without it a previous file's people rows make
+// the auth setup route skip creating Sage, so owner() hands back undefined.
 describe("OPENLOOP-01", () => {
-  beforeEach(() => { __setOpenLoopJudgeForTests(null); });
+  beforeEach(() => { resetDb(); __setOpenLoopJudgeForTests(null); });
   test("keeps the measured prompt available to the bench", () => expect(COMMITMENT_PROMPT("I will call Monday")).toContain('What they said: "I will call Monday"'));
   test("saves an adult's commitment with due_at", async () => {
     const adult = (await owner()).row;
