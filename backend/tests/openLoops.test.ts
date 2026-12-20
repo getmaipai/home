@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { classifyCommitment, COMMITMENT_PROMPT, dueAtFrom, openCommitmentsFor, __setOpenLoopJudgeForTests, maybeRememberCommitment } from "@/lib/openLoops";
+import { spokenSpeakerConfirmed, classifyCommitment, COMMITMENT_PROMPT, dueAtFrom, openCommitmentsFor, __setOpenLoopJudgeForTests, maybeRememberCommitment } from "@/lib/openLoops";
 import { memoryRecords } from "@/db/schema";
 import { db } from "@/db";
 import { deliverBrief } from "@/lib/accounts/briefQuiet";
@@ -36,12 +36,27 @@ describe("OPENLOOP-01", () => {
     const spoken = { person: adult, band: "adult", temporary: false, spoken: true, speakerConfirmed: true, text: "I'll call mum tomorrow" };
     expect(await maybeRememberCommitment({ ...spoken, surface: "robot" })).not.toBeNull();
     __setOpenLoopJudgeForTests(async () => ({ ok: true, text: JSON.stringify({ commitment: true, what: "email mum", due: "tomorrow" }) }));
-    expect(await maybeRememberCommitment({ ...spoken, surface: "phone" })).not.toBeNull();
+    expect(await maybeRememberCommitment({ ...spoken, surface: "phone" })).toBeNull(); // R5 allows the exception on a robot only
+    expect(await maybeRememberCommitment({ ...spoken, surface: "chat" })).toBeNull();
     expect(await maybeRememberCommitment({ ...spoken, surface: "robot", speakerConfirmed: false })).toBeNull();
     expect(await maybeRememberCommitment({ ...spoken, surface: "robot", speakerConfirmed: false })).toBeNull();
     expect(await maybeRememberCommitment({ ...spoken, surface: "robot", band: "teen" })).toBeNull();
     __setOpenLoopJudgeForTests(async () => ({ ok: true, text: JSON.stringify({ commitment: true, what: "visit dad", due: "tomorrow" }) }));
     expect(await maybeRememberCommitment({ person: adult, band: "adult", surface: "chat", temporary: false, spoken: false, speakerConfirmed: false, text: "I'll visit dad tomorrow" })).not.toBeNull();
+  });
+  test("spokenSpeakerConfirmed: voice at the confirmed level, voice print on, alone", () => {
+    const base = { personId: "p1", evidence: { person: "p1", basis: "voice", level: "confirmed" }, presentJson: JSON.stringify([{ person: "p1", level: "confirmed" }]), voiceMatchOn: true };
+    expect(spokenSpeakerConfirmed(base)).toBe(true);
+    expect(spokenSpeakerConfirmed({ ...base, evidence: { ...base.evidence, basis: "voice_and_face" } })).toBe(true);
+    expect(spokenSpeakerConfirmed({ ...base, evidence: { ...base.evidence, basis: "face" } })).toBe(false);
+    expect(spokenSpeakerConfirmed({ ...base, evidence: { ...base.evidence, basis: "claimed" } })).toBe(false);
+    expect(spokenSpeakerConfirmed({ ...base, evidence: { ...base.evidence, level: "likely" } })).toBe(false);
+    expect(spokenSpeakerConfirmed({ ...base, evidence: { ...base.evidence, person: "p2" } })).toBe(false);
+    expect(spokenSpeakerConfirmed({ ...base, voiceMatchOn: false })).toBe(false);
+    expect(spokenSpeakerConfirmed({ ...base, presentJson: JSON.stringify([{ person: "p1", level: "confirmed" }, { person: null, level: "unknown" }]) })).toBe(false);
+    expect(spokenSpeakerConfirmed({ ...base, presentJson: null })).toBe(false);
+    expect(spokenSpeakerConfirmed({ ...base, presentJson: "{bad" })).toBe(false);
+    expect(spokenSpeakerConfirmed({ ...base, evidence: null })).toBe(false);
   });
   test("rejects past events and questions", async () => {
     const adult = (await owner()).row;

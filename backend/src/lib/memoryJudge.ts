@@ -61,7 +61,8 @@
 // defaults to ADD, matching legacy's own catch block) - dedupe deciding
 // "keep both" safely is never wrong enough to burn a turn's whole budget
 // over.
-import { maybeRememberCommitment } from "@/lib/openLoops";
+import { maybeRememberCommitment, spokenSpeakerConfirmed } from "@/lib/openLoops";
+import { getSettingValueForPerson } from "@/lib/settings";
 import { audienceBand } from "@/lib/audience";
 import { companionOfSource } from "@/lib/memoryIngestion";
 import { speakerAgeBand } from "@/lib/ageBand";
@@ -1756,7 +1757,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
   }
   const extracted = extraction.facts;
   // OPENLOOP-01: an adult's own written commitment is noted here, in the background job, never inside the turn. It never fails the job.
-  await maybeRememberCommitment({ person: speaker, band: audienceBand(speaker), surface: turn.surface, temporary: false, spoken: turn.surface !== "chat", speakerConfirmed: speakerEvidenceOf(turn)?.person === speaker.id && speakerEvidenceOf(turn)?.level === "confirmed", text: turn.userText });
+  await maybeRememberCommitment({ person: speaker, band: audienceBand(speaker), surface: turn.surface, temporary: false, spoken: turn.surface !== "chat", speakerConfirmed: spokenSpeakerConfirmed({ personId: speaker.id, evidence: speakerEvidenceOf(turn), presentJson: turn.present, voiceMatchOn: getSettingValueForPerson(speaker.id, "person.voice.match") === true }), text: turn.userText });
   // The output-side rejection: the prompt's own examples, an unfilled
   // placeholder, a credential, and anything not grounded in the speaker's
   // words (MEM-06 (a); the confirmed assistant line is passed by a later

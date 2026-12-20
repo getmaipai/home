@@ -42,10 +42,22 @@ export function dueAtFrom(due: string, now = new Date()): string | null {
   return at(date);
 }
 
+/** R5: true only when the stored turn says this adult's own voice matched at the confirmed level (a face alone or a claimed name never counts), their voice print is on, and they were the only person present. */
+export function spokenSpeakerConfirmed(input: { personId: string; evidence: { person: string | null; basis: string; level: string } | null; presentJson: string | null; voiceMatchOn: boolean }): boolean {
+  const { evidence } = input;
+  let present: Array<{ person: string | null; level: string }> | null = null;
+  try { present = input.presentJson ? JSON.parse(input.presentJson) : null; } catch { return false; }
+  if (!input.voiceMatchOn || !evidence) return false;
+  if (evidence.person !== input.personId || evidence.level !== "confirmed" || !["voice", "voice_and_face"].includes(evidence.basis)) return false;
+  return present?.length === 1 && present[0]?.person === input.personId && present[0]?.level === "confirmed";
+}
+
 export async function maybeRememberCommitment(input: { person: PersonRow; band: string; surface: string; temporary: boolean; spoken: boolean; speakerConfirmed: boolean; text: string }): Promise<import("@maipai/spec/gen/ts/memory-record.js").MemoryRecord | null> {
   if (!isAdultBand(input.band) || !["owner", "admin", "adult"].includes(input.person.role) || input.temporary || !input.text.trim()) return null;
+  // R5 (owner decision D2): a spoken commitment is the adult's own memory, so it needs a robot, a voice match at the confirmed level
+  // with that adult's voice print on, and nobody else present (spokenSpeakerConfirmed), and the household switch an admin sets.
   const surfaceAllowed = input.spoken
-    ? input.speakerConfirmed && getHouseholdSettingValue("voice.spoken_commitments") === true && ["chat", "phone", "robot"].includes(input.surface)
+    ? input.speakerConfirmed && getHouseholdSettingValue("voice.spoken_commitments") === true && input.surface === "robot"
     : input.surface === "chat";
   if (!surfaceAllowed) return null;
   try {
