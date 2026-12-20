@@ -4,6 +4,16 @@ import { DraftConversationContext, TemporaryChatContext, WakeWordPersonContext }
 import { formatDateTime } from "@/lib/format";
 import { DRAFT_DELAY_MS, discardDraft, readDraft, saveDraft, type ChatDraft } from "@/apps/chat/draftStore";
 
+/** CHAT-03: the draft line has to fit a 375 px screen beside the Restore button, so it names only what
+ * tells the days apart: the clock time for a draft saved today, the month and day for an older one. */
+export function draftSavedLabel(savedAt: string, now = new Date()): string {
+  const at = new Date(savedAt);
+  const sameDay = at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate();
+  return sameDay
+    ? formatDateTime(at, { year: undefined, month: undefined, day: undefined })
+    : formatDateTime(at, { year: undefined, hour: undefined, minute: undefined });
+}
+
 /** Owns draft persistence for ComposerInputOverride; the slot renders the
  * returned props on the kit's DraftRestore Element beside its input. */
 export function useComposerDraftRestore() {
@@ -31,7 +41,7 @@ export function useComposerDraftRestore() {
   if (temporary || text || !savedDraft) return null;
   return {
     draft: savedDraft.text,
-    savedAt: formatDateTime(savedDraft.savedAt, { year: undefined }),
+    savedAt: draftSavedLabel(savedDraft.savedAt),
     onRestore: () => {
       aui.composer.setText(savedDraft.text);
       setSavedDraft(null);
