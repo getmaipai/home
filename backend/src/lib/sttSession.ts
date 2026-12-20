@@ -26,6 +26,8 @@ export interface SttSessionConfig {
   sampleRate: number;
   silenceTimeoutS: number;
   partialIntervalS: number;
+  /** Silence after a finished sentence that commits the turn. Defaults to SENTENCE_END_COMMIT_S; the robot call asks for less. */
+  sentenceCommitS?: number;
   endpointing?: { endpointer: Endpointer; holdS: number };
   /** Crisis checked unfinished marker for the speculative start path. */
   turnEnd?: (text: string) => TurnEndScore;
@@ -272,7 +274,7 @@ export class SttSession {
       if (this.pendingEdge !== null && this.silenceSamples >= EDGE_SILENCE_S * this.cfg.sampleRate) { const text = this.pendingEdge; this.pendingEdge = null; this.sendEdge(text); }
       const endpointing = this.cfg.endpointing;
       const baseSamples = this.cfg.silenceTimeoutS * this.cfg.sampleRate;
-      const sentenceSamples = SENTENCE_END_COMMIT_S * this.cfg.sampleRate;
+      const sentenceSamples = (this.cfg.sentenceCommitS ?? SENTENCE_END_COMMIT_S) * this.cfg.sampleRate;
       const reusableText = this.reusablePartial && this.reusablePartial.voicedLen === this.lastVoicedLen
         ? this.reusablePartial.text
         : null;
@@ -352,7 +354,7 @@ export class SttSession {
     setTimeout(() => {
       this.endpointCheckScheduled = false;
       if (this.closed || this.finalizing || !this.speaking || !this.cfg.endpointing || checkGeneration !== this.endpointGeneration) return;
-      const sentenceSamples = SENTENCE_END_COMMIT_S * this.cfg.sampleRate;
+      const sentenceSamples = (this.cfg.sentenceCommitS ?? SENTENCE_END_COMMIT_S) * this.cfg.sampleRate;
       const reusableText = this.reusablePartial && this.reusablePartial.voicedLen === this.lastVoicedLen
         ? this.reusablePartial.text
         : null;

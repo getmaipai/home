@@ -406,6 +406,33 @@ describe("SttSession - RMS fallback VAD (no Silero model installed in tests)", (
     session.close();
   });
 
+  test("a session with its own sentence commit time ends a finished sentence that early (duplex, 2026-12-20)", async () => {
+    scriptTranscript("Why do cats purr?");
+    const events: SttTestEvent[] = [];
+    const session = new SttSession({ ...config({ silenceTimeoutS: 0.75 }), sentenceCommitS: 0.3 }, (e) => events.push(e));
+    for (let i = 0; i < 30; i++) session.pushPcm(loudFrame());
+    await flush();
+    await pushPause(session, 320);
+    // Silence keeps arriving until the partial's text is back; the turn must still commit well before 500 ms of it.
+    let silentMs = 320;
+    for (let i = 0; i < 12 && finals(events).length === 0; i++) { session.pushPcm(silenceFrame()); silentMs += 10; await flush(); }
+    expect(finals(events)).toEqual([{ t: "final", v: "Why do cats purr?" }]);
+    expect(silentMs).toBeLessThan(450);
+    session.close();
+  });
+
+  test("without its own sentence commit time a finished sentence still waits 500 ms", async () => {
+    scriptTranscript("Why do cats purr?");
+    const events: SttTestEvent[] = [];
+    const session = new SttSession(config({ silenceTimeoutS: 0.75 }), (e) => events.push(e));
+    for (let i = 0; i < 30; i++) session.pushPcm(loudFrame());
+    await flush();
+    await pushPause(session, 340);
+    await flush();
+    expect(finals(events)).toHaveLength(0);
+    session.close();
+  });
+
   test("unfinished partial keeps the configured endpointer hold", async () => {
     scriptTranscript("so I was thinking, and");
     const events: SttTestEvent[] = [];

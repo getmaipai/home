@@ -48,6 +48,23 @@ describe("splitSentences first-piece clause splitting", () => {
     expect(await collect(splitSentences(chunks()))).toEqual(["Sure thing, ", "here is a short answer."]);
   });
 
+  test("splits the first piece at a dash, so a long first sentence does not wait to be spoken whole", async () => {
+    async function* chunks() {
+      yield "How about some chili with cornbread — hearty and perfect for a cold evening like this one!";
+    }
+    expect(await collect(splitSentences(chunks()))).toEqual([
+      "How about some chili with cornbread — ",
+      "hearty and perfect for a cold evening like this one!",
+    ]);
+  });
+
+  test("a hyphenated word is not a dash", async () => {
+    async function* chunks() {
+      yield "That is a well-known fact about octopuses and their arms.";
+    }
+    expect(await collect(splitSentences(chunks()))).toEqual(["That is a well-known fact about octopuses and their arms."]);
+  });
+
   test("splits the first piece at semicolons and colons", async () => {
     async function* chunks() {
       yield "The plan is simple; we pack up early: bring warm clothes and water.";

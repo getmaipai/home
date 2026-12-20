@@ -55,7 +55,7 @@ type RunTurn = typeof runTurnNextStream;
 
 /** Splits completed sentences out of a token stream: a sentence ends after
  * . ! ? followed by whitespace. For the first piece of a reply only, a clause
- * mark (, ; :) also ends the piece once it is long enough, so speech starts
+ * mark (, ; : or a dash) also ends the piece once it is long enough, so speech starts
  * before the first full stop. The remainder is yielded at the end.
  * Generic over the source generator's return value so the caller can still
  * read the StreamOutcome a `for await` would drop. */
@@ -79,7 +79,7 @@ export function splitSentences<T>(chunks: AsyncGenerator<string, T>): AsyncGener
       while (index < buffer.length) {
         const char = buffer[index];
         const isSentenceMark = char === "." || char === "!" || char === "?";
-        const isClauseMark = char === "," || char === ";" || char === ":";
+        const isClauseMark = char === "," || char === ";" || char === ":" || char === "\u2014" || char === "\u2013";
         if (!isSentenceMark && !(firstPiece && isClauseMark)) {
           index += 1;
           continue;
