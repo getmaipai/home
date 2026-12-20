@@ -10,7 +10,7 @@ describe("duplex parity decision", () => {
   test("names every wire message type handled by duplexSession", () => {
     const union = session.match(/export type DuplexMessage =([\s\S]*?);/);
     expect(union).not.toBeNull();
-    const types = [...union![1].matchAll(/\{\s*type:\s*"([^"]+)"/g)].map((match) => match[1]);
+    const types = [...(union?.[1] ?? "").matchAll(/\{\s*type:\s*"([^"]+)"/g)].map((match) => match[1]);
     for (const type of new Set(types)) {
       expect(decision, `decision record must account for DuplexMessage type ${type}`).toContain("`" + type + "`");
     }

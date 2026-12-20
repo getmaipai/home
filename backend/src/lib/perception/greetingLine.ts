@@ -64,5 +64,6 @@ export function greetingLine(input: {
 }): string {
   const table = input.locale.toLowerCase().startsWith("es") ? es : en;
   const index = ((input.variant % 4) + 4) % 4;
-  return table[input.dayPart][index](input.name);
+  const template = table[input.dayPart][index];
+  return template ? template(input.name) : "";
 }
