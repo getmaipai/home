@@ -13,6 +13,23 @@ decision history live in `docs/dev.md` and the records under `docs/plans/` and `
 - Rows that are done and verified, obsolete, duplicated or in conflict with `docs/design/RULES.md` move to
   `docs/BACKLOG-HISTORY.md` with the reason; nothing is deleted. The last sweep was 2026-10-31.
 
+## Truth and safety net
+
+- [ ] **TRUTH-01: confirm whether a reply can claim an action no tool did** (S).
+- [ ] **TRUTH-02: the assistant never says it did something that no tool did** (M).
+- [ ] **TRUTH-03: one fixture case per write kind for the claim check, with a canary** (S).
+- [ ] **TRUTH-04: a one-time reminder or alarm never fires twice after a crash** (S).
+- [ ] **TRUTH-05: a calendar write that differs from what was asked is said** (M).
+- [ ] **TRUTH-06: the same list or reminder write twice in one turn happens once** (S).
+- [ ] **TRUTH-07: a test proves personal text never lands in logs, traces or counts** (S).
+- [ ] **TRUTH-08: a turn that fails mid-stream logs its turn id** (S).
+- [ ] **DEV-01: every command guard and lint proves what it catches** (S).
+- [ ] **DEV-02: the command guard ignores text inside quotes and heredocs** (S).
+- [ ] **DEV-03: a test cannot reach a live model unless it declares a bench** (S).
+- [ ] **DEV-04: lint baselines may only shrink** (S).
+- [ ] **DEV-05: background work waits while a person used the hub in the last 90 seconds** (S).
+- [ ] **DEV-06: unattended work has a spend cap per run and per person per day** (M).
+
 ## Reasoning reserve
 
 - [x] **REASONING-RESERVE-01: central reasoning room, one empty-length retry and ceiling guard** (S; built). Non-streaming calls share the reserve; streaming keeps its measured local ceilings.
