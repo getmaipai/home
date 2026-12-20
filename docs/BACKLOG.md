@@ -22,7 +22,7 @@ decision history live in `docs/dev.md` and the records under `docs/plans/` and `
 - [ ] **TRUTH-05: a calendar write that differs from what was asked is said** (M).
 - [ ] **TRUTH-06: the same list or reminder write twice in one turn happens once** (S).
 - [ ] **TRUTH-07: a test proves personal text never lands in logs, traces or counts** (S).
-- [ ] **TRUTH-08: a turn that fails mid-stream logs its turn id** (S).
+- [x] **TRUTH-08: a turn that fails mid-stream logs its turn id** (S). Landed 2026-12-20 (3d0bc73).
 - [ ] **DEV-01: every command guard and lint proves what it catches** (S).
 - [ ] **DEV-02: the command guard ignores text inside quotes and heredocs** (S).
 - [ ] **DEV-03: a test cannot reach a live model unless it declares a bench** (S).
