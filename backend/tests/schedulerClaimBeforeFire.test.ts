@@ -5,7 +5,7 @@
 import { describe, expect, test, beforeEach } from "bun:test";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
-import { scheduleCoreJob, runDueJobs, runTimeCriticalJobs, type JobRow } from "@/lib/scheduler";
+import { scheduleCoreJob, runDueJobs, runTimeCriticalJobs, __resetCriticalInFlightForTests, type JobRow } from "@/lib/scheduler";
 import { runPlugin, registerAllPackageNotificationTypes } from "@/lib/plugins";
 import { db } from "@/db";
 import { alarms, people, scheduledJobs } from "@/db/schema";
@@ -103,5 +103,38 @@ describe("TRUTH-04 claim before fire", () => {
     expect(row.status).toBe("pending");
     expect(JSON.parse(row.inputs).attempts).toBe(1);
     expect(Date.parse(row.nextRunAt)).toBeGreaterThan(Date.now());
+  });
+
+  test("a repeating alarm stopped mid-fire stays queued for its next day", async () => {
+    registerAllPackageNotificationTypes();
+    const actor = await owner();
+    const now = new Date().toISOString();
+    const alarmId = "alarm-truth-04-weekly";
+    db.insert(alarms).values({ id: alarmId, person: actor.id, time: "07:00", days: "[1,2,3,4,5,6,7]", label: "wake up", tag: "", enabled: true, skipUntil: null, sound: "default", snoozeMinutes: null, source: "hub", createdAt: now, updatedAt: now, deletedAt: null, hlc: "1:0:test" }).run();
+    const id = dueNow(actor, "alarms.fire", false, { task: "wake up", alarmId, attempts: 0 });
+    let rings = 0;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const sameClock = new Date();
+    const stuck = () => { rings++; return held; };
+
+    const inFlight = runTimeCriticalJobs(runPlugin, sameClock, { "alarms.fire": stuck });
+    try {
+      // Observe the row while the handler is still unresolved, before result/retry bookkeeping can run.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const during = rowOf(id);
+      expect(during.status).toBe("pending");
+      expect(Date.parse(during.nextRunAt)).toBeGreaterThan(sameClock.getTime());
+
+      // Model a fresh process by clearing only the module-level lane guard; the database row remains untouched.
+      __resetCriticalInFlightForTests();
+      const restart = await runTimeCriticalJobs(runPlugin, sameClock, { "alarms.fire": () => { rings++; } });
+      expect(restart.ran).toBe(0);
+      expect(rings).toBe(1);
+      expect(rowOf(id).status).toBe("pending");
+    } finally {
+      release();
+      await inFlight;
+    }
   });
 });

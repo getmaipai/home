@@ -159,6 +159,14 @@ export function nextOccurrence(input: { time: string; days: number[]; zone: stri
   return null;
 }
 
+/** Computes the next scheduled occurrence of a live repeating alarm. */
+export function nextAlarmOccurrence(alarm: typeof alarms.$inferSelect, after: Date): Date | null {
+  if (!alarm.enabled || alarm.deletedAt || !(JSON.parse(alarm.days) as number[]).length) return null;
+  const zoneValue = getSettingValueForPerson(alarm.person, "time.time_zone");
+  const zone = validTimeZone(zoneValue) ? zoneValue : Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  return nextOccurrence({ time: alarm.time, days: JSON.parse(alarm.days) as number[], zone, after, skipUntil: alarm.skipUntil });
+}
+
 /** Schedules a "plugin" job: re-runs `packageId` for `actor` with `inputs`
  * when `when` next fires. `job` is the recipe step's own job id (or the
  * recipe id, per the interpreter's fallback), kept for display/audit,
@@ -594,9 +602,7 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
           db.update(scheduledJobs).set({ status: "done", lastRunAt: new Date().toISOString() }).where(eq(scheduledJobs.id, row.id)).run();
         }
         else {
-          const zoneValue = getSettingValueForPerson(alarm.person, "time.time_zone");
-          const zone = validTimeZone(zoneValue) ? zoneValue : Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-          const next = nextOccurrence({ time: alarm.time, days, zone, after: new Date(Math.max(Date.now(), Date.parse(row.nextRunAt))), skipUntil: alarm.skipUntil });
+          const next = nextAlarmOccurrence(alarm, new Date(Math.max(Date.now(), Date.parse(row.nextRunAt))));
           if (next) db.update(scheduledJobs).set({ nextRunAt: next.toISOString(), when: next.toISOString(), status: "pending", lastRunAt: null }).where(eq(scheduledJobs.id, row.id)).run();
           else db.update(scheduledJobs).set({ status: "done", lastRunAt: new Date().toISOString() }).where(eq(scheduledJobs.id, row.id)).run();
         }
@@ -664,6 +670,9 @@ export function isWorkbench(env: Record<string, string | undefined> = process.en
 
 const TIME_CRITICAL_JOBS = ["alarms.fire", "reminders.fire", "timers.fire", "schedules.device.fire"] as const;
 let criticalInFlight: Promise<{ ran: number; errors: number }> | null = null;
+
+/** Simulates a process restart in scheduler tests without waiting for a hung handler. */
+export function __resetCriticalInFlightForTests(): void { criticalInFlight = null; }
 
 /** Runs only the due alarms, reminders and timers. Safe to call often and while the general loop is busy. */
 export function runTimeCriticalJobs(
@@ -796,7 +805,14 @@ async function runDueJobsUnguarded(
     // same reminder or alarm a second time. Claiming first means a stop costs the result record, never a second fire. The claim is
     // scoped to rows still pending, so a job another lane already took is left alone. Recurring jobs keep their own reschedule
     // math below untouched.
-    if (!row.recurring) {
+    const claimInputs = row.job === "alarms.fire" ? JSON.parse(row.inputs || "{}") as { alarmId?: string } : {};
+    const claimAlarm = claimInputs.alarmId ? db.select().from(alarms).where(eq(alarms.id, claimInputs.alarmId)).get() : undefined;
+    const repeatingAlarm = !!claimAlarm && !!(JSON.parse(claimAlarm.days) as number[]).length && claimAlarm.enabled && !claimAlarm.deletedAt;
+    if (repeatingAlarm) {
+      const next = nextAlarmOccurrence(claimAlarm, new Date(Math.max(Date.now(), Date.parse(row.nextRunAt))));
+      if (next) db.update(scheduledJobs).set({ status: "pending", nextRunAt: next.toISOString(), when: next.toISOString(), lastRunAt: now.toISOString() }).where(and(eq(scheduledJobs.id, row.id), eq(scheduledJobs.status, "pending"))).run();
+      else db.update(scheduledJobs).set({ status: "done", lastRunAt: now.toISOString() }).where(and(eq(scheduledJobs.id, row.id), eq(scheduledJobs.status, "pending"))).run();
+    } else if (!row.recurring) {
       db.update(scheduledJobs)
         .set({ status: "done", lastRunAt: now.toISOString() })
         .where(and(eq(scheduledJobs.id, row.id), eq(scheduledJobs.status, "pending")))
