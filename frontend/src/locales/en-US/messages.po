@@ -16508,7 +16508,7 @@ msgstr "Keep your favorite places close."
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:663
 msgid "setting.diagnostics.turn_trace.help"
-msgstr "Keeps a short timeline of each robot turn: when it was heard, what Home decided and what the robot did. No words are kept. It is deleted after a day, and at once when you turn this off."
+msgstr "Keeps a short timeline of each robot turn: when it was heard, what Home decided and what the robot did. For adults it also keeps the words heard and said back, in a file on the hub computer. It is deleted after a day, and at once when you turn this off."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:592
