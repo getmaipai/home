@@ -43,6 +43,7 @@ import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings"
 import { recordToolAudit } from "@/lib/toolAudit";
 import { isDenied, parkAsk } from "@/lib/accounts/denyMemo";
 import { LIST_ACTIONS } from "@/lib/listActions";
+import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
 import { isAlarmActionCall } from "@/lib/alarmCalls";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
@@ -382,6 +383,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
   const sourceTexts = groundingSourceTexts(state.utterance, state.context);
   const roster = rosterNames(state.context);
   const conversationTexts = conversationGroundingTexts(state.context);
+  const plainRules: PlainRule[] = (() => { try { const rows = JSON.parse(String(getPersonSettingValue(state.actor, "approvals.plain_rules") ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
 
   for (const call of input.calls) {
     // ACT-POLICY-ALLOWLIST-01: an unattended turn is closed by default. The grant is read on this call, not once per turn; the band and
@@ -455,7 +457,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       const args = (call.args ?? {}) as Record<string, unknown>;
       const proposal: ActionProposal = { kind: projectType.consequential ? "side_effecting" : "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
       const gate = decide({ who: { personId: state.actor.id, role: state.actor.role as Role, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), anonymous: speakerIsAnonymous(state) }, what: { capabilities: ["artifact:write"], consequential: projectType.consequential, minRole: projectType.minRole }, context: { crisis: state.crisis, temporary: state.temporary } });
-      if (gate.kind === "deny") {
+    if (gate.kind === "deny") {
         const reason = gateRefusalReason(gate.reason);
         noteRefusal(reason);
         entries.push({ proposal, decision: { allow: false, reason } });
@@ -480,6 +482,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         entries.push({ proposal, decision: { allow: false, reason: "parent_required" } });
         continue;
       }
+    const writtenDecision = plainRuleDecision(plainRules, call.tool, { mustAsk: gate.kind === "ask_self", role: String(state.actor.role) });
+      if (writtenDecision === "block") { noteRefusal("not_available"); entries.push({ proposal, decision: { allow: false, reason: "not_available" } }); continue; }
       if (!isPreConfirmed && gate.kind === "ask_self" && paramsValid) {
         if (denyMemoHit(proposal, call)) continue;
         parkDenyMemo(call, args);
@@ -493,6 +497,13 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         // purpose: the params passed the schema check above, but the plan
         // is only built when the project starts, and tool.ts's own real,
         // ceiling-backed `durationLabel()` names the honest number then.
+        entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `${sentenceInitial(projectType.title)} can take a few minutes to put together. Want me to create it?`, capabilities: ["artifact:write"], consequential: projectType.consequential } } });
+        continue;
+      }
+      if (!isPreConfirmed && writtenDecision === "ask" && paramsValid) {
+        if (denyMemoHit(proposal, call)) continue;
+        parkDenyMemo(call, args);
+        noteRefusal("confirm_needed");
         entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `${sentenceInitial(projectType.title)} can take a few minutes to put together. Want me to create it?`, capabilities: ["artifact:write"], consequential: projectType.consequential } } });
         continue;
       }
@@ -1051,9 +1062,18 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         const listActions: ReadonlySet<string> = new Set(LIST_ACTIONS);
         const brakeTool: BrakeTool = call.tool === "remind" && listActions.has(action) ? "lists" : call.tool as BrakeTool;
         const rawMode = getHouseholdSettingValue(`tools.${brakeTool}.mode`);
-        const mode: BrakeMode = rawMode === "ask" || rawMode === "never" ? rawMode : "do";
+        let mode: BrakeMode = rawMode === "ask" || rawMode === "never" ? rawMode : "do";
         const itemCount = typeof args.itemCount === "number" ? args.itemCount : typeof args.item_count === "number" ? args.item_count : Array.isArray(args.items) ? args.items.length : undefined;
-        const brake = brakeFor({ tool: brakeTool, action, args, itemCount, actor: { id: state.actor.id, role: String(state.actor.role), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) }, listScope: scope, tainted: runTaint(state.context, state.conversationTaint).untrusted, mode });
+        // Keyed on the package's own name plus the action ("lists.add_items"), the same key brakeFor() uses, so a
+        // written rule about buying matches a reminder package carrying a list action.
+        const written = plainRuleDecision(plainRules, `${brakeTool}.${action}`, { mustAsk: mode === "ask", role: String(state.actor.role) });
+        if (written === "block") {
+          noteRefusal("not_available");
+          entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
+          continue;
+        }
+        if (written === "ask") mode = "ask";
+        const brake = brakeFor({ tool: brakeTool, action, args, itemCount, plainRules, actor: { id: state.actor.id, role: String(state.actor.role), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) }, listScope: scope, tainted: runTaint(state.context, state.conversationTaint).untrusted, mode });
         const auditBand = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
         recordToolAudit({ personId: state.actor.id, tool: brakeTool, action, decision: brake.decision, band: auditBand, temporary: state.temporary });
         if (brake.reason === "parent_required") {
@@ -1074,6 +1094,11 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
             : itemCount !== undefined && itemCount > 5
               ? `Change ${itemCount} items?`
               : `Go ahead and ${manifest.display.toLowerCase()}?`;
+          // FORM-CHAT-HUB-01: a form the person already submitted carries its own yes, so the same ask is not raised twice.
+          if (resumedForm) {
+            entries.push({ proposal, decision: { allow: true } });
+            continue;
+          }
           if (denyMemoHit(proposal, call)) continue;
           parkDenyMemo(call, args);
           noteRefusal("confirm_needed");
@@ -1081,7 +1106,16 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
           continue;
         }
       }
-      if (gate.kind === "ask_self") {
+      // The written rule is keyed on the package plus the action it will run ("remind.add_items"), so a rule about
+      // buying also covers a reminder package carrying a list action.
+      const writtenAction = typeof args.action === "string" && args.action.length > 0 ? `${call.tool}.${args.action}` : call.tool;
+      const writtenDecision = plainRuleDecision(plainRules, writtenAction, { mustAsk: gate.kind === "ask_self", role: String(state.actor.role) });
+      if (writtenDecision === "block") {
+        noteRefusal("not_available");
+        entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
+        continue;
+      }
+      if (!isPreConfirmed && (gate.kind === "ask_self" || writtenDecision === "ask")) {
         if (denyMemoHit(proposal, call)) continue;
         parkDenyMemo(call, args);
         noteRefusal("confirm_needed");

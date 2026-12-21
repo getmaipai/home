@@ -6,6 +6,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { people, toolUndo } from "@/db/schema";
 import { brakeFor, type BrakeMode } from "@/lib/toolBrake";
+import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
 import { recordToolAudit, recordToolIntent, recordToolResult } from "@/lib/toolAudit";
 import { purgeExpiredUndo, recordUndo } from "@/lib/toolUndo";
 import { runTaint } from "./taint";
@@ -32,6 +33,7 @@ export interface CalendarWriteRequest {
   actor: { id: string; role: string; band: "child" | "teen" | "adult" };
   context: readonly { source: string }[];
   mode: BrakeMode;
+  plainRules?: readonly PlainRule[];
 }
 
 const MINOR_ROLES = new Set(["child", "teen"]);
@@ -43,13 +45,15 @@ export function decideCalendarWrite(i: CalendarWriteRequest): { decision: "do" |
   if (i.hasGuests) return { decision: "refused", effect, reason: "has_guests" };
   const minor = MINOR_ROLES.has(i.actor.band) || MINOR_ROLES.has(i.actor.role);
   if (minor && i.shared) return { decision: "never", effect, reason: "parent_required" };
+  const written = plainRuleDecision(i.plainRules ?? [], i.op === "remove" ? "delete" : "change");
+  if (written === "block") return { decision: "never", effect, reason: "mode_never" };
   const brake = brakeFor({
     tool: "remind",
     action: i.op === "remove" ? "delete" : "add",
     args: {},
     actor: i.actor,
     tainted: runTaint(i.context).untrusted,
-    mode: i.mode,
+    mode: written === "ask" ? "ask" : i.mode,
   });
   if (i.op === "remove" && brake.decision === "do") return { decision: "ask", effect, reason: brake.reason ?? "confirmation_required" };
   return { decision: brake.decision, effect, ...(brake.reason !== undefined ? { reason: brake.reason } : {}) };

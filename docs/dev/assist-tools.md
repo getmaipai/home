@@ -26,3 +26,14 @@ Settings keys `tools.remind.mode`, `tools.timer.mode` and `tools.lists.mode` are
 ## Turning on the model path
 
 The model-chosen actions (free wording, move, copy, reorder, undo) are built but not offered. They turn on only when ASSIST-BENCH-01 passes: the CHAT-AB-01 tool-decision bench (`backend/scripts/bench/chat-ab-01.ts`) over about 120 utterances with paired 95% intervals on each chat model. The bench row flips the offer; the docs "Coming next" section moves into the main page in the same commit. Check `docs/BACKLOG.md` for the item's state before editing either page.
+
+### Written approval rules (STEER-08)
+
+A person can save a rule in their own words through the assistant tool's `rule_set` action with `rule: "plain"`. `rules_list` shows the words and what was understood; `rule_remove` removes one after asking. The setting is person-scoped (`approvals.plain_rules`). A sentence that cannot be read is refused with an example, never guessed. `plainRuleDecision` is the one decision function.
+
+A rule is honored on: the shared tool brake (reminders, timers, lists, smart home, Code), package calls and submitted forms, mail and calendar writes, device and robot pairing, computer grants, companion publishing, and unattended runs.
+
+- A block refuses. An ask adds a confirm; where the person presses the approve button themselves, that press is their yes.
+- An unattended run does not act on ask or block; it says it needs the person.
+- Allow never skips a confirm, an age or parent check, a grant or a mandatory click.
+- Direct HTTP settings operations keep their own authorization and do not read written rules.

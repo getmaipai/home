@@ -15,6 +15,8 @@ import { renderClipBundle } from "@/lib/robotClips";
 import { robotsEnabled, ROBOTS_OFF_MESSAGE } from "@/lib/robots";
 import { matchHostedRobotSecret, consumeHostedRobotSecret } from "@/lib/robotHost";
 import { getClientIp } from "@/lib/secretThrottle";
+import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
+import { getPersonSettingValue } from "@/lib/settings";
 
 export const quickConnectRoutes = apiRouter();
 
@@ -176,6 +178,14 @@ const approveRoute = createRoute({
 quickConnectRoutes.openapi(approveRoute, (c) => {
   const actor = c.get("person");
   const { code, totpToken } = c.req.valid("json");
+
+  let writtenRules: PlainRule[] = [];
+  try {
+    const stored = getPersonSettingValue(actor, "approvals.plain_rules");
+    const parsed: unknown = JSON.parse(String(stored ?? "[]"));
+    if (Array.isArray(parsed)) writtenRules = parsed as PlainRule[];
+  } catch { /* unreadable settings do not grant an allow */ }
+  if (plainRuleDecision(writtenRules, "pair_device") === "block") return c.json({ error: "Your written approval rules block pairing this device." }, 403);
 
   if (quickConnectKindForCode(code) === "robot" && !robotsEnabled()) return c.json({ error: ROBOTS_OFF_MESSAGE }, 403);
 

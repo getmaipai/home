@@ -11,6 +11,7 @@ import { isOwnerOrAdmin, canMakeCompanion, COMPANION_BAND_LINE } from "@/lib/acc
 import { companionDetail, draftPersonaFor, companionAreaOn, canCreateCompanion, currentCompanionId, listCompanionCards, discoverCompanionCards, heldCompanionIds, mayUseCompanion, pickRefusal, robotAssignments } from "@/lib/companionsApp";
 import { publishSettingsChanged } from "@/lib/deviceCommands";
 import { getPersonSettingValue, setValue } from "@/lib/settings";
+import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { db } from "@/db";
 import { videoRowIsLocked } from "@/lib/videos/lock";
@@ -79,6 +80,15 @@ let backstoryCompleteForTests: typeof complete | null = null;
 export function __setBackstoryCompleteForTests(value: typeof complete | null) { backstoryCompleteForTests = value; }
 
 export const companionsRoutes = apiRouter();
+
+function companionPublishBlocked(actor: import("@/types").PersonRow): boolean {
+  let rules: PlainRule[] = [];
+  try {
+    const parsed: unknown = JSON.parse(String(getPersonSettingValue(actor, "approvals.plain_rules") ?? "[]"));
+    if (Array.isArray(parsed)) rules = parsed as PlainRule[];
+  } catch { /* unreadable settings do not grant an allow */ }
+  return plainRuleDecision(rules, "companion_publish") === "block";
+}
 
 const Type = z.enum(["child", "teen", "adult"]);
 const SynthSummary = z.object({ based_on: z.object({ kind: z.enum(["none", "household_member", "real_person"]), name: z.string().nullable() }), forked_from: z.string().nullable(), forked_from_name: z.string().nullable(), yours: z.boolean(), shows: z.array(z.object({ production_id: z.string(), title: z.string(), part: z.string() })) });
@@ -1042,6 +1052,7 @@ async function publishAppearance(id: string, actor: import("@/types").PersonRow)
 const publishRoute = createRoute({ method: "post", path: "/{id}/appearance/publish", tags: ["Companions"], summary: "Publish the approved companion appearance", middleware: [requireAuth] as const, request: { params: lookIdParam }, responses: { 200: { content: { "application/json": { schema: z.object({ published: z.boolean() }) } }, description: "Appearance published." }, ...errorResponses({ 403: "Only the author or an admin can publish this companion", 404: "No household companion", 409: "Appearance is not ready to publish", 422: "Appearance checks need attention" }) } });
 companionsRoutes.openapi(publishRoute, async (c) => {
   const { id } = c.req.valid("param"), actor = c.get("person"), denied = statesAccess(actor, id); if (denied) return refuseWith(c, denied);
+  if (companionPublishBlocked(actor)) return c.json({ error: "Your written approval rules block publishing or sharing this companion." }, 403);
   const result = await publishAppearance(id, actor);
   if (result) return c.json({ error: result.error, ...(result.status === 422 ? { reasons: [result.error] } : {}) }, result.status);
   return c.json({ published: true }, 200);
@@ -1074,6 +1085,7 @@ companionsRoutes.openapi(saveRoute, async (c) => {
   // A picture and an animated character are optional (owner, 2026-11-14): a synth with no look at all saves its voice, personality and details without one.
   // Once someone has started a look (a picture, a sheet or an approved clip), the existing checks apply so a half-made look is never published.
   const hasLook = look.versions.length > 0 || Boolean(look.sheet) || Object.values(readStates(id).states).some((row) => row?.approved);
+  if (hasLook && companionPublishBlocked(actor)) return c.json({ error: "Your written approval rules block publishing or sharing this companion." }, 403);
   if (hasLook && (!look.rest || look.sheet?.state !== "approved")) return c.json({ error: "Go back to the look screen and approve the starting picture.", go_back_to: "look" as const }, 409);
   if (hasLook && !readStates(id).states.idle?.approved) return c.json({ error: "Go back to animations and approve the idle animation.", go_back_to: "animations" as const }, 409);
   const preset = body.personality === "custom" ? null : COMPANION_PERSONALITIES[body.personality];
