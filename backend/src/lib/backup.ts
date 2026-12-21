@@ -1,20 +1,23 @@
-// Backups (platform plan 2.5, split): "integrated, scheduled, secure, on
-// every platform." Full 2.5 has real product surface (a Storage page
-// showing what a backup contains, an emergency kit at setup printing the
-// backup key, restore as onboarding's second screen, `hub`/`smb` targets
-// for robots and a NAS, a restore drill wired into the release skill):
-// none of that exists yet (shell, chapter 6, hasn't started; no release
-// has ever been cut). This is the real backend mechanism underneath: a
-// genuine encrypted snapshot, scheduled, retained, and provably
-// restorable. Picked as the next slice because the hub has stored real
-// family data (people, memories, conversations) for several sessions now
-// with zero backup story, a real product gap, and everything it needs
-// (the keystore, the scheduler) already exists.
+// Backup engine for the household database and its hot data classes.
 //
-// "Built from declarations" (2.5): the class list in lib/dataClasses.ts is
-// the declaration (DATA-LOCATION-06). Besides the database snapshot, each
-// backup copies every class declared `hot` into an encrypted object store
-// and seals a manifest of what it holds: lib/backupClasses.ts.
+// runBackup() takes a consistent SQLite snapshot (VACUUM INTO, run in a
+// Worker), encrypts it, and writes it to the local backups folder. Each
+// backup also copies every class declared `hot` in lib/dataClasses.ts into
+// an encrypted object store and seals a manifest of what it holds:
+// lib/backupClasses.ts.
+//
+// pruneBackups() keeps seven daily, four weekly, and three monthly
+// backups in non-overlapping windows, then trims oldest first if the set
+// passes `backup.max_total_gb`. The newest backup holding each class whole
+// is never pruned.
+//
+// Health is tracked per target (`local` and `smb`): a failure raises a
+// Repairs item, two in a row notify admins. When an `smb` target is
+// configured, mirrorToSmbTarget() copies kept backups onto it and removes
+// ones local retention dropped.
+//
+// Restore lives in lib/restoreStaging.ts and is re-exported here so callers
+// find the whole backup story in one place.
 import { existsSync, unlinkSync, readdirSync, copyFileSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -124,8 +127,7 @@ function toInfo(filename: string): BackupInfo {
   return { filename, createdAt: new Date(created).toISOString(), bytes: ownBytes(backupDir, filename) };
 }
 
-/** Every real backup on the `local` target, newest first (2.5's `hub` and
- * `smb` targets don't exist: no robot or NAS integration built yet). */
+/** Every backup on the `local` target, newest first. */
 export function listBackups(): BackupInfo[] {
   makeDir(backupDir, { recursive: true, mode: 0o700 });
   return readdirSync(backupDir)
