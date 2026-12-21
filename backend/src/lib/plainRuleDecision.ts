@@ -12,5 +12,5 @@ export function strictestRule(
     return matching.some((rule) => rule.decision === "block") ? "block" : "ask";
   }
   if (matching.length === 0) return null;
-  return matching.reduce((best, rule) => (rank[rule.decision] > rank[best] ? rule.decision : best), "allow");
+  return matching.reduce<PlainRule["decision"]>((best, rule) => (rank[rule.decision] > rank[best] ? rule.decision : best), "allow");
 }
