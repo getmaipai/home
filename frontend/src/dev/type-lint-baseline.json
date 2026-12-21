@@ -99,7 +99,7 @@
     "apps/chat/chatThreadSlots.tsx": 8,
     "apps/chat/chatHeaderBar.tsx": 3,
     "apps/setup/StorageStep.tsx": 13,
-    "apps/setup/SetupWizard.tsx": 15,
+    "apps/setup/SetupWizard.tsx": 13,
     "apps/setup/PerformanceStep.tsx": 2,
     "apps/setup/PlanStep.tsx": 2,
     "apps/setup/WebSearchStep.tsx": 8,
