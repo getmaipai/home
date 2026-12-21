@@ -948,6 +948,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/generationFailure.ts` | classifyGenerationFailure, RETRY_BACKOFF_MS |
 | `backend/src/lib/gitConnections.ts` | GITHUB_HOST, CreateGitConnectionInput, GitConnectionError, gitConnectionRefusal, verifyGitToken, createGitConnection |
 | `backend/src/lib/gitHost.ts` | GitHostError, __allowFileRemotesForTests, __observeGitForTests, CREDENTIAL_HELPER, gitChildConfig, gitChildEnv |
+| `backend/src/lib/grantAllows.ts` | grantAllows |
 | `backend/src/lib/grants.ts` | grantActionClassificationIsComplete, createGrant, listGrants, revokeGrant, isGrantActive, personIsGranted |
 | `backend/src/lib/guards.ts` | EMPTIED_LINES, MALFORMED, CLOSER_RE, isCloserSentence, trimClosers, OBJECTION_RE |
 | `backend/src/lib/guestControlsNotice.ts` | noticeGuestsWithoutControls |
@@ -1492,6 +1493,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/places.ts` | householdHomeCountryName, householdHomeSkyInput, homeOrAway, householdHomePlaceName, resolvePlace, PlaceSearchUnavailable |
 | `backend/src/lib/plainRuleDecision.ts` | actionCategories, strictestRule, plainRuleDecision, parsePlainRule |
 | `backend/src/lib/planStepTitle.ts` | planStepTitle |
+| `backend/src/lib/planSteps.ts` | planSteps |
 | `backend/src/lib/planStepsFrom.ts` | planStepsFrom |
 | `backend/src/lib/plugins.ts` | almanacHostInputs, bundledPackageIds, listPackageIds, hasNonDefaultInstalledPackage, __resetPackageCachesForTests, invalidatePluginPackageCaches |
 | `backend/src/lib/ports.ts` | DEFAULT_HOME_PORT, DEFAULT_STACK_PORT, homePort, stackPort, defaultStackBaseUrl, LIVE_DATA_DIR |
