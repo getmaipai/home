@@ -92,6 +92,9 @@ const nativeTimers = {
   setInterval: globalThis.setInterval,
   clearInterval: globalThis.clearInterval,
 };
+const nativeAudioContext = (globalThis as unknown as { AudioContext?: unknown }).AudioContext;
+let fetchBeforeTest = globalThis.fetch;
+let windowFetchBeforeTest = window.fetch;
 // Two more things outlive a test in the shared process and changed what later files drew (2026-12-14, both passed alone):
 // - Sonner keeps its toasts in module state and replays the active ones to the next Toaster that mounts, so a toast with an
 //   Undo button raised in MusicWorkspacePage.test.tsx showed up as two extra buttons on the podcast Categories page.
@@ -104,10 +107,41 @@ const dismissToasts = (await import("sonner")).toast.dismiss;
 //   file drew without its "Save as an element" button. It goes back to what it was before the test, the same way as the address.
 let urlBeforeTest = window.location.href;
 let matchMediaBeforeTest = window.matchMedia;
-beforeEach(() => { urlBeforeTest = window.location.href; matchMediaBeforeTest = window.matchMedia; });
+let htmlClassBeforeTest = document.documentElement.className;
+let bodyClassBeforeTest = document.body.className;
+let bodyChildrenBeforeTest: Node[] = [];
+let localStorageBeforeTest: Array<[string, string]> = [];
+let sessionStorageBeforeTest: Array<[string, string]> = [];
+let innerWidthBeforeTest: PropertyDescriptor | undefined;
+beforeEach(() => {
+  fetchBeforeTest = globalThis.fetch;
+  windowFetchBeforeTest = window.fetch;
+  urlBeforeTest = window.location.href;
+  matchMediaBeforeTest = window.matchMedia;
+  htmlClassBeforeTest = document.documentElement.className;
+  bodyClassBeforeTest = document.body.className;
+  bodyChildrenBeforeTest = Array.from(document.body.childNodes);
+  localStorageBeforeTest = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((key): key is string => key !== null).map((key) => [key, localStorage.getItem(key) ?? ""]);
+  sessionStorageBeforeTest = Array.from({ length: sessionStorage.length }, (_, i) => sessionStorage.key(i)).filter((key): key is string => key !== null).map((key) => [key, sessionStorage.getItem(key) ?? ""]);
+  innerWidthBeforeTest = Object.getOwnPropertyDescriptor(window, "innerWidth");
+});
 afterEach(() => {
   cleanup();
   dismissToasts();
+  // Bun fake timers replace Date as well as timer functions. A test that
+  // forgets useRealTimers otherwise leaves the next file running on its clock.
+  try { (globalThis as unknown as { jest?: { useRealTimers?: () => void } }).jest?.useRealTimers?.(); } catch { /* test may already have reset timers */ }
+  // Tests in this shard share one browser context. Restore persisted browser
+  // state to its exact pre-test snapshot without disturbing the next test's setup.
+  try { localStorage.clear(); for (const [key, value] of localStorageBeforeTest) localStorage.setItem(key, value); } catch { /* storage may be blocked by a test */ }
+  try { sessionStorage.clear(); for (const [key, value] of sessionStorageBeforeTest) sessionStorage.setItem(key, value); } catch { /* storage may be blocked by a test */ }
+  (globalThis as unknown as { AudioContext?: unknown }).AudioContext = nativeAudioContext;
+  globalThis.fetch = fetchBeforeTest;
+  window.fetch = windowFetchBeforeTest;
+  if (innerWidthBeforeTest) Object.defineProperty(window, "innerWidth", innerWidthBeforeTest);
+  document.documentElement.className = htmlClassBeforeTest;
+  document.body.className = bodyClassBeforeTest;
+  for (const child of Array.from(document.body.childNodes)) if (!bodyChildrenBeforeTest.includes(child)) child.parentNode?.removeChild(child);
   if (window.location.href !== urlBeforeTest) (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(urlBeforeTest);
   if (window.matchMedia !== matchMediaBeforeTest) window.matchMedia = matchMediaBeforeTest;
   const leaked = (Object.keys(nativeTimers) as (keyof typeof nativeTimers)[]).filter((k) => globalThis[k] !== nativeTimers[k]);

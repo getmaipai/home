@@ -68,6 +68,8 @@ decision history live in `docs/dev.md` and the records under `docs/plans/` and `
 - [ ] **VOLUME-PERM-01: a volume read blocked on a macOS permission prompt is noticed, and the person is told what to click** (M). Hub and engine service.
 - [x] **GATE-OLD-03: the offered-skills and topic-prompt tests pass again** (S). `backend/tests/skillsOffered.test.ts` and `topicPrompt.test.ts`, 1 failure each. Landed 2026-12-21 (5af06a1).
 - [ ] **VOLUME-PERM-01: a volume read blocked on a macOS permission prompt is noticed, and the person is told what to click** (M). Hub and engine service.
+- [ ] **GATE-OLD-06: frontend tests do not poison each other in a shared process** (M). `bun test src/shell src/apps/chat` shows dozens of failures for files that pass alone; a full run cannot be trusted while it does.
+
 - [ ] **GATE-OLD-04: backend tests do not poison each other in a shared process** (M). A two-shard full check fails dozens of tests that pass alone.
 - [ ] **VOLUME-PERM-01: a volume read blocked on a macOS permission prompt is noticed, and the person is told what to click** (M). Hub and engine service.
 - [ ] **GATE-OLD-05: the full check typechecks the frontend without running out of memory** (S). `tsc` aborts at the default 4 GB heap.

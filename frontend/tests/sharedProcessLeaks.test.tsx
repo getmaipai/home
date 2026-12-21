@@ -42,3 +42,23 @@ test("a test replaces window.matchMedia and ends without putting it back", () =>
 test("the next test has the matchMedia the first one started with", () => {
   expect(window.matchMedia).toBe(startMatchMedia);
 });
+
+const storageKey = "shared-process-leak-check";
+test("a test writes browser storage and finishes without removing it", () => {
+  localStorage.setItem(storageKey, "left behind");
+  sessionStorage.setItem(storageKey, "left behind");
+  expect(localStorage.getItem(storageKey)).toBe("left behind");
+});
+test("the next test starts with its original browser storage", () => {
+  expect(localStorage.getItem(storageKey)).toBeNull();
+  expect(sessionStorage.getItem(storageKey)).toBeNull();
+});
+
+const nativeAudioContext = (globalThis as unknown as { AudioContext?: unknown }).AudioContext;
+test("a test replaces AudioContext and finishes without restoring it", () => {
+  (globalThis as unknown as { AudioContext?: unknown }).AudioContext = class {};
+  expect((globalThis as unknown as { AudioContext?: unknown }).AudioContext).not.toBe(nativeAudioContext);
+});
+test("the next test has the original AudioContext", () => {
+  expect((globalThis as unknown as { AudioContext?: unknown }).AudioContext).toBe(nativeAudioContext);
+});
