@@ -1377,6 +1377,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/paperless/paperless.ts` | fetchPaperless |
 | `backend/src/lib/paperless/tool.ts` | PAPERLESS_ACTIONS, visiblePaperlessInstances, paperlessAllowed, paperlessToolSpec, runPaperlessTool |
 | `backend/src/lib/parallelGroups.ts` | parallelGroups |
+| `backend/src/lib/parseWatchSentence.ts` | parseWatchSentence |
 | `backend/src/lib/partialRestore.ts` | PartialRestoreRefused, restorePersonFromBackup |
 | `backend/src/lib/passkeys.ts` | __resetPasskeyChallengesForTests, registrationOptions, verifyRegistration, authenticationOptions, verifyAuthentication, listPasskeys |
 | `backend/src/lib/paths.ts` | PACKAGES_DIR, isValidPackageId, repoRoot, defaultDataDir, bootLocations, classDir |
@@ -1999,6 +2000,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/waitedFor.ts` | waitedFor |
 | `backend/src/lib/wakewordAssets.ts` | WAKEWORD_SHARED_ASSETS, WAKEWORD_STOCK_DETECTOR, WAKEWORD_ALL_ASSETS, wakewordAssetPath, isWakewordAssetInstalled, areWakewordAssetsInstalled |
 | `backend/src/lib/wallClock.ts` | wallClockParts, wallClockMinutes, validTimeZone |
+| `backend/src/lib/watchNoticeAllowed.ts` | watchNoticeAllowed |
 | `backend/src/lib/weatherAdvice.ts` | weatherAdvice, adviceLine, adviceFromRecipeData, adviceChips |
 | `backend/src/lib/weatherAlerts.ts` | __resetWeatherAlertsForTests, __setWeatherAlertsFetcherForTests, isUsAlertCoordinate, weatherAlerts, notifyWeatherAlertsForHome, weatherAlertsEnabled |
 | `backend/src/lib/weatherMoon.ts` | __resetMoonForTests, moonTile, cardMoon |
