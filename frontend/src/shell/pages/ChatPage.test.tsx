@@ -1848,6 +1848,34 @@ describe("ChatPage (APPROVE-CARD-01: the confirm tool-call card)", () => {
     }
   });
 
+  test("an edit made on the card is what reaches the hub with the yes", async () => {
+    const restore = stubConfirmTurnFetch([
+      ndjsonStream([
+        { type: "delta", text: "Send this message?" },
+        { type: "done", value: { turn_id: "turn-confirm-edit", reply: { text: "Send this message?" }, source: "confirm", safety: SAFETY, confirm: { package_id: "send-mail", open: true, fields: [{ key: "subject", type: "text", value: "Old words" }] } } },
+      ]),
+      ndjsonStream([
+        { type: "delta", text: "Sent." },
+        { type: "done", value: { turn_id: "turn-confirm-edit-resumed", reply: { text: "Sent." }, source: "plugin", plugin_id: "send-mail", safety: SAFETY } },
+      ]),
+    ]);
+    try {
+      const view = renderPage(
+        <MemoryRouter initialEntries={["/chat"]}>
+          <ChatPage person={makePerson()} />
+        </MemoryRouter>,
+      );
+      await sendMessage(view, "send the note");
+      await view.findByRole("button", { name: /^Allow once/ });
+      fireEvent.change(view.getByDisplayValue("Old words"), { target: { value: "New words" } });
+      fireEvent.click(view.getByRole("button", { name: /^Allow once/ }));
+      expect(await view.findByText("Sent.")).toBeVisible();
+      expect(turnRequestBodies()[1]).toMatchObject({ ask_answer: { turn_id: "turn-confirm-edit", approved: true, edit: { subject: "New words" } } });
+    } finally {
+      restore();
+    }
+  });
+
   // A live "done" event's own `confirm.open` is always true by
   // construction (wire.ts's own comment: finishTurn() just parked it, so
   // it's correct at that instant) - `open: false` only ever happens on

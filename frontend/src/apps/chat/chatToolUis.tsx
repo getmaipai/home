@@ -425,8 +425,9 @@ export const FilmPlayerToolRender: ToolCallMessagePartComponent<Record<string, n
 export function ConfirmAskAnswerProvider({ askAnswerRef, children }: { askAnswerRef: MutableRefObject<AskAnswerArm | undefined>; children: ReactNode }) {
   const aui = useAui();
   const respond = useCallback(
-    (turnId: string, approved: boolean) => {
-      askAnswerRef.current = { turnId, approved };
+    (turnId: string, approved: boolean, edit?: Record<string, string | number>) => {
+      // What the person changed on the card goes with their yes, or the hub runs the original action.
+      askAnswerRef.current = { turnId, approved, ...(edit && Object.keys(edit).length ? { edit } : {}) };
       aui.composer.setText(approved ? "Yes" : "No");
       void Promise.resolve(aui.composer.send());
     },
