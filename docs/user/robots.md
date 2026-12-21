@@ -66,7 +66,7 @@ A question with no name gets no reply when the robot does not see you where your
 
 ### Look to wake
 
-With **Look to wake** on, looking at a Reachy for about a second while you are in a conversation with it counts like saying its name. The next thing you say needs no name. It helps only with **Answer only when spoken to** on, and it cannot wake a sleeping robot, because its head is down. It is off to start, does nothing with the camera off, and keeps no picture. The robot needs its look detector installed first; how well it tells a look from a glance has not been tried yet.
+With **Look to wake** on, a Reachy that has been quiet for a while rests with its head up instead of going to sleep. Look at it for about a second and it starts listening, with no wake word. The next thing you say needs no name. A look during a conversation counts the same way. After half an hour of resting it goes to sleep, and a sleeping Reachy cannot see you, because its head is down. It is off to start, does nothing with the camera off, and keeps no picture. The robot needs its look detector installed first; how well it tells a look from a glance has not been tried yet.
 
 ### Keep the robot listening
 

@@ -95,6 +95,7 @@ export function createDuplexSocket(
         if (record.type === "hello") {
           // endpoint is any string; device may be absent. `woke` is optional: how a person just woke this robot.
           if (record.woke === "wake_word" || record.woke === "antenna") deps.woke?.();
+          else if (record.woke === "stare") deps.stareWoke?.(); // the setting decides
           return;
         }
         if (record.type === "woke") {

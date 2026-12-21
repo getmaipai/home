@@ -21,7 +21,7 @@ beforeEach(() => {
 afterEach(() => __setStackClientForTests(null));
 
 /** A robot with "Answer only when spoken to" on, talking over the real duplex socket. Returns the lines that reached the turn. */
-async function say(hello: Record<string, unknown>, lines: string[], directions: (number | undefined)[] = [], look?: { settings: [string, unknown][] }): Promise<string[]> {
+async function say(hello: Record<string, unknown>, lines: string[], directions: (number | undefined)[] = [], look?: { settings: [string, unknown][]; frame?: boolean }): Promise<string[]> {
   await new TestClient().post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
   const actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
   const robot = issueDeviceToken(actor.id, "robot", "Reachy");
@@ -39,7 +39,7 @@ async function say(hello: Record<string, unknown>, lines: string[], directions: 
   const sent: unknown[] = [];
   const socket = createDuplexSocket(deps, { send: (data) => sent.push(data) });
   socket.message(JSON.stringify({ type: "hello", endpoint: "local", device: "Reachy", ...hello }));
-  if (look) socket.message(JSON.stringify({ type: "woke", woke: "stare" }));
+  if (look && look.frame !== false) socket.message(JSON.stringify({ type: "woke", woke: "stare" }));
   const finals = () => sent.filter((m) => typeof m === "string" && m.includes('"transcript"')).length;
   for (const [index, text] of lines.entries()) {
     const rad = directions[index];
@@ -120,5 +120,17 @@ describe("a held look", () => {
 
   test("is ignored when the robot's camera is off", async () => {
     expect(await say({}, line, [], { settings: [["robot.wake.stare", true], [ROBOT_VISION_KEY, "none"]] })).toEqual([]);
+  });
+});
+
+describe("a conversation a held look opened", () => {
+  const line = ["what is the weather today"];
+
+  test("takes its first line without the name when look to wake is on", async () => {
+    expect(await say({ woke: "stare" }, line, [], { settings: [["robot.wake.stare", true]], frame: false })).toEqual(line);
+  });
+
+  test("is judged as usual when look to wake is off", async () => {
+    expect(await say({ woke: "stare" }, line, [], { settings: [], frame: false })).toEqual([]);
   });
 });
