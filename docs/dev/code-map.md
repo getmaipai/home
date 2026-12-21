@@ -691,6 +691,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/canary/wav.ts` | decodeWav |
 | `backend/src/lib/capabilities.ts` | unavailableCapabilities, missingRequired, missingOptional, capabilityWords, installRefusal |
 | `backend/src/lib/capabilityReconcile.ts` | packagesLosingCapability, removalConfirmation, reconcileCapabilities |
+| `backend/src/lib/cardAnswerState.ts` | cardAnswerState |
 | `backend/src/lib/cardEdit.ts` | mergeCardEdit |
 | `backend/src/lib/careNotices.ts` | CARE_REFRESH_MS, CARE_TICK_MS, POSTURE_LOOK_MS, createPostureWatch, startCareNotices |
 | `backend/src/lib/cast.ts` | MAX_CAST, REAL_REFUSED_LINE, listCast, TEMPORARY_CAST_LINE, resolveCast, castRefsOf |
