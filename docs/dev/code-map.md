@@ -1509,6 +1509,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/pushAllowed.ts` | pushAllowed |
 | `backend/src/lib/pushDeviceLabel.ts` | pushDeviceLabel |
 | `backend/src/lib/pushDevices.ts` | setPushDevice |
+| `backend/src/lib/pushHostAllowed.ts` | pushHostAllowed |
 | `backend/src/lib/pushTtlSeconds.ts` | pushTtlSeconds |
 | `backend/src/lib/quickConnect.ts` | createQuickConnect, approveQuickConnect, recordQuickConnectWrongGuess, consumeQuickConnect, isQuickConnectPending, quickConnectKindForCode |
 | `backend/src/lib/quickReaction.ts` | QUICK_REACTION_DEADLINE_MS, __setQuickReactionRunnerForTests, __resetQuickReactionForTests, parseQuickCue, cleanReaction, quickReaction |
