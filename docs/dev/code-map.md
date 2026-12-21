@@ -814,6 +814,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/computerAccess.ts` | LEVELS, rank, lower, isLevel, mayUseComputers, liveGrants |
 | `backend/src/lib/computerAudit.ts` | AUDIT_DAYS, recordComputerAudit, pruneComputerAudit, eraseComputerAudit, listOwnAudit, adminComputerView |
 | `backend/src/lib/computerMemory.ts` | describeComputerMemory |
+| `backend/src/lib/connectorPin.ts` | pinToolDefinitions, changedToolDefinitions |
 | `backend/src/lib/connectors/instances.ts` | DEFAULT_INSTANCE, listInstances, resolveInstance, instanceLanFetch, addressLanFetch |
 | `backend/src/lib/connectors/manage.ts` | ADDABLE_TYPE, MAX_INSTANCES, LABEL_MAX, listConnectors, addConnector, removeConnector |
 | `backend/src/lib/consentVocab.ts` | CONSENT_WORD, AFFIRMATIVE_RE, NEGATIVE_RE, SHORT_ANSWERS |
@@ -2004,6 +2005,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceMatchVerdict.ts` | voiceMatchSessionKey, setVoiceMatchVerdict, consumeVoiceMatchVerdict, clearVoiceMatchVerdictsForTests |
 | `backend/src/lib/voicePack.ts` | voicePackRows |
 | `backend/src/lib/voiceResolve.ts` | voiceMatchesLanguage, voiceMatchesStored, voicePresetName, resolveVoice, getOfferedVoices, peekOfferedVoices |
+| `backend/src/lib/voiceSampleRank.ts` | rankVoiceSamples |
 | `backend/src/lib/voiceSamples.ts` | __enhanceForTests, ECHO_FALLBACK_NOTICE, removeEcho, __isolateForTests, isolateVoice, cleanFilter |
 | `backend/src/lib/voiceShift.ts` | INSPIRED_LEVELS, INSPIRED_SEMITONES, PREVIEW_SECONDS, isInspiredLevel, decodeWavClip, encodeWavClip |
 | `backend/src/lib/voiceSources/index.ts` | voiceSources, clipUrl, compareEntries, listVoiceLibrary, findVoiceEntry, voiceLibraryClip |
