@@ -4265,6 +4265,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:15
+#: src/apps/settings/WithoutAsking.tsx:38
 msgid "Asks first"
 msgstr ""
 
@@ -5299,6 +5300,13 @@ msgid "setting.ease.targets.option.standard"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:43
+#: src/apps/settings/WithoutAsking.tsx:44
+#: src/apps/settings/WithoutAsking.tsx:45
+msgid "buying"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:146
 msgid "By {name}"
 msgstr ""
@@ -5811,6 +5819,16 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicVoiceCreate.tsx:50
 msgid "Changing the voice…"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:56
+#: src/apps/settings/WithoutAsking.tsx:57
+#: src/apps/settings/WithoutAsking.tsx:58
+#: src/apps/settings/WithoutAsking.tsx:59
+#: src/apps/settings/WithoutAsking.tsx:60
+#: src/apps/settings/WithoutAsking.tsx:61
+msgid "changing things"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -7665,6 +7683,13 @@ msgstr ""
 #: src/shell/GlobalMiniPlayer.tsx:162
 #: src/shell/pages/StatusPage.tsx:26
 msgid "Connecting"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:67
+#: src/apps/settings/WithoutAsking.tsx:68
+#: src/apps/settings/WithoutAsking.tsx:69
+msgid "connecting devices"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -10187,6 +10212,16 @@ msgid "Deleting"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:50
+#: src/apps/settings/WithoutAsking.tsx:51
+#: src/apps/settings/WithoutAsking.tsx:52
+#: src/apps/settings/WithoutAsking.tsx:53
+#: src/apps/settings/WithoutAsking.tsx:54
+#: src/apps/settings/WithoutAsking.tsx:55
+msgid "deleting things"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:203
 msgid "Deleting…"
 msgstr ""
@@ -10592,6 +10627,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2468
 msgid "area.Does anything need fixing?"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:40
+msgid "Does it without asking"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -13442,6 +13482,12 @@ msgstr ""
 #: src/apps/settings/AiMigrationNotice.tsx:32
 #: src/shell/incognitoContext.tsx:63
 msgid "Got it"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:72
+#: src/apps/settings/WithoutAsking.tsx:73
+msgid "granting computer access"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -19228,6 +19274,11 @@ msgid "Making animations"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:75
+msgid "making changes"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:97
 msgid "Making it again. The new version appears here when it is ready."
 msgstr ""
@@ -20843,6 +20894,7 @@ msgstr ""
 #: src/apps/settings/CodingSettings.tsx:32
 #: src/apps/settings/CodingSettings.tsx:33
 #: src/apps/settings/CodingSettings.tsx:134
+#: src/apps/settings/WithoutAsking.tsx:39
 #: src/shell/pages/status/StatusBoard.tsx:113
 #: src/shell/pages/status/StatusBoard.tsx:113
 msgid "Never"
@@ -27471,6 +27523,15 @@ msgid "Running a command"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:62
+#: src/apps/settings/WithoutAsking.tsx:63
+#: src/apps/settings/WithoutAsking.tsx:64
+#: src/apps/settings/WithoutAsking.tsx:65
+#: src/apps/settings/WithoutAsking.tsx:66
+msgid "running commands"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:86
 #: src/apps/settings/ComputersAdmin.tsx:88
 msgid "Running now"
@@ -28619,6 +28680,14 @@ msgid "Sender muted"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:46
+#: src/apps/settings/WithoutAsking.tsx:47
+#: src/apps/settings/WithoutAsking.tsx:48
+#: src/apps/settings/WithoutAsking.tsx:49
+msgid "sending messages"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:55
 #: src/apps/settings/RobotWifi.tsx:66
 msgid "Sending…"
@@ -29200,6 +29269,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/libraryModel.ts:121
 msgid "shared with {count, plural, one {# person} other {# people}}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:70
+#: src/apps/settings/WithoutAsking.tsx:71
+msgid "sharing companions"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -34970,6 +35045,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:418
 msgid "To 0:30"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:31
+msgid "To add a written rule, tell the assistant in chat what it should ask you about or never do."
 msgstr ""
 
 #. js-lingui-explicit-id

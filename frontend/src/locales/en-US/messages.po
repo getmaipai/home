@@ -4268,6 +4268,7 @@ msgstr "Asks before it changes a file or runs a command."
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:15
+#: src/apps/settings/WithoutAsking.tsx:38
 msgid "Asks first"
 msgstr "Asks first"
 
@@ -5302,6 +5303,13 @@ msgid "setting.ease.targets.option.standard"
 msgstr "Buttons at least 48 pixels across."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:43
+#: src/apps/settings/WithoutAsking.tsx:44
+#: src/apps/settings/WithoutAsking.tsx:45
+msgid "buying"
+msgstr "buying"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:146
 msgid "By {name}"
 msgstr "By {name}"
@@ -5815,6 +5823,16 @@ msgstr "Changing the sound"
 #: src/shell/pages/MusicVoiceCreate.tsx:50
 msgid "Changing the voice…"
 msgstr "Changing the voice…"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:56
+#: src/apps/settings/WithoutAsking.tsx:57
+#: src/apps/settings/WithoutAsking.tsx:58
+#: src/apps/settings/WithoutAsking.tsx:59
+#: src/apps/settings/WithoutAsking.tsx:60
+#: src/apps/settings/WithoutAsking.tsx:61
+msgid "changing things"
+msgstr "changing things"
 
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:48
@@ -7669,6 +7687,13 @@ msgstr "Connected over the internet"
 #: src/shell/pages/StatusPage.tsx:26
 msgid "Connecting"
 msgstr "Connecting"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:67
+#: src/apps/settings/WithoutAsking.tsx:68
+#: src/apps/settings/WithoutAsking.tsx:69
+msgid "connecting devices"
+msgstr "connecting devices"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:106
@@ -10190,6 +10215,16 @@ msgid "Deleting"
 msgstr "Deleting"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:50
+#: src/apps/settings/WithoutAsking.tsx:51
+#: src/apps/settings/WithoutAsking.tsx:52
+#: src/apps/settings/WithoutAsking.tsx:53
+#: src/apps/settings/WithoutAsking.tsx:54
+#: src/apps/settings/WithoutAsking.tsx:55
+msgid "deleting things"
+msgstr "deleting things"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:203
 msgid "Deleting…"
 msgstr "Deleting…"
@@ -10596,6 +10631,11 @@ msgstr "Documents storage warning (%)"
 #: src/lib/settingCopy.generated.ts:2468
 msgid "area.Does anything need fixing?"
 msgstr "Does anything need fixing?"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:40
+msgid "Does it without asking"
+msgstr "Does it without asking"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:41
@@ -13446,6 +13486,12 @@ msgstr "got a request it could not use"
 #: src/shell/incognitoContext.tsx:63
 msgid "Got it"
 msgstr "Got it"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:72
+#: src/apps/settings/WithoutAsking.tsx:73
+msgid "granting computer access"
+msgstr "granting computer access"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:455
@@ -19241,6 +19287,11 @@ msgid "Making animations"
 msgstr "Making animations"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:75
+msgid "making changes"
+msgstr "making changes"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:97
 msgid "Making it again. The new version appears here when it is ready."
 msgstr "Making it again. The new version appears here when it is ready."
@@ -20856,6 +20907,7 @@ msgstr "Neutral is the standard black-and-white theme, the same as shadcn's own 
 #: src/apps/settings/CodingSettings.tsx:32
 #: src/apps/settings/CodingSettings.tsx:33
 #: src/apps/settings/CodingSettings.tsx:134
+#: src/apps/settings/WithoutAsking.tsx:39
 #: src/shell/pages/status/StatusBoard.tsx:113
 #: src/shell/pages/status/StatusBoard.tsx:113
 msgid "Never"
@@ -27484,6 +27536,15 @@ msgid "Running a command"
 msgstr "Running a command"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:62
+#: src/apps/settings/WithoutAsking.tsx:63
+#: src/apps/settings/WithoutAsking.tsx:64
+#: src/apps/settings/WithoutAsking.tsx:65
+#: src/apps/settings/WithoutAsking.tsx:66
+msgid "running commands"
+msgstr "running commands"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:86
 #: src/apps/settings/ComputersAdmin.tsx:88
 msgid "Running now"
@@ -28632,6 +28693,14 @@ msgid "Sender muted"
 msgstr "Sender muted"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:46
+#: src/apps/settings/WithoutAsking.tsx:47
+#: src/apps/settings/WithoutAsking.tsx:48
+#: src/apps/settings/WithoutAsking.tsx:49
+msgid "sending messages"
+msgstr "sending messages"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:55
 #: src/apps/settings/RobotWifi.tsx:66
 msgid "Sending…"
@@ -29214,6 +29283,12 @@ msgstr "Shared by people no longer here"
 #: src/shell/library/libraryModel.ts:121
 msgid "shared with {count, plural, one {# person} other {# people}}"
 msgstr "shared with {count, plural, one {# person} other {# people}}"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:70
+#: src/apps/settings/WithoutAsking.tsx:71
+msgid "sharing companions"
+msgstr "sharing companions"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2539
@@ -34984,6 +35059,11 @@ msgstr "To"
 #: src/shell/library/TranscriptPanel.tsx:418
 msgid "To 0:30"
 msgstr "To 0:30"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:31
+msgid "To add a written rule, tell the assistant in chat what it should ask you about or never do."
+msgstr "To add a written rule, tell the assistant in chat what it should ask you about or never do."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:476
