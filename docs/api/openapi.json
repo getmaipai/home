@@ -66630,6 +66630,12 @@
                     },
                     "createdAt": {
                       "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "askedBy": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -66640,7 +66646,9 @@
                     "status",
                     "decidedByPersonId",
                     "decidedAt",
-                    "createdAt"
+                    "createdAt",
+                    "summary",
+                    "askedBy"
                   ]
                 }
               }
@@ -66731,6 +66739,12 @@
                       },
                       "createdAt": {
                         "type": "string"
+                      },
+                      "summary": {
+                        "type": "string"
+                      },
+                      "askedBy": {
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -66741,7 +66755,9 @@
                       "status",
                       "decidedByPersonId",
                       "decidedAt",
-                      "createdAt"
+                      "createdAt",
+                      "summary",
+                      "askedBy"
                     ]
                   }
                 }
@@ -66819,6 +66835,12 @@
                     },
                     "createdAt": {
                       "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "askedBy": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -66829,7 +66851,9 @@
                     "status",
                     "decidedByPersonId",
                     "decidedAt",
-                    "createdAt"
+                    "createdAt",
+                    "summary",
+                    "askedBy"
                   ]
                 }
               }
@@ -66926,6 +66950,12 @@
                     },
                     "createdAt": {
                       "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "askedBy": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -66936,7 +66966,9 @@
                     "status",
                     "decidedByPersonId",
                     "decidedAt",
-                    "createdAt"
+                    "createdAt",
+                    "summary",
+                    "askedBy"
                   ]
                 }
               }
