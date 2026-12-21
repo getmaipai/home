@@ -1112,6 +1112,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/madeForYou.ts` | madeTitle, listMadeForYou |
 | `backend/src/lib/maintenanceFlag.ts` | maintenanceFlagPath, maintenanceActive |
 | `backend/src/lib/maintenanceRecurrence.ts` | maintenanceOccurrence, validateMaintenanceRecurrence |
+| `backend/src/lib/mandatoryConfirm.ts` | mandatoryConfirm |
 | `backend/src/lib/manifestLint.ts` | fixedPartOf, isQuestionWordOpener, COMPUTED_WILDCARD_RESOLVERS, lintManifestPatterns, NEVER_FIRES_WILDCARDS |
 | `backend/src/lib/manifestStat.ts` | MANIFEST_STAT_TTL_MS, cachedMtimeMs, invalidateManifestStats |
 | `backend/src/lib/mcp/connector.ts` | createConnector |
