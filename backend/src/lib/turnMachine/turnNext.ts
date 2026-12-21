@@ -18,6 +18,7 @@ import { threadMusicObject } from "@/lib/music/objects";
 import { conversationHasVideo } from "@/lib/videos/jobs";
 import { conversationHasReferenceVideo } from "@/lib/videos/referenceVideo";
 import { pageContextForTurn } from "@/lib/pageContext";
+import { cleanReplyLinks } from "./replyLinks";
 // U2b/c (docs/plans/turn-machine-state-record-2026-09-22.md, "Files"):
 // the entry `routes/turn.ts` calls, with the same TurnStreamResult shape
 // runTurnStream() already returns (the old engine file, imported here, never
@@ -1135,7 +1136,8 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
     }
     await settleAnswerImages(state, { keep: replyKept });
     // INTEGRATION-READY-02: when the answer node's effect check ran, its words are the reply a streamed turn stores.
-    const gateText = state.effectCheckedText ?? gateOutput?.text ?? "";
+    const rawGateText = state.effectCheckedText ?? gateOutput?.text ?? "";
+    const gateText = source === "model" ? cleanReplyLinks(rawGateText, (gateOutput?.sources ?? []).map((item) => item.url), [ ...(state.messages ?? []).map((message) => message.content), ...(state.outcomes ?? []).map((outcome) => JSON.stringify(outcome.result ?? outcome.userMessage ?? "")) ]) : rawGateText;
     settleAnswerBlocks(state, gateText);
     value = buildTurnValue(state, startedAt, source, gateText, gateOutput?.speech, gateOutput?.reasoningOut, gateOutput?.sources, contextSegments, gateOutput?.language);
     if (state.background?.scheduledPreviousResult !== undefined && gateText.trim() === "<scheduled-unchanged>") {
@@ -1185,7 +1187,7 @@ async function finalizeNextReply(state: TurnState, rawValue: TurnValue): Promise
   if (seen(hasNormalVoiceTag)) noteWhisperTag("normal", state.turnId, state.actor.id, state.conversationId);
   else if (seen(hasWhisperTag)) noteWhisperTag("whisper", state.turnId, state.actor.id, state.conversationId);
   const taggedText = stripWhisperTags(stripCueTags(rawValue.reply.text));
-  const cleanText = rawValue.source === "model" ? trimClosers(taggedText) : taggedText;
+  let cleanText = rawValue.source === "model" ? trimClosers(taggedText) : taggedText;
   const cleanSpeech = rawValue.reply.speech === undefined ? undefined : stripWhisperTags(stripCueTags(rawValue.reply.speech));
   const value = cleanText === rawValue.reply.text && cleanSpeech === rawValue.reply.speech ? rawValue : { ...rawValue, reply: { ...rawValue.reply, text: cleanText, ...(cleanSpeech === undefined ? {} : { speech: cleanSpeech }) } };
   const spokenTurn = surfaceClassOf(state.surface, state.spoken) === "spoken";
