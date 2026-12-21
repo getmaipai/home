@@ -74,5 +74,6 @@
   "ui.rail_expanded",
   "video.end_anchor",
   "voice.duplex",
-  "voice.duplex_partner_gate"
+  "voice.duplex_partner_gate",
+  "voice.spoken_commitments"
 ]
