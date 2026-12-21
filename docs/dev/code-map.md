@@ -655,6 +655,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/backup.ts` | cleanupStaleSnapshots, listBackups, runBackup, restoreBackup, pruneBackups, getBackupHealth |
 | `backend/src/lib/backupClasses.ts` | DB_SUFFIX, MANIFEST_SUFFIX, OBJECTS_DIR, neverBackedUpReason, incompleteClasses, objectIntact |
 | `backend/src/lib/backupCrypto.ts` | BACKUP_KEY_NAME, ARCHIVE_OVERHEAD, encryptFile, decryptFile, encryptFileHashed, decryptFileHashed |
+| `backend/src/lib/backupFreshness.ts` | BACKUP_STALE_HOURS, backupFreshness, currentBackupFreshness |
 | `backend/src/lib/backupTargets.ts` | getSmbTarget, setSmbTarget, removeSmbTarget |
 | `backend/src/lib/barkChannel.ts` | barkConfigured, serverAddress, sendBarkMessage |
 | `backend/src/lib/bench/browserBench.ts` | BROWSER_BENCH_MARKS, pageText, scoreAnswer, markAnswer, summarize |
