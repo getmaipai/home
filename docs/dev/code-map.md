@@ -1045,6 +1045,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/instanceLock.ts` | LEGACY_LOCK_FILE_NAME, OPT_OUT_ENV, hubLockPath, HubAlreadyRunningError, DataDirPlacementError, readProcessFacts |
 | `backend/src/lib/integrations/homeAssistant.ts` | isLanHomeAssistantUrl, subscribeHomeAssistantEntities, homeAssistantEventsHealth, readHomeAssistantEntityState, refreshHomeAssistantEvents, __resetHomeAssistantEventsForTests |
 | `backend/src/lib/internetProbe.ts` | classifyInternetFailures, probeInternet, runConfiguredInternetProbe, __resetInternetProbeForTests |
+| `backend/src/lib/interruptScore.ts` | interruptScore |
 | `backend/src/lib/interruptedReply.ts` | CUT_IN_STREAK, SHORT_TURNS_AFTER_CUT_INS, shorterAfterCutIns, noteInterruptedReply, takeInterruptedReply, mayCarryInterruptedReply |
 | `backend/src/lib/investigateScreen.ts` | withoutHousehold, investigate, defaultDeps, investigateInChat |
 | `backend/src/lib/investigateScreenGate.ts` | investigateScreenAllowed |
