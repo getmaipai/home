@@ -1874,6 +1874,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/uiFixtureBlocks.ts` | SHOWCASE_BLOCKS |
 | `backend/src/lib/uiFixtures.ts` | fixtureListing, DEFAULT_PACE, remaining, UI_FIXTURES, findFixture |
 | `backend/src/lib/unattendedUsage.ts` | UNATTENDED_LIMIT_LINE, UNATTENDED_CAP_KEYS, usageDay, capReached, recordSpend |
+| `backend/src/lib/unchangedStreak.ts` | unchangedStreak |
 | `backend/src/lib/unheardLine.ts` | UNHEARD, UNHEARD_GAP_MS, __resetUnheardForTests, unheardLineFor |
 | `backend/src/lib/unknownNames.ts` | pronounFamiliesIn, relationFramesIn, properNounsIn, resolveNames, framedName, looksLikeWhoAnswer |
 | `backend/src/lib/unpromptedBudget.ts` | BYPASS_NOTIFICATION_TYPES, unpromptedLimit, unpromptedCount, unpromptedSpent, noteUnprompted, __resetUnpromptedForTests |
