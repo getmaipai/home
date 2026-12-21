@@ -237,6 +237,8 @@ ensureCoreJob("scheduler.prune", "every:7d");
 ensureCoreJob("conversation.retention", "every:1d");
 ensureCoreJob("notifications.deliver_held", "every:1m");
 ensureCoreJob("robot.offers.tick", "every:1m");
+// Errands move one bounded step per tick; without this row none of them ever runs.
+ensureCoreJob("errand.tick", "every:1m");
 // RATE-INGEST-01: stored content is rated in the background; one sweep right after boot, not blocking it.
 ensureCoreJob("ratings.sweep", "every:10m");
 void import("@/lib/filter/ratingsSweep").then(({ runRatingsSweep }) => runRatingsSweep()).catch(() => undefined);
