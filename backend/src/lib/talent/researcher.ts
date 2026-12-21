@@ -20,6 +20,7 @@ import { passFor } from "@/lib/filter/pass";
 import type { PersonRow } from "@/types";
 import { searchReference } from "@/lib/referenceSearch";
 import { loadArticleFor } from "@/lib/reference/article";
+import { stripInstructionSentences } from "@/lib/promptSanitize";
 
 export const RESEARCH_SOURCE = "talent.research";
 export const RESEARCH_PROMPT = `You research a real public figure from the material given (news items, search results, pages, reference articles) for a household app that lets people talk with a synth based on that person. Return JSON only, checked against the schema. Facts: at most five dated events since the given date, each with the address of the page it came from and your confidence. Style: how the person actually talks, as the speaking dials (how formal, how complex, how much they wander, how much they hedge, how warm, how funny, how much they take the lead), and up to six short phrases they are known to say, each at most one sentence, each with their source address. Views: up to six topics with the person's stated position, each with a source. Use only the material given; when the material does not show something, leave it out. Never copy more than one sentence from any page.`;
@@ -139,9 +140,9 @@ export async function researchSynth(synth: SynthRecord, actor: PersonRow, opts: 
     } catch { /* Reference material is optional when the local library is unavailable. */ }
   }
   const material = {
-    news: shelf.map(({ title, summary, url, published_at }) => ({ title, summary, url, published_at })),
-    search: web.flatMap((result) => [...result.rows.map((row) => ({ title: row.title, url: row.url, text: row.snippet })), ...(result.pages ?? []).map((page) => ({ title: page.title, url: page.url, text: page.text }))]),
-    reference: articles,
+    news: shelf.map(({ title, summary, url, published_at }) => ({ title: stripInstructionSentences(title), summary: stripInstructionSentences(summary), url, published_at })),
+    search: web.flatMap((result) => [...result.rows.map((row) => ({ title: stripInstructionSentences(row.title), url: row.url, text: stripInstructionSentences(row.snippet ?? "") })), ...(result.pages ?? []).map((page) => ({ title: stripInstructionSentences(page.title), url: page.url, text: stripInstructionSentences(page.text) }))]),
+    reference: articles.map((article) => ({ title: stripInstructionSentences(article.title), text: stripInstructionSentences(article.text) })),
   };
   const model = opts.complete ?? completeOverride ?? completeBackground;
   let data: ResearchData | null = null;

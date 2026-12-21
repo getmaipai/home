@@ -396,7 +396,7 @@ describe("the model receives numbered sources (THIN-4A)", () => {
       ),
     );
     expect(content.instruction).not.toContain("hunter2");
-    expect(content.sources[0].page_text).toBe(hostile);
+    expect(content.sources[0].page_text).toBe("");
   });
 
   test("a snippet-only row says no page was read (#172)", () => {

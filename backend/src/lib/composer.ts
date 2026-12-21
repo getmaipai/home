@@ -25,6 +25,7 @@
 // model call: the direct reply when an outcome has one, else the fixed
 // fallback.
 import { outcomeText, referenceFields, sourcesFromRows, type DocumentOutcome, type ToolExecutionOutcome } from "@/lib/turnContext";
+import { stripInstructionSentences } from "@/lib/promptSanitize";
 // LOOP-LADDER-01: the line a repeated call's result carries for the model.
 import { LADDER_NOTE } from "@/lib/agentRun/progress";
 import { EMPTY_LOOKUP_MISS_PACKAGES } from "@/lib/lookupPackages";
@@ -1039,15 +1040,15 @@ export function buildSearchSources(rows: unknown, pages: unknown, spoken = false
     const short = (pageText ?? source.snippet ?? "").slice(0, SPOKEN_SOURCE_TEXT_CHARS);
     return {
       n: numberFrom + index + 1,
-      title: source.title,
+      title: stripInstructionSentences(source.title),
       url: source.url,
       ...(video
         ? { snippet: boundedSnippet(source.snippet), read_status: "a video; only its title and description were seen, not what is said in it" }
         : pageText
           ? spoken
-            ? { page_text: short, read_status: "page text was read" }
-            : { page_text: pageText, read_status: "page text was read" }
-          : { snippet: spoken ? short || null : boundedSnippet(source.snippet), read_status: "only the title and a short snippet were seen", page_read: false }),
+            ? { page_text: stripInstructionSentences(short), read_status: "page text was read" }
+            : { page_text: stripInstructionSentences(pageText), read_status: "page text was read" }
+          : { snippet: stripInstructionSentences(spoken ? short : boundedSnippet(source.snippet) ?? "") || null, read_status: "only the title and a short snippet were seen", page_read: false }),
     };
   });
 }
@@ -1062,7 +1063,7 @@ function websearchPayload(outcome: ToolExecutionOutcome, spoken = false, numberF
   const context = (spoken ? [] : data.rows.slice(0, MAX_ROWS))
     .flatMap((raw) => {
       const row = recordData(raw);
-      return row && typeof row.title === "string" && typeof row.url !== "string" ? [{ title: row.title, snippet: boundedSnippet(typeof row.snippet === "string" ? row.snippet : null) }] : [];
+      return row && typeof row.title === "string" && typeof row.url !== "string" ? [{ title: stripInstructionSentences(row.title), snippet: stripInstructionSentences(boundedSnippet(typeof row.snippet === "string" ? row.snippet : null) ?? "") }] : [];
     });
   const anyPage = sources.some((s) => "page_text" in s);
   return {
