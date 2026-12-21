@@ -29,10 +29,11 @@ The model-chosen actions (free wording, move, copy, reorder, undo) are built but
 
 ### Written approval rules (STEER-08)
 
-A person can add a plain action rule through the assistant tool's `rule_set` action with `rule: "plain"` and `text` holding the person's words. `rules_list` displays the words with the stored decision; `rule_remove` removes a rule. The setting is person-scoped (`approvals.plain_rules`). Unreadable text is rejected with an example and is never saved as `other`. `plainRuleDecision` is the shared decision function and `actionCategories` is the one mapping from tool/package plus action to categories. `ask` adds a confirmation and `block` refuses; `allow` never bypasses role, permission, taint, destructive, bulk or other mandatory checks. An adult writing an ask never replaces a parent-required check with a self confirmation.
+A person can save a rule in their own words through the assistant tool's `rule_set` action with `rule: "plain"`. `rules_list` shows the words and what was understood; `rule_remove` removes one after asking. The setting is person-scoped (`approvals.plain_rules`). A sentence that cannot be read is refused with an example, never guessed. `plainRuleDecision` is the one decision function.
 
-### Written approval rules (STEER-08)
+A rule is honored on: the shared tool brake (reminders, timers, lists, smart home, Code), package calls and submitted forms, mail and calendar writes, device and robot pairing, computer grants, companion publishing, and unattended runs.
 
-The mapper recognizes purchasing, sending, deleting, changing and running effects across their concrete action names. This maps tool examples such as `lists.add`, `lists.delete_item`, `delete_list`, mail send, calendar change, and Code command to the same categories. The shared brake enforces lists, reminders, timers, house and Code; account mail and calendar write decisions also receive the parsed rules. Package and form policy consults the same decision function. Other confirmation paths that have their own entry points—device pairing, scheduled/background runs, robot approvals, computer grants, companion publishing, and person-click approval cards—must preserve their mandatory confirmation and parent requirements; their coverage is listed in `backend/tests/steerPlainRulesEveryPath.test.ts`.
-
-A button the person presses on a screen is their own yes. A written ask may add a wait before an action; it cannot replace a parent requirement with self-confirmation or make an unknown speaker eligible to act. An unattended scheduled, background or errand action that needs the person waits for that person and never runs without them.
+- A block refuses. An ask adds a confirm; where the person presses the approve button themselves, that press is their yes.
+- An unattended run does not act on ask or block; it says it needs the person.
+- Allow never skips a confirm, an age or parent check, a grant or a mandatory click.
+- Direct HTTP settings operations keep their own authorization and do not read written rules.
