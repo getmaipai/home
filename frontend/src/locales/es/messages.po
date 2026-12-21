@@ -391,7 +391,7 @@ msgid "{count, plural, one {# thing to do yourself, if you like} other {# things
 msgstr "{count, plural, one {# cosa que puedes hacer tú mismo, si quieres} other {# cosas que puedes hacer tú mismo, si quieres}}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:509
+#: src/apps/chat/chatToolUis.tsx:510
 #, needs-review
 msgid "{count, plural, one {# tool call} other {# tool calls}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
 msgstr "{count, plural, one {# llamada a herramienta} other {# llamadas a herramienta}}{sites, plural, =0 {} one {, # sitio} other {, # sitios}}"
@@ -1668,7 +1668,7 @@ msgid "{time} skipped"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:347
+#: src/apps/chat/chatToolUis.tsx:348
 #, needs-review
 msgid "{title} didn't finish: {error}"
 msgstr "{title} no terminó: {error}"
@@ -1680,7 +1680,7 @@ msgid "notification.project.failed"
 msgstr "{title} no terminó: {reason}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:347
+#: src/apps/chat/chatToolUis.tsx:348
 #, needs-review
 msgid "{title} didn't finish."
 msgstr "{title} no terminó."
@@ -1692,7 +1692,7 @@ msgid "notification.project.done"
 msgstr "{title} está listo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:350
+#: src/apps/chat/chatToolUis.tsx:351
 #, needs-review
 msgid "{title} was cancelled."
 msgstr "{title} se canceló."
@@ -8880,6 +8880,11 @@ msgid "Could not add this voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:38
+msgid "Could not answer that errand."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:143
 msgid "Could not approve that code."
 msgstr ""
@@ -8977,7 +8982,7 @@ msgid "Could not change the pause setting."
 msgstr "No se pudo cambiar la configuración de pausa."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:46
+#: src/lib/hubMutationVerbs.ts:49
 msgid "Could not change the price watch."
 msgstr ""
 
@@ -8987,7 +8992,7 @@ msgid "Could not change the robot's Wi-Fi. Try again."
 msgstr "No se pudo cambiar el Wi-Fi del robot. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:45
+#: src/lib/hubMutationVerbs.ts:48
 msgid "Could not change the schedule."
 msgstr ""
 
@@ -9034,7 +9039,7 @@ msgid "Could not check the connection."
 msgstr "No se pudo comprobar la conexión."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:50
+#: src/lib/hubMutationVerbs.ts:53
 msgid "Could not check the price watch."
 msgstr ""
 
@@ -9103,7 +9108,7 @@ msgid "Could not delete the alarm."
 msgstr "No se pudo eliminar la alarma."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:47
+#: src/lib/hubMutationVerbs.ts:50
 msgid "Could not delete the price watch."
 msgstr ""
 
@@ -9114,12 +9119,17 @@ msgid "Could not delete the quick timer."
 msgstr "No se pudo eliminar el temporizador rápido."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:48
+#: src/lib/hubMutationVerbs.ts:51
 msgid "Could not delete the reminder."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:44
+#: src/lib/hubMutationVerbs.ts:40
+msgid "Could not delete the routine."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:47
 msgid "Could not delete the schedule."
 msgstr ""
 
@@ -9887,7 +9897,7 @@ msgid "Could not remove the voice model. Try again."
 msgstr "No se pudo quitar el modelo de voz. Vuelve a intentarlo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:40
+#: src/lib/hubMutationVerbs.ts:43
 msgid "Could not remove the watch."
 msgstr ""
 
@@ -10009,7 +10019,7 @@ msgid "Could not run a backup."
 msgstr "No se pudo ejecutar una copia de seguridad."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:49
+#: src/lib/hubMutationVerbs.ts:52
 msgid "Could not run the schedule."
 msgstr ""
 
@@ -10311,7 +10321,7 @@ msgid "Could not start the tailnet test. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:39
+#: src/lib/hubMutationVerbs.ts:42
 msgid "Could not start watching."
 msgstr ""
 
@@ -10327,6 +10337,11 @@ msgstr "No se pudo detener {name}."
 #, needs-review
 msgid "Could not stop that. Try again."
 msgstr "No se pudo detener eso. Inténtalo de nuevo."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:39
+msgid "Could not stop the watch."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:187
@@ -10362,7 +10377,7 @@ msgid "Could not unlink Telegram."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:41
+#: src/lib/hubMutationVerbs.ts:44
 #, needs-review
 msgid "Could not update reminders."
 msgstr "No se pudieron actualizar los recordatorios."
@@ -10377,13 +10392,13 @@ msgid "Could not update that project. Try again."
 msgstr "No se pudo actualizar ese proyecto. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:42
+#: src/lib/hubMutationVerbs.ts:45
 #, needs-review
 msgid "Could not update the alarm."
 msgstr "No se pudo actualizar la alarma."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:43
+#: src/lib/hubMutationVerbs.ts:46
 #, needs-review
 msgid "Could not update the reminder."
 msgstr "No se pudo actualizar el recordatorio."
@@ -10395,7 +10410,7 @@ msgid "api.error.passkey_verify_failed"
 msgstr "No se pudo verificar esta passkey. Inténtalo de nuevo o inicia sesión con tu PIN o contraseña."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:38
+#: src/lib/hubMutationVerbs.ts:41
 msgid "Could not watch that price."
 msgstr ""
 
@@ -10405,7 +10420,7 @@ msgid "Couldn't check for robot updates: {robotsError}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:330
+#: src/apps/chat/chatToolUis.tsx:331
 #, needs-review
 msgid "Couldn't check on this project right now."
 msgstr "No pude revisar este proyecto ahora mismo."
@@ -11977,7 +11992,7 @@ msgid "Download MIDI"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:800
+#: src/apps/chat/chatToolUis.tsx:801
 #, needs-review
 msgid "Download original"
 msgstr "Descargar original"
@@ -14845,7 +14860,7 @@ msgid "Go ahead"
 msgstr "Continuar"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:168
+#: src/apps/chat/chatToolUis.tsx:169
 #, needs-review
 msgid "Go ahead?"
 msgstr "¿Sigo?"
@@ -17132,19 +17147,19 @@ msgid "failure.ask_form.other"
 msgstr "No pude enviar el formulario. Envíalo de nuevo en un momento."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:648
+#: src/apps/chat/chatToolUis.tsx:649
 #, needs-review
 msgid "I couldn't check on that picture"
 msgstr "No pude revisar esa imagen"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:860
+#: src/apps/chat/chatToolUis.tsx:861
 #, needs-review
 msgid "I couldn't check on that song"
 msgstr "No pude revisar esa canción"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:751
+#: src/apps/chat/chatToolUis.tsx:752
 #, needs-review
 msgid "I couldn't check on that video"
 msgstr "No pude revisar ese video"
@@ -17451,7 +17466,7 @@ msgid "Included skills"
 msgstr "Habilidades incluidas"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1045
+#: src/apps/chat/chatModelAdapter.ts:1047
 #, needs-review
 msgid "Incognito can't turn on partway through a chat. Start a new chat to go incognito."
 msgstr "No puedes activar el modo incógnito a mitad de una conversación. Abre una nueva para usarlo."
@@ -21512,7 +21527,7 @@ msgid "Making your song"
 msgstr "Creando tu canción"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:770
+#: src/apps/chat/chatToolUis.tsx:771
 msgid "Making your video"
 msgstr ""
 
@@ -25714,7 +25729,7 @@ msgid "One moment. Back soon."
 msgstr "Un momento. Vuelvo pronto."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1039
+#: src/apps/chat/chatModelAdapter.ts:1041
 #: src/lib/hubReachability.ts:12
 #, needs-review
 msgid "One moment. Home will be back in about a minute."
@@ -28306,7 +28321,7 @@ msgid "QR code for your Home address away from home"
 msgstr "Código QR para tu dirección de Home fuera de casa"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:798
+#: src/apps/chat/chatToolUis.tsx:799
 #: src/apps/chat/MusicCardView.tsx:111
 #, needs-review
 msgid "Quality"
@@ -29006,7 +29021,7 @@ msgid "Reminders"
 msgstr "Recordatorios"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:799
+#: src/apps/chat/chatToolUis.tsx:800
 #: src/apps/chat/MusicCardView.tsx:108
 #: src/shell/pages/MusicLibrary.tsx:115
 #: src/shell/pages/MusicSongDetails.tsx:185
@@ -30645,7 +30660,7 @@ msgid "Save as an element"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:802
+#: src/apps/chat/chatToolUis.tsx:803
 msgid "Save as GIF"
 msgstr ""
 
@@ -35865,7 +35880,7 @@ msgid "that device"
 msgstr "ese dispositivo"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1048
+#: src/apps/chat/chatModelAdapter.ts:1050
 #, needs-review
 msgid "That did not send. Try again."
 msgstr "No se envió. Inténtalo de nuevo."
@@ -35873,8 +35888,8 @@ msgstr "No se envió. Inténtalo de nuevo."
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:217
 #: src/apps/chat/chatThreadSlots.tsx:274
-#: src/apps/chat/chatToolUis.tsx:330
-#: src/apps/chat/chatToolUis.tsx:347
+#: src/apps/chat/chatToolUis.tsx:331
+#: src/apps/chat/chatToolUis.tsx:348
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/WorldClocksTab.tsx:168
@@ -37441,7 +37456,7 @@ msgid "the recorded voice engine"
 msgstr "el motor de voz grabado"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:829
+#: src/apps/chat/chatToolUis.tsx:830
 msgid "The reference sheet made from your pictures"
 msgstr ""
 
@@ -42408,13 +42423,13 @@ msgid "setting.person.family_files.exclude.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:515
+#: src/apps/chat/chatToolUis.tsx:516
 #, needs-review
 msgid "Worked for {minutes, plural, one {# minute} other {# minutes}}, {steps, plural, one {# step} other {# steps}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
 msgstr "Trabajó durante {minutes, plural, one {# minuto} other {# minutos}}, {steps, plural, one {# paso} other {# pasos}}{sites, plural, =0 {} one {, # sitio} other {, # sitios}}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:512
+#: src/apps/chat/chatToolUis.tsx:513
 #, needs-review
 msgid "Worked for {seconds, plural, one {# second} other {# seconds}}, {steps, plural, one {# step} other {# steps}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
 msgstr "Trabajó durante {seconds, plural, one {# segundo} other {# segundos}}, {steps, plural, one {# paso} other {# pasos}}{sites, plural, =0 {} one {, # sitio} other {, # sitios}}"
@@ -43540,7 +43555,7 @@ msgid "setting.ui.home_layout.option.shelves"
 msgstr "Tus programas, música y cosas que hiciste están al frente con el día al lado."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:860
+#: src/apps/chat/chatToolUis.tsx:861
 #: src/shell/pages/MusicComposer.tsx:143
 #, needs-review
 msgid "Your song"

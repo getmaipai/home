@@ -1050,7 +1050,7 @@ async function rawStreamPost(
     });
     if (!res.ok) {
       const parsed = await res.json().catch(() => ({}));
-      throw new ApiError(parsed.error ?? res.statusText, res.status, parsed.code, undefined, undefined, undefined, Array.isArray(parsed.reasons) ? (parsed.reasons as unknown[]).filter((reason): reason is string => typeof reason === "string") : undefined);
+      throw new ApiError(parsed.error ?? res.statusText, res.status, parsed.code, undefined, undefined, undefined, Array.isArray(parsed.reasons) ? (parsed.reasons as unknown[]).filter((reason): reason is string => typeof reason === "string") : undefined, undefined, undefined, undefined, undefined, parsed.answer_state === "answered" || parsed.answer_state === "expired" ? parsed.answer_state : undefined);
     }
     return res;
   } catch (err) {

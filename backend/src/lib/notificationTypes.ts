@@ -377,7 +377,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // already done.
   {
     id: "approvals.requested",
-    link: null,
+    link: "/activity",
     level: "time_sensitive",
     audience: "adults",
     template: "{displayName} is asking: {summary}",
@@ -387,7 +387,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   },
   {
     id: "jobs.admin_stopped",
-    link: null,
+    link: "/activity",
     level: "time_sensitive",
     audience: "person",
     template: "An admin stopped this job.",
@@ -404,7 +404,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // error" gate does not fire on a severity change to an already-open row.
   {
     id: "backups.target_failing",
-    link: null,
+    link: "/settings/backups",
     level: "time_sensitive",
     audience: "adults",
     template: "Backups to {target} have failed {count} times in a row: {message}",
@@ -438,7 +438,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // invariant here that requires them stay on.
   {
     id: "engines.update_available",
-    link: null,
+    link: "/updates",
     level: "time_sensitive",
     audience: "adults",
     template: "An update is available for {name}: {version}.",
@@ -448,7 +448,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   },
   {
     id: "engines.update_applied",
-    link: null,
+    link: "/updates",
     level: "time_sensitive",
     audience: "adults",
     template: "{name} updated to {tag}.",
@@ -458,7 +458,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   },
   {
     id: "engines.update_failed",
-    link: null,
+    link: "/updates",
     level: "time_sensitive",
     audience: "adults",
     template: "{name} could not update: {reason}.",
@@ -515,8 +515,8 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // record). `passive`, `toast: true` and `defaultChannels: ["in_app"]` match coding.session_done exactly; nothing sends it yet.
   { id: "task.finished", link: "/chat", level: "passive", audience: "person", template: "A task you scheduled has run.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // PRICEWATCH-01: the two things a price watch tells its owner.
-  { id: "watch.triggered", link: null, level: "passive", audience: "person", template: "{label} is now {price}.", configurable: true, defaultChannels: ["in_app"], toast: true },
-  { id: "watch.stuck", link: null, level: "passive", audience: "person", template: "The price of {label} could not be read three times in a row.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  { id: "watch.triggered", link: "/scheduled", level: "passive", audience: "person", template: "{label} is now {price}.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  { id: "watch.stuck", link: "/scheduled", level: "passive", audience: "person", template: "The price of {label} could not be read three times in a row.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "personal_watch.found", link: "/chat", level: "passive", audience: "person", template: "Your watch found a match: {finding}", configurable: false, defaultChannels: ["in_app"], toast: true },
   { id: "personal_watch.auth", link: "/settings/profile?tab=accounts", level: "passive", audience: "person", template: "Your personal watch stopped because its account needs to be linked again.", configurable: false, defaultChannels: ["in_app"], toast: true },
   // ERRAND-01: fixed words, no goal or choice in the alert.

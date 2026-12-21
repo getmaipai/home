@@ -1015,6 +1015,8 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
           deps.onReplyState?.("ready");
           deps.onReplyText?.(line);
           scheduler.stop();
+          // In the thread too, or the tap looks like it did nothing.
+          yield { content: [{ type: "text", text: line }] };
           return;
         }
         deps.onReplyState?.("error");
