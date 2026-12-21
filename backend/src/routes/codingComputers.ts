@@ -29,6 +29,8 @@ import { codingKilled, stopCodingSession } from "@/lib/codingTurns";
 import type { PersonRow } from "@/types";
 import type { Context } from "hono";
 import { networkInterfaces } from "node:os";
+import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
+import { getPersonSettingValue } from "@/lib/settings";
 
 export const codingComputersRoutes = apiRouter();
 /** How often an idle channel reads its key again, so an expired or revoked key closes it within P5's five seconds. */
@@ -114,6 +116,13 @@ const grantR = createRoute({
 codingComputersRoutes.openapi(grantR, (c) => {
   const by = c.get("person");
   if (!isOwnerOrAdmin(by)) return c.json({ error: NOT_ADMIN }, 403);
+  let writtenRules: PlainRule[] = [];
+  try {
+    const stored = getPersonSettingValue(by, "approvals.plain_rules");
+    const parsed: unknown = JSON.parse(String(stored ?? "[]"));
+    if (Array.isArray(parsed)) writtenRules = parsed as PlainRule[];
+  } catch { /* unreadable settings do not grant an allow */ }
+  if (plainRuleDecision(writtenRules, "computer_grant") === "block") return c.json({ error: "Your written approval rules block computer grants." }, 403);
   const row = computerById(c.req.valid("param").id);
   if (!row) return c.json({ error: NOT_PAIRED }, 404);
   try {

@@ -9,6 +9,7 @@ const CATEGORY: Record<string, string> = {
   change: "change", edit: "change", update: "change", add: "change", create: "change", write: "change",
   run: "run", run_command: "run", command: "run", execute: "run", start: "run",
   pair: "pair_device", pairing: "pair_device", pair_device: "pair_device",
+  computer_grant: "computer_grant", computer_grants: "computer_grant",
 };
 const TOOL_CATEGORY: Record<string, string> = { add: "purchase", create: "purchase", submit: "purchase", create_event: "change", create_reminder: "change", create_item: "purchase", add_items: "purchase", create_list: "purchase", create_timer: "run", create_alarm: "run", create_task: "run", create_errand: "purchase", watch_add: "purchase", create_watch: "purchase", change: "change", edit: "change", update: "change", send: "send_message", email: "send_message", reply: "send_message", delete: "delete", delete_item: "delete", delete_list: "delete", remove: "delete", run: "run", command: "run", execute: "run" };
 const TOOL_CATEGORY_BY_TOOL: Record<string, string> = { lists: "purchase", remind: "purchase", timer: "run", house: "change", code: "run", mail: "send_message", calendar: "change" };
@@ -57,6 +58,6 @@ export function parsePlainRule(sentence: string): { action: string; decision: Pl
   const text = sentence.trim().toLowerCase();
   if (!text) return null;
   const decision: PlainRule["decision"] = /\bnever|don't|do not|block|stop me\b/.test(text) ? "block" : /\bask|check with me|before (?:you )?(?:buy|purchase|send|delete|change)|approval\b/.test(text) ? "ask" : /\bjust do it|go ahead without asking|allow\b/.test(text) ? "allow" : "ask";
-  const action = /\bpair(?:ing)?\b|\bconnect(?:ing)? (?:a |any |new )*(?:device|tv|phone|robot)s?\b/.test(text) ? "pair_device" : /\b(?:buy|purchase|shopping|buying)\b/.test(text) ? "purchase" : /\b(?:email|e-mail|send(?:ing)?)\b/.test(text) ? "send_message" : /\b(?:delete|remove)\b/.test(text) ? "delete" : /\b(?:change|edit|update)\b/.test(text) ? "change" : /\b(?:run|execute)\b/.test(text) ? "run_command" : null;
+  const action = /\b(?:approve|approving|approval)\b.{0,24}\bcomputer grants?\b|\bcomputer grants?\b/.test(text) ? "computer_grant" : /\bpair(?:ing)?\b|\bconnect(?:ing)? (?:a |any |new )*(?:device|tv|phone|robot)s?\b/.test(text) ? "pair_device" : /\b(?:buy|purchase|shopping|buying)\b/.test(text) ? "purchase" : /\b(?:email|e-mail|send(?:ing)?)\b/.test(text) ? "send_message" : /\b(?:delete|remove)\b/.test(text) ? "delete" : /\b(?:change|edit|update)\b/.test(text) ? "change" : /\b(?:run|execute)\b/.test(text) ? "run_command" : null;
   return action ? { action, decision } : null;
 }
