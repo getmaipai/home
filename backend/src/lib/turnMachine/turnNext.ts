@@ -51,7 +51,7 @@ import type { PersonRow } from "@/lib/memoryIngestion";
 import { resolveOrCreateConversation, resolveSupersedes, getPendingAsk, setPendingAsk, takePendingAsk, logTurn, appendTemporaryTurn, insertProvisionalTurn, isTemporaryConversation, type PendingAsk } from "@/lib/conversationHistory";
 import { classifyTurnSignal } from "@/lib/turnSignal";
 import { speakerIsAnonymous, turnAgeBand } from "./speaker";
-import { ASK_SUBMITTED_LINE, RESUMED_ASK_CALL_PREFIX, validateAskValues } from "@/lib/askForm";
+import { ASK_FORM_TTL_MS, ASK_SUBMITTED_LINE, RESUMED_ASK_CALL_PREFIX, validateAskValues } from "@/lib/askForm";
 import { carriesCrisisSignal } from "@/lib/safety";
 import { resolvePersona, adaptPersonaToBand, DEFAULT_PERSONA, personaFromManifest, type Persona } from "@/lib/persona";
 import { createHash } from "node:crypto";
@@ -473,15 +473,15 @@ function failureDetailFor(state: TurnState, value: TurnValue): TurnErrorDetail {
  * ids DO match: the ask is cleared and nothing resumes, exactly like a
  * typed "no". When `askAnswer` is absent (a typed or spoken reply, no
  * button), the AFFIRMATIVE_RE path is unchanged. */
-function resumesAsk(ask: PendingAsk, utterance: string, askAnswer: { turn_id: string; approved: boolean } | undefined, decision: GateDecision | null, isMinor: boolean): ActionProposal | null {
+function resumesAsk(ask: PendingAsk, utterance: string, askAnswer: { turn_id: string; approved: boolean } | undefined, decision: GateDecision | null, isMinor: boolean, latestTurnId: string | undefined): ActionProposal | null {
   if (ask.kind !== "confirm") return null;
   // Re-checks the stored request's gate decision made in beginTurn() for
   // this answer. Only a current self-approval decision may resume here;
   // a copied/legacy parent ask never turns a child's yes into consent.
   if (!decision || decision.kind === "deny" || decision.kind === "ask_parent" || (isMinor && decision.kind !== "ask_self")) return null;
   if (askAnswer) {
-    if (ask.turnId !== askAnswer.turn_id || !askAnswer.approved) return null;
-  } else if (ask.tapOnly || !AFFIRMATIVE_RE.test(utterance)) {
+    if ((ask.turnId && ask.turnId !== askAnswer.turn_id) || !askAnswer.approved) return null;
+  } else if (ask.tapOnly || (ask.turnId && ask.turnId !== latestTurnId) || !AFFIRMATIVE_RE.test(utterance)) {
     return null;
   }
   return { kind: "side_effecting", request: { tool: ask.packageId, args: ask.args, callId: `resumed:${ask.packageId}` }, ...(ask.fromForm ? { redactArgs: true } : {}) };
@@ -595,9 +595,15 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // stored, so a refused request leaves no provisional row or file behind.
   // THIN-7C: an edit never resumes an ask (the old path cleared it first).
   const pendingAsk = temporary || opts.bare === true || opts.inbound === true || supersedes || continuation || opts.ephemeral === true ? null : getPendingAsk(conversation.id);
+  const latestTurnId = db.select({ id: conversationTurns.id }).from(conversationTurns).where(eq(conversationTurns.conversationId, conversation.id)).all().at(-1)?.id;
   const band = turnAgeBand(surface, actor, opts.speakerEvidence, new Date(), opts.deviceId);
   const speaker = { surface, actor, speakerEvidence: opts.speakerEvidence ?? null };
+  const pendingAskHadExpiry = pendingAsk?.expiresAt !== undefined;
   const pendingAskDecision = pendingAsk?.kind === "confirm" ? decidePendingAsk(pendingAsk, actor, { band, anonymous: speakerIsAnonymous(speaker) }) : null;
+  if (pendingAsk?.kind === "confirm" && pendingAsk.turnId && !pendingAsk.expiresAt) {
+    pendingAsk.expiresAt = new Date(Date.now() + ASK_FORM_TTL_MS).toISOString();
+    setPendingAsk(conversation.id, pendingAsk);
+  }
   // INITIATIVE-01: an `ask_answer {offer_id, approved}` answers a robot offer, not a pending ask. Robot surface only;
   // the words in `text` decide (answerRobotOffer), never the flag alone.
   const offerAnswer = opts.ask_answer && "offer_id" in opts.ask_answer ? opts.ask_answer : undefined;
@@ -616,7 +622,10 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     else if (answered.kind === "snoozed") offerTurn = { id: answered.offer.id, reply: "Okay, I'll ask again in a little while." };
   }
   const isFormAsk = pendingAsk?.kind === "ask" && pendingAsk.fields !== undefined;
-  if (askAnswer && (!pendingAsk || pendingAsk.turnId !== askAnswer.turn_id || ("values" in askAnswer) !== isFormAsk)) {
+  if (askAnswer && (!pendingAsk || (pendingAsk.turnId && pendingAsk.turnId !== askAnswer.turn_id) || ("values" in askAnswer) !== isFormAsk)) {
+    return { ok: false, result: { ok: false, status: 409, code: "ask_stale", error: "This confirmation is no longer waiting for an answer." } };
+  }
+  if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer && !pendingAskHadExpiry && pendingAsk.turnId && pendingAsk.actorId) {
     return { ok: false, result: { ok: false, status: 409, code: "ask_stale", error: "This confirmation is no longer waiting for an answer." } };
   }
   if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer) {
@@ -648,7 +657,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   );
   if (blockedPendingAnswer) {
     setPendingAsk(conversation.id, null);
-    if (askAnswer || AFFIRMATIVE_RE.test(text)) {
+    if ((askAnswer && "approved" in askAnswer) || AFFIRMATIVE_RE.test(text)) {
       if (pendingAskDecision?.kind === "ask_parent") {
         return { ok: false, result: { ok: false, status: 403, code: "parent_required", error: PARENT_REQUIRED_LINE } };
       }
@@ -663,6 +672,10 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
               : "That confirmation can't be answered here.";
       return { ok: false, result: { ok: false, status: 403, code: "ask_not_allowed", error } };
     }
+  }
+  if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer &&
+      ((pendingAsk.actorId && pendingAsk.actorId !== actor.id) || (pendingAsk.turnId && pendingAsk.expiresAt && Date.parse(pendingAsk.expiresAt) <= Date.now()))) {
+    return { ok: false, result: { ok: false, status: 409, code: "ask_stale", error: "This confirmation is no longer waiting for an answer." } };
   }
   const rawUserText = text;
   text = await attachDocuments(actor, surface, conversation.id, turnId, text, opts.documentAttachments ?? [], !mayRetain("attachment", { temporary, band }) || opts.ephemeral === true);
@@ -938,15 +951,28 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // commands") still holds, now with one safety evaluation, traced
   // once, for every turn including a resumed one.
   const preConfirmed = resumedFormProposal
-    ?? (pendingAsk ? (resumesAsk(pendingAsk, text, askAnswer && "approved" in askAnswer ? askAnswer : undefined, pendingAskDecision, band !== "adult") ?? undefined) : undefined);
+    ?? (pendingAsk ? (resumesAsk(pendingAsk, text, askAnswer && "approved" in askAnswer ? askAnswer : undefined, pendingAskDecision, band !== "adult", latestTurnId) ?? undefined) : undefined);
+  const confirmResumes = pendingAsk?.kind === "confirm" && preConfirmed !== undefined
+    && (askAnswer !== undefined || pendingAsk.turnId === latestTurnId);
+  if (preConfirmed && askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer && pendingAsk.turnId && !takePendingAsk(conversation.id, pendingAsk.turnId)) {
+    return { ok: false, result: { ok: false, status: 409, code: "ask_stale", error: "This confirmation is no longer waiting for an answer." } };
+  }
   // THIN-7E (ASK-01): a standing `who` question is read as an answer by the commands node
   // (askNames.ts), so it is kept on the state although the stored ask is cleared just below.
   if (pendingAsk?.kind === "who") state.pendingWho = pendingAsk;
-  // Cleared either way a pending ask existed: resumed (so it can't be
+  // A confirm card survives unrelated later turns. Its explicit tap is
+  // consumed below after its identity, expiry and current policy checks.
+  // Other pending asks retain their established one-turn lifecycle.
+  // Cleared either way a non-confirm pending ask existed: resumed (so it can't be
   // resumed twice, the stuck-question failure REPLY-FIND-01 already
   // named), declined (NEGATIVE_RE), or an unrelated new statement - the
   // state record's own "a negative or a new statement clears it."
-  if (pendingAsk || supersedes) setPendingAsk(conversation.id, null);
+  if (pendingAsk?.kind === "confirm" && pendingAsk.turnId && pendingAsk.actorId) {
+    const explicitAnswer = askAnswer && "approved" in askAnswer && askAnswer.turn_id === pendingAsk.turnId;
+    const typedAnswerOnLatestTurn = pendingAsk.turnId === latestTurnId;
+    if (explicitAnswer && !askAnswer.approved) setPendingAsk(conversation.id, null);
+    else if ((explicitAnswer && preConfirmed) || (typedAnswerOnLatestTurn && confirmResumes)) setPendingAsk(conversation.id, null);
+  } else if (pendingAsk || supersedes) setPendingAsk(conversation.id, null);
 
   // THIN-0C: acquired only after every early return above (an invalid
   // request or a stale tap acquires nothing), as the old path does.
@@ -1076,7 +1102,7 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
       if (!ask.fields) state.outcomes.push(outcomeOf({ callId: `${state.turnId}:confirm`, packageId: ask.packageId, status: "pending", args: ask.fromForm ? {} : ask.args, via: "confirm", userMessage: promptText }));
     }
     // HUM-97: backstop for a tool that asks on its own; a turn given heard words saves no ask.
-    if (ask && !temporary && !state.ephemeral && !tookMediaTurn(state.turnId)) setPendingAsk(conversationId, { ...ask, turnId: state.turnId, capabilities: ask.capabilities, consequential: ask.consequential });
+    if (ask && !temporary && !state.ephemeral && !tookMediaTurn(state.turnId)) setPendingAsk(conversationId, { ...ask, turnId: state.turnId, actorId: state.actor.id, expiresAt: ask.expiresAt ?? new Date(Date.now() + ASK_FORM_TTL_MS).toISOString(), capabilities: ask.capabilities, consequential: ask.consequential });
     value = buildTurnValue(state, startedAt, "confirm", promptText, undefined, undefined, undefined, contextSegments);
     if (ask && !ask.fields && !temporary && !state.ephemeral) value.confirm = { package_id: ask.packageId, open: true };
     if (ask?.fields && ask.expiresAt && !temporary && !state.ephemeral) value.ask = { turn_id: state.turnId, prompt: ask.prompt, fields: ask.fields, expires_at: ask.expiresAt };

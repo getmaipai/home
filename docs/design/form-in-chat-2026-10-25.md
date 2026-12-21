@@ -12,6 +12,8 @@ This note is for the commons spec and UI maintainers, Home backend and frontend 
 
 ## What exists today
 
+STEER-01 (2026-12-21): a structured confirm card remains stored on its conversation while unrelated turns are added. A matching tap consumes that stored confirmation once, after the existing speaker, age and permission decision; an expired record or a different actor is stale. The stored conversation record is the source after reload. This does not alter the approval prompt, package arguments or permission decision.
+
 - `PluginResult.ask` in `spec/schemas/result.schema.json` already has `prompt` and `expects`. `spec/interpreters/ts/recipe-interpreter.ts` implements the recipe `ask` op, and `spec/fixtures/recipes/ask-disambiguate.json` proves it. Home already parks `PendingAsk` with `kind: "ask"`, `packageId`, `args`, `expects` and `turnId` in `conversationHistory.ts`; `turnNext.ts` persists it. APPROVE-CARD-01 provides structured `ask_answer {turn_id, approved}` for confirm cards, draws `TurnValue.confirm` as a `ToolCallMessagePart`, and returns `409 ask_stale` for a stale tap. This design adds field-value submission and package rerun to that existing path.
 - Answer blocks are validated and filtered in `backend/src/lib/answerBlocks.ts`, streamed by `backend/src/lib/turnMachine/blockEvents.ts`, and drawn by `frontend/src/apps/chat/chatAnswerBlocks.tsx` through the kit dispatcher.
 - The shipped `elicitation-form` Element has text, choice and toggle fields plus request, accepted and declined states. It is not wired as a general package-argument form. Its existing fields are static spans, not real input controls.
