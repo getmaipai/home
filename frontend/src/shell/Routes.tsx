@@ -26,6 +26,7 @@ import { SignInPage } from "@/shell/pages/SignInPage";
 import { ChatHeaderDataProvider } from "@/apps/chat/chatHeaderData";
 import { discardIncognitoThreads } from "@/apps/chat/chatThreadListAdapter";
 import { api, isOwnerOrAdminRole, type Roster } from "@/lib/api";
+import { pathAfterSignIn } from "@/shell/returnAfterSignIn";
 const BROWSER_PATH = "/browser";
 import { toast } from "sonner";
 import { AudioSessionProvider } from "@/shell/audioSessionContext";
@@ -669,7 +670,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             an already-authenticated visit to this URL has nothing to do
             here, so it bounces to the dashboard instead of a blank
             no-match. */}
-        <Route path="sign-in" element={<Navigate to="/" replace />} />
+        <Route path="sign-in" element={<SignedInAtSignInRedirect />} />
         {/* SHELL-SEARCH-02: api.search, home's own header wiring for the
             kit's HeaderSearch remote prop (FullLayout -> Header ->
             HeaderSearch, a plain prop threaded down since FullLayout is
@@ -791,15 +792,33 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
 function SignedOutRoutes({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <RouterRoutes>
-      <Route path="sign-in" element={<BlankLayout />}>
-        <Route index element={<SignInPage onSignedIn={onSignedIn} />} />
-      </Route>
-      {/* Any other path while signed out lands on the sign-in
-          screen, not a blank no-match: nothing renders before someone is
-          signed in. */}
-      <Route path="*" element={<Navigate to="/sign-in" replace />} />
+        <Route path="sign-in" element={<BlankLayout />}>
+          <Route index element={<SignInPage onSignedIn={onSignedIn} />} />
+        </Route>
+        {/* Any other path while signed out lands on the sign-in
+            screen, not a blank no-match: nothing renders before someone is
+            signed in. */}
+        <Route path="*" element={<SignedOutCatchAll />} />
     </RouterRoutes>
   );
+}
+
+/** While signed out, remember the requested page for the sign-in redirect. */
+function SignedOutCatchAll() {
+  const location = useLocation();
+  return (
+    <Navigate
+      to="/sign-in"
+      replace
+      state={{ from: location.pathname + location.search + location.hash }}
+    />
+  );
+}
+
+/** An already-authenticated visit to /sign-in returns to where it came from. */
+function SignedInAtSignInRedirect() {
+  const location = useLocation();
+  return <Navigate to={pathAfterSignIn(location.state)} replace />;
 }
 
 /** Old bookmarks to /companions/:id/edit land on the three-screen flow. */
