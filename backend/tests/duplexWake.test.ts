@@ -7,6 +7,7 @@ import { issueDeviceToken } from "@/lib/deviceTokens";
 import { makeDuplexDeps } from "@/lib/duplexDeps";
 import type { TranscriptEvent } from "@/lib/duplexSession";
 import { setValue } from "@/lib/settings";
+import { ROBOT_VISION_KEY } from "@/settings/robotVisionKeys";
 import { __setStackClientForTests } from "@/lib/stackEngine";
 import { createDuplexSocket } from "@/routes/voiceDuplex";
 import { ROBOT_ADDRESSED_KEY } from "@/settings/robotAddressedKeys";
@@ -20,11 +21,12 @@ beforeEach(() => {
 afterEach(() => __setStackClientForTests(null));
 
 /** A robot with "Answer only when spoken to" on, talking over the real duplex socket. Returns the lines that reached the turn. */
-async function say(hello: Record<string, unknown>, lines: string[], directions: (number | undefined)[] = []): Promise<string[]> {
+async function say(hello: Record<string, unknown>, lines: string[], directions: (number | undefined)[] = [], look?: { settings: [string, unknown][] }): Promise<string[]> {
   await new TestClient().post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
   const actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
   const robot = issueDeviceToken(actor.id, "robot", "Reachy");
   expect(setValue(actor, `device:${robot.deviceId}`, ROBOT_ADDRESSED_KEY, true).ok).toBe(true);
+  for (const [key, value] of look?.settings ?? []) expect(setValue(actor, `device:${robot.deviceId}`, key, value as never).ok).toBe(true);
   const turns: string[] = [];
   const runTurn = (async (_actor: unknown, _surface: unknown, text: string) => {
     turns.push(text);
@@ -37,6 +39,7 @@ async function say(hello: Record<string, unknown>, lines: string[], directions: 
   const sent: unknown[] = [];
   const socket = createDuplexSocket(deps, { send: (data) => sent.push(data) });
   socket.message(JSON.stringify({ type: "hello", endpoint: "local", device: "Reachy", ...hello }));
+  if (look) socket.message(JSON.stringify({ type: "woke", woke: "stare" }));
   const finals = () => sent.filter((m) => typeof m === "string" && m.includes('"transcript"')).length;
   for (const [index, text] of lines.entries()) {
     const rad = directions[index];
@@ -100,5 +103,22 @@ describe("a follow-up right after a reply", () => {
   test("is not handed to a long remark", async () => {
     const long = "so then she told me that the whole meeting had been moved again to some other day";
     expect(await say({ woke: "wake_word" }, [talk[0]!, long])).toEqual([talk[0]!]);
+  });
+});
+
+// Look to wake: the robot says somebody held a look at it, in the middle of a conversation.
+describe("a held look", () => {
+  const line = ["what is the weather today"];
+
+  test("counts as a wake when look to wake is on", async () => {
+    expect(await say({}, line, [], { settings: [["robot.wake.stare", true]] })).toEqual(line);
+  });
+
+  test("is ignored when look to wake is off, which is the default", async () => {
+    expect(await say({}, line, [], { settings: [] })).toEqual([]);
+  });
+
+  test("is ignored when the robot's camera is off", async () => {
+    expect(await say({}, line, [], { settings: [["robot.wake.stare", true], [ROBOT_VISION_KEY, "none"]] })).toEqual([]);
   });
 });

@@ -97,6 +97,11 @@ export function createDuplexSocket(
           if (record.woke === "wake_word" || record.woke === "antenna") deps.woke?.();
           return;
         }
+        if (record.type === "woke") {
+          // Look to wake: the robot saw somebody hold a look at it during this conversation. The setting decides.
+          if (record.woke === "stare") deps.stareWoke?.();
+          return;
+        }
         if (record.type === "trace") {
           // ROBOT-TRACE-01: the robot reports its own stages for a trace Home gave it.
           if (typeof record.id === "string" && typeof record.stage === "string") ensureSession().robotTrace(record.id, record.stage, typeof record.reason === "string" ? record.reason : undefined);

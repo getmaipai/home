@@ -64,6 +64,10 @@ It stays quiet when people talk to each other, when a TV or a video is playing, 
 
 A question with no name gets no reply when the robot does not see you where your voice comes from. Safety worries are always heard.
 
+### Look to wake
+
+With **Look to wake** on, looking at a Reachy for about a second while you are in a conversation with it counts like saying its name. The next thing you say needs no name. It helps only with **Answer only when spoken to** on, and it cannot wake a sleeping robot, because its head is down. It is off to start, does nothing with the camera off, and keeps no picture. The robot needs its look detector installed first; how well it tells a look from a glance has not been tried yet.
+
 ### Keep the robot listening
 
 Say "Reachy, start always listening" (or "keep listening", or "demo mode on"). The robot answers "Okay, I'll keep listening", and then it replies to everyone without its name. You do not need the name for this request.

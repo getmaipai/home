@@ -23,7 +23,7 @@ import { speakerAgeBand } from "@/lib/ageBand";
 import { audienceBand } from "@/lib/audience";
 import { nameVoice, voicePrintAllowed } from "@/lib/perception/robotVoiceName";
 import { getDeviceById } from "@/lib/devices";
-import { askForPicture, onSlowLook } from "@/lib/robotVision";
+import { askForPicture, onSlowLook, robotVisionMode } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
 import { getDeviceSettingValue, getHouseholdSettingValue, setValue } from "@/lib/settings";
@@ -503,6 +503,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     utteranceGate,
     safetyFirstGate,
     ...(addressed ? { woke: () => addressed.woke() } : {}),
+    // Look to wake: a held look is a wake only while an admin has it on and the camera is allowed.
+    ...(addressed && robotDeviceId ? { stareWoke: () => {
+      if (getDeviceSettingValue(robotDeviceId, "robot.wake.stare") === true && robotVisionMode(robotDeviceId) !== "none") addressed.woke();
+    } } : {}),
     edge: (text: string, directionRad?: number) => { addressed?.prefetch(text, directionRad); startHeld(text); },
     wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
