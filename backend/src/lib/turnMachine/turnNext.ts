@@ -72,7 +72,7 @@ import { speakerAgeBand } from "@/lib/ageBand";
 import { sourcesForChild, structuredPartForBand } from "@/lib/childLinks";
 import { FAILURE_COPY } from "@/lib/failureCopy";
 import { pickStatusPhrase } from "@/lib/statusPhrases";
-import { getPersonSettingValue, getDeviceSettingValue } from "@/lib/settings";
+import { getPersonSettingValue, getDeviceSettingValue, setValue } from "@/lib/settings";
 import { planFor, countWords } from "@/lib/register";
 import { isWrittenAdultTurn, surfaceClassOf } from "@/lib/surfaceClass";
 import { languageLineFor } from "@/lib/turnMachine/languageLine";
@@ -113,6 +113,13 @@ import { laneOfPerson } from "@/lib/pictures/laneGate";
 import { answerRobotOffer } from "@/lib/robotOffers";
 import { decidePendingAsk } from "@/lib/gate/pendingAskMigration";
 import { recordToolAudit } from "@/lib/toolAudit";
+import { listOwnToolAudit } from "@/lib/toolAudit";
+import { approvalHistory } from "@/lib/approvalHistory";
+import { unchangedStreak } from "@/lib/unchangedStreak";
+import { offerDue } from "@/lib/offerDue";
+import { offerAllowedAgain } from "@/lib/offerAllowedAgain";
+import { declinedOfferAt, declineOffer } from "@/lib/approvalOfferStore";
+import { plainRuleDecision } from "@/lib/plainRuleDecision";
 import { recordAskAnswer } from "@/lib/accounts/denyMemo";
 import { mayRetain } from "@/lib/gate/retention";
 import { readLook } from "@/lib/companionLook";
@@ -532,6 +539,8 @@ interface BegunTurn {
   // `temporary` variables, never read back off `state`).
   temporary: boolean;
   conversationId: string;
+  offerContext?: { tool: string; action: string; count: number };
+  approvalOfferReply?: string;
 }
 
 /** The prelude every caller shares (runTurnNext(), runTurnNextStream()):
@@ -627,6 +636,30 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   const offerAnswer = opts.ask_answer && "offer_id" in opts.ask_answer ? opts.ask_answer : undefined;
   const askAnswer = opts.ask_answer && "turn_id" in opts.ask_answer ? opts.ask_answer : undefined;
   const fieldAnswer = askAnswer && "values" in askAnswer ? askAnswer : undefined;
+  const approvalOffer = pendingAsk?.kind === "confirm" && pendingAsk.packageId === "approval_offer" ? pendingAsk : null;
+  const typedYes = !askAnswer && pendingAsk?.kind === "confirm" && (pendingAsk.packageId === "approval_offer" || pendingAsk.turnId === latestTurnId) && AFFIRMATIVE_RE.test(text);
+  const typedNo = !askAnswer && pendingAsk?.kind === "confirm" && (pendingAsk.packageId === "approval_offer" || pendingAsk.turnId === latestTurnId) && /^(?:no|nope|nah)\b/i.test(text.trim());
+  const answeredCard = askAnswer && "approved" in askAnswer ? (pendingAsk && (!pendingAsk.turnId || pendingAsk.turnId === askAnswer.turn_id) ? pendingAsk : null) : typedYes || typedNo ? pendingAsk : null;
+  if (answeredCard?.kind === "confirm" && answeredCard.packageId !== "approval_offer") {
+    const tool = answeredCard.packageId || "unknown";
+    const action = typeof answeredCard.args.action === "string" && answeredCard.args.action.length > 0 ? answeredCard.args.action : tool;
+    recordToolAudit({ personId: actor.id, tool, action, decision: (askAnswer && "approved" in askAnswer ? askAnswer.approved : typedYes) ? "answered_yes" : "answered_no", band });
+  }
+  if (approvalOffer && answeredCard === approvalOffer) {
+    if (typedYes || (askAnswer && "approved" in askAnswer && askAnswer.approved)) {
+      const raw = getPersonSettingValue(actor, "approvals.plain_rules");
+      let rows: Array<Record<string, unknown>> = [];
+      try { const parsed: unknown = JSON.parse(String(raw ?? "[]")); if (Array.isArray(parsed)) rows = parsed.filter((row): row is Record<string, unknown> => !!row && typeof row === "object"); } catch { /* malformed setting stays untouched */ }
+      const tool = String(approvalOffer.args.offer_tool ?? "");
+      const action = String(approvalOffer.args.offer_action ?? "");
+      const matches = (row: Record<string, unknown>) => row.decision === "ask" && typeof row.action === "string" && plainRuleDecision([row as { action: string; decision: "ask" }], `${tool}.${action}`) === "ask";
+      const kept = rows.filter((row) => !matches(row));
+      if (kept.length !== rows.length) setValue(actor, `person:${actor.id}`, "approvals.plain_rules", JSON.stringify(kept));
+    } else if (typedNo || (askAnswer && "approved" in askAnswer && !askAnswer.approved)) {
+      declineOffer(actor.id, `${String(approvalOffer.args.offer_tool ?? "")}:${String(approvalOffer.args.offer_action ?? "")}`);
+    }
+    setPendingAsk(conversation.id, null);
+  }
   let offerTurn: { id: string; reply: string } | undefined;
   if (offerAnswer) {
     if (surface !== "robot") return { ok: false, result: { ok: false, status: 409, code: "ask_stale", error: "That offer is no longer waiting for an answer." } };
@@ -648,8 +681,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     return { ok: false, result: { ok: false, status: 409, code: "ask_stale", error: "This confirmation is no longer waiting for an answer." } };
   }
   if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer && askAnswer.edit !== undefined && (pendingAsk.fromForm || !cardEditableFields(pendingAsk.args).length || Object.keys(askAnswer.edit).some((key) => !cardEditableFields(pendingAsk.args).some((field) => field.key === key)))) return { ok: false, result: { ok: false, status: 400, code: "invalid_input", error: "This card has no editable values." } };
-  if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer) {
-    recordToolAudit({ personId: actor.id, tool: pendingAsk.packageId ?? "unknown", action: typeof pendingAsk.args.action === "string" ? pendingAsk.args.action : "unknown", decision: askAnswer.approved ? "answered_yes" : "answered_no", band });
+  if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer && pendingAsk.packageId !== "approval_offer") {
     // DENY-MEMO-01: only the explicit approved:false button counts as a deny (no wording
     // detection over what the person typed); an approval clears the memo for this call.
     recordAskAnswer({ conversationId: conversation.id, tool: pendingAsk.packageId ?? "unknown", args: pendingAsk.args, outcome: askAnswer.approved ? "approved" : "denied" });
@@ -959,6 +991,9 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   if (opts.background?.readonlyBrief === true) state.budget = { ...state.budget, tools_offered: state.budget.tools_offered.filter((id) => id === "mail" || id === "calendar") };
 
   const abortSignal = opts.signal ?? new AbortController().signal;
+  const approvalOfferReply = approvalOffer && answeredCard === approvalOffer
+    ? typedNo || (askAnswer && "approved" in askAnswer && !askAnswer.approved) ? "Okay, I'll keep asking." : "Okay, I won't ask before this anymore."
+    : undefined;
 
   // A code review (2026-09-22) caught this file running `safety` twice
   // on every ordinary turn - once here, untraced, to decide whether to
@@ -972,9 +1007,24 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // commands") still holds, now with one safety evaluation, traced
   // once, for every turn including a resumed one.
   const preConfirmed = resumedFormProposal
-    ?? (pendingAsk ? (resumesAsk(pendingAsk, text, askAnswer && "approved" in askAnswer ? askAnswer : undefined, pendingAskDecision, band !== "adult", latestTurnId) ?? undefined) : undefined);
+    ?? (approvalOffer ? undefined : pendingAsk ? (resumesAsk(pendingAsk, text, askAnswer && "approved" in askAnswer ? askAnswer : undefined, pendingAskDecision, band !== "adult", latestTurnId) ?? undefined) : undefined);
   const confirmResumes = pendingAsk?.kind === "confirm" && preConfirmed !== undefined
     && (askAnswer !== undefined || pendingAsk.turnId === latestTurnId);
+  let offerContext: BegunTurn["offerContext"];
+  if (answeredCard?.kind === "confirm" && answeredCard.packageId !== "approval_offer" &&
+      (typedYes || (askAnswer && "approved" in askAnswer && askAnswer.approved)) && preConfirmed && !askAnswer?.edit &&
+      band === "adult" && !speakerIsAnonymous(speaker) && surface === "chat" && !temporary && opts.ephemeral !== true &&
+      !answeredCard.consequential && !answeredCard.tapOnly) {
+    const tool = answeredCard.packageId;
+    const action = typeof answeredCard.args.action === "string" && answeredCard.args.action.length > 0 ? answeredCard.args.action : tool;
+    let rules: Array<{ action: string; decision: "allow" | "ask" | "block" }> = [];
+    try { const parsed: unknown = JSON.parse(String(getPersonSettingValue(actor, "approvals.plain_rules") ?? "[]")); if (Array.isArray(parsed)) rules = parsed.filter((r): r is { action: string; decision: "allow" | "ask" | "block" } => !!r && typeof r === "object" && typeof r.action === "string" && ["allow", "ask", "block"].includes(String(r.decision))); } catch { /* no usable rules */ }
+    if (rules.some((rule) => rule.decision === "ask") && plainRuleDecision(rules, `${tool}.${action}`) === "ask" && getHouseholdSettingValue(`tools.${tool}.mode`) !== "ask") {
+      const history = approvalHistory(listOwnToolAudit(actor.id, 1000).reverse(), tool).map((entry) => ({ answer: entry.accepted ? "yes" as const : "no" as const, edited: entry.edited }));
+      const count = unchangedStreak(history);
+      if (offerDue({ streak: count, declinedRecently: !offerAllowedAgain(declinedOfferAt(actor.id, `${tool}:${action}`), Date.now()), restricted: false })) offerContext = { tool, action, count };
+    }
+  }
   if (preConfirmed?.confirmationSummary) text = `${text}\n\n${preConfirmed.confirmationSummary}`;
   if (preConfirmed && askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer && pendingAsk.turnId && !takePendingAsk(conversation.id, pendingAsk.turnId)) {
     return { ok: false, result: { ok: false, status: 409, code: "ask_stale", error: "This confirmation is no longer waiting for an answer." } };
@@ -1002,8 +1052,9 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   const lease = trackFamilyTurn(trackChatTurn(actor.id, acquireTurnLease()));
   try {
     const machineActor = createActor(turnMachine, { input: { turnState: state, abortSignal, preConfirmed } });
-    machineActor.start();
-    return { ok: true, value: { lease, state, machineActor, abortSignal, startedAt, temporary, conversationId: conversation.id } };
+    // Answering the stop-asking offer is the whole turn: no model or tool runs for it.
+    if (!approvalOfferReply) machineActor.start();
+    return { ok: true, value: { lease, state, machineActor, abortSignal, startedAt, temporary, conversationId: conversation.id, ...(offerContext ? { offerContext } : {}), ...(approvalOfferReply ? { approvalOfferReply } : {}) } };
   } catch (err) {
     lease.release();
     throw err;
@@ -1029,6 +1080,7 @@ function formSubmitText(text: string, opts: RunTurnNextOpts): string {
  * cancel. Freeing nothing for a turn that never claimed it, and never freeing another turn's hold (a downgraded request). */
 async function finishTurn(begun: BegunTurn): Promise<TurnValue> {
   try {
+    if (begun.approvalOfferReply) return buildTurnValue(begun.state, begun.startedAt, "confirm", begun.approvalOfferReply);
     return await runMachine(begun);
   } finally {
     releaseDeepRun(begun.state.turnId);
@@ -1203,6 +1255,13 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
     // imitated as its next reply ("[Web Search answered: ...]").
     const lastGeneration = state.generations.at(-1);
     if (source === "plugin" && lastVia === "tool_call" && state.outcomes.at(-1)?.status === "succeeded" && lastGeneration?.reason === "phrasing" && !lastGeneration.error) value.routing = { tier: "tool", score: 1 };
+  }
+  if (begun.offerContext && !begun.temporary && !state.ephemeral) {
+    const id = newConversationTurnId();
+    const line = `You've said yes ${begun.offerContext.count} times in a row. Should I stop asking before this?`;
+    value.reply.text = `${value.reply.text} ${line}`;
+    value.confirm = { package_id: "approval_offer", open: true, turn_id: id };
+    setPendingAsk(begun.conversationId, { kind: "confirm", packageId: "approval_offer", args: { offer_tool: begun.offerContext.tool, offer_action: begun.offerContext.action }, prompt: line, turnId: id, actorId: state.actor.id, expiresAt: new Date(Date.now() + ASK_FORM_TTL_MS).toISOString() });
   }
   return finalizeNextReply(state, value);
 }
