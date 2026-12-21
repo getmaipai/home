@@ -219,7 +219,7 @@ export function rowsToBranchableMessages(
               // helper), where they were shown live.
               ...textWithAnswerParts(row.replyText, { blocks: row.blocks }),
               // APPROVE-CALM-01: under the reply that asks, as live.
-              ...(row.confirm ? [toolCallPart(`${row.id}-confirm`, "confirm", { package_id: row.confirm.package_id, open: row.confirm.open, turn_id: row.id })] : []),
+              ...(row.confirm ? [toolCallPart(`${row.id}-confirm`, "confirm", { package_id: row.confirm.package_id, open: row.confirm.open, turn_id: row.id, fields: row.confirm.fields })] : []),
               // PROJECT-PROGRESS-01: conversationHistory.ts's own
               // projectByTurn lookup already hides this once `row.artifact`
               // is set (the project finished and posted - the design

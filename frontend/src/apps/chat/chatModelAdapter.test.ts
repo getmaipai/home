@@ -1132,7 +1132,7 @@ describe("createChatModelAdapter confirm results (APPROVE-CARD-01)", () => {
       ]),
     );
     try {
-      let askAnswer: { turnId: string; approved: boolean } | undefined = { turnId: "turn-confirm123", approved: true };
+      let askAnswer: { turnId: string; approved: boolean; edit?: Record<string, string | number> } | undefined = { turnId: "turn-confirm123", approved: true, edit: { note: "updated" } };
       const adapter = createChatModelAdapter({
         consumeThinking: () => false,
         consumeSupersedes: () => undefined,
@@ -1146,7 +1146,7 @@ describe("createChatModelAdapter confirm results (APPROVE-CARD-01)", () => {
       const options = { messages: [fakeUserMessage("Yes")], runConfig: {}, abortSignal: new AbortController().signal, context: {}, unstable_getMessage: () => fakeUserMessage("Yes") } as unknown as ChatModelRunOptions;
       const yields: ChatModelRunResult[] = [];
       for await (const r of runAdapter(adapter, options)) yields.push(r);
-      expect(env.turnBodies[0]).toMatchObject({ ask_answer: { turn_id: "turn-confirm123", approved: true } });
+      expect(env.turnBodies[0]).toMatchObject({ ask_answer: { turn_id: "turn-confirm123", approved: true, edit: { note: "updated" } } });
     } finally {
       env.restore();
     }

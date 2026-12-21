@@ -73,6 +73,8 @@ export interface ActionProposal {
   /** FORM-CHAT-HUB-01, Home-only: the args hold a form's submitted values, so the tool node puts none of them on the tool
    * timeline, in an outcome, or in an error detail (rule 6a). Also set on the approval of a confirm a form Submit parked. */
   redactArgs?: boolean;
+  /** Plain edit receipt shown in the resumed confirmation reply. */
+  confirmationSummary?: string;
 }
 
 export interface PendingAskInfo {

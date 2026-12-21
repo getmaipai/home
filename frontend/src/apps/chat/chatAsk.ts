@@ -17,7 +17,7 @@ export type AskSettled = { ok: true } | { ok: false; code: string; message: stri
 
 /** The one-shot answer armed before a card sends: a confirm tap, or a typed form's values. */
 export type AskAnswerArm =
-  | { turnId: string; approved: boolean }
+  | { turnId: string; approved: boolean; edit?: Record<string, string | number> }
   | { turnId: string; values: AskFormValues; onSettled?: (outcome: AskSettled) => void };
 
 export function isFormAnswer(arm: AskAnswerArm): arm is Extract<AskAnswerArm, { values: AskFormValues }> {

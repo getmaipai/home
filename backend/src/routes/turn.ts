@@ -460,7 +460,7 @@ const present = z.array(evidence).nullable();
 // parked since the card was shown) never resumes, same as an unrelated
 // new statement. Validated here, the same way evidence/present already
 // are, since this field genuinely drives a package call when approved.
-const askAnswer = z.union([z.object({ turn_id: z.string(), approved: z.boolean() }).strict(), z.object({ turn_id: z.string(), values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])) }).strict(), z.object({ offer_id: z.string().min(1).max(128), approved: z.boolean() }).strict()]);
+const askAnswer = z.union([z.object({ turn_id: z.string(), approved: z.boolean(), edit: z.record(z.string(), z.union([z.string(), z.number()])).optional() }).strict(), z.object({ turn_id: z.string(), values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])) }).strict(), z.object({ offer_id: z.string().min(1).max(128), approved: z.boolean() }).strict()]);
 
 // VOICE-QUICK-02: a short reaction to what the person has said so far, for a pause in the middle of their turn. The small model may say nothing (null).
 const lastReactAt = new Map<string, number>();

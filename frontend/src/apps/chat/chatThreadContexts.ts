@@ -56,7 +56,7 @@ export const ReloadMainThreadContext = createContext<() => void>(() => {});
 // correctly scoped, and hands down the closure for this same
 // "send from outside the composer's own click handler" need. ChatPage's
 // voice-session hook instead receives the runtime's thread composer.
-export const ConfirmAskAnswerContext = createContext<(turnId: string, approved: boolean) => void>(() => {});
+export const ConfirmAskAnswerContext = createContext<(turnId: string, approved: boolean, edit?: Record<string, string | number>) => void>(() => {});
 
 // FORM-CHAT-WEB-01: a typed form's Submit. Same lifted shape as ConfirmAskAnswerContext: the closure
 // arms the one-shot `ask_answer { turn_id, values }` and sends a new turn from the thread-level

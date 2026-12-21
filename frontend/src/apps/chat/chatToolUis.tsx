@@ -129,7 +129,7 @@ const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(naviga
 // APPROVE-CARD-02: map the server-parked ask to the kit's shipped
 // ApprovalCard. The tool-call part carries `{package_id, open, turn_id}`;
 // answering still sends a genuinely new turn through Home's lifted handler.
-export const ConfirmToolRender: ToolCallMessagePartComponent<Record<string, never>, { package_id: string; open: boolean; turn_id: string }> = function ConfirmToolRender({ result }) {
+export const ConfirmToolRender: ToolCallMessagePartComponent<Record<string, never>, { package_id: string; open: boolean; turn_id: string; fields?: Array<{ key: string; type: "string" | "number"; value: string | number }> }> = function ConfirmToolRender({ result }) {
   const respond = useContext(ConfirmAskAnswerContext);
   const createdAt = useAuiState((state) => state.message.createdAt);
   // A reply after this one means the ask was answered or passed over: the
@@ -140,6 +140,7 @@ export const ConfirmToolRender: ToolCallMessagePartComponent<Record<string, neve
   const pointer = useSurface().pointer;
   const turnId = result?.turn_id;
   const open = result?.open === true && isLast;
+  const [values, setValues] = useState<Record<string, string | number>>(() => Object.fromEntries((result?.fields ?? []).map((field) => [field.key, field.value])));
   // APPROVE-CALM-01: Ctrl (or Cmd) and Enter approve the one open ask,
   // except while the person is typing somewhere (the composer's own keys).
   useEffect(() => {
@@ -149,11 +150,11 @@ export const ConfirmToolRender: ToolCallMessagePartComponent<Record<string, neve
       if (answered || event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || event.defaultPrevented || isTypingTarget(event.target)) return;
       event.preventDefault();
       answered = true;
-      respond(turnId, true);
+      respond(turnId, true, result?.fields?.length ? Object.fromEntries(result.fields.filter((field) => values[field.key] !== field.value).map((field) => [field.key, values[field.key]!])) : undefined);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, turnId, respond]);
+  }, [open, turnId, respond, values, result?.fields]);
   if (!result || !turnId) return null;
   const ShieldCheckIcon = getIcon("shield-check");
   const createdAtDate = createdAt instanceof Date ? createdAt : createdAt ? new Date(createdAt) : undefined;
@@ -166,8 +167,10 @@ export const ConfirmToolRender: ToolCallMessagePartComponent<Record<string, neve
       icon={<ShieldCheckIcon aria-hidden />}
       title={i18n._({ id: "Go ahead?", message: "Go ahead?" })}
       subtitle={`Nothing happens until you choose.${waitingSince}`}
+      fields={result.fields?.map((field) => ({ key: field.key, label: field.key, type: field.type, value: values[field.key] ?? field.value }))}
+      onFieldChange={(name, value) => setValues((current) => ({ ...current, [name]: value }))}
       allowHint={pointer === "fine" ? <Kbd aria-hidden>{IS_MAC ? "⌘ ↵" : "Ctrl ↵"}</Kbd> : undefined}
-      onAllowOnce={() => respond(turnId, true)}
+      onAllowOnce={() => respond(turnId, true, result.fields?.length ? Object.fromEntries(result.fields.filter((field) => values[field.key] !== field.value).map((field) => [field.key, values[field.key]!])) : undefined)}
       onDeny={() => respond(turnId, false)}
     />
   );

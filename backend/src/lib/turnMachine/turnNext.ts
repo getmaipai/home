@@ -50,6 +50,9 @@ import { trackFamilyTurn } from "@/lib/familyActivity";
 import type { PersonRow } from "@/lib/memoryIngestion";
 import { resolveOrCreateConversation, resolveSupersedes, getPendingAsk, setPendingAsk, takePendingAsk, logTurn, appendTemporaryTurn, insertProvisionalTurn, isTemporaryConversation, type PendingAsk } from "@/lib/conversationHistory";
 import { cardAnswerState } from "@/lib/cardAnswerState";
+import { mergeCardEdit } from "@/lib/cardEdit";
+import { cardEditableFields } from "@/lib/cardEditableFields";
+import { editSummary } from "@/lib/editSummary";
 import { classifyTurnSignal } from "@/lib/turnSignal";
 import { speakerIsAnonymous, turnAgeBand } from "./speaker";
 import { ASK_FORM_TTL_MS, ASK_SUBMITTED_LINE, RESUMED_ASK_CALL_PREFIX, validateAskValues } from "@/lib/askForm";
@@ -148,7 +151,7 @@ export interface RunTurnNextOpts {
   // /api/turn/stream's own additive `ask_answer` field - resumesAsk()'s
   // own doc comment has the full matching rule. Absent for every typed
   // or spoken turn, exactly as today.
-  ask_answer?: { turn_id: string; approved: boolean } | { turn_id: string; values: Record<string, string | number | boolean | null> } | { offer_id: string; approved: boolean };
+  ask_answer?: { turn_id: string; approved: boolean; edit?: Record<string, string | number> } | { turn_id: string; values: Record<string, string | number | boolean | null> } | { offer_id: string; approved: boolean };
   // THIN-0D: the robot body's own speaker_evidence and present list,
   // from POST /api/turn and /api/turn/stream (routes/turn.ts passes them
   // for the robot surface only). Absent means the body said nothing, and
@@ -474,7 +477,7 @@ function failureDetailFor(state: TurnState, value: TurnValue): TurnErrorDetail {
  * ids DO match: the ask is cleared and nothing resumes, exactly like a
  * typed "no". When `askAnswer` is absent (a typed or spoken reply, no
  * button), the AFFIRMATIVE_RE path is unchanged. */
-function resumesAsk(ask: PendingAsk, utterance: string, askAnswer: { turn_id: string; approved: boolean } | undefined, decision: GateDecision | null, isMinor: boolean, latestTurnId: string | undefined): ActionProposal | null {
+function resumesAsk(ask: PendingAsk, utterance: string, askAnswer: { turn_id: string; approved: boolean; edit?: Record<string, string | number> } | undefined, decision: GateDecision | null, isMinor: boolean, latestTurnId: string | undefined): ActionProposal | null {
   if (ask.kind !== "confirm") return null;
   // Re-checks the stored request's gate decision made in beginTurn() for
   // this answer. Only a current self-approval decision may resume here;
@@ -485,7 +488,18 @@ function resumesAsk(ask: PendingAsk, utterance: string, askAnswer: { turn_id: st
   } else if (ask.tapOnly || (ask.turnId && ask.turnId !== latestTurnId) || !AFFIRMATIVE_RE.test(utterance)) {
     return null;
   }
-  return { kind: "side_effecting", request: { tool: ask.packageId, args: ask.args, callId: `resumed:${ask.packageId}` }, ...(ask.fromForm ? { redactArgs: true } : {}) };
+  let args = ask.args;
+  if (askAnswer?.edit !== undefined) {
+    const editableKeys = new Set(cardEditableFields(ask.args).map((field) => field.key));
+    if (Object.keys(askAnswer.edit).some((key) => !editableKeys.has(key))) return null;
+    const merged = mergeCardEdit(ask.args, askAnswer.edit);
+    if (!merged.ok) return null;
+    args = merged.args;
+  }
+  const before = Object.fromEntries(cardEditableFields(ask.args).map((field) => [field.key, field.value]));
+  const after = Object.fromEntries(cardEditableFields(args).map((field) => [field.key, field.value]));
+  const summary = askAnswer?.edit ? editSummary(before, after) : null;
+  return { kind: "side_effecting", request: { tool: ask.packageId, args, callId: `resumed:${ask.packageId}` }, ...(ask.fromForm ? { redactArgs: true } : {}), ...(summary ? { confirmationSummary: summary } : {}) };
 }
 
 /** finishTurn()'s own, narrow failure: the machine itself timed out or
@@ -631,6 +645,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer && !pendingAskHadExpiry && pendingAsk.turnId && pendingAsk.actorId) {
     return { ok: false, result: { ok: false, status: 409, code: "ask_stale", error: "This confirmation is no longer waiting for an answer." } };
   }
+  if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer && askAnswer.edit !== undefined && (!cardEditableFields(pendingAsk.args).length || Object.keys(askAnswer.edit).some((key) => !cardEditableFields(pendingAsk.args).some((field) => field.key === key)))) return { ok: false, result: { ok: false, status: 400, code: "invalid_input", error: "This card has no editable values." } };
   if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer) {
     recordToolAudit({ personId: actor.id, tool: pendingAsk.packageId ?? "unknown", action: typeof pendingAsk.args.action === "string" ? pendingAsk.args.action : "unknown", decision: askAnswer.approved ? "answered_yes" : "answered_no", band });
     // DENY-MEMO-01: only the explicit approved:false button counts as a deny (no wording
@@ -957,6 +972,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     ?? (pendingAsk ? (resumesAsk(pendingAsk, text, askAnswer && "approved" in askAnswer ? askAnswer : undefined, pendingAskDecision, band !== "adult", latestTurnId) ?? undefined) : undefined);
   const confirmResumes = pendingAsk?.kind === "confirm" && preConfirmed !== undefined
     && (askAnswer !== undefined || pendingAsk.turnId === latestTurnId);
+  if (preConfirmed?.confirmationSummary) text = `${text}\n\n${preConfirmed.confirmationSummary}`;
   if (preConfirmed && askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer && pendingAsk.turnId && !takePendingAsk(conversation.id, pendingAsk.turnId)) {
     return { ok: false, result: { ok: false, status: 409, code: "ask_stale", error: "This confirmation is no longer waiting for an answer." } };
   }
@@ -1107,7 +1123,8 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
     // HUM-97: backstop for a tool that asks on its own; a turn given heard words saves no ask.
     if (ask && !temporary && !state.ephemeral && !tookMediaTurn(state.turnId)) setPendingAsk(conversationId, { ...ask, turnId: state.turnId, actorId: state.actor.id, expiresAt: ask.expiresAt ?? new Date(Date.now() + ASK_FORM_TTL_MS).toISOString(), capabilities: ask.capabilities, consequential: ask.consequential });
     value = buildTurnValue(state, startedAt, "confirm", promptText, undefined, undefined, undefined, contextSegments);
-    if (ask && !ask.fields && !temporary && !state.ephemeral) value.confirm = { package_id: ask.packageId, open: true };
+    const editableFields = ask && !ask.fields ? cardEditableFields(ask.args) : [];
+    if (ask && !ask.fields && !temporary && !state.ephemeral) value.confirm = { package_id: ask.packageId, open: true, ...(editableFields.length ? { fields: editableFields } : {}) };
     if (ask?.fields && ask.expiresAt && !temporary && !state.ephemeral) value.ask = { turn_id: state.turnId, prompt: ask.prompt, fields: ask.fields, expires_at: ask.expiresAt };
   } else if (finalState === "refused") {
     // A review caught this reading `step` (SafetyOutput there, not
