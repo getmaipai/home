@@ -218,11 +218,18 @@ export function publishSettingsChanged(scope: string, key: string, value: unknow
     robotIds = listRobotsPairedUnderPerson(personScope[1]!);
   }
   for (const deviceId of robotIds) {
-    const effective = key === ROBOT_LOOK_TO_WAKE_KEY ? robotLookToWake(deviceId) : value; // a reset falls back per robot, not to the shared default
+    // A reset falls back per robot (RULES D1), not to the shared default the caller passed.
+    const effective = key === ROBOT_LOOK_TO_WAKE_KEY ? robotLookToWake(deviceId)
+      : deviceScope && key in ROBOT_ON_BY_DEFAULT ? getDeviceSettingValue(deviceId, key) : value;
     // Child or teen controls change what the unset abilities read as, so the robot gets them all again.
     if (key === "robot.controls") replacePendingSettingsSnapshot(deviceId, robotSettingsSnapshot(deviceId));
     else issueDeviceCommand(deviceId, "settings_changed", { values: { [key]: effective } });
   }
+}
+
+/** A role or age change moves what the unset D1 abilities read as, so that person's robots get their settings again. */
+export function resendRobotSettings(personId: string): void {
+  for (const deviceId of listRobotsPairedUnderPerson(personId)) replacePendingSettingsSnapshot(deviceId, robotSettingsSnapshot(deviceId));
 }
 
 /** Explicitly stored settings that this robot consumes, resolved at connect time. */

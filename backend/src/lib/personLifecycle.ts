@@ -21,6 +21,7 @@
 //    that simply vanishes is indistinguishable, to a robot syncing later,
 //    from a row it has not been told about yet, so the delete would
 //    silently undo itself on the next sync. A tombstone transfers.
+import { resendRobotSettings } from "@/lib/deviceCommands";
 import { clearMediaPresence } from "@/lib/handoff";
 import { emitScheduleRecheck } from "@/lib/house/connectHooks";
 import { revokeAllApiKeys } from "@/lib/apiKeys";
@@ -220,6 +221,7 @@ export const commitPersonUpdate = sqlite.transaction(
     if (lastOwnerError) return lastOwnerError;
     db.update(people).set(dbValues).where(eq(people.id, personId)).run();
     invalidatePass(personId); // OVERRIDES-01: a role or controls change rebuilds the person's pass
+    resendRobotSettings(personId); // RULES D1: a minor's or guest's robot loses the on-by-default camera and microphone abilities
     emitScheduleRecheck(); // SCHED-02: a role change or deactivation can end a person's right to a device schedule
     return { ok: true, value: true };
   },

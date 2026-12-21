@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { people, settingsValues } from "@/db/schema";
+import { deviceCommands, people, settingsValues } from "@/db/schema";
+import { publishSettingsChanged, resendRobotSettings } from "@/lib/deviceCommands";
 import { createHostedRobot } from "@/lib/devices";
 import { robotHearsTone, ROBOT_ON_BY_DEFAULT } from "@/lib/robotDefaults";
 import { __resetSettingsCacheForTests, getDeviceSettingValue } from "@/lib/settings";
@@ -49,5 +50,15 @@ describe("robot abilities are on by default (D1)", () => {
     store(id, "device.ambient", "none");
     expect(getDeviceSettingValue(id, "robot.follow_gaze")).toBe(false);
     expect(getDeviceSettingValue(id, "device.ambient")).toBe("none");
+  });
+  test("a reset tells an adult's robot the effective value, and a role change sends the abilities off", () => {
+    const personId = person("adult");
+    const id = createHostedRobot(`r-push-${Math.random()}`, personId).id;
+    const sent = () => db.select().from(deviceCommands).where(eq(deviceCommands.deviceId, id)).all().map((c) => JSON.parse(c.payload).values);
+    publishSettingsChanged(`device:${id}`, "robot.follow_gaze", false);
+    expect(sent().at(-1)).toEqual({ "robot.follow_gaze": true });
+    db.update(people).set({ role: "guest" }).where(eq(people.id, personId)).run();
+    resendRobotSettings(personId);
+    expect(sent().at(-1)["robot.follow_gaze"]).toBe(false);
   });
 });
