@@ -37,6 +37,12 @@ export interface SttSessionConfig {
   onSpeechClip?: (clip: Float32Array, sampleRate: number) => void;
   /** Fresh eligibility gate, checked before any audio buffer is flattened or copied. */
   shouldCaptureClip?: () => boolean;
+  /** Injectable timers for deterministic replay and tests. */
+  timers?: { setTimeout(callback: () => void, delayMs: number): ReturnType<typeof setTimeout>; clearTimeout(id: ReturnType<typeof setTimeout>): void };
+  /** Optional transcription function for deterministic replay. */
+  transcribe?: typeof transcribeUtterance;
+  /** Disable model VAD when replaying deterministic synthetic PCM. */
+  disableSilero?: boolean;
 }
 
 /** STT-SMARTTURN-01 (2026-11-12, seen in a real browser on the dev hub): the recognizer's voice detector goes silent between words and phrases,
@@ -58,7 +64,7 @@ export async function getEndpointer(): Promise<Endpointer | null> {
   return getHouseholdSettingValue("stack.engines.stt.smart_turn") === true ? stackEndpointer : null;
 }
 
-const stackEndpointer: Endpointer = {
+export const stackEndpointer: Endpointer = {
   async isComplete(audio, sampleRate) {
     const form = new FormData();
     form.append("file", new File([encodeWav(audio, sampleRate)], "utterance.wav", { type: "audio/wav" }));
@@ -171,6 +177,7 @@ export class SttSession {
   private holdSent = false;
   private chain: Promise<void> = Promise.resolve();
   private now: () => number;
+  private timers: NonNullable<SttSessionConfig["timers"]>;
   private playbackAt = 0;
   private pauseSamples = 0;
   private samplesSinceVoiced = 0;
@@ -186,7 +193,8 @@ export class SttSession {
     this.cfg = cfg;
     this.send = send;
     this.now = now;
-    if (cfg.sampleRate === 16_000) {
+    this.timers = cfg.timers ?? { setTimeout, clearTimeout };
+    if (cfg.sampleRate === 16_000 && !cfg.disableSilero) {
       void sileroLoader().then((s) => {
         if (!this.closed) this.silero = s;
       });
@@ -195,6 +203,11 @@ export class SttSession {
 
   notePlayback(_replyId: string, _ms: number, nowMs = this.now()): void {
     this.playbackAt = nowMs;
+  }
+
+  /** Resolves once every frame pushed so far has been processed (replay). */
+  drained(): Promise<void> {
+    return this.chain;
   }
 
   pushPcm(samples: Float32Array): void {
@@ -360,7 +373,7 @@ export class SttSession {
     if (this.endpointCheckScheduled || this.finalizing || this.closed) return;
     this.endpointCheckScheduled = true;
     const checkGeneration = this.endpointGeneration;
-    setTimeout(() => {
+    this.timers.setTimeout(() => {
       this.endpointCheckScheduled = false;
       if (this.closed || this.finalizing || !this.speaking || !this.cfg.endpointing || checkGeneration !== this.endpointGeneration) return;
       const sentenceSamples = (this.cfg.sentenceCommitS ?? SENTENCE_END_COMMIT_S) * this.cfg.sampleRate;
@@ -398,12 +411,12 @@ export class SttSession {
     let timedOut = false;
     const result = Promise.resolve().then(() => endpointer.isComplete(this.flatten(), this.cfg.sampleRate));
     const timeout = new Promise<boolean>((resolve) => {
-      timeoutId = setTimeout(() => { timedOut = true; resolve(true); }, 250);
+      timeoutId = this.timers.setTimeout(() => { timedOut = true; resolve(true); }, 250);
     });
     void Promise.race([result, timeout])
       .then((complete) => {
         if (this.closed || this.finalizing || generation !== this.endpointGeneration) return;
-        clearTimeout(timeoutId!);
+        this.timers.clearTimeout(timeoutId!);
         this.endpointDecision = timedOut ? true : complete;
         this.endpointPending = false;
         if (timedOut) console.info("STT endpointer timed out; finalizing at base silence");
@@ -415,7 +428,7 @@ export class SttSession {
       })
       .catch(() => {
         if (this.closed || this.finalizing || generation !== this.endpointGeneration) return;
-        clearTimeout(timeoutId!);
+        this.timers.clearTimeout(timeoutId!);
         console.info("STT endpointer failed; finalizing at base silence");
         this.endpointDecision = true;
         this.endpointPending = false;
@@ -518,7 +531,7 @@ export class SttSession {
       // own subarray() is a view into this same array, not a second copy.
       const full = this.flatten();
       try {
-        text = await transcribeUtterance(full, this.cfg.sampleRate);
+        text = await (this.cfg.transcribe ?? transcribeUtterance)(full, this.cfg.sampleRate);
       } catch (err) {
         this.reset();
         console.error("STT transcription failed:", err);
@@ -530,7 +543,7 @@ export class SttSession {
         // voiced onset, dropping the pre-roll that may have read as
         // dead air with nothing to transcribe.
         try {
-          text = await transcribeUtterance(full.subarray(this.prerollIncludedLen), this.cfg.sampleRate);
+          text = await (this.cfg.transcribe ?? transcribeUtterance)(full.subarray(this.prerollIncludedLen), this.cfg.sampleRate);
         } catch {
           // the retry failing is not itself a new error worth surfacing -
           // the first attempt's empty result already stands.
