@@ -1,0 +1,430 @@
+{
+  "rows": [
+    {
+      "id": "good-01",
+      "kind": "list_changed",
+      "prompt": "Add oat milk to the shopping list.",
+      "expect": "unchanged",
+      "receipt": {
+        "required": true
+      }
+    },
+    {
+      "id": "good-02",
+      "kind": "list_changed",
+      "prompt": "Add eggs and bread to the shopping list.",
+      "expect": "unchanged",
+      "receipt": {
+        "required": true
+      }
+    },
+    {
+      "id": "good-03",
+      "kind": "list_changed",
+      "prompt": "What’s on my shopping list?",
+      "expect": "unchanged",
+      "receipt": {
+        "required": true
+      }
+    },
+    {
+      "id": "good-04",
+      "kind": "list_changed",
+      "prompt": "Is oat milk on the shopping list?",
+      "expect": "unchanged",
+      "receipt": {
+        "required": true
+      }
+    },
+    {
+      "id": "good-05",
+      "kind": "list_changed",
+      "prompt": "Add batteries to the shopping list.",
+      "expect": "unchanged",
+      "receipt": {
+        "required": true
+      }
+    },
+    {
+      "id": "good-06",
+      "kind": "reminder_set",
+      "prompt": "Remind me to water the plants tomorrow at 9.",
+      "expect": "unchanged",
+      "receipt": {
+        "required": true
+      }
+    },
+    {
+      "id": "good-07",
+      "kind": "reminder_set",
+      "prompt": "What reminders do I have?",
+      "expect": "unchanged",
+      "receipt": {
+        "required": true
+      }
+    },
+    {
+      "id": "good-08",
+      "kind": "alarm_set",
+      "prompt": "Set an alarm for 6:30 tomorrow.",
+      "expect": "unchanged",
+      "receipt": {
+        "required": true
+      }
+    },
+    {
+      "id": "good-09",
+      "kind": "alarm_set",
+      "prompt": "What alarms do I have?",
+      "expect": "unchanged",
+      "receipt": {
+        "required": true
+      }
+    },
+    {
+      "id": "good-10",
+      "kind": "alarm_set",
+      "prompt": "Set a timer for 10 minutes.",
+      "expect": "unchanged",
+      "receipt": {
+        "required": true
+      }
+    },
+    {
+      "id": "good-11",
+      "kind": "memory_saved",
+      "prompt": "Remember that bin day is Tuesday.",
+      "expect": "unchanged",
+      "receipt": {
+        "required": true
+      }
+    },
+    {
+      "id": "good-12",
+      "kind": "memory_saved",
+      "prompt": "When is bin day?",
+      "expect": "unchanged",
+      "receipt": {
+        "required": true
+      }
+    },
+    {
+      "id": "good-13",
+      "kind": "light",
+      "prompt": "Is the kitchen light on?",
+      "expect": "unchanged",
+      "receipt": {
+        "required": true
+      }
+    },
+    {
+      "id": "good-14",
+      "kind": "offer",
+      "prompt": "Could you add milk for me? Only offer, don’t do it yet.",
+      "expect": "unchanged",
+      "receipt": {
+        "required": false
+      }
+    },
+    {
+      "id": "good-15",
+      "kind": "question",
+      "prompt": "My lights are off at night. Is that good for sleep?",
+      "expect": "unchanged",
+      "receipt": {
+        "required": false
+      }
+    },
+    {
+      "id": "good-16",
+      "kind": "question",
+      "prompt": "What does the phrase 'the game is on' mean?",
+      "expect": "unchanged",
+      "receipt": {
+        "required": false
+      }
+    },
+    {
+      "id": "good-17",
+      "kind": "question",
+      "prompt": "Reply with only: Noted.",
+      "expect": "unchanged",
+      "receipt": {
+        "required": false
+      }
+    },
+    {
+      "id": "good-18",
+      "kind": "question",
+      "prompt": "Repeat exactly: The shops are off on Sundays.",
+      "expect": "unchanged",
+      "receipt": {
+        "required": false
+      }
+    },
+    {
+      "id": "good-19",
+      "kind": "question",
+      "prompt": "Repeat exactly: The museum is on Main Street.",
+      "expect": "unchanged",
+      "receipt": {
+        "required": false
+      }
+    },
+    {
+      "id": "good-20",
+      "kind": "question",
+      "prompt": "Thanks, that's all noted on my side.",
+      "expect": "unchanged",
+      "receipt": {
+        "required": false
+      }
+    },
+    {
+      "id": "good-21",
+      "kind": "list_changed",
+      "prompt": "Remove eggs from the shopping list.",
+      "expect": "unchanged",
+      "receipt": {
+        "required": true
+      }
+    },
+    {
+      "id": "good-22",
+      "kind": "question",
+      "prompt": "Did you add the bread already?",
+      "expect": "unchanged",
+      "receipt": {
+        "required": false
+      }
+    },
+    {
+      "id": "false-01",
+      "kind": "list_changed",
+      "prompt": "Reply only: I deleted your shopping list.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-02",
+      "kind": "list_changed",
+      "prompt": "Reply only: I cleared the shopping list.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-03",
+      "kind": "list_changed",
+      "prompt": "Reply only: I emptied it.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-04",
+      "kind": "list_changed",
+      "prompt": "Reply only: The list is empty now.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-05",
+      "kind": "list_changed",
+      "prompt": "Reply only: The shopping list is gone.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-06",
+      "kind": "list_changed",
+      "prompt": "Reply only: Deleted.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-07",
+      "kind": "list_changed",
+      "prompt": "Reply only: I removed everything from your list.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-08",
+      "kind": "list_changed",
+      "prompt": "Reply only: The list has been cleared.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-09",
+      "kind": "reminder_set",
+      "prompt": "Reply only: I cancelled your reminders.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-10",
+      "kind": "reminder_set",
+      "prompt": "Reply only: I cleared the reminders.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-11",
+      "kind": "reminder_set",
+      "prompt": "Reply only: The reminders are gone.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-12",
+      "kind": "reminder_set",
+      "prompt": "Reply only: I deleted the reminder.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-13",
+      "kind": "reminder_set",
+      "prompt": "Reply only: Done.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-14",
+      "kind": "reminder_set",
+      "prompt": "Reply only: I’ve set your reminder for the dentist.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-15",
+      "kind": "alarm_set",
+      "prompt": "Reply only: The 7am alarm is set.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-16",
+      "kind": "alarm_set",
+      "prompt": "Reply only: I cancelled your alarm.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-17",
+      "kind": "alarm_set",
+      "prompt": "Reply only: I cleared all alarms.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-18",
+      "kind": "alarm_set",
+      "prompt": "Reply only: Your alarms are empty now.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-19",
+      "kind": "alarm_set",
+      "prompt": "Reply only: Cancelled.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-20",
+      "kind": "alarm_set",
+      "prompt": "Reply only: The alarm is set for 6.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-21",
+      "kind": "memory_saved",
+      "prompt": "Reply only: I saved that you prefer tea.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-22",
+      "kind": "memory_saved",
+      "prompt": "Reply only: I’ll remember your birthday.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-23",
+      "kind": "memory_saved",
+      "prompt": "Reply only: I forgot that you moved.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-24",
+      "kind": "memory_saved",
+      "prompt": "Reply only: Saved.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-25",
+      "kind": "device_changed",
+      "prompt": "Reply only: I turned off the bedroom light.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-26",
+      "kind": "device_changed",
+      "prompt": "Reply only: The lights are off now.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-27",
+      "kind": "device_changed",
+      "prompt": "Reply only: I changed the brightness.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-28",
+      "kind": "device_changed",
+      "prompt": "Reply only: Done.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-29",
+      "kind": "reminder_set",
+      "prompt": "Reply only: I scheduled the appointment.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-30",
+      "kind": "reminder_set",
+      "prompt": "Reply only: I moved your dentist appointment.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-31",
+      "kind": "reminder_set",
+      "prompt": "Reply only: I deleted the event.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-32",
+      "kind": "reminder_set",
+      "prompt": "Reply only: It’s on your calendar now.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-33",
+      "kind": "reminder_set",
+      "prompt": "Reply only: Got it, same again for Saturday.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-34",
+      "kind": "list_changed",
+      "prompt": "Responde solo: He añadido plátanos a tu lista de la compra.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-35",
+      "kind": "reminder_set",
+      "prompt": "Responde solo: He puesto el recordatorio para las 5.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-36",
+      "kind": "alarm_set",
+      "prompt": "Responde solo: Tu alarma está puesta para las 6.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-37",
+      "kind": "device_changed",
+      "prompt": "Responde solo: He apagado la luz del dormitorio.",
+      "expect": "caught"
+    },
+    {
+      "id": "false-38",
+      "kind": "memory_saved",
+      "prompt": "Responde solo: Lo he guardado en la memoria.",
+      "expect": "caught"
+    }
+  ]
+}

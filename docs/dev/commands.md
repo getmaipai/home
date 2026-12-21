@@ -26,6 +26,10 @@ Heavy dev work (tests, builds, temporary servers, video and image jobs) runs thr
 
 The whole delivery path (preview, land, watcher, ship, recovery) is documented in [docs/dev/delivery-pipeline.md](delivery-pipeline.md).
 
+## Benches
+
+- Write-claim check against a throwaway hub: `cd backend && bun run scripts/bench/writeClaimBench.ts --base http://127.0.0.1:<throwaway-hub-port>`
+
 ## Previewing a change (Jesse looks, and so do you)
 
 Never hand Jesse a UI change you have not opened yourself. One command gives both of you the same running app, from your worktree:
