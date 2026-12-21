@@ -212,6 +212,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/TerminalPane.tsx` | terminalSocketUrl, TerminalPane |
 | `frontend/src/apps/code/codeShared.tsx` | codeErrorLine, pollDelay, CodeComposerContexts |
 | `frontend/src/apps/code/layout.tsx` | Stack |
+| `frontend/src/apps/code/useSelfEditConfirm.tsx` | useSelfEditConfirm |
 | `frontend/src/apps/memory/PersonMemories.tsx` | OtherPersonMemories, OwnMemories |
 | `frontend/src/apps/people/FaceEnrollmentBody.tsx` | canViewFaceEnrollment, FaceEnrollmentBody |
 | `frontend/src/apps/people/FaceEnrollmentPage.tsx` | FaceEnrollmentPage |
