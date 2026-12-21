@@ -1,3 +1,4 @@
+import { tookMediaTurn } from "@/lib/perception/mediaDialogue";
 import { quietHours } from "@/lib/notifications";
 import { cueMayFire, turnCueFor } from "@/lib/companionCue";
 import { shorterAfterCutIns } from "@/lib/interruptedReply";
@@ -1074,7 +1075,8 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
       // FORM-CHAT-HUB-01 (rule 6a): no outcome for a drawn form, and a confirm parked after a form Submit keeps the submitted values out of it.
       if (!ask.fields) state.outcomes.push(outcomeOf({ callId: `${state.turnId}:confirm`, packageId: ask.packageId, status: "pending", args: ask.fromForm ? {} : ask.args, via: "confirm", userMessage: promptText }));
     }
-    if (ask && !temporary && !state.ephemeral) setPendingAsk(conversationId, { ...ask, turnId: state.turnId, capabilities: ask.capabilities, consequential: ask.consequential });
+    // HUM-97: backstop for a tool that asks on its own; a turn given heard words saves no ask.
+    if (ask && !temporary && !state.ephemeral && !tookMediaTurn(state.turnId)) setPendingAsk(conversationId, { ...ask, turnId: state.turnId, capabilities: ask.capabilities, consequential: ask.consequential });
     value = buildTurnValue(state, startedAt, "confirm", promptText, undefined, undefined, undefined, contextSegments);
     if (ask && !ask.fields && !temporary && !state.ephemeral) value.confirm = { package_id: ask.packageId, open: true };
     if (ask?.fields && ask.expiresAt && !temporary && !state.ephemeral) value.ask = { turn_id: state.turnId, prompt: ask.prompt, fields: ask.fields, expires_at: ask.expiresAt };

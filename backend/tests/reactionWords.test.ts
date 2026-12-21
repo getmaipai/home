@@ -13,6 +13,9 @@ import { withTurnDefaults } from "./turnMachine/turnStateDefaults";
 import { DIALOGUE_KEEP_MS, MEDIA_PLAYING_MS, __resetMediaDialogueForTests, keepMediaWords, mediaWords, sweepMediaWords, noteMediaSound, tookMediaTurn } from "@/lib/perception/mediaDialogue";
 import { createConversation, logTurn } from "@/lib/conversationHistory";
 import { __setReactionTranscriberForTests } from "@/lib/perception/reactionListening";
+import { policyNode } from "@/lib/turnMachine/nodes/policy";
+import { markMediaTurn } from "@/lib/perception/mediaDialogue";
+import type { TurnState } from "@/lib/turnMachine/contract";
 import { runTaint } from "@/lib/accounts/taint";
 import { ROBOT_FOLLOW_REACTIONS_KEY } from "@/settings/robotJustNowKeys";
 import type { PersonRow } from "@/types";
@@ -166,5 +169,19 @@ describe("nothing kept holds a media line", () => {
     for (const { name } of raw.query("select name from sqlite_master where type = 'table'").all()) {
       expect(JSON.stringify(raw.query(`select * from "${name}"`).all())).not.toContain("birthday cake");
     }
+  });
+});
+
+describe("a turn given heard words", () => {
+  test("runs no search and saves no ask", async () => {
+    const { row } = await household();
+    const conversation = createConversation(row, { surface: "robot" });
+    if (!conversation.ok) throw new Error(conversation.error);
+    markMediaTurn("turn-heard");
+    const state = { actor: row, turnId: "turn-heard", conversationId: conversation.value.id, context: [{ id: "media-heard", source: "media_words", text: LINE, subjects: [], disclosure: "teen_ok" }], crisis: false, temporary: false, utterance: "look that up", surface: "chat" } as unknown as TurnState;
+    const result = await policyNode(state, { calls: [{ id: "c1", tool: "websearch", args: { expression: LINE } }] }, new AbortController().signal);
+    expect(result.output.entries[0]?.decision).toEqual({ allow: false, reason: "media_words" });
+    const raw = (db as unknown as { $client: { query(sql: string): { all(): unknown[] } } }).$client;
+    expect(JSON.stringify(raw.query("select * from conversations").all())).not.toContain("birthday");
   });
 });

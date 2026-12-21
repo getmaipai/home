@@ -1,3 +1,4 @@
+import { tookMediaTurn } from "@/lib/perception/mediaDialogue";
 import { MAKE_BAND_TOOL_ID } from "@/lib/music/band";
 import { EDIT_TOOL_OBJECT, isStudioTool } from "@/lib/music/studioTools";
 import { GENERATE_MUSIC_TOOL_ID, EDIT_MUSIC_TOOL_ID, musicAudienceOf, musicRefusalFor } from "@/lib/music/tool";
@@ -336,7 +337,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
   // the run; reading back after it puts the combined taint (what the row already
   // held plus what this context holds) on the state for every check below and
   // for the model node that answers off the Stack.
-  markConversationTaint(state.conversationId, runTaint(state.context));
+  // HUM-97: words heard from a television make this run private, but do not mark the whole chat private for good.
+  markConversationTaint(state.conversationId, { untrusted: runTaint(state.context).untrusted, private: runTaint(state.context.filter((item) => item.source !== "media_words")).private });
   if (state.conversationId) state.conversationTaint = getConversationTaint(state.conversationId);
   const entries: PolicyEntry[] = [];
   // GROUND-01 ("1. Split the reason"): the trace's own record of "the
@@ -1091,6 +1093,15 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     entries.push({ proposal, decision: { allow: true } });
   }
 
+  // HUM-97 (I1, "never stored"): on a turn given heard words, no search runs and nothing asks, because a saved ask would hold them.
+  if (tookMediaTurn(state.turnId)) {
+    for (const [i, entry] of entries.entries()) {
+      if (entry.proposal.request.tool === "websearch" || (!entry.decision.allow && entry.decision.ask)) {
+        noteRefusal("media_words");
+        entries[i] = { proposal: entry.proposal, decision: { allow: false, reason: "media_words" } };
+      }
+    }
+  }
   const retried = input.calls.some((c) => c.id === OWN_WORDS_CALL_ID);
   const outcome = firstRefusal ? { ok: false as const, code: firstRefusal.code, arg: firstRefusal.arg, message: firstRefusal.message } : { ok: true as const, ...(retried ? { retried_with_user_words: true } : {}) };
   return { outcome, output: { entries } };
