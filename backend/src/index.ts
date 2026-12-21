@@ -87,6 +87,7 @@ import { videoEngineReady } from "@/lib/videos/ready";
 import { musicEngineReady } from "@/lib/music/ready";
 import { notifyHostGuardRestart } from "@/lib/hostGuardNotice";
 import { pushCodingSettings } from "@/lib/stackCodingSync";
+import { pruneClosedPushDevices } from "@/lib/closedBrowserPush";
 import { syncStackDiskConfig, startStackDeclaredFoldersSync } from "@/lib/storage";
 import { syncStackRequirementIssue } from "@/lib/stackRequirement";
 import { initSafetyAlarm } from "@/lib/safetyAlarm";
@@ -472,6 +473,8 @@ const internetProbeInterval = setInterval(() => void internetProbeSample(), 60_0
 internetProbeInterval.unref();
 const statusPruneInterval = setInterval(() => pruneStatusEvents(), 6 * 60 * 60_000);
 statusPruneInterval.unref();
+const closedPushPruneInterval = setInterval(() => { try { pruneClosedPushDevices(); } catch { /* device cleanup is disposable */ } }, 6 * 60 * 60_000);
+closedPushPruneInterval.unref();
 // lib/householdCa.ts's own "rotation as a Repairs item" - once a day is
 // plenty for a 30-day warning window; the job itself is idempotent and
 // cheap (a single file read and a date comparison) when nothing's close

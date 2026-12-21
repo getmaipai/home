@@ -17,7 +17,7 @@ function vapidToken(endpoint: string, publicKey: string, privateKey: string, now
 export async function webPushRequest(input: { endpoint: string; publicKey: string; privateKey: string; expiresAt: string | null; now: number }, sender: WebPushSender = (url, init) => fetch(url, init)): Promise<Response> {
   if (!pushHostAllowed(input.endpoint)) throw new Error("Push endpoint host is not allowed");
   const token = vapidToken(input.endpoint, input.publicKey, input.privateKey, input.now);
-  const response = await sender(input.endpoint, { method: "POST", headers: { authorization: `vapid t=${token}, k=${input.publicKey}`, ttl: String(pushTtlSeconds(input.expiresAt, input.now)) } });
+  const response = await sender(input.endpoint, { method: "POST", headers: { authorization: `vapid t=${token}, k=${input.publicKey}`, ttl: String(pushTtlSeconds(input.expiresAt, input.now)) }, signal: AbortSignal.timeout(5000), redirect: "error" });
   return response;
 }
 

@@ -36,6 +36,10 @@ export function removeClosedPushDevice(personId: string, deviceId: string) {
   db.delete(webPushDevices).where(and(eq(webPushDevices.personId, personId), eq(webPushDevices.deviceId, deviceId))).run();
 }
 export function removeClosedPushDevices(personId: string) { db.delete(webPushDevices).where(eq(webPushDevices.personId, personId)).run(); }
+let pushSender: WebPushSender | undefined;
+export function __setClosedPushSenderForTests(sender?: WebPushSender) { pushSender = sender; }
+export function __resetClosedPushKeysForTests() { cachedKeys = null; }
+export function __setClosedPushKeysForTests(value: { publicKey: string; privateKey: string }) { cachedKeys = value; }
 export function noteClosedPushPresence(personId: string, now = new Date()) {
   db.insert(webPushPresence).values({ personId, seenAt: now.toISOString() }).onConflictDoUpdate({ target: webPushPresence.personId, set: { seenAt: now.toISOString() } }).run();
 }
@@ -44,7 +48,7 @@ export function hasOpenHomePage(personId: string, now = Date.now()) {
   return Boolean(row && now - Date.parse(row.seenAt) < 90_000);
 }
 
-export async function sendClosedPush(personId: string, deviceId: string, count: number, sender?: WebPushSender, now = new Date()): Promise<boolean> {
+export async function sendClosedPush(personId: string, deviceId: string, count: number, sender: WebPushSender | undefined = pushSender, now = new Date()): Promise<boolean> {
   if (hasOpenHomePage(personId, now.getTime())) return false;
   const person = db.select().from(people).where(and(eq(people.id, personId), isNull(people.deletedAt))).get();
   const rows = db.select().from(webPushDevices).where(and(eq(webPushDevices.personId, personId), eq(webPushDevices.deviceId, deviceId))).all();

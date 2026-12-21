@@ -49,7 +49,7 @@ import { isOwnerOrAdmin } from "@/lib/access";
 import { notificationCompanionFor } from "@/lib/notificationCompanion";
 import { unpromptedAllowed, type UnpromptedKind } from "@/lib/unpromptedDial";
 import { UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeys";
-import { sendClosedPush } from "@/lib/closedBrowserPush";
+import { sendClosedPush, pruneClosedPushDevices } from "@/lib/closedBrowserPush";
 import { closedPushNeeded } from "@/lib/closedPushNeeded";
 
 function renderTemplate(template: string, vars: Record<string, string>): string {
@@ -332,10 +332,11 @@ async function deliver(type: NotificationType, recipient: PersonRow, text: strin
       .run();
     // Closed browser alerts are a bodyless opt-in relay. The service worker
     // supplies the fixed line locally; no notification text or URL leaves Home.
+    pruneClosedPushDevices(now.getTime());
     const pushDevices = db.select({ deviceId: webPushDevices.deviceId, lastSeenAt: webPushDevices.lastSeenAt }).from(webPushDevices)
       .where(eq(webPushDevices.personId, recipient.id)).all();
     for (const pushDevice of pushDevices) {
-      try { if (closedPushNeeded(pushDevices.length, pushDevice.lastSeenAt, now.getTime())) await sendClosedPush(recipient.id, pushDevice.deviceId, 1); }
+      try { if (closedPushNeeded(pushDevices.length, null, now.getTime())) void sendClosedPush(recipient.id, pushDevice.deviceId, 1).catch((error) => console.warn(`[notifications] closed browser push failed: ${(error as Error).message}`)); }
       catch (error) { console.warn(`[notifications] closed browser push failed: ${(error as Error).message}`); }
     }
     if (channels.includes("robot")) {

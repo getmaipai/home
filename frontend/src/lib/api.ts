@@ -1378,7 +1378,7 @@ export const api = {
     }),
   me: async () => (await takeEarlyMe<SignedInPerson>()) ?? request<SignedInPerson>("/api/auth/me"),
   locale: () => request<{ locale: string }>("/api/auth/locale"),
-  logout: () => request<{ success: true }>("/api/auth/logout", { method: "POST" }),
+  logout: () => request<{ success: true }>("/api/auth/logout", { method: "POST", headers: { "x-maipai-device-id": localStorage.getItem("maipai.closed-push-device") ?? "" } }),
   // Session E step 6: "sessions and devices with revoke" - both scoped
   // to the caller's own profile (devices.ts's own comment: "not a
   // household-wide admin view"), the same personal-Profile-page scope
