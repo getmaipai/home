@@ -820,6 +820,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/deliveryChoice.ts` | DELIVERY_DEADLINE_MS, parseDelivery, chooseDelivery, __setDeliveryRunnerForTests |
 | `backend/src/lib/deliveryTags.ts` | planDelivery, deliveryNote |
 | `backend/src/lib/denoHost.ts` | buildDenoRunArgs, denoEnv, killLiveProcessForInstallChange, callTier1Handle, startIdleSweep, registerDenoHostGracefulExit |
+| `backend/src/lib/denoNotice.ts` | denoMissingNotice |
 | `backend/src/lib/deviceCommands.ts` | DEVICE_COMMAND_RETENTION_MS, DEVICE_HEARTBEAT_MS, PLAY_COMMAND_MS, registerDeviceAlarmActionHandler, isDeviceConnected, issueDeviceCommand |
 | `backend/src/lib/deviceId.ts` | getDeviceId6 |
 | `backend/src/lib/deviceStates.ts` | ROBOT_STATE_STALE_MS, recordRobotSocketAddress, getRobotSocketAddress, forgetRobotSocketAddress, resolveRequestDevice, latchedRebootOffer |
