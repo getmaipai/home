@@ -15,11 +15,11 @@ const originalLog = console.log;
 
 describe("backup key import", () => {
   test("imports, is idempotent, and refuses replacement without changing the stored key", () => {
-    const key = "0123456789abcdef".repeat(4);
+    const key = "0123456789abcdef".repeat(4); // gitleaks:allow (test fixture, not a secret)
     expect(importBackupKey(key)).toEqual({ status: "imported" });
     expect(generateEmergencyKit().backupKeyHex).toBe(key);
     expect(importBackupKey(key)).toEqual({ status: "already-present" });
-    const other = "abcdef0123456789".repeat(4);
+    const other = "abcdef0123456789".repeat(4); // gitleaks:allow (test fixture, not a secret)
     expect(() => importBackupKey(other)).toThrow(expect.objectContaining({ code: "different-key-present" }));
     expect(generateEmergencyKit().backupKeyHex).toBe(key);
   });
