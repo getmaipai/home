@@ -24,3 +24,35 @@ export function stackPort(env: NodeJS.ProcessEnv = process.env): number {
 export function defaultStackBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   return `http://127.0.0.1:${stackPort(env)}`;
 }
+
+/** The data directory the installed app uses. */
+export const LIVE_DATA_DIR = "/usr/local/maipai-home/data";
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/**
+ * Refuses a local Stack URL that points at the live install while Home runs
+ * from another data directory. A dev Home on a scratch data dir would otherwise
+ * talk to the installed Stack and write into its data.
+ */
+export function assertStackUrlAllowed(
+  url: string,
+  dataDir: string,
+  env: NodeJS.ProcessEnv = process.env,
+): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return;
+  }
+  if (!LOCAL_HOSTS.has(parsed.hostname)) return;
+  const port = parsed.port === "" ? null : Number(parsed.port);
+  if (port !== stackPort(env)) return;
+  if (dataDir === LIVE_DATA_DIR) return;
+  if (env.MAIPAI_ALLOW_LIVE_STACK === "1") return;
+  throw new Error(
+    `engines.stack.url ${url} points at the live Stack while this Home uses data dir ${dataDir}. ` +
+      `Set engines.stack.url to a Stack for this data dir, or set MAIPAI_ALLOW_LIVE_STACK=1 to use the live one anyway.`,
+  );
+}
