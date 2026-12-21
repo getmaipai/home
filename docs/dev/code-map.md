@@ -1673,6 +1673,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/speechJobs.ts` | startSpeechJob, resumeSpeechJob |
 | `backend/src/lib/speechSounds.ts` | floorProblemsForSound, floorProblemsForStyle |
 | `backend/src/lib/speechStyle.ts` | resolveSpeechStyle, effectiveRate, pickWeighted, noteSpeechRule, speechRuleCounts, __resetSpeechRuleCountsForTests |
+| `backend/src/lib/spendCap.ts` | overSpendCap, addSpend |
 | `backend/src/lib/spokenArg.ts` | wantsSpoken |
 | `backend/src/lib/spokenText.ts` | toSpokenText |
 | `backend/src/lib/spokenTextEs.ts` | spanishNumber, spanishSpoken, SPOKEN_LINES_ES |
