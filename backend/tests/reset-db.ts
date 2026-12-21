@@ -30,6 +30,7 @@ import { isolateQueueProvidersForTests } from "@/lib/jobs/householdQueue";
 import { dropMusicStatusCache } from "@/lib/music/ready";
 import {
   people,
+  unattendedUsage,
   linkedAccounts,
   mailLocalRules,
   podcastSegmentLinks,
@@ -410,6 +411,7 @@ export function resetDb(): void {
   db.insert(computerAuditUnlock).values({ one: 1 }).onConflictDoNothing().run(); db.delete(computerAudit).run(); db.delete(computerAuditUnlock).run(); // PC-GRANTS-01: append-only otherwise
   db.delete(computerAccess).run(); // PC-GRANTS-01: references coding_computers and people
   db.delete(codingComputers).run(); // CODE-COMPUTER-01: person_id references people
+  db.delete(unattendedUsage).run();
   db.delete(people).run();
   // Turn tests measure the plain written-reply path. The default Rescue search assist holds an adult reply for its 16-token lookup-claim check (its own tests set it back), which broke dozens of turn tests (2026-12-06).
   setHouseholdSettingValue("chat.search_assist", "off");

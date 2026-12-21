@@ -28,6 +28,7 @@ export { compareHlc };
 export const HLC_BEARING_TABLES = [
   "people",
   "price_watches",
+  "unattended_usage",
   "errands",
   "added_models",
   "lora_people",

@@ -3247,6 +3247,20 @@ export const inboundBindings = sqliteTable("inbound_bindings", {
   createdAt: text("created_at").notNull(),
 });
 
+/** Daily per-person counters for work performed while nobody is waiting. */
+export const unattendedUsage = sqliteTable("unattended_usage", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  day: text("day").notNull(),
+  modelCalls: integer("model_calls").notNull().default(0),
+  minutes: integer("minutes").notNull().default(0),
+  pages: integer("pages").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+}, (table) => [uniqueIndex("unattended_usage_person_day_unique").on(table.personId, table.day)]);
+
 /** The next Telegram update to ask for, so a restart never replays a message. One row. */
 export const inboundCursor = sqliteTable("inbound_cursor", {
   id: integer("id").primaryKey(),

@@ -14,6 +14,7 @@ import { gateText } from "@/lib/projects/gate";
 import { modelAllowsBackgroundTurns } from "@/lib/schedules/backgroundTurns";
 import { topicMessagesForId } from "@/lib/topicPrompt";
 import { recall } from "@/lib/memory";
+import { capReached, recordSpend, UNATTENDED_LIMIT_LINE } from "@/lib/unattendedUsage";
 import type { PersonRow } from "@/types";
 
 export const MAX_OPEN_ERRANDS = 10;
@@ -188,6 +189,7 @@ async function end(row: ErrandRow, status: "stopped" | "failed", error: string):
 }
 
 async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Promise<void> {
+  if (capReached(row.personId)) return end(row, "stopped", UNATTENDED_LIMIT_LINE);
   const needsModel = row.step === "look" || row.step === "compare";
   if (needsModel && !(await deps.allowed())) return;
   const calls = row.used.model_calls + (row.step === "compare" ? 1 : 0);
@@ -195,6 +197,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
   // Counted before the work, so a crash loop still runs out of budget.
   const claimed = write(row, { used: { steps: row.used.steps + 1, model_calls: calls } });
   if (!claimed) return;
+  recordSpend(row.personId, { ...(needsModel ? { modelCalls: row.step === "compare" ? 2 : 1 } : {}), pages: row.step === "look" ? 8 : 0 });
   try {
     if (claimed.step === "look") {
       const found = await deps.search(claimed.goal, person);

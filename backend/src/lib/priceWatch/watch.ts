@@ -9,6 +9,7 @@ import { newPriceWatchId } from "@/lib/id";
 import { guardedGet } from "@/lib/outbound";
 import { trigger } from "@/lib/notifications";
 import { readPrice } from "./readPrice";
+import { capReached, recordSpend } from "@/lib/unattendedUsage";
 
 export const MAX_WATCHES = 20;
 const CHECK_EVERY_MS = 6 * 3_600_000;
@@ -98,6 +99,12 @@ export async function checkDueWatches(read: PageReader = fetchPage, now = new Da
     .filter((row) => (row.status === "watching" || row.status === "reached") && now.getTime() - Date.parse(row.observations.at(-1)?.at ?? row.createdAt) >= CHECK_EVERY_MS);
   const adults = new Set(db.select().from(people).all().filter((person) => !person.deletedAt && isAdultRole(person.role)).map((person) => person.id));
   const mine = due.filter((row) => adults.has(row.personId));
-  for (const row of mine) await checkWatch(row, read, now);
-  return mine.length;
+  let checked = 0;
+  for (const row of mine) {
+    if (capReached(row.personId, undefined, now)) continue;
+    await checkWatch(row, read, now);
+    recordSpend(row.personId, { pages: 1 });
+    checked++;
+  }
+  return checked;
 }

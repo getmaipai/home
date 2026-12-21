@@ -1,4 +1,7 @@
 [
+  "unattended.minutes",
+  "unattended.model_calls",
+  "unattended.pages",
   "access.reply_alerts",
   "alarms.snooze_minutes",
   "alarms.sound",

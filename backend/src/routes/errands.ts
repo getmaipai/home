@@ -37,7 +37,7 @@ errandRoutes.openapi(createRoute({
 errandRoutes.openapi(createRoute({
   method: "post", path: "/", tags: ["Errands"], summary: "Give Home an errand", middleware: [requireAuth] as const,
   request: { body: json(z.object({ goal: z.string().trim().min(3).max(500) }).strict(), "What to find out.") },
-  responses: { 201: json(rowSchema, "Started."), ...errorResponses({ 400: "Home can't take that on", 409: "Too many open errands" }), ...refusals },
+  responses: { 201: json(rowSchema, "Started."), ...errorResponses({ 400: "Home can't take that on", 409: "Too many open errands", 429: "Today's limit for background work is used up. It can start again tomorrow." }), ...refusals },
 }), async (context) => {
   const person = context.get("person");
   if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);

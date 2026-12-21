@@ -20,6 +20,7 @@ import type { RunTurnNextOpts, TurnImmediateResult } from "@/lib/turnMachine/tur
 import type { Surface } from "@/lib/turnShared";
 import type { PersonRow } from "@/types";
 import type { TaskRow } from "./store";
+import { capReached, recordSpend, UNATTENDED_LIMIT_LINE } from "@/lib/unattendedUsage";
 
 export const HUB_FIRE_JOB = "schedules.device.fire";
 
@@ -149,6 +150,7 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
   const person = db.select().from(people).where(eq(people.id, row.person)).get();
   if (!person || person.deletedAt !== null || !person.enabled) { pauseTask(row.id, "grant_revoked", now); return; }
   const what = JSON.parse(row.what) as { text: string };
+  if (capReached(person.id)) { if (once) markFailed(row.id, now); throw new Error(UNATTENDED_LIMIT_LINE); }
 
   // A one-shot that can not run is marked failed, so it never stays "active" with no job left to fire it.
   if (!(await (deps.allowsBackground ?? modelAllowsBackgroundTurns)())) {
@@ -179,6 +181,7 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
   const resolved = row.companionId ? resolvePersona(row.companionId) : null;
   const savedCompanion = row.companionId === null ? undefined : resolved?.id === row.companionId ? row.companionId : null;
   const result = await (deps.runTurn ?? runTurnNext)(person, "chat", what.text, { ...(folderChat ?? {}), backgroundCompanionId: savedCompanion, background: { grants: () => [], ...(previousResult !== undefined ? { scheduledPreviousResult: previousResult } : {}) } });
+  recordSpend(person.id, { modelCalls: 1 });
   if (!result.ok) {
     if (once) markFailed(row.id, now);
     throw new Error("The scheduled message did not finish. It will run again at its next time, if it has one.");
