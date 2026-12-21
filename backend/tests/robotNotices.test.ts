@@ -168,3 +168,16 @@ describe("NOTICE-01 routes and boundaries", () => {
     expect((await owner.post("/api/devices/me/notices", body)).status).toBeGreaterThanOrEqual(401);
   });
 });
+
+describe("BOT-HEALTH-ASK-01 wiring", () => {
+  test("a reported health record reaches the status apps under the robot's name", async () => {
+    const robot = new TestClient();
+    const { token, deviceId: reporting } = issueDeviceToken(adultId, "robot", "Reachy Mini", ["no_vendor_login"]);
+    await robot.post("/api/auth/devices/redeem", { token });
+    const health = { state: "failed", power: { state: "plugged" }, temperatures: [], checks: [{ name: "camera", state: "failed", message: "The camera is not answering.", advice: "Restart it." }] };
+    const posted = await robot.request("/api/devices/me/state", { method: "PUT", body: { activity: "idle", muted: false, tracking: false, health } });
+    expect(posted.status).toBe(204);
+    const apps = await (await owner.request("/api/status/apps")).json() as Array<{ id: string; state: string; reason: string | null }>;
+    expect(apps.find((app) => app.id === `robot-health-${reporting}`)).toMatchObject({ state: "down", reason: "The camera is not answering." });
+  });
+});

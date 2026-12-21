@@ -54,6 +54,7 @@ import { isOwnerOrAdmin } from "@/lib/access";
 import { attentionFor, noteRobotSpoke } from "@/lib/attentiveListening";
 import { raiseNotice, resolveNotice, dispatchRobotNoticesInBackground } from "@/lib/robotNoticeQueue";
 import { noteRobotPower } from "@/lib/robotNoticeBattery";
+import { noteRobotHealth } from "@/lib/robotHealth";
 
 import { createHash } from "node:crypto";
 import { botReleaseVersion, ensureStackChanFirmware } from "@/lib/botRelease";
@@ -220,6 +221,7 @@ devicesRoutes.openapi(updateMyStateRoute, (c) => {
   recordRobotSocketAddress(c, device.id);
   upsertDeviceState(device.id, c.req.valid("json"));
   noteRobotPower(device.id, c.req.valid("json").power);
+  noteRobotHealth(device.id, c.req.valid("json").health);
   dispatchRobotNoticesInBackground();
   return c.body(null, 204);
 });

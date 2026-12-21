@@ -1557,6 +1557,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotDiscovery.ts` | discoverRobots |
 | `backend/src/lib/robotFaces.ts` | FACE_MATCH_THRESHOLD, namedUnder, robotCameraWatchLevel, enrolledFaces, stillNameable, __setFaceModelForTests |
 | `backend/src/lib/robotHandling.ts` | HANDLING_EVENTS, poolClips, refreshHandlingPool, liveHandlingLine, __resetHandlingForTests |
+| `backend/src/lib/robotHealth.ts` | __resetRobotHealthForTests, noteRobotHealth, robotHealthLine, robotHealthStatus |
 | `backend/src/lib/robotHost.ts` | __setRobotHostReleaseForTests, robotHostRelease, robotHostRunningVersion, __resetRobotHostsForTests, getRobotHostRecord, updateRobotHostRecord |
 | `backend/src/lib/robotLineFloor.ts` | floorReason, clipTextPassesFloor |
 | `backend/src/lib/robotNoticeBattery.ts` | __resetRobotNoticeBatteryForTests, noteRobotPower |

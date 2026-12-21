@@ -5,6 +5,8 @@ import { serviceComponent } from "@/lib/serviceComponent";
 import type { PackageManifest } from "@maipai/spec/gen/ts/manifest.js";
 import type { AppNeed, StatusApp } from "@/lib/statusApps";
 import { listRobotHostStatusApps } from "@/lib/robotHost";
+import { listDevicesByKind } from "@/lib/devices";
+import { robotHealthStatus } from "@/lib/robotHealth";
 export type { StatusApp } from "@/lib/statusApps";
 
 const CORE_APPS: StatusApp[] = [
@@ -67,7 +69,12 @@ export function listStatusApps(): StatusApp[] {
     ...app,
     needs: [...app.needs, ...(BUILT_IN_PLUGIN_SERVICES[app.id] ?? [])],
   }));
-  return [...core, ...installed, ...listRobotHostStatusApps()];
+  // BOT-HEALTH-ASK-01 (rule S6): each robot's own health record is one more data source of the Status page, listed only while fresh.
+  const robots = listDevicesByKind("robot").filter((robot) => robotHealthStatus(robot.id) !== null).map((robot): StatusApp => ({
+    id: `robot-health-${robot.id}`, name: robot.name,
+    needs: [{ kind: "engine", id: `robot-health:${robot.id}`, name: `${robot.name} health`, purpose: "The robot's own battery, temperatures and parts.", required: true }],
+  }));
+  return [...core, ...installed, ...listRobotHostStatusApps(), ...robots];
 }
 
 export function configuredServiceComponents(): string[] {

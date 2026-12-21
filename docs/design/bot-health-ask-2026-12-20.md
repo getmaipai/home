@@ -10,8 +10,8 @@ unprompted and wait on a rule.
 `RobotState.health` (spec, the record commons `bot-host` is adding after v0.39.0; its shape is used unchanged):
 `state` (ok, warn, failed, unknown), `power` (with `volts`, `battery_level`, `minutes_left`,
 `minutes_left_is_floor`, `estimated`), `temperatures[]`, `fan`, `cpu_percent`, `memory_percent`, `disk_percent`,
-`checks[]` (`name`, `state`, `message`, `advice`), `updated_at`. Home stores the latest one per robot with its state
-row and adds nothing to it. Build waits for that spec release to be tagged.
+`checks[]` (`name`, `state`, `message`, `advice`), `updated_at`. Home keeps the latest one per robot in this process's memory and
+adds nothing to it (a reading older than a state frame is unknown, so nothing is worth storing).
 
 ## The turn
 

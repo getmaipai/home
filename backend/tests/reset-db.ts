@@ -193,6 +193,8 @@ export function resetDb(): void {
   __setNoticeWriterForTests(null);
   const { __resetRobotNoticeBatteryForTests } = require("@/lib/robotNoticeBattery") as typeof import("@/lib/robotNoticeBattery");
   __resetRobotNoticeBatteryForTests();
+  const { __resetRobotHealthForTests } = require("@/lib/robotHealth") as typeof import("@/lib/robotHealth");
+  __resetRobotHealthForTests();
   assertDisposableTestDataDir();
   __resetDeviceCommandsForTests();
   __resetRobotSelfTestsForTests();

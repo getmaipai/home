@@ -1,3 +1,4 @@
+import { robotHealthStatus } from "@/lib/robotHealth";
 export type AppNeed = { kind: "engine" | "service" | "internet"; id: string; name: string; purpose: string; required: boolean };
 export type AppState = "operational" | "degraded" | "down" | "waiting_for_internet";
 export type NeedState = "operational" | "degraded" | "down" | "waiting" | "unknown";
@@ -31,6 +32,7 @@ function currentState(component: string, state: string | undefined): NeedState |
     const status = getSidecar(component)?.status;
     return status === "running" ? "operational" : status === "starting" || status === "unhealthy" ? "degraded" : "down";
   }
+  if (component.startsWith("robot-health:")) return robotHealthStatus(component.slice("robot-health:".length))?.state ?? "unknown";
   if (component.startsWith("service:")) {
     const derived = serviceState(component);
     if (derived === "unknown") return "unknown";
@@ -230,6 +232,8 @@ export async function appResponseWithLiveRoleHealth(app: StatusApp, events: Stat
 export function appReason(app: StatusApp, state: AppState, needs: Array<AppNeed & { state: NeedState }>): string | null {
   if (state === "operational") return null;
   if (state === "waiting_for_internet") return `${app.name} is waiting for the internet.`;
+  const robot = needs.find((need) => need.id.startsWith("robot-health:"));
+  if (robot) return robotHealthStatus(robot.id.slice("robot-health:".length))?.reason ?? `${app.name} reports a problem with itself.`;
   const failed = needs.find((need) => need.required && need.state === "down");
   // A hosted robot's Bot app is also an "engine" need; it must not read as the AI being down.
   if (failed?.kind === "engine" && failed.id.startsWith("robot-host:")) return `${app.name} isn't running. An owner can start it again from Repairs.`;
