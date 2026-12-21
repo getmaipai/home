@@ -43,6 +43,7 @@ import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings"
 import { recordToolAudit } from "@/lib/toolAudit";
 import { isDenied, parkAsk } from "@/lib/accounts/denyMemo";
 import { LIST_ACTIONS } from "@/lib/listActions";
+import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
 import { isAlarmActionCall } from "@/lib/alarmCalls";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
@@ -54,7 +55,6 @@ import { householdActionKind, householdToolFor } from "@/lib/household";
 import { CODE_TOOL_ID, codeAskPrompt, validCodeArgs } from "@/lib/coding/chatTool";
 import { BROWSER_TOOL_ID, browserOutboundPrompt, browserSensitiveRefused } from "@/lib/stack/browserTool";
 import { ASSISTANT_TOOL_ID, assistantVerdict } from "@/lib/assistant/tool";
-import { plainRuleDecision } from "@/lib/plainRuleDecision";
 import { MAIL_TOOL_ID, mailEnvelopeFor } from "@/lib/accounts/mailTool";
 import { parseSendAllowlist, planMailWrite } from "@/lib/accounts/mailSend";
 import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
@@ -383,6 +383,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
   const sourceTexts = groundingSourceTexts(state.utterance, state.context);
   const roster = rosterNames(state.context);
   const conversationTexts = conversationGroundingTexts(state.context);
+  const plainRules: PlainRule[] = (() => { try { const rows = JSON.parse(String(getPersonSettingValue(state.actor, "approvals.plain_rules") ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
 
   for (const call of input.calls) {
     // ACT-POLICY-ALLOWLIST-01: an unattended turn is closed by default. The grant is read on this call, not once per turn; the band and
@@ -481,6 +482,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         entries.push({ proposal, decision: { allow: false, reason: "parent_required" } });
         continue;
       }
+    const writtenDecision = plainRuleDecision(plainRules, call.tool, { mustAsk: gate.kind === "ask_self", role: String(state.actor.role) });
+      if (writtenDecision === "block") { noteRefusal("not_available"); entries.push({ proposal, decision: { allow: false, reason: "not_available" } }); continue; }
       if (!isPreConfirmed && gate.kind === "ask_self" && paramsValid) {
         if (denyMemoHit(proposal, call)) continue;
         parkDenyMemo(call, args);
@@ -494,6 +497,13 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         // purpose: the params passed the schema check above, but the plan
         // is only built when the project starts, and tool.ts's own real,
         // ceiling-backed `durationLabel()` names the honest number then.
+        entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `${sentenceInitial(projectType.title)} can take a few minutes to put together. Want me to create it?`, capabilities: ["artifact:write"], consequential: projectType.consequential } } });
+        continue;
+      }
+      if (!isPreConfirmed && writtenDecision === "ask" && paramsValid) {
+        if (denyMemoHit(proposal, call)) continue;
+        parkDenyMemo(call, args);
+        noteRefusal("confirm_needed");
         entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `${sentenceInitial(projectType.title)} can take a few minutes to put together. Want me to create it?`, capabilities: ["artifact:write"], consequential: projectType.consequential } } });
         continue;
       }
@@ -1054,8 +1064,6 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         const rawMode = getHouseholdSettingValue(`tools.${brakeTool}.mode`);
         let mode: BrakeMode = rawMode === "ask" || rawMode === "never" ? rawMode : "do";
         const itemCount = typeof args.itemCount === "number" ? args.itemCount : typeof args.item_count === "number" ? args.item_count : Array.isArray(args.items) ? args.items.length : undefined;
-        const plainRulesRaw = getPersonSettingValue(state.actor, "approvals.plain_rules");
-        const plainRules = (() => { try { const rows = JSON.parse(String(plainRulesRaw ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
         const written = plainRuleDecision(plainRules, action, { mustAsk: mode === "ask", role: String(state.actor.role) });
         if (written === "block") {
           noteRefusal("not_available");
@@ -1091,15 +1099,18 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
           continue;
         }
       }
-      const plainRaw = getPersonSettingValue(state.actor, "approvals.plain_rules");
-      const plainRows = (() => { try { const rows = JSON.parse(String(plainRaw ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
-      const writtenDecision = plainRuleDecision(plainRows, call.tool, { mustAsk: gate.kind === "ask_self", role: String(state.actor.role) });
+      const writtenDecision = plainRuleDecision(plainRules, call.tool, { mustAsk: gate.kind === "ask_self", role: String(state.actor.role) });
       if (writtenDecision === "block") {
         noteRefusal("not_available");
         entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
         continue;
       }
-      if (gate.kind === "ask_self" || writtenDecision === "ask") {
+      if (gate.kind === "ask_parent") {
+        noteRefusal("parent_required");
+        entries.push({ proposal, decision: { allow: false, reason: "parent_required" } });
+        continue;
+      }
+      if (!isPreConfirmed && (gate.kind === "ask_self" || writtenDecision === "ask")) {
         if (denyMemoHit(proposal, call)) continue;
         parkDenyMemo(call, args);
         noteRefusal("confirm_needed");
