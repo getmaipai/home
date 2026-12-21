@@ -2,6 +2,7 @@
 // authenticated WebSocket for each paired robot. Commands remain in SQLite
 // for 24 hours; an ack is the point at which a command is no longer replayed.
 import { ROBOT_LOOK_TO_WAKE_KEY, robotLookToWake } from "@/lib/robotLook";
+import { ROBOT_ON_BY_DEFAULT } from "@/lib/robotDefaults";
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, gte, isNull, lt } from "drizzle-orm";
 import { DeviceCommand, type DeviceCommand as DeviceCommandShape } from "@maipai/spec/gen/ts/device-command.js";
@@ -218,7 +219,9 @@ export function publishSettingsChanged(scope: string, key: string, value: unknow
   }
   for (const deviceId of robotIds) {
     const effective = key === ROBOT_LOOK_TO_WAKE_KEY ? robotLookToWake(deviceId) : value; // a reset falls back per robot, not to the shared default
-    issueDeviceCommand(deviceId, "settings_changed", { values: { [key]: effective } });
+    // Child or teen controls change what the unset abilities read as, so the robot gets them all again.
+    if (key === "robot.controls") replacePendingSettingsSnapshot(deviceId, robotSettingsSnapshot(deviceId));
+    else issueDeviceCommand(deviceId, "settings_changed", { values: { [key]: effective } });
   }
 }
 
@@ -231,7 +234,9 @@ function robotSettingsSnapshot(deviceId: string): Record<string, unknown> {
   for (const key of getRegistry()) {
     if (!key.honoured_by.includes("bot") || key.secret) continue;
     const scope = key.scope === "device" ? `device:${deviceId}` : key.scope === "person" ? (device.personId ? `person:${device.personId}` : "") : "household";
-    if (!scope || !db.select({ key: settingsValues.key }).from(settingsValues)
+    if (!scope) continue;
+    // D1: a robot ability is sent even when nobody stored it, since what it reads as is Home's to decide.
+    if (!(key.key in ROBOT_ON_BY_DEFAULT) && !db.select({ key: settingsValues.key }).from(settingsValues)
       .where(and(eq(settingsValues.scope, scope), eq(settingsValues.key, key.key))).get()) continue;
     const value = key.scope === "device" ? getDeviceSettingValue(deviceId, key.key)
       : key.scope === "person" ? getSettingValueForPerson(device.personId!, key.key)

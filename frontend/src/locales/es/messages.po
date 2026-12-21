@@ -25209,12 +25209,6 @@ msgid "setting.voice.hesitations.option_label.off"
 msgstr "Desactivado"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2063
-#, needs-review
-msgid "setting.stack.engines.stt.smart_turn.help"
-msgstr "Desactivado por defecto hasta ser medido. Cuando está activo, Home pregunta al modelo de fin de turno de MaiPai Stack si una pausa es el final de la oración antes de responder. Si Stack no puede responder en una cuarta parte de segundo, Home responde después del silencio corto habitual."
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1586
 #, needs-review
 msgid "setting.resources.close_apps.mode.help"
@@ -41723,6 +41717,12 @@ msgstr "Si está activado, una tarea de música pendiente va antes que cualquier
 #, needs-review
 msgid "setting.resources.strict.video.help"
 msgstr "Si está activado, una tarea de vídeo pendiente va antes que cualquier otra tarea grande, sin importar cuánto hayan esperado las otras. El chat siempre va primero de todos modos."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2063
+#, needs-review
+msgid "setting.stack.engines.stt.smart_turn.help"
+msgstr "Desactivado por defecto hasta ser medido. Cuando está activo, Home pregunta al modelo de fin de turno de MaiPai Stack si una pausa es el final de la oración antes de responder. Si Stack no puede responder en una cuarta parte de segundo, Home responde después del silencio corto habitual."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2401

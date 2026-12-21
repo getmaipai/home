@@ -2,6 +2,7 @@
 // server half. Any signed-in person, no role gate - the same posture
 // /api/llm/chat and /api/tts already take: transcribing your own voice
 // isn't a privileged action.
+import { robotHearsTone } from "@/lib/robotDefaults";
 import { createRoute, z } from "@hono/zod-openapi";
 import { upgradeWebSocket } from "hono/bun";
 import { requireAuth } from "@/middleware/auth";
@@ -91,7 +92,7 @@ sttRoutes.get(
             : base;
           const person = c.get("person");
           const shouldCaptureClip = person.role !== "child" && person.role !== "guest" ? () => getPersonSettingValue(person, "person.voice.match") === true && countLiveVoicePrintsForPerson(person.id) > 0 : undefined;
-          const toneEnabled = getHouseholdSettingValue("voice.tone_hints") === true && isStackConfigured();
+          const toneEnabled = (isRobot && deviceId ? robotHearsTone(deviceId) : getHouseholdSettingValue("voice.tone_hints") === true) && isStackConfigured();
           const captureClip = shouldCaptureClip || toneEnabled ? () => toneEnabled || shouldCaptureClip?.() === true : undefined;
           const onSpeechClip = captureClip ? (clip: Float32Array, sampleRate: number) => {
             if (toneEnabled) void listenForVoiceTone(voiceMatchSessionKey(c.get("sessionId"), person.id), clip, sampleRate, getStackClient());

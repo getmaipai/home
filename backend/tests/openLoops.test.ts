@@ -21,8 +21,9 @@ describe("OPENLOOP-01", () => {
     expect(result?.due_at).toBeTruthy();
     expect(db.select().from(memoryRecords).where((await import("drizzle-orm")).eq(memoryRecords.id, result!.id)).get()?.dueAt).toBe(result!.due_at);
   });
-  test("a spoken commitment is refused while voice.spoken_commitments is off, which is the default", async () => {
+  test("a spoken commitment is refused while voice.spoken_commitments is off", async () => {
     const adult = (await owner()).row;
+    setHouseholdSettingValue("voice.spoken_commitments", false);
     __setOpenLoopJudgeForTests(async () => ({ ok: true, text: JSON.stringify({ commitment: true, what: "call mum", due: "tomorrow" }) }));
     const spoken = { person: adult, band: "adult", surface: "robot", temporary: false, spoken: true, speakerConfirmed: true, text: "I'll call mum tomorrow" };
     expect(await maybeRememberCommitment(spoken)).toBeNull();

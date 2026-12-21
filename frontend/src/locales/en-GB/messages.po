@@ -22773,11 +22773,6 @@ msgid "setting.voice.hesitations.option_label.off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2063
-msgid "setting.stack.engines.stt.smart_turn.help"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1586
 msgid "setting.resources.close_apps.mode.help"
 msgstr ""
@@ -37754,6 +37749,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1665
 msgid "setting.resources.strict.video.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2063
+msgid "setting.stack.engines.stt.smart_turn.help"
 msgstr ""
 
 #. js-lingui-explicit-id

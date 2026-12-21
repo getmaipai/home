@@ -81,6 +81,7 @@ describe("turning demo mode on and off", () => {
     expect(demoModeOn(DEVICE)).toBe(false);
   });
   test("off never claims a name rule the robot does not have", () => {
+    setDevice(DEVICE, ROBOT_ADDRESSED_KEY, false);
     const out = runDemoCommand("off", { deviceId: DEVICE, mayTurnOn: true });
     expect(out.say).toBe("Okay, but this robot is still set to answer without its name. Turn on Answer only when spoken to in its settings.");
   });

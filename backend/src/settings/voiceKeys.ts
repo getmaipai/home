@@ -76,7 +76,7 @@ export const VOICE_PRESET_NAMES = [
 ] as const;
 
 export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
-  SettingsKey.parse({ key: "voice.tone_hints", scope: "household", selector: "boolean", default: false, label: "Voice tone hints", help: "Lets Home use a brief, private guess about how a spoken line sounded to shape that reply. Off by default.", level: "advanced", lives_in: "household.ai_advanced", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: "voice.tone_hints", scope: "household", selector: "boolean", default: false, label: "Voice tone hints", help: "Lets Home use a brief, private guess about how a spoken line sounded to shape that reply. On for an adult's robot; on other devices an admin turns it on.", level: "advanced", lives_in: "household.ai_advanced", honoured_by: ["home"] }),
   SettingsKey.parse({
     key: "tts.voice_id",
     scope: "person",
@@ -140,14 +140,14 @@ export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
     honoured_by: ["home"],
   }),
   // HUM-22: a commitment said aloud by a confirmed adult is remembered like a typed one (OPENLOOP-01's judge decides). An admin
-  // switch, off until the judge bench passes: spoken input makes a wrong "commitment" more likely than typed input does.
+  // switch, on by default (owner, 2026-12-21): spoken input makes a wrong "commitment" more likely than typed input does.
   SettingsKey.parse({
     key: "voice.spoken_commitments",
     scope: "household",
     selector: "boolean",
-    default: false,
+    default: true,
     label: "Remember spoken plans",
-    help: "When an adult whose voice Home has confirmed says what they will do, such as calling someone tomorrow, Home remembers it and may bring it up on the day. Off by default. Never for children or teens.",
+    help: "When an adult whose voice Home has confirmed says what they will do, such as calling someone tomorrow, Home remembers it and may bring it up on the day. Never for children or teens.",
     level: "advanced",
     lives_in: "household.ai_advanced",
     honoured_by: ["home"],
@@ -157,9 +157,9 @@ export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
     key: "voice.duplex",
     scope: "household",
     selector: "boolean",
-    default: false,
+    default: true,
     label: "Full-duplex voice",
-    help: "Lets a person talk over a reply and have Home adjust as it speaks. Off until it is tested on each device.",
+    help: "Lets a person talk over a reply and have Home adjust as it speaks. Turn it off if a device hears itself.",
     level: "advanced",
     lives_in: "household.ai_advanced",
     honoured_by: ["home"],
@@ -167,12 +167,12 @@ export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
   // The partner gate for full-duplex voice: while a reply is playing, an overlap goes through
   // lib/duplexPartner.ts's decide() before it cuts the reply or opens a new turn, so the TV and
   // other voices in the room stop stealing the floor. Same shape as voice.duplex: one household
-  // switch an admin sets, off until it has been tried on each device.
+  // switch an admin sets, on by default (owner, 2026-12-21).
   SettingsKey.parse({
     key: "voice.duplex_partner_gate",
     scope: "household",
     selector: "boolean",
-    default: false,
+    default: true,
     label: "Ignore the TV and other voices",
     help: "While Home is speaking, decides whether talk-over comes from you or from the TV and other voices in the room. When it says no, Home keeps speaking and starts no new turn. Needs full-duplex voice to be on.",
     level: "advanced",

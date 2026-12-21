@@ -3,6 +3,7 @@
 // definitions from the registry (3.2) and from package manifests." This
 // is the store and its API; the generic renderer and the UI rules in
 // 6.5/6.6 are shell/kit work (chapter 6, not started).
+import { ROBOT_ON_BY_DEFAULT, unsetDeviceValue } from "@/lib/robotDefaults";
 import { TURN_TRACE_KEY } from "@/settings/diagnosticKeys";
 import { TierSlot } from "@maipai/spec/gen/ts/tier-slot.js";
 import { checkTierSlotOptions } from "@maipai/spec/records/ts/tierSlot.js";
@@ -481,7 +482,7 @@ export function listValues(actor: PersonRow, scope: string, onlyKey?: string): S
         const own = layered.layer === "person";
         return { ...resolveForResponse(k, layered.value, own ? "user" : "default", descriptionContext), layer: layered.layer, locked: layered.locked };
       }
-      const rawValue = row ? decodeStoredRow(k, row.value) : k.default;
+      const rawValue = row ? decodeStoredRow(k, row.value) : parsed.kind === "device" && parsed.id ? unsetDeviceValue(parsed.id, k.key, k.default) : k.default;
       const source = row ? (row.source as ResolvedSetting["source"]) : "default";
       return resolveForResponse(k, rawValue, source, descriptionContext);
     });
@@ -1126,12 +1127,15 @@ export function __resetSettingsCacheForTests(): void {
  * guard - only the actual row query is shared. */
 function resolveStoredValue(scope: string, keyDef: SettingsKey): unknown {
   const cacheKey = settingsCacheKey(scope, keyDef.key);
-  if (settingsCache.has(cacheKey)) return settingsCache.get(cacheKey);
+  // D1: what an unset robot ability reads as depends on who the robot is assigned to, so it is never cached.
+  const robotKey = keyDef.key in ROBOT_ON_BY_DEFAULT && scope.startsWith("device:");
+  if (!robotKey && settingsCache.has(cacheKey)) return settingsCache.get(cacheKey);
   const row = db
     .select()
     .from(settingsValues)
     .where(and(eq(settingsValues.scope, scope), eq(settingsValues.key, keyDef.key)))
     .get();
+  if (robotKey) return row ? decodeStoredRow(keyDef, row.value) : unsetDeviceValue(scope.slice("device:".length), keyDef.key, keyDef.default);
   const value = row ? decodeStoredRow(keyDef, row.value) : keyDef.default;
   settingsCache.set(cacheKey, value);
   return value;

@@ -51,6 +51,7 @@ describe("the gate's decision log and self tuning", () => {
   });
 
   test("gate off: nothing is logged", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, false);
     await gate().decide({ text: "Reachy, hi" });
     expect(rows()).toEqual([]);
   });

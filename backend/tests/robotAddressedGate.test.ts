@@ -42,14 +42,15 @@ beforeEach(() => { resetOfferStates(); now = 1_000_000; logs = []; judged = []; 
 afterEach(() => { clearAttentionStates(); clearDevice(); });
 
 describe("the addressed gate on the duplex path", () => {
-  test("the setting is per robot and off by default", () => {
+  test("the setting is per robot and on by default", () => {
     const key = getRegistryKey(ROBOT_ADDRESSED_KEY);
     expect(key?.scope).toBe("device");
-    expect(key?.default).toBe(false);
+    expect(key?.default).toBe(true);
     expect(key?.selector).toBe("boolean");
   });
 
   test("off: nothing is decided, judged or logged", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, false);
     const g = gate();
     expect(g.on()).toBe(false);
     expect(await g.decide({ text: "What time is it?", directionRad: A })).toBeNull();
@@ -59,6 +60,7 @@ describe("the addressed gate on the duplex path", () => {
   });
 
   test("off: a reply leaves the attentive-listening store alone", () => {
+    setDevice(ROBOT_ADDRESSED_KEY, false);
     const g = gate();
     g.robotReplying();
     g.robotReplied("Hello there.");
@@ -196,6 +198,7 @@ describe("the judge started on the edge partial (duplex speed, 2026-12-20)", () 
   });
 
   test("a prefetch with the setting off or the first line after a wake calls no judge", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, false);
     const g = gate();
     g.prefetch(line, A);
     expect(judged).toEqual([]);

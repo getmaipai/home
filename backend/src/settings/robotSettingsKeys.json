@@ -213,7 +213,7 @@
     "selector": "boolean",
     "default": false,
     "label": "Look where people look",
-    "help": "The robot sometimes glances at what a person is looking at, then looks back. It uses its own camera and keeps no picture. Off when the camera is off.",
+    "help": "The robot sometimes glances at what a person is looking at, then looks back. It uses its own camera and keeps no picture. On for an adult's robot; off when the camera is off.",
     "copy": {
       "does": "Lets the robot sometimes glance at what a person is looking at."
     },
@@ -327,7 +327,7 @@
     "selector": "boolean",
     "default": false,
     "label": "Allow offers in this room",
-    "help": "Robot-only device setting delivered by Home as settings_changed. Off until an admin allows offers in this room.",
+    "help": "Robot-only device setting delivered by Home as settings_changed. On for an adult's robot; off for a child's or guest's. Turn it off to stop offers in this room.",
     "level": "basic",
     "secret": false,
     "lives_in": "robot.hello",

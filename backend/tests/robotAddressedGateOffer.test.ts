@@ -20,6 +20,11 @@ const scope = `device:${DEVICE}`;
 const A = 0.5;
 const TV = 4.0;
 
+function setOff(): void {
+  setOn();
+  db.update(settingsValues).set({ value: "false" }).where(eq(settingsValues.scope, scope)).run();
+  __resetSettingsCacheForTests();
+}
 function setOn(): void {
   db.insert(settingsValues).values({ scope, key: ROBOT_ADDRESSED_KEY, value: "true", setBy: null, hlc: "20261214T00000000000Z-test", source: "user", updatedAt: new Date().toISOString() })
     .onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: { value: "true" } }).run();
@@ -191,6 +196,7 @@ describe("what does not change", () => {
 
   test("with the switch off nothing is decided and no offer is kept", async () => {
     clearDevice();
+    setOff();
     const g = gate();
     expect(await g.decide({ text: "Is it going to rain today?", directionRad: A })).toBeNull();
     setOn();
