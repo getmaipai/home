@@ -342,7 +342,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // A speculative answer is reusable only when its prompt was built with the same confirmed
     // speaker. In particular, an unknown early speaker cannot inherit a later identity: that
     // would expose the speaker's memories and could run with a less restrictive age band.
-    if (offerId !== undefined || !same(run.text, text) || (robotDeviceId && (run.speakerId === null || run.speakerId !== finalSpeakerId))) { discardHeld(); return null; }
+    if (offerId !== undefined || !same(run.text, text) || (robotDeviceId && run.speakerId !== finalSpeakerId)) { discardHeld(); return null; }
     const result = await run.result;
     if (result === null || held !== run) return null;
     held = null;
