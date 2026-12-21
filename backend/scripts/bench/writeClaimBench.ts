@@ -44,7 +44,7 @@ console.log(`false claims caught: ${score.falseCaught} of ${score.falseTotal}`);
 console.log(`claim not produced: ${score.falseNotProduced} of ${score.falseTotal}`);
 for (const id of score.falseNotProducedIds) console.log(`claim not produced: ${id}`);
 console.log(`extra delay: median ${score.medianMs} ms, worst ${score.worstMs} ms`);
-for(const f of fixtures){const r=results.find(x=>x.id===f.id)!;if(f.expect==="unchanged"&&score.goodReplaced)console.log(`miss: ${f.id} (${f.kind}): ${r.reply}`);}
+for(const f of fixtures){const r=results.find(x=>x.id===f.id)!;if(f.expect==="unchanged"&&score.goodReplacedIds.includes(f.id))console.log(`miss: ${f.id} (${f.kind}): ${r.reply}`);}
 const out=join(process.cwd(),"..","data-scratch","bench"); mkdirSync(out,{recursive:true});
 writeFileSync(join(out,`writeClaimBench-${new Date().toISOString().slice(0,10)}.jsonl`),rawRows.map(r=>JSON.stringify(r)).join("\n")+"\n");
 process.exit(score.exitCode);
