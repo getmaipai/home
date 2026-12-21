@@ -137,6 +137,7 @@ and a proposed design; otherwise the household IP gets blocked.
 | [isolation-2026-10-18.md](isolation-2026-10-18.md) | new 2026-10-18, measured; chat and voice always win over heavy jobs | ISOLATION-01 to -06 (Workload isolation) |
 | [image-generation-2026-10-17.md](image-generation-2026-10-17.md) | new 2026-10-17, no code | PICTURES-01 to -05 (to be cut; today "Image generation (L)" and CHAT-MEDIA-01 in Generation) |
 | [devices-and-robot-link-2026-10-17.md](devices-and-robot-link-2026-10-17.md) | new 2026-10-17, no code | ROBOTLINK-01, -02, ROBOTLINK-BENCH-01, DEVICES-01 to -03 (to be cut; today the Portability "Sync engine decision" and "A Device record and spec/link" rows) |
+| [bot-health-ask-2026-12-20.md](bot-health-ask-2026-12-20.md) | new 2026-12-20; a robot answers from its health record | BOT-HEALTH-ASK-01 |
 | [robot-notices-2026-12-20.md](robot-notices-2026-12-20.md) | new 2026-12-20; one path for what a robot notices and tells | NOTICE-01 |
 | [robot-admin-place-2026-10-20.md](robot-admin-place-2026-10-20.md) | current | ROBOT-ADMIN-PLACE-01 (built 2026-10-20) |
 | [robot-register-test-configure-2026-10-20.md](robot-register-test-configure-2026-10-20.md) | new 2026-10-20, no code | ROBOT-PAIR-02, DEVICES-02, ROBOT-TEST-01, ROBOT-BODY-JOIN-01; commons SPEC-ROBOT-TEST-01; bot BOT-SELF-TEST-01 |
