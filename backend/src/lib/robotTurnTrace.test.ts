@@ -1,5 +1,6 @@
 // ROBOT-TRACE-01: the switchable robot turn trace. Off records and sends nothing; on, a turn reads back stage by stage.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 
 import { createDuplexSession, type DuplexDeps, type DuplexMessage, type TranscriptEvent } from "@/lib/duplexSession";
@@ -109,6 +110,13 @@ describe("robot turn trace", () => {
 });
 
 describe("words in the robot turn record (rule 6a exception)", () => {
+  test.if(process.platform === "darwin")("only the service account and admins can read the files", () => {
+    turnTrace(true);
+    noteTurnWords(beginTurnTrace(), "heard", "what time is it");
+    expect(statSync(timelineFile()).mode & 0o077).toBe(0);
+    expect(execFileSync("/bin/ls", ["-le", timelineFile()]).toString()).toContain("group:admin inherited allow read");
+  });
+
   test("the robot is told whether it may keep words, and spoken sentences are handed over", async () => {
     turnTrace(true);
     const said: string[] = [];

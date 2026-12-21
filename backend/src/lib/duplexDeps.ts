@@ -124,7 +124,14 @@ const DUPLEX_SAMPLE_RATE = 16000;
 const FALLBACK_PARTNER_NAME = "Reachy";
 /** A met-at-home match already cleared its own bar; memory asks for a number, and this is the one a cleared match counts as. */
 const MET_MATCH_CONFIDENCE = 0.9;
-async function embedClip(clip: Float32Array): Promise<number[] | null> {
+/** One embedding per clip: the turn record and the gate ask about the same one. */
+const embeddings = new WeakMap<Float32Array, Promise<number[] | null>>();
+function embedClip(clip: Float32Array): Promise<number[] | null> {
+  let found = embeddings.get(clip);
+  if (!found) { found = requestEmbedding(clip); embeddings.set(clip, found); }
+  return found;
+}
+async function requestEmbedding(clip: Float32Array): Promise<number[] | null> {
   try {
     const form = new FormData();
     form.append("file", new File([encodeWav(clip, DUPLEX_SAMPLE_RATE)], "speech.wav", { type: "audio/wav" }));

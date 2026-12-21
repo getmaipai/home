@@ -47,18 +47,24 @@ function writeReadable(path: string, text: string): void {
   const temp = `${path}.tmp`;
   rmSync(temp, { force: true });
   writeFileSync(temp, text, { mode: 0o600 });
-  // The record can hold words, so only the service account and the computer's admins may read it. If the grant fails it stays service-only.
-  try {
-    if (process.platform === "darwin") execFileSync("/bin/chmod", ["+a", "group:admin allow read", temp]);
-    else chmodSync(temp, 0o640);
-  } catch { /* stays 0600 */ }
+  if (process.platform !== "darwin") chmodSync(temp, 0o640);
   renameSync(temp, path);
+}
+
+const granted = new Set<string>();
+/** The record can hold words, so only the service account and the computer's admins may read it. Granted once on the folder, and each new file
+ * inherits it; if the grant fails the files stay service-only. */
+function grantAdmins(dir: string): void {
+  if (process.platform !== "darwin" || granted.has(dir)) return;
+  granted.add(dir);
+  try { execFileSync("/bin/chmod", ["+a", "group:admin allow read,file_inherit,only_inherit", dir]); } catch { /* stays 0600 */ }
 }
 
 function persist(): void {
   try {
     mkdirSync(turnTraceDir(), { recursive: true, mode: 0o755 });
     chmodSync(turnTraceDir(), 0o755);
+    grantAdmins(turnTraceDir());
     writeReadable(storeFile(), JSON.stringify({ traces: load() }));
     writeReadable(timelineFile(), formatTimeline(load()));
   } catch { /* a diagnostic never affects the call */ }
