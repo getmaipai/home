@@ -17,6 +17,9 @@ describe("ScheduledPage", () => {
       if (url.endsWith("/api/house/schedules")) return Promise.resolve(Response.json({ schedules: [], others: 0 }));
       if (url.endsWith("/api/price-watches")) return Promise.resolve(Response.json([{ id: "watch-1", url: "https://example.com/item", label: "Lamp", below: 20, currency: "USD", status: "watching", paused: false, price: 25, checked_at: null, error: null }]));
       if (url.endsWith("/api/coming-up")) return Promise.resolve(Response.json([{ id: "rem-1", kind: "reminder", text: "Take bins out", at: "2026-12-21T19:00:00Z" }]));
+      if (url.endsWith("/api/personal-watches")) return Promise.resolve(Response.json([{ id: "pw-1", source: "mail", about: "School", from: "school@example.com", status: "active" }]));
+      if (url.endsWith("/api/scheduled-jobs")) return Promise.resolve(Response.json({ jobs: [{ id: "job-1", kind: "brief", title: "Morning brief", nextRun: null, lastResult: "never", paused: false }], others: null }));
+      if (url.endsWith("/api/personal-watches/pw-1/stop") && init?.method === "POST") { calls.push("stop pw-1"); return Promise.resolve(Response.json({ ok: true })); }
       if (url.endsWith("/api/turn-schedules/task-1") && init?.method === "DELETE") { calls.push("delete task-1"); return Promise.resolve(Response.json({ ok: true })); }
       if (url.endsWith("/api/turn-schedules/task-1/pause") && init?.method === "POST") { calls.push("pause task-1"); return Promise.resolve(Response.json({ ok: true })); }
       throw new Error(`Unstubbed request: ${init?.method ?? "GET"} ${url}`);
@@ -26,6 +29,10 @@ describe("ScheduledPage", () => {
       expect(await view.findByText("Water plants")).toBeInTheDocument();
       expect(view.getByText("Lamp")).toBeInTheDocument();
       expect(view.getByText("Take bins out")).toBeInTheDocument();
+      expect(view.getByText("School · school@example.com · mail")).toBeInTheDocument();
+      expect(view.getByText("Morning brief")).toBeInTheDocument();
+      fireEvent.click(view.getByRole("button", { name: "Stop" }));
+      await waitFor(() => expect(calls).toContain("stop pw-1"));
       fireEvent.click(view.getByRole("button", { name: /Delete.*Water plants/i }));
       await waitFor(() => expect(calls).toContain("delete task-1"));
     } finally { globalThis.fetch = original; }

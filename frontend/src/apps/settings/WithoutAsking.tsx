@@ -11,7 +11,7 @@ export const WITHOUT_ASKING_KEYS = ["tools.remind.mode", "tools.timer.mode", "to
 
 /** ASSIST-SETTINGS-01: one place for what the assistant may do without asking. The rules are the ordinary household settings, drawn by
  * the one settings renderer; anything that sends or spends always asks and is not offered here. */
-export function WithoutAsking({ person }: { person: { id: string } }) {
+export function WithoutAsking({ person }: { person: { id: string; role?: string } }) {
   const client = useQueryClient();
   const scopeValue = `person:${person.id}`;
   const rules = useQuery({ queryKey: ["settings-values", scopeValue], queryFn: () => api.settingsValues(scopeValue) });
@@ -25,7 +25,7 @@ export function WithoutAsking({ person }: { person: { id: string } }) {
   return (
     <Section heading={i18n._({ id: "What it may do without asking", message: "What it may do without asking" })}>
       <p className="text-body text-muted-foreground">{i18n._({ id: "Choose for each kind of change: do it at once, ask first, or never. Safety checks may still ask first.", message: "Choose for each kind of change: do it at once, ask first, or never. Safety checks may still ask first." })}</p>
-      <SettingsRenderer scope="household" scopeValue="household" includeKeys={WITHOUT_ASKING_KEYS} plainRows />
+      {person.role === "owner" || person.role === "admin" ? <SettingsRenderer scope="household" scopeValue="household" includeKeys={WITHOUT_ASKING_KEYS} plainRows /> : null}
       <h3 className="text-section font-semibold">{i18n._({ id: "Your written rules", message: "Your written rules" })}</h3>
       {error ? <p role="alert">{error}</p> : null}
       {rows.length ? <ItemGroup variant="card">{rows.map((row) => <Item key={row.action} size="setting"><ItemContent><ItemTitle>{row.words}</ItemTitle><ItemDescription>{ruleDescription(row.decision, row.action)}</ItemDescription></ItemContent><ItemActions><Button variant="outline" onClick={() => void remove(row.action)}>{i18n._({ id: "Remove", message: "Remove" })}</Button></ItemActions></Item>)}</ItemGroup> : <p className="text-body text-muted-foreground">{i18n._({ id: "To add a written rule, tell the assistant in chat what it should ask you about or never do.", message: "To add a written rule, tell the assistant in chat what it should ask you about or never do." })}</p>}

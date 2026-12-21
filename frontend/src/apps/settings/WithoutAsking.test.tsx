@@ -41,4 +41,20 @@ describe("Without asking written rules", () => {
       expect(calls.every((url) => !url.includes("key="))).toBe(true);
     } finally { globalThis.fetch = original; }
   });
+
+  test("an adult sees and can remove their own rules without household controls", async () => {
+    const original = globalThis.fetch;
+    let stored = JSON.stringify([{ action: "purchase", decision: "ask", words: "Ask me first" }]);
+    globalThis.fetch = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "PUT") { stored = JSON.parse(String(init.body)).value; return Response.json({ ok: true }); }
+      return Response.json([{ key: "approvals.plain_rules", value: stored }]);
+    }) as unknown as typeof fetch;
+    try {
+      const view = renderWithQueryClient(<MemoryRouter><WithoutAsking person={{ id: "person-1", role: "adult" }} /></MemoryRouter>);
+      expect(await view.findByText("Ask me first")).toBeTruthy();
+      expect(view.queryByText("Do it at once, ask first, or never.")).toBeNull();
+      fireEvent.click(view.getByRole("button", { name: "Remove" }));
+      await waitFor(() => expect(stored).toBe("[]"));
+    } finally { globalThis.fetch = original; }
+  });
 });

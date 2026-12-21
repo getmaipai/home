@@ -148,7 +148,8 @@ describe("Home settings holds household scope only", () => {
       await waitFor(() => expect(where(view)).toBe(`/settings/${page}`));
       await waitFor(() => expect(fixture!.scopes.length).toBeGreaterThan(0));
       expect(fixture!.requests.some((r) => /scope=household/.test(r))).toBe(true);
-      expect(fixture!.requests.filter((r) => /scope=person/.test(r) || /scope=person%3A/.test(r))).toEqual([]);
+      // Privacy also lists the viewer's own written approval rules; nobody else's person scope is ever read.
+      expect(fixture!.requests.filter((r) => /scope=person/.test(r) && !(page === "privacy" && /scope=person%3Aperson-owner/.test(r)))).toEqual([]);
       cleanup();
       fixture!.restore();
       fixture = null;

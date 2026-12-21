@@ -25,3 +25,11 @@ test("a finished call errand shows a tap-to-dial link, hours, script and saves t
   await waitFor(() => expect(sent[1]).toEqual({ outcome: "Booked Thursday" }));
   expect(sent[0]).toBe("/api/errands/errand-1/outcome");
 });
+
+test("a waiting errand shows its question and links to the task answer page when there are no choices", async () => {
+  const waiting = { ...errand, status: "waiting", question: "What time works for you?", choices: [], call_sheet: null };
+  globalThis.fetch = mock(() => Promise.resolve(Response.json([waiting]))) as unknown as typeof fetch;
+  const view = renderWithQueryClient(<MemoryRouter><ErrandsView /></MemoryRouter>);
+  expect(await view.findByText("What time works for you?")).toBeTruthy();
+  expect(view.getByRole("link", { name: "Open task to answer" }).getAttribute("href")).toBe("/reminders/tasks/errand-1");
+});

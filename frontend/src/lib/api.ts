@@ -49,6 +49,7 @@ export interface ScheduledJobView {
 }
 /** GET /api/scheduled-jobs: my own rows, plus a count of other people's jobs for an owner or admin, never their names. */
 export type ScheduledJobs = { jobs: ScheduledJobView[]; others: number | null };
+export type PersonalWatchView = { id: string; source: "mail" | "calendar"; about: string; from: string | null; status: string };
 import type { Share } from "@maipai/spec/gen/ts/share.js";
 import type { SttStatusResponse } from "@maipai/spec/voice/ts/sttTypes.js";
 import type { SearchGroup, WebSearchResponse } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderSearch";
@@ -1270,6 +1271,8 @@ export const api = {
   deleteAlarm: (id: string) => request<{ id: string }>(`/api/alarms/${encodeURIComponent(id)}`, { method: "DELETE" }),
   skipNextAlarm: (id: string) => request<AlarmView>(`/api/alarms/${encodeURIComponent(id)}/skip-next`, { method: "POST" }),
   scheduledJobs: () => request<ScheduledJobs>("/api/scheduled-jobs"),
+  personalWatches: () => request<PersonalWatchView[]>("/api/personal-watches"),
+  stopPersonalWatch: (id: string) => request<{ ok: true }>(`/api/personal-watches/${encodeURIComponent(id)}/stop`, { method: "POST" }),
   pauseScheduledJob: (id: string, paused: boolean) => request<{ ok: true }>(`/api/scheduled-jobs/${encodeURIComponent(id)}/pause`, { method: "POST", body: JSON.stringify({ paused }) }),
   deleteScheduledJob: (id: string) => request<{ ok: true }>(`/api/scheduled-jobs/${encodeURIComponent(id)}`, { method: "DELETE" }),
   doneComingUp: (id: string) => request<{ ok: true }>(`/api/coming-up/${encodeURIComponent(id)}/done`, { method: "POST" }),

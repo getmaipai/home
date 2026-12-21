@@ -220,7 +220,7 @@ async function buildCallSheet(row: ErrandRow, deps: ErrandDeps): Promise<CallShe
 }
 
 async function end(row: ErrandRow, status: "stopped" | "failed", error: string): Promise<void> {
-  if (write(row, { status, error, found: [] })) await trigger("errand.stopped", {}, { personId: row.personId });
+  if (write(row, { status, error, found: [] })) await trigger("errand.stopped", { link: `/reminders/tasks/${encodeURIComponent(row.id)}` }, { personId: row.personId });
 }
 
 async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Promise<void> {
@@ -248,7 +248,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
       write(claimed, { planState: { steps, progress: 0, result: null }, step: "task_step" });
     } else if (claimed.step === "task_step") {
       const state = claimed.planState;
-      if (!state || state.progress >= state.steps.length) { if (write(claimed, { status: "done", step: "finish", result: state?.result ?? "Done." })) await trigger("errand.done", {}, { personId: claimed.personId }); return; }
+      if (!state || state.progress >= state.steps.length) { if (write(claimed, { status: "done", step: "finish", result: state?.result ?? "Done." })) await trigger("errand.done", { link: `/reminders/tasks/${encodeURIComponent(claimed.id)}` }, { personId: claimed.personId }); return; }
       const current = state.steps[state.progress]!;
       let found = claimed.found;
       let result: string;
@@ -290,7 +290,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
       if (!final.ok || gateText(claimed.personId, final.text).gate !== "passed") return end(claimed, "failed", "It could not write a result it can show you.");
       // Keep the pages it read as links, without their text, so the task page can list sources.
       const sources = claimed.found.map((item) => ({ title: item.title, url: item.url, text: "" }));
-      if (write(claimed, { status: "done", result: final.text, found: sources })) await trigger("errand.done", {}, { personId: claimed.personId });
+      if (write(claimed, { status: "done", result: final.text, found: sources })) await trigger("errand.done", { link: `/reminders/tasks/${encodeURIComponent(claimed.id)}` }, { personId: claimed.personId });
     } else if (claimed.step === "look") {
       const found = await deps.search(claimed.goal, person);
       if (!found.length) return end(claimed, "failed", "The search found nothing to choose from.");
@@ -307,7 +307,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
     } else if (claimed.step === "ask") {
       if (write(claimed, { status: "waiting" })) await trigger("errand.question", { link: claimed.companionId ? `/companions/${encodeURIComponent(claimed.companionId)}?tab=tasks` : "/companions?tab=tasks" }, { personId: claimed.personId });
     } else if (write(claimed, { status: "done", found: [], callSheet: await buildCallSheet(claimed, deps) })) {
-      await trigger("errand.done", {}, { personId: claimed.personId });
+      await trigger("errand.done", { link: `/reminders/tasks/${encodeURIComponent(claimed.id)}` }, { personId: claimed.personId });
     }
   } catch (error) {
     console.error(`[errands] step ${claimed.step} failed: ${error instanceof Error ? error.message : "unknown"}`);

@@ -53,11 +53,12 @@ export function ErrandsView() {
           </div>
         </div>
         {errand.status === "waiting" ? <div className="grid gap-2">
-          <p className="m-0">{i18n._({ id: "Which one should I open?", message: "Which one should I open?" })}</p>
+          <p className="m-0">{errand.question}</p>
           {errand.choices.map((choice, index) => <div key={choice.url} className="flex flex-col gap-1">
             <div><Button variant="outline" disabled={answer.busy} onClick={() => void answer.run({ id: errand.id, choice: index })}>{choice.title}</Button></div>
             {choice.detail ? <p className="m-0 text-supporting text-muted-foreground">{choice.detail}</p> : null}
           </div>)}
+          {errand.choices.length === 0 ? <Link className="underline" to={`/reminders/tasks/${encodeURIComponent(errand.id)}`}>{i18n._({ id: "Open task to answer", message: "Open task to answer" })}</Link> : null}
         </div> : null}
         {errand.status === "done" && errand.link ? <a className="underline" href={errand.link} target="_blank" rel="noreferrer noopener">{i18n._({ id: "Open the page you picked", message: "Open the page you picked" })}</a> : null}
         {errand.call_sheet ? <div className="grid gap-2 rounded-md border p-3">

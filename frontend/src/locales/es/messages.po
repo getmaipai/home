@@ -391,7 +391,7 @@ msgid "{count, plural, one {# thing to do yourself, if you like} other {# things
 msgstr "{count, plural, one {# cosa que puedes hacer tú mismo, si quieres} other {# cosas que puedes hacer tú mismo, si quieres}}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:508
+#: src/apps/chat/chatToolUis.tsx:509
 #, needs-review
 msgid "{count, plural, one {# tool call} other {# tool calls}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
 msgstr "{count, plural, one {# llamada a herramienta} other {# llamadas a herramienta}}{sites, plural, =0 {} one {, # sitio} other {, # sitios}}"
@@ -5914,12 +5914,12 @@ msgid "setting.calendar.clash_alerts.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:65
+#: src/apps/reminders/ErrandsView.tsx:66
 msgid "Call {number}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:64
+#: src/apps/reminders/ErrandsView.tsx:65
 msgid "Call sheet"
 msgstr ""
 
@@ -9684,7 +9684,7 @@ msgid "Could not load your saved articles. Check that Home is running, then try 
 msgstr "No se pudieron cargar tus artículos guardados. Comprueba que Home está en marcha e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:44
+#: src/apps/scheduled/ScheduledPage.tsx:50
 msgid "Could not load your scheduled items. Check your connection and try again."
 msgstr ""
 
@@ -11161,10 +11161,11 @@ msgstr "Grados Fahrenheit, como 72 F."
 #: src/apps/code/SessionRow.tsx:125
 #: src/apps/people/VoiceEnrollmentBody.tsx:105
 #: src/apps/reminders/ListMenu.tsx:38
-#: src/apps/scheduled/ScheduledPage.tsx:38
-#: src/apps/scheduled/ScheduledPage.tsx:39
-#: src/apps/scheduled/ScheduledPage.tsx:40
-#: src/apps/scheduled/ScheduledPage.tsx:41
+#: src/apps/scheduled/ScheduledPage.tsx:42
+#: src/apps/scheduled/ScheduledPage.tsx:43
+#: src/apps/scheduled/ScheduledPage.tsx:44
+#: src/apps/scheduled/ScheduledPage.tsx:45
+#: src/apps/scheduled/ScheduledPage.tsx:47
 #: src/apps/settings/CommandsSection.tsx:203
 #: src/apps/settings/VoiceManagerSection.tsx:127
 #: src/shell/library/LibraryItems.tsx:57
@@ -11252,7 +11253,7 @@ msgid "Delete old copy"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:38
+#: src/apps/scheduled/ScheduledPage.tsx:42
 msgid "Delete schedule: {what}"
 msgstr ""
 
@@ -11976,7 +11977,7 @@ msgid "Download MIDI"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:799
+#: src/apps/chat/chatToolUis.tsx:800
 #, needs-review
 msgid "Download original"
 msgstr "Descargar original"
@@ -16527,7 +16528,7 @@ msgid "setting.robot.brightness.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:68
+#: src/apps/reminders/ErrandsView.tsx:69
 msgid "How did the call go?"
 msgstr ""
 
@@ -17131,19 +17132,19 @@ msgid "failure.ask_form.other"
 msgstr "No pude enviar el formulario. Envíalo de nuevo en un momento."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:647
+#: src/apps/chat/chatToolUis.tsx:648
 #, needs-review
 msgid "I couldn't check on that picture"
 msgstr "No pude revisar esa imagen"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:859
+#: src/apps/chat/chatToolUis.tsx:860
 #, needs-review
 msgid "I couldn't check on that song"
 msgstr "No pude revisar esa canción"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:750
+#: src/apps/chat/chatToolUis.tsx:751
 #, needs-review
 msgid "I couldn't check on that video"
 msgstr "No pude revisar ese video"
@@ -21511,7 +21512,7 @@ msgid "Making your song"
 msgstr "Creando tu canción"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:769
+#: src/apps/chat/chatToolUis.tsx:770
 msgid "Making your video"
 msgstr ""
 
@@ -23905,12 +23906,12 @@ msgid "No music model"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:40
+#: src/apps/scheduled/ScheduledPage.tsx:44
 msgid "No next check shown"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:38
+#: src/apps/scheduled/ScheduledPage.tsx:42
 msgid "No next run"
 msgstr ""
 
@@ -23959,7 +23960,7 @@ msgid "No other voice"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:65
+#: src/apps/reminders/ErrandsView.tsx:66
 msgid "No phone number was found. Open the page to look for one."
 msgstr ""
 
@@ -24090,6 +24091,7 @@ msgid "No robots yet. An admin adds one in Settings, Home, Devices."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/scheduled/ScheduledPage.tsx:47
 #: src/shell/pages/settings/RoutinesView.tsx:21
 msgid "No run planned"
 msgstr ""
@@ -24841,7 +24843,7 @@ msgid "Nothing saved yet. Open an article and press Save to keep it here."
 msgstr "Aún no has guardado nada. Abre un artículo y pulsa Guardar para dejarlo aquí."
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:42
+#: src/apps/scheduled/ScheduledPage.tsx:48
 msgid "Nothing scheduled yet."
 msgstr ""
 
@@ -26147,6 +26149,11 @@ msgid "Open Tailscale on this computer and sign in. Home will check again automa
 msgstr "Abre Tailscale en este equipo e inicia sesión. Home lo revisará de nuevo automáticamente."
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandsView.tsx:61
+msgid "Open task to answer"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/stack/StackBrowserTab.tsx:21
 msgid "Open the Browser app"
 msgstr ""
@@ -26158,7 +26165,7 @@ msgid "setting.ui.reasoning_open.help"
 msgstr "Abre el razonamiento del modelo bajo cada respuesta del chat en lugar de mantenerlo plegado."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:62
+#: src/apps/reminders/ErrandsView.tsx:63
 msgid "Open the page you picked"
 msgstr "Abrir la página que elegiste"
 
@@ -26191,7 +26198,7 @@ msgid "Open your settings"
 msgstr "Abre tus ajustes"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:66
+#: src/apps/reminders/ErrandsView.tsx:67
 msgid "Open: {hours}"
 msgstr ""
 
@@ -26661,9 +26668,9 @@ msgstr "Paul"
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:50
 #: src/apps/reminders/ErrandTaskPage.tsx:26
-#: src/apps/scheduled/ScheduledPage.tsx:38
-#: src/apps/scheduled/ScheduledPage.tsx:39
-#: src/apps/scheduled/ScheduledPage.tsx:40
+#: src/apps/scheduled/ScheduledPage.tsx:42
+#: src/apps/scheduled/ScheduledPage.tsx:43
+#: src/apps/scheduled/ScheduledPage.tsx:44
 #: src/apps/settings/ReferenceLibrarySettings.tsx:277
 #: src/shell/pages/MusicStudioView.tsx:161
 #, needs-review
@@ -26709,7 +26716,8 @@ msgstr "Pausa las solicitudes de código hasta que reanudes. Esto no elimina cla
 #: src/apps/code/codeTranscript.ts:61
 #: src/apps/reminders/DeviceSchedulesView.tsx:29
 #: src/apps/reminders/ErrandsView.tsx:17
-#: src/apps/scheduled/ScheduledPage.tsx:40
+#: src/apps/scheduled/ScheduledPage.tsx:44
+#: src/apps/scheduled/ScheduledPage.tsx:47
 #: src/apps/settings/AssistantKeysSettings.tsx:65
 #: src/apps/settings/ReferenceLibrarySettings.tsx:89
 #: src/shell/pages/settings/RoutinesView.tsx:20
@@ -28298,7 +28306,7 @@ msgid "QR code for your Home address away from home"
 msgstr "Código QR para tu dirección de Home fuera de casa"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:797
+#: src/apps/chat/chatToolUis.tsx:798
 #: src/apps/chat/MusicCardView.tsx:111
 #, needs-review
 msgid "Quality"
@@ -28998,7 +29006,7 @@ msgid "Reminders"
 msgstr "Recordatorios"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:798
+#: src/apps/chat/chatToolUis.tsx:799
 #: src/apps/chat/MusicCardView.tsx:108
 #: src/shell/pages/MusicLibrary.tsx:115
 #: src/shell/pages/MusicSongDetails.tsx:185
@@ -29781,9 +29789,9 @@ msgstr "Resultados copiados."
 #: src/apps/code/CodeThread.tsx:260
 #: src/apps/reminders/ErrandsView.tsx:51
 #: src/apps/reminders/ErrandTaskPage.tsx:27
-#: src/apps/scheduled/ScheduledPage.tsx:38
-#: src/apps/scheduled/ScheduledPage.tsx:39
-#: src/apps/scheduled/ScheduledPage.tsx:40
+#: src/apps/scheduled/ScheduledPage.tsx:42
+#: src/apps/scheduled/ScheduledPage.tsx:43
+#: src/apps/scheduled/ScheduledPage.tsx:44
 #, needs-review
 msgid "Resume"
 msgstr "Reanudar"
@@ -29838,7 +29846,7 @@ msgstr "Retirado. El MaiPai Stack ahora decide qué motor hace cada tarea, así 
 #: src/apps/code/CodeThread.tsx:260
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/reminders/RemindersPage.tsx:203
-#: src/apps/scheduled/ScheduledPage.tsx:44
+#: src/apps/scheduled/ScheduledPage.tsx:50
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
 #: src/shell/GlobalMiniPlayer.tsx:167
@@ -30421,8 +30429,8 @@ msgid "Run microphone test"
 msgstr "Ejecutar prueba de micrófono"
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:38
-#: src/apps/scheduled/ScheduledPage.tsx:40
+#: src/apps/scheduled/ScheduledPage.tsx:42
+#: src/apps/scheduled/ScheduledPage.tsx:44
 msgid "Run now"
 msgstr ""
 
@@ -30637,7 +30645,7 @@ msgid "Save as an element"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:801
+#: src/apps/chat/chatToolUis.tsx:802
 msgid "Save as GIF"
 msgstr ""
 
@@ -30685,7 +30693,7 @@ msgid "Save on the hub"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:71
+#: src/apps/reminders/ErrandsView.tsx:72
 msgid "Save outcome"
 msgstr ""
 
@@ -31081,7 +31089,7 @@ msgstr "Programar mantenimiento"
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:39
 #: src/apps/reminders/SmartListView.tsx:14
-#: src/apps/scheduled/ScheduledPage.tsx:36
+#: src/apps/scheduled/ScheduledPage.tsx:40
 #: src/shell/coreLabels.ts:21
 #: src/shell/pages/status/StatusBoard.tsx:26
 #, needs-review
@@ -34699,6 +34707,7 @@ msgstr "Piedra"
 #: src/apps/clock/StopwatchTab.tsx:66
 #: src/apps/code/SessionView.tsx:187
 #: src/apps/reminders/ErrandTaskPage.tsx:28
+#: src/apps/scheduled/ScheduledPage.tsx:46
 #: src/apps/settings/StackChanInstallDialog.tsx:146
 #: src/apps/settings/VoiceBrowserSection.tsx:99
 #: src/apps/settings/VoiceLibraryBrowser.tsx:251
@@ -35876,7 +35885,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/apps/people/ProfileForm.tsx:191
 #: src/apps/people/VoiceEnrollmentBody.tsx:103
 #: src/apps/reminders/RemindersPage.tsx:203
-#: src/apps/scheduled/ScheduledPage.tsx:44
+#: src/apps/scheduled/ScheduledPage.tsx:50
 #: src/apps/settings/AddVoiceForm.tsx:104
 #: src/apps/settings/AddVoiceForm.tsx:151
 #: src/apps/settings/AssistantKeysSettings.tsx:74
@@ -37432,7 +37441,7 @@ msgid "the recorded voice engine"
 msgstr "el motor de voz grabado"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:828
+#: src/apps/chat/chatToolUis.tsx:829
 msgid "The reference sheet made from your pictures"
 msgstr ""
 
@@ -37991,7 +38000,7 @@ msgid "There is nothing new to apply."
 msgstr "No hay nada nuevo que aplicar."
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:37
+#: src/apps/scheduled/ScheduledPage.tsx:41
 msgid "There is nothing scheduled here yet."
 msgstr ""
 
@@ -42069,11 +42078,6 @@ msgid "Which of Standard, Boost and Max this computer can ever run for each kind
 msgstr "Cuál de Standard, Boost y Max puede ejecutar este ordenador para cada tipo de trabajo."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:56
-msgid "Which one should I open?"
-msgstr "¿Cuál abro?"
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2032
 #, needs-review
 msgid "setting.search.web_sources.help"
@@ -42404,13 +42408,13 @@ msgid "setting.person.family_files.exclude.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:514
+#: src/apps/chat/chatToolUis.tsx:515
 #, needs-review
 msgid "Worked for {minutes, plural, one {# minute} other {# minutes}}, {steps, plural, one {# step} other {# steps}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
 msgstr "Trabajó durante {minutes, plural, one {# minuto} other {# minutos}}, {steps, plural, one {# paso} other {# pasos}}{sites, plural, =0 {} one {, # sitio} other {, # sitios}}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:511
+#: src/apps/chat/chatToolUis.tsx:512
 #, needs-review
 msgid "Worked for {seconds, plural, one {# second} other {# seconds}}, {steps, plural, one {# step} other {# steps}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
 msgstr "Trabajó durante {seconds, plural, one {# segundo} other {# segundos}}, {steps, plural, one {# paso} other {# pasos}}{sites, plural, =0 {} one {, # sitio} other {, # sitios}}"
@@ -43536,7 +43540,7 @@ msgid "setting.ui.home_layout.option.shelves"
 msgstr "Tus programas, música y cosas que hiciste están al frente con el día al lado."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:859
+#: src/apps/chat/chatToolUis.tsx:860
 #: src/shell/pages/MusicComposer.tsx:143
 #, needs-review
 msgid "Your song"

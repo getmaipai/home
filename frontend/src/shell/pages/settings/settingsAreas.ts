@@ -23,7 +23,7 @@ export const SETTINGS_AREAS = [...(areasFile.areas as unknown as SettingsAreaDef
       ...(card.links ? { links: card.links.map((link) => link.label === "Memories" ? { ...link, href: "/settings/data?tab=data" } : link) } : {}),
     })) } : {}),
     // ASSIST-SETTINGS-01: the do, ask or never rules sit where a person looks for limits, not only among the Stack's AI settings.
-    ...(section.id === "privacy" ? { cards: [...(section.cards ?? []), { label: "What it may do without asking", view: "home.without_asking", tab: "privacy", min_role: "admin" as const }] } : {}),
+    ...(section.id === "privacy" ? { cards: [...(section.cards ?? []), { label: "What it may do without asking", view: "home.without_asking", tab: "privacy", min_role: "adult" as const }] } : {}),
   })),
 }));
 
