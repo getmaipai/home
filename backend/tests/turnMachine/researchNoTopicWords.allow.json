@@ -40,6 +40,21 @@
       "file": "nodes/policy.ts",
       "word": "films",
       "reason": "the make_film chat tool's own name and module path (a feature of this app), not a subject of research"
+    },
+    {
+      "file": "nodes/context.ts",
+      "word": "television",
+      "reason": "HUM-97 heard words: the television is a device in the room whose audio was heard, not a research topic"
+    },
+    {
+      "file": "nodes/policy.ts",
+      "word": "television",
+      "reason": "HUM-97 policy gate: names the television as the source of heard words, not a research topic"
+    },
+    {
+      "file": "nodes/answer.ts",
+      "word": "television",
+      "reason": "HUM-97 refusal line tells the person the robot is following the television in the room"
     }
   ]
 }
