@@ -416,7 +416,8 @@ describe("what the page asks for", () => {
       open(makePerson("owner"), `/settings/${page}`);
       await waitFor(() => expect(fixture!.scopes.length).toBeGreaterThan(0));
       expect(fixture!.scopes.some((scope) => scope.split("&")[0] === "household")).toBe(true);
-      expect(fixture!.scopes.every((scope) => scope.split("&")[0] === "household")).toBe(true);
+      // Privacy and safety also lists the viewer's own written approval rules, so it reads their scope too.
+      expect(fixture!.scopes.every((scope) => scope.split("&")[0] === "household" || (page === "privacy" && scope === "person:person-owner"))).toBe(true);
       expect(fixture!.requests.some((r) => /scope=person%3A(?!person-owner)/.test(r))).toBe(false);
       cleanup();
       fixture!.restore();
