@@ -41,7 +41,7 @@ describe("setup restore backups", () => {
     resetDb();
     const source = join(backupDir, info.filename);
     const copyName = "received.db.enc";
-    writeFileSync(join(backupDir, copyName), await Bun.file(source).arrayBuffer());
+    writeFileSync(join(backupDir, copyName), new Uint8Array(await Bun.file(source).arrayBuffer()));
     const key = getOrCreateHexKey("backup");
     // Corrupt the authenticated header to simulate a key from another emergency kit.
     const corrupt = new Uint8Array(await Bun.file(source).arrayBuffer()); corrupt[0] = corrupt[0]! ^ 0xff;
@@ -53,7 +53,7 @@ describe("setup restore backups", () => {
     expect(key).toHaveLength(64);
     writeFileSync(join(backupDir, copyName), new Uint8Array([0, 1, 2, 3]));
     const malformed = await new TestClient().post("/api/setup/restore/stage", { filename: copyName });
-    expect((await malformed.json()).error).toBe("That key does not open this backup. Check the emergency kit key and try again.");
+    expect(((await malformed.json()) as { error: string }).error).toBe("That key does not open this backup. Check the emergency kit key and try again.");
     writeFileSync(join(backupDir, copyName), await Bun.file(source).arrayBuffer());
     const right = await new TestClient().post("/api/setup/restore/stage", { filename: copyName });
     const responseBody = await right.json() as { pending: { stagedByPersonId: string }; next: string };
