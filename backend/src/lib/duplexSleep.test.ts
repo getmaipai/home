@@ -248,7 +248,7 @@ describe("sleep request session flow", () => {
     session.audio(micFrame());
     await settle();
     // The utterance is shorter than SHORT_SPEECH_MS, so it lands as a filler.
-    f.advance(300 / 1000);
+    f.advance(150 / 1000);
     session.audio(micFrame());
     await settle();
     for (let i = 0; i < 20; i += 1) {

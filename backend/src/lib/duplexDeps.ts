@@ -148,10 +148,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   /** Wall clock ms of the last prompt cache prime, for the warm throttle. */
   let lastWarmAt = 0;
   let partners: PartnerState = newState(null);
-  const name = partnerNameFor(actor);
+  const name = () => partnerNameFor(actor);
 
   // Talk timing, step 1: one per-robot switch, off by default. Names: the robot's own name and its companion's.
-  const robotNames = () => [...new Set([robot?.name, name].filter((n): n is string => !!n))];
+  const robotNames = () => [...new Set([robot?.name, name()].filter((n): n is string => !!n))];
   const addressed = robotDeviceId ? makeAddressedGate({ deviceId: robotDeviceId, names: robotNames, judge: judgeAddressed, personId: actor.id }) : null;
 
   /** A spoken command for this robot, or null. Volume goes through the robot's own robot.volume setting, as the speaker. */
@@ -181,7 +181,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   async function gate(input: { clip: Float32Array; text: string; sustainedMs: number }): Promise<"take" | "ignore"> {
     const woken = addressed?.wokePending() === true;
     const print = voicePrintAllowed(actor) ? await embedClip(input.clip) : null;
-    const verdict = decide(partners, { text: input.text, sustainedMs: input.sustainedMs, print }, name);
+    const verdict = decide(partners, { text: input.text, sustainedMs: input.sustainedMs, print }, name());
     partners = verdict.state;
     // The first line after a wake, over an opening notice or offer, is the person who woke the robot.
     return woken ? "take" : verdict.action;

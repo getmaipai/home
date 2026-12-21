@@ -391,6 +391,7 @@ describe("makeDuplexDeps gate", () => {
     const actor = addPerson("person-nova", "adult");
     setPersonSetting(actor.id, "persona.active_id", "buddy");
     setPersonSetting(actor.id, "person.voice.match", true);
+    setPersonSetting(actor.id, "person.voice_print.enrollment", true);
     expect(setHouseholdSettingValue(GATE_KEY, true).ok).toBe(true);
     __resetSettingsCacheForTests();
     installStack(() => print(nextPrint));
@@ -416,6 +417,7 @@ describe("makeDuplexDeps gate", () => {
   test("grades overlaps against the companion name", async () => {
     const actor = addPerson("person-sage", "adult");
     setPersonSetting(actor.id, "person.voice.match", true);
+    setPersonSetting(actor.id, "person.voice_print.enrollment", true);
     expect(setHouseholdSettingValue(GATE_KEY, true).ok).toBe(true);
     __resetSettingsCacheForTests();
     installStack(() => print(nextPrint));
@@ -433,6 +435,7 @@ describe("makeDuplexDeps gate", () => {
   test("prints nothing for a child and sends no clip to the engine", async () => {
     const actor = addPerson("person-pip", "child");
     setPersonSetting(actor.id, "person.voice.match", true);
+    setPersonSetting(actor.id, "person.voice_print.enrollment", true);
     expect(setHouseholdSettingValue(GATE_KEY, true).ok).toBe(true);
     __resetSettingsCacheForTests();
     installStack(() => print(nextPrint));
@@ -461,6 +464,7 @@ describe("makeDuplexDeps gate", () => {
   test("keeps working when the engine cannot answer", async () => {
     const actor = addPerson("person-sage", "adult");
     setPersonSetting(actor.id, "person.voice.match", true);
+    setPersonSetting(actor.id, "person.voice_print.enrollment", true);
     expect(setHouseholdSettingValue(GATE_KEY, true).ok).toBe(true);
     __resetSettingsCacheForTests();
     __setStackClientForTests({
