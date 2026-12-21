@@ -18,6 +18,7 @@ import { isOwnerOrAdminRole } from "@/lib/api";
 import { useContext } from "react";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { useCompanionStills } from "@/apps/chat/useCompanionAvatar";
+import { HouseholdApprovals } from "@/shell/pages/HouseholdApprovals";
 
 // ACTIVITY-PAGE-01 (PRO-LOOK-01 sections 20 to 25; RULES.md S6, the Activity row) plus ACTIVITY-MERGE-01: the viewer's own jobs and
 // status messages in one list, newest first, grouped by day, each drawn as the kit StatusCard. The hub words every line
@@ -143,6 +144,7 @@ export function ActivityPage() {
       {muted === "thread-failed" ? (
         <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "The conversation was not muted", message: "The conversation was not muted" })} line={i18n._({ id: "Check that this computer is online, then try again.", message: "Check that this computer is online, then try again." })} icon={leadIcon("failed")} />
       ) : null}
+      <HouseholdApprovals />
       <AsyncState
         data={feed.activity.data ?? (feed.items.length ? { items: [], seenAt: null, dot: "none" as const } : undefined)}
         error={feed.isError && feed.items.length === 0}

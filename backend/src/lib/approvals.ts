@@ -11,7 +11,7 @@
 // issues already use elsewhere in this org's own workflow.
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { approvals } from "@/db/schema";
+import { approvals, people } from "@/db/schema";
 import { newApprovalId } from "@/lib/id";
 import { trigger } from "@/lib/notifications";
 import type { OpResult } from "@/lib/entities";
@@ -34,6 +34,8 @@ export interface ApprovalView {
   decidedByPersonId: string | null;
   decidedAt: string | null;
   createdAt: string;
+  summary: string;
+  askedBy: string;
 }
 
 function toView(row: ApprovalRow): ApprovalView {
@@ -46,6 +48,8 @@ function toView(row: ApprovalRow): ApprovalView {
     decidedByPersonId: row.decidedByPersonId,
     decidedAt: row.decidedAt,
     createdAt: row.createdAt,
+    summary: summarizeApproval(row.kind, JSON.parse(row.details) as Record<string, unknown>),
+    askedBy: db.select({ name: people.displayName }).from(people).where(eq(people.id, row.personId)).get()?.name ?? "Someone",
   };
 }
 

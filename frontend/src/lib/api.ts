@@ -1843,6 +1843,7 @@ export const api = {
   markActivitySeen: () => request<{ seenAt: string }>("/api/activity/seen", { method: "POST" }),
   clearActivity: (body: { keys?: string[]; all?: boolean }) => request<ActivityListView>("/api/activity/clear", { method: "POST", body: JSON.stringify(body) }),
   stopJob: (id: string) => request<{ ok: true }>(`/api/jobs/${encodeURIComponent(id)}/stop`, { method: "POST" }),
+  pendingApprovals: () => request<{ id: string; personId: string; summary: string; askedBy: string }[]>("/api/approvals?status=pending"),
   decideApproval: (id: string, decision: "approve" | "deny") =>
     request<{ id: string }>(`/api/approvals/${encodeURIComponent(id)}/${decision}`, { method: "POST" }),
   notificationHistory: () => request<NotificationDeliveryView[]>("/api/notifications/history"),

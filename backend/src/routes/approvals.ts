@@ -18,6 +18,8 @@ const ApprovalSchema = z.object({
   decidedByPersonId: z.string().nullable(),
   decidedAt: z.string().nullable(),
   createdAt: z.string(),
+  summary: z.string(),
+  askedBy: z.string(),
 });
 
 const createRoute_ = createRoute({
