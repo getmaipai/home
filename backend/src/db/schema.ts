@@ -1369,6 +1369,20 @@ export const notificationHolds = sqliteTable("notification_holds", {
   values: text("values_json"),
 });
 
+export const webPushDevices = sqliteTable("web_push_devices", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  deviceId: text("device_id").notNull(),
+  endpoint: text("endpoint").notNull(),
+  expiresAt: text("expires_at"),
+  lastSeenAt: text("last_seen_at").notNull(),
+}, (table) => [uniqueIndex("web_push_devices_person_device_idx").on(table.personId, table.deviceId)]);
+
+export const webPushPresence = sqliteTable("web_push_presence", {
+  personId: text("person_id").primaryKey().references(() => people.id, { onDelete: "cascade" }),
+  seenAt: text("seen_at").notNull(),
+});
+
 // SAFETY-ALARM-01: durable alarm state and action audit, with no transcript
 // or model output in this path.
 export const safetyAlarms = sqliteTable("safety_alarms", {

@@ -1826,6 +1826,10 @@ export const api = {
   confirmRelationship: (id: string) =>
     request<Relationship>(`/api/relationships/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ confirm: true }) }),
   notifications: () => request<NotificationDeliveryView[]>("/api/notifications"),
+  closedPushKey: () => request<{ publicKey: string | null }>("/api/notifications/closed-push/key"),
+  closedPushPresence: () => request<void>("/api/notifications/closed-push/presence", { method: "POST" }),
+  closedPushStatus: (deviceId: string) => request<{ enabled: boolean }>(`/api/notifications/closed-push/device/${encodeURIComponent(deviceId)}`),
+  saveClosedPushDevice: (body: { deviceId: string; endpoint: string | null; expiresAt?: string | null }) => request<{ enabled: boolean }>("/api/notifications/closed-push/device", { method: "PUT", body: JSON.stringify(body) }),
   // ACTIVITY-01d: the Running now panel. One list per viewer (the service
   // already filters by age band); stop, approve and deny act on one row.
   jobs: () => request<HomeJobView[]>("/api/jobs"),

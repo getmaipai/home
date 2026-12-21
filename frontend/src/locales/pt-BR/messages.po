@@ -5199,7 +5199,7 @@ msgid "Browser"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:42
+#: src/shell/pages/settings/SettingsSectionContent.tsx:43
 msgid "Browser permission was not granted, so alerts are off."
 msgstr ""
 
@@ -10370,7 +10370,7 @@ msgid "setting.network.lan_exposure.option.lan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:51
+#: src/shell/pages/settings/SettingsSectionContent.tsx:52
 msgid "Devices on your home network will be able to reach Home."
 msgstr ""
 
@@ -14625,12 +14625,12 @@ msgid "settings.attention.install.running.line"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:52
+#: src/shell/pages/settings/SettingsSectionContent.tsx:53
 msgid "Home will restart after this is saved. {reach} Continue?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:46
+#: src/shell/pages/settings/SettingsSectionContent.tsx:47
 msgid "Home will restart after this is saved. Devices will use maipai.local:{port}. Continue?"
 msgstr ""
 
@@ -15646,7 +15646,7 @@ msgid "Incognito can't turn on partway through a chat. Start a new chat to go in
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:166
+#: src/shell/pages/settings/SettingsSectionContent.tsx:181
 msgid "Incognito is on, so places cannot be added or renamed until you turn it off."
 msgstr ""
 
@@ -21286,8 +21286,8 @@ msgid "No cap set"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:48
-#: src/shell/pages/settings/SettingsSectionContent.tsx:54
+#: src/shell/pages/settings/SettingsSectionContent.tsx:49
+#: src/shell/pages/settings/SettingsSectionContent.tsx:55
 msgid "No change was made."
 msgstr ""
 
@@ -23283,7 +23283,7 @@ msgid "setting.network.lan_exposure.option.loopback"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:51
+#: src/shell/pages/settings/SettingsSectionContent.tsx:52
 msgid "Only this computer will be able to reach Home."
 msgstr ""
 
@@ -28764,7 +28764,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:69
-#: src/shell/pages/settings/SettingsSectionContent.tsx:109
+#: src/shell/pages/settings/SettingsSectionContent.tsx:110
 msgid "Set up away access"
 msgstr ""
 
@@ -34317,7 +34317,7 @@ msgid "This browser cannot run the Equalizer because Web Audio is unavailable. U
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:41
+#: src/shell/pages/settings/SettingsSectionContent.tsx:42
 msgid "This browser cannot show system alerts."
 msgstr ""
 
@@ -35345,6 +35345,11 @@ msgid "Turn off"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/SettingsSectionContent.tsx:182
+msgid "Turn off alerts when Home is closed"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/media/SleepMenu.tsx:25
 msgid "Turn off the timer"
 msgstr ""
@@ -35362,6 +35367,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/StackAdminLink.tsx:74
 msgid "Turn on admin page over Tailscale"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/SettingsSectionContent.tsx:182
+msgid "Turn on alerts when Home is closed"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -37176,7 +37186,7 @@ msgid "settings.attention.search.ready"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:102
+#: src/shell/pages/settings/SettingsSectionContent.tsx:103
 msgid "Web search rules"
 msgstr ""
 

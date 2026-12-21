@@ -1793,6 +1793,13 @@
       "when": 1797827425606,
       "tag": "0256_absurd_chimera",
       "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "6",
+      "when": 1797827425608,
+      "tag": "0257_closed_browser_push",
+      "breakpoints": true
     }
   ]
 }

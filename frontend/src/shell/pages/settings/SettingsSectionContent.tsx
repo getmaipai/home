@@ -1,7 +1,7 @@
 import { TelegramLink } from "./TelegramLink";
 import { BarkSettings } from "@/apps/settings/BarkSettings";
 import { i18n } from "@lingui/core";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -31,6 +31,7 @@ const MINOR_DDGS_ONLY = ["search.ddgs_for_minors"];
 const minorDdgsTitle = () => ({ "household.search": i18n._({ id: "Teens and children", message: "Teens and children" }) });
 
 const ChevronDown = getIcon("chevron-down");
+function closedPushDeviceId() { const key = "maipai.closed-push-device"; let value = localStorage.getItem(key); if (!value) { value = crypto.randomUUID(); localStorage.setItem(key, value); } return value; }
 
 /** The per-key hook the renderer runs before a write: turning browser alerts
  * on first asks the browser for permission (the one thing the old settings
@@ -137,6 +138,20 @@ export function SettingsSectionContent(props: SectionContentProps) {
   const viewProps = { person, onPersonChange, tab: props.tab };
   // The place calls (search, save, rename) are made only on a page that draws a location row, and not at all in Incognito.
   const { on: incognito } = useIncognitoContext();
+  const [closedPushEnabled, setClosedPushEnabled] = useState(false);
+  const [closedPushBusy, setClosedPushBusy] = useState(false);
+  useEffect(() => { if (["owner", "admin", "adult"].includes(viewer.role)) void api.closedPushStatus(closedPushDeviceId()).then((state) => setClosedPushEnabled(state.enabled)).catch(() => {}); }, [viewer.role, person.id]);
+  async function toggleClosedPush() {
+    setClosedPushBusy(true);
+    try {
+      const id = closedPushDeviceId(); const registration = await navigator.serviceWorker.ready; const existing = await registration.pushManager.getSubscription();
+      if (closedPushEnabled && existing) { await api.saveClosedPushDevice({ deviceId: id, endpoint: null }); await existing.unsubscribe(); setClosedPushEnabled(false); return; }
+      if (await Notification.requestPermission() !== "granted") return;
+      const { publicKey } = await api.closedPushKey(); if (!publicKey) return;
+      const sub = existing ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(publicKey.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)) });
+      await api.saveClosedPushDevice({ deviceId: id, endpoint: sub.endpoint, expiresAt: sub.expirationTime ? new Date(sub.expirationTime).toISOString() : null }); setClosedPushEnabled(true);
+    } finally { setClosedPushBusy(false); }
+  }
   const drawsPlaces = section.kind === "keys" && (section.cards ?? []).some((card) => registry.some((k) => k.selector === ("location" as string) && k.lives_in === card.group && k.scope === card.scope));
   const places = { household: usePlaceAdapter("household", { enabled: drawsPlaces, incognito }), person: usePlaceAdapter("person", { enabled: drawsPlaces, incognito }) };
   const tabView = section.tabs?.find((item) => item.id === props.tab)?.view;
@@ -164,7 +179,7 @@ export function SettingsSectionContent(props: SectionContentProps) {
         if (card.links) return <SettingsLinks key={card.label} label={card.label} links={card.links.map((link) => ({ label: link.label, href: resolveHref(link.href, viewer) }))} />;
         return <div key={`${card.scope}:${card.group}`}>
           {incognito && drawsPlaces ? <p className="text-sm text-muted-foreground">{i18n._({ id: "Incognito is on, so places cannot be added or renamed until you turn it off.", message: "Incognito is on, so places cannot be added or renamed until you turn it off." })}</p> : null}
-{keysCard(card, viewer, props, returnPath, places)}{card.group === "person.notifications" && viewer.selfId === person.id ? <><TelegramLink /><BarkSettings personId={person.id} canSetServer={viewer.role === "owner" || viewer.role === "admin"} /></> : null}</div>;
+{keysCard(card, viewer, props, returnPath, places)}{card.group === "person.notifications" && viewer.selfId === person.id ? <><TelegramLink /><BarkSettings personId={person.id} canSetServer={viewer.role === "owner" || viewer.role === "admin"} />{["owner", "admin", "adult"].includes(viewer.role) ? <Button type="button" disabled={closedPushBusy} onClick={() => void toggleClosedPush()}>{closedPushEnabled ? i18n._({ id: "Turn off alerts when Home is closed", message: "Turn off alerts when Home is closed" }) : i18n._({ id: "Turn on alerts when Home is closed", message: "Turn on alerts when Home is closed" })}</Button> : null}</> : null}</div>;
       })}
       {section.trail_view && (section.view_tab === undefined || section.view_tab === props.tab) ? <SettingsView view={section.trail_view} {...viewProps} /> : null}
       {section.id === "data" && (props.tab === undefined || props.tab === "data") && canViewFaceEnrollment(person, person) ? <KitCard><FaceEnrollmentBody profile={person} viewer={person} /></KitCard> : null}

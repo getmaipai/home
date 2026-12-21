@@ -24,6 +24,7 @@ import { hashSessionToken, issueSession, sessionSignInSource } from "@/lib/sessi
 import { deviceTokens } from "@/db/schema";
 import { hashSecret, secretDigitsOf } from "@/lib/secret";
 import { clearFailedAttempts } from "@/lib/credentialLockout";
+import { removeClosedPushDevices } from "@/lib/closedBrowserPush";
 import { verifyAgainstRecord } from "@/lib/secretCheck";
 import { getClientIp, throttleCheck } from "@/lib/secretThrottle";
 import { newPersonId } from "@/lib/id";
@@ -402,6 +403,7 @@ auth.openapi(logoutRoute, (c) => {
   const token = getCookie(c, "session");
   // HANDOFF-01: a signed-out browser must take no more play commands. The person's other signed-in screens reconnect by themselves.
   const leaving = c.get("person") as PersonRow;
+  removeClosedPushDevices(leaving.id);
   for (const screen of ownScreens(leaving)) if (screen.kind !== "robot") closeDeviceCommandChannel(screen.id);
   if (token) {
     db.delete(sessions).where(eq(sessions.tokenHash, hashSessionToken(token))).run();

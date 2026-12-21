@@ -5774,7 +5774,7 @@ msgid "Browser"
 msgstr "Navegador"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:42
+#: src/shell/pages/settings/SettingsSectionContent.tsx:43
 #, needs-review
 msgid "Browser permission was not granted, so alerts are off."
 msgstr "No se concedió el permiso del navegador. Las alertas están apagadas."
@@ -11506,7 +11506,7 @@ msgid "setting.network.lan_exposure.option.lan"
 msgstr "Los dispositivos de tu red doméstica pueden conectarse."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:51
+#: src/shell/pages/settings/SettingsSectionContent.tsx:52
 #, needs-review
 msgid "Devices on your home network will be able to reach Home."
 msgstr "Los dispositivos de tu red de hogar podrán acceder a Home."
@@ -16240,13 +16240,13 @@ msgid "settings.attention.install.running.line"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:52
+#: src/shell/pages/settings/SettingsSectionContent.tsx:53
 #, needs-review
 msgid "Home will restart after this is saved. {reach} Continue?"
 msgstr "Home se reiniciará al guardar esto. {reach} ¿Continuar?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:46
+#: src/shell/pages/settings/SettingsSectionContent.tsx:47
 #, needs-review
 msgid "Home will restart after this is saved. Devices will use maipai.local:{port}. Continue?"
 msgstr "Home se reiniciará al guardar esto. Los dispositivos usarán maipai.local:{port}. ¿Continuar?"
@@ -17364,7 +17364,7 @@ msgid "Incognito can't turn on partway through a chat. Start a new chat to go in
 msgstr "No puedes activar el modo incógnito a mitad de una conversación. Abre una nueva para usarlo."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:166
+#: src/shell/pages/settings/SettingsSectionContent.tsx:181
 #, needs-review
 msgid "Incognito is on, so places cannot be added or renamed until you turn it off."
 msgstr "El modo incógnito está activo. No puedes añadir ni renombrar lugares hasta que lo apagues."
@@ -23594,8 +23594,8 @@ msgid "No cap set"
 msgstr "Sin límite definido"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:48
-#: src/shell/pages/settings/SettingsSectionContent.tsx:54
+#: src/shell/pages/settings/SettingsSectionContent.tsx:49
+#: src/shell/pages/settings/SettingsSectionContent.tsx:55
 #, needs-review
 msgid "No change was made."
 msgstr "No se hicieron cambios."
@@ -25784,7 +25784,7 @@ msgid "setting.network.lan_exposure.option.loopback"
 msgstr "Solo este equipo puede conectarse."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:51
+#: src/shell/pages/settings/SettingsSectionContent.tsx:52
 #, needs-review
 msgid "Only this computer will be able to reach Home."
 msgstr "Solo este ordenador podrá acceder a Home."
@@ -31830,7 +31830,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:69
-#: src/shell/pages/settings/SettingsSectionContent.tsx:109
+#: src/shell/pages/settings/SettingsSectionContent.tsx:110
 #, needs-review
 msgid "Set up away access"
 msgstr "Configurar acceso externo"
@@ -37931,7 +37931,7 @@ msgid "This browser cannot run the Equalizer because Web Audio is unavailable. U
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:41
+#: src/shell/pages/settings/SettingsSectionContent.tsx:42
 #, needs-review
 msgid "This browser cannot show system alerts."
 msgstr "Este navegador no puede mostrar alertas del sistema."
@@ -39076,6 +39076,11 @@ msgid "Turn off"
 msgstr "Desactivar"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/SettingsSectionContent.tsx:182
+msgid "Turn off alerts when Home is closed"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/media/SleepMenu.tsx:25
 #, needs-review
 msgid "Turn off the timer"
@@ -39095,6 +39100,11 @@ msgstr "Activar"
 #. js-lingui-explicit-id
 #: src/apps/settings/StackAdminLink.tsx:74
 msgid "Turn on admin page over Tailscale"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/SettingsSectionContent.tsx:182
+msgid "Turn on alerts when Home is closed"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -41114,7 +41124,7 @@ msgid "settings.attention.search.ready"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:102
+#: src/shell/pages/settings/SettingsSectionContent.tsx:103
 #, needs-review
 msgid "Web search rules"
 msgstr "Reglas de búsqueda web"
