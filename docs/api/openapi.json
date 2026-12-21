@@ -14306,7 +14306,7 @@
           "turn"
         ],
         "summary": "Read the robot turn timeline (owner/admin only)",
-        "description": "Stages, times and machine reasons for recent robot turns, newest last. No words, names or record ids. Empty while the setting diagnostics.turn_trace is off.",
+        "description": "Stages, times and machine reasons for recent robot turns, newest last. No words, names or record ids: heard and said words stay in the hub's local file. Empty while the setting diagnostics.turn_trace is off.",
         "responses": {
           "200": {
             "description": "The recorded turns and the same as plain text.",

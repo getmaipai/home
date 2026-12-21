@@ -1601,7 +1601,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotSourceEvidence.ts` | DUPLEX_MAX_ALIGN_MS, MIN_AGREEING_SAMPLES, EMPTY_LOOKS_FOR_LOUDSPEAKER, SAME_PLACE_RAD, summarizeEvidence, makeEmptyDirections |
 | `backend/src/lib/robotSsh.ts` | RobotPasswordRotationError, ROTATE_COMMAND, readRobotHostKey, rotateRobotPassword |
 | `backend/src/lib/robotTraceStages.ts` | ROBOT_STAGES |
-| `backend/src/lib/robotTurnTrace.ts` | turnTraceDir, timelineFile, turnTraceOn, clearTurnTraces, beginTurnTrace, noteTurnStage |
+| `backend/src/lib/robotTurnTrace.ts` | turnTraceDir, timelineFile, turnTraceOn, startTurnTraceSweep, noteTurnWords, withoutWords |
 | `backend/src/lib/robotTvAssessment.ts` | assessTvSpeech |
 | `backend/src/lib/robotTvDirection.ts` | readRobotTvDirections, matchesIgnoredTvDirection, updateRobotTvDirection, isTvCalibrationPhrase, wakePhrasePresent, shouldDropTvUtterance |
 | `backend/src/lib/robotTvLearning.ts` | TV_QUIET_MS, beginTvObservation, forgetLearnedTv, clearLearnedTv, expireLearnedTv, observeTvDirection |
