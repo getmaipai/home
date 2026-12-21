@@ -13694,6 +13694,16 @@ msgid "setting.content.unrated.web.option.no"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:60
+msgid "setting.alarms.volume.option_label.high"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1714
+msgid "setting.robot.dance.auto_sensitivity.option_label.high"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1841
 msgid "setting.robot.wake.physical_sensitivity.option_label.high"
 msgstr ""
@@ -13711,16 +13721,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1877
 msgid "setting.robot.wake.voice_word_sensitivity.option_label.high"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:60
-msgid "setting.alarms.volume.option_label.high"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1714
-msgid "setting.robot.dance.auto_sensitivity.option_label.high"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -18451,6 +18451,16 @@ msgid "Loud"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:58
+msgid "setting.alarms.volume.option_label.low"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1712
+msgid "setting.robot.dance.auto_sensitivity.option_label.low"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1839
 msgid "setting.robot.wake.physical_sensitivity.option_label.low"
 msgstr ""
@@ -18468,16 +18478,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1875
 msgid "setting.robot.wake.voice_word_sensitivity.option_label.low"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:58
-msgid "setting.alarms.volume.option_label.low"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1712
-msgid "setting.robot.dance.auto_sensitivity.option_label.low"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -19636,6 +19636,16 @@ msgid "setting.news.default_topics.teen.option.health"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:59
+msgid "setting.alarms.volume.option_label.medium"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1713
+msgid "setting.robot.dance.auto_sensitivity.option_label.medium"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1840
 msgid "setting.robot.wake.physical_sensitivity.option_label.medium"
 msgstr ""
@@ -19656,13 +19666,8 @@ msgid "setting.robot.wake.voice_word_sensitivity.option_label.medium"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:59
-msgid "setting.alarms.volume.option_label.medium"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1713
-msgid "setting.robot.dance.auto_sensitivity.option_label.medium"
+#: src/lib/settingCopy.generated.ts:1710
+msgid "setting.robot.dance.auto_sensitivity.option.medium"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -19683,11 +19688,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1873
 msgid "setting.robot.wake.voice_word_sensitivity.option.medium"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1710
-msgid "setting.robot.dance.auto_sensitivity.option.medium"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -37026,13 +37026,13 @@ msgid "setting.reference.download.when.option.window"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1866
-msgid "setting.robot.wake.voice_word.label"
+#: src/lib/settingCopy.generated.ts:918
+msgid "setting.engines.wakeword.choice.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:918
-msgid "setting.engines.wakeword.choice.label"
+#: src/lib/settingCopy.generated.ts:1866
+msgid "setting.robot.wake.voice_word.label"
 msgstr ""
 
 #. js-lingui-explicit-id
