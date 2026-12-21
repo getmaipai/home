@@ -1,125 +1,119 @@
 #!/usr/bin/env bun
 import "../../scripts/runTemp";
-// Step 8: "the restore drill: a script that restores the latest backup
-// into a temporary data directory and boots it headless with a sign-in;
-// the release skill runs it" (2.5). This is that script - a real proof,
-// on every release, that a backup this build produced can actually come
-// back: decrypt, open under this build's schema-version check, boot the
-// real server against it, and confirm the real sign-in surface
-// (GET /api/auth/profiles, the household's own picker, public by design)
-// answers with real people in it.
-//
-// Deliberately does not attempt a full PIN/password sign-in ceremony:
-// that needs a real secret this script has no business knowing (or
-// storing to know), and a release running unattended cannot type one in
-// anyway. Confirming the picker itself renders the restored household is
-// the honest stopping point - it proves every layer below the actual
-// secret check (decrypt, schema, boot, roster) really works.
-//
-// Lives in backend/ (not the top-level scripts/) because it needs this
-// package's own modules (backupCrypto, paths) directly rather than
-// shelling out to them - scripts/restore-drill.sh is the thin top-level
-// wrapper the release skill (a separate, org-level repo) actually calls,
-// matching scripts/check.sh's own "cd here, then bun run" convention.
-import { existsSync, readdirSync, mkdtempSync, rmSync, mkdirSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawn } from "node:child_process";
-import { decryptFile } from "../src/lib/backupCrypto";
-import { backupDir as realBackupDir } from "../src/lib/paths";
+import { spawn, type ChildProcess } from "node:child_process";
+import { Database } from "bun:sqlite";
 
-const DRILL_PORT = Number(process.env.RESTORE_DRILL_PORT ?? 18787);
-const BOOT_TIMEOUT_MS = 30_000;
-const POLL_INTERVAL_MS = 500;
-
-function latestBackupFilename(dir: string): string | null {
-  if (!existsSync(dir)) return null;
-  const files = readdirSync(dir)
-    .filter((f) => f.endsWith(".db.enc"))
-    .map((f) => ({ f, mtime: Bun.file(join(dir, f)).lastModified }));
-  if (files.length === 0) return null;
-  files.sort((a, b) => b.mtime - a.mtime);
-  return files[0]!.f;
+const ROOT = join(import.meta.dir, "../..");
+const TIMEOUT = 60_000;
+const started = Date.now();
+const steps: Array<{ name: string; seconds: number }> = [];
+function step(name: string, at: number) { const seconds = (Date.now() - at) / 1000; steps.push({ name, seconds }); console.log(`[restore-drill] ${name}: ${seconds.toFixed(1)} s`); }
+async function port(): Promise<number> {
+  const server = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } });
+  const selected = server.port;
+  server.stop(true);
+  return selected;
 }
-
-async function waitForServer(port: number): Promise<void> {
-  const deadline = Date.now() + BOOT_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`http://localhost:${port}/api/auth/profiles`);
-      if (res.ok) return;
-    } catch {
-      // Not up yet - keep polling.
+async function ready(p: number, child: ChildProcess, dataDir: string): Promise<void> {
+  let log = "";
+  child.stdout?.on("data", (chunk) => { log += chunk.toString(); });
+  child.stderr?.on("data", (chunk) => { log += chunk.toString(); });
+  const until = Date.now() + TIMEOUT;
+  while (Date.now() < until) {
+    if (child.exitCode !== null) {
+      const files = join(dataDir, "logs");
+      const diskLog = existsSync(files) ? readdirSync(files).filter((name) => name.endsWith(".log")).map((name) => readFileSync(join(files, name), "utf8")).join("\n") : "";
+      throw new Error(`hub exited early (${child.exitCode}): ${log}\n${diskLog}`);
     }
-    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
+    try { if ((await fetch(`http://127.0.0.1:${p}/api/auth/profiles`)).ok) return; } catch {}
+    await Bun.sleep(200);
   }
-  throw new Error(`hub did not answer GET /api/auth/profiles within ${BOOT_TIMEOUT_MS}ms`);
+  throw new Error(`hub on ephemeral port ${p} did not start within ${TIMEOUT}ms`);
 }
+function startHub(data: string, backups: string, keystore: string, p: number): ChildProcess {
+  mkdirSync(data, { recursive: true }); mkdirSync(backups, { recursive: true }); mkdirSync(keystore, { recursive: true });
+  return spawn("bun", ["run", "src/index.ts"], { cwd: join(ROOT, "backend"), env: { ...process.env,
+    MAIPAI_DATA_DIR: data, MAIPAI_BACKUP_DIR: backups, MAIPAI_KEYSTORE_BACKEND: "file", MAIPAI_KEYS_DIR: keystore,
+    MAIPAI_TEST_ALLOW_MULTIPLE_HUBS: "1", MAIPAI_MDNS: "off", PORT: String(p), HOST: "127.0.0.1", NODE_ENV: "production" }, stdio: ["ignore", "pipe", "pipe"] });
+}
+async function stop(child?: ChildProcess): Promise<void> { if (!child || child.exitCode !== null) return; child.kill("SIGTERM"); await new Promise<void>((resolve) => { const t = setTimeout(resolve, 3000); child.once("exit", () => { clearTimeout(t); resolve(); }); }); if (child.exitCode === null) child.kill("SIGKILL"); }
+async function api(p: number, path: string, init?: RequestInit): Promise<Response> { return fetch(`http://127.0.0.1:${p}${path}`, init); }
+function sqlRows(path: string) {
+  const db = new Database(path, { readonly: true });
+  try { return Object.fromEntries(["people", "conversations", "memory_records"].map((table) => [table, db.query(`select id from ${table} order by id`).all().map((x) => (x as { id: string }).id)])); }
+  finally { db.close(); }
+}
+async function assertOk(res: Response, label: string): Promise<unknown> { if (!res.ok) throw new Error(`${label}: HTTP ${res.status}: ${await res.text()}`); return res.json(); }
 
 async function main(): Promise<void> {
-  const backupSourceDir = process.env.MAIPAI_BACKUP_DIR ?? realBackupDir;
-  const filename = latestBackupFilename(backupSourceDir);
-  if (!filename) {
-    console.error(`[restore-drill] no backups found in ${backupSourceDir} - nothing to drill`);
-    process.exit(1);
-  }
-  console.log(`[restore-drill] using ${filename}`);
-
-  const drillRoot = mkdtempSync(join(tmpdir(), "maipai-restore-drill-"));
-  const drillDataDir = join(drillRoot, "data");
-  const drillBackupDir = join(drillRoot, "backups"); // never read by this drill, but paths.ts requires it exist
-
-  let child: ReturnType<typeof spawn> | undefined;
+  const root = mkdtempSync(join(tmpdir(), "maipai-restore-drill-"));
+  let source: ChildProcess | undefined, target: ChildProcess | undefined;
+  let outcome = "FAIL";
   try {
-    // Decrypted straight to a throwaway hub.db, bypassing the live
-    // hub's staging/pending-restore dance entirely: that mechanism
-    // exists to protect an ALREADY-RUNNING process's open handle
-    // (restoreStaging.ts's own header), which does not apply here -
-    // nothing has this directory open yet. Runs in THIS process, not
-    // the spawned child below, so it reads the real household's backup
-    // key from the real keystore (this process's own, unmodified
-    // MAIPAI_DATA_DIR) - the same key the backup was actually encrypted
-    // with, not some throwaway drill-only key.
-    mkdirSync(drillDataDir, { recursive: true });
-    mkdirSync(drillBackupDir, { recursive: true });
-    decryptFile(join(backupSourceDir, filename), join(drillDataDir, "hub.db"));
-    console.log(`[restore-drill] decrypted into ${drillDataDir}/hub.db`);
+    const sourceData = join(root, "source-data"), sourceBackups = join(root, "source-backups"), sourceKeys = join(root, "source-keys");
+    const targetData = join(root, "target-data"), targetBackups = join(root, "target-backups"), targetKeys = join(root, "target-keys");
+    let t = Date.now(); const sourcePort = await port(); source = startHub(sourceData, sourceBackups, sourceKeys, sourcePort); await ready(sourcePort, source, sourceData); step("source hub boot", t);
+    t = Date.now();
+    const setup = await api(sourcePort, "/api/auth/setup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ displayName: "Sage", secret: "restore-drill-secret" }) });
+    await assertOk(setup, "seed source owner");
+    const sourceProfile = (await (await api(sourcePort, "/api/auth/profiles")).json()) as Array<{ id: string }>;
+    const owner = sourceProfile[0]?.id; if (!owner) throw new Error("source setup created no owner");
+    const db = new Database(join(sourceData, "hub.db"));
+    try {
+      const now = new Date().toISOString();
+      db.query("INSERT INTO people (id, display_name, role, avatar_seed, source, local_only, created_at, updated_at, hlc) VALUES (?, 'Marlow', 'adult', 'restore-drill', 'hub', 0, ?, ?, '1:0:drill2')").run("person-drillmarlow", now, now);
+      db.query("INSERT INTO conversations (id, person_id, surface, placement, mode, title, status, source, hlc, created_at, updated_at) VALUES ('conv-drillchat1', ?, 'chat', 'chat', 'chat', 'Restore drill chat', 'open', 'hub', '1:0:drillchat', ?, ?)").run(owner, now, now);
+      db.query("INSERT INTO memory_records (id, record_kind, text, category, tier, status, scope, source, importance, created_at, last_used_at, hlc) VALUES ('mem-drillmemory1', 'memory', 'Restore drill remembers this household.', 'fact', 'durable', 'active', 'household', 'restore-drill', 0.8, ?, ?, '1:0:drillmemory')").run(now, now);
+    } finally { db.close(); }
+    step("seed people, chat, memory", t);
 
-    child = spawn("bun", ["run", "src/index.ts"], {
-      cwd: join(import.meta.dir, ".."),
-      env: {
-        ...process.env,
-        // SINGLE-INSTANCE-02: the drill hub runs beside the real one.
-        MAIPAI_TEST_ALLOW_MULTIPLE_HUBS: "1",
-        MAIPAI_MDNS: "off", // MDNS-HOST-01
-        MAIPAI_DATA_DIR: drillDataDir,
-        MAIPAI_BACKUP_DIR: drillBackupDir,
-        PORT: String(DRILL_PORT),
-        NODE_ENV: "production",
-      },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    let bootLog = "";
-    child.stdout?.on("data", (d) => (bootLog += d.toString()));
-    child.stderr?.on("data", (d) => (bootLog += d.toString()));
+    t = Date.now();
+    const cookie = setup.headers.get("set-cookie")?.split(";")[0];
+    const kit = await api(sourcePort, "/api/backups/emergency-kit", { headers: cookie ? { cookie } : {} });
+    const kitBody = await assertOk(kit, "read source emergency kit") as { backupKeyHex: string };
+    const made = await api(sourcePort, "/api/backups/run", { method: "POST", headers: cookie ? { cookie, "content-type": "application/json" } : { "content-type": "application/json" }, body: "{}" });
+    const backup = await assertOk(made, "create source backup") as { filename: string };
+    step("create backup and read emergency kit", t);
+    const expected = sqlRows(join(sourceData, "hub.db"));
+    await stop(source); source = undefined;
 
-    await waitForServer(DRILL_PORT);
-
-    const res = await fetch(`http://localhost:${DRILL_PORT}/api/auth/profiles`);
-    if (!res.ok) throw new Error(`GET /api/auth/profiles returned ${res.status}`);
-    const profiles = (await res.json()) as unknown[];
-    if (profiles.length === 0) {
-      throw new Error("the restored hub booted but its own sign-in picker shows no one - the restore is not real");
+    t = Date.now(); const targetPort = await port(); target = startHub(targetData, targetBackups, targetKeys, targetPort); await ready(targetPort, target, targetData); step("empty target hub boot", t);
+    t = Date.now();
+    await assertOk(await api(targetPort, "/api/setup/restore/key", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: kitBody.backupKeyHex }) }), "import restore key");
+    const encrypted = readFileSync(join(sourceBackups, backup.filename));
+    await assertOk(await api(targetPort, `/api/setup/restore/backups/${encodeURIComponent(backup.filename)}`, { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: encrypted }), "upload backup");
+    await assertOk(await api(targetPort, "/api/setup/restore/stage", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ filename: backup.filename }) }), "stage restore");
+    step("import key, upload, stage", t);
+    await stop(target); target = undefined;
+    t = Date.now(); target = startHub(targetData, targetBackups, targetKeys, targetPort); await ready(targetPort, target, targetData); step("restart and apply staged restore", t);
+    t = Date.now();
+    const actual = sqlRows(join(targetData, "hub.db"));
+    for (const table of ["people", "conversations", "memory_records"] as const) {
+      const a = actual[table] as string[], e = expected[table] as string[];
+      if (a.length !== e.length || a.some((id, i) => id !== e[i])) throw new Error(`${table} mismatch: expected ${e.length} ids, got ${a.length}`);
     }
-
-    console.log(`[restore-drill] PASS - the restored hub booted and its sign-in picker shows ${profiles.length} profile(s)`);
-  } catch (err) {
-    console.error(`[restore-drill] FAIL: ${(err as Error).message}`);
-    process.exitCode = 1;
+    if (!(actual.people as string[]).includes("person-drillmarlow") || !(actual.conversations as string[]).includes("conv-drillchat1") || !(actual.memory_records as string[]).includes("mem-drillmemory1")) throw new Error("seeded restore sentinels are missing");
+    step("compare people, chats and memories", t);
+    outcome = "PASS";
+    const seconds = ((Date.now() - started) / 1000).toFixed(1);
+    if (process.env.RESTORE_DRILL_NO_LOG !== "1") {
+      const log = join(ROOT, "data-scratch/restore-drill.log"); mkdirSync(join(ROOT, "data-scratch"), { recursive: true });
+      const sha = Bun.spawnSync(["git", "rev-parse", "--short", "HEAD"], { cwd: ROOT }).stdout.toString().trim();
+      appendFileSync(log, `${new Date().toISOString().slice(0, 10)} ${sha} ${outcome} ${seconds}\n`);
+    }
   } finally {
-    if (child && !child.killed) child.kill();
-    rmSync(drillRoot, { recursive: true, force: true });
+    await stop(source); await stop(target); rmSync(root, { recursive: true, force: true });
+    const seconds = ((Date.now() - started) / 1000).toFixed(1);
+    console.log(`[restore-drill] ${outcome} - ${seconds} s total`);
+    if (outcome !== "PASS" && process.env.RESTORE_DRILL_NO_LOG !== "1") {
+      const log = join(ROOT, "data-scratch/restore-drill.log"); mkdirSync(join(ROOT, "data-scratch"), { recursive: true });
+      const sha = Bun.spawnSync(["git", "rev-parse", "--short", "HEAD"], { cwd: ROOT }).stdout.toString().trim();
+      appendFileSync(log, `${new Date().toISOString().slice(0, 10)} ${sha} ${outcome} ${seconds}\n`);
+    }
   }
+  if (outcome !== "PASS") process.exitCode = 1;
 }
-
-await main();
+try { await main(); } catch (error) { console.error(`[restore-drill] FAIL: ${error instanceof Error ? error.message : String(error)}`); process.exitCode = 1; }

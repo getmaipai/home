@@ -9,4 +9,4 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "== restore drill"
-(cd backend && bun run scripts/restore-drill.ts)
+(cd backend && bun run scripts/restore-drill.ts "$@")
