@@ -3295,6 +3295,12 @@ msgid "setting.mail.reply_delivery.does"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/SettingsSectionContent.tsx:170
+#: src/shell/pages/settings/SettingsSectionContent.tsx:170
+msgid "Alert me when MaiPai is closed"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2439
 msgid "area.Alerts"
 msgstr ""
@@ -5202,8 +5208,18 @@ msgid "Browser"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:43
+#: src/shell/pages/settings/ClosedPushSettings.tsx:15
+msgid "Browser permission was denied. Allow notifications for this site in browser settings, then try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/SettingsSectionContent.tsx:44
 msgid "Browser permission was not granted, so alerts are off."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/ClosedPushSettings.tsx:48
+msgid "Browser permission was not granted. Allow notifications for this site in browser settings, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9185,6 +9201,11 @@ msgid "Could not send your choice."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/ClosedPushSettings.tsx:60
+msgid "Could not set up push alerts. Check this browser's notification settings and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:128
 msgid "Could not share this synth. Try again from the Synths list."
 msgstr ""
@@ -10373,7 +10394,7 @@ msgid "setting.network.lan_exposure.option.lan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:52
+#: src/shell/pages/settings/SettingsSectionContent.tsx:53
 msgid "Devices on your home network will be able to reach Home."
 msgstr ""
 
@@ -14628,12 +14649,12 @@ msgid "settings.attention.install.running.line"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:53
+#: src/shell/pages/settings/SettingsSectionContent.tsx:54
 msgid "Home will restart after this is saved. {reach} Continue?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:47
+#: src/shell/pages/settings/SettingsSectionContent.tsx:48
 msgid "Home will restart after this is saved. Devices will use maipai.local:{port}. Continue?"
 msgstr ""
 
@@ -15649,7 +15670,7 @@ msgid "Incognito can't turn on partway through a chat. Start a new chat to go in
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:181
+#: src/shell/pages/settings/SettingsSectionContent.tsx:169
 msgid "Incognito is on, so places cannot be added or renamed until you turn it off."
 msgstr ""
 
@@ -21289,8 +21310,8 @@ msgid "No cap set"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:49
-#: src/shell/pages/settings/SettingsSectionContent.tsx:55
+#: src/shell/pages/settings/SettingsSectionContent.tsx:50
+#: src/shell/pages/settings/SettingsSectionContent.tsx:56
 msgid "No change was made."
 msgstr ""
 
@@ -23286,7 +23307,7 @@ msgid "setting.network.lan_exposure.option.loopback"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:52
+#: src/shell/pages/settings/SettingsSectionContent.tsx:53
 msgid "Only this computer will be able to reach Home."
 msgstr ""
 
@@ -25376,6 +25397,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/PermissionSheet.tsx:21
 msgid "Push"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/ClosedPushSettings.tsx:53
+msgid "Push alerts are not available from this Home server. Ask an admin to check its push setup."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -28583,6 +28609,11 @@ msgid "Sending…"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/SettingsSectionContent.tsx:170
+msgid "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1312
 msgid "setting.notifications.coding.workspace_expiring.telegram.does"
 msgstr ""
@@ -28767,7 +28798,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:69
-#: src/shell/pages/settings/SettingsSectionContent.tsx:110
+#: src/shell/pages/settings/SettingsSectionContent.tsx:111
 msgid "Set up away access"
 msgstr ""
 
@@ -31867,7 +31898,7 @@ msgid "Teens and adults"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:31
+#: src/shell/pages/settings/SettingsSectionContent.tsx:33
 msgid "Teens and children"
 msgstr ""
 
@@ -34315,13 +34346,23 @@ msgid "this book"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/ClosedPushSettings.tsx:14
+msgid "This browser cannot receive push alerts. Try a browser with push notifications enabled."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/music/MusicPlayerBar.tsx:290
 msgid "This browser cannot run the Equalizer because Web Audio is unavailable. Use a browser with Web Audio support."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:42
+#: src/shell/pages/settings/SettingsSectionContent.tsx:43
 msgid "This browser cannot show system alerts."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/ClosedPushSettings.tsx:13
+msgid "This browser does not support system alerts. Try a browser with push notifications enabled."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -35348,11 +35389,6 @@ msgid "Turn off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:182
-msgid "Turn off alerts when Home is closed"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/media/SleepMenu.tsx:25
 msgid "Turn off the timer"
 msgstr ""
@@ -35370,11 +35406,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/StackAdminLink.tsx:74
 msgid "Turn on admin page over Tailscale"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:182
-msgid "Turn on alerts when Home is closed"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -37189,7 +37220,7 @@ msgid "settings.attention.search.ready"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:103
+#: src/shell/pages/settings/SettingsSectionContent.tsx:104
 msgid "Web search rules"
 msgstr ""
 
