@@ -196,6 +196,20 @@ export function othersTalking(input: AddressedInput): boolean {
   });
 }
 
+/** The first line after the robot answered someone: the last thing in the room's record is the robot's reply to a line it did answer. */
+function firstAfterAnswer(input: AddressedInput): boolean {
+  if (input.recent.at(-1)?.role !== "robot") return false;
+  const asked = input.recent.findLast((line) => line.role === "heard");
+  return asked !== undefined && asked.broadcast !== true;
+}
+
+/** Nothing says this line came from somewhere else: no empty or other place, no loudspeaker, no unanswered speech nearby. Two known directions that differ count against it unless a face is at the voice. */
+function nothingAgainst(input: AddressedInput): boolean {
+  if (input.noFaceAtVoice === true || input.faceElsewhere === true || input.loudspeakerSuspected === true) return false;
+  if (input.faceAtVoice !== true && !sameSource(input)) return false;
+  return !(input.broadcastNearby ?? broadcastNearbyFor(input));
+}
+
 export function decideByRules(input: AddressedInput): AddressedDecision | null {
   const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < input.followUpMs;
   const fromSameSource = sameSource(input);
@@ -208,9 +222,10 @@ export function decideByRules(input: AddressedInput): AddressedDecision | null {
     return { verdict: "answer", reason: "name_address" };
   }
   if (use === "about") return { verdict: "notice", reason: "name_about" };
-  // Step 4b: time alone does not hand the floor over. Inside the window a line is a rule answer only with positive evidence of the same talker; otherwise the judge decides.
+  // Inside the window a short line is a rule answer when it is the first one after the robot's reply and nothing says it came from elsewhere
+  // (owner report 2026-12-20: a follow-up got no answer), or with positive evidence of the same talker. Otherwise the judge decides (step 4b).
   const wordCount = input.text.trim().split(/\s+/).filter(Boolean).length;
-  if (use === "none" && inWindow && wordCount <= FOLLOW_UP_MAX_WORDS && sameTalkerEvidence(input)) {
+  if (use === "none" && inWindow && wordCount <= FOLLOW_UP_MAX_WORDS && !isDismissal(input.text, input.names) && (sameTalkerEvidence(input) || (firstAfterAnswer(input) && nothingAgainst(input)))) {
     return { verdict: "answer", reason: "follow_up" };
   }
   return null;

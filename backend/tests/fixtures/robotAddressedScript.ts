@@ -153,7 +153,7 @@ export const SCRIPT: Scene[] = [
   ] },
   { name: "Follow-up with no direction reading", lines: [
     noDir(toRule(0, "Reachy, what day is it?")),
-    // Unknown direction is not evidence of the same talker, so the judge decides whether this continues the exchange.
+    // The first line after the robot's reply: answered by the rules, direction known or not.
     { ...noDir(followup(5, "And tomorrow?")), judge: continues },
   ] },
   // A person sits in front of the screen that plays a video: same direction for both. The video was ignored, the person answered

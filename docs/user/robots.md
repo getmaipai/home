@@ -57,7 +57,7 @@ With it on, the robot replies in four cases:
 
 - You just woke it, with its wake word or an antenna. The first thing you say after the chime needs no name. This needs a robot whose software tells Home how it was woken.
 - You say its name to it: "Reachy, what time is it?" or "What do you think, Reachy?"
-- You keep talking to it right after it answered. You do not need the name again for a few seconds.
+- You keep talking to it right after it answered. For a few seconds, your next short sentence needs no name.
 - It sees you where your voice comes from, you are the only one talking, and what you said sounds like it could be for the robot. You do not need the name.
 
 It stays quiet when people talk to each other, when a TV or a video is playing, and when you talk about it ("Reachy is acting weird"). Say "never mind" or "thanks" and it stops waiting for more.

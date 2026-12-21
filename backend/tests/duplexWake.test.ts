@@ -20,7 +20,7 @@ beforeEach(() => {
 afterEach(() => __setStackClientForTests(null));
 
 /** A robot with "Answer only when spoken to" on, talking over the real duplex socket. Returns the lines that reached the turn. */
-async function say(hello: Record<string, unknown>, lines: string[]): Promise<string[]> {
+async function say(hello: Record<string, unknown>, lines: string[], directions: (number | undefined)[] = []): Promise<string[]> {
   await new TestClient().post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
   const actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
   const robot = issueDeviceToken(actor.id, "robot", "Reachy");
@@ -33,16 +33,23 @@ async function say(hello: Record<string, unknown>, lines: string[]): Promise<str
   const deps = makeDuplexDeps(actor, runTurn, robot.deviceId);
   let next: TranscriptEvent[] = [];
   deps.transcribe = { push: () => next.splice(0) };
-  deps.synthesize = () => new Int16Array(160);
+  deps.synthesize = () => new Int16Array(9600); // 600 ms: a short reply a person has heard
   const sent: unknown[] = [];
   const socket = createDuplexSocket(deps, { send: (data) => sent.push(data) });
   socket.message(JSON.stringify({ type: "hello", endpoint: "local", device: "Reachy", ...hello }));
   const finals = () => sent.filter((m) => typeof m === "string" && m.includes('"transcript"')).length;
   for (const [index, text] of lines.entries()) {
+    const rad = directions[index];
+    if (rad !== undefined) socket.message(JSON.stringify({ type: "direction", rad }));
     next = [{ type: "final", text }];
     socket.message(new ArrayBuffer(640));
     for (let i = 0; i < 200 && finals() <= index; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
     expect(finals()).toBe(index + 1);
+    // Play the reply out, so the next line comes after it and not over it.
+    for (let i = 0; i < 25; i += 1) {
+      socket.tick();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
   }
   await new Promise((resolve) => setTimeout(resolve, 20));
   socket.close();
@@ -66,5 +73,32 @@ describe("the first line after a wake", () => {
 
   test("is not spent on a bare wake phrase heard by itself", async () => {
     expect(await say({ woke: "wake_word" }, ["Hey Reachy.", "what is the weather today"])).toContainEqual(expect.stringContaining("what is the weather today"));
+  });
+});
+
+// The owner's report (2026-12-20): the conversation stops after one reply; a follow-up without the name got no answer.
+describe("a follow-up right after a reply", () => {
+  const talk = ["what is the weather today", "and what about tomorrow"];
+
+  test("is answered without the robot's name when the robot sent no direction", async () => {
+    expect(await say({ woke: "wake_word" }, talk)).toEqual(talk);
+  });
+
+  test("is answered when only one of the two lines had a direction", async () => {
+    expect(await say({ woke: "wake_word" }, talk, [undefined, 1.4])).toEqual(talk);
+  });
+
+  test("keeps going for a third line", async () => {
+    const three = [...talk, "will it rain on Friday"];
+    expect(await say({ woke: "wake_word" }, three)).toEqual(three);
+  });
+
+  test("is judged as usual when it comes from another place", async () => {
+    expect(await say({ woke: "wake_word" }, talk, [1.0, 4.0])).toEqual([talk[0]!]);
+  });
+
+  test("is not handed to a long remark", async () => {
+    const long = "so then she told me that the whole meeting had been moved again to some other day";
+    expect(await say({ woke: "wake_word" }, [talk[0]!, long])).toEqual([talk[0]!]);
   });
 });

@@ -76,9 +76,10 @@ describe("talk timing step 4b: the follow-up window needs more than time", () =>
     expect(follow?.got.judged).toBe(true);
   });
 
-  test("a line with no known direction is never a rule follow-up", async () => {
+  // Owner report 2026-12-20: the first line after the robot's reply needs no name, direction known or not.
+  test("the first line after a reply is a rule follow-up with no known direction", async () => {
     const rows = await run(failingJudge, SCRIPT.filter((s) => s.name === "Follow-up with no direction reading"));
-    expect(rows[1]?.got.verdict).not.toBe("answer");
+    expect(rows[1]?.got).toMatchObject({ verdict: "answer", reason: "follow_up" });
   });
 
   test("a follow-up from the person's direction with nothing ignored nearby stays a rule answer, with no judge", async () => {
