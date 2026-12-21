@@ -56,6 +56,7 @@ export async function checkDuePersonalWatches(deps: PersonalWatchReadDeps = {}):
         if (!watchNoticeAllowed({ now: now.getTime(), dailyCap: DAILY_CAP, sent, watchId: watch.id, finding })) continue;
         await (deps.notify ?? trigger)("personal_watch.found", { finding: finding.split("|").slice(1).join(", ") }, { personId: person.id, repeatKey: `${watch.id}:${finding}` });
         watch.notices.push({ finding, at: now.toISOString() });
+        break;
       }
       db.update(personalWatches).set({ notices: watch.notices, nextCheckAt: new Date(now.getTime() + THREE_HOURS).toISOString() }).where(eq(personalWatches.id, watch.id)).run();
     } catch (error) {
