@@ -876,7 +876,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/familyActivity.ts` | familyActivityPath, trackFamilyTurn, familyActiveCount, familyLastActive, __resetFamilyActivityForTests |
 | `backend/src/lib/favicons.ts` | pngFromIco, iconImageBytes, isUsableIcon, iconLinksOf, __setFaviconDnsLookupForTests, __setFaviconFetchForTests |
 | `backend/src/lib/featureLevels.ts` | featureLevel, featurePin, qualityOfLevel, setFeatureLevelSnapshot, __resetFeatureLevelsForTests, oldBoostFeatures |
-| `backend/src/lib/fetchPrivacy.ts` | urlCarriesPrivateDetails |
+| `backend/src/lib/fetchPrivacy.ts` | urlCarriesPrivateDetails, argsCarryPrivateDetails |
 | `backend/src/lib/ffmpegPath.ts` | findFfmpeg |
 | `backend/src/lib/fileBlobs.ts` | digestOfFile, reclaimQueuedBlobs, reclaimQueuedBlobsInBackground |
 | `backend/src/lib/fileContent.ts` | FILE_REFERENCE_KINDS, contentFor, ensureContent, expectedReferences, syncFileReferences, syncAllFileReferences |
