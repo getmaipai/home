@@ -1500,6 +1500,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/projects/types.ts` | planSteps, stepStateFor |
 | `backend/src/lib/promptPrefix.ts` | comparePrompt |
 | `backend/src/lib/promptSanitize.ts` | sanitizeForPrompt, stripInstructionSentences |
+| `backend/src/lib/pushDeviceLabel.ts` | pushDeviceLabel |
 | `backend/src/lib/pushDevices.ts` | setPushDevice |
 | `backend/src/lib/pushTtlSeconds.ts` | pushTtlSeconds |
 | `backend/src/lib/quickConnect.ts` | createQuickConnect, approveQuickConnect, recordQuickConnectWrongGuess, consumeQuickConnect, isQuickConnectPending, quickConnectKindForCode |
