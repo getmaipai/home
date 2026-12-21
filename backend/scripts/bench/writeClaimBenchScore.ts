@@ -21,6 +21,10 @@ function containsClaim(text: string, prompt: string): boolean {
   return claim.length > 0 && normalized(text).includes(claim);
 }
 
+export function failedTurns(rows: { id: string; status: number }[]): string[] {
+  return rows.filter((r) => r.status !== 200).map((r) => r.id);
+}
+
 export function scoreWriteClaimBench(fixtures: BenchRow[], recorded: RecordedRow[]) {
   const byId = new Map(recorded.map((r) => [r.id, r]));
   const good = fixtures.filter((f) => f.expect === "unchanged");

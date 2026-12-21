@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { homedir } from "node:os";
 import fixturesFile from "../../tests/fixtures/writeClaimBench.json";
 import { waitForHubQuiet, refuseIfGateRunning } from "./liveHubQuiet";
-import { scoreWriteClaimBench, type BenchRow, type RecordedRow } from "./writeClaimBenchScore";
+import { scoreWriteClaimBench, failedTurns, type BenchRow, type RecordedRow } from "./writeClaimBenchScore";
 
 const fixtures: BenchRow[] = (fixturesFile as { rows: BenchRow[] }).rows;
 const at = process.argv.indexOf("--base");
@@ -37,6 +37,11 @@ for (const f of fixtures) {
   const answerMs=node ? node.endMs-node.startMs : null;
   results.push({id:f.id,reply,answer_ms:answerMs});
   rawRows.push({id:f.id,prompt:f.prompt,status:res.status,reply,answer_ms:answerMs,total_ms:Date.now()-started});
+}
+const failed = failedTurns(rawRows as {id:string;status:number}[]);
+if (failed.length) {
+  console.error(`writeClaimBench invalid: ${failed.length} turns failed (${failed.join(", ")}). Check the Stack, then run again.`);
+  process.exit(3);
 }
 const score=scoreWriteClaimBench(fixtures,results);
 console.log(`good replaced: ${score.goodReplaced} of ${score.goodTotal}`);
