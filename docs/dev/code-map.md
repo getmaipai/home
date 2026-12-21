@@ -1991,7 +1991,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceSources/types.ts` | VoiceSourceError |
 | `backend/src/lib/voiceSources/vctkSource.ts` | LIBRARY_SAMPLE_PATH, fetchVoiceSample, voiceSampleUrl, vctkEntry, vctkSource |
 | `backend/src/lib/voiceTiming.ts` | SPECULATIVE_OUTCOMES, VoiceTimingMessageSchema, setVoiceOutcome, recordPrewarmTiming, voicePrewarmRecords, beginVoiceTiming |
-| `backend/src/lib/voiceToneHeard.ts` | noteVoiceTone, voiceToneFor, voiceToneLine, __resetVoiceToneForTests |
+| `backend/src/lib/voiceToneHeard.ts` | noteVoiceTone, voiceToneFor, voiceToneLine, listenForVoiceTone, takeVoiceTone, __resetVoiceToneForTests |
 | `backend/src/lib/voiceTools.ts` | VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID, GET_SCORE_TOOL_ID, voiceoverToolSpec |
 | `backend/src/lib/voiceTrace.ts` | VOICE_TRACE_EVENTS, TraceEntrySchema, VoiceTraceUploadSchema, storeVoiceTrace, voiceTraces, formatVoiceTrace |
 | `backend/src/lib/voiceover.ts` | voicesFor, makeVoiceover, speakToBytes, speakAndStore |
