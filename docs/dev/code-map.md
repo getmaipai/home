@@ -1632,6 +1632,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/searchInstanceCheck.ts` | SEARCH_CATALOG, __setSearchInstanceFetchForTests, __resetSearchInstanceCheckForTests, SearchInstanceRefreshCooldownError, engineLabel, buildSearchInstanceSnippet |
 | `backend/src/lib/searchTestSummary.ts` | summarizeSearchStatus, SearchTestSummarySchema |
 | `backend/src/lib/searxngHealth.ts` | lastSearxngCanaryResult, __setLastSearxngCanaryResultForTests, __resetSearxngHealthThrottleForTests, checkSearxngHealth |
+| `backend/src/lib/secondAnswerLine.ts` | secondAnswerLine |
 | `backend/src/lib/secret.ts` | ensureSecretPepperReady, secretDigitsOf, hashSecret, verifySecret, __resetPepperCacheForTests, hashApiKeySecret |
 | `backend/src/lib/secretCheck.ts` | recordCredentialFailure, verifyAgainstRecord |
 | `backend/src/lib/secretPaths.ts` | protectSecretPath, protectExistingSecretPaths |
