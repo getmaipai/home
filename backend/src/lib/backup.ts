@@ -29,6 +29,7 @@ import { encryptFile, decryptFile } from "@/lib/backupCrypto";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { trigger } from "@/lib/notifications";
 import { getSmbTarget } from "@/lib/backupTargets";
+import { evaluateBackupFreshness } from "@/lib/backupFreshness";
 import { isMoving } from "@/lib/moveUsers";
 import { backupClassFiles, classIntact, cleanupTempFiles, collectUnusedObjects, incompleteClasses, manifestNameFor, manifestsNewestFirst, mirrorClassFiles, objectPath, ownBytes, readManifest, writeManifest, type BackupManifest } from "@/lib/backupClasses";
 
@@ -474,11 +475,13 @@ export async function runBackupAndMirror(opts: { prune?: boolean } = {}): Promis
     info = await runBackup();
   } catch (err) {
     await recordBackupFailure("local", err instanceof Error ? err.message : String(err));
+    await evaluateBackupFreshness();
     throw err;
   }
   recordBackupSuccess("local");
   if (prune) pruneBackups();
   mirrorToSmbTarget();
+  await evaluateBackupFreshness();
   return info;
 }
 
