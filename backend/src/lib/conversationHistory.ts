@@ -1427,6 +1427,12 @@ export interface PendingAsk {
   expiresAt?: string;
   /** FORM-CHAT-HUB-01: this confirm was parked by a package re-run after a form Submit, so its args hold the person's values (never put in an outcome, rule 6a). */
   fromForm?: boolean;
+  /** Additional independently gated writes from the same model turn. Only the
+   * head is shown; each item is promoted after the preceding decision. */
+  writeQueue?: PendingAsk[];
+  queueAdvance?: boolean;
+  queuePosition?: number;
+  queueTotal?: number;
 }
 
 export function getPendingAsk(conversationId: string): PendingAsk | null {

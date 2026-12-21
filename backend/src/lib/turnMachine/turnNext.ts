@@ -1042,8 +1042,17 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   if (pendingAsk?.kind === "confirm" && pendingAsk.turnId && pendingAsk.actorId) {
     const explicitAnswer = askAnswer && "approved" in askAnswer && askAnswer.turn_id === pendingAsk.turnId;
     const typedAnswerOnLatestTurn = pendingAsk.turnId === latestTurnId;
-    if (explicitAnswer && !askAnswer.approved) setPendingAsk(conversation.id, null);
-    else if ((explicitAnswer && preConfirmed) || (typedAnswerOnLatestTurn && confirmResumes)) setPendingAsk(conversation.id, null);
+    const resolved = (explicitAnswer && (!askAnswer.approved || preConfirmed)) || (typedAnswerOnLatestTurn && (confirmResumes || typedNo));
+    if (resolved && pendingAsk.writeQueue?.length) {
+      const [next, ...rest] = pendingAsk.writeQueue;
+      // Keep the promoted item in the queue until the answer turn has
+      // completed. finishTurn() then re-enters the ordinary machine with
+      // this item as a fresh proposal, so current policy is evaluated again.
+      setPendingAsk(conversation.id, { ...pendingAsk, writeQueue: [next!, ...rest], queueAdvance: true, queuePosition: (pendingAsk.queuePosition ?? 1) + 1, queueTotal: pendingAsk.queueTotal ?? pendingAsk.writeQueue.length + 1 });
+    } else if (resolved) setPendingAsk(conversation.id, null);
+    // Anything else said instead of answering drops the rest of a queue.
+    else if ((pendingAsk.writeQueue?.length || pendingAsk.queueTotal) && !explicitAnswer) setPendingAsk(conversation.id, null);
+    else if (explicitAnswer && !askAnswer.approved) setPendingAsk(conversation.id, null);
   } else if (pendingAsk || supersedes) setPendingAsk(conversation.id, null);
 
   // THIN-0C: acquired only after every early return above (an invalid
@@ -1081,7 +1090,27 @@ function formSubmitText(text: string, opts: RunTurnNextOpts): string {
 async function finishTurn(begun: BegunTurn): Promise<TurnValue> {
   try {
     if (begun.approvalOfferReply) return buildTurnValue(begun.state, begun.startedAt, "confirm", begun.approvalOfferReply);
-    return await runMachine(begun);
+    const value = await runMachine(begun);
+    const pending = getPendingAsk(begun.conversationId);
+    if (pending?.kind === "confirm" && pending.queueAdvance && pending.writeQueue?.length && pending.actorId === begun.state.actor.id) {
+      const [next, ...rest] = pending.writeQueue;
+      // The card belongs to the turn that showed it, so a typed yes or no reaches it.
+      const turnId = begun.state.turnId;
+      const expiresAt = new Date(Date.now() + ASK_FORM_TTL_MS).toISOString();
+      const promoted: PendingAsk = { ...next!, turnId, actorId: pending.actorId, expiresAt, writeQueue: rest.length ? rest : undefined };
+      const position = pending.queuePosition ?? 2;
+      const total = pending.queueTotal ?? position + rest.length;
+      const prompt = `${next!.prompt} (${position} of ${total})`;
+      promoted.prompt = prompt;
+      delete promoted.queueAdvance;
+      promoted.queuePosition = position;
+      promoted.queueTotal = total;
+      setPendingAsk(begun.conversationId, promoted);
+      value.reply.text = `${value.reply.text}\n\n${prompt}`;
+      value.source = "confirm";
+      value.confirm = { package_id: promoted.packageId, open: true, turn_id: turnId, expires_at: expiresAt };
+    }
+    return value;
   } finally {
     releaseDeepRun(begun.state.turnId);
   }
@@ -1176,8 +1205,12 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
       if (!ask.fields) state.outcomes.push(outcomeOf({ callId: `${state.turnId}:confirm`, packageId: ask.packageId, status: "pending", args: ask.fromForm ? {} : ask.args, via: "confirm", userMessage: promptText }));
     }
     // HUM-97: backstop for a tool that asks on its own; a turn given heard words saves no ask.
-    if (ask && !temporary && !state.ephemeral && !tookMediaTurn(state.turnId)) setPendingAsk(conversationId, { ...ask, turnId: state.turnId, actorId: state.actor.id, expiresAt: ask.expiresAt ?? new Date(Date.now() + ASK_FORM_TTL_MS).toISOString(), capabilities: ask.capabilities, consequential: ask.consequential });
-    value = buildTurnValue(state, startedAt, "confirm", promptText, undefined, undefined, undefined, contextSegments);
+    if (ask && !temporary && !state.ephemeral && !tookMediaTurn(state.turnId)) {
+      const queueTotal = ask.writeQueue?.length ? ask.writeQueue.length + 1 : undefined;
+      const prompt = queueTotal ? `${ask.prompt} (1 of ${queueTotal})` : ask.prompt;
+      setPendingAsk(conversationId, { ...ask, prompt, queuePosition: queueTotal ? 1 : undefined, queueTotal, turnId: state.turnId, actorId: state.actor.id, expiresAt: ask.expiresAt ?? new Date(Date.now() + ASK_FORM_TTL_MS).toISOString(), capabilities: ask.capabilities, consequential: ask.consequential });
+    }
+    value = buildTurnValue(state, startedAt, "confirm", ask?.writeQueue?.length ? `${promptText} (1 of ${ask.writeQueue.length + 1})` : promptText, undefined, undefined, undefined, contextSegments);
     const editableFields = ask && !ask.fields && !ask.fromForm ? cardEditableFields(ask.args) : [];
     if (ask && !ask.fields && !temporary && !state.ephemeral) value.confirm = { package_id: ask.packageId, open: true, ...(editableFields.length ? { fields: editableFields } : {}) };
     if (ask?.fields && ask.expiresAt && !temporary && !state.ephemeral) value.ask = { turn_id: state.turnId, prompt: ask.prompt, fields: ask.fields, expires_at: ask.expiresAt };

@@ -37,3 +37,7 @@ A rule is honored on: the shared tool brake (reminders, timers, lists, smart hom
 - An unattended run does not act on ask or block; it says it needs the person.
 - Allow never skips a confirm, an age or parent check, a grant or a mandatory click.
 - Direct HTTP settings operations keep their own authorization and do not read written rules.
+
+## Several changes in one request
+
+When one request needs several changes that each need a yes, the cards come one at a time ("1 of 3", "2 of 3"). A no skips only that one. Saying something else drops the ones still waiting.

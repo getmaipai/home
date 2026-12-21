@@ -141,14 +141,14 @@ function deadlineFor(context: MachineContext, baseMs: number): number {
   return retryRound(context) ? retryDeadlineMs(baseMs, context.turnState.spoken || context.turnState.planBasis.surfaceClass === "spoken") : baseMs;
 }
 
-function proposalsFrom(policy: PolicyOutput): { toRun: ActionProposal[]; parkedAsk: { prompt: string; proposal: ActionProposal; capabilities?: string[]; consequential?: boolean; tapOnly?: boolean } | null } {
+function proposalsFrom(policy: PolicyOutput): { toRun: ActionProposal[]; parkedAsk: { prompt: string; proposal: ActionProposal; capabilities?: string[]; consequential?: boolean; tapOnly?: boolean } | null; parkedQueue: { prompt: string; proposal: ActionProposal; capabilities?: string[]; consequential?: boolean; tapOnly?: boolean }[] } {
   const toRun: ActionProposal[] = [];
-  let parkedAsk: { prompt: string; proposal: ActionProposal; capabilities?: string[]; consequential?: boolean; tapOnly?: boolean } | null = null;
+  const parked: { prompt: string; proposal: ActionProposal; capabilities?: string[]; consequential?: boolean; tapOnly?: boolean }[] = [];
   for (const { proposal, decision } of policy.entries) {
     if (decision.allow) toRun.push(proposal);
-    else if ((decision.reason === "consent_needed" || decision.reason === "confirm_needed") && decision.ask) parkedAsk = { prompt: decision.ask.prompt, proposal, capabilities: decision.ask.capabilities, consequential: decision.ask.consequential, tapOnly: decision.ask.tapOnly };
+    else if ((decision.reason === "consent_needed" || decision.reason === "confirm_needed") && decision.ask) parked.push({ prompt: decision.ask.prompt, proposal, capabilities: decision.ask.capabilities, consequential: decision.ask.consequential, tapOnly: decision.ask.tapOnly });
   }
-  return { toRun, parkedAsk };
+  return { toRun, parkedAsk: parked[0] ?? null, parkedQueue: parked.slice(1) };
 }
 
 /** LOOP-LADDER-01: did the repeat ladder end this run? The tool node carries the verdict as the `loop_ended` errorCode on
@@ -464,9 +464,9 @@ export const turnMachine = setup({
     // the state record's "stores the pending ask on the conversation
     // as today."
     parkAsk: ({ context }) => {
-      const { parkedAsk } = proposalsFrom(context.step as PolicyOutput);
+      const { parkedAsk, parkedQueue } = proposalsFrom(context.step as PolicyOutput);
       if (parkedAsk) {
-        context.turnState.ask = { kind: "confirm", prompt: parkedAsk.prompt, packageId: parkedAsk.proposal.request.tool, args: parkedAsk.proposal.request.args, capabilities: parkedAsk.capabilities, consequential: parkedAsk.consequential, ...(parkedAsk.tapOnly ? { tapOnly: true } : {}), ...(parkedAsk.proposal.redactArgs ? { fromForm: true } : {}) };
+        context.turnState.ask = { kind: "confirm", prompt: parkedAsk.prompt, packageId: parkedAsk.proposal.request.tool, args: parkedAsk.proposal.request.args, capabilities: parkedAsk.capabilities, consequential: parkedAsk.consequential, ...(parkedAsk.tapOnly ? { tapOnly: true } : {}), ...(parkedAsk.proposal.redactArgs ? { fromForm: true } : {}), ...(parkedQueue.length ? { writeQueue: parkedQueue.map((item) => ({ kind: "confirm", prompt: item.prompt, packageId: item.proposal.request.tool, args: item.proposal.request.args, capabilities: item.capabilities, consequential: item.consequential, ...(item.tapOnly ? { tapOnly: true } : {}), ...(item.proposal.redactArgs ? { fromForm: true } : {}) })) } : {}) };
       }
     },
     // "Reasoning is a second output": output_gate is the one node that
