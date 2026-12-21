@@ -23,6 +23,7 @@ import { COMPOSE_FAILURE_LINE, pictureForOutcomes, videoForOutcomes, musicForOut
 import { PICTURE_NOT_HERE_LINE, PROMPT_REFUSAL_LINE } from "@/lib/pictures/policy";
 import { VIDEO_NOT_HERE_LINE, VIDEO_REFUSAL_LINE } from "@/lib/videos/policy";
 import { startAnswerImages } from "@/lib/answerImages/turn";
+import { cleanReplyLinks } from "../replyLinks";
 
 /** The reasons `policy` can refuse a proposal WITHOUT parking an ask
  * (consent_needed/confirm_needed always carry one, so machine.ts's
@@ -298,6 +299,8 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       // EFFECT-CLAIM-01: on a turn that offered mail or calendar, a reply claiming an effect (sent, moved,
       // deleted, scheduled) with no receipt this turn falls back to a code-written "Nothing was X." line.
       // Rule 6: nothing here may fail the answer, so any error keeps the text as written.
+      const linkAllowedUrls = sources.map((source) => source.url);
+      const linkAllowedText = [...(state.messages ?? []).map((message) => message.content), ...(state.outcomes ?? []).map((outcome) => JSON.stringify(outcome.result ?? outcome.userMessage ?? ""))];
       let replyText = `${covered}${note}`;
       // PC-CHATCODE-01: the same check once this chat has used the code tool, so a reply cannot claim a start, an apply or a run with no receipt.
       const usedCode = state.codeAllowed === true && (state.outcomes.some((o) => o.packageId === "code") || (state.conversationId ? outcomesForConversation(state.conversationId).some((t) => t.outcomes.some((o) => o.packageId === "code")) : false));
