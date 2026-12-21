@@ -126,6 +126,7 @@ describe("NOTICE-01 holds", () => {
     setHouseholdSettingValue("robot.initiative.enabled", true);
     expect(hold({}, new Date(2026, 11, 20, 23, 0, 0))).toBe("quiet_hours");
     expect(hold({ deviceId: issueDeviceToken(adultId, "robot", "Reachy Mini").deviceId })).toBe("not_connected");
+    expect(setValue(db.select().from(people).where(eq(people.id, adultId)).get()!, `device:${deviceId}`, "robot.initiative.allowed_here", false).ok).toBe(true);
     expect(hold({ aboutSelf: false })).toBe("not_allowed_here");
     expect(hold()).toBeNull();
   });
