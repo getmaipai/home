@@ -23913,6 +23913,9 @@
                           },
                           "pitchSemitones": {
                             "type": "number"
+                          },
+                          "hasConversion": {
+                            "type": "boolean"
                           }
                         },
                         "required": [

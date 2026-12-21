@@ -713,7 +713,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/classFolders.ts` | ClassUnavailableError, assertClassFolder, classFolderMissing, makeDir, makeDirAsync |
 | `backend/src/lib/clipVoiceEngine.ts` | liveClipEngine |
 | `backend/src/lib/clonedVoiceTranscript.ts` | __setClonedVoiceTranscriberForTests, normalizeVoiceTranscript, updateClonedVoiceTranscript, transcribeClonedVoiceOnce |
-| `backend/src/lib/clonedVoices.ts` | MAX_BYTES, listClonedVoices, saveClonedVoice, saveInspiredVoice, previewInspiredVoice, renameClonedVoice |
+| `backend/src/lib/clonedVoices.ts` | MAX_BYTES, listClonedVoices, conversionModelPath, conversionIndexPath, saveVoiceConversion, deleteVoiceConversion |
 | `backend/src/lib/closeAppsProbe.ts` | HARMLESS_TEST_APP, probeCloseApps |
 | `backend/src/lib/codeGate.ts` | PROXY_HEADERS, isTailnetAddress, isPublicHost, fromSandboxNetwork, transportRefusal, requestsPerMinute |
 | `backend/src/lib/codeGatewayTier.ts` | CODER_MODEL_BY_TIER, tierFromModel, tierForPersonalKey |
