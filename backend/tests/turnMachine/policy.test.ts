@@ -1,4 +1,4 @@
-import { createBenchPeople } from "../../scripts/bench/conversationRunner";
+import { createBenchPeople, insertBenchPerson } from "../../scripts/bench/conversationRunner";
 import { listOwnToolAudit } from "@/lib/toolAudit";
 // U2 (the owner's ruling, state record "Grounding, stated exactly",
 // 2a28e4e8): argsGrounded() is term-level, not substring, after a live
@@ -33,6 +33,7 @@ import { installedPackageVersionDir } from "@/lib/paths";
 import { db } from "@/db";
 import { packageInstalls } from "@/db/schema";
 import { resetDb } from "../reset-db";
+import { policyRefusalLine } from "@/lib/turnMachine/nodes/answer";
 import type { NodeOutcome, TurnState } from "@/lib/turnMachine/contract";
 
 const websearch = loadManifestOnly("websearch");
@@ -42,6 +43,22 @@ if (!websearch.ok) throw new Error("websearch manifest failed to load for policy
 // unchanged, so the fixture keeps that field's exact shape beside the live args.
 const liveArgs = websearch.value.args as { properties?: Record<string, { type?: string; enum?: readonly unknown[] }> };
 const schema = { ...liveArgs, properties: { ...liveArgs.properties, category: { type: "string", enum: ["images"] as readonly unknown[] } } };
+
+describe("SAFE-06 household names in model-written searches", () => {
+  beforeEach(() => resetDb());
+
+  test("refuses a model-written member name, allows the person's own words, and gives a plain refusal", async () => {
+    const owner = insertBenchPerson("Sage", "owner");
+    insertBenchPerson("Alexandra Torres", "adult");
+    const state = (utterance: string) => ({ actor: owner, context: [], crisis: false, temporary: false, utterance, surface: "chat" } as unknown as TurnState);
+    const call = { id: "c1", tool: "websearch", args: { expression: "Alexandra Torres latest news" } };
+    const refused = await policyNode(state("what are the latest news?"), { calls: [call] }, new AbortController().signal);
+    expect(refused.output.entries[0]?.decision).toEqual({ allow: false, reason: "private_search_detail" });
+    expect(policyRefusalLine("private_search_detail")).toBe("I can't send a household member's full name or home address to web search.");
+    const allowed = await policyNode(state("Search the web for Alexandra Torres latest news"), { calls: [call] }, new AbortController().signal);
+    expect(allowed.output.entries[0]?.decision.allow).toBe(true);
+  });
+});
 
 describe("argsGrounded(): term-level, not substring", () => {
   test('"president of Chile 2026" passes against "who is the president of chile" (the year never counts against it)', () => {

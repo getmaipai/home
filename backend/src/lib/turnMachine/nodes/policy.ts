@@ -58,6 +58,9 @@ import { parseSendAllowlist, planMailWrite } from "@/lib/accounts/mailSend";
 import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
 import { resolveNamedRecipients, type ResolveNamedFailure } from "@/lib/accounts/contactsResolve";
 import { listAccounts } from "@/lib/accounts/store";
+import { urlCarriesPrivateDetails } from "@/lib/fetchPrivacy";
+import { listActivePeople } from "@/lib/access";
+import { householdHomePlaceName } from "@/lib/places";
 import { houseAnyConnected } from "@/lib/house/connection";
 import { loadHouseRegistries } from "@/lib/house/cache";
 import { effectivePermissions } from "@/lib/permissions";
@@ -1013,6 +1016,20 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         noteRefusal("ungrounded_args", grounding.arg);
         entries.push({ proposal, decision: { allow: false, reason: "ungrounded_args" } });
         continue;
+      }
+      // SAFE-06: check the web search payload before the package can send it.
+      // Only full names and a stored street address are sensitive here; the
+      // person's own words remain an explicit exception.
+      if (call.tool === "websearch") {
+        const privateDetails = listActivePeople().map((person) => person.displayName.trim()).filter((name) => name.split(/\s+/).length >= 2);
+        const home = householdHomePlaceName();
+        if (home && /\d/.test(home) && /\b(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|way|boulevard|blvd)\b/i.test(home)) privateDetails.push(home);
+        const query = typeof args.expression === "string" ? args.expression : "";
+        if (urlCarriesPrivateDetails(`https://search.invalid/?q=${encodeURIComponent(query)}`, privateDetails, [state.utterance])) {
+          noteRefusal("private_search_detail", "expression");
+          entries.push({ proposal, decision: { allow: false, reason: "private_search_detail" } });
+          continue;
+        }
       }
       // ACCT-TAINT-01: a search after an account read always asks - the account text
       // (a mail or a calendar entry) might leave the home in the query or its results.

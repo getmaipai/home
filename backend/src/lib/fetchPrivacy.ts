@@ -21,7 +21,12 @@ export function urlCarriesPrivateDetails(url: string, privateDetails: readonly s
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return true;
 
-  const haystack = normalize(decodeURIComponent(parsed.href.replace(/\+/g, " ")));
+  let haystack: string;
+  try {
+    haystack = normalize(decodeURIComponent(parsed.href.replace(/\+/g, " ")));
+  } catch {
+    return true;
+  }
   const typed = personText.map(normalize);
 
   for (const detail of privateDetails) {
