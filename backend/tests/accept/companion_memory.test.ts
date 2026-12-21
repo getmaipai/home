@@ -181,14 +181,15 @@ test("PERCEPT-62: a logo taught to one companion is not used by another, and sti
 }, 400_000);
 
 /** One utterance at a pitch on one robot; returns what the model was sent for that line. */
-async function say(robot: VoiceSocket, text: string, hz: number): Promise<string> {
+async function say(robot: VoiceSocket, text: string, hz: number, every = false): Promise<string> {
   const before = stack.requests().length;
   stack.heard = { text, language: "en", confidence: 0.95 };
   await robot.say(1.6, 1.4, hz);
   await Bun.sleep(4000);
   const asked = stack.requests().slice(before).map((r: any) => (r.messages ?? []) as Array<{ role: string; content: unknown }>)
     .map((m) => m.filter((x) => x.role === "user").at(-1)).filter((m) => m && JSON.stringify(m.content).includes(text));
-  return asked.length ? JSON.stringify(asked[0]!.content) : "";
+  // The early (held) turn may send a request that is thrown away once the speaker is known; the last one is the reply the bot gives.
+  return asked.length ? JSON.stringify((every ? asked.map((m) => m!.content) : asked.at(-1)!.content)) : "";
 }
 
 test("PERCEPT-62: a person one bot met, and what that bot heard them say, stay with that bot's companion", async () => {
@@ -220,7 +221,7 @@ test("PERCEPT-62: a person one bot met, and what that bot heard them say, stay w
 
     // Bot B, a different companion, hears the same voice: it has never met her.
     const beforeB = stack.requests().length;
-    const told = await say(robotB, "Hey Reachy, what is a good dinner for friends", 500);
+    const told = await say(robotB, "Hey Reachy, what is a good dinner for friends", 500, true);
     expect(told.length, "bot B never got the line").toBeGreaterThan(0);
     expect(told, "a bot with another companion called her by the name the first bot learned").not.toMatch(/speaking right now is Nova/);
     await say(robotB, "I like opera music a lot", 500);

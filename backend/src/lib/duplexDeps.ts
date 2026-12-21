@@ -44,6 +44,7 @@ import { takeRobotNotice } from "@/lib/robotNotices";
 import { hearForMeeting, LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
 import { metSpeakerFor } from "@/lib/perception/speakerNow";
 import { noteSpeaker } from "@/lib/perception/speakerRegistry";
+import { speakerNow } from "@/lib/perception/speakerNow";
 import { noteVoice } from "@/lib/perception/speakingMouth";
 import { applyLink } from "@/lib/robotFaces";
 import { rememberForSpeaker } from "@/lib/perception/personMemory";
@@ -273,7 +274,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   // tokens are kept here; nothing is spoken, stored or executed until the final words match exactly and every gate has passed, because
   // reply() is only called then. A different final, a crisis, repair or hub-target turn, a failed start, or 20 s of waiting discards it.
   type TurnResult = Awaited<ReturnType<RunTurn>>;
-  type HeldRun = { text: string; hold: SpeculationHold; controller: AbortController; chunks: string[]; done: boolean; outcome: StreamOutcome | undefined; error: unknown; wake: (() => void) | null; timer: ReturnType<typeof setTimeout>; result: Promise<TurnResult | null>; iterator: AsyncIterator<string> | null };
+  type HeldRun = { text: string; speakerId: string | null; hold: SpeculationHold; controller: AbortController; chunks: string[]; done: boolean; outcome: StreamOutcome | undefined; error: unknown; wake: (() => void) | null; timer: ReturnType<typeof setTimeout>; result: Promise<TurnResult | null>; iterator: AsyncIterator<string> | null };
   let held: HeldRun | null = null;
   const same = (a: string, b: string): boolean => a.trim() === b.trim();
   function discardHeld(kind: "discarded" | "aborted" = "discarded"): void {
@@ -293,7 +294,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     discardHeld();
     const hold = newSpeculationHold();
     const controller = new AbortController();
-    const run: HeldRun = { text, hold, controller, chunks: [], done: false, outcome: undefined, error: undefined, wake: null, iterator: null, result: Promise.resolve(null),
+    const run: HeldRun = { text, speakerId: robotDeviceId ? speakerNow(robotDeviceId)?.id ?? null : null, hold, controller, chunks: [], done: false, outcome: undefined, error: undefined, wake: null, iterator: null, result: Promise.resolve(null),
       timer: setTimeout(() => { if (held === run) discardHeld("aborted"); }, SPECULATION_HOLD_MS) };
     (run.timer as { unref?: () => void }).unref?.();
     held = run;
@@ -337,7 +338,11 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   async function takeHeld(text: string, offerId: string | undefined): Promise<TurnResult | null> {
     const run = held;
     if (!run) return null;
-    if (offerId !== undefined || !same(run.text, text)) { discardHeld(); return null; }
+    const finalSpeakerId = robotDeviceId ? speakerNow(robotDeviceId)?.id ?? null : null;
+    // A speculative answer is reusable only when its prompt was built with the same confirmed
+    // speaker. In particular, an unknown early speaker cannot inherit a later identity: that
+    // would expose the speaker's memories and could run with a less restrictive age band.
+    if (offerId !== undefined || !same(run.text, text) || (robotDeviceId && (run.speakerId === null || run.speakerId !== finalSpeakerId))) { discardHeld(); return null; }
     const result = await run.result;
     if (result === null || held !== run) return null;
     held = null;
