@@ -47,6 +47,8 @@ import { renderNotification, renderNotificationFor } from "@/lib/i18nServer";
 import type { Result } from "@/lib/result";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { notificationCompanionFor } from "@/lib/notificationCompanion";
+import { unpromptedAllowed, type UnpromptedKind } from "@/lib/unpromptedDial";
+import { UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeys";
 
 function renderTemplate(template: string, vars: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (match, name: string) => vars[name] ?? match);
@@ -212,6 +214,18 @@ export async function trigger(typeId: string, vars: Record<string, string> = {},
   const text = renderNotification(type.id, vars, "en-US") ?? renderTemplate(type.template, vars);
 
   for (const recipient of recipients) {
+    const dialKind: UnpromptedKind | null = type.id.startsWith("safety.") || type.id.endsWith("_alarm") || type.id === "house.care_sensor"
+      ? null
+      : ["remind.due", "alarm.due", "timer.done"].includes(type.id) ? "requested"
+      : type.id === "robot.offer_missed" ? "suggestion"
+      : type.id.startsWith("memory.") ? "update"
+      : type.audience === "person" && type.level === "passive" ? "update"
+      : null;
+    if (dialKind) {
+      const raw = getSettingValueForPerson(recipient.id, UNPROMPTED_DIAL_KEY);
+      const dial = raw === "off" || raw === "quiet" || raw === "normal" || raw === "chatty" ? raw : "normal";
+      if (!unpromptedAllowed(dial, dialKind)) continue;
+    }
     const named = assistantNameFor(recipient.id);
     const line = named ? `${named}: ${text}` : text;
     if (opts.repeatKey && db.select({ id: notificationDeliveries.id }).from(notificationDeliveries)

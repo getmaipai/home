@@ -79,6 +79,21 @@ describe("CHAT-ASSIST-01", () => {
     expect(getHouseholdSettingValue("tools.remind.mode")).toBe("ask");
   });
 
+  test("the unprompted dial uses the confirmed per-person settings-by-chat path", async () => {
+    const me = owner();
+    const args = { action: "rule_set", rule: "unprompted_messages", value: "quiet" };
+    expect(verdict(me, args)).toMatchObject({ allow: false, reason: "confirm_needed" });
+    // The policy runner allows this exact call after confirmation; the caller then runs the tool.
+    const { policyNode } = await import("@/lib/turnMachine/nodes/policy");
+    const policy = await policyNode({ actor: me, context: [], crisis: false, temporary: false, background: false, assistantAllowed: true, surface: "chat", speakerEvidence: { kind: "identified" } } as never, {
+      calls: [{ tool: ASSISTANT_TOOL_ID, args, id: "c1" }], preConfirmed: { kind: "side_effecting", request: { tool: ASSISTANT_TOOL_ID, args, callId: "c1" } },
+    } as never, new AbortController().signal);
+    expect(policy.output.entries[0]?.decision.allow).toBe(true);
+    const result = await run(me, args);
+    expect(result.status).toBe("succeeded");
+    expect((await import("@/lib/settings")).getPersonSettingValue(me, "unprompted.dial")).toBe("quiet");
+  });
+
   test("offered only when the gate says so, and keeps its place when the set is full", () => {
     const budget = resolveTurnBudget(catalogEntries().find((m) => m.role === "chat" && m.turn_budget?.max_tools === 16)!.id, "adult");
     const off = (n: number) => Array<boolean>(n).fill(false);

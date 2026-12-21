@@ -19,6 +19,8 @@ import { speakerAgeBand } from "@/lib/ageBand";
 import { ROBOT_MAY_ADDRESS_KEY, getDeviceSettingValue, getHouseholdSettingValue, getPersonSettingSource, getSettingValueForPerson } from "@/lib/settings";
 import { offersAllowed } from "@/lib/sceneAutoStates";
 import { unpromptedSpent } from "@/lib/unpromptedBudget";
+import { unpromptedAllowed } from "@/lib/unpromptedDial";
+import { UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeys";
 
 export const OFFER_SNOOZE_MS = 30 * 60_000;
 export const OFFER_BACKOFF_MS = 60 * 60_000;
@@ -29,7 +31,7 @@ const HOUR_MS = 60 * 60_000;
 export type OfferRow = typeof robotOffers.$inferSelect;
 
 export type OfferHold =
-  | "disabled" | "tier_not_allowed" | "may_address" | "quiet_hours" | "call_in_progress" | "no_robot" | "not_allowed_here" | "rate_limit" | "backoff" | "outstanding" | "snoozed";
+  | "disabled" | "tier_not_allowed" | "may_address" | "quiet_hours" | "call_in_progress" | "no_robot" | "not_allowed_here" | "rate_limit" | "backoff" | "outstanding" | "snoozed" | "dial";
 
 export interface CreateOfferInput {
   personId: string;
@@ -89,6 +91,8 @@ function sentSince(deviceId: string, sinceMs: number): OfferRow[] {
 
 /** The deterministic gates for sending one offer to one robot. Returns the first gate that holds it, or null. */
 export function offerHold(offer: OfferRow, deviceId: string, now: Date): OfferHold | null {
+  const dial = getSettingValueForPerson(offer.personId, UNPROMPTED_DIAL_KEY);
+  if (offer.provenance !== "task:watch" && offer.provenance !== "notice:sound" && typeof dial === "string" && !unpromptedAllowed(dial as "off" | "quiet" | "normal" | "chatty", "suggestion")) return "dial";
   if (offer.snoozedUntil && Date.parse(offer.snoozedUntil) > now.getTime()) return "snoozed";
   if (getHouseholdSettingValue("robot.initiative.enabled") === false) return "disabled";
   if (!tierSpoken(offer.tier)) return "tier_not_allowed";

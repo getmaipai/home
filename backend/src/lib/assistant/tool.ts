@@ -11,6 +11,7 @@ import { freshMediaPresence, ownScreens, playOnScreen } from "@/lib/handoff";
 import { isDeviceConnected } from "@/lib/deviceCommands";
 import { getHouseholdSettingValue, getPersonSettingValue, setValue } from "@/lib/settings";
 import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
+import { UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeys";
 import { isAdultRole } from "@/lib/audience";
 import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
 import type { ToolSpec } from "@/lib/llm";
@@ -25,6 +26,7 @@ const MODE_RULES: Record<string, { key: string; label: string }> = {
   lists: { key: "tools.lists.mode", label: "List actions" },
 };
 const MAIL_RULE = "mail_recipients";
+const UNPROMPTED_RULE = "unprompted_messages";
 
 const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "watch_add", "watch_confirm", "watch_stop", "media_move", "rules_list", "rule_set"] as const;
 /** These ask the person first, on a card that names what will change. */
@@ -43,7 +45,7 @@ export function assistantToolSpec(): ToolSpec {
       "Only for these, not for anything you can answer or do now: an errand to keep looking into over time (errand_start goal; errand_answer id choice), a request to run later or repeatedly (task_add text, at or time days 0=Sunday), " +
       "changing or holding one of your scheduled messages (task_update id with text, at or time days; task_pause id paused true or false), " +
       "a price watch (watch_add url below; watch_confirm id), moving what is playing to another screen (media_move screen), what is running (status), stopping one (errand_stop, task_stop, watch_stop id), " +
-      `or your permission rules (rules_list; rule_set rule value: ${Object.keys(MODE_RULES).join(", ")} take do, ask or never, ${MAIL_RULE} the whole address list).`,
+      `or your permission rules (rules_list; rule_set rule value: ${Object.keys(MODE_RULES).join(", ")} take do, ask or never, ${MAIL_RULE} the whole address list, ${UNPROMPTED_RULE} off, quiet, normal or chatty).`,
     args: {
       type: "object",
       required: ["action"],
@@ -64,6 +66,7 @@ const isAdmin = (role: string): boolean => role === "owner" || role === "admin";
 
 function settingText(actor: PersonRow, rule: string): string {
   if (rule === MAIL_RULE) return String(getPersonSettingValue(actor, MAIL_SEND_ALLOWLIST_KEY) ?? "") || "anyone";
+  if (rule === UNPROMPTED_RULE) return String(getPersonSettingValue(actor, UNPROMPTED_DIAL_KEY) ?? "normal");
   return String(getHouseholdSettingValue(MODE_RULES[rule]!.key) ?? "do");
 }
 
@@ -100,6 +103,7 @@ function confirmPrompt(actor: PersonRow, args: AssistantArgs): string | null {
   const rule = args.rule ?? "";
   const next = args.value ?? "";
   if (rule === MAIL_RULE) return `Change who Home may email for you from "${settingText(actor, rule)}" to "${next || "anyone"}"?`;
+  if (rule === UNPROMPTED_RULE) return `Change how often Home sends unprompted messages from "${settingText(actor, rule)}" to "${next}"?`;
   if (!MODE_RULES[rule] || !isAdmin(actor.role) || !["do", "ask", "never"].includes(next)) return null;
   return `Change ${MODE_RULES[rule].label} from "${settingText(actor, rule)}" to "${next}" for everyone in your home?`;
 }
@@ -187,13 +191,16 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
       return sent === "ok" ? `Playing on ${target.name} now.` : fail("that can't be played on that screen right now");
     }
     case "rules_list":
-      return [...Object.keys(MODE_RULES), MAIL_RULE].map((rule) => `${rule}: ${settingText(actor, rule)}`).join("\n");
+      return [...Object.keys(MODE_RULES), MAIL_RULE, UNPROMPTED_RULE].map((rule) => `${rule}: ${settingText(actor, rule)}`).join("\n");
     case "rule_set": {
       const rule = args.rule ?? "";
-      if (rule !== MAIL_RULE && !MODE_RULES[rule]) return fail("there is no rule by that name");
+      if (rule !== MAIL_RULE && rule !== UNPROMPTED_RULE && !MODE_RULES[rule]) return fail("there is no rule by that name");
+      if (rule === UNPROMPTED_RULE && !["off", "quiet", "normal", "chatty"].includes(args.value ?? "")) return fail("choose off, quiet, normal or chatty");
       const result = rule === MAIL_RULE
         ? setValue(actor, `person:${actor.id}`, MAIL_SEND_ALLOWLIST_KEY, args.value ?? "")
-        : setValue(actor, "household", MODE_RULES[rule]!.key, args.value);
+        : rule === UNPROMPTED_RULE
+          ? setValue(actor, `person:${actor.id}`, UNPROMPTED_DIAL_KEY, args.value)
+          : setValue(actor, "household", MODE_RULES[rule]!.key, args.value);
       return result.ok ? `Changed. ${rule} is now ${settingText(actor, rule)}.` : fail(result.error);
     }
     default: return fail("that is not something this tool does");
