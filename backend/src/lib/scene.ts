@@ -5,6 +5,7 @@ import { onConversationFolded } from "@/lib/conversationHistory";
 import type { Surface } from "@/lib/turnShared";
 import type { SpeakerEvidence, PresentPerson } from "@/lib/turnShared";
 import { homeOrAway } from "@/lib/places";
+import { possibleMinor } from "@/lib/perception/personAttributes";
 
 export const SCENE_TTL = { face: 90_000, voice: 120_000, typed: 1_800_000, look: 90_000, gps: 600_000, signed_in: Number.POSITIVE_INFINITY, robot_room: 1_800_000, ha_entity: 1_800_000, sound: 60_000, light: 300_000, temperature: 300_000, motion: 60_000 } as const;
 const MAX_SCENES = 200;
@@ -80,7 +81,7 @@ function personKey(p: Pick<Person, "person_id" | "label">): string { return p.pe
 function isExpired(expires: number, now: number): boolean { return expires <= now; }
 function clampExpires(o: SceneObservation): number { return Math.min(o.expires_at, o.at + (SCENE_TTL[o.source.sensor as keyof typeof SCENE_TTL] ?? IDLE_TTL)); }
 
-export function fuseScene(previous: FusedScene | null | undefined, observations: readonly SceneObservation[], now: number, conversationId = previous?.conversation_id ?? "", speaker: Scene["speaker"] = previous?.speaker ?? null): FusedScene {
+export function fuseScene(previous: FusedScene | null | undefined, observations: readonly SceneObservation[], now: number, conversationId = previous?.conversation_id ?? "", speaker: Scene["speaker"] = previous?.speaker ?? null, deviceId?: string): FusedScene {
   const haEntityIds = new Set(observations.filter((o) => o.source.sensor === "ha_entity" && o.kind === "person_here").map((o) => o.id));
   const live = (previous?.people ?? []).filter((p) => !isExpired(p.expires_at, now) && !(p.basis.includes("ha_entity") && !haEntityIds.size));
   let place = previous?.place && !isExpired(previous.place.expires_at, now) ? previous.place : null;
@@ -160,7 +161,7 @@ export function fuseScene(previous: FusedScene | null | undefined, observations:
   const otherCountFloor = Math.max(0, countFloor - (aloneObservedUntil !== null && aloneObservedUntil > now ? 1 : 0));
   while (live.length < otherCountFloor) live.push({ person_id: null, label: null, relation: "unknown", band: "unknown", level: "tentative", basis: ["look"], last_seen_at: now, expires_at: now + SCENE_TTL.look });
   const people = live.filter((p) => !isExpired(p.expires_at, now));
-  return { conversation_id: conversationId, people, speaker, place, ambient: previous?.ambient ?? null, weather: previous?.weather ?? null, motion: sceneMotion ?? null, alone: people.length === 0, alone_observed: aloneObservedUntil !== null && aloneObservedUntil > now, alone_observed_until: aloneObservedUntil, child_present: people.some((p) => p.band === "child"), updated_at: now };
+  return { conversation_id: conversationId, people, speaker, place, ambient: previous?.ambient ?? null, weather: previous?.weather ?? null, motion: sceneMotion ?? null, alone: people.length === 0, alone_observed: aloneObservedUntil !== null && aloneObservedUntil > now, alone_observed_until: aloneObservedUntil, child_present: people.some((p) => p.band === "child") || (!!deviceId && possibleMinor(deviceId, now)), updated_at: now };
 }
 
 export function getScene(conversationId: string, now = Date.now()): FusedScene | null {

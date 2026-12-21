@@ -8,6 +8,57 @@ import { classifyTurnSignal } from "@/lib/turnSignal";
 import { worryingConversation } from "@/lib/turnContext";
 import { fuseScene, observationsForTurn, sceneForTests } from "@/lib/scene";
 import { sceneSpeakerForTurn } from "@/lib/turnMachine/nodes/context";
+import { noteAttributes, __resetPersonAttributesForTests } from "@/lib/perception/personAttributes";
+import type { FaceAttributes } from "@maipai/spec/gen/ts/face-attributes.js";
+
+describe("HUM-55: age estimates only tighten unknown robot turns", () => {
+  const actor = { id: "person-sage", role: "adult" } as import("@/types").PersonRow;
+  const deviceId = "robot-hum55";
+  const face = { box: [0, 0, 80, 80], face_px: 80, quality: "ok", gender: null, race: null, expression: null, age: { years: 12, low: 9, high: 15 } } as unknown as FaceAttributes["faces"][number];
+
+  test("possible minor sets child_present in the fused scene", () => {
+    __resetPersonAttributesForTests();
+    noteAttributes(deviceId, [{ key: "unknown:1", attrs: face }], 100);
+    expect(fuseScene(null, [], 100, "hum55-scene").child_present).toBe(false);
+    const estimatedScene = fuseScene(null, [], 100, "hum55-scene", null, deviceId);
+    expect(estimatedScene.child_present).toBe(true);
+    // Once the guess has aged out, the scene does not keep saying a child is there.
+    expect(fuseScene(estimatedScene, [], 100 + 91_000, "hum55-scene", null, deviceId).child_present).toBe(false);
+    __resetPersonAttributesForTests();
+  });
+
+  test("estimate never loosens any unknown robot band and leaves an identified adult unchanged", async () => {
+    __resetPersonAttributesForTests();
+    const { db } = await import("@/db");
+    const { people, devices } = await import("@/db/schema");
+    const { setValue } = await import("@/lib/settings");
+    const { nextHlc } = await import("@/lib/hlc");
+    const { effectiveBand } = await import("@/lib/turnContext");
+    db.insert(people).values({ id: actor.id, displayName: "Sage", role: "owner", source: "local", avatarSeed: "sage", createdAt: "now", updatedAt: "now", hlc: nextHlc() }).run();
+    db.insert(devices).values({ id: deviceId, kind: "robot", name: "Robot", personId: actor.id, createdAt: "now", updatedAt: "now", hlc: nextHlc() }).run();
+    const owner = db.select().from(people).where((await import("drizzle-orm")).eq(people.id, actor.id)).get()!;
+    const bands = (await import("@/lib/robotCompanion")).allCompanions().map((c) => c.id);
+    const controls = ["child", "teen", "adult"] as const;
+    const rank = { child: 0, teen: 1, adult: 2 };
+    for (const control of controls) {
+      expect((await setValue(owner, `device:${deviceId}`, "robot.controls", control)).ok).toBe(true);
+      for (const companion of ["", ...bands]) {
+        expect((await setValue(owner, `device:${deviceId}`, "robot.companion.id", companion)).ok).toBe(true);
+        const base = effectiveBand("robot", owner, null, new Date(100), deviceId).band;
+        noteAttributes(deviceId, [{ key: `unknown:${control}:${companion}`, attrs: face }], 100);
+        const estimated = effectiveBand("robot", owner, null, new Date(100), deviceId).band;
+        expect(rank[estimated]).toBeLessThanOrEqual(rank[base]);
+        __resetPersonAttributesForTests();
+      }
+    }
+    await setValue(owner, `device:${deviceId}`, "robot.controls", "adult");
+    await setValue(owner, `device:${deviceId}`, "robot.companion.id", "lively-child");
+    noteAttributes(deviceId, [{ key: "unknown:1", attrs: face }], 100);
+    const adult = effectiveBand("robot", owner, { person: actor.id, basis: "voice", level: "confirmed" }, new Date(100), deviceId);
+    expect(adult.band).toBe("adult");
+    __resetPersonAttributesForTests();
+  });
+});
 
 // ACT-01: the intent and the guards' shape read the frozen signal; the
 // tests classify the utterance the way prepareTurn() does, with the

@@ -28,6 +28,7 @@ import { nextHlc } from "@/lib/hlc";
 import type { SpeakerEvidence, PresentPerson } from "@/lib/turnShared";
 import type { PersonRow } from "@/types";
 import { speakerAgeBand, type AgeBand } from "@/lib/ageBand";
+import { possibleMinor } from "@/lib/perception/personAttributes";
 import { robotCompanionBand, stricterBand } from "@/lib/robotCompanion";
 import type { SafetyResult } from "@maipai/spec/gen/ts/safety-result.js";
 
@@ -50,7 +51,7 @@ export function effectiveBand(surface: Surface, actor: PersonRow, speakerEvidenc
   // robot with none keeps the child result. A speaker the robot names gets the stricter of their own band and the companion's type.
   // Anonymity (the basis) is unchanged, so memory access stays closed to an unknown speaker.
   const companion = surface === "robot" ? robotCompanionBand(deviceId) : null;
-  if (unknownRobot) return { band: companion ?? "child", basis: "unknown_speaker_default" };
+  if (unknownRobot) return { band: deviceId && possibleMinor(deviceId, now.getTime()) ? "child" : companion ?? "child", basis: "unknown_speaker_default" };
   const own = speakerAgeBand(actor, now);
   return { band: companion ? stricterBand(own, companion) : own, basis: "identified_profile" };
 }
