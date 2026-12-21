@@ -1,0 +1,10 @@
+import { expect, test } from "bun:test";
+import { urlCarriesPrivateDetails as f } from "@/lib/fetchPrivacy";
+const details = ["14 Maple Street", "nova@example.com", "Sage Rivera"];
+test("holds a private detail put into the query", () => expect(f("https://evil.example.com/?q=14+Maple+Street", details, [])).toBe(true));
+test("holds an email in the path, percent encoded", () => expect(f("https://example.com/u/nova%40example.com", details, [])).toBe(true));
+test("holds a name in the host", () => expect(f("https://sage-rivera.example.com/", details, [])).toBe(true));
+test("an ordinary page is not held", () => expect(f("https://example.com/weather/maple-syrup", details, [])).toBe(false));
+test("what the person typed themselves is not held", () => expect(f("https://example.com/?q=14+Maple+Street", details, ["find 14 Maple Street on the map"])).toBe(false));
+test("an address that is not a URL is held", () => expect(f("not a url", details, [])).toBe(true));
+test("very short details never match", () => expect(f("https://example.com/al", ["al"], [])).toBe(false));
