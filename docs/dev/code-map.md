@@ -1465,7 +1465,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/placement.ts` | defaultModelBytes, minimum, checkPlacement |
 | `backend/src/lib/places.ts` | householdHomeCountryName, householdHomeSkyInput, homeOrAway, householdHomePlaceName, resolvePlace, PlaceSearchUnavailable |
 | `backend/src/lib/plugins.ts` | almanacHostInputs, bundledPackageIds, listPackageIds, hasNonDefaultInstalledPackage, __resetPackageCachesForTests, invalidatePluginPackageCaches |
-| `backend/src/lib/ports.ts` | DEFAULT_HOME_PORT, DEFAULT_STACK_PORT, homePort, stackPort, defaultStackBaseUrl |
+| `backend/src/lib/ports.ts` | DEFAULT_HOME_PORT, DEFAULT_STACK_PORT, homePort, stackPort, defaultStackBaseUrl, LIVE_DATA_DIR |
 | `backend/src/lib/prefixPrewarm.ts` | prewarmFailureReason, notePrefix, hasRecordedPrefix, prewarmPrefix, prewarmConversation, rewarmConversation |
 | `backend/src/lib/priceWatch/readPrice.ts` | parseAmount, readPrice |
 | `backend/src/lib/priceWatch/watch.ts` | MAX_WATCHES, fetchPage, listWatches, checkWatch, createWatch, confirmWatch |
