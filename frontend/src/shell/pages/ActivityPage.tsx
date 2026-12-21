@@ -47,7 +47,11 @@ export function ActivityPage() {
   const senderIds = [...new Set(feed.items.flatMap((item) => [item.sender?.companion_id, item.companion?.companion_id].filter((id): id is string => !!id)))];
   const stills = useCompanionStills(senderIds);
   const rowsWithStills = useMemo(() => withSenderStills(feed.items, stills), [feed.items, stills]);
-  const groups = useMemo(() => groupByDay(rowsWithStills), [rowsWithStills]);
+  const lists = useMemo(() => [
+    { title: i18n._({ id: "Waiting on you", message: "Waiting on you" }), empty: i18n._({ id: "Nothing is waiting for you.", message: "Nothing is waiting for you." }), items: rowsWithStills.filter((item) => item.state === "waiting" || item.state === "attention") },
+    { title: i18n._({ id: "Working", message: "Working" }), empty: i18n._({ id: "Nothing is running.", message: "Nothing is running." }), items: rowsWithStills.filter((item) => item.state === "making") },
+    { title: i18n._({ id: "Done", message: "Done" }), empty: i18n._({ id: "Nothing is finished yet.", message: "Nothing is finished yet." }), items: rowsWithStills.filter((item) => item.state === "done" || item.state === "failed") },
+  ], [rowsWithStills]);
 
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -147,14 +151,12 @@ export function ActivityPage() {
         errorMessage={i18n._({ id: "Activity could not load. Check that this computer is online, then try again.", message: "Activity could not load. Check that this computer is online, then try again." })}
         loadingLabel={i18n._({ id: "Loading activity", message: "Loading activity" })}
       >
-        {() => groups.length === 0 ? (
-          <StatusCard kind="info" stateWord={i18n._({ id: "Good to know", message: "Good to know" })} title={i18n._({ id: "Nothing here yet", message: "Nothing here yet" })} line={i18n._({ id: "Pictures, videos, songs and messages show up here.", message: "Pictures, videos, songs and messages show up here." })} icon={leadIcon("done")} />
-        ) : (
+        {() => (
           <>
-            {groups.map((group) => (
-              <section key={group.key} aria-label={group.heading} className="flex flex-col gap-2">
-                <h2 className="text-supporting font-semibold text-muted-foreground">{group.heading}</h2>
-                <ul className="flex flex-col gap-3">
+            {lists.map((group) => (
+              <section key={group.title} aria-label={group.title} className="flex flex-col gap-2">
+                <h2 className="text-supporting font-semibold text-muted-foreground">{group.title}</h2>
+                {group.items.length === 0 ? <p className="text-muted-foreground">{group.empty}</p> : <ul className="flex flex-col gap-3">
                   {group.items.map((item) => (
                     <li key={item.id}>
                       <StatusCard
@@ -195,7 +197,7 @@ export function ActivityPage() {
                       ) : null}
                     </li>
                   ))}
-                </ul>
+                </ul>}
               </section>
             ))}
           </>

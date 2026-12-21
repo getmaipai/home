@@ -37,7 +37,7 @@ function page() {
 }
 
 describe("ActivityPage", () => {
-  test("shows each state with its state word, title, one line and one action, grouped by day, newest first", async () => {
+  test("shows each state with its state word, title, one line and one action in its list", async () => {
     const api = mockActivity({ seenAt: null, dot: "attention", items: [
       item({ id: "video:1", source: "video", state: "making", title: "A paper lantern", line: "Drawing the frames", percent: 42, href: "/apps/video/create", at: at(0, 11) }),
       item({ id: "song:1", source: "song", state: "waiting", title: "Rainy porch song", line: "You are next.", href: "/apps/audio/create?song=1", at: at(0, 10) }),
@@ -49,15 +49,14 @@ describe("ActivityPage", () => {
       const view = page();
       await waitFor(() => expect(view.getByText("A paper lantern")).toBeTruthy());
       const cards = Array.from(document.querySelectorAll("[data-status-kind]")).map((node) => node.getAttribute("data-status-kind"));
-      expect(cards).toEqual(["progress", "waiting", "done", "problem", "attention"]);
+      expect(cards.sort()).toEqual(["attention", "done", "problem", "progress", "waiting"]);
       expect(document.querySelector('[data-status-kind="done"]')?.getAttribute("data-tone")).toBe("neutral");
       expect(document.querySelector('[data-status-kind="problem"]')?.getAttribute("data-tone")).not.toBe("neutral");
       const text = document.body.textContent ?? "";
       for (const word of ["Making now", "Waiting", "Done", "Could not finish", "Needs a look"]) expect(text).toContain(word);
-      expect(text).toContain("Today");
-      expect(text).toContain("Yesterday");
-      expect(text.indexOf("A paper lantern")).toBeLessThan(text.indexOf("A red fox"));
-      expect(text.indexOf("A red fox")).toBeLessThan(text.indexOf("Rain on a tin roof"));
+      expect(view.getByRole("region", { name: "Working" }).textContent).toContain("A paper lantern");
+      expect(view.getByRole("region", { name: "Done" }).textContent).toContain("A red fox");
+      expect(view.getByRole("region", { name: "Done" }).textContent).toContain("Rain on a tin roof");
       expect(text).toContain("I couldn't make that video. Try again, or ask for something simpler.");
       expect(within(view.getByText("Rain on a tin roof").closest("section")!).getByRole("button", { name: "Try again" })).toBeTruthy();
       expect(view.getByRole("heading", { name: "Activity" }).parentElement?.parentElement).toBe(view.getByRole("button", { name: "Clear all" }).parentElement);
@@ -112,12 +111,13 @@ describe("ActivityPage", () => {
     } finally { api.restore(); }
   });
 
-  test("an empty list says so in one kit info card, and there is no Older messages link", async () => {
+  test("each empty list says so plainly, and there is no Older messages link", async () => {
     const api = mockActivity({ seenAt: null, dot: "none", items: [] });
     try {
       const view = page();
-      await waitFor(() => expect(view.getByText("Nothing here yet")).toBeTruthy(), { timeout: 3000 });
-      expect(document.querySelector("[data-status-kind=info]")).toBeTruthy();
+      await waitFor(() => expect(view.getByText("Nothing is waiting for you.")).toBeTruthy(), { timeout: 3000 });
+      expect(view.getByText("Nothing is running.")).toBeTruthy();
+      expect(view.getByText("Nothing is finished yet.")).toBeTruthy();
       expect(view.queryByRole("link", { name: "Older messages" })).toBeNull();
     } finally { api.restore(); }
   });
@@ -197,7 +197,7 @@ describe("ACTIVITY-CLEAR-01: clearing", () => {
       await waitFor(() => expect(view.getByText("A red fox")).toBeTruthy());
       fireEvent.click(view.getByRole("button", { name: "Clear all" }));
       fireEvent.click(within(await view.findByRole("alertdialog")).getByRole("button", { name: "Clear all" }));
-      await waitFor(() => expect(view.getByText("Nothing here yet")).toBeTruthy(), { timeout: 3000 });
+      await waitFor(() => expect(view.getByText("Nothing is finished yet.")).toBeTruthy(), { timeout: 3000 });
       await waitFor(() => expect(view.queryByRole("button", { name: "Clear all" })).toBeNull(), { timeout: 3000 });
     } finally { done.restore(); }
   }, 20_000);

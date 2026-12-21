@@ -1,0 +1,31 @@
+import { afterEach, expect, mock, test } from "bun:test";
+import { cleanup, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { ActivityPage } from "@/shell/pages/ActivityPage";
+import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
+
+afterEach(() => cleanup());
+
+test("shows waiting, working, and done as separate lists with plain empty copy", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = mock((input: RequestInfo | URL) => {
+    const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
+    if (url.includes("/api/notifications/history")) return Promise.resolve(Response.json([]));
+    if (url.includes("/api/activity/seen")) return Promise.resolve(Response.json({ seenAt: new Date().toISOString() }));
+    if (url.includes("/api/activity")) return Promise.resolve(Response.json({ seenAt: null, dot: "none", items: [
+      { id: "q1", source: "job", state: "waiting", title: "Choose a time", line: "Your answer is needed", href: null, at: new Date().toISOString() },
+      { id: "j1", source: "job", state: "making", title: "Find a plumber", line: "Calling the next shop", href: null, at: new Date().toISOString() },
+      { id: "d1", source: "job", state: "done", title: "Dishwasher fixed", line: "Finished", href: null, at: new Date().toISOString() },
+    ] }));
+    return Promise.resolve(new Response("{}", { status: 200 }));
+  }) as unknown as typeof fetch;
+  try {
+    const view = renderWithQueryClient(<MemoryRouter initialEntries={["/activity"]}><Routes><Route path="/activity" element={<ActivityPage />} /></Routes></MemoryRouter>);
+    await waitFor(() => expect(view.getByText("Choose a time")).toBeTruthy());
+    expect(view.getByText("Waiting on you")).toBeTruthy();
+    expect(view.getByText("Working")).toBeTruthy();
+    expect(view.getByRole("region", { name: "Done" })).toBeTruthy();
+    expect(view.getByText("Find a plumber")).toBeTruthy();
+    expect(view.getByText("Dishwasher fixed")).toBeTruthy();
+  } finally { globalThis.fetch = original; }
+});
