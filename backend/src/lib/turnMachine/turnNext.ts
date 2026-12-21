@@ -1,3 +1,4 @@
+import { isAdultBand } from "@/lib/audience";
 import { tookMediaTurn } from "@/lib/perception/mediaDialogue";
 import { quietHours } from "@/lib/notifications";
 import { cueMayFire, turnCueFor } from "@/lib/companionCue";
@@ -1013,7 +1014,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   let offerContext: BegunTurn["offerContext"];
   if (answeredCard?.kind === "confirm" && answeredCard.packageId !== "approval_offer" &&
       (typedYes || (askAnswer && "approved" in askAnswer && askAnswer.approved)) && preConfirmed && !askAnswer?.edit &&
-      band === "adult" && !speakerIsAnonymous(speaker) && surface === "chat" && !temporary && opts.ephemeral !== true &&
+      isAdultBand(band) && !speakerIsAnonymous(speaker) && surface === "chat" && !temporary && opts.ephemeral !== true &&
       !answeredCard.consequential && !answeredCard.tapOnly) {
     const tool = answeredCard.packageId;
     const action = typeof answeredCard.args.action === "string" && answeredCard.args.action.length > 0 ? answeredCard.args.action : tool;

@@ -6,7 +6,7 @@ import { evaluateSafety } from "@/lib/safety";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
 import { whatIsPlaying, type WhatIsPlaying } from "@/lib/perception/whatIsPlaying";
 import { ROBOT_JUST_NOW_KEY } from "@/settings/robotJustNowKeys";
-import type { AgeBand } from "@/lib/audience";
+import { isChildBand, type AgeBand, isAdultBand } from "@/lib/audience";
 
 export const ASK_IF_UNSURE = "If someone reacts to something and these lines do not tell you what, ask one short question. Do not guess a name or a title.";
 /** The players are on the home network; a turn never waits longer than this for them. */
@@ -32,7 +32,7 @@ export async function justNowItems(
   if (getDeviceSettingValue(input.deviceId, ROBOT_JUST_NOW_KEY) !== true) return [];
   const items: JustNowItem[] = [];
   // A player's title has no rating, so a child gets none; a teen's still passes the content floor.
-  if (input.band !== "child") {
+  if (!isChildBand(input.band)) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const playing = await Promise.race([
       deps.whatIsPlaying(input.deviceId).catch(() => null),
@@ -42,7 +42,7 @@ export async function justNowItems(
     const told = playing?.from === "home" && input.present.includes("heard-song");
     if (playing && !told) {
       const line = playingLine(playing);
-      if (input.band === "adult" || !evaluateSafety(line, input.band).flagged) items.push({ id: "now-playing", text: line });
+      if (isAdultBand(input.band) || !evaluateSafety(line, input.band).flagged) items.push({ id: "now-playing", text: line });
     }
   }
   if (items.length > 0 || input.present.some((id) => RECENT_IDS.has(id))) items.push({ id: "ask-if-unsure", text: ASK_IF_UNSURE });

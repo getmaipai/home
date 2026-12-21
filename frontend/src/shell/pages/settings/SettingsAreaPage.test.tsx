@@ -122,7 +122,7 @@ describe("the settings route", () => {
     expect(await home.findByRole("heading", { level: 2, name: "Settings" })).toBeTruthy();
     expect(within(column(home)).queryByText("Applies to everyone at home")).toBeNull();
     expect(home.getByText("Applies to everyone at home")).toBeTruthy();
-    expect(within(column(home)).queryByRole("link", { name: /^Back/ })).toBeNull();
+    expect(within(column(home)).queryAllByRole("link", { name: /^Back\b/ }).map((link) => link.textContent)).toEqual([]); // a back link, not the Backups area
   });
 
   test("a personal page has no audience note and the same plain column", async () => {

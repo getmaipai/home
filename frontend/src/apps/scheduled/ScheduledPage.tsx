@@ -1,3 +1,4 @@
+import { isAdultRole } from "@/lib/audience";
 import { i18n } from "@lingui/core";
 import { useContext } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -5,12 +6,12 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
-import { api } from "@/lib/api";
+import { api, isOwnerOrAdminRole } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { pausedWhen } from "./pausedWhen";
 import { useHubMutation } from "@/lib/useHubMutation";
 
-const adult = (role?: string) => role === "owner" || role === "admin" || role === "adult";
+const adult = (role?: string) => !!role && (isOwnerOrAdminRole(role) || isAdultRole(role));
 
 export function ScheduledPage() {
   const person = useContext(WakeWordPersonContext);

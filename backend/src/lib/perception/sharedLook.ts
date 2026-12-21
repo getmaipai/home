@@ -2,6 +2,7 @@
 // moment. The picture is looked at once and dropped (RULES.md Robot vision R1); what stays is this process's memory only, per robot, for
 // a minute: the direction the person was looking, and the commonest thing that is not a person which the Look found in that same picture.
 // Nothing here writes to disk, never logs a label, and nothing comes from place memory (P5). A restart erases it all.
+import { isChildBand } from "@/lib/audience";
 import { robotVisionMode } from "@/lib/robotVision";
 import type { AgeBand } from "@/lib/audience";
 
@@ -56,7 +57,7 @@ export function sharedLookLine(deviceId: string, now = Date.now()): string | nul
 
 /** The shared look for one turn. A child's turn gets nothing (P5), so the line is theirs alone. */
 export function sharedLookLineFor(deviceId: string, band: AgeBand, now = Date.now()): string | null {
-  return band === "child" ? null : sharedLookLine(deviceId, now);
+  return isChildBand(band) ? null : sharedLookLine(deviceId, now);
 }
 
 /** Forget this robot's shared look at once. */
