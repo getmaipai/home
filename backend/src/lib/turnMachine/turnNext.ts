@@ -1273,7 +1273,9 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
     await settleAnswerImages(state, { keep: replyKept });
     // INTEGRATION-READY-02: when the answer node's effect check ran, its words are the reply a streamed turn stores.
     const rawGateText = state.effectCheckedText ?? gateOutput?.text ?? "";
-    const gateText = source === "model" ? cleanReplyLinks(rawGateText, (gateOutput?.sources ?? []).map((item) => item.url), [ ...(state.messages ?? []).map((message) => message.content), ...(state.outcomes ?? []).map((outcome) => JSON.stringify(outcome.result ?? outcome.userMessage ?? "")) ]) : rawGateText;
+    // The model composed the reply after a tool call too, so its links are checked the same way.
+    const modelWrote = source === "model" || lastVia === "tool_call" || lastVia === "forced";
+    const gateText = modelWrote ? cleanReplyLinks(rawGateText, (gateOutput?.sources ?? []).map((item) => item.url), [ ...(state.messages ?? []).map((message) => message.content), ...(state.outcomes ?? []).map((outcome) => JSON.stringify(outcome.result ?? outcome.userMessage ?? "")) ]) : rawGateText;
     settleAnswerBlocks(state, gateText);
     value = buildTurnValue(state, startedAt, source, gateText, gateOutput?.speech, gateOutput?.reasoningOut, gateOutput?.sources, contextSegments, gateOutput?.language);
     if (state.background?.scheduledPreviousResult !== undefined && gateText.trim() === "<scheduled-unchanged>") {
