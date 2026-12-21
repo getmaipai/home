@@ -1,6 +1,7 @@
 // CODE-UI-04: the small New session card over a session (friend's design, reference 2 panel 7). Command N opens it. It shows where the new session
 // runs and what the agent may do, starting from this session's own choices; Start opens the new-session page with them, so the first message is typed
 // there and this chat stays as it is.
+import { useSelfEditConfirm } from "./useSelfEditConfirm";
 import { useEffect, useState } from "react";
 import { i18n } from "@lingui/core";
 import { useNavigate } from "react-router-dom";
@@ -35,6 +36,7 @@ export function newSessionChoicesHref(id: string, mode: CodeSession["mode"], fol
 export function NewSessionChoices({ session, computer, speaker, onClose }: { session: CodeSession; computer?: string | undefined; speaker?: string | undefined; onClose: () => void }) {
   const navigate = useNavigate();
   const [mode, setMode] = useState<CodeSession["mode"]>(session.mode);
+  const confirmMode = useSelfEditConfirm(setMode);
   const hubFolder = session.repo.kind === "hub_folder";
   const [folder, setFolder] = useState((session.repo.path ?? "").replace(/^projects\//, ""));
   // CODE-UX-02 (N1): the environment pick the new-session page carries, shown here only once there is more than one to choose between.
@@ -68,7 +70,7 @@ export function NewSessionChoices({ session, computer, speaker, onClose }: { ses
               {modeName(mode)}<ChevronDownIcon aria-hidden />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuRadioGroup value={mode} onValueChange={(next) => setMode(next as CodeSession["mode"])}>
+              <DropdownMenuRadioGroup value={mode} onValueChange={(next) => confirmMode.pick(next as CodeSession["mode"])}>
                 {MODES.map((m) => <DropdownMenuRadioItem key={m} value={m}>
                   <span className="flex flex-col"><span>{modeName(m)}</span><span className="text-muted-foreground text-supporting">{modeHelp(m)}</span></span>
                 </DropdownMenuRadioItem>)}
@@ -77,6 +79,7 @@ export function NewSessionChoices({ session, computer, speaker, onClose }: { ses
           </DropdownMenu>
         </div>
       </div>
+      {confirmMode.dialog}
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>{i18n._({ id: "Not now", message: "Not now" })}</Button>
         <Button onClick={() => { onClose(); navigate(newSessionChoicesHref(session.id, mode, hubFolder ? folder : "", options.length > 1 ? environment : undefined)); }}>{i18n._({ id: "Start", message: "Start" })}</Button>

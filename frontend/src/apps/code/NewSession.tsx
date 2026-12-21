@@ -2,6 +2,7 @@
 // the session view use and cannot drift. The first message creates the session; a new session starts on the tier the person used last (the hub says which).
 // Under the composer is ONE quiet line (the kit's centred composer footer): where it runs (a folder chip whose popover holds the folder browser, the uploads and,
 // with a git connection, the repository), then the permission mode, then the level. A readiness problem is the whole sentence on its own line above it.
+import { useSelfEditConfirm } from "./useSelfEditConfirm";
 import { ComputerNotice } from "./ComputerNotice";
 import { i18n } from "@lingui/core";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -170,7 +171,8 @@ export function NewSession() {
       if (!(await start(text)) && text) runtime.thread.composer.setText(text);
     },
   });
-  const composerModes = codeComposerModes({ mode, onMode: setMode, tier: value, tiers: offered.length > 0 ? offered : ["standard"], onTier: setTier });
+  const confirmMode = useSelfEditConfirm(setMode);
+  const composerModes = codeComposerModes({ mode, onMode: confirmMode.pick, tier: value, tiers: offered.length > 0 ? offered : ["standard"], onTier: setTier });
 
   const repo = active.length > 0 ? <Stack data-slot="code-repo" gap="tight">
       <Select aria-label={i18n._({ id: "Repository", message: "Repository" })} value={connectionId} onValueChange={setConnectionId} options={["none", ...active.map((c) => c.id)]}
@@ -190,6 +192,7 @@ export function NewSession() {
   </>;
   // Each click of New session is a new navigation key: the Thread remounts empty and takes focus again.
   return <>
+    {confirmMode.dialog}
     <AssistantRuntimeProvider runtime={runtime} key={location.key}>
       <ChatComposerNoticeContext.Provider value={readiness.notice}>
       <ProblemContext.Provider value={problem}>

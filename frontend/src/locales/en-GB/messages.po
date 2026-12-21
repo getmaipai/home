@@ -729,7 +729,7 @@ msgid "{kind} from {start} to {end}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:177
+#: src/apps/code/NewSession.tsx:179
 msgid "{kind}: {account}"
 msgstr ""
 
@@ -1094,7 +1094,7 @@ msgid "{name} isn't working: {cause}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:65
+#: src/apps/code/NewSessionChoices.tsx:67
 msgid "{name} may"
 msgstr ""
 
@@ -1105,7 +1105,7 @@ msgid "{name} needs attention."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:40
+#: src/apps/code/NewSession.tsx:41
 msgid "{name} on {computer}"
 msgstr ""
 
@@ -2477,7 +2477,7 @@ msgid "Active"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:175
+#: src/apps/code/SessionView.tsx:177
 #: src/shell/AmbientCompanionPane.tsx:377
 #: src/shell/coreLabels.ts:20
 #: src/shell/InstallDock.tsx:263
@@ -2587,12 +2587,12 @@ msgid "Add a robot"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:77
+#: src/apps/code/NewSession.tsx:78
 msgid "Add a small feature"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:77
+#: src/apps/code/NewSession.tsx:78
 msgid "Add a small feature: "
 msgstr ""
 
@@ -3571,7 +3571,7 @@ msgid "Also allow Home's own data on this computer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:84
+#: src/apps/code/NewSessionChoices.tsx:87
 msgid "Also: {keys}"
 msgstr ""
 
@@ -4535,7 +4535,7 @@ msgid "Back to robots"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:150
+#: src/apps/code/SessionView.tsx:152
 msgid "Back to sessions"
 msgstr ""
 
@@ -5786,8 +5786,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:47
-#: src/apps/code/SessionView.tsx:173
-#: src/apps/code/SessionView.tsx:189
+#: src/apps/code/SessionView.tsx:175
+#: src/apps/code/SessionView.tsx:191
 msgid "Changes"
 msgstr ""
 
@@ -5879,7 +5879,7 @@ msgid "setting.tts.voice_id.option_label.charles"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:192
+#: src/apps/code/SessionView.tsx:194
 #: src/apps/settings/AiFeatureModes.tsx:18
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/AmbientCompanionPane.tsx:367
@@ -7204,7 +7204,7 @@ msgid "Clone settings"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:180
+#: src/apps/code/SessionView.tsx:182
 #: src/apps/settings/EngineLinkCredentialSection.tsx:288
 #: src/apps/settings/StackChanInstallDialog.tsx:153
 #: src/apps/setup/AwayFromHome.tsx:175
@@ -7575,7 +7575,7 @@ msgid "Complexity"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:54
+#: src/apps/code/NewSessionChoices.tsx:56
 #: src/apps/settings/ComputersAdmin.tsx:105
 msgid "Computer"
 msgstr ""
@@ -8105,7 +8105,7 @@ msgid "Could not change that errand."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:216
+#: src/apps/code/SessionView.tsx:144
 msgid "Could not change that. Try again."
 msgstr ""
 
@@ -8839,7 +8839,7 @@ msgid "Could not open the live view of {name}. Check that it is switched on, the
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:173
+#: src/apps/code/SessionView.tsx:175
 msgid "Could not open the pull request. Try again."
 msgstr ""
 
@@ -8849,7 +8849,7 @@ msgid "Could not open this app. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:150
+#: src/apps/code/SessionView.tsx:152
 msgid "Could not open this session. Try again."
 msgstr ""
 
@@ -8880,7 +8880,7 @@ msgid "Could not post the note."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:173
+#: src/apps/code/SessionView.tsx:175
 msgid "Could not push. Try again."
 msgstr ""
 
@@ -9008,7 +9008,7 @@ msgid "Could not restore this chat. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:222
+#: src/apps/code/SessionView.tsx:225
 msgid "Could not resume. Try again."
 msgstr ""
 
@@ -9018,7 +9018,7 @@ msgid "Could not retry this session."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:214
+#: src/apps/code/SessionView.tsx:217
 msgid "Could not retry. Try again."
 msgstr ""
 
@@ -9226,7 +9226,7 @@ msgid "Could not search your network for a robot."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:219
+#: src/apps/code/SessionView.tsx:222
 msgid "Could not send that message now. Try again."
 msgstr ""
 
@@ -9242,7 +9242,7 @@ msgid "Could not send that to {name}. Check that it is switched on, then try aga
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:208
+#: src/apps/code/SessionView.tsx:211
 msgid "Could not send that. Try again."
 msgstr ""
 
@@ -9252,7 +9252,7 @@ msgid "Could not send the Bark test."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:217
+#: src/apps/code/SessionView.tsx:220
 msgid "Could not send your answer. Try again."
 msgstr ""
 
@@ -9317,7 +9317,7 @@ msgid "Could not start the camera"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:159
+#: src/apps/code/NewSession.tsx:160
 msgid "Could not start the session. Try again."
 msgstr ""
 
@@ -9348,8 +9348,8 @@ msgid "Could not stop the watch."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:187
-#: src/apps/code/SessionView.tsx:209
+#: src/apps/code/SessionView.tsx:189
+#: src/apps/code/SessionView.tsx:212
 msgid "Could not stop. Try again."
 msgstr ""
 
@@ -9364,13 +9364,13 @@ msgid "Could not test the connection."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:188
+#: src/apps/code/SessionView.tsx:190
 msgid "Could not unarchive this session. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:173
 #: src/apps/code/SessionView.tsx:175
+#: src/apps/code/SessionView.tsx:177
 msgid "Could not undo that. Try again."
 msgstr ""
 
@@ -10363,7 +10363,7 @@ msgid "Describe the sound you want, like a door creaking or rain on a tin roof."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:199
+#: src/apps/code/NewSession.tsx:202
 msgid "Describe the task, for example: fix the failing test in the thermostat code."
 msgstr ""
 
@@ -11467,9 +11467,9 @@ msgid "setting.news.default_topics.teen.option_label.environment"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:59
-#: src/apps/code/NewSessionChoices.tsx:60
-#: src/apps/code/NewSessionChoices.tsx:61
+#: src/apps/code/NewSession.tsx:60
+#: src/apps/code/NewSessionChoices.tsx:62
+#: src/apps/code/NewSessionChoices.tsx:63
 #: src/apps/code/SessionTabs.tsx:39
 msgid "Environment"
 msgstr ""
@@ -11809,7 +11809,7 @@ msgid "setting.topics.teen.risk.option_label.informative"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:76
+#: src/apps/code/NewSession.tsx:77
 msgid "Explain this code"
 msgstr ""
 
@@ -12053,7 +12053,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:301
-#: src/apps/code/SessionView.tsx:174
+#: src/apps/code/SessionView.tsx:176
 #: src/shell/AmbientCompanionPane.tsx:378
 msgid "Files"
 msgstr ""
@@ -12194,7 +12194,7 @@ msgid "setting.radio.directory.enabled.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:75
+#: src/apps/code/NewSession.tsx:76
 msgid "Find the failing test, work out why it fails, and fix it."
 msgstr ""
 
@@ -12328,7 +12328,7 @@ msgid "Fix"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:75
+#: src/apps/code/NewSession.tsx:76
 msgid "Fix a failing test"
 msgstr ""
 
@@ -12349,7 +12349,7 @@ msgid "setting.music.eq_preset.option_label.flat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:56
+#: src/apps/code/NewSessionChoices.tsx:58
 #: src/apps/code/ProjectFolder.tsx:102
 msgid "Folder"
 msgstr ""
@@ -12360,7 +12360,7 @@ msgid "Folder {path}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:57
+#: src/apps/code/NewSession.tsx:58
 msgid "Folder on that computer"
 msgstr ""
 
@@ -13349,12 +13349,12 @@ msgid "setting.coding.person.git_hosts.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:177
+#: src/apps/code/NewSession.tsx:179
 msgid "Gitea"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:177
+#: src/apps/code/NewSession.tsx:179
 msgid "GitHub"
 msgstr ""
 
@@ -16172,6 +16172,11 @@ msgid "It takes about a minute. It shows up in your list."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/useSelfEditConfirm.tsx:23
+msgid "It will change files and run commands on its own. You can switch back at any time."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:218
 msgid "It will need to be paired again. This also deletes the robot's memories and its saved firmware backup."
 msgstr ""
@@ -16381,7 +16386,7 @@ msgid "Keep network"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:180
+#: src/apps/code/SessionView.tsx:182
 msgid "Keep open"
 msgstr ""
 
@@ -17053,6 +17058,11 @@ msgid "setting.generation.kids.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/useSelfEditConfirm.tsx:22
+msgid "Let it edit without asking?"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:159
 msgid "setting.coding.api.enabled.help"
 msgstr ""
@@ -17429,7 +17439,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:325
-#: src/apps/code/SessionView.tsx:197
+#: src/apps/code/SessionView.tsx:199
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
@@ -18795,12 +18805,12 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:116
-#: src/shell/CompanionMadeFiles.tsx:15
+#: src/shell/CompanionMadeFiles.tsx:23
 msgid "Made by {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/CompanionMadeFiles.tsx:14
+#: src/shell/CompanionMadeFiles.tsx:22
 msgid "Made by this companion"
 msgstr ""
 
@@ -18861,7 +18871,7 @@ msgid "area.Mail and calendar sign-in"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:180
+#: src/apps/code/NewSession.tsx:182
 msgid "main"
 msgstr ""
 
@@ -19684,7 +19694,7 @@ msgid "setting.access.tier.max.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:198
+#: src/apps/code/SessionView.tsx:200
 msgid "Max from the next message"
 msgstr ""
 
@@ -19893,7 +19903,7 @@ msgid "Memory used by the whole system."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:212
+#: src/apps/code/SessionView.tsx:215
 msgid "Message {n} is waiting"
 msgstr ""
 
@@ -21108,8 +21118,8 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:58
 #: src/apps/code/CodeThread.tsx:404
-#: src/apps/code/NewSession.tsx:198
-#: src/apps/code/NewSessionChoices.tsx:50
+#: src/apps/code/NewSession.tsx:201
+#: src/apps/code/NewSessionChoices.tsx:52
 #: src/apps/code/SessionList.tsx:52
 #: src/apps/code/SessionList.tsx:64
 msgid "New session"
@@ -21757,7 +21767,7 @@ msgid "setting.mail.muted_threads.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:177
+#: src/apps/code/NewSession.tsx:179
 msgid "No repository"
 msgstr ""
 
@@ -22200,7 +22210,8 @@ msgid "Not measured yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:81
+#: src/apps/code/NewSessionChoices.tsx:84
+#: src/apps/code/useSelfEditConfirm.tsx:26
 #: src/apps/settings/FeatureAccess.tsx:44
 #: src/apps/setup/CloseAppsStep.tsx:56
 #: src/apps/setup/CloseAppsStep.tsx:73
@@ -22351,7 +22362,7 @@ msgid "Note"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:177
+#: src/apps/code/SessionView.tsx:179
 msgid "Notes"
 msgstr ""
 
@@ -23941,7 +23952,7 @@ msgid "Owner"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:179
+#: src/apps/code/NewSession.tsx:181
 msgid "owner/name"
 msgstr ""
 
@@ -24996,7 +25007,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:56
 #: src/apps/code/SessionTabs.tsx:106
-#: src/apps/code/SessionView.tsx:176
+#: src/apps/code/SessionView.tsx:178
 #: src/apps/reminders/ErrandTaskPage.tsx:31
 msgid "Plan"
 msgstr ""
@@ -26719,12 +26730,12 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:169
-#: src/apps/code/NewSession.tsx:176
+#: src/apps/code/NewSession.tsx:178
 msgid "Repository"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:179
+#: src/apps/code/NewSession.tsx:181
 msgid "Repository name, for example owner/name"
 msgstr ""
 
@@ -28821,7 +28832,7 @@ msgid "Service, e.g. turn_off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:180
+#: src/apps/code/SessionView.tsx:182
 msgid "Session details"
 msgstr ""
 
@@ -31085,7 +31096,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/clock/StopwatchTab.tsx:68
 #: src/apps/clock/TimersTab.tsx:124
-#: src/apps/code/NewSessionChoices.tsx:82
+#: src/apps/code/NewSessionChoices.tsx:85
 #: src/shell/pages/EnginesPage.tsx:176
 #: src/shell/pages/packageAppHeaderBar.tsx:92
 #: src/shell/pages/status/StatusComponents.tsx:136
@@ -31231,7 +31242,7 @@ msgid "Starting {title}…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:180
+#: src/apps/code/NewSession.tsx:182
 msgid "Starting branch"
 msgstr ""
 
@@ -31311,7 +31322,7 @@ msgid "Starts at (seconds)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:51
+#: src/apps/code/NewSessionChoices.tsx:53
 msgid "Starts fresh. This chat stays as it is."
 msgstr ""
 
@@ -31436,7 +31447,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:119
 #: src/apps/clock/StopwatchTab.tsx:66
-#: src/apps/code/SessionView.tsx:187
+#: src/apps/code/SessionView.tsx:189
 #: src/apps/reminders/ErrandTaskPage.tsx:29
 #: src/apps/scheduled/ScheduledPage.tsx:47
 #: src/apps/settings/StackChanInstallDialog.tsx:146
@@ -31867,7 +31878,7 @@ msgid "Switch the chat engine only"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:164
+#: src/apps/code/SessionView.tsx:166
 msgid "Switched to {tier}"
 msgstr ""
 
@@ -32301,7 +32312,7 @@ msgid "setting.coding.person.terminal.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:193
+#: src/apps/code/SessionView.tsx:195
 #: src/apps/code/TerminalPane.tsx:65
 msgid "Terminal"
 msgstr ""
@@ -32707,12 +32718,12 @@ msgid "That message is no longer available. This chat is open at the end."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:218
+#: src/apps/code/SessionView.tsx:221
 msgid "That message is not waiting any more."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:170
+#: src/apps/code/SessionView.tsx:172
 msgid "That message is not waiting for Max any more."
 msgstr ""
 
@@ -32828,7 +32839,7 @@ msgid "that session"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:150
+#: src/apps/code/SessionView.tsx:152
 msgid "That session was not found. It may have been deleted."
 msgstr ""
 
@@ -32965,7 +32976,7 @@ msgid "The agent keeps this note about the project and reads it when a new sessi
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:65
+#: src/apps/code/NewSessionChoices.tsx:67
 msgid "The agent may"
 msgstr ""
 
@@ -35868,7 +35879,7 @@ msgid "Type it again"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:146
+#: src/apps/code/NewSession.tsx:147
 msgid "Type the repository as owner/name, for example willow/thermostat, then send again."
 msgstr ""
 
@@ -35904,7 +35915,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionRow.tsx:123
-#: src/apps/code/SessionView.tsx:188
+#: src/apps/code/SessionView.tsx:190
 msgid "Unarchive"
 msgstr ""
 
@@ -36502,7 +36513,7 @@ msgid "setting.coding.engine.option.splash"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:170
+#: src/apps/code/SessionView.tsx:172
 msgid "Use Standard for this message"
 msgstr ""
 
@@ -36904,7 +36915,7 @@ msgid "setting.access.tier.max.option.video"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:191
+#: src/apps/code/SessionView.tsx:193
 #: src/shell/pages/CompanionsPage.tsx:322
 #: src/shell/pages/FilesPage.tsx:453
 msgid "View"
@@ -37329,7 +37340,7 @@ msgid "setting.robot.wake.voice_word_sensitivity.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:76
+#: src/apps/code/NewSession.tsx:77
 msgid "Walk me through how this project is laid out and where to start."
 msgstr ""
 
@@ -37659,12 +37670,12 @@ msgid "What should it sound like?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:186
+#: src/apps/code/NewSession.tsx:188
 msgid "What should we build?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:67
+#: src/apps/code/NewSessionChoices.tsx:69
 msgid "What the agent may do"
 msgstr ""
 
@@ -38189,7 +38200,7 @@ msgid "Who can control what"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:215
+#: src/apps/code/SessionView.tsx:218
 msgid "Who can fix this: {who}."
 msgstr ""
 
@@ -38730,6 +38741,11 @@ msgid "Yes, forget it"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/useSelfEditConfirm.tsx:27
+msgid "Yes, let it"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/PersonMore.tsx:104
 msgid "Yes, remove"
 msgstr ""
@@ -38862,7 +38878,7 @@ msgid "You cannot open this profile."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:167
+#: src/apps/code/SessionView.tsx:169
 msgid "You cannot use that level for coding. Pick another level."
 msgstr ""
 
