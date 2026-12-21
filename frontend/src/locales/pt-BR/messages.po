@@ -2098,7 +2098,7 @@ msgid "setting.person.voice_print.enrollment.consent_child_parent"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:34
+#: src/shell/coreLabels.ts:36
 msgid "A private browser that runs on your hub. Watch it, or take over to sign in."
 msgstr ""
 
@@ -3268,7 +3268,7 @@ msgid "area.Alarms"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:31
+#: src/shell/coreLabels.ts:33
 msgid "Alarms, timers and things to remember."
 msgstr ""
 
@@ -4211,7 +4211,7 @@ msgid "setting.music.identify.shazam.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:27
+#: src/shell/coreLabels.ts:29
 msgid "Ask, think, and talk things through."
 msgstr ""
 
@@ -11616,7 +11616,7 @@ msgid "setting.tools.mail.roles.option_label.everyone_known"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:30
+#: src/shell/coreLabels.ts:32
 msgid "Everyone who shares your home."
 msgstr ""
 
@@ -11659,6 +11659,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:232
 msgid "Everything MaiPai remembers about them, every conversation they had, their settings and any voice they recorded will be deleted. So will any files only they could see; files they shared stay with the household. To save someone's files first, remove them one at a time. This cannot be undone."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/coreLabels.ts:28
+msgid "Everything set to run later: schedules, watches, routines and reminders."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -19159,7 +19164,7 @@ msgid "Make key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:37
+#: src/shell/coreLabels.ts:39
 msgid "Make MaiPai feel like yours."
 msgstr ""
 
@@ -19793,7 +19798,7 @@ msgid "Meet your assistant. What would you like to call it?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:29
+#: src/shell/coreLabels.ts:31
 msgid "Meet your household's synths and pick who is your companion."
 msgstr ""
 
@@ -25833,7 +25838,7 @@ msgid "setting.news.reader_open.option.reader"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:33
+#: src/shell/coreLabels.ts:35
 msgid "Read Wikipedia from your own library, no internet needed."
 msgstr ""
 
@@ -28066,6 +28071,7 @@ msgstr ""
 #: src/apps/reminders/ListColumn.tsx:39
 #: src/apps/reminders/SmartListView.tsx:14
 #: src/apps/scheduled/ScheduledPage.tsx:36
+#: src/shell/coreLabels.ts:21
 #: src/shell/pages/status/StatusBoard.tsx:26
 msgid "Scheduled"
 msgstr ""
@@ -33153,7 +33159,7 @@ msgid "setting.ui.activity_seen_at.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:28
+#: src/shell/coreLabels.ts:30
 msgid "The details you want MaiPai to remember."
 msgstr ""
 
@@ -34131,7 +34137,7 @@ msgid "The terminal is not available to you right now. Ask a guardian or the hou
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:32
+#: src/shell/coreLabels.ts:34
 msgid "The time, alarms and timers."
 msgstr ""
 
@@ -35810,7 +35816,7 @@ msgid "Under maintenance for {time}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:36
+#: src/shell/coreLabels.ts:38
 msgid "Understand and control what you share."
 msgstr ""
 
@@ -37438,7 +37444,7 @@ msgid "What Incognito does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:35
+#: src/shell/coreLabels.ts:37
 msgid "What is being made, what finished and what needs a look."
 msgstr ""
 

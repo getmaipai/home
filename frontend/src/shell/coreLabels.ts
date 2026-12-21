@@ -18,12 +18,14 @@ export function coreLabel(to: string): string | undefined {
     case "/wikipedia": return i18n._({ id: "Wikipedia", message: "Wikipedia" });
     case "/browser": return i18n._({ id: "Browser", message: "Browser" });
     case "/activity": return i18n._({ id: "Activity", message: "Activity" });
+    case "/scheduled": return i18n._({ id: "Scheduled", message: "Scheduled" });
     default: return undefined;
   }
 }
 
 export function coreDescription(to: string): string | undefined {
   switch (to) {
+    case "/scheduled": return i18n._({ id: "Everything set to run later: schedules, watches, routines and reminders.", message: "Everything set to run later: schedules, watches, routines and reminders." });
     case "/chat": return i18n._({ id: "Ask, think, and talk things through.", message: "Ask, think, and talk things through." });
     case "/memory": return i18n._({ id: "The details you want MaiPai to remember.", message: "The details you want MaiPai to remember." });
     case "/companions": return i18n._({ id: "Meet your household's synths and pick who is your companion.", message: "Meet your household's synths and pick who is your companion." });
