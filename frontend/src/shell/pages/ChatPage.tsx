@@ -1867,6 +1867,7 @@ export function ChatPage({ person }: { person: Roster }) {
                 <PageContext.Provider value={projectPage?.context ?? null}>
                 <CompanionSpeechContext.Provider value={{ isSpeaking, liveVoiceListening: voiceSession.mode === "listening" }}>
                 <ChatThread
+                  personId={person.id}
                   temporary={temporaryNext}
                   onEditSend={(_messageId, turnId) => setPendingSupersedes(turnId ?? null)}
                   thinkingModeVisible={thinkingModeVisible}

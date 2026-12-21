@@ -1,3 +1,4 @@
+import { useChatDraft } from "./chatDrafts";
 import { i18n } from "@lingui/core";
 import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
 import { api } from "@/lib/api";
@@ -64,7 +65,9 @@ const OPENING_HOLD_MS = 15_000;
 
 let lastWrittenWarmAt = 0;
 
-export function ChatThread({ temporary, onEditSend, thinkingModeVisible = false, canUseIncognito = false, onOpenSettings, openingConversationId, originConversationId, originTurnId, originMessageRole = "assistant", pageSlots, projectFolderId, focusKey }: {
+export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisible = false, canUseIncognito = false, onOpenSettings, openingConversationId, originConversationId, originTurnId, originMessageRole = "assistant", pageSlots, projectFolderId, focusKey }: {
+  /** Who is typing: keeps a half-written message per person and chat. */
+  personId?: string | undefined;
   /** Incognito: the kit's temporary-thread styling. */
   temporary?: boolean;
   /** Called with the superseded turn id when an edited message is sent. */
@@ -222,6 +225,8 @@ export function ChatThread({ temporary, onEditSend, thinkingModeVisible = false,
     return () => { active = false; };
   }, [aui, projectFolderId]);
   const composerText = useAuiState((s) => s.composer.text);
+  // A temporary chat keeps nothing, so it keeps no draft either.
+  useChatDraft(temporary || openingKey !== undefined ? undefined : personId, mainRemoteId ?? "new", composerText, useCallback((text: string) => aui.composer().setText(text), [aui]));
   const carry = useRef<{ before: string; latest: string } | null>(null);
   useEffect(() => {
     if (openingKey === undefined) return;

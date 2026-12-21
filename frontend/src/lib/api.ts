@@ -1,3 +1,4 @@
+import { clearChatDrafts } from "@/apps/chat/chatDrafts";
 import { isDeviceRevoked, removeAllOfflineMedia } from "@/lib/offlineMedia";
 import { takeEarlyMe } from "@/lib/earlyMe";
 import { clearQueryCache } from "@/lib/queryPersist";
@@ -962,7 +963,7 @@ function endAdultUnlock(): void {
 
 export async function request<T>(path: string, init?: RequestInit & { timeoutMs?: number }): Promise<T> {
   // An explicit sign-out discards the copies (a shared browser). An expired session never does.
-  if (path === "/api/auth/logout") { clearQueryCache(); endAdultUnlock(); await removeAllOfflineMedia(); }
+  if (path === "/api/auth/logout") { clearChatDrafts(); clearQueryCache(); endAdultUnlock(); await removeAllOfflineMedia(); }
   const { timeoutMs, ...rest } = init ?? {};
   const { signal, clear } = withTimeout(timeoutMs);
   try {
