@@ -46,6 +46,7 @@ import { sampleEngineStats } from "@/lib/engineStats";
 import { startAllSidecars, registerGracefulExit } from "@/lib/sidecars";
 import { startRobotHosts } from "@/lib/robotHost";
 import { startRobotOfflineWatch } from "@/lib/robotOfflineWatch";
+import { startTurnTraceSweep } from "@/lib/robotTurnTrace";
 import { startCareNotices } from "@/lib/careNotices";
 import { startHomeKeeperSync } from "@/lib/homeKeeper";
 import { startKiwixSidecar } from "@/lib/kiwixSidecar";
@@ -86,6 +87,7 @@ import { videoEngineReady } from "@/lib/videos/ready";
 import { musicEngineReady } from "@/lib/music/ready";
 import { notifyHostGuardRestart } from "@/lib/hostGuardNotice";
 import { pushCodingSettings } from "@/lib/stackCodingSync";
+import { pruneClosedPushDevices } from "@/lib/closedBrowserPush";
 import { syncStackDiskConfig, startStackDeclaredFoldersSync } from "@/lib/storage";
 import { syncStackRequirementIssue } from "@/lib/stackRequirement";
 import { initSafetyAlarm } from "@/lib/safetyAlarm";
@@ -419,6 +421,7 @@ void startStackDeclaredFoldersSync(); // STORAGE-DECLARED-02: Home's folders for
 // ROBOT-HOST-01: hosted StackChan Bot apps register here (never throws; one failing host raises its own Repairs item).
 void startRobotHosts();
 startRobotOfflineWatch();
+startTurnTraceSweep();
 startCareNotices(); // PERCEPT-37: sensors Home Assistant reports become notices for the adults an admin named.
 startHomeKeeperSync(); // HOME-KEEPER-01: what the root keeper saw, on Repairs.
 void startAllSidecars();
@@ -470,6 +473,8 @@ const internetProbeInterval = setInterval(() => void internetProbeSample(), 60_0
 internetProbeInterval.unref();
 const statusPruneInterval = setInterval(() => pruneStatusEvents(), 6 * 60 * 60_000);
 statusPruneInterval.unref();
+const closedPushPruneInterval = setInterval(() => { try { pruneClosedPushDevices(); } catch { /* device cleanup is disposable */ } }, 6 * 60 * 60_000);
+closedPushPruneInterval.unref();
 // lib/householdCa.ts's own "rotation as a Repairs item" - once a day is
 // plenty for a 30-day warning window; the job itself is idempotent and
 // cheap (a single file read and a date comparison) when nothing's close

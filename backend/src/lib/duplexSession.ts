@@ -126,7 +126,7 @@ export type DuplexMessage =
   | RobotCommandMessage
   | RobotCueMessage
   /** ROBOT-TRACE-01: sent only while turn tracing is on; `on: false` once after it is switched off. */
-  | { type: "trace"; on: boolean; id?: string };
+  | { type: "trace"; on: boolean; id?: string; words?: boolean };
 
 const SLEEP_GOODBYE = "Goodbye. Going to sleep now.";
 
@@ -222,6 +222,9 @@ export type DuplexDeps = {
   trace?: {
     begin(): string | null;
     note(id: string | null, stage: TraceStage, extra?: StageExtra): void;
+    /** Whether this call may keep words (rule 6a: adults only). */
+    keepWords?(traceId: string): boolean;
+    reply?(id: string, sentence: string): void;
   };
   /** PERCEPT-60: listens to the same frames for sounds that are not speech; each one it reports may make the robot glance toward it. */
   ambient?: { push(pcm: Int16Array): void; onSound(callback: (event: { class: string }) => void): void; close(): void };
@@ -231,6 +234,8 @@ export type DuplexDeps = {
   reply(text: string, history: { role: "user" | "assistant"; text: string }[], options?: DuplexReplyOptions): AsyncIterable<string>;
   /** The robot says a person just woke it: the first line after that needs no name. */
   woke?(): void;
+  /** Look to wake: the robot saw somebody hold a look at it. Counts as `woke` when the robot's settings allow it. */
+  stareWoke?(): void;
   /** FEEL-1: the line for sound with no words, or null when this listener should hear nothing. */
   unheardLine?(): string | null;
   /** PERCEPT-61: a robot that woke for an offer opens by saying the offer's plain line; the next words the person says answer that offer. */
@@ -526,6 +531,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   const note = (id: string | null, stage: TraceStage, extra?: StageExtra): void => {
     if (id) deps.trace?.note(id, stage, extra);
   };
+  /** Tells the robot which turn is traced and whether it may keep the words. */
+  const tellRobot = (id: string, words = deps.trace?.keepWords?.(id) ?? false): void => send({ type: "trace", on: true, id, words });
   /** The current utterance's trace, starting one when tracing is on. Tells the robot the switch state when it changes. */
   function openTrace(): string | null {
     if (hearTrace) return hearTrace;
@@ -533,7 +540,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (!hearTrace && traceTold) { traceTold = false; send({ type: "trace", on: false }); }
     if (hearTrace) {
       traceTold = true;
-      send({ type: "trace", on: true, id: hearTrace });
+      tellRobot(hearTrace);
       note(hearTrace, "audio_received");
     }
     return hearTrace;
@@ -557,7 +564,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     replyTrace = hearTrace;
     hearTrace = null;
     note(replyTrace, "reply_started");
-    if (replyTrace) send({ type: "trace", on: true, id: replyTrace });
+    if (replyTrace) tellRobot(replyTrace);
     lastEngagedAt = deps.now();
     stream = new Uint8Array(0);
     streamMs = 0;
@@ -594,6 +601,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
             : null;
         let started = false;
         const beforeMs = streamMs;
+        if (replyTrace) deps.trace?.reply?.(replyTrace, sentence);
         for (;;) {
           const frame = await nextStep(frames);
           if (frame.done) break;
@@ -775,12 +783,13 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       void deps.safetyFirstGate(input).then((result) => {
         if (closed) return;
         const applied = applyGate(result, text);
+        if (heardTrace) tellRobot(heardTrace);
         if (applied.drop) {
           dropped("gate");
           send({ type: "transcript", role: "user", text, final: true });
           lastFinalAt = null; lastFinalText = null; paused = false; setState("listening");
         } else handleFinal(applied.text, ignored, true);
-      }).catch(() => { if (!closed) handleFinal(text, ignored, true); });
+      }).catch(() => { if (closed) return; if (heardTrace) tellRobot(heardTrace, false); handleFinal(text, ignored, true); });
       return;
     }
     const gateResult = !gated ? deps.utteranceGate?.({ text, evidence, traceId: heardTrace, ...(direction === undefined ? {} : { directionRad: direction }) }) : undefined;

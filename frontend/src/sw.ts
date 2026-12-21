@@ -154,11 +154,20 @@ cleanupOutdatedCaches();
 
 self.addEventListener("notificationclick", (event: NotificationEvent) => {
   event.notification.close();
-  const target = new URL("/status", self.location.origin).href;
+  const target = new URL(typeof event.notification.data?.url === "string" ? event.notification.data.url : "/activity", self.location.origin).href;
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
     const existing = windows.find((client) => "focus" in client && client.url.startsWith(self.location.origin));
     if (existing && "navigate" in existing) return existing.navigate(target).then(() => (existing as WindowClient).focus());
     return self.clients.openWindow(target);
+  }));
+});
+
+self.addEventListener("push", (event: PushEvent) => {
+  // Home sends no payload. The fixed line is created here, on the device.
+  event.waitUntil(self.registration.showNotification("MaiPai Home", {
+    body: "Something is waiting for you.",
+    data: { url: "/activity" },
+    tag: "maipai-closed-push",
   }));
 });
 

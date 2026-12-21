@@ -48,6 +48,8 @@ import type {
 
 
 const DEFAULT_TIMEOUT_MS = 30_000;
+/** Speech with a voice model: the Stack's converter loads on first use and after sitting idle, which with the speaking itself passes the default. */
+export const CONVERTED_SPEECH_TIMEOUT_MS = 120_000;
 const CODING_FIRST_BYTE_MS = 180_000;
 
 const KIND_BY_STATUS: Record<number, StackErrorKind> = {
@@ -185,7 +187,7 @@ export interface StackClient {
   /** POST /v1/audio/endpoint: has the speaker finished? (DUPLEX-02, Smart Turn v3.2 in the Stack). */
   endpoint(form: FormData, opts?: { signal?: AbortSignal }): Promise<{ data: SttEndpointResponse; identity: EngineIdentity }>;
   /** POST /v1/audio/speech; returns the streamed WAV Response. */
-  speak(form: FormData, opts?: { signal?: AbortSignal }): Promise<Response>;
+  speak(form: FormData, opts?: { signal?: AbortSignal; timeoutMs?: number }): Promise<Response>;
   /** POST /stack/v1/voices/{id}/preview; an intentionally unbounded first download/render. */
   voicePreview(id: string, opts?: { signal?: AbortSignal }): Promise<Response>;
   /** POST /v1/images/generations; returns the job. */
@@ -525,7 +527,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
     async speak(form, opts) {
       let res: Response;
       try {
-          res = await wrapFetch(doFetch(base + "/v1/audio/speech", { ...formInit(form), signal: opts?.signal }));
+          res = await wrapFetch(doFetch(base + "/v1/audio/speech", { ...formInit(form), signal: opts?.signal }), opts?.timeoutMs);
       } catch (err) {
         wrapError(err);
       }

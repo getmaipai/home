@@ -22,6 +22,7 @@ import { listPackageIds, loadManifestOnly } from "@/lib/plugins";
 import { LIST_INDEX_URL, LIST_SOURCE_HOST } from "@/lib/blocklists/listIndex";
 import { neededListIds } from "@/lib/blocklists/listSync";
 import { telegramConfigured } from "@/lib/telegramChannel";
+import { closedPushEnabled } from "@/lib/closedBrowserPush";
 import { serverAddress } from "@/lib/barkChannel";
 import { HOSTED_SEARCH_HOST, hostedSearchKey } from "@/lib/hostedSearch";
 import { ACOUSTID_HOST, acoustIdKey, identifyMode, shazamEnabled } from "@/lib/music/identify";
@@ -190,6 +191,14 @@ export function platformConnections(): PrivacyConnection[] {
       when: "when a notification you or your household chose to send to Telegram fires",
       what: "The rendered notification text and your linked Telegram chat id. Reminder and alarm labels and times are sent to Telegram when you turn those notifications on. Telegram does not encrypt them. An adult who turns on Send my note to Telegram also sends their morning note, which can include names and subjects from their mail and calendar, with links, addresses and phone numbers removed. If Answer messages sent to the bot is on, Home also checks Telegram all the time for messages, and sends the answer to a linked adult back to them. Nothing else anyone in the house said or asked is sent.",
     }),
+    closedPushEnabled() ? {
+      id: "platform:closed-browser-push", source: "MaiPai Home", sourceKind: "platform" as const,
+      destination: "The browser push service for each adult's opted-in device (Google, Mozilla, Apple or Microsoft)",
+      when: "when a notification is waiting for an adult who opted in on that device, while no Home page for them is open",
+      what: "an empty push request with a short lifetime. It contains no title, message, name, notification id or link; Home's service worker shows a fixed line and opens Activity.",
+      who: "the browser maker's push service, used only as an opt-in relay",
+      optIn: true, retention: THIRD_PARTY_RETENTION, direction: "outbound" as const,
+    } : null,
     serverAddress() ? {
       id: "platform:bark", source: "MaiPai Home", sourceKind: "platform", destination: new URL(serverAddress()).host,
       when: "when you turn on a Bark notification",

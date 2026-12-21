@@ -76,6 +76,7 @@ export const VOICE_PRESET_NAMES = [
 ] as const;
 
 export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
+  SettingsKey.parse({ key: "voice.tone_hints", scope: "household", selector: "boolean", default: false, label: "Voice tone hints", help: "Lets Home use a brief, private guess about how a spoken line sounded to shape that reply. Off by default.", level: "advanced", lives_in: "household.ai_advanced", honoured_by: ["home"] }),
   SettingsKey.parse({
     key: "tts.voice_id",
     scope: "person",

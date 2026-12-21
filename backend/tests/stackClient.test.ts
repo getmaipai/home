@@ -432,6 +432,13 @@ describe("createStackClient", () => {
     expect("data" in reply && JSON.stringify(reply.data)).toContain("late");
   });
 
+  test("speak takes a per-call timeout: a converted voice whose converter has to load first still arrives", async () => {
+    const slow = (async () => { await new Promise((resolve) => setTimeout(resolve, 40)); return new Response("late-wav", { headers: { "content-type": "audio/wav" } }); }) as unknown as typeof fetch;
+    const client = createStackClient({ baseUrl, timeoutMs: 10, fetch: slow });
+    await expect(client.speak(new FormData())).rejects.toMatchObject({ kind: "timeout" });
+    expect(await (await client.speak(new FormData(), { timeoutMs: 2_000 })).text()).toBe("late-wav");
+  });
+
   test("voicePreview tolerates the long first download without the default timeout", async () => {
     const client = createStackClient({ baseUrl, timeoutMs: 1, fetch: (async () => { await new Promise((resolve) => setTimeout(resolve, 40)); return new Response("slow-wav", { headers: { "content-type": "audio/wav" } }); }) as unknown as typeof fetch });
     expect(await (await client.voicePreview("slow")).text()).toBe("slow-wav");

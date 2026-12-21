@@ -3,8 +3,40 @@ import { muteSenderFromAlert, muteThreadFromAlert } from "@/lib/accounts/muteFro
 import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { listPending, listHistory, markRead, dismiss, dismissMany } from "@/lib/notifications";
+import { closedPushPublicKey, saveClosedPushDevice, removeClosedPushDevice, noteClosedPushPresence } from "@/lib/closedBrowserPush";
+import { isAdultRole } from "@/lib/audience";
+import { pushHostAllowed } from "@/lib/pushHostAllowed";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { webPushDevices } from "@/db/schema";
 
 export const notificationsRoutes = apiRouter();
+
+const PushBody = z.object({ deviceId: z.string().min(8).max(120), endpoint: z.string().url().max(4096).nullable(), expiresAt: z.string().datetime().nullable().optional() }).strict();
+const pushKeyRoute = createRoute({ method: "get", path: "/closed-push/key", tags: ["Notifications"], summary: "Get the household Web Push public key", middleware: [requireAuth] as const, responses: { 200: { content: { "application/json": { schema: z.object({ publicKey: z.string() }) } }, description: "Public key is available to adults only." }, ...errorResponses({ 401: "Not signed in", 403: "Adults only" }) } });
+notificationsRoutes.openapi(pushKeyRoute, (c) => {
+  if (!isAdultRole(c.get("person").role)) return c.json({ error: "Closed browser alerts are available to adults only." }, 403);
+  return c.json({ publicKey: closedPushPublicKey() }, 200);
+});
+const pushStatusRoute = createRoute({ method: "get", path: "/closed-push/device/{deviceId}", tags: ["Notifications"], summary: "Read this device's closed browser alert state", middleware: [requireAuth] as const, request: { params: idParamSchema("deviceId", "device-12345678") }, responses: { 200: { content: { "application/json": { schema: z.object({ enabled: z.boolean() }) } }, description: "Device opt-in state." }, ...errorResponses({ 401: "Not signed in", 403: "Adults only" }) } });
+notificationsRoutes.openapi(pushStatusRoute, (c) => {
+  const person = c.get("person");
+  if (!isAdultRole(person.role)) return c.json({ error: "Closed browser alerts are available to adults only." }, 403);
+  const row = db.select({ id: webPushDevices.id }).from(webPushDevices).where(and(eq(webPushDevices.personId, person.id), eq(webPushDevices.deviceId, c.req.valid("param").deviceId))).get();
+  return c.json({ enabled: Boolean(row) }, 200);
+});
+const presenceRoute = createRoute({ method: "post", path: "/closed-push/presence", tags: ["Notifications"], summary: "Record that an authenticated Home page is open", middleware: [requireAuth] as const, responses: { 204: { description: "Presence recorded." }, ...errorResponses({ 401: "Not signed in" }) } });
+notificationsRoutes.openapi(presenceRoute, (c) => { noteClosedPushPresence(c.get("person").id); return c.body(null, 204); });
+const pushDeviceRoute = createRoute({ method: "put", path: "/closed-push/device", tags: ["Notifications"], summary: "Opt this browser into message-free closed browser alerts", middleware: [requireAuth] as const, request: { body: { content: { "application/json": { schema: PushBody } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ enabled: z.boolean() }) } }, description: "Device opt-in state saved." }, ...errorResponses({ 400: "Invalid endpoint", 401: "Not signed in", 403: "Adults only" }) } });
+notificationsRoutes.openapi(pushDeviceRoute, (c) => {
+  const person = c.get("person");
+  if (!isAdultRole(person.role)) return c.json({ error: "Closed browser alerts are available to adults only." }, 403);
+  const body = c.req.valid("json");
+  if (body.endpoint === null) removeClosedPushDevice(person.id, body.deviceId);
+  else if (!pushHostAllowed(body.endpoint)) return c.json({ error: "That browser push service is not supported." }, 400);
+  else saveClosedPushDevice(person.id, body.deviceId, body.endpoint, body.expiresAt ?? null);
+  return c.json({ enabled: body.endpoint !== null }, 200);
+});
 
 const NotificationSchema = z.object({
   id: z.string(),

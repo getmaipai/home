@@ -1,10 +1,11 @@
 // ROBOT-TRACE-01: the switchable robot turn trace. Off records and sends nothing; on, a turn reads back stage by stage.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 
 import { createDuplexSession, type DuplexDeps, type DuplexMessage, type TranscriptEvent } from "@/lib/duplexSession";
-import { __resetTurnTraceForTests, beginTurnTrace, formatTimeline, noteTurnStage, timelineFile, turnTraces } from "@/lib/robotTurnTrace";
-import { setHouseholdSettingValue } from "@/lib/settings";
+import { __resetTurnTraceForTests, beginTurnTrace, formatTimeline, noteTurnStage, noteTurnWords, timelineFile, turnTraces, withoutWords } from "@/lib/robotTurnTrace";
+import { setHouseholdSettingValue, setValue } from "@/lib/settings";
 import { TURN_TRACE_KEY } from "@/settings/diagnosticKeys";
 
 const turnTrace = (on: boolean) => { setHouseholdSettingValue(TURN_TRACE_KEY, on); };
@@ -59,7 +60,7 @@ describe("robot turn trace", () => {
     expect(text).toContain("Finished: the robot played the whole answer.");
     expect(text).toContain("15 characters");
     expect(text).not.toContain("what time");
-    expect(statSync(timelineFile()).mode & 0o004).toBe(0o004);
+    expect(statSync(timelineFile()).mode & 0o007).toBe(0);
     s.close();
   });
 
@@ -105,5 +106,51 @@ describe("robot turn trace", () => {
     const id = beginTurnTrace();
     noteTurnStage(id, "dropped", { reason: "Sage said hello" });
     expect(turnTraces()[0]!.stages[0]!.reason).toBeUndefined();
+  });
+});
+
+describe("words in the robot turn record (rule 6a exception)", () => {
+  test.if(process.platform === "darwin")("only the service account and admins can read the files", () => {
+    turnTrace(true);
+    noteTurnWords(beginTurnTrace(), "heard", "what time is it");
+    expect(statSync(timelineFile()).mode & 0o077).toBe(0);
+    expect(execFileSync("/bin/ls", ["-le", timelineFile()]).toString()).toContain("group:admin inherited allow read");
+  });
+
+  test("the robot is told whether it may keep words, and spoken sentences are handed over", async () => {
+    turnTrace(true);
+    const said: string[] = [];
+    const { s, sent, run } = session(LINE, { trace: { begin: beginTurnTrace, note: noteTurnStage, keepWords: () => true, reply: (_id, sentence) => { said.push(sentence); } } });
+    await run(30);
+    expect(traceMessages(sent).every((m) => (m as { words?: boolean }).words === true)).toBe(true);
+    expect(said).toEqual(["It is three."]);
+    s.close();
+  });
+
+  test("off: nothing is written", () => {
+    turnTrace(false);
+    noteTurnWords(beginTurnTrace(), "heard", "what time is it");
+    expect(existsSync(timelineFile())).toBe(false);
+  });
+
+  test("on: heard and said back read in the file, and are stripped for anything else", () => {
+    turnTrace(true);
+    const id = beginTurnTrace();
+    noteTurnWords(id, "heard", "what time is it");
+    noteTurnWords(id, "reply", "It is three.");
+    noteTurnWords(id, "reply", "Nearly four.");
+    const text = readFileSync(timelineFile(), "utf8");
+    expect(text).toContain('Heard: "what time is it"');
+    expect(text).toContain('Said back: "It is three. Nearly four."');
+    expect(JSON.stringify(withoutWords(turnTraces()))).not.toContain("what time");
+  });
+
+  test("switching it off deletes the file", async () => {
+    turnTrace(true);
+    noteTurnWords(beginTurnTrace(), "heard", "what time is it");
+    expect(existsSync(timelineFile())).toBe(true);
+    setValue({ id: "person-marlow", role: "owner" } as never, "household", TURN_TRACE_KEY, false);
+    await settle();
+    expect(existsSync(timelineFile())).toBe(false);
   });
 });

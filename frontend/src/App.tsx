@@ -107,6 +107,14 @@ export function App() {
   }
 
   useEffect(() => (person ? installQueryCacheSaver(queryClient, person.id) : undefined), [person?.id]);
+  useEffect(() => {
+    if (!person || __SETUP_PREVIEW__) return;
+    const beat = () => { if (document.visibilityState === "visible") void api.closedPushPresence().catch(() => {}); };
+    beat();
+    const timer = window.setInterval(beat, 30_000);
+    document.addEventListener("visibilitychange", beat);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", beat); };
+  }, [person?.id]);
 
   useEffect(() => {
     if (__SETUP_PREVIEW__) setPerson(null);

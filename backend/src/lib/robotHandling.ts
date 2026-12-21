@@ -24,6 +24,9 @@ const RATE_GAP_MS = 8_000;
 const RECENT_LIMIT = 50;
 const ROOT = join(dataDir, "robot-clips");
 
+/** A handled robot is usually not listening, so a line must not ask anything: nobody would hear the answer. */
+const sayable = (text: string): boolean => !text.includes("?") && clipTextPassesFloor(text);
+
 /** The hand-written lines a robot falls back to when no model has written a pool yet. */
 const FALLBACK: Record<HandlingEvent, readonly string[]> = {
   carry: [
@@ -123,7 +126,7 @@ export function poolClips(deviceId: string): PoolClip[] {
   const pool = readPool(deviceId);
   const clips: PoolClip[] = [];
   for (const event of HANDLING_EVENTS) {
-    const texts = dedupe([...(pool?.lines[event] ?? []), ...FALLBACK[event]]).filter(clipTextPassesFloor).slice(0, POOL_SIZE);
+    const texts = dedupe([...(pool?.lines[event] ?? []), ...FALLBACK[event]]).filter(sayable).slice(0, POOL_SIZE);
     texts.forEach((text, index) => clips.push({ id: `move-${event}-${String(index + 1).padStart(2, "0")}`, class: "handling", text }));
   }
   return clips.sort((a, b) => a.id.localeCompare(b.id));
@@ -150,13 +153,13 @@ async function askForLines(event: HandlingEvent, voicePrompt: string, previous: 
       content: [
         `The robot was just ${EVENT_PAST[event]}. Write exactly ${POOL_SIZE} short lines it could say in that moment.`,
         "One line per line of your answer, nothing else. Each line under twelve words, warm and family friendly.",
-        "The listener may be a child. Do not repeat these lines already in the pool:",
+        "The listener may be a child. Never ask a question: the robot cannot hear the answer. Do not repeat these lines already in the pool:",
         ...(previous.length ? previous.map((text) => `- ${text}`) : ["- none yet"]),
       ].join("\n"),
     },
   ]), { max_tokens: 300, thinking: false });
   if (!result.ok) return [];
-  return cleanLines(result.value.text).filter(clipTextPassesFloor);
+  return cleanLines(result.value.text).filter(sayable);
 }
 
 const EVENT_PAST: Record<HandlingEvent, string> = {
@@ -214,13 +217,13 @@ export async function liveHandlingLine(
         role: "user",
         content: [
           `The robot was just ${EVENT_PAST[event]}. Say one short line about it, at most sixteen words.`,
-          "The listener may be a child. One line only, nothing else.",
+          "The listener may be a child. One line only, nothing else. Never ask a question.",
         ].join("\n"),
       },
     ]), { max_tokens: 120, thinking: false, signal: abort.signal });
     if (!result.ok || abort.signal.aborted) return null;
     const text = cleanLines(result.value.text)[0];
-    if (!text || !clipTextPassesFloor(text)) return null;
+    if (!text || !sayable(text)) return null;
     if (remembered.texts.includes(text)) return null;
     const speech = await speak(text, deps.voice);
     if (!speech.ok) return null;

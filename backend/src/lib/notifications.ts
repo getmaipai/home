@@ -30,7 +30,7 @@ import { isAdultRole } from "@/lib/audience";
 import { assistantNameFor } from "@/lib/assistantName";
 import { eq, and, isNull, inArray, desc, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { conversationTurns, deviceCommands, devices, notificationDeliveries, notificationHolds, people } from "@/db/schema";
+import { conversationTurns, deviceCommands, devices, notificationDeliveries, notificationHolds, people, webPushDevices } from "@/db/schema";
 import { newNotificationId } from "@/lib/id";
 import { getSettingValueForPerson, getHouseholdSettingValue } from "@/lib/settings";
 import { sendTelegramMessage } from "@/lib/telegramChannel";
@@ -49,6 +49,8 @@ import { isOwnerOrAdmin } from "@/lib/access";
 import { notificationCompanionFor } from "@/lib/notificationCompanion";
 import { unpromptedAllowed, type UnpromptedKind } from "@/lib/unpromptedDial";
 import { UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeys";
+import { sendClosedPush, pruneClosedPushDevices } from "@/lib/closedBrowserPush";
+import { closedPushNeeded } from "@/lib/closedPushNeeded";
 
 function renderTemplate(template: string, vars: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (match, name: string) => vars[name] ?? match);
@@ -328,6 +330,15 @@ async function deliver(type: NotificationType, recipient: PersonRow, text: strin
         repeatKey: opts.repeatKey ?? null,
       })
       .run();
+    // Closed browser alerts are a bodyless opt-in relay. The service worker
+    // supplies the fixed line locally; no notification text or URL leaves Home.
+    pruneClosedPushDevices(now.getTime());
+    const pushDevices = db.select({ deviceId: webPushDevices.deviceId, lastSeenAt: webPushDevices.lastSeenAt }).from(webPushDevices)
+      .where(eq(webPushDevices.personId, recipient.id)).all();
+    for (const pushDevice of pushDevices) {
+      try { if (closedPushNeeded(pushDevices.length, null, now.getTime())) void sendClosedPush(recipient.id, pushDevice.deviceId, 1).catch((error) => console.warn(`[notifications] closed browser push failed: ${(error as Error).message}`)); }
+      catch (error) { console.warn(`[notifications] closed browser push failed: ${(error as Error).message}`); }
+    }
     if (channels.includes("robot")) {
       if (!BYPASS_NOTIFICATION_TYPES.has(type.id)) noteUnprompted(recipient.id);
       const robots = db.select({ id: devices.id }).from(devices)

@@ -29,6 +29,7 @@ import { classifyWindow } from "@/lib/hearStack";
 import { createHearState, decideSoundEvent } from "@/lib/hear";
 import { notifySoundEvent } from "@/lib/hearNotify";
 import { ambientAllowedFor, DEVICE_AMBIENT_KEY, HOUSE_AMBIENT_ENABLED_KEY } from "@/settings/ambientKeys";
+import { listenForVoiceTone } from "@/lib/voiceToneHeard";
 
 export const sttRoutes = apiRouter();
 
@@ -90,12 +91,16 @@ sttRoutes.get(
             : base;
           const person = c.get("person");
           const shouldCaptureClip = person.role !== "child" && person.role !== "guest" ? () => getPersonSettingValue(person, "person.voice.match") === true && countLiveVoicePrintsForPerson(person.id) > 0 : undefined;
-          const onSpeechClip = shouldCaptureClip ? (clip: Float32Array, sampleRate: number) => {
+          const toneEnabled = getHouseholdSettingValue("voice.tone_hints") === true && isStackConfigured();
+          const captureClip = shouldCaptureClip || toneEnabled ? () => toneEnabled || shouldCaptureClip?.() === true : undefined;
+          const onSpeechClip = captureClip ? (clip: Float32Array, sampleRate: number) => {
+            if (toneEnabled) void listenForVoiceTone(voiceMatchSessionKey(c.get("sessionId"), person.id), clip, sampleRate, getStackClient());
+            if (!shouldCaptureClip?.()) return;
             // This is intentionally fire-and-forget: STT and the person-facing turn never fail on matching.
             const pending = computeVoiceVerdict({ person, clip, sampleRate });
             setVoiceMatchVerdict(voiceMatchSessionKey(c.get("sessionId"), person.id), pending);
           } : undefined;
-          session = new SttSession({ ...config, ...(onSpeechClip ? { onSpeechClip, shouldCaptureClip } : {}) }, (msg) => {
+          session = new SttSession({ ...config, ...(onSpeechClip ? { onSpeechClip, shouldCaptureClip: captureClip } : {}) }, (msg) => {
             if (msg.t === "vad") speaking = msg.speaking;
             // LISTEN-GATE-01: the person is talking in an open call, so background model work (the memory judge) waits.
             if ((msg.t === "vad" && msg.speaking) || msg.t === "final") noteListeningActivity();

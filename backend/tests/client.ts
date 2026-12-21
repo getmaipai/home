@@ -5,6 +5,7 @@ import { app } from "@/app";
 export class TestClient {
   private cookie: string | null = null;
   constructor(private remoteAddress?: string) {}
+  setCookieForTests(value: string) { this.cookie = `session=${value}`; }
 
   setRemoteAddress(address: string): void {
     this.remoteAddress = address;

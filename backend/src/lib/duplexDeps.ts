@@ -7,7 +7,7 @@ import { newLanguageFloor, nextSpokenLanguage } from "@/lib/languageFloor";
 import { makeAmbientListener } from "@/lib/ambientListener";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { robotOffers } from "@/db/schema";
+import { people, robotOffers } from "@/db/schema";
 
 /** Offers whose line a session already said, so a reconnect does not say it again. */
 const spokenOffers = new Set<string>();
@@ -20,9 +20,10 @@ import { StreamSafetyRefusal, conversationInCrisis, type StreamOutcome } from "@
 import { SPECULATION_HOLD_MS, SPECULATION_MAX_WORDS, SPECULATIVE_START_KEY, newSpeculationHold, noteSpeculation, wordCount, type SpeculationHold } from "@/lib/speculation";
 import { safetyRefusalLine } from "@/lib/failureCopy";
 import { speakerAgeBand } from "@/lib/ageBand";
+import { audienceBand } from "@/lib/audience";
 import { nameVoice, voicePrintAllowed } from "@/lib/perception/robotVoiceName";
 import { getDeviceById } from "@/lib/devices";
-import { askForPicture, onSlowLook } from "@/lib/robotVision";
+import { askForPicture, onSlowLook, robotVisionMode } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
 import { getDeviceSettingValue, getHouseholdSettingValue, setValue } from "@/lib/settings";
@@ -38,7 +39,7 @@ import { companionInfo } from "@/lib/robotCompanion";
 import { currentCompanionId } from "@/lib/companionsApp";
 import { automaticTvDirectionDropForTurn, tvDirectionDropForTurn, updateRobotTvDirection } from "@/lib/robotTvDirection";
 import { gateOutcome, makeAddressedGate } from "@/lib/robotAddressedGate";
-import { beginTurnTrace, noteTurnStage } from "@/lib/robotTurnTrace";
+import { beginTurnTrace, noteTurnStage, noteTurnWords } from "@/lib/robotTurnTrace";
 import { summarizeEvidence } from "@/lib/robotSourceEvidence";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
 import { takeRobotNotice } from "@/lib/robotNotices";
@@ -123,7 +124,14 @@ const DUPLEX_SAMPLE_RATE = 16000;
 const FALLBACK_PARTNER_NAME = "Reachy";
 /** A met-at-home match already cleared its own bar; memory asks for a number, and this is the one a cleared match counts as. */
 const MET_MATCH_CONFIDENCE = 0.9;
-async function embedClip(clip: Float32Array): Promise<number[] | null> {
+/** One embedding per clip: the turn record and the gate ask about the same one. */
+const embeddings = new WeakMap<Float32Array, Promise<number[] | null>>();
+function embedClip(clip: Float32Array): Promise<number[] | null> {
+  let found = embeddings.get(clip);
+  if (!found) { found = requestEmbedding(clip); embeddings.set(clip, found); }
+  return found;
+}
+async function requestEmbedding(clip: Float32Array): Promise<number[] | null> {
   try {
     const form = new FormData();
     form.append("file", new File([encodeWav(clip, DUPLEX_SAMPLE_RATE)], "speech.wav", { type: "audio/wav" }));
@@ -194,6 +202,31 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     return parseDemoCommand(text, robotNames()) !== null;
   };
 
+  // Rule 6a's turn record exception: words only for an adult's robot, only for a line whose speaker check ran (it fails closed), and never
+  // again in this call once a child, teen or unknown-age person's voice has been recognized.
+  let minorHeard = false;
+  const cleared = new Set<string>();
+  const adultRobot = (): boolean => !!robotDeviceId && speakerAgeBand(actor, new Date()) === "adult" && robotControlsOf(robotDeviceId) === "adult";
+  const keepWords = (traceId: string): boolean => !minorHeard && cleared.has(traceId) && adultRobot();
+  const isAdultVoice = (personId: string): boolean => audienceBand(db.select().from(people).where(eq(people.id, personId)).get() ?? null) === "adult";
+
+  /** Decides whether this line may be kept, and keeps it. It changes no gate result. */
+  async function noteHeardWords(traceId: string, text: string, clip: Float32Array): Promise<void> {
+    // A second line on the same trace is judged afresh.
+    cleared.delete(traceId);
+    if (!robotDeviceId || !adultRobot()) return;
+    try {
+      const heard = await embedClip(clip);
+      if (!heard) return;
+      const learning = getHouseholdSettingValue(LEARN_AT_HOME_KEY) === true;
+      const speaker = (learning ? metSpeakerFor(heard, actor, robotCompanionOf(robotDeviceId)?.id ?? null)?.id : undefined) ?? nameVoice(heard)?.personId;
+      if (speaker && !isAdultVoice(speaker)) minorHeard = true;
+      if (minorHeard) return;
+      cleared.add(traceId);
+      noteTurnWords(traceId, "heard", text);
+    } catch { /* a failed check keeps no words */ }
+  }
+
   /** ROBOT-TRACE-01: why the line was or was not taken as meant for this robot, as the gate's own reason word. */
   function noteDecision(traceId: string | null | undefined, verdict: { verdict: string; reason: string } | null): void {
     if (verdict) noteTurnStage(traceId, verdict.verdict === "answer" ? "addressed" : "not_addressed", { reason: verdict.reason });
@@ -221,6 +254,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const heardIn = languageHeardDetail(input.text);
     spoken = nextSpokenLanguage(languageFloor, { text: input.text, ...(heardIn ?? {}) }, String(getHouseholdSettingValue("household.locale") ?? "en"));
     if (!robotDeviceId) return "allow";
+    if (input.traceId) await noteHeardWords(input.traceId, input.text, input.clip);
     const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE });
     const seen = addressed?.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
     const decision = await automaticTvDirectionDropForTurn({ speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) });
@@ -456,7 +490,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   const openingNotice = robotDeviceId ? () => takeRobotNotice(robotDeviceId) : undefined;
   const ambient = robotDeviceId ? makeAmbientListener({ deviceId: robotDeviceId, person: actor, ...(opts.classify ? { classify: opts.classify } : {}) }) : undefined;
   return {
-    ...(robotDeviceId ? { trace: { begin: beginTurnTrace, note: noteTurnStage } } : {}),
+    ...(robotDeviceId ? { trace: { begin: beginTurnTrace, note: noteTurnStage, keepWords, reply: (id: string, sentence: string) => { if (keepWords(id)) noteTurnWords(id, "reply", sentence); } } } : {}),
     unheardLine: () => unheardLineFor(actor, robotDeviceId ?? null),
     ...(ambient ? { ambient } : {}),
     ...(openingOffer ? { openingOffer } : {}),
@@ -469,6 +503,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     utteranceGate,
     safetyFirstGate,
     ...(addressed ? { woke: () => addressed.woke() } : {}),
+    // Look to wake: a held look is a wake only while an admin has it on and the camera is allowed.
+    ...(addressed && robotDeviceId ? { stareWoke: () => {
+      if (getDeviceSettingValue(robotDeviceId, "robot.wake.stare") === true && robotVisionMode(robotDeviceId) !== "none") addressed.woke();
+    } } : {}),
     edge: (text: string, directionRad?: number) => { addressed?.prefetch(text, directionRad); startHeld(text); },
     wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),

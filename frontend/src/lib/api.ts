@@ -1378,7 +1378,7 @@ export const api = {
     }),
   me: async () => (await takeEarlyMe<SignedInPerson>()) ?? request<SignedInPerson>("/api/auth/me"),
   locale: () => request<{ locale: string }>("/api/auth/locale"),
-  logout: () => request<{ success: true }>("/api/auth/logout", { method: "POST" }),
+  logout: () => request<{ success: true }>("/api/auth/logout", { method: "POST", headers: { "x-maipai-device-id": localStorage.getItem("maipai.closed-push-device") ?? "" } }),
   // Session E step 6: "sessions and devices with revoke" - both scoped
   // to the caller's own profile (devices.ts's own comment: "not a
   // household-wide admin view"), the same personal-Profile-page scope
@@ -1826,6 +1826,10 @@ export const api = {
   confirmRelationship: (id: string) =>
     request<Relationship>(`/api/relationships/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ confirm: true }) }),
   notifications: () => request<NotificationDeliveryView[]>("/api/notifications"),
+  closedPushKey: () => request<{ publicKey: string | null }>("/api/notifications/closed-push/key"),
+  closedPushPresence: () => request<void>("/api/notifications/closed-push/presence", { method: "POST" }),
+  closedPushStatus: (deviceId: string) => request<{ enabled: boolean }>(`/api/notifications/closed-push/device/${encodeURIComponent(deviceId)}`),
+  saveClosedPushDevice: (body: { deviceId: string; endpoint: string | null; expiresAt?: string | null }) => request<{ enabled: boolean }>("/api/notifications/closed-push/device", { method: "PUT", body: JSON.stringify(body) }),
   // ACTIVITY-01d: the Running now panel. One list per viewer (the service
   // already filters by age band); stop, approve and deny act on one row.
   jobs: () => request<HomeJobView[]>("/api/jobs"),

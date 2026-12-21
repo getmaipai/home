@@ -484,6 +484,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/settings/ChatShortcutsView.tsx` | ChatShortcutsView |
 | `frontend/src/shell/pages/settings/ChatSkillsSection.tsx` | ChatSkillsSection |
 | `frontend/src/shell/pages/settings/ClockCardRenderer.tsx` | ClockCardRenderer |
+| `frontend/src/shell/pages/settings/ClosedPushSettings.tsx` | useClosedPushSettings |
 | `frontend/src/shell/pages/settings/DeviceAppearanceControl.tsx` | DeviceAppearanceControl |
 | `frontend/src/shell/pages/settings/HouseSettings.tsx` | HouseSettings |
 | `frontend/src/shell/pages/settings/MediaCardViews.tsx` | STYLES_CARD_KEYS, MediaKidsView, MediaPicturesView, MediaVideosView, MediaMusicView, MediaStylesView |
@@ -724,6 +725,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/clonedVoices.ts` | MAX_BYTES, listClonedVoices, conversionModelPath, conversionIndexPath, saveVoiceConversion, deleteVoiceConversion |
 | `backend/src/lib/closeAppsProbe.ts` | HARMLESS_TEST_APP, probeCloseApps |
 | `backend/src/lib/closedBrowserPayload.ts` | closedBrowserPayload |
+| `backend/src/lib/closedBrowserPush.ts` | closedPushPublicKey, closedPushEnabled, saveClosedPushDevice, removeClosedPushDevice, removeClosedPushDevices, __setClosedPushSenderForTests |
 | `backend/src/lib/closedPushNeeded.ts` | closedPushNeeded |
 | `backend/src/lib/closedPushText.ts` | closedPushText |
 | `backend/src/lib/codeGate.ts` | PROXY_HEADERS, isTailnetAddress, isPublicHost, fromSandboxNetwork, transportRefusal, requestsPerMinute |
@@ -1312,6 +1314,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/nativeFolderDialog.ts` | runCommand, chooseNativeFolder |
 | `backend/src/lib/net/readBody.ts` | readStreamLimited, readBodyLimited |
 | `backend/src/lib/networkSettings.ts` | LAN_EXPOSURE_SETTING, HUB_PORT_SETTING, configuredHubPort, configuredLanExposure, canBindHubPort, HUB_PORT_IN_USE_MESSAGE |
+| `backend/src/lib/neverAlone.ts` | neverAlone |
 | `backend/src/lib/news/actions.ts` | NEWS_ACTIONS, runNewsAction |
 | `backend/src/lib/news/article.ts` | stableBlockId, __resetNewsArticleForTests, __setPaceWaitForTests, sourceIconUrlOf, pictureKey, keepFigures |
 | `backend/src/lib/news/cards.ts` | storyIdOf, itemIdFrom, hostOf, publishedAtOf, cardEnv, publisherOf |
@@ -1372,6 +1375,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/paperless/ids.ts` | PAPERLESS_TOOL_ID |
 | `backend/src/lib/paperless/paperless.ts` | fetchPaperless |
 | `backend/src/lib/paperless/tool.ts` | PAPERLESS_ACTIONS, visiblePaperlessInstances, paperlessAllowed, paperlessToolSpec, runPaperlessTool |
+| `backend/src/lib/parallelGroups.ts` | parallelGroups |
 | `backend/src/lib/partialRestore.ts` | PartialRestoreRefused, restorePersonFromBackup |
 | `backend/src/lib/passkeys.ts` | __resetPasskeyChallengesForTests, registrationOptions, verifyRegistration, authenticationOptions, verifyAuthentication, listPasskeys |
 | `backend/src/lib/paths.ts` | PACKAGES_DIR, isValidPackageId, repoRoot, defaultDataDir, bootLocations, classDir |
@@ -1601,7 +1605,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotSourceEvidence.ts` | DUPLEX_MAX_ALIGN_MS, MIN_AGREEING_SAMPLES, EMPTY_LOOKS_FOR_LOUDSPEAKER, SAME_PLACE_RAD, summarizeEvidence, makeEmptyDirections |
 | `backend/src/lib/robotSsh.ts` | RobotPasswordRotationError, ROTATE_COMMAND, readRobotHostKey, rotateRobotPassword |
 | `backend/src/lib/robotTraceStages.ts` | ROBOT_STAGES |
-| `backend/src/lib/robotTurnTrace.ts` | turnTraceDir, timelineFile, turnTraceOn, clearTurnTraces, beginTurnTrace, noteTurnStage |
+| `backend/src/lib/robotTurnTrace.ts` | turnTraceDir, timelineFile, turnTraceOn, startTurnTraceSweep, noteTurnWords, withoutWords |
 | `backend/src/lib/robotTvAssessment.ts` | assessTvSpeech |
 | `backend/src/lib/robotTvDirection.ts` | readRobotTvDirections, matchesIgnoredTvDirection, updateRobotTvDirection, isTvCalibrationPhrase, wakePhrasePresent, shouldDropTvUtterance |
 | `backend/src/lib/robotTvLearning.ts` | TV_QUIET_MS, beginTvObservation, forgetLearnedTv, clearLearnedTv, expireLearnedTv, observeTvDirection |
@@ -1716,7 +1720,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/stack/browserNeedsYou.ts` | BROWSER_SCREEN_ID, applyBrowserNeedsPerson, startBrowserNeedsYouSync |
 | `backend/src/lib/stack/browserTool.ts` | BROWSER_TOOL_ID, BROWSER_ACTIONS, BROWSER_STEPS, safeBrowserAction, browserToolSpec, browserToolsFor |
 | `backend/src/lib/stack/caller.ts` | STACK_CALLER_HEADER, stackCaller, withStackCaller |
-| `backend/src/lib/stack/client.ts` | identityFromHeaders, createStackClient |
+| `backend/src/lib/stack/client.ts` | CONVERTED_SPEECH_TIMEOUT_MS, identityFromHeaders, createStackClient |
 | `backend/src/lib/stack/contract.ts` | STACK_CONTRACT_MIN, STACK_CONTRACT_MAX |
 | `backend/src/lib/stack/errors.ts` | StackError |
 | `backend/src/lib/stack/feature.ts` | STACK_FEATURE_HEADER, featureOfPath, currentStackFeature, withStackFeature, stackFeatureContext |
@@ -1987,7 +1991,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceSources/types.ts` | VoiceSourceError |
 | `backend/src/lib/voiceSources/vctkSource.ts` | LIBRARY_SAMPLE_PATH, fetchVoiceSample, voiceSampleUrl, vctkEntry, vctkSource |
 | `backend/src/lib/voiceTiming.ts` | SPECULATIVE_OUTCOMES, VoiceTimingMessageSchema, setVoiceOutcome, recordPrewarmTiming, voicePrewarmRecords, beginVoiceTiming |
-| `backend/src/lib/voiceToneHeard.ts` | noteVoiceTone, voiceToneFor, voiceToneLine, __resetVoiceToneForTests |
+| `backend/src/lib/voiceToneHeard.ts` | noteVoiceTone, voiceToneFor, voiceToneLine, listenForVoiceTone, takeVoiceTone, __resetVoiceToneForTests |
 | `backend/src/lib/voiceTools.ts` | VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID, GET_SCORE_TOOL_ID, voiceoverToolSpec |
 | `backend/src/lib/voiceTrace.ts` | VOICE_TRACE_EVENTS, TraceEntrySchema, VoiceTraceUploadSchema, storeVoiceTrace, voiceTraces, formatVoiceTrace |
 | `backend/src/lib/voiceover.ts` | voicesFor, makeVoiceover, speakToBytes, speakAndStore |
@@ -1998,6 +2002,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/weatherAlerts.ts` | __resetWeatherAlertsForTests, __setWeatherAlertsFetcherForTests, isUsAlertCoordinate, weatherAlerts, notifyWeatherAlertsForHome, weatherAlertsEnabled |
 | `backend/src/lib/weatherMoon.ts` | __resetMoonForTests, moonTile, cardMoon |
 | `backend/src/lib/weatherSummary.ts` | __setWeatherSummaryCompleterForTests, __weatherSummaryCacheKeysForTests, __resetWeatherSummaryForTests, hoursOf, outlookLine, factualLine |
+| `backend/src/lib/webPush.ts` | webPushRequest, generateVapidKeys |
 | `backend/src/lib/webSearchBudget.ts` | SEARXNG_CONNECT_LIMIT_MS, SEARXNG_ATTEMPT_LIMIT_MS, ADULT_WRITTEN_WEBSEARCH_DEADLINE_MS, __setWebSearchToolDeadlineForTests, webSearchToolDeadlineMs |
 | `backend/src/lib/webTabSearch.ts` | WEB_TAB_MAX_RESULTS, WEB_TAB_QUERY_MAX, webTabSearch |
 | `backend/src/lib/wellFormed.ts` | EMOJI_RE, visibleText, analysisLead, thinkingPrefix, newThinkSplitState, feedThinkSplit |

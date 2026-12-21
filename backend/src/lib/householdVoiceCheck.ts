@@ -3,6 +3,7 @@
 // first spoken sentence is not the slow one. A Stack that is down or busy does not undo the voice: the clip is kept and
 // the first preview says what is wrong.
 import { StackError } from "@/lib/stack/errors";
+import { CONVERTED_SPEECH_TIMEOUT_MS } from "@/lib/stack/client";
 import { getStackClient, isStackConfigured } from "@/lib/stackEngine";
 import { householdVoiceSpeech } from "@/lib/clonedVoices";
 
@@ -36,7 +37,7 @@ export async function renderHouseholdVoice(id: string, signal?: AbortSignal): Pr
   if (household.pitchSemitones !== undefined && household.pitchSemitones !== 0) form.append("pitch_semitones", String(household.pitchSemitones));
   if (household.voiceText) form.append("voice_text", household.voiceText);
   try {
-    const response = await getStackClient().speak(form, { signal });
+    const response = await getStackClient().speak(form, { signal, ...(household.conversionUrl ? { timeoutMs: CONVERTED_SPEECH_TIMEOUT_MS } : {}) });
     return { ok: true, audio: new Uint8Array(await response.arrayBuffer()) };
   } catch (error) {
     if (error instanceof StackError) {
