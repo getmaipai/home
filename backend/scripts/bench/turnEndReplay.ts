@@ -21,6 +21,8 @@ export interface ReplayResult {
 }
 
 const TRAILING_SILENCE_S = 3;
+const TRANSCRIBE_LIMIT_MS = 30_000;
+const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 class ReplayClock {
   nowMs = 1;
@@ -63,14 +65,18 @@ async function runClip(clip: ReplayClip, smartTurn: boolean): Promise<number | n
     session.pushPcm(heard.slice(offset, Math.min(offset + frameSize, heard.length)));
     await session.drained();
     clock.advance(100);
-    await new Promise<void>((resolve) => setImmediate(resolve));
+    await tick();
+    if (session.ending) break;
   }
   // A finalization may await the transcript path; allow the queued session work to settle.
   await session.drained();
-  for (let i = 0; i < 3; i++) await new Promise<void>((resolve) => setImmediate(resolve));
+  // The simulated clock stops when the turn is judged over; the real time the text then takes is added below.
+  const judged = performance.now();
+  while (session.ending && finalAt === null && performance.now() - judged < TRANSCRIBE_LIMIT_MS) await tick();
+  const textMs = performance.now() - judged;
   session.close();
   const final = events.find((event) => event.t === "final");
-  return final && finalAt !== null ? finalAt - clip.trueEndMs : null;
+  return final && finalAt !== null ? finalAt + textMs - clip.trueEndMs : null;
 }
 
 export async function replayClips(clips: ReplayClip[]): Promise<ReplayResult> {

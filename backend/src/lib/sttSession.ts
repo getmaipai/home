@@ -205,6 +205,11 @@ export class SttSession {
     this.playbackAt = nowMs;
   }
 
+  /** The turn has been judged over and its text is being made (replay). */
+  get ending(): boolean {
+    return this.finalizing;
+  }
+
   /** Resolves once every frame pushed so far has been processed (replay). */
   drained(): Promise<void> {
     return this.chain;
