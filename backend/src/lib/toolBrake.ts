@@ -39,7 +39,7 @@ export function brakeFor(input: ToolBrakeInput): ToolBrakeResult {
   // what that person did, so neither the household mode, a minor's band nor a tainted run needs a card.
   if (input.action === "undo") return { decision: "do" };
   if (plain === "block") return { decision: "never", reason: "mode_never" };
-  if (plain === "ask" && input.tool !== "code" && input.tool !== "house") return { decision: "ask", reason: "mode_ask" };
+  if (plain === "ask") return { decision: "ask", reason: "mode_ask" };
 
   // CODE-BRAKE-01: a Code session's actions. `mode` is the session's mode (plan: never, ask: ask, auto_edit: do). Reads always run. Push, pull request, a new
   // host and deleting a session need the person's click in every mode and after any outside content; a command after outside content asks. An unknown effect asks.
@@ -55,7 +55,7 @@ export function brakeFor(input: ToolBrakeInput): ToolBrakeResult {
 
   if (input.tool === "house") {
     // Only an exact "do" acts without a card; any other value (a typo, an empty string, "off") is read as ask.
-    if (input.mode !== "do" || plain === "ask") return { decision: "ask", reason: "mode_ask" };
+    if (input.mode !== "do") return { decision: "ask", reason: "mode_ask" };
     if (input.confirm) return { decision: "ask", reason: "confirmation_required" };
     if (input.tainted || (input.targets ?? 0) > BULK_THRESHOLD) return { decision: "ask", reason: "confirmation_required" };
     return { decision: "do" };
@@ -66,11 +66,9 @@ export function brakeFor(input: ToolBrakeInput): ToolBrakeResult {
   if (minor) {
     // A minor acts at once on their own records; a household delete or clear is a parent's to do.
     if (householdList && CLEARS_OR_DELETES_LIST.has(input.action)) return { decision: "never", reason: "parent_required" };
-    if (plain === "ask") return { decision: "ask", reason: "mode_ask" };
     return { decision: "do" };
   }
 
-  if (plain === "ask") return { decision: "ask", reason: "mode_ask" };
   if (input.mode === "ask") return { decision: "ask", reason: "mode_ask" };
   const bulk = (input.itemCount ?? 0) > BULK_THRESHOLD;
   const destructive = ASK_ACTIONS.has(input.action) || (householdList && CLEARS_OR_DELETES_LIST.has(input.action));

@@ -218,9 +218,9 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
       if (rule === "plain") {
         const words = (args.text ?? "").trim();
         const parsed = parsePlainRule(words);
-        const action = parsed?.action ?? (args.goal ?? "").trim().toLowerCase().replace(/[^a-z0-9_.-]+/g, "_").slice(0, 80);
-        const decision = parsed?.decision ?? args.value;
-        if (!words || !action || !["allow", "ask", "block"].includes(decision ?? "")) return fail("a written rule needs action words, an action name and allow, ask or block");
+        const action = parsed?.action;
+        const decision = parsed?.decision;
+        if (!words || !action || !decision) return fail("I couldn't understand that rule. Try: ‘Ask me before buying anything.’");
         const next = upsertPlainRule(plainRules(actor), action, decision as WrittenRule["decision"], words);
         const result = setValue(actor, `person:${actor.id}`, PLAIN_RULES_KEY, JSON.stringify(next));
         return result.ok ? `Saved: ${ruleSentence(words, decision as WrittenRule["decision"])}.` : fail(result.error);

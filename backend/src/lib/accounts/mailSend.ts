@@ -10,6 +10,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { mailSendIntents, people, toolUndo } from "@/db/schema";
 import { brakeFor, type BrakeMode } from "@/lib/toolBrake";
+import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
 import { recordToolAudit, recordToolIntent, recordToolResult } from "@/lib/toolAudit";
 import { purgeExpiredUndo, recordUndo } from "@/lib/toolUndo";
 import { runTaint, type RunTaint } from "./taint";
@@ -187,6 +188,7 @@ export interface DecideMailWriteInput {
   mode: BrakeMode;
   sendAccountId?: string;
   readAccountId?: string;
+  plainRules?: readonly PlainRule[];
 }
 
 export interface DecideMailWriteResult {
@@ -206,16 +208,19 @@ export function decideMailWrite(i: DecideMailWriteInput): DecideMailWriteResult 
   const minor = MINOR_ROLES.has(i.actor.band) || MINOR_ROLES.has(i.actor.role);
   if (i.action === "send") {
     if (minor) return { decision: "never", effect: "send", reason: "parent_required", crossAccount };
+    if (plainRuleDecision(i.plainRules ?? [], "send_message") === "block") return { decision: "never", effect: "send", reason: "mode_never", crossAccount };
     return { decision: "ask", effect: "send", reason: "confirmation_required", crossAccount };
   }
   if (minor) return { decision: "never", effect: "write_own", reason: "parent_required", crossAccount };
+  const written = plainRuleDecision(i.plainRules ?? [], "change");
+  if (written === "block") return { decision: "never", effect: "write_own", reason: "mode_never", crossAccount };
   const brake = brakeFor({
     tool: "remind",
     action: "add",
     args: {},
     actor: i.actor,
     tainted: taint.untrusted,
-    mode: i.mode,
+    mode: written === "ask" ? "ask" : i.mode,
   });
   return { decision: brake.decision, effect: "write_own", ...(brake.reason !== undefined ? { reason: brake.reason } : {}), crossAccount };
 }

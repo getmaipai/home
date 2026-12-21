@@ -9,7 +9,11 @@ describe("STEER-08 written rules", () => {
   });
   test("the sentence itself becomes an ask rule and unreadable words never become allow", () => {
     expect(parsePlainRule("ask me before buying anything")).toEqual({ action: "purchase", decision: "ask" });
-    expect(parsePlainRule("whenever the moon is blue")).toEqual({ action: "other", decision: "ask" });
+    expect(parsePlainRule("whenever the moon is blue")).toBeNull();
+    const rule = parsePlainRule("ask me before buying anything")!;
+    expect(plainRuleDecision([rule], "lists.add")).toBe("ask");
+    expect(plainRuleDecision([parsePlainRule("ask me before sending email")!], "mail.send")).toBe("ask");
+    expect(plainRuleDecision([rule], "assistant.watch_add")).toBe("ask");
   });
   test("block wins, while allow never bypasses a required ask", () => {
     expect(plainRuleDecision([{ action: "purchase", decision: "allow" }, { action: "purchase", decision: "block" }], "purchase")).toBe("block");
