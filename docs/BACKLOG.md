@@ -62,11 +62,11 @@ decision history live in `docs/dev.md` and the records under `docs/plans/` and `
 - [ ] **VOLUME-PERM-01: a volume read blocked on a macOS permission prompt is noticed, and the person is told what to click** (M). Hub and engine service.
 - [ ] **PERCEPT-L5-RESTORE: a learned voice stays linked after a hub restart; unskip its accept test** (S). `backend/tests/accept/voice_learn.test.ts` has failed since `05c0bc2be` and is skipped.
 - [ ] **VOLUME-PERM-01: a volume read blocked on a macOS permission prompt is noticed, and the person is told what to click** (M). Hub and engine service.
-- [ ] **GATE-OLD-01: the tool-gate latch tests pass again** (S). `backend/tests/turnMachine/toolGates.test.ts`, 4 failures that predate 2026-12-20.
+- [x] **GATE-OLD-01: the tool-gate latch tests pass again** (S). `backend/tests/turnMachine/toolGates.test.ts`, 4 failures that predate 2026-12-20. Landed 2026-12-21 (5af06a1).
 - [ ] **VOLUME-PERM-01: a volume read blocked on a macOS permission prompt is noticed, and the person is told what to click** (M). Hub and engine service.
-- [ ] **GATE-OLD-02: the picture-part tests pass again** (S). `backend/tests/turnMachine/pictureParts.test.ts`, 2 failures.
+- [x] **GATE-OLD-02: the picture-part tests pass again** (S). `backend/tests/turnMachine/pictureParts.test.ts`, 2 failures. Landed 2026-12-21 (5af06a1).
 - [ ] **VOLUME-PERM-01: a volume read blocked on a macOS permission prompt is noticed, and the person is told what to click** (M). Hub and engine service.
-- [ ] **GATE-OLD-03: the offered-skills and topic-prompt tests pass again** (S). `backend/tests/skillsOffered.test.ts` and `topicPrompt.test.ts`, 1 failure each.
+- [x] **GATE-OLD-03: the offered-skills and topic-prompt tests pass again** (S). `backend/tests/skillsOffered.test.ts` and `topicPrompt.test.ts`, 1 failure each. Landed 2026-12-21 (5af06a1).
 - [ ] **VOLUME-PERM-01: a volume read blocked on a macOS permission prompt is noticed, and the person is told what to click** (M). Hub and engine service.
 - [ ] **GATE-OLD-04: backend tests do not poison each other in a shared process** (M). A two-shard full check fails dozens of tests that pass alone.
 - [ ] **VOLUME-PERM-01: a volume read blocked on a macOS permission prompt is noticed, and the person is told what to click** (M). Hub and engine service.
