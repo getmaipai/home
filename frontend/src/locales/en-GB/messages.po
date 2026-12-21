@@ -173,12 +173,17 @@ msgid "{assistantName} is ready when you are."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/setup/RestoreFlow.tsx:52
+msgid "{bytes} bytes"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/performanceModel.ts:60
 msgid "{category} at {tier}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:149
+#: src/apps/setup/SetupWizard.tsx:152
 msgid "{checksErrorMessage} Refresh this page and try again."
 msgstr ""
 
@@ -356,12 +361,12 @@ msgid "{count, plural, one {# voice sample saved} other {# voice samples saved}}
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:82
+#: src/apps/setup/SetupWizard.tsx:84
 msgid "{count, plural, one {1 thing needs fixing. Fix what is marked Needs fixing, then press Try again.} other {# things need fixing. Fix what is marked Needs fixing, then press Try again.}}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:83
+#: src/apps/setup/SetupWizard.tsx:85
 msgid "{count, plural, one {1 thing to look at. You can continue, but it may not work.} other {# things to look at. You can continue, but those parts may not work.}}"
 msgstr ""
 
@@ -600,7 +605,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/PlanStep.tsx:129
-#: src/apps/setup/SetupWizard.tsx:469
+#: src/apps/setup/SetupWizard.tsx:473
 #: src/shell/pages/performance/DiskHardwareBody.tsx:15
 msgid "{gb} GB"
 msgstr ""
@@ -1420,7 +1425,7 @@ msgid "{text}, {displayTime} remaining"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:482
+#: src/apps/setup/SetupWizard.tsx:486
 msgid "{thingsLeftLine}. You'll find them in Home settings."
 msgstr ""
 
@@ -1672,7 +1677,7 @@ msgid "1 year"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:475
+#: src/apps/setup/SetupWizard.tsx:479
 msgid "1. Install OpenCode on your computer"
 msgstr ""
 
@@ -1722,7 +1727,7 @@ msgid "2 beats"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:475
+#: src/apps/setup/SetupWizard.tsx:479
 msgid "2. Install Claude Code on your computer"
 msgstr ""
 
@@ -2005,7 +2010,7 @@ msgid "A line about you"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:123
+#: src/apps/setup/SetupWizard.tsx:126
 msgid "A little care goes a long way"
 msgstr ""
 
@@ -3132,7 +3137,7 @@ msgid "setting.music.tempo.online.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:148
+#: src/apps/setup/SetupWizard.tsx:151
 msgid "After setup, choose and download AI models in Home settings."
 msgstr ""
 
@@ -3152,7 +3157,7 @@ msgid "area.AI and models"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:121
+#: src/apps/setup/SetupWizard.tsx:124
 msgid "AI can be wrong or say the wrong thing"
 msgstr ""
 
@@ -3373,7 +3378,7 @@ msgid "All voices"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:456
+#: src/apps/setup/SetupWizard.tsx:460
 msgid "Allow"
 msgstr ""
 
@@ -3800,7 +3805,7 @@ msgid "Answered by the model"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:121
+#: src/apps/setup/SetupWizard.tsx:124
 msgid "Answers can be inaccurate, offensive, or harmful. They are not medical, legal, or professional advice, and you are responsible for how you use them."
 msgstr ""
 
@@ -3830,7 +3835,7 @@ msgid "Answers your conversations."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:473
+#: src/apps/setup/SetupWizard.tsx:477
 msgid "ANTHROPIC_BASE_URL={codingHome}/code/v1 ANTHROPIC_API_KEY=maipai_key_...{hint} claude"
 msgstr ""
 
@@ -4398,6 +4403,11 @@ msgid "available"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/setup/RestoreFlow.tsx:52
+msgid "Available backups"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:61
 #: src/shell/pages/MusicStudioView.tsx:161
 msgid "Available once the song is finished."
@@ -4436,6 +4446,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:95
 #: src/apps/settings/EngineLinkCredentialSection.tsx:285
+#: src/apps/setup/RestoreFlow.tsx:24
 #: src/apps/setup/SetupReviewPage.tsx:65
 #: src/shell/ImmersivePlayerBack.tsx:35
 #: src/shell/pageHeaderTitle.tsx:149
@@ -4559,6 +4570,11 @@ msgid "Backstory"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/setup/RestoreFlow.tsx:52
+msgid "Backup file"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:93
 msgid "setting.backups.emergency_kit_saved_at.label"
 msgstr ""
@@ -4604,7 +4620,7 @@ msgid "setting.resources.preset.option_label.balanced"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:97
+#: src/apps/setup/SetupWizard.tsx:100
 msgid "Balanced is a good start. You can change it any time."
 msgstr ""
 
@@ -4738,7 +4754,7 @@ msgid "Before this synth is for everyone, check each one."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:57
+#: src/apps/setup/SetupWizard.tsx:58
 msgid "Before you start"
 msgstr ""
 
@@ -5077,7 +5093,7 @@ msgid "setting.generation.video_tier.option_label.boost"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:450
+#: src/apps/setup/SetupWizard.tsx:454
 msgid "Boost and Max downloads are offered only where this computer can run them. While a big job runs, chat may get simpler."
 msgstr ""
 
@@ -6165,6 +6181,11 @@ msgid "Checking it"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/setup/RestoreFlow.tsx:51
+msgid "Checking key…"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/setup/StorageStep.tsx:204
 msgid "Checking that Home can use your choice"
 msgstr ""
@@ -6190,12 +6211,12 @@ msgid "Checking the picture. This can take a minute."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:61
+#: src/apps/setup/SetupWizard.tsx:63
 msgid "Checking your computer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:73
+#: src/apps/setup/SetupWizard.tsx:75
 msgid "Checking your computers"
 msgstr ""
 
@@ -6267,7 +6288,7 @@ msgid "Child controls"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:124
+#: src/apps/setup/SetupWizard.tsx:127
 msgid "Child profiles start restricted, and parents choose what they can reach. No protection is perfect, so stay involved."
 msgstr ""
 
@@ -6570,7 +6591,7 @@ msgid "setting.host.guard.mode.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:89
+#: src/apps/setup/SetupWizard.tsx:92
 msgid "Choose one computer, or add a bigger one for the AI."
 msgstr ""
 
@@ -6685,7 +6706,7 @@ msgid "Choose when this alarm rings."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:59
+#: src/apps/setup/SetupWizard.tsx:61
 msgid "Choose where to store data"
 msgstr ""
 
@@ -6715,7 +6736,7 @@ msgid "setting.person.voice_print.enrollment.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:96
+#: src/apps/setup/SetupWizard.tsx:99
 msgid "Choose whether to set up Coding on this computer."
 msgstr ""
 
@@ -6921,7 +6942,7 @@ msgid "setting.generation.styles.civitai_key.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:473
+#: src/apps/setup/SetupWizard.tsx:477
 msgid "Claude Code · same key"
 msgstr ""
 
@@ -7141,7 +7162,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/CloseAppsSettings.tsx:86
 #: src/apps/settings/CloseAppsSettings.tsx:88
-#: src/apps/setup/SetupWizard.tsx:67
+#: src/apps/setup/SetupWizard.tsx:69
 msgid "Close apps for big jobs"
 msgstr ""
 
@@ -7204,7 +7225,7 @@ msgid "Coding app"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:475
+#: src/apps/setup/SetupWizard.tsx:479
 msgid "Coding apps you install"
 msgstr ""
 
@@ -7284,12 +7305,12 @@ msgid "Coding model files"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:65
+#: src/apps/setup/SetupWizard.tsx:67
 msgid "Coding on this Home"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:469
+#: src/apps/setup/SetupWizard.tsx:473
 msgid "Coding parts to install"
 msgstr ""
 
@@ -7717,8 +7738,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:185
 #: src/apps/setup/CloseAppsStep.tsx:64
+#: src/apps/setup/RestoreFlow.tsx:51
+#: src/apps/setup/RestoreFlow.tsx:52
 #: src/apps/setup/SetupReviewPage.tsx:66
-#: src/apps/setup/SetupWizard.tsx:492
+#: src/apps/setup/SetupWizard.tsx:496
+#: src/apps/setup/SetupWizard.tsx:496
 #: src/shell/AmbientCompanionPane.tsx:286
 #: src/shell/pages/companionFlow/AnimateStep.tsx:156
 #: src/shell/pages/CompanionsPage.tsx:169
@@ -7838,7 +7862,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:142
 #: src/apps/settings/EngineLinkCredentialSection.tsx:75
-#: src/apps/setup/SetupWizard.tsx:473
+#: src/apps/setup/SetupWizard.tsx:477
 msgid "Copied"
 msgstr ""
 
@@ -7861,7 +7885,7 @@ msgstr ""
 #: src/apps/settings/CodingSettings.tsx:142
 #: src/apps/settings/CodingSettings.tsx:142
 #: src/apps/settings/EngineLinkCredentialSection.tsx:75
-#: src/apps/setup/SetupWizard.tsx:473
+#: src/apps/setup/SetupWizard.tsx:477
 msgid "Copy"
 msgstr ""
 
@@ -7872,7 +7896,7 @@ msgid "Copy details"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:473
+#: src/apps/setup/SetupWizard.tsx:477
 msgid "Copy is not available in this browser. Select the key and copy it."
 msgstr ""
 
@@ -8229,6 +8253,16 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsAreaPage.tsx:275
 msgid "Could not hide this item. Try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/setup/RestoreFlow.tsx:28
+msgid "Could not import this key. Check it and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/setup/RestoreFlow.tsx:34
+msgid "Could not list backups. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9109,6 +9143,11 @@ msgid "Could not skip the next alarm."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/setup/RestoreFlow.tsx:47
+msgid "Could not stage this backup. Check the file and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusComponents.tsx:114
 msgid "Could not start {name}."
 msgstr ""
@@ -9359,13 +9398,13 @@ msgid "Create list"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:472
+#: src/apps/setup/SetupWizard.tsx:476
 msgid "Create my key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:464
-#: src/apps/setup/SetupWizard.tsx:492
+#: src/apps/setup/SetupWizard.tsx:468
+#: src/apps/setup/SetupWizard.tsx:496
 msgid "Create owner account"
 msgstr ""
 
@@ -9375,12 +9414,12 @@ msgid "Create song"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:95
+#: src/apps/setup/SetupWizard.tsx:98
 msgid "Create the account that manages this Home."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:64
+#: src/apps/setup/SetupWizard.tsx:66
 msgid "Create your owner account"
 msgstr ""
 
@@ -9390,7 +9429,7 @@ msgid "Created"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:472
+#: src/apps/setup/SetupWizard.tsx:476
 msgid "Creating"
 msgstr ""
 
@@ -10563,7 +10602,7 @@ msgstr ""
 #: src/apps/chat/chatToolUis.tsx:109
 #: src/apps/settings/AddVoiceBox.tsx:20
 #: src/apps/settings/BackupsSection.tsx:98
-#: src/apps/setup/SetupWizard.tsx:481
+#: src/apps/setup/SetupWizard.tsx:485
 #: src/shell/library/LibraryItems.tsx:45
 #: src/shell/library/LibraryViewer.tsx:211
 #: src/shell/library/LibraryViewer.tsx:211
@@ -10646,7 +10685,7 @@ msgid "Download this version"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:481
+#: src/apps/setup/SetupWizard.tsx:485
 msgid "Download your backup key to continue."
 msgstr ""
 
@@ -10962,6 +11001,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/performance/QueuesBody.tsx:13
 msgid "Embedding retry"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/setup/RestoreFlow.tsx:51
+msgid "Emergency kit key"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -11468,7 +11512,7 @@ msgid "Everything is up to date"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:84
+#: src/apps/setup/SetupWizard.tsx:86
 msgid "Everything looks ready."
 msgstr ""
 
@@ -12025,7 +12069,7 @@ msgid "setting.generation.picture_tier.option.boost"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:476
+#: src/apps/setup/SetupWizard.tsx:480
 msgid "Finish"
 msgstr ""
 
@@ -13679,7 +13723,7 @@ msgid "Home address unavailable"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:473
+#: src/apps/setup/SetupWizard.tsx:477
 msgid "Home address: {codingHome}/code/v1"
 msgstr ""
 
@@ -13689,7 +13733,7 @@ msgid "Home address: {home}/code/v1. Get the model name from GET /code/v1/models
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:144
+#: src/apps/setup/SetupWizard.tsx:147
 msgid "Home and AI both run on this computer."
 msgstr ""
 
@@ -13791,9 +13835,9 @@ msgid "Home can't reach its voice service. Check Repairs, then come back."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:267
-#: src/apps/setup/SetupWizard.tsx:441
-#: src/apps/setup/SetupWizard.tsx:441
+#: src/apps/setup/SetupWizard.tsx:270
+#: src/apps/setup/SetupWizard.tsx:444
+#: src/apps/setup/SetupWizard.tsx:444
 msgid "Home can't read its setup progress. Refresh this page. If it keeps happening, restart MaiPai Home on this computer or run the installer again."
 msgstr ""
 
@@ -13947,7 +13991,7 @@ msgid "Home could not copy the {what}. Select the text and copy it by hand."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:219
+#: src/apps/setup/SetupWizard.tsx:222
 msgid "Home could not create your key. Try again."
 msgstr ""
 
@@ -14003,7 +14047,7 @@ msgid "Home could not link this account. Check the address and the password, the
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:468
+#: src/apps/setup/SetupWizard.tsx:472
 msgid "Home could not load coding setup. Refresh this page and try again."
 msgstr ""
 
@@ -14097,7 +14141,7 @@ msgid "Home could not save the new password. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:213
+#: src/apps/setup/SetupWizard.tsx:216
 msgid "Home could not save this choice. Try again."
 msgstr ""
 
@@ -14153,7 +14197,7 @@ msgid "Home could not write that. Try again or write your own."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:423
+#: src/apps/setup/SetupWizard.tsx:426
 msgid "Home couldn't allow Tailscale for the engine link. Sign in as an owner or admin, then try again."
 msgstr ""
 
@@ -14168,12 +14212,12 @@ msgid "Home couldn't check that folder. Choose it again, or keep the default fol
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:75
+#: src/apps/setup/SetupWizard.tsx:77
 msgid "Home couldn't check these computers."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:76
+#: src/apps/setup/SetupWizard.tsx:78
 msgid "Home couldn't check this computer."
 msgstr ""
 
@@ -14193,13 +14237,13 @@ msgid "Home couldn't load these setup choices. Refresh this page and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:482
+#: src/apps/setup/SetupWizard.tsx:486
 msgid "Home couldn't make the certificate for your other devices. Phones and tablets can still use Home from this computer's address for now. Open Home settings, Repairs to fix it."
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/BackupsSection.tsx:25
-#: src/apps/setup/SetupWizard.tsx:481
+#: src/apps/setup/SetupWizard.tsx:485
 msgid "Home couldn't make your backup key. Press Download again. If it fails again, Home will show a fix under Home settings, Repairs."
 msgstr ""
 
@@ -14230,7 +14274,7 @@ msgid "Home couldn't read this computer's tuning options. Press Try again, or sk
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:481
+#: src/apps/setup/SetupWizard.tsx:485
 msgid "Home couldn't save that choice. Try again. If it fails again, Home will show a fix under Home settings, Repairs."
 msgstr ""
 
@@ -14240,12 +14284,12 @@ msgid "Home couldn't save this choice. Check the engine link in Home settings, t
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:346
+#: src/apps/setup/SetupWizard.tsx:349
 msgid "Home couldn't save this step. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:400
+#: src/apps/setup/SetupWizard.tsx:403
 msgid "Home couldn't save your account. Check the name and PIN, then press Create owner account again."
 msgstr ""
 
@@ -14275,7 +14319,7 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:122
+#: src/apps/setup/SetupWizard.tsx:125
 msgid "Home does not censor content in code. The AI model decides what it will answer or create, including pictures, videos, songs, and companion media. Home still applies account access, age and surface availability, and technical limits."
 msgstr ""
 
@@ -14285,7 +14329,7 @@ msgid "setting.mail.blocklist_refresh.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:126
+#: src/apps/setup/SetupWizard.tsx:129
 msgid "Home fetches downloads, updates, and searches you ask for the way you would. Some sites limit, block, or disallow automated visits, so now and then a site may not work."
 msgstr ""
 
@@ -14295,7 +14339,7 @@ msgid "Home folder"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:126
+#: src/apps/setup/SetupWizard.tsx:129
 msgid "Home goes online for you"
 msgstr ""
 
@@ -14316,18 +14360,18 @@ msgid "Home installs no coding tool."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:346
-#: src/apps/setup/SetupWizard.tsx:400
+#: src/apps/setup/SetupWizard.tsx:349
+#: src/apps/setup/SetupWizard.tsx:403
 msgid "Home is already set up. Sign in instead."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:88
+#: src/apps/setup/SetupWizard.tsx:90
 msgid "Home is built to protect your family and your data. Like any AI or online tool, it works best when you know a few things."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:92
+#: src/apps/setup/SetupWizard.tsx:95
 msgid "Home is checking that everything is ready."
 msgstr ""
 
@@ -14417,7 +14461,7 @@ msgid "Home only checks your voice against the samples you recorded, and keeps n
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:99
+#: src/apps/setup/SetupWizard.tsx:102
 msgid "Home only downloads what fits here."
 msgstr ""
 
@@ -14438,7 +14482,7 @@ msgid "Home restarted while this was running. Press Resume to carry on."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:145
+#: src/apps/setup/SetupWizard.tsx:148
 msgid "Home runs on this computer. The AI runs on a bigger, more powerful computer on your network. You pair it on the last screen of setup."
 msgstr ""
 
@@ -14458,7 +14502,7 @@ msgid "Home shows it only once. Give it to the assistant. Anyone with it can do 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:147
+#: src/apps/setup/SetupWizard.tsx:150
 msgid "Home uses its ready-to-use default folder."
 msgstr ""
 
@@ -14488,7 +14532,7 @@ msgid "Home will use DuckDuckGo for adults and the Library only for teens and ch
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:147
+#: src/apps/setup/SetupWizard.tsx:150
 msgid "Home will use its default folder for AI models."
 msgstr ""
 
@@ -14635,8 +14679,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:73
-#: src/apps/setup/SetupWizard.tsx:475
-#: src/apps/setup/SetupWizard.tsx:475
+#: src/apps/setup/SetupWizard.tsx:479
+#: src/apps/setup/SetupWizard.tsx:479
 msgid "How"
 msgstr ""
 
@@ -15038,12 +15082,12 @@ msgid "setting.ease.reading_level.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:58
+#: src/apps/setup/SetupWizard.tsx:60
 msgid "How should Home run?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:66
+#: src/apps/setup/SetupWizard.tsx:68
 msgid "How should Home share this computer?"
 msgstr ""
 
@@ -15300,7 +15344,7 @@ msgid "failure.composer.memory.child"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:492
+#: src/apps/setup/SetupWizard.tsx:496
 msgid "I understand"
 msgstr ""
 
@@ -15371,7 +15415,7 @@ msgid "If this computer breaks, this file brings your Home back on a new one. Ke
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:481
+#: src/apps/setup/SetupWizard.tsx:485
 msgid "If this computer breaks, this key restores your Home on a new one."
 msgstr ""
 
@@ -15679,7 +15723,7 @@ msgstr ""
 #: src/apps/settings/AiToolParts.tsx:18
 #: src/apps/settings/ReferenceLibrarySettings.tsx:262
 #: src/apps/setup/PlanStep.tsx:158
-#: src/apps/setup/SetupWizard.tsx:469
+#: src/apps/setup/SetupWizard.tsx:473
 #: src/shell/pages/EnginesPage.tsx:24
 msgid "Installed"
 msgstr ""
@@ -15703,10 +15747,10 @@ msgstr ""
 #: src/apps/settings/AiToolParts.tsx:19
 #: src/apps/settings/CodingSettings.tsx:70
 #: src/apps/settings/CodingSettings.tsx:75
-#: src/apps/setup/SetupWizard.tsx:469
-#: src/apps/setup/SetupWizard.tsx:469
-#: src/apps/setup/SetupWizard.tsx:471
-#: src/apps/setup/SetupWizard.tsx:471
+#: src/apps/setup/SetupWizard.tsx:473
+#: src/apps/setup/SetupWizard.tsx:473
+#: src/apps/setup/SetupWizard.tsx:475
+#: src/apps/setup/SetupWizard.tsx:475
 #: src/shell/InstallDock.tsx:314
 #: src/shell/pages/companionFlow/PackSection.tsx:24
 msgid "Installing"
@@ -15856,7 +15900,7 @@ msgid "It appears on this song when it is done. The earlier version stays."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:125
+#: src/apps/setup/SetupWizard.tsx:128
 msgid "It is easy to feel close to a chatbot or companion, so keep real relationships first and talk with children about it. In Home settings, under Users, you can turn off AI companions for one person or for the household."
 msgstr ""
 
@@ -16130,7 +16174,7 @@ msgid "Keep the default"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:90
+#: src/apps/setup/SetupWizard.tsx:93
 msgid "Keep the defaults or pick your own."
 msgstr ""
 
@@ -16401,7 +16445,7 @@ msgid "area.Kids"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:124
+#: src/apps/setup/SetupWizard.tsx:127
 msgid "Kids may still see things they shouldn't"
 msgstr ""
 
@@ -17677,8 +17721,8 @@ msgid "Loading coding checklist"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:468
-#: src/apps/setup/SetupWizard.tsx:468
+#: src/apps/setup/SetupWizard.tsx:472
+#: src/apps/setup/SetupWizard.tsx:472
 msgid "Loading coding setup"
 msgstr ""
 
@@ -18483,7 +18527,7 @@ msgid "MaiPai couldn't get what it needs for face recognition. Check the connect
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:492
+#: src/apps/setup/SetupWizard.tsx:496
 #: src/shell/routeHeader.ts:50
 msgid "MaiPai Home"
 msgstr ""
@@ -18504,7 +18548,7 @@ msgid "MaiPai Home emergency backup key\n"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:309
+#: src/apps/setup/SetupWizard.tsx:312
 msgid "MaiPai Home emergency kit\n"
 "Home: {hubName}\n"
 "Home id: {hubInstanceId}\n"
@@ -20153,7 +20197,7 @@ msgid "My bands"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:218
+#: src/apps/setup/SetupWizard.tsx:221
 msgid "My coding tool"
 msgstr ""
 
@@ -20397,7 +20441,7 @@ msgid "setting.robot.addressed_self_tune.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:469
+#: src/apps/setup/SetupWizard.tsx:473
 #: src/shell/pages/status/StatusApps.tsx:47
 #: src/shell/pages/status/StatusComponents.tsx:159
 msgid "Needs attention"
@@ -20926,6 +20970,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:60
 msgid "No assistant keys"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/setup/RestoreFlow.tsx:52
+msgid "No backup files are listed yet. Choose a file to upload."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -21704,7 +21753,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/AiToolParts.tsx:21
 #: src/apps/settings/ReferenceLibrarySettings.tsx:262
-#: src/apps/setup/SetupWizard.tsx:469
+#: src/apps/setup/SetupWizard.tsx:473
 #: src/shell/pages/EnginesPage.tsx:23
 #: src/shell/pages/EnginesPage.tsx:62
 msgid "Not installed"
@@ -21726,8 +21775,8 @@ msgstr ""
 #: src/apps/setup/CloseAppsStep.tsx:56
 #: src/apps/setup/CloseAppsStep.tsx:73
 #: src/apps/setup/CloseAppsStep.tsx:73
-#: src/apps/setup/SetupWizard.tsx:471
-#: src/apps/setup/SetupWizard.tsx:471
+#: src/apps/setup/SetupWizard.tsx:475
+#: src/apps/setup/SetupWizard.tsx:475
 #: src/shell/IncomingCall.tsx:35
 #: src/shell/pages/packageAppHeaderBar.tsx:93
 #: src/shell/pages/settings/SettingsAreaPage.tsx:269
@@ -22727,8 +22776,8 @@ msgid "failure.ask_form.invalid"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:144
-#: src/apps/setup/SetupWizard.tsx:144
+#: src/apps/setup/SetupWizard.tsx:147
+#: src/apps/setup/SetupWizard.tsx:147
 msgid "One computer"
 msgstr ""
 
@@ -23097,7 +23146,7 @@ msgid "Open model settings"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:492
+#: src/apps/setup/SetupWizard.tsx:496
 msgid "Open my Home"
 msgstr ""
 
@@ -23215,22 +23264,22 @@ msgid "Open: {hours}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:473
+#: src/apps/setup/SetupWizard.tsx:477
 msgid "OPENAI_BASE_URL={codingHome}/code/v1 OPENAI_API_KEY=maipai_key_...{hint} MODEL=$(curl -s {codingHome}/code/v1/models | jq -r '.data[0].id')"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:473
+#: src/apps/setup/SetupWizard.tsx:477
 msgid "OPENAI_BASE_URL={codingHome}/code/v1 OPENAI_API_KEY=maipai_key_...{hint} opencode"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:473
+#: src/apps/setup/SetupWizard.tsx:477
 msgid "OpenAI-compatible · same key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:473
+#: src/apps/setup/SetupWizard.tsx:477
 msgid "OpenCode · same key"
 msgstr ""
 
@@ -23290,7 +23339,7 @@ msgid "setting.acoustid.client.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:98
+#: src/apps/setup/SetupWizard.tsx:101
 msgid "Optional. Not now is fine."
 msgstr ""
 
@@ -23305,8 +23354,8 @@ msgid "setting.search.brave_api_key.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:91
 #: src/apps/setup/SetupWizard.tsx:94
+#: src/apps/setup/SetupWizard.tsx:97
 msgid "Optional. Skip it any time."
 msgstr ""
 
@@ -23498,7 +23547,7 @@ msgid "Pair engine computer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:482
+#: src/apps/setup/SetupWizard.tsx:486
 msgid "Pair the computer that runs the AI. You can also do this later in Home settings, Engines and AI."
 msgstr ""
 
@@ -23694,7 +23743,7 @@ msgid "People"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:125
+#: src/apps/setup/SetupWizard.tsx:128
 msgid "People can grow attached to AI"
 msgstr ""
 
@@ -25427,7 +25476,7 @@ msgstr ""
 #: src/apps/setup/AwayFromHome.tsx:127
 #: src/apps/setup/AwayFromHome.tsx:139
 #: src/apps/setup/CheckGrid.tsx:31
-#: src/apps/setup/SetupWizard.tsx:469
+#: src/apps/setup/SetupWizard.tsx:473
 #: src/shell/pages/companionFlow/AnimateStep.tsx:31
 #: src/shell/pages/CompanionsPage.tsx:248
 #: src/shell/pages/EnginesPage.tsx:26
@@ -26348,6 +26397,18 @@ msgid "Restore {n}"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/setup/RestoreFlow.tsx:53
+msgid "Restore backup {filename}? Home will use it after restart."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/setup/RestoreFlow.tsx:50
+#: src/apps/setup/SetupWizard.tsx:59
+#: src/apps/setup/SetupWizard.tsx:449
+msgid "Restore from a backup"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/BackupsSection.tsx:270
 msgid "Restore the backup from {when}"
 msgstr ""
@@ -26358,7 +26419,12 @@ msgid "Restore the backup from {whenText}?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:445
+#: src/apps/setup/RestoreFlow.tsx:53
+msgid "Restore this backup"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/setup/SetupWizard.tsx:448
 msgid "Restoring a backup? Finish setup, then open Backups."
 msgstr ""
 
@@ -26541,7 +26607,7 @@ msgid "Review the remix"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:93
+#: src/apps/setup/SetupWizard.tsx:96
 msgid "Review the steps Home will complete."
 msgstr ""
 
@@ -27222,13 +27288,13 @@ msgid "Save task"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:100
+#: src/apps/setup/SetupWizard.tsx:103
 msgid "Save this key somewhere other than this computer."
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/BackupsSection.tsx:90
-#: src/apps/setup/SetupWizard.tsx:69
+#: src/apps/setup/SetupWizard.tsx:71
 msgid "Save your backup key"
 msgstr ""
 
@@ -27360,7 +27426,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupReviewPage.tsx:66
-#: src/apps/setup/SetupWizard.tsx:471
+#: src/apps/setup/SetupWizard.tsx:475
 #: src/shell/pages/CompanionAudienceDialog.tsx:65
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:222
 msgid "Saving"
@@ -28374,7 +28440,7 @@ msgid "settings.attention.backups.open"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:471
+#: src/apps/setup/SetupWizard.tsx:475
 msgid "Set up coding"
 msgstr ""
 
@@ -28394,7 +28460,7 @@ msgid "Set up music"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:492
+#: src/apps/setup/SetupWizard.tsx:496
 msgid "Set up my Home"
 msgstr ""
 
@@ -28404,7 +28470,7 @@ msgid "Set up on {date}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:471
+#: src/apps/setup/SetupWizard.tsx:475
 msgid "Set up standard coding"
 msgstr ""
 
@@ -28651,7 +28717,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:139
 #: src/apps/settings/CodingSettings.tsx:142
-#: src/apps/setup/SetupWizard.tsx:473
+#: src/apps/setup/SetupWizard.tsx:477
 msgid "Setup lines for your tool"
 msgstr ""
 
@@ -28661,7 +28727,7 @@ msgid "Setup preview controls"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:441
+#: src/apps/setup/SetupWizard.tsx:444
 msgid "Setup progress unavailable"
 msgstr ""
 
@@ -29310,7 +29376,7 @@ msgid "Size"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:469
+#: src/apps/setup/SetupWizard.tsx:473
 msgid "Size not reported"
 msgstr ""
 
@@ -30352,6 +30418,11 @@ msgid "Staged"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/setup/RestoreFlow.tsx:53
+msgid "Staging backup…"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:89
 #: src/apps/settings/AiFeatureModes.tsx:32
 #: src/apps/settings/AiLevelAccess.tsx:22
@@ -30562,8 +30633,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:57
-#: src/apps/setup/SetupWizard.tsx:471
-#: src/apps/setup/SetupWizard.tsx:471
+#: src/apps/setup/SetupWizard.tsx:475
+#: src/apps/setup/SetupWizard.tsx:475
 #: src/shell/pages/MusicRemix.tsx:45
 #: src/shell/pages/status/StatusComponents.tsx:44
 #: src/shell/pages/status/StatusComponents.tsx:46
@@ -32345,7 +32416,7 @@ msgid "The agent's plan shows here when it makes one."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:122
+#: src/apps/setup/SetupWizard.tsx:125
 msgid "The AI decides what it will make"
 msgstr ""
 
@@ -33948,7 +34019,7 @@ msgid "This computer needs no changes."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:471
+#: src/apps/setup/SetupWizard.tsx:475
 msgid "This computer needs to be a Mac with 128 GB of memory for Coding mode. You can still use the standard coding setup."
 msgstr ""
 
@@ -34462,7 +34533,7 @@ msgid "To 0:30"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:469
+#: src/apps/setup/SetupWizard.tsx:473
 msgid "To install"
 msgstr ""
 
@@ -34613,7 +34684,7 @@ msgid "Total on disk"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:470
+#: src/apps/setup/SetupWizard.tsx:474
 msgid "Total: {gb} GB"
 msgstr ""
 
@@ -34781,8 +34852,9 @@ msgstr ""
 #: src/apps/settings/VoiceManagerSection.tsx:103
 #: src/apps/setup/HostTuneStep.tsx:68
 #: src/apps/setup/PlanStep.tsx:116
-#: src/apps/setup/SetupWizard.tsx:441
-#: src/apps/setup/SetupWizard.tsx:492
+#: src/apps/setup/RestoreFlow.tsx:52
+#: src/apps/setup/SetupWizard.tsx:444
+#: src/apps/setup/SetupWizard.tsx:496
 #: src/apps/setup/StorageStep.tsx:35
 #: src/apps/setup/WebSearchStep.tsx:74
 #: src/shell/activityRows.tsx:27
@@ -34851,7 +34923,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HostTuneSettings.tsx:35
-#: src/apps/setup/SetupWizard.tsx:60
+#: src/apps/setup/SetupWizard.tsx:62
 msgid "Tune this computer"
 msgstr ""
 
@@ -34934,7 +35006,7 @@ msgid "Turn on the robot near your Wi-Fi. It will speak a six-digit code (or sho
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:63
+#: src/apps/setup/SetupWizard.tsx:65
 msgid "Turn on web search"
 msgstr ""
 
@@ -35083,8 +35155,8 @@ msgid "TV"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:145
-#: src/apps/setup/SetupWizard.tsx:145
+#: src/apps/setup/SetupWizard.tsx:148
+#: src/apps/setup/SetupWizard.tsx:148
 msgid "Two computers"
 msgstr ""
 
@@ -35627,6 +35699,11 @@ msgid "Upload an archive"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/setup/RestoreFlow.tsx:41
+msgid "Upload failed. Choose the file and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:259
 msgid "Upload Photo"
 msgstr ""
@@ -35668,7 +35745,7 @@ msgid "Use 4 to 128 characters for the PIN or password."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:129
+#: src/apps/setup/SetupWizard.tsx:132
 msgid "Use 4 to 128 characters for your PIN or password, then press Create owner account again."
 msgstr ""
 
@@ -35897,6 +35974,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1360
 msgid "setting.person.locale.option.household"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/setup/SetupWizard.tsx:91
+msgid "Use your emergency kit key and a backup file."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -36725,7 +36807,7 @@ msgid "Weekly meal plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:56
+#: src/apps/setup/SetupWizard.tsx:57
 msgid "Welcome to MaiPai Home"
 msgstr ""
 
@@ -36910,7 +36992,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CapabilityTable.tsx:42
-#: src/apps/setup/SetupWizard.tsx:68
+#: src/apps/setup/SetupWizard.tsx:70
 msgid "What this computer can do"
 msgstr ""
 
@@ -37151,7 +37233,7 @@ msgid "setting.robot.attentive.who_counts.option_label.facing_or_close"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:123
+#: src/apps/setup/SetupWizard.tsx:126
 msgid "When you make or share something with Home, please respect other people and their privacy. Make sure you have permission to use someone’s image, video, or voice, and the rights to any material you include. Be mindful of copyright and consent, follow the law, and use what you create kindly—don’t use it to bully, tease, embarrass, or hurt someone."
 msgstr ""
 
@@ -38041,7 +38123,7 @@ msgid "You can save up to 12 places."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:482
+#: src/apps/setup/SetupWizard.tsx:486
 msgid "You can talk with Home as soon as you open it. Start a chat, add people, or choose apps whenever you're ready. If the AI is still downloading, chat starts answering when the first model finishes. To have Home greet you by face, turn it on in your profile; face data stays on this computer."
 msgstr ""
 
@@ -38136,7 +38218,7 @@ msgid "You have no songs in your Library yet. Make one in Audio."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:128
+#: src/apps/setup/SetupWizard.tsx:131
 msgid "You manage this Home, its people, files, and backups. Nobody can remove the owner."
 msgstr ""
 
@@ -38211,7 +38293,7 @@ msgid "setting.notifications.browser.enabled.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:70
+#: src/apps/setup/SetupWizard.tsx:72
 msgid "You're all set"
 msgstr ""
 
@@ -38231,7 +38313,7 @@ msgid "Your {noun} did not load. Close this and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:49
+#: src/apps/setup/SetupWizard.tsx:50
 msgid "Your AI"
 msgstr ""
 
@@ -38298,7 +38380,7 @@ msgid "Your chats will show up here."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:445
+#: src/apps/setup/SetupWizard.tsx:448
 msgid "Your chats, people, and memories stay on your computers. Home goes online only for downloads, updates, and searches you ask for."
 msgstr ""
 
@@ -38417,7 +38499,7 @@ msgid "Your family's chats, people and memories. Small, usually well under 5 GB.
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:87
+#: src/apps/setup/SetupWizard.tsx:89
 msgid "Your family's private AI, in your own home."
 msgstr ""
 
@@ -38432,7 +38514,7 @@ msgid "Your folder is back the way it was."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:48
+#: src/apps/setup/SetupWizard.tsx:49
 #: src/shell/pages/ActivityPage.tsx:117
 #: src/shell/pages/MadePage.tsx:32
 msgid "Your Home"
@@ -38449,7 +38531,7 @@ msgid "setting.scene.ha_person_entity.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:101
+#: src/apps/setup/SetupWizard.tsx:104
 msgid "Your Home is ready to use."
 msgstr ""
 
@@ -38474,7 +38556,7 @@ msgid "Your key is ready"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:473
+#: src/apps/setup/SetupWizard.tsx:477
 msgid "Your key. Save it now; Home will show it only once."
 msgstr ""
 
@@ -38649,7 +38731,7 @@ msgid "settings.attention.personal.summary"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/setup/SetupWizard.tsx:62
+#: src/apps/setup/SetupWizard.tsx:64
 msgid "Your setup plan"
 msgstr ""
 

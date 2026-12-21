@@ -35,6 +35,7 @@ import { NewPersonForm } from "@/apps/people/NewPersonForm";
 import { EngineLinkCredentialSection } from "@/apps/settings/EngineLinkCredentialSection";
 import type { SetupCodingView } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
+import { RestoreFlow } from "./RestoreFlow";
 
 const ErrorIcon = getIcon("alert-triangle");
 
@@ -50,11 +51,12 @@ const phases = (): WizardStep[] => [
 ];
 // Steps older installs recorded that no screen shows any more.
 const RETIRED_STEPS = new Set<string>(["away", "face", "profile", "hello"]);
-const SCREEN_IDS = ["welcome", "before_start", "engine_location", "storage", "host_tune", "checks", "capabilities", "plan", "web_search", "owner", "coding_mode", "performance", "close_apps", "backup", "done"] as const;
+const SCREEN_IDS = ["welcome", "before_start", "restore", "engine_location", "storage", "host_tune", "checks", "capabilities", "plan", "web_search", "owner", "coding_mode", "performance", "close_apps", "backup", "done"] as const;
 type ScreenId = (typeof SCREEN_IDS)[number];
 const SCREEN_TITLE: Record<ScreenId, string> = {
   get welcome() { return i18n._({ id: "Welcome to MaiPai Home", message: "Welcome to MaiPai Home" }); },
   get before_start() { return i18n._({ id: "Before you start", message: "Before you start" }); },
+  get restore() { return i18n._({ id: "Restore from a backup", message: "Restore from a backup" }); },
   get engine_location() { return i18n._({ id: "How should Home run?", message: "How should Home run?" }); },
   get storage() { return i18n._({ id: "Choose where to store data", message: "Choose where to store data" }); },
   get host_tune() { return i18n._({ id: "Tune this computer", message: "Tune this computer" }); },
@@ -86,6 +88,7 @@ export function checksSummary(rows: readonly CheckGridRow[]): string {
 const SCREEN_DESCRIPTION: Record<ScreenId, string> = {
   get welcome() { return i18n._({ id: "Your family's private AI, in your own home.", message: "Your family's private AI, in your own home." }); },
   get before_start() { return i18n._({ id: "Home is built to protect your family and your data. Like any AI or online tool, it works best when you know a few things.", message: "Home is built to protect your family and your data. Like any AI or online tool, it works best when you know a few things." }); },
+  get restore() { return i18n._({ id: "Use your emergency kit key and a backup file.", message: "Use your emergency kit key and a backup file." }); },
   get engine_location() { return i18n._({ id: "Choose one computer, or add a bigger one for the AI.", message: "Choose one computer, or add a bigger one for the AI." }); },
   get storage() { return i18n._({ id: "Keep the defaults or pick your own.", message: "Keep the defaults or pick your own." }); },
   get host_tune() { return i18n._({ id: "Optional. Skip it any time.", message: "Optional. Skip it any time." }); },
@@ -443,7 +446,8 @@ export function SetupWizard({ onDone, initialScreen }: SetupWizardProps) {
   let body;
   switch (screen) {
     case "welcome": body = <div className="flex flex-col gap-2"><p className="text-base font-normal text-muted-foreground md:text-lg">{i18n._({ id: "Your chats, people, and memories stay on your computers. Home goes online only for downloads, updates, and searches you ask for.", message: "Your chats, people, and memories stay on your computers. Home goes online only for downloads, updates, and searches you ask for." })}</p><a className="inline-flex min-h-12 max-w-full items-center whitespace-normal break-words text-base text-muted-foreground underline underline-offset-4 md:text-lg" href="/backups">{i18n._({ id: "Restoring a backup? Finish setup, then open Backups.", message: "Restoring a backup? Finish setup, then open Backups." })}</a></div>; break;
-    case "before_start": body = <Accordion typography="body">{beforeStartDetails().map((item) => <AccordionItem key={item.id} value={item.id}><AccordionTrigger>{item.title}</AccordionTrigger><AccordionContent><p>{item.detail}</p></AccordionContent></AccordionItem>)}</Accordion>; break;
+    case "before_start": body = <div className="flex flex-col gap-4"><Accordion typography="body">{beforeStartDetails().map((item) => <AccordionItem key={item.id} value={item.id}><AccordionTrigger>{item.title}</AccordionTrigger><AccordionContent><p>{item.detail}</p></AccordionContent></AccordionItem>)}</Accordion><Button type="button" variant="outline" size="lg" onClick={() => setScreen("restore")}>{i18n._({ id: "Restore from a backup", message: "Restore from a backup" })}</Button></div>; break;
+    case "restore": body = <RestoreFlow api={api} onBack={() => setScreen("before_start")} />; break;
     case "engine_location": body = renderSetupReviewScreen({ screen: "engine_location", engine, onEngineChange: setEngine, showTitle: false }); break;
     case "storage": body = <StorageStep split={engine === "another_computer"} value={storageChoice} onChange={(value, blocked) => { setStorageChoice(value); setStorageBlocked(blocked); }} />; break;
     case "host_tune": body = <HostTuneStep onSkip={() => void next()} />; break;
@@ -486,10 +490,10 @@ export function SetupWizard({ onDone, initialScreen }: SetupWizardProps) {
   const phaseStep = phases().find((item) => item.id === phase)!.id;
   const currentPhaseIndex = phase === "meet" ? 1 : 0;
   const screenIndex = SCREEN_IDS.indexOf(screen);
-  const submit = screen === "owner" ? submitOwner : screen === "done" ? finish : next;
+  const submit = screen === "owner" ? submitOwner : screen === "done" ? finish : screen === "restore" ? () => {} : next;
   const previewBanner = window.__setupPreview ? <SetupPreviewBar currentScreen={screenIndex + 1} onJump={(index) => setScreen(SCREEN_IDS[Math.max(0, Math.min(SCREEN_IDS.length - 1, index))]!)} /> : undefined;
   const art = SCREEN_ART[screen];
-  return <Wizard steps={phases()} currentStepId={phaseStep} completedCount={completedCount} onJumpTo={screen === "owner" ? () => ownerFormRef.current?.requestSubmit() : moveToPhase} onBack={screenIndex > 0 ? back : undefined} onNext={() => screen === "owner" ? ownerFormRef.current?.requestSubmit() : screen === "checks" && checkRows?.some((row) => row.state === "red") ? retryChecks() : void submit()} nextLabel={screen === "owner" ? i18n._({ id: "Create owner account", message: "Create owner account" }) : screen === "welcome" ? i18n._({ id: "Set up my Home", message: "Set up my Home" }) : screen === "before_start" ? i18n._({ id: "I understand", message: "I understand" }) : screen === "done" ? i18n._({ id: "Open my Home", message: "Open my Home" }) : screen === "checks" && checkRows?.some((row) => row.state === "red") ? i18n._({ id: "Try again", message: "Try again" }) : i18n._({ id: "Continue", message: "Continue" })} nextDisabled={screen === "coding_mode" || (screen === "owner" ? busy : screen === "storage" ? storageBlocked : screen === "plan" ? planBlocksContinue && !planInstalled.current && !stepIsDone(state, "plan") : screen === "backup" ? !backupDownloaded : screen === "web_search" ? !searchCanContinue : screen === "checks" && checksFetching)} busy={busy || (screen === "done" && certificate === "loading")} layout="centered" stepKind="intro" stickyFooter={false} progress={{ current: currentPhaseIndex + 1, total: phases().length }} eyebrow={phases()[currentPhaseIndex]!.title} heading={screen === "checks" ? checksTitle(engine) : SCREEN_TITLE[screen]} description={SCREEN_DESCRIPTION[screen]} header={<img src={dark ? "/brand/maipai-home-logo-dark.png" : "/brand/maipai-home-logo-light.png"} alt={i18n._({ id: "MaiPai Home", message: "MaiPai Home" })} width={104} height={39} />} aside={art ? <img src={art} alt="" /> : undefined} banner={previewBanner}>{body}{error && screen !== "owner" ? <Alert variant="destructive"><ErrorIcon /><AlertDescription>{error}</AlertDescription></Alert> : null}</Wizard>;
+  return <Wizard steps={phases()} currentStepId={phaseStep} completedCount={completedCount} onJumpTo={screen === "owner" ? () => ownerFormRef.current?.requestSubmit() : moveToPhase} onBack={screenIndex > 0 ? back : undefined} onNext={() => screen === "owner" ? ownerFormRef.current?.requestSubmit() : screen === "checks" && checkRows?.some((row) => row.state === "red") ? retryChecks() : void submit()} nextLabel={screen === "owner" ? i18n._({ id: "Create owner account", message: "Create owner account" }) : screen === "welcome" ? i18n._({ id: "Set up my Home", message: "Set up my Home" }) : screen === "before_start" ? i18n._({ id: "I understand", message: "I understand" }) : screen === "restore" ? i18n._({ id: "Continue", message: "Continue" }) : screen === "done" ? i18n._({ id: "Open my Home", message: "Open my Home" }) : screen === "checks" && checkRows?.some((row) => row.state === "red") ? i18n._({ id: "Try again", message: "Try again" }) : i18n._({ id: "Continue", message: "Continue" })} nextDisabled={screen === "restore" || screen === "coding_mode" || (screen === "owner" ? busy : screen === "storage" ? storageBlocked : screen === "plan" ? planBlocksContinue && !planInstalled.current && !stepIsDone(state, "plan") : screen === "backup" ? !backupDownloaded : screen === "web_search" ? !searchCanContinue : screen === "checks" && checksFetching)} busy={busy || (screen === "done" && certificate === "loading")} layout="centered" stepKind="intro" stickyFooter={false} progress={{ current: currentPhaseIndex + 1, total: phases().length }} eyebrow={phases()[currentPhaseIndex]!.title} heading={screen === "checks" ? checksTitle(engine) : SCREEN_TITLE[screen]} description={SCREEN_DESCRIPTION[screen]} header={<img src={dark ? "/brand/maipai-home-logo-dark.png" : "/brand/maipai-home-logo-light.png"} alt={i18n._({ id: "MaiPai Home", message: "MaiPai Home" })} width={104} height={39} />} aside={art ? <img src={art} alt="" /> : undefined} banner={previewBanner}>{body}{error && screen !== "owner" ? <Alert variant="destructive"><ErrorIcon /><AlertDescription>{error}</AlertDescription></Alert> : null}</Wizard>;
 }
 
 function phaseFor(id: string): SetupState["phase"] {
