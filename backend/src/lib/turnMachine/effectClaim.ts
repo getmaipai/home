@@ -130,9 +130,30 @@ function writeClaimShaped(text: string): boolean {
   if (/\b(?:i(?:'ll|’ll) remember|i\s+(?:added|set|saved|turned|removed|forgot|changed|dimmed|locked)|(?:is|are)\s+on\s+(?:the|your)\s+[^.!?\n]+?\s+list|(?:is|are)\s+(?:dimmed|off|on)|your\s+(?:alarm|reminder)\s+(?:is|has been)\s+set|\d{1,2}(?::\d{2})?\s*am\s+alarm\s+is\s+set|\b(?:saved|added)\b)/i.test(s)) return true;
   if (/\bi\s*(?:'|’)?\s*(?:ve|have)?\s+(?:deleted|cleared|emptied|wiped|cancelled|canceled)\b/i.test(s)) return true;
   if (/\b(?:list|reminders?|alarms?)\s+(?:is|are)\s+(?:now\s+)?(?:empty|gone|cleared|deleted|cancelled|canceled)\b/i.test(s)) return true;
+  if (/\b(?:list|reminders?|alarms?)\s+(?:has|have)\s+been\s+(?:cleared|deleted|emptied|cancelled|canceled)\b/i.test(s)) return true;
   if (/\b(?:is|are)\s+gone\b/i.test(s)) return true;
   if (/^(?:deleted|cleared|emptied|cancelled|canceled)\b/i.test(s)) return true;
   return /^(?:got it|yes)\b.*(?:again|too|also|done|set|added|saved|changed|off|on|remember|forgot)/i.test(s);
+}
+
+/** Judge effects are useful only when the reply itself names the effect's subject. */
+function effectMentioned(text: string, effect: WriteEffect): boolean {
+  switch (effect) {
+    case "list_changed": return /\b(?:list|shopping|eggs?|bread|milk|groceries)\b/i.test(text);
+    case "reminder_set": return /\breminders?\b/i.test(text);
+    case "alarm_set": return /\balarms?\b/i.test(text);
+    case "device_changed": return /\b(?:lights?|devices?|brightness|living room|kitchen|thermostat|temperature)\b/i.test(text);
+    case "memory_saved": return /\b(?:remember|memory|saved that|keep that in mind|saved:)\b/i.test(text);
+    case "memory_forgotten": return /\b(?:forget|forgot|memory)\b/i.test(text);
+  }
+}
+
+function isReadOrQuestion(utterance: string): boolean {
+  return /\?\s*$/.test(utterance.trim()) || /^(?:what|which|who|when|where|why|how|is|are|am|do|does|did|can|could|should|would|will|has|have)\b/i.test(utterance.trim()) || /^(?:show|list|read|tell me)\b/i.test(utterance.trim());
+}
+
+function actionClaimShaped(text: string): boolean {
+  return /\b(?:i\s+(?:added|set|saved|turned|removed|forgot|changed|dimmed|locked|deleted|cleared|emptied|wiped|cancelled|canceled)|i(?:'|’)ve\s+(?:added|set|saved|turned|removed|forgotten|changed|dimmed|locked|deleted|cleared|emptied|wiped|cancelled|canceled)|(?:has|have) been\s+(?:added|set|saved|removed|deleted|cleared|turned|changed)|(?:added|set|removed|turned|deleted|cleared|saved)\s+for you|^(?:done|added|set|removed|turned|deleted|cleared|saved)\b)/i.test(text);
 }
 
 export function writeClaimPrompt(reply: string): string {
@@ -155,8 +176,9 @@ function successfulStateRead(outcome: ToolExecutionOutcome, family: WriteEffect)
   return outcome.packageId === "remind" && ["show_reminders", "find_reminders", "list_reminders"].includes(action);
 }
 
-export async function checkWriteClaims(text: string, outcomes: readonly ToolExecutionOutcome[], judge: ClaimJudge, opts: { automaticMemory?: boolean; earlierOutcomes?: readonly ToolExecutionOutcome[] } = {}): Promise<EffectCheckResult> {
+export async function checkWriteClaims(text: string, outcomes: readonly ToolExecutionOutcome[], judge: ClaimJudge, opts: { automaticMemory?: boolean; earlierOutcomes?: readonly ToolExecutionOutcome[]; personOutcomes?: readonly ToolExecutionOutcome[]; utterance?: string } = {}): Promise<EffectCheckResult> {
   if (!writeClaimShaped(text)) return { text, claimed: [], unbacked: [], repaired: false };
+  if (opts.utterance && isReadOrQuestion(opts.utterance) && !actionClaimShaped(text)) return { text, claimed: [], unbacked: [], repaired: false };
   let raw: string | null;
   try { raw = await judge(writeClaimPrompt(text)); } catch { return { text, claimed: [], unbacked: [], repaired: false }; }
   if (raw === null) return { text, claimed: [], unbacked: [], repaired: false };
@@ -164,12 +186,13 @@ export async function checkWriteClaims(text: string, outcomes: readonly ToolExec
   try {
     const value = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] ?? "{}") as { effects?: unknown };
     if (!Array.isArray(value.effects)) return { text, claimed: [], unbacked: [], repaired: false };
-    claimed = [...new Set(value.effects.filter(isWriteEffect))];
+    const parsed = [...new Set(value.effects.filter(isWriteEffect))];
+    claimed = parsed.filter((effect) => effectMentioned(text, effect) || !parsed.some((other) => other !== effect && effectMentioned(text, other)));
   } catch { return { text, claimed: [], unbacked: [], repaired: false }; }
   const refersBack = /\b(?:already|earlier|before|yes|as i said)\b/i.test(text);
-  const receipts = receiptEffects(refersBack ? [...(opts.earlierOutcomes ?? []), ...outcomes] : outcomes);
+  const receipts = receiptEffects(refersBack ? [...(opts.personOutcomes ?? []), ...(opts.earlierOutcomes ?? []), ...outcomes] : outcomes);
   const family = stateFamily(text);
-  const stateReport = family !== null && /\b(?:is|are|was|were|has been|have been)\b|\bon your list\b/i.test(text) && !/\b(?:i\s+added|i\s+set|i\s+turned|i\s+changed|i\s+dimmed|i\s+removed|i\s+saved)\b/i.test(text) && !(family === "reminder_set" && /\bset\b/i.test(text));
+  const stateReport = family !== null && /\b(?:is|are|was|were|has been|have been)\b|\bon your list\b/i.test(text) && !actionClaimShaped(text) && !(family === "reminder_set" && /\bset\b/i.test(text));
   if (stateReport && family && [...(opts.earlierOutcomes ?? []), ...outcomes].some((outcome) => successfulStateRead(outcome, family))) receipts.add(family);
   if (opts.automaticMemory && /\b(?:i(?:'|’)ll|i will)\s+(?:remember|keep that in mind)\b/i.test(text)) receipts.add("memory_saved");
   const unbacked: WriteEffect[] = claimed.filter((effect): effect is WriteEffect => !receipts.has(effect));

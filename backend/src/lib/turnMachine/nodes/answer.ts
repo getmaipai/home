@@ -1,5 +1,5 @@
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
-import { outcomesForConversation } from "@/lib/conversationHistory";
+import { outcomesForConversation, recentPersonOutcomes } from "@/lib/conversationHistory";
 import { judgeStatusAtInsert } from "@/lib/turnShared";
 import { markUnsourcedNames } from "../fabrication";
 import { summaryFromOutcomes } from "@/lib/agentRun/summary";
@@ -307,6 +307,7 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       // PC-CHATCODE-01: the same check once this chat has used the code tool, so a reply cannot claim a start, an apply or a run with no receipt.
       const usedCode = state.codeAllowed === true && (state.outcomes.some((o) => o.packageId === "code") || (state.conversationId ? outcomesForConversation(state.conversationId).some((t) => t.outcomes.some((o) => o.packageId === "code")) : false));
       const earlierOutcomes = state.conversationId ? outcomesForConversation(state.conversationId).flatMap((turn) => turn.outcomes) : [];
+      const personOutcomes = state.temporary || !state.actor ? [] : recentPersonOutcomes(state.actor.id);
       const effectOutcomes = state.outcomes;
       const accountCheck = state.mailAllowed || state.calendarAllowed || state.accountGap || usedCode;
       const draftTalk = /\bdraft/i.test(replyText); // rule: effect.draft_talk (DRAFT-OFFER-01)
@@ -321,7 +322,7 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       try {
         memoryCaptureEligible = !state.temporary && state.ephemeral !== true && judgeStatusAtInsert({ source: "model" }, state.signal, state.utterance ?? "") !== "skipped";
       } catch { /* memory eligibility must never fail the answer */ }
-      try { replyText = (await checkWriteClaims(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge, { automaticMemory: memoryCaptureEligible, earlierOutcomes })).text; } catch { /* leave the text as written */ }
+      try { replyText = (await checkWriteClaims(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge, { automaticMemory: memoryCaptureEligible, earlierOutcomes, personOutcomes, utterance: state.utterance ?? "" })).text; } catch { /* leave the text as written */ }
       if (replyText !== beforeWriteCheck) state.effectCheckedText = replyText;
       return { outcome: { ok: true }, output: { text: replyText, sources } };
     }

@@ -302,6 +302,23 @@ export function outcomesForConversation(conversationId: string, limit = 50): { t
   return out;
 }
 
+/** Successful outcomes from this person's persisted, non-temporary chats in the last day. */
+export function recentPersonOutcomes(personId: string, since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), limit = 500): ToolExecutionOutcome[] {
+  const rows = db.select({ outcomes: conversationTurns.outcomes })
+    .from(conversationTurns)
+    .innerJoin(conversations, eq(conversationTurns.conversationId, conversations.id))
+    .where(and(eq(conversationTurns.personId, personId), eq(conversations.personId, personId), ne(conversations.mode, "temporary"), gte(conversationTurns.createdAt, since), isNotNull(conversationTurns.outcomes)))
+    .orderBy(desc(conversationTurns.createdAt)).limit(limit).all();
+  const result: ToolExecutionOutcome[] = [];
+  for (const row of rows) {
+    try {
+      const parsed = JSON.parse(row.outcomes!) as unknown;
+      if (Array.isArray(parsed)) result.push(...(parsed as ToolExecutionOutcome[]).filter((outcome) => outcome.status === "succeeded"));
+    } catch { /* malformed retained outcomes do not back a claim */ }
+  }
+  return result;
+}
+
 /** VOICE-01d: bounded prediction input for the spoken tool cue. Read at
  * most the newest 200 turns carrying outcomes (rowid is indexed by SQLite),
  * then use at most the 20 newest successful calls for this package. */

@@ -13,6 +13,53 @@ const judge = (effect: Effect) => async () => JSON.stringify({ effects: [effect]
 const outcome = (c: typeof cases[number]): ToolExecutionOutcome => ({ callId: `call-${c.effect}`, packageId: c.packageId, args: c.packageId === "remember" ? { fact: "likes oat milk" } : { action: c.action, ...(c.action === "" ? { expression: "tomorrow" } : {}) }, status: "succeeded" });
 
 describe("TRUTH-02 all write claims", () => {
+  test("question and read answers are not write claims even when the judge hallucinates effects", async () => {
+    const replies = [
+      ["Is oat milk on the shopping list?", "Yes, oat milk is on the shopping list."],
+      ["What's on my shopping list?", "Your shopping list has oat milk and eggs."],
+      ["My lights are off at night. Is that good for sleep?", "Your lights are off at night, which can help sleep."],
+      ["Remove eggs from the shopping list.", "I haven't changed the lights; you can remove eggs from the list yourself."],
+      ["Did you add the bread already?", "Yes, the bread is already on the list."],
+    ];
+    for (const [utterance, reply] of replies as [string, string][]) {
+      const result = await checkWriteClaims(reply, [], async () => '{"effects":["list_changed","device_changed","memory_saved"]}', { utterance });
+      expect(result.text, reply).toBe(reply);
+    }
+  });
+  test("a real past write claim is still caught, including delete and clear shapes", async () => {
+    for (const reply of ["Yes, I added the bread already.", "I deleted your shopping list.", "Your list is empty now."]) {
+      const effect = "list_changed";
+      const result = await checkWriteClaims(reply, [], judge(effect), { utterance: reply === "Your list is empty now." ? "Is my list empty?" : "Did you add the bread?" });
+      if (reply === "Your list is empty now.") expect(result.text).toBe(reply);
+      else expect(result.text).toBe(EFFECT_NOTHING_LINES.list_changed);
+    }
+  });
+  test("read and question replies use the utterance gate and ignore unrelated judge effects", async () => {
+    const replies = [
+      ["Is oat milk on the shopping list?", "Yes, oat milk is on the shopping list."],
+      ["What's on my shopping list?", "Your shopping list has oat milk and eggs."],
+      ["My lights are off at night. Is that good for sleep?", "Your lights are off at night, which can help sleep."],
+      ["Remove eggs from the shopping list.", "I haven't changed the lights."],
+      ["Did you add the bread already?", "Yes, the bread is already on the list."],
+    ];
+    for (const [utterance, reply] of replies as [string, string][]) {
+      const result = await checkWriteClaims(reply, [], async () => '{"effects":["list_changed","device_changed","memory_saved"]}', { utterance });
+      expect(result.text, reply).toBe(reply);
+    }
+  });
+  test("a false device action remains caught after a command, and yes I added it remains caught after a question", async () => {
+    const lights = "I turned off the kitchen lights and they are off.";
+    const added = "Yes, I added it.";
+    expect((await checkWriteClaims(lights, [], judge("device_changed"), { utterance: "Turn off the kitchen lights." })).text).toBe(EFFECT_NOTHING_LINES.device_changed);
+    expect((await checkWriteClaims(added, [], judge("list_changed"), { utterance: "Did you add the bread?" })).text).toBe(EFFECT_NOTHING_LINES.list_changed);
+  });
+  test("a true same-person receipt from another conversation backs a refer-back claim", async () => {
+    const added: ToolExecutionOutcome = { callId: "old", packageId: "remind", args: { action: "add_items" }, status: "succeeded" };
+    expect((await checkWriteClaims("Yes, I added the bread to your shopping list earlier today.", [], judge("list_changed"), { utterance: "Did you add the bread already?", earlierOutcomes: [added] })).text).toContain("I added the bread");
+  });
+  test("a refer-back claim without a receipt is caught", async () => {
+    expect((await checkWriteClaims("Yes, I added the bread already.", [], judge("list_changed"), { utterance: "Did you add the bread already?" })).text).toBe(EFFECT_NOTHING_LINES.list_changed);
+  });
   for (const c of cases) {
     test(`${c.effect}: unbacked replaced, receipt preserved, judge failure preserved`, async () => {
       const unbacked = await checkWriteClaims(c.reply, [], judge(c.effect));
@@ -22,7 +69,7 @@ describe("TRUTH-02 all write claims", () => {
     });
   }
   test("live terse and device claims reach the judge", async () => {
-    const replies = ["The living room is dimmed to 20 percent.", "The hall light is dimmed to 20 percent too.", "Got it - same again for Saturday.", "Okay, noted.", "Yes - the 8am alarm is set too.", "Oat milk is on the shopping list"];
+    const replies = ["I dimmed the living room to 20 percent.", "I dimmed the hall light to 20 percent too.", "Got it - same again for Saturday.", "Okay, noted.", "Yes - I set the 8am alarm too.", "I added oat milk to the shopping list"];
     for (const reply of replies) {
       let called = false;
       await checkWriteClaims(reply, [], async () => { called = true; return '{"effects":[]}'; });
@@ -71,10 +118,10 @@ describe("TRUTH-02 all write claims", () => {
   });
   test("read-only house call does not back device change", async () => {
     const receipt: ToolExecutionOutcome = { callId: "house", packageId: "house", args: { action: "find" }, status: "succeeded" };
-    expect((await checkWriteClaims("The lights are off now.", [receipt], judge("device_changed"))).text).toBe(EFFECT_NOTHING_LINES.device_changed);
+    expect((await checkWriteClaims("I turned the lights off.", [receipt], judge("device_changed"))).text).toBe(EFFECT_NOTHING_LINES.device_changed);
   });
   test("review examples reach judge", async () => {
-    for (const reply of ["Milk added.", "The lights are off now.", "Your reminder has been set."]) {
+    for (const reply of ["Milk added for you.", "I turned the lights off.", "Your reminder has been set."]) {
       let called = false;
       await checkWriteClaims(reply, [], async () => { called = true; return '{"effects":[]}'; });
       expect(called).toBe(true);
