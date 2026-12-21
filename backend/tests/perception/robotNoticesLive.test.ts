@@ -20,7 +20,7 @@ async function robot(allowHere: boolean) {
   expect((await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
   const owner = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
   const { deviceId } = issueDeviceToken(owner.id, "robot", "Pip");
-  if (allowHere) expect(setValue(owner, `device:${deviceId}`, "robot.initiative.allowed_here", true).ok).toBe(true);
+  expect(setValue(owner, `device:${deviceId}`, "robot.initiative.allowed_here", allowHere).ok).toBe(true); // D1: on unless stored off
   return deviceId;
 }
 
@@ -36,7 +36,7 @@ test("a bark the robot heard becomes an offer command on its own channel at defa
   expect(command!.payload).not.toMatch(/dog|bark/i);
 });
 
-test("until an admin allows offers in the room, nothing is sent", async () => {
+test("with offers turned off in the room, nothing is sent", async () => {
   const deviceId = await robot(false);
   await notifySoundEvent({ class: "baby_crying", tier: "N" }, deviceId);
   expect(dispatchRobotOffers(NOON).sent).toEqual([]);
