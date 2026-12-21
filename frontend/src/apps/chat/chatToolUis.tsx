@@ -14,6 +14,9 @@ import { ElicitationForm } from "@maipai/ui/src/elements/elicitation-form";
 import { SpecSheet } from "@maipai/ui/src/elements/spec-sheet";
 import { ArtifactCard } from "@maipai/ui/src/elements/artifact-card";
 import { ToolTimeline } from "@maipai/ui/src/elements/tool-timeline";
+import { planStepList } from "@/apps/chat/planStepList";
+import { planProgress } from "@/apps/chat/planProgress";
+import { planStepTitle } from "@maipai/home-backend/src/lib/planStepTitle";
 import { JobProgress, type JobStage } from "@maipai/ui/src/elements/job-progress";
 import { ImageGeneration } from "@maipai/ui/src/elements/image-generation";
 import { ErrorState } from "@maipai/ui/src/elements/error-state";
@@ -511,15 +514,25 @@ export function toolTimelineRestingLabel(stepCount: number, stats: TurnStats | u
 export const ToolTimelineToolRender: ToolCallMessagePartComponent<Record<string, never>, TimelineCall[]> = ({ result }) => {
   const [open, setOpen] = useState(false);
   const stats = useAuiState((s) => s.message.metadata?.custom?.stats as TurnStats | undefined);
+  const messageStatus = useAuiState((s) => s.message.status);
   if (!result?.length) return null;
   const running = result.some((call) => call.state === "running");
+  const planCalls = result.filter((call) => call.packageId === PLAN_STEP_PACKAGE);
+  const outcome = messageStatus?.type === "running" ? "running" : messageStatus?.type === "complete" ? "done" : "failed";
+  const planInputs = planCalls.map((call) => ({ toolName: call.packageId, label: planStepTitle(call.label ?? "") ?? "Research" }));
+  const planSteps = planStepList(planInputs, outcome).map((step, index) => ({
+    id: `${planCalls[index]?.callId ?? "plan"}-${index}`,
+    label: step.label,
+    state: step.state === "running" ? "active" as const : step.state,
+  }));
+  const progress = planProgress(planSteps.map((step) => ({ state: step.state === "active" ? "running" as const : step.state })));
   // CHAT-CALM-ERRORS-01c (design section 10): a failed call's raw details
   // live in the action bar's one details control (chatThreadSlots.tsx),
   // never in a box under the timeline.
   return (
     <ToolTimeline
-      steps={result.map((call) => ({ verb: timelineVerb(call), chip: call.label ?? call.packageId, icon: ToolTimelineIcon, sites: call.sites }))}
-      visibleSteps={result.length}
+      steps={result.filter((call) => call.packageId !== PLAN_STEP_PACKAGE).map((call) => ({ verb: timelineVerb(call), chip: call.label ?? call.packageId, icon: ToolTimelineIcon, sites: call.sites }))}
+      visibleSteps={result.filter((call) => call.packageId !== PLAN_STEP_PACKAGE).length}
       streaming={running}
       open={open}
       onOpenChange={setOpen}
@@ -529,6 +542,7 @@ export const ToolTimelineToolRender: ToolCallMessagePartComponent<Record<string,
       // today (the kit's own upstream use is a coding-agent timeline) -
       // a named gap, not invented data.
       stats={[]}
+      {...(planSteps.length ? { plan: { steps: planSteps, progress: progress ?? "" } } : {})}
       // SRC-ICON-01's own proxy (never the shipped default).
       faviconUrl={faviconUrl}
     />
