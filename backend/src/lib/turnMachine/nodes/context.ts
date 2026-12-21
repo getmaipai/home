@@ -62,6 +62,7 @@ import { chatCatalogEntry } from "@/lib/modelCatalog";
 import { robotHealthLine } from "@/lib/robotHealth";
 import { historyLine, noPictureLine, robotSceneBlock, sceneContextLine, sceneFor, sceneTiming } from "@/lib/robotVision";
 import { sharedLookLineFor } from "@/lib/perception/sharedLook";
+import { justNowItems } from "@/lib/perception/justNow";
 import { roomCueLine } from "@/lib/placeRoom";
 import { speakerContextLine } from "@/lib/perception/speakerRegistry";
 import { dropInterruptedReply, mayCarryInterruptedReply, takeInterruptedReply } from "@/lib/interruptedReply";
@@ -802,6 +803,14 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   if (!mayCarry) dropInterruptedReply(conversation.id);
   const unheard = mayCarry ? takeInterruptedReply(conversation.id, state.actor.id, state.turnId) : null;
   if (unheard) items.push({ id: "interrupted-reply", text: unheard, source: "interrupted", subjects: [], disclosure: "child_ok" });
+
+  // HUM-97: what is playing, and "ask when unsure", for a robot's turn with the setting on. After every other recent-context line.
+  if (state.surface === "robot" && state.deviceId) {
+    const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, now, state.deviceId);
+    for (const item of await justNowItems({ deviceId: state.deviceId, band, present: items.map((i) => i.id) })) {
+      items.push({ ...item, source: "scene", subjects: [], disclosure: item.id === "now-playing" ? "teen_ok" : "child_ok" });
+    }
+  }
 
   // The roster: who this household has, so "he"/"she"/a name resolves
   // against real people without a pronoun-guessing rule. One item per
