@@ -40,7 +40,7 @@ import type { TurnErrorDetail, TurnValue } from "@/wire";
 import { turnErrorDetailFrom } from "@/lib/turnErrorDetail";
 import { attachDocuments } from "./documents";
 import { hasNormalVoiceTag, hasWhisperTag, stripCueTags, stripWhisperTags } from "@/lib/voiceCues";
-import { isWhisperMode, noteWhisperTag } from "@/lib/whisperTurns";
+import { markWhisperTurn, isWhisperMode, noteWhisperTag } from "@/lib/whisperTurns";
 import { getDeviceById } from "@/lib/devices";
 import { voiceForSpeech, companionOwnVoice } from "@/lib/voiceForSpeech";
 import { validateTurnInput, validateContinuationInput, BareModeForbidden, loadAllManifests, commandOpeners, computedPatternMatch, StreamSafetyRefusal, StreamUnavailable, CRISIS_RESOURCES_TEXT, crisisSupportFor, deriveCrisisResources, judgeStatusAtInsert, variedConstantReply, speechTextFor } from "@/lib/turnShared";
@@ -124,6 +124,7 @@ import { composerHintAllowed, resolveComposerHint } from "@/lib/composerHint";
 import { getScene } from "@/lib/scene";
 import { countTokens } from "@/lib/tokenCount";
 import { consumeVoiceMatchVerdict, voiceMatchSessionKey } from "@/lib/voiceMatchVerdict";
+import { takeVoiceTone } from "@/lib/voiceToneHeard";
 
 export interface RunTurnNextOpts {
   /** A durable background task's recorded companion, used for its conversation. */
@@ -846,6 +847,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     ...(surface === "robot" ? { speakerEvidence: opts.speakerEvidence ?? null, present: opts.present ?? null } : {}),
     ...(voiceVerdict === "disagree" ? { voiceMatchDisagreed: true } : {}),
     ...(voiceVerdict === "agree" ? { voiceMatchAgreed: true } : {}),
+    ...(opts.voiceMatchSessionId ? { voiceCues: takeVoiceTone(voiceMatchSessionKey(opts.voiceMatchSessionId, actor.id), Date.now(), !!opts.speculation) } : {}),
     utterance: text,
     ...(opts.speculation ? { speculation: opts.speculation } : {}),
     ...(offerTurn ? { offer: offerTurn } : {}),
@@ -1233,6 +1235,8 @@ async function finalizeNextReply(state: TurnState, rawValue: TurnValue): Promise
   // REG-02: the composer, never the model, adds nonverbal cues, and only to the spoken rendering; a tag the model wrote is dropped from the reply.
   // WHISPER-01: a whispered reply is noted for the speech route, and the tag is never shown or stored.
   const seen = (check: (text: string) => boolean) => check(rawValue.reply.text) || (rawValue.reply.speech !== undefined && check(rawValue.reply.speech));
+  // HUM-44: a whispered line gets a whispered reply, this reply only; the conversation's own whisper mode is left alone.
+  if (state.voiceCues?.some((cue) => cue.cue === "whisper")) markWhisperTurn(state.turnId);
   if (seen(hasNormalVoiceTag)) noteWhisperTag("normal", state.turnId, state.actor.id, state.conversationId);
   else if (seen(hasWhisperTag)) noteWhisperTag("whisper", state.turnId, state.actor.id, state.conversationId);
   const taggedText = stripWhisperTags(stripCueTags(rawValue.reply.text));

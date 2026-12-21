@@ -78,6 +78,7 @@ import { getRobotCheckin } from "@/lib/robotCheckin";
 import { getDeviceState } from "@/lib/deviceStates";
 import { heardSongFor, heardSongContextLine } from "@/lib/music/heardSong";
 import { getRobotSoftware } from "@/lib/robotSoftware";
+import { voiceToneLine } from "@/lib/voiceToneHeard";
 import { recentGreetingsNote } from "@/lib/recentGreetings";
 import { companionLayersOf } from "@/lib/robotCompanion";
 import { pictureInterestsNote } from "@/lib/perception/companionPresence";
@@ -735,6 +736,10 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   sceneItem.text = fittedScene.text;
   const sceneCounts = sceneCountsForTrace(currentScene, fittedScene.tokens);
   items.push(sceneItem);
+
+  // HUM-44: this turn's own cue, in the volatile tail and nowhere else.
+  const toneLine = !temporary && !state.ephemeral && state.voiceCues ? voiceToneLine(state.voiceCues) : null;
+  if (toneLine) items.push({ id: "voice-cues", text: toneLine, source: "scene", subjects: [], disclosure: "child_ok" });
 
   // NAT-07b: how long since the last conversation, the part of the day and at most one thread, on a first turn that carries
   // no task. Volatile tail only (rule 4); never in a temporary conversation, on a shared surface or for an unconfirmed speaker.

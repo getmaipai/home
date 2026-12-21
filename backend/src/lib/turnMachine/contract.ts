@@ -234,6 +234,8 @@ export interface TurnState {
   voiceMatchDisagreed?: boolean;
   voiceMatchAgreed?: boolean;
   present?: readonly PresentPerson[] | null;
+  /** HUM-44 (A7): how this line sounded, a guess. Volatile; never stored, traced or logged. */
+  voiceCues?: import("@/lib/voiceToneHeard").VoiceToneCue[] | null;
   utterance: string;
   /** STT-SMARTTURN-01: set on a speculative run (begun on the edge partial, held privately). Resolves true when the final
    * transcript confirms it, false on discard. The tool node and the turn's storage wait on it; nothing else reads it. */
