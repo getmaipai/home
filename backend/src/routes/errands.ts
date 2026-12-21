@@ -2,7 +2,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { isAdultRole } from "@/lib/audience";
-import { answerErrand, cancelErrand, createErrand, listErrands, pauseErrand, recordCallOutcome, resumeErrand, type ErrandRow } from "@/lib/errands/errand";
+import { answerErrand, answerTaskQuestion, cancelErrand, createErrand, listErrands, pauseErrand, recordCallOutcome, resumeErrand, type ErrandRow } from "@/lib/errands/errand";
 import { LIVE_PERSONA_IDS } from "@/lib/personaIds";
 
 export const errandRoutes = apiRouter();
@@ -51,13 +51,14 @@ errandRoutes.openapi(createRoute({
 });
 
 errandRoutes.openapi(createRoute({
-  method: "post", path: "/{id}/answer", tags: ["Errands"], summary: "Pick one of the choices", middleware: [requireAuth] as const,
-  request: { params: idParamSchema("id", "errand-abc123"), body: json(z.object({ choice: z.number().int().min(0).max(2) }).strict(), "Which choice.") },
+  method: "post", path: "/{id}/answer", tags: ["Errands"], summary: "Answer an errand question", middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "errand-abc123"), body: json(z.union([z.object({ choice: z.number().int().min(0).max(2) }).strict(), z.object({ answer: z.string().trim().min(1).max(2000) }).strict()]), "A choice or free-text answer.") },
   responses: { 200: json(rowSchema, "Answered."), ...errorResponses({ 404: "No question waiting" }), ...refusals },
 }), (context) => {
   const person = context.get("person");
   if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
-  const row = answerErrand(person.id, context.req.valid("param").id, context.req.valid("json").choice);
+  const body = context.req.valid("json");
+  const row = "answer" in body ? answerTaskQuestion(person.id, context.req.valid("param").id, body.answer) : answerErrand(person.id, context.req.valid("param").id, body.choice);
   return row ? context.json(view(row), 200) : context.json({ error: "That errand has no question waiting." }, 404);
 });
 

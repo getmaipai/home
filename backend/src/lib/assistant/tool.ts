@@ -4,7 +4,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
-import { answerErrand, cancelErrand, createErrand, isOpen, listErrands } from "@/lib/errands/errand";
+import { answerErrand, answerTaskQuestion, cancelErrand, createErrand, isOpen, listErrands } from "@/lib/errands/errand";
 import { cancelTurnSchedule, createTurnSchedule, listTurnSchedules, setTurnSchedulePaused, updateTurnSchedule } from "@/lib/schedules/turnSchedules";
 import { confirmWatch, createWatch, listWatches, removeWatch } from "@/lib/priceWatch/watch";
 import { freshMediaPresence, ownScreens, playOnScreen } from "@/lib/handoff";
@@ -39,7 +39,7 @@ const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_
 const READS: ReadonlySet<string> = new Set(["status", "rules_list"]);
 
 export type AssistantArgs = {
-  action?: string; goal?: string; id?: string; choice?: number; text?: string; at?: string; time?: string; days?: number[];
+  action?: string; goal?: string; id?: string; choice?: number; answer?: string; text?: string; at?: string; time?: string; days?: number[];
   url?: string; below?: number; label?: string; screen?: string; rule?: string; value?: string; paused?: boolean;
 };
 
@@ -47,7 +47,7 @@ export function assistantToolSpec(): ToolSpec {
   return {
     id: ASSISTANT_TOOL_ID,
     description:
-      "Only for these, not for anything you can answer or do now: an errand to keep looking into over time (errand_start goal; errand_answer id choice), a request to run later or repeatedly (task_add text, at or time days 0=Sunday), " +
+      "Only for these, not for anything you can answer or do now: an errand to keep looking into over time (errand_start goal; errand_answer id with choice or free-text answer), a request to run later or repeatedly (task_add text, at or time days 0=Sunday), " +
       "changing or holding one of your scheduled messages (task_update id with text, at or time days; task_pause id paused true or false), " +
       "a price watch (watch_add url below; watch_confirm id), moving what is playing to another screen (media_move screen), what is running (status), stopping one (errand_stop, task_stop, watch_stop id), " +
       `or your permission rules (rules_list; rule_set rule value: ${Object.keys(MODE_RULES).join(", ")} take do, ask or never, ${MAIL_RULE} the whole address list, ${UNPROMPTED_RULE} off, quiet, normal or chatty; plain action words may be stored with allow, ask or block as value; rule_remove removes by action).`,
@@ -56,7 +56,7 @@ export function assistantToolSpec(): ToolSpec {
       required: ["action"],
       properties: {
         action: { type: "string", enum: [...ACTIONS] },
-        goal: { type: "string" }, id: { type: "string" }, choice: { type: "integer" }, text: { type: "string" }, at: { type: "string" },
+        goal: { type: "string" }, id: { type: "string" }, choice: { type: "integer" }, answer: { type: "string" }, text: { type: "string" }, at: { type: "string" },
         time: { type: "string" }, days: { type: "array", items: { type: "integer" } }, url: { type: "string" }, below: { type: "number" },
         label: { type: "string" }, screen: { type: "string" }, rule: { type: "string" }, value: { type: "string" }, paused: { type: "boolean" },
       },
@@ -160,8 +160,8 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
       return `Started the errand "${row.goal}". Home works on it in the background and sends a notification when it has choices.`;
     }
     case "errand_answer": {
-      const row = answerErrand(actor.id, args.id ?? "", args.choice ?? -1);
-      return row ? `Picked. The errand "${row.goal}" goes on.` : fail("that errand has no question with that choice waiting");
+      const row = args.answer !== undefined ? answerTaskQuestion(actor.id, args.id ?? "", args.answer) : answerErrand(actor.id, args.id ?? "", args.choice ?? -1);
+      return row ? `Answered. The errand "${row.goal}" goes on.` : fail("that errand has no question waiting");
     }
     case "errand_stop": {
       const row = cancelErrand(actor.id, args.id ?? "");
