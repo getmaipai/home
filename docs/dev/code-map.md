@@ -1596,6 +1596,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotsSwitchMigration.ts` | migrateRobotsSwitch |
 | `backend/src/lib/roleHealth.ts` | __setRoleHealthForTests, cachedRoleHealth, sharedStackRoles, __resetSharedStackReadsForTests, STACK_REFUSAL_KEY, localRoleHealthEntry |
 | `backend/src/lib/routing.ts` | embedUtterance, __embedCallCountForTests, __resetEmbedCallCountForTests |
+| `backend/src/lib/ruleChangeLine.ts` | ruleChangeLine |
 | `backend/src/lib/ruleNames.ts` | RUNGS, isTypedSourcePackage, isLookupPackage, rungOf, RULES, RULE_NAMES |
 | `backend/src/lib/safeSearch.ts` | safeSearchDefaultFor, safeSearchStrictness, safeSearchModeFor, applySafeSearchLimits, resolveSafeSearchLevel, safeSearchNumericLevel |
 | `backend/src/lib/safety.ts` | evaluateSafety, forOutput, carriesCrisisSignal, evaluateReply, refusePackageReplyIfUnsafe |
