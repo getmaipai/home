@@ -1,6 +1,7 @@
 // ROBOT-CHANNEL-01: durable, typed hub-to-robot commands and the single
 // authenticated WebSocket for each paired robot. Commands remain in SQLite
 // for 24 hours; an ack is the point at which a command is no longer replayed.
+import { ROBOT_LOOK_TO_WAKE_KEY, robotLookToWake } from "@/lib/robotLook";
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, gte, isNull, lt } from "drizzle-orm";
 import { DeviceCommand, type DeviceCommand as DeviceCommandShape } from "@maipai/spec/gen/ts/device-command.js";
@@ -216,7 +217,8 @@ export function publishSettingsChanged(scope: string, key: string, value: unknow
     robotIds = listRobotsPairedUnderPerson(personScope[1]!);
   }
   for (const deviceId of robotIds) {
-    issueDeviceCommand(deviceId, "settings_changed", { values: { [key]: value } });
+    const effective = key === ROBOT_LOOK_TO_WAKE_KEY ? robotLookToWake(deviceId) : value; // a reset falls back per robot, not to the shared default
+    issueDeviceCommand(deviceId, "settings_changed", { values: { [key]: effective } });
   }
 }
 
@@ -236,6 +238,8 @@ function robotSettingsSnapshot(deviceId: string): Record<string, unknown> {
       : getHouseholdSettingValue(key.key);
     if (value !== undefined) values[key.key] = value;
   }
+  // The robot keeps look to wake off until Home says, so the effective value always goes, stored or not (RULES D1).
+  values[ROBOT_LOOK_TO_WAKE_KEY] = robotLookToWake(deviceId);
   return values;
 }
 
