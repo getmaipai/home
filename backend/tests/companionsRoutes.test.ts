@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { and, eq } from "drizzle-orm";
 import { devices, people, sessions, settingsValues, jobs, conversations } from "@/db/schema";
 import { companionsRoutes } from "@/routes/companions";
+import { createErrand } from "@/lib/errands/errand";
 import { settingsRoutes } from "@/routes/settings";
 import { createHouseholdCompanion, householdCompanionFolder, setHouseholdCompanionAnimation, setHouseholdCompanionAudience, setHouseholdCompanionStatus } from "@/lib/householdCompanions";
 import { loadManifestOnly } from "@/lib/plugins";
@@ -128,6 +129,14 @@ test("activity returns own task details and needs-you agrees with companion wait
   expect(rows.find((row) => row.id === "running-task")?.needs_you).toBe(false);
   const card = (await (await request("companions", person)).json() as { companions: Array<{ id: string; waiting_count: number }> }).companions.find((row) => row.id === "rivet");
   expect(card?.waiting_count).toBe(1);
+});
+
+test("the companion's activity lists the errands it carries (COMP-04)", async () => {
+  const person = addPerson("activity-errand", "adult");
+  const errand = await createErrand("activity-errand", "Find a quiet kettle", "rivet");
+  if (typeof errand === "string") throw new Error(errand);
+  const rows = (await (await request("companions/rivet/activity", person)).json() as { activity: Array<Record<string, unknown>> }).activity;
+  expect(rows.find((row) => row.id === errand.id)).toMatchObject({ kind: "errand", title: "Find a quiet kettle" });
 });
 
 test("a companion card carries the time of its latest activity beside the title (AUDIT-UI-01: the page fed the title to a time formatter)", async () => {
