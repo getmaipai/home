@@ -38,7 +38,7 @@ import { closeDeviceCommandChannel, deviceCommandWebSocket, issueDeviceCommand, 
 import { listHubEndpoints } from "@/lib/hubEndpoints";
 import { getHubInstanceId } from "@/lib/hubIdentity";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
-import { soundListeningNow, DEVICE_AMBIENT_KEY, HOUSE_AMBIENT_ENABLED_KEY } from "@/settings/ambientKeys";
+import { soundListeningNow, DEVICE_AMBIENT_KEY, HOUSE_AMBIENT_ENABLED_KEY, ambientAllowedFor } from "@/settings/ambientKeys";
 import { MAX_REACTION_CLIP_BYTES, reactionFollowingOn, takeReactionClip } from "@/lib/perception/reactionListening";
 import { companionsForControls, robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
 import { mayUseCompanion } from "@/lib/companionsApp";
@@ -58,7 +58,6 @@ import { raiseNotice, resolveNotice, dispatchRobotNoticesInBackground } from "@/
 import { noteRobotPower } from "@/lib/robotNoticeBattery";
 import { noteRobotHealth } from "@/lib/robotHealth";
 import { getStackClient } from "@/lib/stackEngine";
-import { ambientAllowedFor, DEVICE_AMBIENT_KEY, HOUSE_AMBIENT_ENABLED_KEY } from "@/settings/ambientKeys";
 import { StackError } from "@/lib/stack/errors";
 
 import { createHash } from "node:crypto";
