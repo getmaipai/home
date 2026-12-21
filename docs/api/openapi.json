@@ -57952,13 +57952,22 @@
                         ]
                       },
                       "step": {
+                        "type": "string"
+                      },
+                      "plan": {
+                        "type": "array",
+                        "nullable": true,
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "plan_progress": {
+                        "type": "number",
+                        "nullable": true
+                      },
+                      "result": {
                         "type": "string",
-                        "enum": [
-                          "look",
-                          "compare",
-                          "ask",
-                          "finish"
-                        ]
+                        "nullable": true
                       },
                       "question": {
                         "type": "string",
@@ -58037,6 +58046,9 @@
                       "goal",
                       "status",
                       "step",
+                      "plan",
+                      "plan_progress",
+                      "result",
                       "question",
                       "choices",
                       "link",
@@ -58124,13 +58136,22 @@
                       ]
                     },
                     "step": {
+                      "type": "string"
+                    },
+                    "plan": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "plan_progress": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "result": {
                       "type": "string",
-                      "enum": [
-                        "look",
-                        "compare",
-                        "ask",
-                        "finish"
-                      ]
+                      "nullable": true
                     },
                     "question": {
                       "type": "string",
@@ -58209,6 +58230,9 @@
                     "goal",
                     "status",
                     "step",
+                    "plan",
+                    "plan_progress",
+                    "result",
                     "question",
                     "choices",
                     "link",
@@ -58338,13 +58362,22 @@
                       ]
                     },
                     "step": {
+                      "type": "string"
+                    },
+                    "plan": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "plan_progress": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "result": {
                       "type": "string",
-                      "enum": [
-                        "look",
-                        "compare",
-                        "ask",
-                        "finish"
-                      ]
+                      "nullable": true
                     },
                     "question": {
                       "type": "string",
@@ -58423,6 +58456,9 @@
                     "goal",
                     "status",
                     "step",
+                    "plan",
+                    "plan_progress",
+                    "result",
                     "question",
                     "choices",
                     "link",
@@ -58531,13 +58567,22 @@
                       ]
                     },
                     "step": {
+                      "type": "string"
+                    },
+                    "plan": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "plan_progress": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "result": {
                       "type": "string",
-                      "enum": [
-                        "look",
-                        "compare",
-                        "ask",
-                        "finish"
-                      ]
+                      "nullable": true
                     },
                     "question": {
                       "type": "string",
@@ -58616,6 +58661,9 @@
                     "goal",
                     "status",
                     "step",
+                    "plan",
+                    "plan_progress",
+                    "result",
                     "question",
                     "choices",
                     "link",
@@ -58704,13 +58752,22 @@
                       ]
                     },
                     "step": {
+                      "type": "string"
+                    },
+                    "plan": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "plan_progress": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "result": {
                       "type": "string",
-                      "enum": [
-                        "look",
-                        "compare",
-                        "ask",
-                        "finish"
-                      ]
+                      "nullable": true
                     },
                     "question": {
                       "type": "string",
@@ -58789,6 +58846,9 @@
                     "goal",
                     "status",
                     "step",
+                    "plan",
+                    "plan_progress",
+                    "result",
                     "question",
                     "choices",
                     "link",
@@ -58877,13 +58937,22 @@
                       ]
                     },
                     "step": {
+                      "type": "string"
+                    },
+                    "plan": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "plan_progress": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "result": {
                       "type": "string",
-                      "enum": [
-                        "look",
-                        "compare",
-                        "ask",
-                        "finish"
-                      ]
+                      "nullable": true
                     },
                     "question": {
                       "type": "string",
@@ -58962,6 +59031,9 @@
                     "goal",
                     "status",
                     "step",
+                    "plan",
+                    "plan_progress",
+                    "result",
                     "question",
                     "choices",
                     "link",
@@ -59050,13 +59122,22 @@
                       ]
                     },
                     "step": {
+                      "type": "string"
+                    },
+                    "plan": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "plan_progress": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "result": {
                       "type": "string",
-                      "enum": [
-                        "look",
-                        "compare",
-                        "ask",
-                        "finish"
-                      ]
+                      "nullable": true
                     },
                     "question": {
                       "type": "string",
@@ -59135,6 +59216,9 @@
                     "goal",
                     "status",
                     "step",
+                    "plan",
+                    "plan_progress",
+                    "result",
                     "question",
                     "choices",
                     "link",
