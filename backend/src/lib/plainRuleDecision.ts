@@ -46,7 +46,7 @@ export function plainRuleDecision(rules: readonly PlainRule[], action: string, o
   if (dot >= 0) names.push(TOOL_CATEGORY[action.slice(dot + 1)] ?? "");
   const matching = rules.filter((rule) => names.includes(CATEGORY[rule.action] ?? rule.action));
   if (matching.some((rule) => rule.decision === "block")) return "block";
-  if (opts.mustAsk) return matching.length ? "ask" : "ask";
+  if (opts.mustAsk) return "ask";
   if (!matching.length) return null;
   return matching.some((rule) => rule.decision === "ask") ? "ask" : "allow";
 }

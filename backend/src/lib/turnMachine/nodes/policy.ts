@@ -1064,7 +1064,9 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         const rawMode = getHouseholdSettingValue(`tools.${brakeTool}.mode`);
         let mode: BrakeMode = rawMode === "ask" || rawMode === "never" ? rawMode : "do";
         const itemCount = typeof args.itemCount === "number" ? args.itemCount : typeof args.item_count === "number" ? args.item_count : Array.isArray(args.items) ? args.items.length : undefined;
-        const written = plainRuleDecision(plainRules, action, { mustAsk: mode === "ask", role: String(state.actor.role) });
+        // Keyed on the package's own name plus the action ("lists.add_items"), the same key brakeFor() uses, so a
+        // written rule about buying matches a reminder package carrying a list action.
+        const written = plainRuleDecision(plainRules, `${brakeTool}.${action}`, { mustAsk: mode === "ask", role: String(state.actor.role) });
         if (written === "block") {
           noteRefusal("not_available");
           entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
@@ -1092,6 +1094,11 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
             : itemCount !== undefined && itemCount > 5
               ? `Change ${itemCount} items?`
               : `Go ahead and ${manifest.display.toLowerCase()}?`;
+          // FORM-CHAT-HUB-01: a form the person already submitted carries its own yes, so the same ask is not raised twice.
+          if (resumedForm) {
+            entries.push({ proposal, decision: { allow: true } });
+            continue;
+          }
           if (denyMemoHit(proposal, call)) continue;
           parkDenyMemo(call, args);
           noteRefusal("confirm_needed");
@@ -1099,15 +1106,13 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
           continue;
         }
       }
-      const writtenDecision = plainRuleDecision(plainRules, call.tool, { mustAsk: gate.kind === "ask_self", role: String(state.actor.role) });
+      // The written rule is keyed on the package plus the action it will run ("remind.add_items"), so a rule about
+      // buying also covers a reminder package carrying a list action.
+      const writtenAction = typeof args.action === "string" && args.action.length > 0 ? `${call.tool}.${args.action}` : call.tool;
+      const writtenDecision = plainRuleDecision(plainRules, writtenAction, { mustAsk: gate.kind === "ask_self", role: String(state.actor.role) });
       if (writtenDecision === "block") {
         noteRefusal("not_available");
         entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
-        continue;
-      }
-      if (gate.kind === "ask_parent") {
-        noteRefusal("parent_required");
-        entries.push({ proposal, decision: { allow: false, reason: "parent_required" } });
         continue;
       }
       if (!isPreConfirmed && (gate.kind === "ask_self" || writtenDecision === "ask")) {
