@@ -372,6 +372,39 @@ describe("ambient companion shell slot", () => {
       window.matchMedia = originalMatchMedia;
     }
   });
+  test("a running errand rings the header avatar as working (COMP-05)", async () => {
+    const originalFetch = globalThis.fetch;
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = mock((query: string) => ({ matches: query === "(pointer: coarse)", addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = new URL(typeof input === "string" ? input : input.toString(), "http://home");
+      if (url.pathname === "/api/setup-checklist" || url.pathname === "/api/apps" || url.pathname === "/api/jobs") return Promise.resolve(Response.json([]));
+      if (url.pathname === "/api/settings") return Promise.resolve(Response.json([
+        { scope: "person:person-abc123", key: "companions.allowed", value: true },
+        { scope: "person:person-abc123", key: "companions.dock", value: true },
+        { scope: "person:person-abc123", key: "ui.appearance", value: "light" },
+        { scope: "person:person-abc123", key: "ui.look", value: "neutral" },
+      ]));
+      if (url.pathname === "/api/companions") return Promise.resolve(Response.json({ allowed: true, can_create: false, can_discover: false, default_id: "companion-1", companions: [{ id: "companion-1", name: "Companion", type: "adult", type_label: "Adult", tagline: "Calm", who_can_use: "Everyone", dials: [], voice: "", is_default: true, is_household: false, portrait: null, status: "ready", chats: 0, can_edit: false, can_copy: false }], discover: [] }));
+      if (url.pathname === "/api/companions/companion-1/activity") return Promise.resolve(Response.json({ activity: [{ id: "e1", kind: "errand", title: "Find a kettle", state: "working", created_at: "2026-01-01T00:00:00.000Z", updated_at: "2026-01-01T00:00:00.000Z" }] }));
+      if (url.pathname === "/api/companions/avatar") return Promise.resolve(Response.json({ avatar: null }));
+      if (url.pathname === "/api/health") return Promise.resolve(healthResponse());
+      if (url.pathname === "/api/voice/wakewords") return Promise.resolve(Response.json({ installed: false, detectors: [] }));
+      return Promise.resolve(Response.json({}));
+    }) as unknown as typeof fetch;
+    try {
+      const view = renderWithQueryClient(
+        <MemoryRouter initialEntries={["/ambient-test"]}>
+          <ToastProvider><><Routes person={makePerson()} onSignedIn={() => {}} /><RouteJump to="/chat" /></></ToastProvider>
+        </MemoryRouter>,
+      );
+      const avatar = await view.findByRole("button", { name: "Companion" });
+      await waitFor(() => expect(avatar.getAttribute("data-ring")).toBe("working"));
+    } finally {
+      globalThis.fetch = originalFetch;
+      window.matchMedia = originalMatchMedia;
+    }
+  });
 
   test("renders a RobotFace for the selected bot occupant", async () => {
     const originalFetch = globalThis.fetch;

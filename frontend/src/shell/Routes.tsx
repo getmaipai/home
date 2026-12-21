@@ -53,6 +53,7 @@ import { Avatar as SeededAvatar } from "@maipai/ui/src/primitives/Avatar";
 import { Button } from "@maipai/ui/src/elements/ui/button";
 import { useAmbientCompanion } from "@/shell/useAmbientCompanion";
 import { RobotFace } from "@maipai/ui/src/elements/robot-face";
+import { companionJobSignals } from "@/shell/companionJobSignals";
 import { AmbientRingProvider, ambientRingFromWake, effectiveAmbientRing, AMBIENT_DONE_CLEARED_EVENT, type AmbientRing, type AmbientWakeIndicator } from "@/shell/ambientRing";
 import { ChatAvailabilityContext, useChatAvailability } from "@/apps/chat/useChatAvailability";
 import { RailProfile } from "@/shell/RailProfile";
@@ -456,13 +457,17 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const [doneClearedAt, setDoneClearedAt] = useState(0);
   useEffect(() => { const clear = () => setDoneClearedAt(Date.now()); window.addEventListener(AMBIENT_DONE_CLEARED_EVENT, clear); return () => window.removeEventListener(AMBIENT_DONE_CLEARED_EVENT, clear); }, []);
   const ambientActivity = ambientActivityQuery.data?.activity.filter((item) => item.kind !== "chat") ?? [];
-  const backgroundRing: AmbientRing = ambientActivity.some((item) => item.needs_you) ? "needs-you" : ambientActivity.some((item) => item.state === "running" || item.state === "queued") ? "working" : ambientActivity.some((item) => item.state === "done" && Date.parse(item.updated_at ?? item.created_at ?? "") > doneClearedAt) ? "done" : null;
+  const backgroundJobs = companionJobSignals(ambientActivity);
+  const backgroundRing: AmbientRing = backgroundJobs.jobWaiting ? "needs-you" : backgroundJobs.jobRunning ? "working" : ambientActivity.some((item) => item.state === "done" && Date.parse(item.updated_at ?? item.created_at ?? "") > doneClearedAt) ? "done" : null;
   const effectiveRing = effectiveAmbientRing(paneRing, ring, ambientRingFromWake(shellListeningLine ? { listening: shellListeningLine } : null), { needsYou: backgroundRing === "needs-you", working: backgroundRing === "working", done: backgroundRing === "done" });
   const currentApp = appCatalog.find((app) => location.pathname === app.to || location.pathname.startsWith(`${app.to}/`));
   const appName = currentApp?.label ?? (location.pathname === "/" ? "Home" : undefined);
   const ambientName = ambient?.kind === "bot" ? ambient.name : ambient?.companion.name;
   const botRingClass = ambient?.kind === "bot" ? effectiveRing === "listening" ? "rounded-xl ring-2 ring-muted-foreground/50" : effectiveRing === "thinking" ? "rounded-xl ring-2 ring-primary/60" : effectiveRing === "speaking" ? "rounded-xl ring-2 ring-primary" : "" : "";
-  const ambientTrigger = ambient ? <button type="button" className={`flex size-12 items-center justify-center ${botRingClass}`} aria-label={wakeIndicator?.listening.startsWith("Listening for") ? `${ambientName}, listening` : ambientName} onClick={() => {
+  // COMP-05: the kit draws these rings on an animated face; a still or lettered companion gets the same ring from its button.
+  const stillRing = ambient && ambient.kind !== "bot" && !ambient.clips && (effectiveRing === "working" || effectiveRing === "needs-you" || effectiveRing === "done") ? effectiveRing : undefined;
+  const stillRingClass = stillRing === "needs-you" ? "rounded-full ring-2 ring-[var(--status-attention-ink)]" : stillRing === "working" ? "rounded-full ring-2 ring-muted-foreground/70" : stillRing === "done" ? "rounded-full ring-2 ring-[var(--status-done-ink)]" : "";
+  const ambientTrigger = ambient ? <button type="button" className={`flex size-12 items-center justify-center ${botRingClass} ${stillRingClass}`} data-ring={stillRing} aria-label={wakeIndicator?.listening.startsWith("Listening for") ? `${ambientName}, listening` : ambientName} onClick={() => {
     if (coarse && wakeIndicator) { setPreviewOpen((value) => !value); return; }
     updatePaneState({ ...paneState, open: true });
   }}>
@@ -484,7 +489,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     open={lastLine ? previewOpen : coarse ? (wakeIndicator ? true : previewOpen) : undefined}
     onOpenChange={setPreviewOpen}
   /> : undefined;
-  const ambientAvatar = ambient ? <button type="button" className={`flex size-12 items-center justify-center ${botRingClass}`} aria-label={ambientName} onClick={() => { updatePaneState({ ...paneState, open: true }); }}>
+  const ambientAvatar = ambient ? <button type="button" className={`flex size-12 items-center justify-center ${botRingClass} ${stillRingClass}`} data-ring={stillRing} aria-label={ambientName} onClick={() => { updatePaneState({ ...paneState, open: true }); }}>
     {ambient.kind === "bot" ? <RobotFace size="header" color={ambient.face.color as never} night={ambient.face.night} expression={ambient.presence === "sleeping" ? "sleeping" : ambient.presence === "offline" ? "offline" : "idle"} name={ambient.name} /> : ambient.clips ? <CompanionAvatar name={ambient.companion.name} clips={ambient.portrait ? { idle: { still: ambient.portrait, loop: true } } as never : ambient.clips} size="header" animated={false} ring={effectiveRing ?? "idle"} /> : ambient.still ? <Avatar><AvatarImage src={ambient.still} alt="" /></Avatar> : <SeededAvatar name={ambient.companion.name} seed={ambient.companion.id} />}
   </button> : null;
   const ambientPaneProps = useAmbientCompanionPane({
