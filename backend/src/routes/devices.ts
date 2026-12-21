@@ -57,6 +57,9 @@ import { attentionFor, noteRobotSpoke } from "@/lib/attentiveListening";
 import { raiseNotice, resolveNotice, dispatchRobotNoticesInBackground } from "@/lib/robotNoticeQueue";
 import { noteRobotPower } from "@/lib/robotNoticeBattery";
 import { noteRobotHealth } from "@/lib/robotHealth";
+import { getStackClient } from "@/lib/stackEngine";
+import { ambientAllowedFor, DEVICE_AMBIENT_KEY, HOUSE_AMBIENT_ENABLED_KEY } from "@/settings/ambientKeys";
+import { StackError } from "@/lib/stack/errors";
 
 import { createHash } from "node:crypto";
 import { botReleaseVersion, ensureStackChanFirmware } from "@/lib/botRelease";
@@ -842,6 +845,49 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
   // Whether anyone is in view: the Look's own object list or the robot's own face count, either one saying yes.
   const person = (outcome.scene.look?.objects.some((object) => object.label === "person") ?? false) || (outcome.scene.people ?? 0) > 0;
   return c.json({ ok: true as const, expires_in_s: Math.round((outcome.scene.expiresAt - outcome.scene.at) / 1000), person }, 200);
+});
+
+// The Stack's reply, and nothing else it may add.
+const handsReply = z.object({ hands: z.array(z.object({ points: z.array(z.tuple([z.number(), z.number()])).length(21), score: z.number() })).max(2) });
+
+// HUM-95: an explicitly enabled robot may ask Home's local Stack for hand landmarks from one transient JPEG.
+const handsRoute = createRoute({
+  method: "post",
+  path: "/me/hands",
+  tags: ["Devices"],
+  summary: "Get hand landmarks from one robot camera picture",
+  middleware: [requireDeviceSession("robot")] as const,
+  responses: {
+    200: { content: { "application/json": { schema: z.record(z.string(), z.unknown()) } }, description: "Hand landmarks and handedness. The picture is dropped." },
+    ...errorResponses({ 401: "Not signed in", 403: "Hand gestures, camera, or ambient gates are off", 413: "Too large", 415: "Not a JPEG", 503: "The hand landmark model is not installed or unavailable" }),
+  },
+});
+devicesRoutes.openapi(handsRoute, async (c) => {
+  const deviceId = c.get("deviceId");
+  const actor = c.get("person");
+  const deviceMode = getDeviceSettingValue(deviceId, DEVICE_AMBIENT_KEY);
+  if (getDeviceSettingValue(deviceId, "robot.hand_gestures") !== true || robotVisionMode(deviceId) === "none"
+    || !ambientAllowedFor(deviceId, actor, { householdEnabled: getHouseholdSettingValue(HOUSE_AMBIENT_ENABLED_KEY), deviceMode, deviceKind: "robot" })) {
+    return c.json({ error: "Hand landmarks are off for this robot." }, 403);
+  }
+  const declared = Number(c.req.header("content-length") ?? "0");
+  if (declared > MAX_FRAME_BYTES) return c.json({ error: "A camera picture must be under 512 KB. Send a smaller one." }, 413);
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (bytes.length > MAX_FRAME_BYTES) return c.json({ error: "A camera picture must be under 512 KB. Send a smaller one." }, 413);
+  if (!/^image\/jpeg(?:;|$)/i.test(c.req.header("content-type") ?? "")) return c.json({ error: "Send one JPEG picture." }, 415);
+  if (bytes.length < 3 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return c.json({ error: "Send one JPEG picture." }, 415);
+  const form = new FormData();
+  form.set("image", new Blob([bytes], { type: "image/jpeg" }), "frame.jpg");
+  try {
+    const reply = handsReply.safeParse(await getStackClient().handLandmarks(form));
+    if (!reply.success) return c.json({ error: "The hand landmark model returned an invalid result. Update the engine and try again.", code: "unavailable" }, 503);
+    return c.json(reply.data, 200);
+  } catch (error) {
+    if (error instanceof StackError && (error.status === 404 || error.state === "notInstalled")) {
+      return c.json({ error: "The hand landmark model is not installed.", code: "not_installed" }, 503);
+    }
+    return c.json({ error: "Hand landmarks are unavailable. Try again in a moment.", code: "unavailable" }, 503);
+  }
 });
 
 // HUM-97 stage 2 (rules I1, A1): while media plays, a robot an admin set to follow reactions sends short speech clips. It asks first,

@@ -228,6 +228,8 @@ const ROBOT_SESSION_ROUTES: ReadonlyArray<readonly [string, RegExp]> = [
   ["POST", /^\/api\/devices\/me\/stream\/[^/]+\/?$/],
   // ROBOT-VISION-01: the robot posts one JPEG camera picture for its short-lived scene description (lib/robotVision.ts).
   ["POST", /^\/api\/devices\/me\/vision\/?$/],
+  // HUM-95: one JPEG in, hand landmarks out; no image is retained.
+  ["POST", /^\/api\/devices\/me\/hands\/?$/],
   ["POST", /^\/api\/devices\/me\/survey\/[A-Za-z0-9_-]{1,64}\/(frame|finish)\/?$/],
   // ATTENTIVE-01: a robot listening without a wake word asks whether it may answer (lib/attentiveListening.ts).
   ["POST", /^\/api\/devices\/me\/attention\/?$/],

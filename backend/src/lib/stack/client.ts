@@ -197,6 +197,8 @@ export interface StackClient {
   /** POST /v1/images/looks (LOOK-01): one JPEG in, the Stack's look out (objects, scene, cost). The reply is returned as the Stack sent it;
    * lib/robotVision.ts reads the fields it keeps. Refusals are StackErrors (413, 415, 422 detail_unavailable, 429, 503, 500). */
   look(form: FormData, opts?: { signal?: AbortSignal }): Promise<unknown>;
+  /** POST /v1/images/hands/landmarks: one transient JPEG in, normalized landmarks and handedness out. */
+  handLandmarks(form: FormData, opts?: { signal?: AbortSignal }): Promise<unknown>;
   /** POST /v1/images/places/fingerprint (PLACE-01): one JPEG in (optional crop box and masks), one fingerprint vector out as base64 float32. Nothing is kept. */
   placeFingerprint(form: FormData, opts?: { signal?: AbortSignal }): Promise<unknown>;
   /** POST /v1/images/things/fingerprint: one JPEG in (form fields `image` and `source`), one fingerprint vector out as base64 float32 with its dims and model. Nothing is kept. */
@@ -595,6 +597,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
     imageTools: (opts) => call("/stack/v1/image-tools", { method: "GET" }, async (res) => (await json<{ image_tools: StackImageToolsStatus }>(res)).image_tools, opts),
     talkFramesStatus: (opts) => call("/stack/v1/image-tools", { method: "GET" }, async (res) => (await json<{ talk_frames: StackTalkFramesStatus }>(res)).talk_frames, opts),
     look: (form, opts) => call("/v1/images/looks", formInit(form), (res) => json<unknown>(res), opts),
+    handLandmarks: (form, opts) => call("/v1/images/hands/landmarks", formInit(form), (res) => json<unknown>(res), opts),
     placeFingerprint: (form, opts) => call("/v1/images/places/fingerprint", formInit(form), (res) => json<unknown>(res), opts),
     thingFingerprint: (form, opts) => call("/v1/images/things/fingerprint", formInit(form), (res) => json<unknown>(res), opts),
     readPictureText: (form, opts) => call("/v1/images/text/read", formInit(form), (res) => json<unknown>(res), opts),

@@ -6,6 +6,18 @@ import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 export const ROBOT_VISION_KEY = "robot.vision";
 
 export const ROBOT_VISION_SETTINGS_KEYS: SettingsKey[] = [
+  SettingsKey.parse({
+    key: "robot.hand_gestures",
+    scope: "device",
+    selector: "boolean",
+    default: false,
+    label: "Recognize hand gestures",
+    help: "Lets this robot send one picture to Home for hand landmarks when needed. Pictures are checked and dropped. Off when the camera or ambient listening is off.",
+    level: "basic",
+    lives_in: "robot.hello",
+    honoured_by: ["home", "bot"],
+    secret: false,
+  }),
   // PERCEPT-36: what this robot is for. One job is built today.
   SettingsKey.parse({
     key: "robot.job",
