@@ -14,6 +14,7 @@ import { gateText } from "@/lib/projects/gate";
 import { modelAllowsBackgroundTurns } from "@/lib/schedules/backgroundTurns";
 import { topicMessagesForId } from "@/lib/topicPrompt";
 import { recall } from "@/lib/memory";
+import { minutesSpent } from "@/lib/spendCap";
 import { capReached, recordSpend, UNATTENDED_LIMIT_LINE } from "@/lib/unattendedUsage";
 import type { PersonRow } from "@/types";
 
@@ -198,6 +199,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
   const claimed = write(row, { used: { steps: row.used.steps + 1, model_calls: calls } });
   if (!claimed) return;
   recordSpend(row.personId, { ...(needsModel ? { modelCalls: row.step === "compare" ? 2 : 1 } : {}), pages: row.step === "look" ? 8 : 0 });
+  const start = Date.now();
   try {
     if (claimed.step === "look") {
       const found = await deps.search(claimed.goal, person);
@@ -220,6 +222,8 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
   } catch (error) {
     console.error(`[errands] step ${claimed.step} failed: ${error instanceof Error ? error.message : "unknown"}`);
     await end(claimed, "failed", "A step did not work. Start it again to retry.");
+  } finally {
+    recordSpend(row.personId, { minutes: minutesSpent(start, Date.now()) });
   }
 }
 

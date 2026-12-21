@@ -7,6 +7,12 @@ export function overSpendCap(used: Spend, cap: Spend): (keyof Spend)[] {
   return KEYS.filter((key) => cap[key] > 0 && used[key] >= cap[key]);
 }
 
+// Whole minutes between two timestamps, rounded up. Zero when the span is not positive.
+export function minutesSpent(startMs: number, endMs: number): number {
+  const elapsed = endMs - startMs;
+  return elapsed > 0 ? Math.ceil(elapsed / 60_000) : 0;
+}
+
 // Adds b onto a without mutating a. Only finite positive additions count.
 export function addSpend(a: Spend, b: Partial<Spend>): Spend {
   const next = { ...a };
