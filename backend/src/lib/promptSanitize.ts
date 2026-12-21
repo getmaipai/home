@@ -4,8 +4,8 @@
 // Pulled out of the retired turn engine into its own leaf module rather than left
 // there: the retired turn engine pulls in persona.ts, which pulls in plugins.ts,
 // which (via packageHost.ts -> scheduler.ts -> memoryJudge.ts) closes a
-// real import cycle the moment memoryJudge.ts imports this function from
-// the retired turn engine directly - a TDZ crash ("Cannot access 'manifestCache'
+// real import cycle the moment memoryJudge.ts imports this function from the
+// retired turn engine directly - a TDZ crash ("Cannot access 'manifestCache'
 // before initialization") whenever the module graph happened to resolve
 // persona.ts's own eager PERSONAS catalog before plugins.ts's module
 // body had finished running. This function has no dependencies of its
@@ -48,11 +48,27 @@ function isInInstructionSentence(sentence: string): boolean {
 }
 
 // Drops whole sentences addressed to the AI, keeps everything else exactly
-// as given (including spacing between the kept pieces). Returns the input
+// as given (each kept piece carries its original separator, so line breaks and
+// paragraphs survive). A line break also ends a sentence. Returns the input
 // unchanged when no sentence matches.
 export function stripInstructionSentences(text: string): string {
-  const parts = text.split(/(?<=[.!?])\s+/);
-  const kept = parts.filter((part) => !isInInstructionSentence(part));
-  if (kept.length === parts.length) return text;
-  return kept.join(" ");
+  // Split on whitespace after punctuation or on any line break, keeping the
+  // separator in a capturing group so every kept piece carries its original
+  // spacing (spaces or newlines). Each split pair is one unit: the sentence
+  // plus the whitespace that ended it.
+  const pieces = text.split(/([.!?][ \t\r\n]+|\r?\n)/);
+  const units: { text: string }[] = [];
+  for (let i = 0; i < pieces.length; i += 2) {
+    units.push({ text: (pieces[i] ?? "") + (pieces[i + 1] ?? "") });
+  }
+  const keptUnits = units.filter((unit) => !isInInstructionSentence(unit.text));
+  if (keptUnits.length === units.length) return text;
+  // A removed sentence can leave trailing spaces or an empty line behind;
+  // drop those while keeping the original line breaks of every kept piece.
+  const result = keptUnits.map((unit) => unit.text).join("");
+  return result
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+$/, ""))
+    .filter((line, index, lines) => line.trim() !== "" || (index > 0 && index < lines.length - 1 && lines[index - 1].trim() !== ""))
+    .join("\n");
 }
