@@ -67,6 +67,7 @@ import { houseAnyConnected } from "@/lib/house/connection";
 import { loadHouseRegistries } from "@/lib/house/cache";
 import { effectivePermissions } from "@/lib/permissions";
 import { isChildBand, isTeenBand } from "@/lib/audience";
+import { neverAlone } from "@/lib/neverAlone";
 
 export interface PolicyInput {
   calls: readonly ToolCall[];
@@ -394,6 +395,18 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       continue;
     }
     if (state.background) {
+      const unattendedArgs = (call.args ?? {}) as Record<string, unknown>;
+      const action = typeof unattendedArgs.action === "string" ? unattendedArgs.action : "";
+      const unattendedMailSend = call.tool === MAIL_TOOL_ID && action === "send";
+      if (neverAlone({
+        action,
+        newRecipient: unattendedMailSend || unattendedArgs.newRecipient === true || unattendedArgs.new_recipient === true,
+        forAnotherPerson: unattendedArgs.forAnotherPerson === true || unattendedArgs.for_another_person === true,
+      })) {
+        noteRefusal("background_not_allowed", call.tool);
+        entries.push({ proposal: placeholderProposal(call.tool, call), decision: { allow: false, reason: "background_not_allowed" } });
+        continue;
+      }
       const taintedRun = runTaint(state.context, state.conversationTaint).untrusted;
       const bg = backgroundToolDecision({ tool: call.tool, grants: state.background.grants(), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), tainted: taintedRun, readonlyBrief: state.background.readonlyBrief === true });
       if (!bg.allow) {
