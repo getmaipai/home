@@ -281,9 +281,9 @@ export function FilesPage({ person }: { person: Roster }) {
       if (event.key === "/" && !modal) {
         // The column's search field is hidden until its header icon opens it (as Chat's is); the icon's click opens it and the column focuses it.
         event.preventDefault();
-        const field = document.querySelector<HTMLInputElement>('input[type="search"][aria-label="Search your Library"]');
+        const field = document.querySelector<HTMLInputElement>('input[type="search"][data-marker="library-search"]');
         if (field) field.focus();
-        else document.querySelector<HTMLButtonElement>('[data-slot="section-sidebar-search"][aria-label="Search your Library"]')?.click();
+        else document.querySelector<HTMLButtonElement>('[data-slot="section-sidebar-search"]')?.click();
       } else if ((event.key === "s" || event.key === "S") && !modal && !trashView) {
         event.preventDefault(); setSelecting((on) => { if (on) setSelected([]); return !on; });
       } else if (event.key === "Delete" || event.key === "Del") {
@@ -361,7 +361,7 @@ export function FilesPage({ person }: { person: Roster }) {
   const headline = trashView ? (trashRows.length > 0 || trash.data ? itemsWord(trashRows.length) : "") : current ? `${itemsWord(current.items)} · ${formatBytes(current.bytes)}` : "";
   const filtersOn = view.q.trim() !== "" || view.filter !== "any";
   const searchField = (
-    <Input type="search" shape="pill" fill="surface" aria-label={i18n._({ id: "Search your Library", message: "Search your Library" })} placeholder={i18n._({ id: "Search your Library", message: "Search your Library" })} value={searchText} onChange={(event) => setSearchText(event.target.value)}
+    <Input type="search" shape="pill" fill="surface" data-marker="library-search" aria-label={i18n._({ id: "Search your Library", message: "Search your Library" })} placeholder={i18n._({ id: "Search your Library", message: "Search your Library" })} value={searchText} onChange={(event) => setSearchText(event.target.value)}
       onKeyDown={(event) => { if (event.key === "Escape" && searchText) { event.preventDefault(); setSearchText(""); } }} />
   );
 

@@ -106,7 +106,7 @@ export function TodaySection({ home, heroOnly = false, chips = false, role }: { 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       const target = event.target;
-      if (!(target instanceof Element) || !target.closest('[aria-label="Today\'s items"]')) return;
+      if (!(target instanceof Element) || !target.closest('[data-marker="today-items"]')) return;
       event.preventDefault();
       const current = selectedIndex;
       const next = Math.max(0, Math.min(visibleSlots.length - 1, current + (event.key === "ArrowDown" ? 1 : -1)));
@@ -194,7 +194,9 @@ export function TodaySection({ home, heroOnly = false, chips = false, role }: { 
       <Section variant="flat" heading={i18n._({ id: "Today", message: "Today" })}>
       {home ? <div className="flex justify-end"><ArrangeHome /></div> : null}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div data-marker="today-items">
         <List items={visibleSlots} getKey={(slot) => `${slot.widget.package}/${slot.widget.id}`} getLabel={(slot) => displayTitle(slot.widget)} label={i18n._({ id: "Today's items", message: "Today's items" })} onSelect={(slot) => setSelectedKey(`${slot.widget.package}/${slot.widget.id}`)} isSelected={(slot) => selected === slot} renderItem={(slot) => <ItemContent><span className="text-supporting text-muted-foreground">{visibleSlots.indexOf(slot) + 1}.</span><ItemTitle data-testid="home-today-row">{displayTitle(slot.widget)}</ItemTitle><ItemDescription className="text-supporting">{slot.data.items[0]?.title ?? i18n._({ id: "Details", message: "Details" })}</ItemDescription></ItemContent>} />
+        </div>
         {selected ? <div data-testid="home-today-preview">{opensApp(selected, preview(selected))}</div> : null}
       </div>
       </Section>
