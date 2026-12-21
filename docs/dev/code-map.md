@@ -1470,6 +1470,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/placeSurvey.ts` | PLACE_MODEL_ID, PLACE_MODEL_SHA256, __resetSurveysForTests, __setSurveyDepsForTests, acceptSurveyFrame, nameFor |
 | `backend/src/lib/placement.ts` | defaultModelBytes, minimum, checkPlacement |
 | `backend/src/lib/places.ts` | householdHomeCountryName, householdHomeSkyInput, homeOrAway, householdHomePlaceName, resolvePlace, PlaceSearchUnavailable |
+| `backend/src/lib/plainRuleDecision.ts` | strictestRule |
 | `backend/src/lib/plugins.ts` | almanacHostInputs, bundledPackageIds, listPackageIds, hasNonDefaultInstalledPackage, __resetPackageCachesForTests, invalidatePluginPackageCaches |
 | `backend/src/lib/ports.ts` | DEFAULT_HOME_PORT, DEFAULT_STACK_PORT, homePort, stackPort, defaultStackBaseUrl, LIVE_DATA_DIR |
 | `backend/src/lib/prefixPrewarm.ts` | prewarmFailureReason, notePrefix, hasRecordedPrefix, prewarmPrefix, prewarmConversation, rewarmConversation |
