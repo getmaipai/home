@@ -2,7 +2,7 @@
 // words on the screen. A blank frame: it says it cannot tell. Stand-ins: the Stack's picture reader knows the screens this test rendered (it
 // matches a frame to a screen by its look, as a reader that knew these titles would), the picture sorter calls any frame with detail "media"
 // and a flat one "unsure", and the model asks to look at the screen when it hears the question. Everything else is the real hub and robot.
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import sharp from "sharp";
 import { FakeStack, wavWithBursts } from "./fakeStack";
 import { HomeProcess, pairRobot, type Session } from "./homeProcess";
@@ -38,7 +38,8 @@ const imageOf = (request: any): string | null => {
   return found ? found[1]! : null;
 };
 
-beforeAll(async () => {
+// A fresh Home for every case: a shared one carried the conversation and its earlier looks into the next case.
+beforeEach(async () => {
   const known: Array<{ title: string; sig: number[] }> = [{ title: TITLE, sig: await signature(await frame(TITLE)) }];
   stack = new FakeStack(
     async (request) => {
@@ -84,7 +85,7 @@ beforeAll(async () => {
   }
 }, 240_000);
 
-afterAll(async () => { robot?.stop(); await stack?.stop(); await home?.destroy(); });
+afterEach(async () => { robot?.stop(); await stack?.stop(); await home?.destroy(); });
 
 async function askAbout(picture: Uint8Array): Promise<string> {
   stack.heard = { text: "What is playing on the television right now", language: "en", confidence: 0.95 };
