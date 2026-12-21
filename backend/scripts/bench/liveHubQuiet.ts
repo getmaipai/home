@@ -25,6 +25,12 @@ function currentTurnLineCount(hubLog: string): number {
 
 const CD_PREFIX_RE = /\bcd\s+(\S+)\s*&&/;
 
+export function isGateCommand(command: string): boolean {
+  const script = command.replace(/<<-?\s*['"]?(\w+)['"]?[\s\S]*?(\n\1\b|$)/g, "");
+  if (/^(\S*\/)?(codex|claude)\b/.test(script)) return false;
+  return /(^|&&\s*|;\s*|\|\s*|-c\s+)(perl -e '[^']*' )?((\S*\/)?bun (test\b|x vite build)|bash \S*scripts\/check\.sh|(node )?\S*vite build)/.test(script);
+}
+
 /** The worktree a running scripts/check.sh/bun test/vite build process
  * started from, WITHOUT lsof - the coordinator's own warning (this
  * host hangs in the kernel under load on an lsof call) ruled it out
@@ -50,6 +56,7 @@ function gatePidsByCwd(): Map<number, string> {
   for (const pidStr of pids) {
     try {
       const command = execSync(`ps -o command= -p ${pidStr}`, { encoding: "utf-8" }).trim();
+      if (!isGateCommand(command)) continue;
       cwds.set(Number(pidStr), CD_PREFIX_RE.exec(command)?.[1] ?? "");
     } catch {
       // a pid that exited between pgrep and ps - not a live gate
