@@ -62,6 +62,7 @@ decision history live in `docs/dev.md` and the records under `docs/plans/` and `
 - [ ] **VOLUME-PERM-01: a volume read blocked on a macOS permission prompt is noticed, and the person is told what to click** (M). Hub and engine service.
 - [ ] **PERCEPT-L5-RESTORE: a learned voice stays linked after a hub restart; unskip its accept test** (S). `backend/tests/accept/voice_learn.test.ts` has failed since `05c0bc2be` and is skipped.
 - [ ] **PERCEPT-ACCEPT-01: four robot accept tests fail on main** (M). In `backend/tests/accept/`, `whats_playing.test.ts` PERCEPT-01 ("the screen was never read") and PERCEPT-L3, `voice_enrolled.test.ts` and `voice_learn.test.ts` ("the model was not told who was speaking") fail on main. Done when each passes run alone, with no weakened assertion.
+- [ ] **VOICE-DUPLEXTEST-01: three duplex voice tests fail on main** (S). `backend/src/lib/duplexGateWire.test.ts` (two gate tests about the companion name) and `duplexSleep.test.ts` (a short sleep phrase with nothing playing). Done when all three pass with the gates unchanged or the cause fixed.
 - [ ] **VOLUME-PERM-01: a volume read blocked on a macOS permission prompt is noticed, and the person is told what to click** (M). Hub and engine service.
 - [x] **GATE-OLD-01: the tool-gate latch tests pass again** (S). `backend/tests/turnMachine/toolGates.test.ts`, 4 failures that predate 2026-12-20. Landed 2026-12-21 (5af06a1).
 - [ ] **VOLUME-PERM-01: a volume read blocked on a macOS permission prompt is noticed, and the person is told what to click** (M). Hub and engine service.
