@@ -12,8 +12,9 @@ import type { Database } from "bun:sqlite";
 // PC-GRANTS-01: computer_access; coding_computers paired_by_person_id, ceiling, offered_folders, hub_host
 // PC-GRANTS-01: computer_audit and its append-only triggers
 // PERCEPT-19: thing_memory table
+// DEV-06: unattended_usage, the per-person daily record for background work.
 // PERCEPT-62: thing_memory.companion_id and biometric_prints.companion_id
-export const CURRENT_SCHEMA_VERSION = 198;
+export const CURRENT_SCHEMA_VERSION = 199;
 
 export class SchemaTooNewError extends Error {
   constructor(
