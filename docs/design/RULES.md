@@ -626,6 +626,7 @@ Owner-approved: 2026-10-21
 Owner-approved: 2026-10-22 (R1 widened to look results, per docs/design/look-component-2026-10-22.md)
 Owner-approved: 2026-12-13
 Owner-approved: 2026-12-14 (R1: a one-hour history of views, in memory only)
+Owner-approved: 2026-12-21 (R1: guesses of age, gender, race and expression, and a returned smile; R5: an age guess may only tighten)
 
 Governs: backend/src/lib/robotVision.ts, backend/src/routes/devices.ts (`/me/vision`), backend/src/lib/turnMachine/**, frontend/src/apps/settings/**
 
@@ -645,6 +646,15 @@ R1. **A picture from a robot is looked at once and dropped.** The robot posts on
     queue. No route returns any of them, and no person, admin included, can read them; the history above is heard only through that robot. Logs carry counts
     and timings only, never a label, tag or detail. The one exception is the place records of the Place memory section below, which are
     records of a place and never a picture, a crop or a person.
+
+    For each face in that picture the Stack may also estimate age, gender, race and expression. Each is a guess with a confidence,
+    held per robot in this process's memory under the same 90 second limit, never written to disk, a stored turn (except a spoken
+    answer), memory, the view history, place or face memory, a notification, a log or a stat, returned by no route, and off until an
+    admin turns it on. A guess is worded as a guess. It is said only when a person asks, never unprompted or in a notice, and is used
+    for nothing else except R5's tightening. An enrolled person is described by who they are, never by an age, gender or race guess. A
+    child's turn gets none of these guesses. With the same setting on and `robot.vision` at `continual`, the robot may also read the expression of the largest face in
+    its own camera frame, on the robot, to return a smile with a movement; the crop is dropped at once, nothing is sent or stored,
+    and only a count is logged.
 R2. **Only the robot's own session reaches it, and the setting decides.** The route is in the robot-session allow-list and nowhere else;
     it needs a robot device session. `robot.vision` is per robot and admin-set: `continual` (default), `on_demand` (a picture only for
     an ask) or `none` (every picture refused, nothing kept). Pictures are rate limited, size limited and must be JPEG.
@@ -653,7 +663,8 @@ R3. **The look is context, never a claim.** A live description rides into that r
     and to say plainly when it cannot see. It applies to every age band; a child's or teen's robot gets the same data protections and the usual output gate.
 R4. **A robot turn still carries no picture.** The turn route's rule that pictures ride only on written chat turns is unchanged; the
     robot's look reaches the model only as the description above.
-R5. Recognition only names; it never raises an age band or authorizes an action, and it never opens memory, with one exception. On a robot, a voice that matches an enrolled adult's own voice print at the confirmed level, while that adult's voice print enrollment is on, is speaker evidence for that adult's own memory, and only while no other person is present. It never applies to a child or a teen, never to a face match alone, never to a claimed name, and never to another person's memory. When the match is anything less than confirmed, the turn is treated as an unknown speaker.
+R5. Recognition only names; it never raises an age band or authorizes an action, and it never opens memory, with one exception. On a robot, a voice that matches an enrolled adult's own voice print at the confirmed level, while that adult's voice print enrollment is on, is speaker evidence for that adult's own memory, and only while no other person is present. It never applies to a child or a teen, never to a face match alone, never to a claimed name, and never to another person's memory. When the match is anything less than confirmed, the turn is treated as an unknown speaker. An age guess from R1 may make a turn stricter and never looser: a face that may be a
+minor's sets the child result for an unknown speaker, whatever the robot's controls say. It never changes an identified person's own band.
 
 ## Place memory
 
@@ -736,6 +747,12 @@ A4. **A device turn still carries no audio.** The turn route accepts no sound; e
 A5. **A heard sound may move a robot's head and wake it, never speak for it.** On a robot an admin set to `continual` (A2), a doorbell or knock earns one slow look toward the sound, and a smoke alarm, siren, glass break or shouting may also wake it and send each owner one notice, "Something may be wrong, check the room." The robot says nothing aloud, makes no detection or safety claim, never sends the event to the safety-alarm module (A3, decision 17), and stores no class, score or bearing (A1); looks and scans pause in quiet hours, safety events do not, and a child's device or a guest never enables it.
 
 A6. **A voice print is held in memory only, for any voice, and says whether a voice is the same one heard before, never who it is.** A device may keep a print of any voice it hears (an adult, a child, a guest or a loudspeaker), only to tell whether a new turn is a voice it has heard before and to give the addressed gate a cue about it. No print is written to disk, a log, a backup or the cloud, a print expires after 30 days of not being heard, and a restart clears them all. A print never carries a name or a person id, and linking a print to a person still needs that person's own `person.voice.match` opt-in (A2). This narrows A1 and A2 instead of breaking them: prints join the things A1 keeps off disk, and A2's "never identify a person it is not enrolled to recognise" still holds because an unlinked print stays "a voice heard before", never a name.
+
+A7. **How a person's own words sounded may be noticed once and dropped.** For an utterance a person spoke to Home, the Stack may
+    classify how it sounded from a closed list (whisper, laugh, raised voice, crying, sigh). The result rides into that turn as
+    labelled background data marked as a guess, may shape how the reply is spoken, and is dropped with the turn. It is never written
+    to disk, a stored turn, memory, a log or a stat, never changes a band, a gate or a permission, and Home never states a person's
+    mood as a fact. An admin turns it on. This narrows A1 and A4 for that list alone. (Owner-approved 2026-12-21.)
 
 ## Robot notices
 
