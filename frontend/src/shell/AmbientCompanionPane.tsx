@@ -20,6 +20,7 @@ import { CompanionStage, type CompanionStageHistoryItem, type StageMode } from "
 import { CompanionAvatar } from "@maipai/ui/src/elements/companion-avatar";
 import { CompanionPackPlayer } from "@maipai/ui/src/elements/companion-pack";
 import type { CompanionPackData } from "@maipai/ui/src/elements/companion-pack";
+import { companionJobSignals } from "@/shell/companionJobSignals";
 import { packStateFor, usePackSpeech, type AvatarPack } from "@/shell/companionPack";
 import { RobotFace, ROBOT_FACE_COLORS, type RobotFaceColor, type RobotFaceExpression } from "@maipai/ui/src/elements/robot-face";
 import { Avatar as SeededAvatar } from "@maipai/ui/src/primitives/Avatar";
@@ -210,9 +211,9 @@ function RuntimeControls({ register, registerCall, side }: { register: (actions:
   return null;
 }
 
-function SideChat({ person, companionName, clips, still, mouthStill, pack, bot, incognito, onRing, register, registerCall, side, ask, finding, findMe, onClose }: {
+function SideChat({ person, companionId, companionName, clips, still, mouthStill, pack, bot, incognito, onRing, register, registerCall, side, ask, finding, findMe, onClose }: {
   onClose: () => void;
-  person: Roster; companionName: string; clips?: CompanionClips; still?: string; pack?: AvatarPack | null; mouthStill?: string | null; bot?: DeviceInfo; incognito: boolean; finding: boolean; findMe: () => void;
+  person: Roster; companionId: string; companionName: string; clips?: CompanionClips; still?: string; pack?: AvatarPack | null; mouthStill?: string | null; bot?: DeviceInfo; incognito: boolean; finding: boolean; findMe: () => void;
   onRing: (ring: AmbientRing | undefined) => void;
   register: (actions: Pick<AmbientPaneControl, "ask"> | null) => void; registerCall: (start: (() => void) | null) => void;
   side: ReturnType<typeof useSideChat>;
@@ -224,14 +225,14 @@ function SideChat({ person, companionName, clips, still, mouthStill, pack, bot, 
           <TemporaryChatContext.Provider value={{ on: incognito }}>
             <RuntimeControls register={register} registerCall={registerCall} side={side} />
             <ThreadSignal onRing={onRing} />
-            <StageBody person={person} personId={person.id} companionName={companionName} clips={clips} still={still} mouthStill={mouthStill} pack={pack} bot={bot} registerCall={registerCall} side={side} ask={ask} finding={finding} findMe={findMe} onClose={onClose} />
+            <StageBody person={person} personId={person.id} companionId={companionId} companionName={companionName} clips={clips} still={still} mouthStill={mouthStill} pack={pack} bot={bot} registerCall={registerCall} side={side} ask={ask} finding={finding} findMe={findMe} onClose={onClose} />
           </TemporaryChatContext.Provider>
         </AdminContext.Provider>
       </ChatAgeBandContext.Provider>
   </AssistantRuntimeProvider>;
 }
 
-function StageBody({ person, personId, companionName, clips, still, mouthStill, pack, bot, registerCall, side, ask, finding, findMe, onClose }: { onClose: () => void; person: Roster; personId: string; companionName: string; clips?: CompanionClips; still?: string; pack?: AvatarPack | null; mouthStill?: string | null; bot?: DeviceInfo; registerCall: (start: (() => void) | null) => void; side: ReturnType<typeof useSideChat>; ask(text: string): void; finding: boolean; findMe: () => void }) {
+function StageBody({ person, personId, companionId, companionName, clips, still, mouthStill, pack, bot, registerCall, side, ask, finding, findMe, onClose }: { onClose: () => void; person: Roster; personId: string; companionId: string; companionName: string; clips?: CompanionClips; still?: string; pack?: AvatarPack | null; mouthStill?: string | null; bot?: DeviceInfo; registerCall: (start: (() => void) | null) => void; side: ReturnType<typeof useSideChat>; ask(text: string): void; finding: boolean; findMe: () => void }) {
   const aui = useAui();
   const phone = useBreakpoint().tier === "phone";
   const messages = useAuiState((state) => state.thread.messages) as unknown as Array<Record<string, unknown>>;
@@ -255,9 +256,12 @@ function StageBody({ person, personId, companionName, clips, still, mouthStill, 
   // Issue 275: a call after 30 idle minutes starts a fresh chat; if that check fails the call still opens on the current one.
   const openCall = useCallback(() => { if (!statusReady || !sttInstalled) return; void prepareCall().catch(() => undefined).then(() => { setWakeOpened(true); void requestMic(); }); }, [prepareCall, requestMic, statusReady, sttInstalled]);
   useEffect(() => { registerCall(openCall); return () => registerCall(null); }, [openCall, registerCall]);
-  const signals = useCompanionSignals({ personId, messages: messages as never, running, jobRunning: false, jobWaiting: false, runningJobIds: new Set(), doneJobIds: new Set(), isSpeaking: side.isSpeaking || (voiceOpen && session.mode === "speaking"), listening: voiceOpen && session.mode === "listening" || dictating });
+  // COMP-05: work running in the background for this companion shows on the avatar.
+  const work = useQuery({ queryKey: ["companion-job-signals", companionId], queryFn: () => api.companionActivity(companionId), enabled: !!companionId, refetchInterval: 15_000 });
+  const jobs = useMemo(() => companionJobSignals(work.data?.activity ?? []), [work.data]);
+  const signals = useCompanionSignals({ personId, messages: messages as never, running, ...jobs, isSpeaking: side.isSpeaking || (voiceOpen && session.mode === "speaking"), listening: voiceOpen && session.mode === "listening" || dictating });
   const mode: StageMode = voiceOpen ? (session.mode === "listening" ? "listening" : session.mode === "speaking" ? "speaking" : "thinking") : signals.wanted.listening ? "listening" : signals.wanted.speaking ? "speaking" : signals.wanted.working ? "working" : signals.wanted.thinking ? "thinking" : "idle";
-  const stateWord = status === "ready" ? (voiceOpen ? "On a call" : mode === "idle" ? "Ready" : mode[0]!.toUpperCase() + mode.slice(1)) : engineDownReason(status);
+  const stateWord = status === "ready" ? (voiceOpen ? "On a call" : signals.wanted.needs_you ? "Needs you" : mode === "idle" ? "Ready" : mode[0]!.toUpperCase() + mode.slice(1)) : engineDownReason(status);
   const runningTool = (last?.content as Array<{ type?: string; status?: string | { type?: string }; name?: string; toolName?: string }> | undefined)?.find((part) => (part.type === "tool-call" || part.type === "tool_call") && (typeof part.status === "string" ? part.status : part.status?.type) === "running");
   const workingLine = runningTool ? runningTool.name ?? runningTool.toolName ?? "Working" : undefined;
   const spoken = useSpokenReply(messages, side.turnSchedulerRef.current, voiceOpen || (side.ttsAvailable && side.readAloud));
@@ -271,7 +275,7 @@ function StageBody({ person, personId, companionName, clips, still, mouthStill, 
     : pack
     ? <CompanionPackPlayer pack={pack.manifest as unknown as CompanionPackData} baseUrl={pack.url} state={packStateFor(mode)} tier="auto" speech={mode === "speaking" ? packSpeech : undefined} />
     : clips
-    ? <CompanionAvatar name={companionName} clips={clips} size="fill" state={mouthStill && mode === "speaking" ? "speaking" : characterState} animated mouth={mouth} />
+    ? <CompanionAvatar name={companionName} clips={clips} size="fill" state={mouthStill && mode === "speaking" ? "speaking" : characterState} animated mouth={mouth} once={signals.once} />
     : still ? <img src={still} alt={companionName} className="h-full w-full object-contain" /> : <SeededAvatar name={companionName} seed={companionName} />;
   const character = <CueMotion>{faceOf}</CueMotion>;
   const callDisabled = status !== "ready" || !side.sttInstalled;
@@ -373,6 +377,6 @@ export function useAmbientCompanionPane({ person, companionName, companionId, av
   const filesTab = { id: "files", label: i18n._({ id: "Files", message: "Files" }), content: <section aria-label={i18n._({ id: "Recent files", message: "Recent files" })} className="flex flex-col gap-3 p-4"><p>{i18n._({ id: "These are your recent files. Home does not currently record which companion produced or was asked about each file.", message: "These are your recent files. Home does not currently record which companion produced or was asked about each file." })}</p>{files.isLoading ? <p>{i18n._({ id: "Loading files", message: "Loading files" })}</p> : (files.data?.items ?? []).filter((item) => item.owner.id === person.id).map((item) => <Link key={item.id} to={`/files?file=${encodeURIComponent(item.id)}`}>{item.name}</Link>)}</section> };
   const roomLine = bot ? (bot.online ? bot.area ? `In the ${bot.area.toLowerCase()}${bot.state?.battery_level != null ? `, on battery ${formatUnit(bot.state.battery_level, "percent")}` : bot.state?.on_battery === false ? ", plugged in" : ""}` : "Online" : `Offline since ${formatTime(bot.lastSeenAt ?? bot.createdAt, { hour: "numeric", minute: "2-digit" })}`) : undefined;
   const paneTitle = companionName;
-  const companionTab = { id: "companion", label: i18n._({ id: "Talk", message: "Talk" }), content: companionId ? <>{paneCard}{openError ? <p role="alert">{i18n._({ id: "Could not open that conversation. Check your connection and try again.", message: "Could not open that conversation. Check your connection and try again." })}</p> : null}{roomLine ? <p className="px-4 py-2 text-sm text-muted-foreground">{roomLine}</p> : null}<SideChat person={person} companionName={companionName} clips={clips} still={still} mouthStill={mouthStill} pack={pack} bot={bot} incognito={incognito} onRing={onRing} register={register} registerCall={(start) => askQueueRef.current?.registerCall(start)} side={side} ask={ask} finding={finding} findMe={findMe} onClose={() => onStateChange({ ...state, open: false })} /></> : null };
+  const companionTab = { id: "companion", label: i18n._({ id: "Talk", message: "Talk" }), content: companionId ? <>{paneCard}{openError ? <p role="alert">{i18n._({ id: "Could not open that conversation. Check your connection and try again.", message: "Could not open that conversation. Check your connection and try again." })}</p> : null}{roomLine ? <p className="px-4 py-2 text-sm text-muted-foreground">{roomLine}</p> : null}<SideChat companionId={companionId} person={person} companionName={companionName} clips={clips} still={still} mouthStill={mouthStill} pack={pack} bot={bot} incognito={incognito} onRing={onRing} register={register} registerCall={(start) => askQueueRef.current?.registerCall(start)} side={side} ask={ask} finding={finding} findMe={findMe} onClose={() => onStateChange({ ...state, open: false })} /></> : null };
   return { open: state.open, onOpenChange: (open: boolean) => { if (open) coordinatedSheets.show("companion"); else coordinatedSheets.close("companion"); onStateChange({ ...state, open }); }, pinned: state.pinned, onPinnedChange: (pinned: boolean) => onStateChange({ ...state, pinned }), openCompanionPane, companionTab, tabs: [activityTab, filesTab, settingsTab, tasksTab, historyTab], activeTab: tab, onActiveTabChange: (next: string) => { if (next === "tasks") window.dispatchEvent(new Event(AMBIENT_DONE_CLEARED_EVENT)); setTab(next); }, title: paneTitle, control: { ask, newChat, load, continueInChat, startCall: () => { openCompanionPane(); askQueueRef.current?.startCall(); } } satisfies AmbientPaneControl, headerActions: <>{wake ? <Button type="button" variant="ghost" size="icon-sm" aria-label={`${wake.listening}. Turn off`} title={`${wake.listening}. Turn off`} onClick={wake.onTurnOff}><MicIcon aria-hidden="true" /></Button> : null}{action ? <Button type="button" variant="ghost" size="icon-sm" onClick={action.onClick}>{action.label}</Button> : null}<Button type="button" variant="ghost" size="icon-sm" aria-label={i18n._({ id: "New conversation", message: "New conversation" })} title={i18n._({ id: "New conversation", message: "New conversation" })} onClick={newChat}><PlusIcon aria-hidden="true" /></Button><Button type="button" variant="ghost" size="icon-sm" aria-label={i18n._({ id: "Continue in Chat", message: "Continue in Chat" })} title={i18n._({ id: "Continue in Chat", message: "Continue in Chat" })} onClick={continueInChat}><ContinueIcon aria-hidden="true" /></Button></>, avatar, pinLabel: "Pin pane", closeLabel: "Close pane", label: i18n._({ id: "{name} companion pane", message: "{name} companion pane", values: { name: companionName } }) };
 }

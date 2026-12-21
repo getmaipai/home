@@ -147,6 +147,14 @@ describe("ambient companion pane controls", () => {
     expect(onContinue).toHaveBeenCalledWith("side-1");
   });
 
+  test("the stage asks for this companion's background work (COMP-05)", async () => {
+    spyOn(api, "conversationList").mockResolvedValue([] as never);
+    const activity = spyOn(api, "companionActivity").mockResolvedValue({ activity: [{ id: "e1", kind: "errand", state: "working" }] } as never);
+    const { result } = renderHook(() => usePane(useRealSideChat(person, "companion-1", false), noop), { wrapper });
+    render(<>{result.current.companionTab.content}</>, { wrapper });
+    await waitFor(() => expect(activity).toHaveBeenCalledWith("companion-1"));
+  });
+
   test("bot pane exposes Find me and sends the device command", async () => {
     const original = api.findRobot;
     const find = mock(async () => ({ id: "command-1" } as never));
