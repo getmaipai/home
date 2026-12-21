@@ -78,7 +78,7 @@ beforeAll(async () => {
   deviceToken = (await pairRobot(home, owner)).deviceToken;
   // The owner set this robot to adult controls with an adult companion, so even a voice it does not know is treated as an adult's.
   const robotId = ((await (await owner.get("/api/devices")).json()) as Array<{ id: string; kind: string }>).find((d) => d.kind === "robot")!.id;
-  for (const [key, value] of [["robot.controls", "adult"], ["robot.companion.id", "lively-adult"]] as const) {
+  for (const [key, value] of [["robot.controls", "adult"], ["robot.companion.id", "lively-adult"], ["robot.answer_when_addressed", false]] as const) {
     const set = await owner.put("/api/settings", { scope: `device:${robotId}`, key, value });
     expect(set.status, await set.clone().text()).toBe(200);
   }

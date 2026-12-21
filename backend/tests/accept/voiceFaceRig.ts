@@ -29,6 +29,7 @@ export async function boot(booted: HomeProcess): Promise<void> {
   const devices = (await (await owner.get("/api/devices")).json()) as { devices?: Array<{ id: string; kind: string }> } | Array<{ id: string; kind: string }>;
   robotId = (Array.isArray(devices) ? devices : devices.devices!).find((d) => d.kind === "robot")!.id;
   expect((await owner.put("/api/settings", { scope: `device:${robotId}`, key: "robot.perception.seen_before", value: true })).status).toBe(200);
+  expect((await owner.put("/api/settings", { scope: `device:${robotId}`, key: "robot.answer_when_addressed", value: false })).status).toBe(200); // these tests speak without saying its name
   const dir = join(home.dataDir, "models", "robot-assets");
   mkdirSync(dir, { recursive: true });
   for (const file of [DETECTOR_FILE, EMBEDDER_FILE]) copyFileSync(join(FACE_MODELS, file), join(dir, file));

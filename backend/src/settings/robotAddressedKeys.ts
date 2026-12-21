@@ -1,6 +1,6 @@
 import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 
-/** Talk timing, step 1: one switch per robot. Off by default. When on, the robot's voice path answers a line only on positive
+/** Talk timing, step 1: one switch per robot. On by default. When on, the robot's voice path answers a line only on positive
  *  evidence that it was meant for the robot (lib/robotAddressed.ts): its name used as address, or a follow-up right after it spoke. */
 export const ROBOT_ADDRESSED_KEY = "robot.answer_when_addressed";
 export const ROBOT_ADDRESSED_SETTINGS_KEYS = [

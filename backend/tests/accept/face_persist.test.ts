@@ -29,6 +29,8 @@ beforeAll(async () => {
   }
   ownerId = ((await (await owner.get("/api/people")).json()) as Array<{ id: string }>)[0]!.id;
   deviceToken = (await pairRobot(home, owner)).deviceToken;
+  const robotId = ((await (await owner.get("/api/devices")).json()) as Array<{ id: string; kind: string }>).find((d) => d.kind === "robot")!.id;
+  expect((await owner.put("/api/settings", { scope: `device:${robotId}`, key: "robot.answer_when_addressed", value: false })).status).toBe(200); // these tests speak without saying its name
   // The face models are installed the way Home installs them: into its models folder.
   const dir = join(home.dataDir, "models", "robot-assets");
   mkdirSync(dir, { recursive: true });
