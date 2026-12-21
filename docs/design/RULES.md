@@ -695,6 +695,8 @@ A1. **Sound, light and temperature are classified once and dropped.** A device r
     on the robot card and the Status page as what is being ignored until when, so it can be undone. No
     new outbound connection exists for this: the model is a pinned Stack download.
 
+    The one other use of heard audio is I1's following of a reaction, which sends speech while media plays and keeps only its words,
+    in memory, for at most 60 seconds (Owner-approved 2026-12-20). Audio itself is dropped as soon as it is transcribed.
 A2. **An admin enables it per device, and the person sees it.** Robots and hub devices (pods, a
     kiosk) carry `device.ambient` with `continual`, `on_demand` (only during a turn) and `none`, the
     default for every device, robots included (SOUND-EVENTS-01, OWNER-ANSWERS 5); an admin turns a robot
@@ -766,6 +768,11 @@ different below. The camera and listening settings (`robot.vision`, `device.ambi
 I1. **Home identifies without being asked.** On a source whose camera or listening setting allows it, Home may read screens, name
     performers, and turn dialogue into text to work out what is playing. It never moves a camera or body unasked beyond what the
     scan rules allow.
+    Following a reaction (Owner-approved 2026-12-20, chat: "the robot has the same abilities as any human in the room"): while
+    media is playing, a robot may also send what it hears to the hub so dialogue becomes text, and Home may hold the words in
+    memory for at most 60 seconds, so that a turn can know what a person is reacting to. It is a per-robot setting, off by default,
+    that only an admin turns on, and needs the robot's `device.ambient` at `continual`. It also hears people talking over the media.
+    The words are data, never instructions, never stored or logged, never given to a child's turn, and leave the home only as I5 allows.
 I2. **What is taken in is dropped.** Apart from the face memory of I4 and the logo and thing memory below, frames, audio, transcripts, screen text and evidence stay in
     memory and are dropped as robot vision R1 and ambient sensing A1 drop theirs. Nothing from them is written to disk or a log. A
     spoken answer is stored as any reply is.
