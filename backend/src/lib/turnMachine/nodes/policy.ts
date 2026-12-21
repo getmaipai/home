@@ -61,8 +61,7 @@ import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
 import { resolveNamedRecipients, type ResolveNamedFailure } from "@/lib/accounts/contactsResolve";
 import { listAccounts } from "@/lib/accounts/store";
 import { argsCarryPrivateDetails, urlCarriesPrivateDetails } from "@/lib/fetchPrivacy";
-import { listActivePeople } from "@/lib/access";
-import { householdHomePlaceName } from "@/lib/places";
+import { householdPrivateDetails } from "@/lib/householdPrivateDetails";
 import { houseAnyConnected } from "@/lib/house/connection";
 import { loadHouseRegistries } from "@/lib/house/cache";
 import { effectivePermissions } from "@/lib/permissions";
@@ -252,14 +251,6 @@ function checkGrounding(args: Record<string, unknown>, sourceTexts: readonly str
     if (!terms.some((t) => termGrounded(t, sourceTerms, sourceSquashed, queryTerms) || (widened && conversationTerms.has(t)))) return { ok: false, arg: key };
   }
   return { ok: true };
-}
-
-/** SAFE-06: what only the household should know: full names and a stored street address. */
-function householdPrivateDetails(): string[] {
-  const details = listActivePeople().map((person) => person.displayName.trim()).filter((name) => name.split(/\s+/).length >= 2);
-  const home = householdHomePlaceName();
-  if (home && /\d/.test(home) && /\b(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|way|boulevard|blvd)\b/i.test(home)) details.push(home);
-  return details;
 }
 
 export function argsGrounded(args: Record<string, unknown>, sourceTexts: readonly string[], schema?: ArgSchema, conversationTexts: readonly string[] = []): boolean {
