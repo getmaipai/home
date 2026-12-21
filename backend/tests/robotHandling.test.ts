@@ -94,8 +94,8 @@ describe("a live handling line", () => {
   test("is returned as audio when the model and voice are quick enough", async () => {
     const { deviceId } = await robot();
     const { liveHandlingLine } = await lib();
-    const line = await liveHandlingLine(deviceId, "held", { complete: says("Still up here, are we?"), now: 1_000 });
-    expect(line?.text).toBe("Still up here, are we?");
+    const line = await liveHandlingLine(deviceId, "held", { complete: says("Still up here, I see."), now: 1_000 });
+    expect(line?.text).toBe("Still up here, I see.");
     expect(new TextDecoder().decode(line!.bytes)).toContain("Still up here");
   });
 
@@ -129,4 +129,17 @@ describe("the robot's view", () => {
     expect((await client.post("/api/devices/me/handling", { event: "dancing" })).status).toBe(400);
     expect([200, 204]).toContain((await client.post("/api/devices/me/handling", { event: "held" })).status);
   });
+});
+
+// Found on a robot (2026-12-21): a carried robot asked "is it bumpy where you are?" with its microphone closed, so the answer got nothing back.
+test("a line that asks a question is never stored or made live", async () => {
+  const ask = async () => ({ ok: true as const, value: { text: "Is it bumpy where you are?\nWhat a bumpy ride." } });
+  const { __resetHandlingForTests, refreshHandlingPool, poolClips, liveHandlingLine } = await lib();
+  __resetHandlingForTests();
+  await refreshHandlingPool("question-robot", { complete: ask as never, now: 1 });
+  const texts = poolClips("question-robot").map((clip) => clip.text);
+  expect(texts.some((text) => text.includes("?"))).toBe(false);
+  expect(texts).toContain("What a bumpy ride.");
+  const onlyAsks = async () => ({ ok: true as const, value: { text: "Where are we going?" } });
+  expect(await liveHandlingLine("question-robot", "held", { complete: onlyAsks as never, now: 100_000 })).toBeNull();
 });
