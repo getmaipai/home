@@ -3237,6 +3237,7 @@ export const priceWatches = sqliteTable("price_watches", {
   provenance: text("provenance").notNull(),
   hlc: text("hlc").notNull(),
   companionId: text("companion_id"),
+  pausedAt: text("paused_at"),
 }, (table) => [index("price_watches_person_idx").on(table.personId)]);
 
 /** INBOUND-TELEGRAM-01: a Telegram account one adult linked to their own profile (the numeric id only). Never synced. */

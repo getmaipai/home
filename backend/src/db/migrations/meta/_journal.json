@@ -1779,12 +1779,19 @@
       "when": 1797816885786,
       "tag": "0254_little_vargas",
       "breakpoints": true
-    }
-    ,{
+    },
+    {
       "idx": 255,
       "version": "6",
       "when": 1797816885787,
       "tag": "0255_unattended_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 256,
+      "version": "6",
+      "when": 1797827425606,
+      "tag": "0256_absurd_chimera",
       "breakpoints": true
     }
   ]

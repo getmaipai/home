@@ -9,6 +9,7 @@ import { fetchHouseRegistry, type HouseEntity } from "@/lib/house/registry";
 import { describeSchedule, plainName } from "@/lib/house/scheduleTool";
 import { scheduleActor } from "@/lib/schedules/guard";
 import { adminScheduleCount, cancelSchedule, defaultZone, listOwnSchedules, type PublicSchedule, type ScheduleDeps } from "@/lib/schedules/store";
+import { setSchedulePaused } from "@/lib/schedules/store";
 import { isOwnerOrAdminRole } from "@/wire";
 
 export type HouseSchedulesDeps = { schedule?: ScheduleDeps; entities: () => Promise<HouseEntity[]> };
@@ -44,6 +45,10 @@ const cancelRoute = createRoute({
     ...errorResponses({ 401: "Sign in to cancel a schedule", 403: "Not available", 404: "No such schedule of yours" }),
   },
 });
+const pauseRoute = createRoute({ method: "post", path: "/{id}/pause", tags: ["House"], summary: "Pause or resume my device schedule", middleware: [requireAuth] as const,
+  request: { params: z.object({ id: z.string().min(1) }), body: { content: { "application/json": { schema: z.object({ paused: z.boolean() }) } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "Updated." }, ...errorResponses({ 401: "Sign in to change a schedule", 403: "Not available", 404: "No such schedule of yours" }) },
+});
 
 export const houseSchedulesRoutes = apiRouter();
 
@@ -65,4 +70,10 @@ houseSchedulesRoutes.openapi(cancelRoute, async (c) => {
   if (!scheduleActor({ id: person.id, role: person.role })) return c.json(REFUSED, 403);
   const result = await cancelSchedule(person.id, c.req.valid("param").id, deps().schedule);
   return result.ok ? c.json({ ok: true as const }, 200) : c.json({ error: "That schedule is not there any more. Refresh the list and try again." }, 404);
+});
+houseSchedulesRoutes.openapi(pauseRoute, async (c) => {
+  const person = c.get("person");
+  if (!scheduleActor({ id: person.id, role: person.role })) return c.json(REFUSED, 403);
+  const result = await setSchedulePaused(person.id, c.req.valid("param").id, c.req.valid("json").paused, deps().schedule);
+  return result.ok ? c.json({ ok: true as const }, 200) : c.json({ error: "That schedule is not there. Refresh the list and try again." }, 404);
 });

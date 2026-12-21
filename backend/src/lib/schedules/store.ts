@@ -228,6 +228,23 @@ function refusalFor(reason: TargetReason): CreateScheduleResult {
 
 export type CancelScheduleResult = { ok: true; automationRemoved: boolean } | { ok: false; reason: "not_found" };
 
+export async function setSchedulePaused(personId: string, taskId: string, paused: boolean, deps: ScheduleDeps = {}): Promise<{ ok: true } | { ok: false }> {
+  const row = db.select().from(scheduledTasks).where(and(eq(scheduledTasks.id, taskId), eq(scheduledTasks.person, personId), isNull(scheduledTasks.deletedAt), ne(scheduledTasks.kind, "turn"))).get();
+  if (!row) return { ok: false };
+  const stamp = (deps.now ?? (() => new Date()))().toISOString();
+  let externalRef = row.externalRef;
+  if (paused && row.executor === "home_assistant" && row.externalRef) {
+    const instance = instanceOfRow(row);
+    const connection = instance === null ? null : houseInstanceLanFetch(instance, automationDeps(deps));
+    if (connection?.ok) await deleteAutomation({ lanFetch: connection.lanFetch, token: connection.token, id: row.externalRef });
+    externalRef = null;
+  }
+  const next = { ...row, enabled: !paused, state: paused ? "paused" : "active", pausedReason: null, externalRef, updatedAt: stamp, hlc: nextHlc() };
+  db.update(scheduledTasks).set({ enabled: next.enabled, state: next.state, pausedReason: null, externalRef, updatedAt: stamp, hlc: next.hlc }).where(eq(scheduledTasks.id, taskId)).run();
+  if (!paused && next.executor === "hub") queueHubRun(next, new Date(stamp));
+  return { ok: true };
+}
+
 /** Own rows only: the owner and admins do not cancel another person's schedule (rule 6a). Deletes the automation, then tombstones the row. */
 export async function cancelSchedule(personId: string, taskId: string, deps: ScheduleDeps = {}): Promise<CancelScheduleResult> {
   const row = db.select().from(scheduledTasks).where(and(eq(scheduledTasks.id, taskId), eq(scheduledTasks.person, personId), isNull(scheduledTasks.deletedAt))).get();

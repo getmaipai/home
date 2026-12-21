@@ -179,7 +179,9 @@ const SetupReviewPage = lazyNamed(loadSetupReviewPage, "SetupReviewPage");
 // MEDIA-POLISH-01: package app pages load on demand. They carry the schema interpreter, the kit Player and Media Chrome, which pushed
 // the Routes chunk past the 4 MiB service-worker precache ceiling (vite.config.ts, src/apps/setup/preview/bundle.test.ts).
 const loadRemindersPage = () => import("@/apps/reminders/RemindersPage").then((m) => ({ default: m.RemindersPage }));
+const loadScheduledPage = () => import("@/apps/scheduled/ScheduledPage").then((m) => ({ default: m.ScheduledPage }));
 const RemindersPage = lazy(loadRemindersPage);
+const ScheduledPage = lazy(loadScheduledPage);
 const loadClockPage = () => import("@/apps/clock/ClockPage").then((m) => ({ default: m.ClockPage }));
 const ClockPage = lazy(loadClockPage);
 const loadHousePage = () => import("@/shell/pages/HousePage");
@@ -222,6 +224,7 @@ registerRoutePreloaders({
   "/settings/:section?/:detailId?": loadSettingsAreaPage,
   "/setup/review": loadSetupReviewPage,
   "/reminders": loadRemindersPage,
+  "/scheduled": loadScheduledPage,
   "/clock": loadClockPage,
   "/house": loadHousePage,
 });
@@ -753,6 +756,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
           <Route path="household" element={<Navigate to="/reminders" replace />} />
           <Route path="household/coming-up" element={<Navigate to="/reminders" replace />} />
             <Route path="reminders" element={<Suspense fallback={<PageSkeleton />}><RemindersPage /></Suspense>} />
+            <Route path="scheduled" element={<Suspense fallback={<PageSkeleton />}><ScheduledPage /></Suspense>} />
             <Route path="reminders/coming-up" element={<Navigate to="/reminders" replace />} />
             <Route path="clock" element={<Suspense fallback={<PageSkeleton />}><ClockPage /></Suspense>} />
             {UiShowcasePage ? <Route path="dev/ui" element={<UiShowcasePage person={person} />} /> : null}

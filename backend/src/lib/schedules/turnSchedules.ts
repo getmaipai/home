@@ -8,6 +8,7 @@ import { validateScheduledTask } from "@maipai/spec/records/ts/validate.js";
 import { checkFolderFor } from "@/lib/chatFolders";
 import { nextHlc } from "@/lib/hlc";
 import { newScheduledTaskId } from "@/lib/id";
+import { newJobId } from "@/lib/id";
 import { scheduleActor, type SchedulePerson } from "./guard";
 import { HUB_FIRE_JOB, nextRunOf, queueHubRun } from "./executor";
 import { defaultZone, recordOf, type TaskRow } from "./store";
@@ -128,6 +129,15 @@ export function setTurnSchedulePaused(personId: string, taskId: string, paused: 
   clearPendingFires(taskId);
   if (!paused) queueHubRun(next, now);
   return { ok: true, task: viewOf(next, now) };
+}
+
+export function runTurnScheduleNow(personId: string, taskId: string, now: Date = new Date()): TurnScheduleResult {
+  if (!actorOf(personId)) return { ok: false, reason: "not_allowed", text: "Only an adult can run a scheduled task. Ask an adult in your household to run it." };
+  const row = ownRow(personId, taskId);
+  if (!row) return { ok: false, reason: "not_allowed", text: "There is no scheduled task like that. Refresh the list and try again." };
+  clearPendingFires(taskId);
+  db.insert(scheduledJobs).values({ id: newJobId(), kind: "core", packageId: "core", job: HUB_FIRE_JOB, personId, inputs: JSON.stringify({ taskId }), when: now.toISOString(), recurring: false, nextRunAt: now.toISOString(), status: "pending", createdAt: now.toISOString() }).run();
+  return { ok: true, task: viewOf(row, now) };
 }
 
 export function listTurnSchedules(personId: string, now: Date = new Date()): TurnScheduleView[] {

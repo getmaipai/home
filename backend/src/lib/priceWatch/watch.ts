@@ -73,7 +73,7 @@ export async function checkWatch(row: WatchRow, read: PageReader = fetchPage, no
 export async function createWatch(personId: string, input: { url: string; below: number; label?: string }, read: PageReader = fetchPage, companionId: string | null = null): Promise<WatchRow | "full" | "refused"> {
   if (!isAdultRole(db.select().from(people).where(eq(people.id, personId)).get()?.role ?? "")) return "refused";
   if (listWatches(personId).length >= MAX_WATCHES) return "full";
-  const row: WatchRow = { id: newPriceWatchId(), personId, url: input.url, label: input.label ?? null, below: input.below, currency: null, status: "confirming", failures: 0, observations: [], createdAt: new Date().toISOString(), deletedAt: null, provenance: "home", hlc: nextHlc(), companionId };
+  const row: WatchRow = { id: newPriceWatchId(), personId, url: input.url, label: input.label ?? null, below: input.below, currency: null, status: "confirming", failures: 0, observations: [], createdAt: new Date().toISOString(), deletedAt: null, provenance: "home", hlc: nextHlc(), companionId, pausedAt: null };
   db.insert(priceWatches).values(row).run();
   return checkWatch(row, read);
 }
@@ -94,9 +94,17 @@ export function removeWatch(personId: string, id: string): boolean {
   return true;
 }
 
+export function setWatchPaused(personId: string, id: string, paused: boolean): boolean {
+  const row = own(personId, id);
+  if (!row) return false;
+  db.update(priceWatches).set({ pausedAt: paused ? new Date().toISOString() : null, hlc: nextHlc() }).where(and(eq(priceWatches.id, id), eq(priceWatches.personId, personId), isNull(priceWatches.deletedAt))).run();
+  return true;
+}
+const isPaused = (row: WatchRow) => row.pausedAt !== null;
+
 export async function checkDueWatches(read: PageReader = fetchPage, now = new Date()): Promise<number> {
   const due = db.select().from(priceWatches).where(isNull(priceWatches.deletedAt)).all()
-    .filter((row) => (row.status === "watching" || row.status === "reached") && now.getTime() - Date.parse(row.observations.at(-1)?.at ?? row.createdAt) >= CHECK_EVERY_MS);
+    .filter((row) => row.pausedAt === null && (row.status === "watching" || row.status === "reached") && now.getTime() - Date.parse(row.observations.at(-1)?.at ?? row.createdAt) >= CHECK_EVERY_MS);
   const adults = new Set(db.select().from(people).all().filter((person) => !person.deletedAt && isAdultRole(person.role)).map((person) => person.id));
   const mine = due.filter((row) => adults.has(row.personId));
   let checked = 0;

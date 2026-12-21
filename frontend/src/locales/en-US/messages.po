@@ -4595,7 +4595,7 @@ msgstr "Backup storage limit (GB)"
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:264
+#: src/shell/Routes.tsx:267
 msgid "Backups"
 msgstr "Backups"
 
@@ -6025,7 +6025,7 @@ msgstr "Chat settings"
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:267
+#: src/shell/Routes.tsx:270
 msgid "Chat showcase"
 msgstr "Chat showcase"
 
@@ -7405,7 +7405,7 @@ msgstr "Command"
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:265
+#: src/shell/Routes.tsx:268
 msgid "Commands"
 msgstr "Commands"
 
@@ -8176,7 +8176,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "Could not delete this voice. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:599
+#: src/shell/Routes.tsx:602
 msgid "Could not discard Incognito chats. Try again."
 msgstr "Could not discard Incognito chats. Try again."
 
@@ -8644,6 +8644,11 @@ msgid "Could not load your saved articles. Check that Home is running, then try 
 msgstr "Could not load your saved articles. Check that Home is running, then try again."
 
 #. js-lingui-explicit-id
+#: src/apps/scheduled/ScheduledPage.tsx:43
+msgid "Could not load your scheduled items. Check your connection and try again."
+msgstr "Could not load your scheduled items. Check your connection and try again."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:181
 msgid "Could not load your sessions."
 msgstr "Could not load your sessions."
@@ -8767,7 +8772,7 @@ msgstr "Could not push. Try again."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:335
-#: src/shell/Routes.tsx:473
+#: src/shell/Routes.tsx:476
 msgid "Could not reach {name}. Try again."
 msgstr "Could not reach {name}. Try again."
 
@@ -9344,7 +9349,7 @@ msgstr "Cover art"
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/MusicWorkspacePage.tsx:111
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:615
+#: src/shell/Routes.tsx:618
 msgid "Create"
 msgstr "Create"
 
@@ -9953,6 +9958,10 @@ msgstr "Degrees Fahrenheit, like 72 F."
 #: src/apps/code/SessionRow.tsx:125
 #: src/apps/people/VoiceEnrollmentBody.tsx:105
 #: src/apps/reminders/ListMenu.tsx:38
+#: src/apps/scheduled/ScheduledPage.tsx:37
+#: src/apps/scheduled/ScheduledPage.tsx:38
+#: src/apps/scheduled/ScheduledPage.tsx:39
+#: src/apps/scheduled/ScheduledPage.tsx:40
 #: src/apps/settings/CommandsSection.tsx:203
 #: src/apps/settings/VoiceManagerSection.tsx:127
 #: src/shell/library/LibraryItems.tsx:57
@@ -10028,6 +10037,11 @@ msgstr "Delete list"
 #: src/shell/pages/StorageMove.tsx:147
 msgid "Delete old copy"
 msgstr "Delete old copy"
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/ScheduledPage.tsx:37
+msgid "Delete schedule: {what}"
+msgstr "Delete schedule: {what}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:121
@@ -12004,7 +12018,7 @@ msgstr "Find anything across your household."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:286
-#: src/shell/Routes.tsx:473
+#: src/shell/Routes.tsx:476
 msgid "Find me"
 msgstr "Find me"
 
@@ -13722,8 +13736,8 @@ msgstr "Holds what some downloads ask for before they start."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:613
-#: src/shell/Routes.tsx:673
+#: src/shell/Routes.tsx:616
+#: src/shell/Routes.tsx:676
 msgid "Home"
 msgstr "Home"
 
@@ -17185,7 +17199,7 @@ msgstr "Level: {toFixed} percent"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:616
+#: src/shell/Routes.tsx:619
 msgid "Library"
 msgstr "Library"
 
@@ -19387,8 +19401,8 @@ msgstr "Mealie API token"
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:614
-#: src/shell/Routes.tsx:673
+#: src/shell/Routes.tsx:617
+#: src/shell/Routes.tsx:676
 msgid "Media"
 msgstr "Media"
 
@@ -20634,7 +20648,7 @@ msgstr "New alarm"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1541
-#: src/shell/Routes.tsx:509
+#: src/shell/Routes.tsx:512
 msgid "New chat"
 msgstr "New chat"
 
@@ -21224,6 +21238,16 @@ msgstr "No matching projects"
 #: src/shell/pages/MusicComposer.tsx:285
 msgid "No music model"
 msgstr "No music model"
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/ScheduledPage.tsx:39
+msgid "No next check shown"
+msgstr "No next check shown"
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/ScheduledPage.tsx:37
+msgid "No next run"
+msgstr "No next run"
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:99
@@ -22062,6 +22086,11 @@ msgstr "Nothing remembered yet."
 #: src/shell/pages/WikipediaPage.tsx:95
 msgid "Nothing saved yet. Open an article and press Save to keep it here."
 msgstr "Nothing saved yet. Open an article and press Save to keep it here."
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/ScheduledPage.tsx:41
+msgid "Nothing scheduled yet."
+msgstr "Nothing scheduled yet."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:181
@@ -23064,8 +23093,8 @@ msgid "Open {title}"
 msgstr "Open {title}"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:513
-#: src/shell/Routes.tsx:514
+#: src/shell/Routes.tsx:516
+#: src/shell/Routes.tsx:517
 msgid "Open a clip in the Studio first"
 msgstr "Open a clip in the Studio first"
 
@@ -23080,7 +23109,7 @@ msgid "Open a song from your list, then choose Studio."
 msgstr "Open a song from your list, then choose Studio."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:511
+#: src/shell/Routes.tsx:514
 msgid "Open Activity"
 msgstr "Open Activity"
 
@@ -23162,7 +23191,7 @@ msgid "Open in Studio"
 msgstr "Open in Studio"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:510
+#: src/shell/Routes.tsx:513
 msgid "Open Library"
 msgstr "Open Library"
 
@@ -23214,7 +23243,7 @@ msgstr "Open result"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/HousePage.tsx:46
-#: src/shell/Routes.tsx:512
+#: src/shell/Routes.tsx:515
 msgid "Open Settings"
 msgstr "Open Settings"
 
@@ -23700,6 +23729,9 @@ msgstr "Paul"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:49
+#: src/apps/scheduled/ScheduledPage.tsx:37
+#: src/apps/scheduled/ScheduledPage.tsx:38
+#: src/apps/scheduled/ScheduledPage.tsx:39
 #: src/apps/settings/ReferenceLibrarySettings.tsx:277
 #: src/shell/pages/MusicStudioView.tsx:161
 msgid "Pause"
@@ -23741,6 +23773,7 @@ msgstr "Pause coding requests until you resume. This does not delete keys."
 #: src/apps/code/codeTranscript.ts:61
 #: src/apps/reminders/DeviceSchedulesView.tsx:29
 #: src/apps/reminders/ErrandsView.tsx:16
+#: src/apps/scheduled/ScheduledPage.tsx:39
 #: src/apps/settings/AssistantKeysSettings.tsx:65
 #: src/apps/settings/ReferenceLibrarySettings.tsx:89
 #: src/shell/pages/settings/RoutinesView.tsx:20
@@ -23831,7 +23864,7 @@ msgstr "Percent of the normal text size. \"Preset\" follows your ease of use cho
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:260
+#: src/shell/Routes.tsx:263
 msgid "Performance"
 msgstr "Performance"
 
@@ -25632,7 +25665,7 @@ msgstr "Red"
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
 #: src/shell/pages/MusicStudioView.tsx:201
-#: src/shell/Routes.tsx:514
+#: src/shell/Routes.tsx:517
 msgid "Redo"
 msgstr "Redo"
 
@@ -26133,7 +26166,7 @@ msgstr "Repair issues"
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:262
+#: src/shell/Routes.tsx:265
 msgid "Repairs"
 msgstr "Repairs"
 
@@ -26485,6 +26518,9 @@ msgstr "Results copied."
 #: src/apps/code/CodeThread.tsx:227
 #: src/apps/code/CodeThread.tsx:260
 #: src/apps/reminders/ErrandsView.tsx:50
+#: src/apps/scheduled/ScheduledPage.tsx:37
+#: src/apps/scheduled/ScheduledPage.tsx:38
+#: src/apps/scheduled/ScheduledPage.tsx:39
 msgid "Resume"
 msgstr "Resume"
 
@@ -26531,6 +26567,7 @@ msgstr "Off, Home's own engine does this. Turn on only after the Stack has been 
 #: src/apps/code/CodeThread.tsx:260
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/reminders/RemindersPage.tsx:203
+#: src/apps/scheduled/ScheduledPage.tsx:43
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
 #: src/shell/GlobalMiniPlayer.tsx:167
@@ -27065,6 +27102,12 @@ msgstr "Run checks now"
 #: src/shell/pages/MicTestPage.tsx:49
 msgid "Run microphone test"
 msgstr "Run microphone test"
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/ScheduledPage.tsx:37
+#: src/apps/scheduled/ScheduledPage.tsx:39
+msgid "Run now"
+msgstr "Run now"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:23
@@ -27650,6 +27693,7 @@ msgstr "Schedule maintenance"
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:39
 #: src/apps/reminders/SmartListView.tsx:14
+#: src/apps/scheduled/ScheduledPage.tsx:35
 #: src/shell/pages/status/StatusBoard.tsx:26
 msgid "Scheduled"
 msgstr "Scheduled"
@@ -28711,7 +28755,7 @@ msgstr "Setting up your AI"
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:47
-#: src/shell/Routes.tsx:673
+#: src/shell/Routes.tsx:676
 msgid "Settings"
 msgstr "Settings"
 
@@ -28998,7 +29042,7 @@ msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:575
+#: src/shell/Routes.tsx:578
 msgid "Show me around"
 msgstr "Show me around"
 
@@ -30766,7 +30810,7 @@ msgstr "Starts fresh. This chat stays as it is."
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
-#: src/shell/Routes.tsx:263
+#: src/shell/Routes.tsx:266
 msgid "Status"
 msgstr "Status"
 
@@ -31058,7 +31102,7 @@ msgstr "Stopwatch running"
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:259
+#: src/shell/Routes.tsx:262
 msgid "Storage"
 msgstr "Storage"
 
@@ -31938,6 +31982,7 @@ msgstr "That did not send. Try again."
 #: src/apps/people/ProfileForm.tsx:191
 #: src/apps/people/VoiceEnrollmentBody.tsx:103
 #: src/apps/reminders/RemindersPage.tsx:203
+#: src/apps/scheduled/ScheduledPage.tsx:43
 #: src/apps/settings/AddVoiceForm.tsx:104
 #: src/apps/settings/AddVoiceForm.tsx:151
 #: src/apps/settings/AssistantKeysSettings.tsx:74
@@ -32033,7 +32078,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/UpdatesPage.tsx:256
 #: src/shell/pages/UpdatesPage.tsx:287
 #: src/shell/pages/UpdatesPage.tsx:290
-#: src/shell/Routes.tsx:473
+#: src/shell/Routes.tsx:476
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr "That did not work"
@@ -33861,6 +33906,11 @@ msgid "There is nothing new to apply."
 msgstr "There is nothing new to apply."
 
 #. js-lingui-explicit-id
+#: src/apps/scheduled/ScheduledPage.tsx:36
+msgid "There is nothing scheduled here yet."
+msgstr "There is nothing scheduled here yet."
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:403
 msgid "failure.advice.disk.cause"
 msgstr "There was not enough room for this work."
@@ -35058,7 +35108,7 @@ msgstr "Turn this feature off?"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:423
-#: src/shell/Routes.tsx:311
+#: src/shell/Routes.tsx:314
 msgid "Turn trace"
 msgstr "Turn trace"
 
@@ -35330,7 +35380,7 @@ msgstr "Understood the request"
 #: src/shell/pages/MusicLibrary.tsx:189
 #: src/shell/pages/MusicStudioView.tsx:148
 #: src/shell/pages/MusicStudioView.tsx:200
-#: src/shell/Routes.tsx:513
+#: src/shell/Routes.tsx:516
 #: src/shell/skip/SkipControls.tsx:22
 msgid "Undo"
 msgstr "Undo"
@@ -35611,7 +35661,7 @@ msgstr "Update all ({count})"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:199
-#: src/shell/Routes.tsx:673
+#: src/shell/Routes.tsx:676
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr "Update available"
@@ -35657,7 +35707,7 @@ msgstr "Updated {when}"
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:85
-#: src/shell/Routes.tsx:261
+#: src/shell/Routes.tsx:264
 msgid "Updates"
 msgstr "Updates"
 
@@ -36031,7 +36081,7 @@ msgstr "Used in chat"
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:266
+#: src/shell/Routes.tsx:269
 msgid "Users"
 msgstr "Users"
 

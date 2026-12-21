@@ -228,6 +228,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/reminders/RemindersPage.tsx` | RemindersPage |
 | `frontend/src/apps/reminders/SmartListView.tsx` | SmartListView |
 | `frontend/src/apps/reminders/TaskSchedulesView.tsx` | TaskSchedulesView |
+| `frontend/src/apps/scheduled/ScheduledPage.tsx` | ScheduledPage |
 | `frontend/src/apps/settings/AddRobotSection.tsx` | AddRobotSection |
 | `frontend/src/apps/settings/AddVoiceBox.tsx` | AddVoiceBox |
 | `frontend/src/apps/settings/AddVoiceForm.tsx` | AddVoiceForm |
@@ -1602,7 +1603,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/schedules/guard.ts` | scheduleActor, parseTarget, schedulableDomain, isUnknownReason, checkTargets, loadScheduleRegistry |
 | `backend/src/lib/schedules/reconcile.ts` | reconcileSchedules, registerScheduleReconcile, hasActiveAutomationTasks, reconcileAllInstances, registerScheduleRecheck, __resetReconcileForTests |
 | `backend/src/lib/schedules/store.ts` | pendingAutomationIds, automationDeps, defaultZone, recordOf, wallClock, automationSpecOf |
-| `backend/src/lib/schedules/turnSchedules.ts` | TURN_TEXT_MAX, createTurnSchedule, updateTurnSchedule, setTurnSchedulePaused, listTurnSchedules, cancelTurnSchedule |
+| `backend/src/lib/schedules/turnSchedules.ts` | TURN_TEXT_MAX, createTurnSchedule, updateTurnSchedule, setTurnSchedulePaused, runTurnScheduleNow, listTurnSchedules |
 | `backend/src/lib/scoreJobs.ts` | scoreNotesOf, startScoreJob, resumeScoreJob |
 | `backend/src/lib/search/providers.ts` | SEARCH_PROVIDERS, runProviders, matchScore, rankGroups |
 | `backend/src/lib/searchAddressSave.ts` | SEARXNG_URL_KEY, testOrSaveSearchAddress, clearSearchAddress |

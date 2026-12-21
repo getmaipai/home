@@ -3,7 +3,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { scheduleActor } from "@/lib/schedules/guard";
-import { cancelTurnSchedule, createTurnSchedule, listTurnSchedules, TURN_TEXT_MAX } from "@/lib/schedules/turnSchedules";
+import { cancelTurnSchedule, createTurnSchedule, listTurnSchedules, runTurnScheduleNow, setTurnSchedulePaused, TURN_TEXT_MAX } from "@/lib/schedules/turnSchedules";
 import { modelAllowsBackgroundTurns } from "@/lib/schedules/backgroundTurns";
 import { currentCompanionId } from "@/lib/companionsApp";
 
@@ -40,6 +40,14 @@ const cancelRoute = createRoute({
     ...errorResponses({ 401: "Sign in to cancel a task", 403: "Not available", 404: "No such task of yours" }),
   },
 });
+const pauseRoute = createRoute({ method: "post", path: "/{id}/pause", tags: ["ScheduledJobs"], summary: "Pause or resume my scheduled task", middleware: [requireAuth] as const,
+  request: { params: z.object({ id: z.string().min(1) }), body: { content: { "application/json": { schema: z.object({ paused: z.boolean() }) } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "Updated." }, ...errorResponses({ 401: "Sign in to change a task", 403: "Not available", 404: "No such task of yours" }) },
+});
+const runRoute = createRoute({ method: "post", path: "/{id}/run", tags: ["ScheduledJobs"], summary: "Run my scheduled task now", middleware: [requireAuth] as const,
+  request: { params: z.object({ id: z.string().min(1) }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "Queued to run now." }, ...errorResponses({ 401: "Sign in to run a task", 403: "Not available", 404: "No such task of yours" }) },
+});
 
 export const turnSchedulesRoutes = apiRouter();
 
@@ -62,4 +70,16 @@ turnSchedulesRoutes.openapi(cancelRoute, (c) => {
   const person = c.get("person");
   if (!scheduleActor({ id: person.id, role: person.role })) return c.json(REFUSED, 403);
   return cancelTurnSchedule(person.id, c.req.valid("param").id) ? c.json({ ok: true as const }, 200) : c.json({ error: "That task is not there any more. Refresh the list and try again." }, 404);
+});
+turnSchedulesRoutes.openapi(pauseRoute, (c) => {
+  const person = c.get("person");
+  if (!scheduleActor({ id: person.id, role: person.role })) return c.json(REFUSED, 403);
+  const result = setTurnSchedulePaused(person.id, c.req.valid("param").id, c.req.valid("json").paused);
+  return result.ok ? c.json({ ok: true as const }, 200) : c.json({ error: result.text }, 404);
+});
+turnSchedulesRoutes.openapi(runRoute, (c) => {
+  const person = c.get("person");
+  if (!scheduleActor({ id: person.id, role: person.role })) return c.json(REFUSED, 403);
+  const result = runTurnScheduleNow(person.id, c.req.valid("param").id);
+  return result.ok ? c.json({ ok: true as const }, 200) : c.json({ error: result.text }, 404);
 });
