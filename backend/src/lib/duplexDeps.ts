@@ -38,6 +38,7 @@ import { companionInfo } from "@/lib/robotCompanion";
 import { currentCompanionId } from "@/lib/companionsApp";
 import { automaticTvDirectionDropForTurn, tvDirectionDropForTurn, updateRobotTvDirection } from "@/lib/robotTvDirection";
 import { gateOutcome, makeAddressedGate } from "@/lib/robotAddressedGate";
+import { beginTurnTrace, noteTurnStage } from "@/lib/robotTurnTrace";
 import { summarizeEvidence } from "@/lib/robotSourceEvidence";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
 import { takeRobotNotice } from "@/lib/robotNotices";
@@ -193,7 +194,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     return parseDemoCommand(text, robotNames()) !== null;
   };
 
-  function utteranceGate(input: { text: string; directionRad?: number; evidence?: unknown[] }): GateResult {
+  /** ROBOT-TRACE-01: why the line was or was not taken as meant for this robot, as the gate's own reason word. */
+  function noteDecision(traceId: string | null | undefined, verdict: { verdict: string; reason: string } | null): void {
+    if (verdict) noteTurnStage(traceId, verdict.verdict === "answer" ? "addressed" : "not_addressed", { reason: verdict.reason });
+  }
+
+  function utteranceGate(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null }): GateResult {
     if (!robotDeviceId) return "allow";
     const decision = tvDirectionDropForTurn({ deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId });
     if (decision.calibration) {
@@ -207,10 +213,11 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (!decision.learn || !addressed) return "allow";
     if (demoLine(input.text)) return "allow";
     const verdict = addressed.decideSync({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}) });
+    noteDecision(input.traceId, verdict);
     return gateOutcome(verdict);
   }
 
-  async function safetyFirstGate(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[] }): Promise<GateResult> {
+  async function safetyFirstGate(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null }): Promise<GateResult> {
     const heardIn = languageHeardDetail(input.text);
     spoken = nextSpokenLanguage(languageFloor, { text: input.text, ...(heardIn ?? {}) }, String(getHouseholdSettingValue("household.locale") ?? "en"));
     if (!robotDeviceId) return "allow";
@@ -267,6 +274,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // Rule A6: the turn's speaker embedding is a cue for the addressed gate only (a voice heard before), held in memory, never a name.
     const voicePrint = addressed?.on() ? await embedClip(input.clip) : null;
     const verdict = await addressed.decide({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}), ...(voicePrint ? { voicePrint } : {}) });
+    noteDecision(input.traceId, verdict);
     return gateOutcome(verdict);
   }
 
@@ -448,6 +456,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   const openingNotice = robotDeviceId ? () => takeRobotNotice(robotDeviceId) : undefined;
   const ambient = robotDeviceId ? makeAmbientListener({ deviceId: robotDeviceId, person: actor, ...(opts.classify ? { classify: opts.classify } : {}) }) : undefined;
   return {
+    ...(robotDeviceId ? { trace: { begin: beginTurnTrace, note: noteTurnStage } } : {}),
     unheardLine: () => unheardLineFor(actor, robotDeviceId ?? null),
     ...(ambient ? { ambient } : {}),
     ...(openingOffer ? { openingOffer } : {}),

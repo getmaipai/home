@@ -1,0 +1,109 @@
+// ROBOT-TRACE-01: the switchable robot turn trace. Off records and sends nothing; on, a turn reads back stage by stage.
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { existsSync, readFileSync, statSync } from "node:fs";
+
+import { createDuplexSession, type DuplexDeps, type DuplexMessage, type TranscriptEvent } from "@/lib/duplexSession";
+import { __resetTurnTraceForTests, beginTurnTrace, formatTimeline, noteTurnStage, timelineFile, turnTraces } from "@/lib/robotTurnTrace";
+import { setHouseholdSettingValue } from "@/lib/settings";
+import { TURN_TRACE_KEY } from "@/settings/diagnosticKeys";
+
+const turnTrace = (on: boolean) => { setHouseholdSettingValue(TURN_TRACE_KEY, on); };
+const settle = async () => { for (let i = 0; i < 6; i += 1) await new Promise<void>((r) => setTimeout(r, 0)); };
+
+function session(script: TranscriptEvent[][], extra: Partial<DuplexDeps> = {}) {
+  const sent: DuplexMessage[] = [];
+  let at = 0;
+  let clock = 0;
+  const deps: DuplexDeps = {
+    trace: { begin: beginTurnTrace, note: noteTurnStage },
+    transcribe: { push: () => script[at++] ?? [] },
+    reply: async function* () { yield "It is three."; },
+    synthesize: () => new Int16Array(3200),
+    now: () => clock,
+    ...extra,
+  };
+  const s = createDuplexSession(deps, (m) => sent.push(m));
+  const run = async (frames: number) => { for (let i = 0; i < frames; i += 1) { clock += 0.02; s.audio(new Int16Array(320).fill(4000)); s.tick(); await settle(); } };
+  return { s, sent, run };
+}
+const LINE: TranscriptEvent[][] = [[{ type: "speechStart" }], [{ type: "speechEnd" }, { type: "final", text: "what time is it" }]];
+const traceMessages = (sent: DuplexMessage[]) => sent.filter((m) => !(m instanceof Uint8Array) && m.type === "trace") as { type: "trace"; on: boolean; id?: string }[];
+const stages = () => turnTraces().flatMap((t) => t.stages.map((s) => s.stage));
+
+beforeEach(() => { __resetTurnTraceForTests(); });
+afterEach(() => { turnTrace(false); __resetTurnTraceForTests(); });
+
+describe("robot turn trace", () => {
+  test("off: nothing is recorded, written or sent to the robot", async () => {
+    turnTrace(false);
+    const { s, sent, run } = session(LINE);
+    await run(20);
+    expect(traceMessages(sent)).toEqual([]);
+    expect(turnTraces()).toEqual([]);
+    expect(existsSync(timelineFile())).toBe(false);
+    s.close();
+  });
+
+  test("on: one turn reads back from sound to the robot finishing, with no words", async () => {
+    turnTrace(true);
+    const { s, sent, run } = session(LINE);
+    await run(30);
+    const id = traceMessages(sent)[0]!.id!;
+    const generation = (sent.find((m) => !(m instanceof Uint8Array) && m.type === "audio") as { generation: number }).generation;
+    s.robotTrace(id, "robot_received");
+    s.robotTrace(id, "model_first_text", "forged");
+    s.played(generation, 100_000);
+    expect(turnTraces().length).toBe(1);
+    expect(stages()).toEqual(["audio_received", "speech_started", "speech_ended", "transcribed", "reply_started", "model_first_text", "voice_first_audio", "sent_to_robot", "reply_sent", "robot_received", "robot_play_started", "robot_play_finished"]);
+    const text = readFileSync(timelineFile(), "utf8");
+    expect(text).toContain("Finished: the robot played the whole answer.");
+    expect(text).toContain("15 characters");
+    expect(text).not.toContain("what time");
+    expect(statSync(timelineFile()).mode & 0o004).toBe(0o004);
+    s.close();
+  });
+
+  test("on: a line the gate drops says why, and where it stopped", async () => {
+    turnTrace(true);
+    const { s, run } = session(LINE, { utteranceGate: (input) => { noteTurnStage(input.traceId, "not_addressed", { reason: "no_name" }); return "drop"; } });
+    await run(10);
+    expect(stages()).toEqual(["audio_received", "speech_started", "speech_ended", "transcribed", "not_addressed", "dropped"]);
+    expect(formatTimeline(turnTraces())).toContain("reason: no name");
+    expect(formatTimeline(turnTraces())).toContain("Stopped here:");
+    s.close();
+  });
+
+  test("on: a reply the voice cannot speak is marked", async () => {
+    turnTrace(true);
+    const { s, run } = session(LINE, { synthesize: () => new Int16Array(0) });
+    await run(10);
+    expect(stages()).toContain("voice_failed");
+    s.close();
+  });
+
+  test("switching off clears the record and tells the robot once", async () => {
+    turnTrace(true);
+    const { s, sent, run } = session([...LINE, [], [], [{ type: "speechStart" }], [{ type: "speechStart" }]]);
+    await run(2);
+    turnTrace(false);
+    await run(20);
+    expect(turnTraces()).toEqual([]);
+    expect(existsSync(timelineFile())).toBe(false);
+    expect(traceMessages(sent).filter((m) => !m.on).length).toBe(1);
+    s.close();
+  });
+
+  test("a turn older than a day is gone", () => {
+    turnTrace(true);
+    const id = beginTurnTrace(Date.now() - 25 * 60 * 60 * 1000);
+    noteTurnStage(id, "audio_received");
+    expect(turnTraces()).toEqual([]);
+  });
+
+  test("a reason that is not a machine token is left out", () => {
+    turnTrace(true);
+    const id = beginTurnTrace();
+    noteTurnStage(id, "dropped", { reason: "Sage said hello" });
+    expect(turnTraces()[0]!.stages[0]!.reason).toBeUndefined();
+  });
+});

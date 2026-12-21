@@ -3,6 +3,8 @@
 import { initialState, step } from "@/lib/duplexPolicy";
 import type { Action, Evidence, State } from "@/lib/duplexPolicy";
 import type { SpeechFrames } from "@/lib/duplexSpeech";
+import { ROBOT_STAGES } from "@/lib/robotTraceStages";
+import type { StageExtra, TraceStage } from "@/lib/robotTurnTrace";
 import { nameVariants } from "@/lib/robotAddressed";
 import type { RobotCueMessage } from "@/lib/robotAddressedCue";
 import type { RobotCommandMessage, RobotCommandOutcome } from "@/lib/robotCommands";
@@ -122,7 +124,9 @@ export type DuplexMessage =
   /** PERCEPT-60: a sound that is not speech was heard; the robot may glance toward yaw_deg (or its own last direction) and back. */
   | { type: "command"; name: "glance_sound"; kind: string; yaw_deg?: number }
   | RobotCommandMessage
-  | RobotCueMessage;
+  | RobotCueMessage
+  /** ROBOT-TRACE-01: sent only while turn tracing is on; `on: false` once after it is switched off. */
+  | { type: "trace"; on: boolean; id?: string };
 
 const SLEEP_GOODBYE = "Goodbye. Going to sleep now.";
 
@@ -214,6 +218,11 @@ export function yawFromBearing(rad: number): number {
 }
 
 export type DuplexDeps = {
+  /** ROBOT-TRACE-01: the turn trace. `begin` returns null while tracing is off. */
+  trace?: {
+    begin(): string | null;
+    note(id: string | null, stage: TraceStage, extra?: StageExtra): void;
+  };
   /** PERCEPT-60: listens to the same frames for sounds that are not speech; each one it reports may make the robot glance toward it. */
   ambient?: { push(pcm: Int16Array): void; onSound(callback: (event: { class: string }) => void): void; close(): void };
   transcribe: {
@@ -250,8 +259,8 @@ export type DuplexDeps = {
   /** A robot that can turn: "look over here" sends it the command before the reply starts. */
   turnOnRequest?: boolean;
   /** Safety pass before any direction based suppression. */
-  utteranceGate?(input: { text: string; directionRad?: number; evidence?: unknown[] }): GateResult;
-  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[] }): Promise<GateResult>;
+  utteranceGate?(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null }): GateResult;
+  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null }): Promise<GateResult>;
   /** True when the hub wants the robot's evidence samples: the session asks for them once, at its start. */
   wantEvidence?(): boolean;
   /** The person stopped speaking: ask for the picture that goes with what they said. True sends the body a "look". */
@@ -266,6 +275,8 @@ export type DuplexSession = {
   evidence(sample: unknown): void;
   /** Client reports how many milliseconds of the given generation were played. */
   played(generation: number, ms: number): void;
+  /** A stage the robot reports about itself for a trace Home gave it. */
+  robotTrace(id: string, stage: string, reason?: string): void;
   /** Send paced audio, at most 200 ms ahead of real time. */
   tick(): void;
   close(): void;
@@ -422,6 +433,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (deps.now() - lastFinalAt > MERGE_GAP_MS / 1000) return null;
     // A reply that already spoke is heard; only a barely started one folds away.
     if (sentMsOf(sentBytes) > MERGE_AUDIO_MS) return null;
+    note(replyTrace, "cut", { reason: "merged_with_next" });
     endReply();
     send({ type: "flush", generation, fade_ms: 120 });
     return `${previous} ${text}`;
@@ -507,6 +519,26 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
    * Start one reply generation. With `modelTurn` false no model call happens:
    * the fixed goodbye is synthesized straight away instead.
    */
+  // ROBOT-TRACE-01: the utterance being heard and the reply being spoken each keep their own trace id.
+  let hearTrace: string | null = null;
+  let replyTrace: string | null = null;
+  let traceTold = false;
+  const note = (id: string | null, stage: TraceStage, extra?: StageExtra): void => {
+    if (id) deps.trace?.note(id, stage, extra);
+  };
+  /** The current utterance's trace, starting one when tracing is on. Tells the robot the switch state when it changes. */
+  function openTrace(): string | null {
+    if (hearTrace) return hearTrace;
+    hearTrace = deps.trace?.begin() ?? null;
+    if (!hearTrace && traceTold) { traceTold = false; send({ type: "trace", on: false }); }
+    if (hearTrace) {
+      traceTold = true;
+      send({ type: "trace", on: true, id: hearTrace });
+      note(hearTrace, "audio_received");
+    }
+    return hearTrace;
+  }
+
   /** FEEL-1: a mumble is only answered while the call is engaged (just opened, or a reply within this window); background noise in a quiet call is not. */
   let lastEngagedAt = deps.now();
   let lastDirectionRad: number | undefined;
@@ -522,6 +554,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   }
   function startReply(text: string, modelTurn = true, fixedLine = SLEEP_GOODBYE) {
     generation += 1;
+    replyTrace = hearTrace;
+    hearTrace = null;
+    note(replyTrace, "reply_started");
+    if (replyTrace) send({ type: "trace", on: true, id: replyTrace });
     lastEngagedAt = deps.now();
     stream = new Uint8Array(0);
     streamMs = 0;
@@ -557,13 +593,16 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
             ? () => (source as { cancel(): Promise<void> }).cancel()
             : null;
         let started = false;
+        const beforeMs = streamMs;
         for (;;) {
           const frame = await nextStep(frames);
           if (frame.done) break;
           if (closed || generation !== gen || replyEnded) break;
           appendFrame(sentence, frame.value);
+          if (streamMs > beforeMs) note(replyTrace, "voice_first_audio");
           started = true;
         }
+        if (streamMs === beforeMs && !closed && generation === gen && !replyEnded) note(replyTrace, "voice_failed", { reason: "no_audio" });
         await closeIterator(frames);
         if (speechIterator === frames) speechIterator = null;
         if (started && !replyEnded) finishSentence(sentence);
@@ -585,13 +624,14 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
             const step = await nextStep(iterator);
             if (step.done) break;
             if (closed || generation !== gen || replyEnded) break;
-            if (firstPieceAt === null) firstPieceAt = deps.now();
+            if (firstPieceAt === null) { firstPieceAt = deps.now(); note(replyTrace, "model_first_text"); }
             await speak(step.value);
           }
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         console.warn("[duplex] reply failed:", message);
+        if (generation === gen) note(replyTrace, "reply_failed");
         if (!closed && generation === gen) {
           if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
           send({ type: "flush", generation: gen, fade_ms: 120 });
@@ -648,6 +688,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       case "trail":
         sleepGeneration = null;
         paused = true;
+        if (replyPlayingOrGenerating()) note(replyTrace, "cut", { reason: "talked_over" });
         // Only a flush of a live reply opens the two second hold window.
         if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
         send({ type: "flush", generation, fade_ms: 200 });
@@ -664,7 +705,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       case "stop":
         sleepGeneration = null;
         paused = false;
-        if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
+        if (replyPlayingOrGenerating()) { lastFlushAt = deps.now(); note(replyTrace, "cut", { reason: "stopped" }); }
         send({ type: "flush", generation, fade_ms: 120 });
         commitCut();
         stream = new Uint8Array(0);
@@ -726,21 +767,26 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     utteranceDirections = [];
     const evidence = utteranceEvidence;
     utteranceEvidence = [];
-    const input = { text, clip: clipSoFar(), evidence, ...(direction === undefined ? {} : { directionRad: direction }) };
+    if (!gated) note(openTrace(), "transcribed", { count: text.length });
+    const heardTrace = hearTrace;
+    const input = { text, clip: clipSoFar(), evidence, traceId: heardTrace, ...(direction === undefined ? {} : { directionRad: direction }) };
+    const dropped = (reason: string): void => { note(heardTrace, "dropped", { reason }); if (hearTrace === heardTrace) hearTrace = null; };
     if (!gated && deps.safetyFirstGate) {
       void deps.safetyFirstGate(input).then((result) => {
         if (closed) return;
         const applied = applyGate(result, text);
         if (applied.drop) {
+          dropped("gate");
           send({ type: "transcript", role: "user", text, final: true });
           lastFinalAt = null; lastFinalText = null; paused = false; setState("listening");
         } else handleFinal(applied.text, ignored, true);
       }).catch(() => { if (!closed) handleFinal(text, ignored, true); });
       return;
     }
-    const gateResult = !gated ? deps.utteranceGate?.({ text, evidence, ...(direction === undefined ? {} : { directionRad: direction }) }) : undefined;
+    const gateResult = !gated ? deps.utteranceGate?.({ text, evidence, traceId: heardTrace, ...(direction === undefined ? {} : { directionRad: direction }) }) : undefined;
     const applied = applyGate(gateResult, text);
     if (applied.drop) {
+      dropped("gate");
       send({ type: "transcript", role: "user", text, final: true });
       lastFinalAt = null;
       lastFinalText = null;
@@ -755,6 +801,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const active = replyActive();
     const stopOnly = isStopWords(text);
     if (ignored) {
+      dropped("partner_gate");
       sleepGeneration = null;
       send({ type: "transcript", role: "user", text, final: true });
       if (paused) {
@@ -764,6 +811,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       return;
     }
     if (active && stopOnly) {
+      dropped("stop_word");
+      note(replyTrace, "cut", { reason: "stop_word" });
       sleepGeneration = null;
       // Cut the running reply, end it, and do not start a new turn.
       history.push({ role: "user", text });
@@ -802,6 +851,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       : (sleepRequest && speechMs * 1000 < SHORT_SLEEP_MS) ||
         (active && !sleepRequest && (stopOnly || fillerOnly || speechMs < SHORT_SPEECH_MS));
     if (swallow) {
+      dropped(fillerOnly ? "filler" : stopOnly ? "stop_word" : "short_speech");
       // Ignore the filler: no new turn, and pick the reply back up if it trailed off.
       send({ type: "transcript", role: "user", text, final: true });
       if (paused) {
@@ -836,6 +886,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (sleepRequest) sleepGeneration = generation;
   }
 
+  let sawFrame = false;
   function audio(pcm: Int16Array) {
     if (closed) return;
     // The audio clock carries the frame length forward, so a burst of frames
@@ -843,6 +894,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     // wall clock instead of stacking ticks on top of each other.
     audioT += Math.max(pcm.length / SAMPLE_RATE, TRACE_EPSILON);
     traceT = Math.max(audioT, deps.now());
+    // The first frame of a call opens a trace, so "sound arrived but no speech was found" is visible too.
+    if (!sawFrame) { sawFrame = true; openTrace(); }
     const events = deps.transcribe.push(pcm);
     // The robot's own voice is not a sound in the house: nothing it plays (or is still playing) goes to the sound listener (gate G02, 2026-12-18).
     if (currentState !== "speaking" && playedMs >= streamMs) {
@@ -869,6 +922,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           clipSamples = 0;
           utteranceDirections = [];
           utteranceEvidence = [];
+          note(openTrace(), "speech_started");
           // Prime the prompt cache mid-speech so the first token is cheap.
           deps.warm?.();
           break;
@@ -878,6 +932,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           boundary = true;
           speechEndedAt = deps.now();
           lastSpeechEndAt = speechEndedAt;
+          note(hearTrace, "speech_ended");
           break;
         case "partial": {
           lastWords = event.text.split(/\s+/u).filter((word) => word.length > 0);
@@ -889,6 +944,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           break;
         }
         case "unheard": {
+          note(hearTrace, "not_heard");
+          hearTrace = null;
           if (replyActive() || deps.now() - lastEngagedAt > UNHEARD_ENGAGED_S) break;
           if (deps.ambient) unheardSince = deps.now();
           else sayUnheard();
@@ -950,10 +1007,17 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   function played(gen: number, ms: number) {
     if (closed || gen !== generation) return;
     playedMs = Math.max(playedMs, Math.min(streamMs, Math.max(0, ms)));
+    if (playedMs > 0) note(replyTrace, "robot_play_started");
+    if (streamingDone && sentBytes >= stream.length && streamMs > 0 && playedMs >= streamMs - 1) note(replyTrace, "robot_play_finished");
     if (sleepGeneration === gen && streamingDone && sentBytes >= stream.length && playedMs >= streamMs && streamMs > 0) {
       sleepGeneration = null;
       send({ type: "command", name: "sleep" });
     }
+  }
+
+  function robotTrace(id: string, stage: string, reason?: string) {
+    if (closed || (id !== replyTrace && id !== hearTrace) || !(ROBOT_STAGES as readonly string[]).includes(stage)) return;
+    note(id, stage as TraceStage, reason ? { reason } : {});
   }
 
   function tick() {
@@ -968,6 +1032,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       const slice = Math.min(SLICE_MS * BYTES_PER_MS, stream.length - sentBytes);
       const sliceMs = slice / BYTES_PER_MS;
       if (sentMsOf(sentBytes) + sliceMs > allowedMs + 1e-9) break;
+      if (sentBytes === 0) note(replyTrace, "sent_to_robot");
       send(stream.subarray(sentBytes, sentBytes + slice));
       sentBytes += slice;
       if (firstFrameSentAt === null && firstPieceAt !== null) {
@@ -981,6 +1046,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     }
     if (streamingDone && sentBytes >= stream.length && stream.length > 0) {
       // Everything synthesized has been handed to the client.
+      note(replyTrace, "reply_sent");
       if (!paused) setState("listening");
       if (sleepGeneration === generation && playedMs >= streamMs) {
         sleepGeneration = null;
@@ -1030,7 +1096,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     // A failing setting read must not break the session.
   }
 
-  return { audio, direction, evidence, played, tick, close };
+  return { audio, direction, evidence, played, robotTrace, tick, close };
 }
 
 /** Circular median in the room frame; angles are unwrapped around the first sample. */

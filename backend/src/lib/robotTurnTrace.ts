@@ -1,0 +1,144 @@
+// ROBOT-TRACE-01: a switchable, stage-by-stage record of robot turns, so "it did not answer me" can be read back. Off by default.
+// It holds no words, names or record ids (rules 6a, I2, A1): a stage is a name from the spec's closed list, a time offset and short
+// machine tokens. The last MAX_TRACES turns younger than MAX_AGE_MS are kept, and switching the setting off deletes them.
+import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { dirname, join } from "node:path";
+import type { TurnTrace } from "@maipai/spec/gen/ts/turn-trace.js";
+import { nextHlc } from "./hlc";
+import { dataDir } from "./paths";
+import { getHouseholdSettingValue } from "./settings";
+import { TURN_TRACE_KEY } from "@/settings/diagnosticKeys";
+import { ROBOT_STAGES } from "./robotTraceStages";
+
+export { ROBOT_STAGES };
+
+export type TraceStage = TurnTrace["stages"][number]["stage"];
+export interface StageExtra { reason?: string; count?: number }
+
+const MAX_TRACES = 100;
+const MAX_STAGES = 64;
+const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+/** Outside the data folder, which only the service account can open: the timeline has no words or names, so the owner or an agent may read it. */
+export const turnTraceDir = (): string => process.env.MAIPAI_TURN_TRACE_DIR ?? join(dirname(dataDir), "diagnostics");
+const storeFile = (): string => join(turnTraceDir(), "robot-turns.json");
+export const timelineFile = (): string => join(turnTraceDir(), "robot-turns.txt");
+
+const REASON = /^[a-z0-9_.:-]{1,32}$/;
+
+let traces: TurnTrace[] | null = null;
+
+export const turnTraceOn = (): boolean => getHouseholdSettingValue(TURN_TRACE_KEY) === true;
+
+function load(): TurnTrace[] {
+  if (traces) return traces;
+  try {
+    const parsed = JSON.parse(readFileSync(storeFile(), "utf8")) as { traces?: TurnTrace[] };
+    traces = Array.isArray(parsed.traces) ? parsed.traces : [];
+  } catch { traces = []; }
+  return traces;
+}
+
+function writeReadable(path: string, text: string): void {
+  const temp = `${path}.tmp`;
+  writeFileSync(temp, text, { mode: 0o644 });
+  chmodSync(temp, 0o644);
+  renameSync(temp, path);
+}
+
+function persist(): void {
+  try {
+    mkdirSync(turnTraceDir(), { recursive: true, mode: 0o755 });
+    chmodSync(turnTraceDir(), 0o755);
+    writeReadable(storeFile(), JSON.stringify({ traces: load() }));
+    writeReadable(timelineFile(), formatTimeline(load()));
+  } catch { /* a diagnostic never affects the call */ }
+}
+
+function prune(now: number): void {
+  const rows = load();
+  while (rows.length > MAX_TRACES) rows.shift();
+  while (rows.length > 0 && now - Date.parse(rows[0]!.started_at) > MAX_AGE_MS) rows.shift();
+}
+
+/** Deletes everything recorded. Called when the switch goes off, and whenever a read finds it off. */
+export function clearTurnTraces(): void {
+  traces = [];
+  try {
+    rmSync(storeFile(), { force: true });
+    rmSync(timelineFile(), { force: true });
+  } catch { /* nothing recorded, or nothing we may remove */ }
+}
+
+/** A new trace id, or null when tracing is off. */
+export function beginTurnTrace(now = Date.now()): string | null {
+  if (!turnTraceOn()) return null;
+  const id = `tr-${randomBytes(5).toString("hex")}`;
+  load().push({ id, surface: "robot", started_at: new Date(now).toISOString(), stages: [], provenance: "home:duplex", hlc: nextHlc() });
+  prune(now);
+  return id;
+}
+
+/** Adds a stage once per trace. A missing id (tracing was off when the turn began) or an unknown one does nothing. */
+export function noteTurnStage(id: string | null | undefined, stage: TraceStage, extra: StageExtra = {}, now = Date.now()): void {
+  if (!id || !turnTraceOn()) return;
+  const trace = load().find((row) => row.id === id);
+  if (!trace || trace.stages.length >= MAX_STAGES) return;
+  const reason = extra.reason && REASON.test(extra.reason) ? extra.reason : undefined;
+  if (trace.stages.some((s) => s.stage === stage && s.reason === reason)) return;
+  trace.stages.push({
+    stage,
+    at_ms: Math.max(0, Math.round(now - Date.parse(trace.started_at))),
+    ...(reason ? { reason } : {}),
+    ...(typeof extra.count === "number" && extra.count >= 0 ? { count: Math.round(extra.count) } : {}),
+  });
+  persist();
+}
+
+export function turnTraces(now = Date.now()): TurnTrace[] {
+  if (!turnTraceOn()) { clearTurnTraces(); return []; }
+  prune(now);
+  return load();
+}
+
+const WORDS: Record<TraceStage, string> = {
+  audio_received: "Home started getting sound from the robot",
+  speech_started: "Home heard someone start to speak",
+  speech_ended: "The speaking stopped",
+  not_heard: "Home heard a voice but could not make out words",
+  transcribed: "Home turned the speech into words",
+  addressed: "Home took the line as meant for the robot",
+  not_addressed: "Home decided the line was not meant for the robot, so it did not answer",
+  dropped: "Home set the line aside and did not answer",
+  reply_started: "Home started working on an answer",
+  model_first_text: "The model produced its first words",
+  voice_first_audio: "The voice made its first sound",
+  voice_failed: "The voice could not speak the answer",
+  reply_failed: "Home could not finish the answer",
+  sent_to_robot: "Home sent the first sound to the robot",
+  reply_sent: "Home sent the whole answer to the robot",
+  cut: "The answer was cut off",
+  robot_received: "The robot received the answer",
+  robot_play_started: "The robot started playing it",
+  robot_play_finished: "The robot finished playing it",
+  robot_action: "The robot moved or changed its face",
+};
+
+function line(stage: TurnTrace["stages"][number]): string {
+  const extra = [stage.reason ? `reason: ${stage.reason.replace(/_/g, " ")}` : "", stage.count === undefined ? "" : `${stage.count} characters`].filter(Boolean).join(", ");
+  return `  +${String(stage.at_ms).padStart(6)} ms  ${WORDS[stage.stage]}${extra ? ` (${extra})` : ""}`;
+}
+
+/** One block per turn, newest last, in plain words, ending with where it stopped. */
+export function formatTimeline(rows: readonly TurnTrace[]): string {
+  if (rows.length === 0) return "No robot turns recorded.\n";
+  return `${rows.map((trace) => {
+    const last = trace.stages.at(-1);
+    const end = !last ? "Stopped here: nothing was recorded."
+      : last.stage === "robot_play_finished" ? "Finished: the robot played the whole answer."
+      : `Stopped here: ${WORDS[last.stage].toLowerCase()}.`;
+    return [`Turn ${trace.id}, ${trace.started_at}`, ...trace.stages.map(line), `  ${end}`].join("\n");
+  }).join("\n\n")}\n`;
+}
+
+export function __resetTurnTraceForTests(): void { clearTurnTraces(); traces = null; }

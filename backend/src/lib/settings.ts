@@ -3,6 +3,7 @@
 // definitions from the registry (3.2) and from package manifests." This
 // is the store and its API; the generic renderer and the UI rules in
 // 6.5/6.6 are shell/kit work (chapter 6, not started).
+import { TURN_TRACE_KEY } from "@/settings/diagnosticKeys";
 import { TierSlot } from "@maipai/spec/gen/ts/tier-slot.js";
 import { checkTierSlotOptions } from "@maipai/spec/records/ts/tierSlot.js";
 import { checkFeedAddressBox } from "@/lib/shelf/feedAddresses";
@@ -845,6 +846,8 @@ export function setValue(
   const result = setValueGated(actor, scope, key, value);
   // SETTINGS-AUDIT-01: after the write succeeded and only then.
   if (result.ok && layer) recordSettingsChange({ key, scope: layer, actorRole: actor.role, value, previous });
+  // ROBOT-TRACE-01: switching the turn trace off deletes what it recorded, at once.
+  if (result.ok && key === TURN_TRACE_KEY && value !== true) void import("@/lib/robotTurnTrace").then((m) => m.clearTurnTraces()).catch(() => undefined);
   // AD-SKIP-WATCH-01: a change to which shows are prepared for ad skipping, or how often the Stack checks, tells the Stack in the background.
   if (result.ok && (key === "podcasts.skip.mode" || key === "podcasts.skip.mode.shows" || key === "podcasts.watch.interval_min")) void import("@/lib/media/podcastWatch").then((m) => m.queueWatchReconcile()).catch(() => undefined);
   return result;
@@ -1162,6 +1165,7 @@ export function resetValue(actor: PersonRow, scope: string, key: string): Settin
   const result = resetValueGated(actor, scope, key);
   // SETTINGS-AUDIT-01: after the reset succeeded and only then.
   if (result.ok && layer) recordSettingsChange({ key, scope: layer, actorRole: actor.role, value: null, previous });
+  if (result.ok && key === TURN_TRACE_KEY) void import("@/lib/robotTurnTrace").then((m) => m.clearTurnTraces()).catch(() => undefined);
   return result;
 }
 

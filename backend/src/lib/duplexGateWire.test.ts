@@ -22,6 +22,7 @@ type TranscriptEvent =
   | { type: "final"; text: string };
 
 type SentMsg =
+  | { type: "trace"; on: boolean; id?: string }
   | Uint8Array
   | { type: "audio"; generation: number }
   | { type: "flush"; generation: number; fade_ms: number }

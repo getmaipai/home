@@ -14276,6 +14276,59 @@
         }
       }
     },
+    "/api/admin/robot-turns": {
+      "get": {
+        "tags": [
+          "turn"
+        ],
+        "summary": "Read the robot turn timeline (owner/admin only)",
+        "description": "Stages, times and machine reasons for recent robot turns, newest last. No words, names or record ids. Empty while the setting diagnostics.turn_trace is off.",
+        "responses": {
+          "200": {
+            "description": "The recorded turns and the same as plain text.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "on": {
+                      "type": "boolean"
+                    },
+                    "traces": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "nullable": true
+                        }
+                      }
+                    },
+                    "timeline": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "on",
+                    "traces",
+                    "timeline"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not owner/admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/conversations/turns/{id}/follow-up-suggestions": {
       "post": {
         "tags": [

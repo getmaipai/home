@@ -97,6 +97,11 @@ export function createDuplexSocket(
           if (record.woke === "wake_word" || record.woke === "antenna") deps.woke?.();
           return;
         }
+        if (record.type === "trace") {
+          // ROBOT-TRACE-01: the robot reports its own stages for a trace Home gave it.
+          if (typeof record.id === "string" && typeof record.stage === "string") ensureSession().robotTrace(record.id, record.stage, typeof record.reason === "string" ? record.reason : undefined);
+          return;
+        }
         if (record.type === "played") {
           const generation = record.generation;
           const ms = record.ms;
