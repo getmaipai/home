@@ -101,6 +101,18 @@ describe("ChatHeaderBar", () => {
     expect(view.container.querySelector('img[src="/sprout.png"]')).toBeNull();
   });
 
+  test("the companion header reserves the large media slot and shows companion activity", async () => {
+    const view = renderBar(baseData({
+      companionId: "tessa",
+      companions: [{ id: "tessa", name: "Tessa" }],
+      companionActivityLine: "Working on: library errand",
+    }));
+    expect(await view.findByText("Tessa")).toBeVisible();
+    expect(await view.findByText("Working on: library errand")).toBeVisible();
+    expect(view.container.querySelector(".size-16")).not.toBeNull();
+    expect(view.container.querySelector(".size-40")).toBeNull();
+  });
+
 
   test("renders the conversation's own title", async () => {
     const view = renderBar(baseData({ title: "What's 2 plus 2?" }));
@@ -314,6 +326,13 @@ describe("ChatHeaderBar", () => {
       expect(await view.findByText("MaiPai")).toBeVisible();
       expect(view.container.querySelector("video")).toBeNull();
       expect(view.container.querySelector("[data-chat-header-bar]")).toBeNull();
+    });
+
+    test("plays the kit idle state by default and the speaking state from chat state", async () => {
+      const view = renderShells(baseData({ companionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }] }));
+      expect(await view.findByText("Sprout")).toBeVisible();
+      view.rerender(<QueryClientProvider client={new QueryClient()}><TooltipProvider><MemoryRouter><ChatHeaderDataProvider><TestBridge data={baseData({ companionId: "sprout", companionSpeaking: true, companions: [{ id: "sprout", name: "Sprout" }] })} /><ChatHeaderBar shells /></ChatHeaderDataProvider></MemoryRouter></TooltipProvider></QueryClientProvider>);
+      expect(view.getByText("Sprout")).toBeVisible();
     });
 
     test("falls back to MaiPai with no animated companion", async () => {

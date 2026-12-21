@@ -406,7 +406,7 @@ case "$action" in
     if ((was_seeded == 0)); then
       seed_args=(run "$root/scripts/seed.ts" --base "http://127.0.0.1:$backend_port" --data-dir "$hub")
       [[ -z "$stack_url" ]] || seed_args+=(--stack "$stack_url")
-      if ! (cd "$root" && bun "${seed_args[@]}" >"$seed_output" 2>"$state/seed.stderr"); then
+      if ! (cd "$root" && MAIPAI_DEV_SEED=1 bun "${seed_args[@]}" >"$seed_output" 2>"$state/seed.stderr"); then
         echo "Demo household seeding failed:" >&2
         cat "$state/seed.stderr" >&2 || true
         echo "The backend remains running; inspect $backend_log and retry with bash scripts/dev.sh reseed." >&2

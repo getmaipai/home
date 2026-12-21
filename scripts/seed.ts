@@ -16,6 +16,16 @@ export interface SeedOptions {
   music?: boolean;
 }
 
+export function seedComp18Errands(db: Database, personId: string, companionId: string): void {
+  if (process.env.MAIPAI_DEV_SEED !== "1") return;
+  const now = new Date().toISOString();
+  const base = { person_id: personId, choices: "[]", found: "[]", link: null, error: null, budget: JSON.stringify({ steps_max: 8, model_calls_max: 3, deadline: new Date(Date.now() + 7 * 86_400_000).toISOString() }), used: JSON.stringify({ steps: 1, model_calls: 0 }), call_sheet: null, created_at: now, updated_at: now, deleted_at: null, provenance: "dev-seed", hlc: `${Date.now()}:0:comp18b`, companion_id: companionId };
+  for (const row of [
+    { id: "errand-comp18b-run", goal: "Compare two dishwashers", status: "running", step: "compare", question: null },
+    { id: "errand-comp18b-wait", goal: "Find a dishwasher that fits the kitchen", status: "waiting", step: "ask", question: "Should I prioritize a quieter model or a lower price?" },
+  ]) db.query("INSERT OR IGNORE INTO errands (id, person_id, goal, status, step, choices, found, question, link, error, budget, used, call_sheet, created_at, updated_at, deleted_at, provenance, hlc, companion_id) VALUES ($id, $person_id, $goal, $status, $step, $choices, $found, $question, $link, $error, $budget, $used, $call_sheet, $created_at, $updated_at, $deleted_at, $provenance, $hlc, $companion_id)").run({ $id: row.id, $person_id: base.person_id, $goal: row.goal, $status: row.status, $step: row.step, $choices: base.choices, $found: base.found, $question: row.question, $link: base.link, $error: base.error, $budget: base.budget, $used: base.used, $call_sheet: base.call_sheet, $created_at: base.created_at, $updated_at: base.updated_at, $deleted_at: base.deleted_at, $provenance: base.provenance, $hlc: base.hlc, $companion_id: base.companion_id });
+}
+
 export interface SeedResult {
   cookie: string;
   people: { sage: string; marlow: string; nova: string };
@@ -107,6 +117,7 @@ export async function seedDemoHousehold(options: SeedOptions): Promise<SeedResul
   try {
     seedToursDisabledForCapture(db, Object.values(people));
     seedPodcastSkipPreview(db, people.sage);
+    if (process.env.MAIPAI_DEV_SEED === "1") seedComp18Errands(db, people.sage, companionList.default_id);
   } finally {
     db.close();
   }

@@ -84,6 +84,7 @@ import { Avatar, AvatarImage } from "@maipai/ui/src/ui/avatar";
 import { Avatar as SeededAvatar } from "@maipai/ui/src/primitives/Avatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import { ChatHeader } from "@maipai/ui/src/elements/chat-header";
+import { CompanionAvatar } from "@maipai/ui/src/elements/companion-avatar";
 import { getIcon } from "@maipai/ui/src/icons";
 
 const ColumnOpenIcon = getIcon("panel-left-open");
@@ -156,13 +157,16 @@ function ChatHeaderRename({ title, onRename, onDone, commitOnBlur = true }: { ti
  * `trailing` (the agent/task activity toggle's slot, when there is one)
  * sit on the right. */
 /** DOTS-CHAT-01: reads the companion for the kit header. Its own component so the presence hooks (runtime and router) run only when the preview switch is on. */
-function WithCompanion({ companionId, fallbackName, portrait, children }: { companionId: string | null; fallbackName?: string; portrait?: string | null; children: (name: string, media: ReactNode) => ReactNode }) {
+function WithCompanion({ companionId, fallbackName, portrait, speaking, children }: { companionId: string | null; fallbackName?: string; portrait?: string | null; speaking?: boolean; children: (name: string, media: ReactNode) => ReactNode }) {
   // The header draws in the shell bar, outside the chat runtime: a still and the name by query only, never a player.
-  const { avatar } = useCompanionAvatar(companionId);
+  const { avatar, clips } = useCompanionAvatar(companionId);
   const stills = useCompanionStills(companionId ? [companionId] : []);
   const name = avatar?.name ?? fallbackName ?? "MaiPai";
   const imageUrl = companionImageUrl(portrait, companionId ? stills[companionId] : undefined);
-  return children(name, imageUrl ? <Avatar><AvatarImage src={imageUrl} alt="" /></Avatar> : <SeededAvatar name={name} seed={companionId ?? "default"} />);
+  const media = avatar && clips
+    ? <CompanionAvatar name={avatar.name} clips={clips} state={speaking ? "speaking" : "idle"} size="sm" />
+    : imageUrl ? <Avatar><AvatarImage src={imageUrl} alt="" /></Avatar> : <SeededAvatar name={name} seed={companionId ?? "default"} />;
+  return children(name, media);
 }
 
 type ShellsProps = { shells?: boolean; onMenu?: (() => void) | undefined; menuExpanded?: boolean; menuControls?: string; onHistory?: (() => void) | undefined; onCall?: (() => void) | undefined };
@@ -250,7 +254,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   if (shells || companionId) {
     return (
       <>
-        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={name} media={media} activityLine={data.companionActivityLine} onOpenIdentity={data.onOpenCompanion} end={ambient} identityChoices={identityChoices} identityValue={companionId ?? undefined} onIdentityChange={(value) => void changeCompanion(value)} identityIntro="Earlier messages keep their original speaker." identitySearchLabel="Search companions" identityNotice={identityNotice} identityFooter={<CompanionPickerFooter />} onMenu={onMenu} onCall={onCall} actions={actions} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
+        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={name} media={media} mediaSize="lg" activityLine={data.companionActivityLine} onOpenIdentity={data.onOpenCompanion} end={ambient} identityChoices={identityChoices} identityValue={companionId ?? undefined} onIdentityChange={(value) => void changeCompanion(value)} identityIntro="Earlier messages keep their original speaker." identitySearchLabel="Search companions" identityNotice={identityNotice} identityFooter={<CompanionPickerFooter />} onMenu={onMenu} onCall={onCall} actions={actions} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
         <Dialog open={renaming} onOpenChange={setRenaming}>
           <DialogContent>
             <DialogHeader><DialogTitle>{i18n._({ id: "Rename", message: "Rename" })}</DialogTitle><DialogDescription>{title}</DialogDescription></DialogHeader>

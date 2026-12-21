@@ -882,6 +882,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     const message = [...s.thread.messages].reverse().find((entry) => entry.role === "assistant" && entry.status.type === "running");
     return message?.id;
   });
+  const companionSpeaking = useAuiState((s) => [...s.thread.messages].reverse().some((entry) => entry.role === "assistant" && entry.status.type === "running"));
   const answeredByName = useAuiState((s) => [...s.thread.messages].reverse().map((entry) => entry.metadata?.custom?.answered_by as { companion_id?: string; name?: string } | undefined).find((speaker) => speaker?.name && speaker.companion_id === conversation.data?.companion_id)?.name);
   useEffect(() => {
     const reloadThreads = () => void aui.threads.reload();
@@ -903,6 +904,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     // ASSIST-NAME-01: the person's own name for their assistant stands for their default companion only.
     companionName: assistantName && (!conversation.data?.companion_id || conversation.data.companion_id === defaultCompanionId) ? assistantName : answeredByName,
     assistantReplySignal,
+    companionSpeaking,
     companionActivityLine: companionHeader.line,
     onOpenCompanion: openCompanionPane,
     defaultCompanionId,
