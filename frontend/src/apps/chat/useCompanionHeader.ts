@@ -25,6 +25,7 @@ export function useCompanionHeader(companionId: string | null | undefined, enabl
     staleTime: 0,
     refetchOnWindowFocus: true,
   });
-  const line = useMemo(() => companionHeaderLine(query.data?.activity.filter((item) => item.kind !== "chat") ?? []), [query.data]);
-  return { line, activity: query.data?.activity.filter((item) => item.kind !== "chat") ?? [] };
+  const activity = useMemo(() => query.data?.activity.filter((item) => item.kind !== "chat") ?? [], [query.data?.activity]);
+  const line = useMemo(() => companionHeaderLine(activity), [activity]);
+  return { line, activity };
 }

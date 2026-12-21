@@ -100,16 +100,15 @@ export function useSetChatHeaderData(data: ChatHeaderData | null): void {
   const companionId = data?.companionId;
   const conversationExists = data?.conversationExists;
   const defaultCompanionId = data?.defaultCompanionId;
-  const companions = data?.companions;
+  const companions = data?.companions?.map(({ id, name, tagline, portrait }) => `${id}\u0000${name}\u0000${tagline ?? ""}\u0000${portrait ?? ""}`).join("\u0001");
   const companionName = data?.companionName;
   const assistantReplySignal = data?.assistantReplySignal;
   const companionActivityLine = data?.companionActivityLine;
-  const onOpenCompanion = data?.onOpenCompanion;
   const sheetOpen = data?.sheetOpen;
   const inShellBar = data?.inShellBar;
   useEffect(() => {
     setData(dataRef.current);
     return () => setData(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberately narrower than `data` itself; see this function's own comment above.
-  }, [data === null, title, ttsAvailable, autoReadReplies, pinnable, pinned, companionId, conversationExists, companionName, assistantReplySignal, defaultCompanionId, companions, sheetOpen, inShellBar, companionActivityLine, onOpenCompanion, setData]);
+  }, [data === null, title, ttsAvailable, autoReadReplies, pinnable, pinned, companionId, conversationExists, companionName, assistantReplySignal, defaultCompanionId, companions, sheetOpen, inShellBar, companionActivityLine, setData]);
 }

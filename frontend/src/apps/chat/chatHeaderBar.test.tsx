@@ -72,6 +72,18 @@ function baseData(overrides: Partial<ChatHeaderData> = {}): ChatHeaderData {
 }
 
 describe("ChatHeaderBar", () => {
+  test("settles when the publisher recreates callback and data objects", async () => {
+    let renders = 0;
+    function ChurningPublisher() {
+      renders += 1;
+      useSetChatHeaderData({ ...baseData(), onOpenCompanion: () => {}, companions: [] });
+      return null;
+    }
+    render(<ChatHeaderDataProvider><ChurningPublisher /></ChatHeaderDataProvider>);
+    await waitFor(() => expect(renders).toBeGreaterThan(0));
+    expect(renders).toBeLessThan(5);
+  });
+
   // CHAT-HEADER-01 acceptance: "the header is absent on non-chat
   // pages" - a non-chat page never mounts a bridge at all, so this is
   // the shape that absence actually takes: no data, nothing rendered.

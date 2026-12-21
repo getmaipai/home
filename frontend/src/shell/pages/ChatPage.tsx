@@ -875,6 +875,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
   const assistantName = useAssistantName(person.id);
   const ambientCompanionId = conversation.data?.companion_id ?? defaultCompanionId ?? null;
   const companionHeader = useCompanionHeader(ambientCompanionId, !incognito && !trying);
+  const openCompanionPane = useCallback(() => window.dispatchEvent(new Event("maipai:open-companion-pane")), []);
   const title = useAuiState((s) => s.threadListItem.title) ?? "";
   const pinned = useAuiState((s) => isThreadPinned(s.threadListItem.custom));
   const assistantReplySignal = useAuiState((s) => {
@@ -903,7 +904,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     companionName: assistantName && (!conversation.data?.companion_id || conversation.data.companion_id === defaultCompanionId) ? assistantName : answeredByName,
     assistantReplySignal,
     companionActivityLine: companionHeader.line,
-    onOpenCompanion: () => window.dispatchEvent(new Event("maipai:open-companion-pane")),
+    onOpenCompanion: openCompanionPane,
     defaultCompanionId,
     companions: companionChoices,
     ...(trying ? { defaultCompanionId: null } : {}),
