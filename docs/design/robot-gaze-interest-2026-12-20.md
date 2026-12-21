@@ -72,4 +72,5 @@ not eye tracking: a person can face the robot while looking past it.
 | Several people | one is picked (largest face) and kept |
 
 The numbers are unmeasured. It runs on the Reachy host with `MAIPAI_BOT_ATTENTION=1`.
-StackChan has its own gaze loop and no face landmarks, so it does not do this yet.
+On StackChan it runs in the host's own face follow: it aims at the facing person and nods
+(no head roll, so no tilt), at the camera loop's pace of about two looks a second.
