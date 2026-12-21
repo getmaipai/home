@@ -12582,6 +12582,18 @@
                           },
                           "at": {
                             "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "conversationId": {
+                            "type": "string"
+                          },
+                          "turnId": {
+                            "type": "string"
+                          },
+                          "expiresAt": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -12825,6 +12837,18 @@
                             "nullable": true
                           },
                           "at": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "conversationId": {
+                            "type": "string"
+                          },
+                          "turnId": {
+                            "type": "string"
+                          },
+                          "expiresAt": {
                             "type": "string"
                           }
                         },
