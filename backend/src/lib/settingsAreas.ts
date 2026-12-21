@@ -39,6 +39,10 @@ export function getSettingsAreas(): AreasFile {
         appsSection.cards.push(card as NonNullable<typeof appsSection.cards>[number]);
       }
     }
+    const dataSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "data" && section.cards);
+    if (dataSection?.cards && !dataSection.cards.some((card) => card.group === "person.memory")) {
+      dataSection.cards.push({ label: "Memory", group: "person.memory", scope: "person", tab: "data" } as NonNullable<typeof dataSection.cards>[number]);
+    }
     // ALARM-06: Clock is Home-owned until the settings area is carried by a shared spec tag.
     if (!cached.areas.some((area) => area.id === "clock")) cached.areas.push({
       id: "clock", title: "Clock", audience: { min_role: "child" }, groups: [{ label: "Clock", sections: ["clock"] }],

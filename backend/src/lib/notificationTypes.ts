@@ -315,6 +315,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
     defaultChannels: ["in_app"],
     toast: false,
   },
+  { id: "memory.quiet_off", link: "/settings/data?tab=data", level: "passive", audience: "person", template: "Memory saving is off because you removed several things it learned. Turn it back on in Memory settings.", configurable: false, defaultChannels: ["in_app"], toast: false },
   // The judge's own other terminal outcome (memoryJudge.ts's poison
   // guard: MAX_JUDGE_ATTEMPTS parse failures give up on a turn for
   // good, judge_status -> "failed"), fired once, the moment that

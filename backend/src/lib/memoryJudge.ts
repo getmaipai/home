@@ -1693,6 +1693,10 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     db.update(conversationTurns).set({ judgeStatus: "failed", hlc: nextHlc() }).where(eq(conversationTurns.id, turn.id)).run();
     return { ok: false, factsWritten: 0 };
   }
+  if (getSettingValueForPerson(speaker.id, "memory.learn_from_chats") === false) {
+    markSkipped(turn.id);
+    return { ok: true, factsWritten: 0 };
+  }
 
   // sanitizeForPrompt (SEC-8, code review, 2026-09-06): speaker.displayName
   // is free text the speaker set on their own profile, interpolated

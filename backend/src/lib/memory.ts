@@ -9,7 +9,7 @@
 // docs/dev.md and repeated at the point it matters below; read that
 // before extending this file.
 import { invalidateSentUserMessages } from "./sentUserMessages";
-import { eq, and, or, ne, lt, isNull, isNotNull, inArray, notInArray } from "drizzle-orm";
+import { eq, and, or, ne, lt, isNull, isNotNull, inArray, notInArray, sql } from "drizzle-orm";
 import { detectCredential, CREDENTIAL_SAFE_MESSAGE } from "@/lib/memoryContentPolicy";
 import { db, sqlite } from "@/db";
 import { memoryRecords, memoryEmbeddings, pendingEmbeddings, people, conversationTurns, conversations, entities } from "@/db/schema";
@@ -28,6 +28,9 @@ import { retireOrphanSubjects } from "@/lib/subjects";
 import { MemoryRecord } from "@maipai/spec/gen/ts/memory-record.js";
 import { canonicalKey, ingestMemory } from "@/lib/memoryIngestion";
 import { explicitSaveIds } from "@/lib/memoryVoice";
+import { getSettingValueForPerson, setValue } from "@/lib/settings";
+import { trigger } from "@/lib/notifications";
+import { memoryJudgeForgets } from "@/db/schema";
 import type { PersonRow, MemoryRecordRow } from "@/types";
 import type { Result } from "@/lib/result";
 
@@ -1595,6 +1598,8 @@ export function forgetByIds(actor: PersonRow, ids: string[]): BatchForgetOutcome
       outcomes.push({ id, deleted: false, reason: "only owner or admin may forget an entity or pinned memory" });
       continue;
     }
+    const learnedByJudge = found.value.person === actor.id && found.value.recordKind === "memory" && !!found.value.source &&
+      !/^(api:|saved:|package:)/.test(found.value.source) && db.select({ id: conversationTurns.id }).from(conversationTurns).where(and(eq(conversationTurns.id, found.value.source), eq(conversationTurns.personId, actor.id))).get();
     const chain: string[] = [];
     const seen = new Set<string>();
     const queue = [id];
@@ -1617,6 +1622,16 @@ export function forgetByIds(actor: PersonRow, ids: string[]): BatchForgetOutcome
     deleteEpisodesForTurns(sourceTurns);
     sqlite.query("DELETE FROM open_questions WHERE kind = 'thread' AND subject_id = ?").run(id);
     outcomes.push({ id, deleted: true });
+    if (learnedByJudge) {
+      const cutoff = new Date(Date.now() - 14 * 86_400_000).toISOString();
+      db.insert(memoryJudgeForgets).values({ id, personId: actor.id, forgottenAt: new Date().toISOString() }).onConflictDoNothing().run();
+      db.delete(memoryJudgeForgets).where(and(eq(memoryJudgeForgets.personId, actor.id), lt(memoryJudgeForgets.forgottenAt, cutoff))).run();
+      const recent = db.select({ n: sql<number>`count(*)` }).from(memoryJudgeForgets).where(and(eq(memoryJudgeForgets.personId, actor.id), sql`${memoryJudgeForgets.forgottenAt} >= ${cutoff}`)).get()!;
+      if (recent.n >= 3 && getSettingValueForPerson(actor.id, "memory.learn_from_chats") !== false) {
+        setValue(actor, `person:${actor.id}`, "memory.learn_from_chats", false);
+        void trigger("memory.quiet_off", {}, { personId: actor.id });
+      }
+    }
     // Step 3a: the entity and the edges this record brought go with it
     // when nothing else keeps them (subjects.ts has the rule).
     retireOrphanSubjects([{ subjectId: found.value.subjectId }]);

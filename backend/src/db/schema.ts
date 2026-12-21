@@ -410,6 +410,12 @@ export const memoryRecords = sqliteTable("memory_records", {
   createdBy: text("created_by").references(() => people.id, { onDelete: "set null" }),
 }, (table) => [index("memory_records_status_scope_person_idx").on(table.status, table.scope, table.person), index("memory_records_device_id_idx").on(table.deviceId), index("memory_records_companion_idx").on(table.companionId, table.status).where(sql`${table.companionId} IS NOT NULL`)]);
 
+export const memoryJudgeForgets = sqliteTable("memory_judge_forgets", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  forgottenAt: text("forgotten_at").notNull(),
+}, (table) => [index("memory_judge_forgets_person_time").on(table.personId, table.forgottenAt)]);
+
 export const talentResearchRuns = sqliteTable("talent_research_runs", {
   id: text("id").primaryKey(),
   synthId: text("synth_id").notNull(),

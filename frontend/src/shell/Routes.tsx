@@ -467,6 +467,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const botRingClass = ambient?.kind === "bot" ? effectiveRing === "listening" ? "rounded-xl ring-2 ring-muted-foreground/50" : effectiveRing === "thinking" ? "rounded-xl ring-2 ring-primary/60" : effectiveRing === "speaking" ? "rounded-xl ring-2 ring-primary" : "" : "";
   // COMP-05: the kit draws these rings on an animated face; a still or lettered companion gets the same ring from its button.
   const stillRing = ambient && ambient.kind !== "bot" && !ambient.clips && (effectiveRing === "working" || effectiveRing === "needs-you" || effectiveRing === "done") ? effectiveRing : undefined;
+  // eslint-disable-next-line shadcn/no-arbitrary-values -- the status ink tokens have no Tailwind color names yet; a ring on the header avatar needs them
   const stillRingClass = stillRing === "needs-you" ? "rounded-full ring-2 ring-[var(--status-attention-ink)]" : stillRing === "working" ? "rounded-full ring-2 ring-muted-foreground/70" : stillRing === "done" ? "rounded-full ring-2 ring-[var(--status-done-ink)]" : "";
   const ambientTrigger = ambient ? <button type="button" className={`flex size-12 items-center justify-center ${botRingClass} ${stillRingClass}`} data-ring={stillRing} aria-label={wakeIndicator?.listening.startsWith("Listening for") ? `${ambientName}, listening` : ambientName} onClick={() => {
     if (coarse && wakeIndicator) { setPreviewOpen((value) => !value); return; }
