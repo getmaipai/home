@@ -735,6 +735,21 @@ A5. **A heard sound may move a robot's head and wake it, never speak for it.** O
 
 A6. **A voice print is held in memory only, for any voice, and says whether a voice is the same one heard before, never who it is.** A device may keep a print of any voice it hears (an adult, a child, a guest or a loudspeaker), only to tell whether a new turn is a voice it has heard before and to give the addressed gate a cue about it. No print is written to disk, a log, a backup or the cloud, a print expires after 30 days of not being heard, and a restart clears them all. A print never carries a name or a person id, and linking a print to a person still needs that person's own `person.voice.match` opt-in (A2). This narrows A1 and A2 instead of breaking them: prints join the things A1 keeps off disk, and A2's "never identify a person it is not enrolled to recognise" still holds because an unlinked print stays "a voice heard before", never a name.
 
+## Robot notices
+
+Record: [robot notices](robot-notices-2026-12-20.md). Owner-approved 2026-12-20 (chat): Jesse approved rule N1 ("i approve the
+rule").
+
+Governs: backend/src/lib/robotNotices*.ts, backend/src/lib/notifications.ts, backend/src/routes/devices.ts (`/me/notices`)
+
+Owner-approved: 2026-12-20
+
+N1. **A robot may say a notice from a declared source without being asked.** It is the `robot` channel of a declared
+    notification type. Its companion writes it at the robot's controls band and it passes the output gate. It is held for
+    quiet hours, calls and, unless urgent, until someone is there and not talking; it is told once; if not said it is
+    delivered as the ordinary notification. It needs no spoken yes. Sound, light and temperature events are not sources
+    (ambient sensing A3 and A5 are unchanged).
+
 ## Perception and identification
 
 Record: [investigate and identify](investigate-and-identify-2026-12-16.md). Owner-approved 2026-12-16 (chat): Jesse ruled that Home

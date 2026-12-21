@@ -95,16 +95,9 @@ Notification types, `quietHours`, the INITIATIVE-01 gates, the `announce` comman
 No new surface, channel, command or scheduler. A new table is needed because an offer row has a person, a tier and a consent
 state that a notice does not, and a notification row is already delivered.
 
-## Blocked: needs a rule from Jesse (architect verdict NEEDS-RULE-CHANGE, 2026-12-20)
+## Rule
 
-A3 lets speech happen only on existing paths (offers need a spoken yes), so an unprompted, model-written spoken notice
-has no rule that allows it. Nothing is built. Proposed rule, for Jesse to accept or edit (new area "Robot notices"):
-
-> N1. A robot may say without being asked a notice from a declared source, as the robot channel of a declared
-> notification type. Its companion writes it at the robot's controls band and it passes the output gate. It is held for
-> quiet hours, calls and, unless urgent, until someone is there and not talking; it is told once; if not said it is
-> delivered as the ordinary notification. It needs no spoken yes. Sound, light and temperature events are not sources
-> (ambient sensing A3 and A5 are unchanged).
+RULES.md "Robot notices" N1, approved by Jesse on 2026-12-20, allows this.
 
 ## What the Reachy agent must send and receive (when built)
 
