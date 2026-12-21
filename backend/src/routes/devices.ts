@@ -40,7 +40,6 @@ import { getHubInstanceId } from "@/lib/hubIdentity";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
 import { soundListeningNow, DEVICE_AMBIENT_KEY, HOUSE_AMBIENT_ENABLED_KEY } from "@/settings/ambientKeys";
 import { MAX_REACTION_CLIP_BYTES, reactionFollowingOn, takeReactionClip } from "@/lib/perception/reactionListening";
-import { mediaPlayingNow } from "@/lib/perception/mediaDialogue";
 import { companionsForControls, robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
 import { mayUseCompanion } from "@/lib/companionsApp";
 import { resolvePersona } from "@/lib/persona";
@@ -846,7 +845,7 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
 });
 
 // HUM-97 stage 2 (rules I1, A1): while media plays, a robot an admin set to follow reactions sends short speech clips. It asks first,
-// so no audio leaves the robot when nothing would be kept.
+// so no audio leaves the robot while the setting is off.
 const mediaListenRoute = createRoute({
   method: "get",
   path: "/me/media-words",
@@ -854,13 +853,13 @@ const mediaListenRoute = createRoute({
   summary: "Whether this robot should send speech right now",
   middleware: [requireDeviceSession("robot")] as const,
   responses: {
-    200: { content: { "application/json": { schema: z.object({ listen: z.boolean() }) } }, description: "listen is true only while the setting is on and media is playing." },
+    200: { content: { "application/json": { schema: z.object({ listen: z.boolean() }) } }, description: "listen is true while the setting and the listening gates are on. A clip becomes text only when the hub hears a television or music in it." },
     ...errorResponses({ 401: "Not signed in" }),
   },
 });
 devicesRoutes.openapi(mediaListenRoute, (c) => {
   const deviceId = c.get("deviceId");
-  return c.json({ listen: reactionFollowingOn(deviceId) && mediaPlayingNow(deviceId) }, 200);
+  return c.json({ listen: reactionFollowingOn(deviceId) }, 200);
 });
 const mediaWordsRoute = createRoute({
   method: "post",

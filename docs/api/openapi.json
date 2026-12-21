@@ -44316,7 +44316,7 @@
         "summary": "Whether this robot should send speech right now",
         "responses": {
           "200": {
-            "description": "listen is true only while the setting is on and media is playing.",
+            "description": "listen is true while the setting and the listening gates are on. A clip becomes text only when the hub hears a television or music in it.",
             "content": {
               "application/json": {
                 "schema": {

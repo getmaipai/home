@@ -12,7 +12,7 @@ import { contextNode } from "@/lib/turnMachine/nodes/context";
 import { withTurnDefaults } from "./turnMachine/turnStateDefaults";
 import { DIALOGUE_KEEP_MS, MEDIA_PLAYING_MS, __resetMediaDialogueForTests, keepMediaWords, mediaWords, sweepMediaWords, noteMediaSound, tookMediaTurn } from "@/lib/perception/mediaDialogue";
 import { createConversation, logTurn } from "@/lib/conversationHistory";
-import { __setReactionTranscriberForTests } from "@/lib/perception/reactionListening";
+import { __setReactionClassifierForTests, __setReactionTranscriberForTests } from "@/lib/perception/reactionListening";
 import { policyNode } from "@/lib/turnMachine/nodes/policy";
 import { markMediaTurn } from "@/lib/perception/mediaDialogue";
 import type { TurnState } from "@/lib/turnMachine/contract";
@@ -28,6 +28,7 @@ beforeEach(() => {
   setHouseholdSettingValue("home.robots.enabled", true);
   __resetMediaDialogueForTests();
   __setReactionTranscriberForTests(async () => LINE);
+  __setReactionClassifierForTests(async () => ({ events: [] }));
 });
 
 async function household() {
@@ -83,6 +84,18 @@ describe("the robot route", () => {
     expect((await send(robot)).status).toBe(409);
     noteMediaSound(deviceId, "music_tv");
     expect(await (await robot.get("/api/devices/me/media-words")).json()).toEqual({ listen: true });
+    expect((await send(robot)).status).toBe(200);
+    expect(mediaWords(deviceId).map((w) => w.text)).toEqual([LINE]);
+  });
+
+  test("a clip the hub hears as a television is kept; any other is dropped untranscribed", async () => {
+    const { robot, deviceId, turnOn } = await household();
+    turnOn();
+    __setReactionTranscriberForTests(async () => { throw new Error("transcribed"); });
+    __setReactionClassifierForTests(async () => ({ events: [{ class: "dog_barking", score: 0.9 }] }));
+    expect((await send(robot)).status).toBe(409);
+    __setReactionTranscriberForTests(async () => LINE);
+    __setReactionClassifierForTests(async () => ({ events: [{ class: "music_tv", score: 0.9 }] }));
     expect((await send(robot)).status).toBe(200);
     expect(mediaWords(deviceId).map((w) => w.text)).toEqual([LINE]);
   });
