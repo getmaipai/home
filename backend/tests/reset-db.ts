@@ -189,8 +189,10 @@ function assertDisposableTestDataDir(): void {
 }
 
 export function resetDb(): void {
-  const { __resetRobotNoticesForTests } = require("@/lib/robotNoticeQueue") as typeof import("@/lib/robotNoticeQueue");
-  __resetRobotNoticesForTests();
+  const { __setNoticeWriterForTests } = require("@/lib/robotNoticeQueue") as typeof import("@/lib/robotNoticeQueue");
+  __setNoticeWriterForTests(null);
+  const { __resetRobotNoticeBatteryForTests } = require("@/lib/robotNoticeBattery") as typeof import("@/lib/robotNoticeBattery");
+  __resetRobotNoticeBatteryForTests();
   assertDisposableTestDataDir();
   __resetDeviceCommandsForTests();
   __resetRobotSelfTestsForTests();

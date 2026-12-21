@@ -40,7 +40,7 @@ import { automaticTvDirectionDropForTurn, tvDirectionDropForTurn, updateRobotTvD
 import { gateOutcome, makeAddressedGate } from "@/lib/robotAddressedGate";
 import { summarizeEvidence } from "@/lib/robotSourceEvidence";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
-import { takeRobotNotice } from "@/lib/robotNoticeQueue";
+import { takeRobotNotice } from "@/lib/robotNotices";
 import { hearForMeeting, LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
 import { metSpeakerFor } from "@/lib/perception/speakerNow";
 import { noteSpeaker } from "@/lib/perception/speakerRegistry";
