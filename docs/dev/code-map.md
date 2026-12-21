@@ -1595,6 +1595,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotHealth.ts` | __resetRobotHealthForTests, noteRobotHealth, robotHealthLine, robotHealthStatus |
 | `backend/src/lib/robotHost.ts` | __setRobotHostReleaseForTests, robotHostRelease, robotHostRunningVersion, __resetRobotHostsForTests, getRobotHostRecord, updateRobotHostRecord |
 | `backend/src/lib/robotLineFloor.ts` | floorReason, clipTextPassesFloor |
+| `backend/src/lib/robotLook.ts` | ROBOT_LOOK_TO_WAKE_KEY, robotLookToWake |
 | `backend/src/lib/robotNoticeBattery.ts` | __resetRobotNoticeBatteryForTests, noteRobotPower |
 | `backend/src/lib/robotNoticeQueue.ts` | __setNoticeWriterForTests, raiseNotice, resolveNotice, noticeHold, dispatchRobotNotices, dispatchRobotNoticesInBackground |
 | `backend/src/lib/robotNotices.ts` | queueRobotNotice, takeRobotNotice |
