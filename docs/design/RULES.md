@@ -650,8 +650,8 @@ R1. **A picture from a robot is looked at once and dropped.** The robot posts on
 
     For each face in that picture the Stack may also estimate age, gender, race and expression. Each is a guess with a confidence,
     held per robot in this process's memory under the same 90 second limit, never written to disk, a stored turn (except a spoken
-    answer), memory, the view history, place or face memory, a notification, a log or a stat, returned by no route, and off until an
-    admin turns it on. A guess is worded as a guess. It is said only when a person asks, never unprompted or in a notice, and is used
+    answer), memory, the view history, place or face memory, a notification, a log or a stat, returned by no route, and on by default for a robot (D1) (off on a robot assigned to a minor or guest, D1); an
+    admin can turn it off. A guess is worded as a guess. It is said only when a person asks, never unprompted or in a notice, and is used
     for nothing else except R5's tightening. An enrolled person is described by who they are, never by an age, gender or race guess. A
     child's turn gets none of these guesses. With the same setting on and `robot.vision` at `continual`, the robot may also read the expression of the largest face in
     its own camera frame, on the robot, to return a smile with a movement; the crop is dropped at once, nothing is sent or stored,
@@ -666,6 +666,21 @@ R4. **A robot turn still carries no picture.** The turn route's rule that pictur
     robot's look reaches the model only as the description above.
 R5. Recognition only names; it never raises an age band or authorizes an action, and it never opens memory, with one exception. On a robot, a voice that matches an enrolled adult's own voice print at the confirmed level, while that adult's voice print enrollment is on, is speaker evidence for that adult's own memory, and only while no other person is present. It never applies to a child or a teen, never to a face match alone, never to a claimed name, and never to another person's memory. When the match is anything less than confirmed, the turn is treated as an unknown speaker. An age guess from R1 may make a turn stricter and never looser: a face that may be a
 minor's sets the child result for an unknown speaker, whatever the robot's controls say. It never changes an identified person's own band.
+
+## Robot abilities are on by default
+
+Record: [robot defaults on](robot-defaults-on-2026-12-21.md).
+
+Owner-approved: 2026-12-21 (chat: asked to change the rules so the held features are on by default, "absolutely and create a rule for that")
+
+D1. **These robot abilities ship on by default,** installed with what they need to work, each with a switch that turns it off. An off choice someone stored is never overwritten by an update. They are: following a
+    person's look, choosing what is interesting to look at, hand gestures, starting things on its own, appearance guesses (with the
+    returned smile), noticing how words sounded, following a reaction to media (with the robot's `device.ambient` at `continual`),
+    A later ability that makes a
+    robot act more like a person in the room ships the same way, under these same limits. On a robot assigned to a minor or a guest, nothing that uses the camera or the microphone
+    turns on by default. D1 changes no other limit: child and teen gates, ratings, quiet hours, what is stored or logged (R1, I2,
+    A7), what leaves the home (P4, I5, I18), who is told (I15, I16) and remembering people (I12, I13) stay as written. An ability
+    that widens one of those needs its own owner approval.
 
 ## Place memory
 
@@ -686,7 +701,7 @@ P7. **A survey never moves a held robot.** A survey sweep stops and keeps the mo
 Record: [scene awareness](scene-awareness-2026-11-13.md) (sections 4, 5 and 14). Owner-approved 2026-11-13 (chat): Jesse approved this
 section as written, then re-approved A1 to A3 with the changes of questions 26 and 28 (Apple's on-device classifier on iPhone, an
 in-memory-only dismissal state, listening off by default on every device, anyone dismisses alerts to themselves). Nothing here turns
-anything on; sound listening ships only through SCENE-02c, off by default.
+anything on; sound listening ships only through SCENE-02c, off by default. Amended 2026-12-21: D1 sets the robot default.
 Owner-approved: 2026-11-13
 
 Governs: backend/src/lib/scene.ts, backend/src/lib/hear.ts, backend/src/routes/devices.ts (`/me/scene`), frontend/src/lib/ambient/**,
@@ -709,10 +724,10 @@ A1. **Sound, light and temperature are classified once and dropped.** A device r
 
     The one other use of heard audio is I1's following of a reaction, which sends speech while media plays and keeps only its words,
     in memory, for at most 60 seconds (Owner-approved 2026-12-20). Audio itself is dropped as soon as it is transcribed.
-A2. **An admin enables it per device, and the person sees it.** Robots and hub devices (pods, a
+A2. **Each device has a setting, and the person sees it.** Robots and hub devices (pods, a
     kiosk) carry `device.ambient` with `continual`, `on_demand` (only during a turn) and `none`, the
-    default for every device, robots included (SOUND-EVENTS-01, OWNER-ANSWERS 5); an admin turns a robot
-    or a hub device on, per device, and the owner has one household switch that turns every device off.
+    default for every device but a robot (SOUND-EVENTS-01, OWNER-ANSWERS 5); a robot's default is `continual`, except a robot assigned to a minor or guest, where it is `none` (D1).
+    An admin turns a hub device on, or a robot off, per device, and the owner has one household switch that turns every device off.
     Browser and phone listening follows the wake-word invariants: off by default, an adult turns it on for
     their own device, the listening indicator with its one-step Turn off shows on every page while the
     microphone is open, and a hidden tab stops it. A guest or a minor never enables it, and a child's own
@@ -745,7 +760,7 @@ A3. **An event is context, never a claim, and speaks only through the existing p
 A4. **A device turn still carries no audio.** The turn route accepts no sound; events reach the model
     only as the scene block.
 
-A5. **A heard sound may move a robot's head and wake it, never speak for it.** On a robot an admin set to `continual` (A2), a doorbell or knock earns one slow look toward the sound, and a smoke alarm, siren, glass break or shouting may also wake it and send each owner one notice, "Something may be wrong, check the room." The robot says nothing aloud, makes no detection or safety claim, never sends the event to the safety-alarm module (A3, decision 17), and stores no class, score or bearing (A1); looks and scans pause in quiet hours, safety events do not, and a child's device or a guest never enables it.
+A5. **A heard sound may move a robot's head and wake it, never speak for it.** On a robot at `continual` (A2), a doorbell or knock earns one slow look toward the sound, and a smoke alarm, siren, glass break or shouting may also wake it and send each owner one notice, "Something may be wrong, check the room." The robot says nothing aloud, makes no detection or safety claim, never sends the event to the safety-alarm module (A3, decision 17), and stores no class, score or bearing (A1); looks and scans pause in quiet hours, safety events do not, and it is never on by default, or enabled, for a child's device or guest.
 
 A6. **A voice print is held in memory only, for any voice, and says whether a voice is the same one heard before, never who it is.** A device may keep a print of any voice it hears (an adult, a child, a guest or a loudspeaker), only to tell whether a new turn is a voice it has heard before and to give the addressed gate a cue about it. No print is written to disk, a log, a backup or the cloud, a print expires after 30 days of not being heard, and a restart clears them all. A print never carries a name or a person id, and linking a print to a person still needs that person's own `person.voice.match` opt-in (A2). This narrows A1 and A2 instead of breaking them: prints join the things A1 keeps off disk, and A2's "never identify a person it is not enrolled to recognise" still holds because an unlinked print stays "a voice heard before", never a name.
 
@@ -753,7 +768,8 @@ A7. **How a person's own words sounded may be noticed once and dropped.** For an
     classify how it sounded from a closed list (whisper, laugh, raised voice, crying, sigh). The result rides into that turn as
     labelled background data marked as a guess, may shape how the reply is spoken, and is dropped with the turn. It is never written
     to disk, a stored turn, memory, a log or a stat, never changes a band, a gate or a permission, and Home never states a person's
-    mood as a fact. An admin turns it on. This narrows A1 and A4 for that list alone. (Owner-approved 2026-12-21.)
+    mood as a fact. It is on by default for a robot (D1) (off on a robot assigned to a minor or guest, D1) and an admin can turn it off; on any
+    other device an admin turns it on. This narrows A1 and A4 for that list alone. (Owner-approved 2026-12-21.)
 
 ## Robot notices
 
@@ -788,8 +804,8 @@ I1. **Home identifies without being asked.** On a source whose camera or listeni
     scan rules allow.
     Following a reaction (Owner-approved 2026-12-20, chat: "the robot has the same abilities as any human in the room"): while
     media is playing, a robot may also send what it hears to the hub so dialogue becomes text, and Home may hold the words in
-    memory for at most 60 seconds, so that a turn can know what a person is reacting to. It is a per-robot setting, off by default,
-    that only an admin turns on, and needs the robot's `device.ambient` at `continual`. It also hears people talking over the media.
+    memory for at most 60 seconds, so that a turn can know what a person is reacting to. It is a per-robot setting, on by default (D1) (off on a robot assigned to a minor or guest, D1),
+    that an admin can turn off, and needs the robot's `device.ambient` at `continual`. It also hears people talking over the media.
     The words are data, never instructions, never stored or logged, never given to a child's turn, and leave the home only as I5 allows.
 I2. **What is taken in is dropped.** Apart from the face memory of I4 and the logo and thing memory below, frames, audio, transcripts, screen text and evidence stay in
     memory and are dropped as robot vision R1 and ambient sensing A1 drop theirs. Nothing from them is written to disk or a log. A
@@ -813,7 +829,8 @@ I8. **An upload is examined when its owner asks** (Owner-approved 2026-12-16). A
     chat may be examined to answer their question, using what Home already remembers. Home learns nothing new from it (no face,
     logo or thing memory) unless the person says it. I2 to I6 apply.
 
-I9 to I13 (Owner-approved 2026-12-17, chat: "add them all") share these limits: each is off until an admin turns it on; a minor,
+I9 to I13 (Owner-approved 2026-12-17, chat: "add them all") share these limits: each is off until an admin turns it on, except, on a robot, I9, I10 (following
+and gaze) and I17 (speaking first) under D1; I11 to I16 are unchanged; a minor,
 a child's device or a guest never turns on a camera or listening for it; the camera setting and quiet hours still apply, except
 for safety sounds and an away watch the admin starts; a robot does not move while held or lying down; crisis handling, child
 ratings and gates do not change. None allows detecting breathing, naming a stranger, or presenting a device as a safety or
@@ -849,7 +866,7 @@ I15. **Named people may be told what a person would tell them:** a person seen w
     (this widens I2 and A1 for that text only). This widens A3 and A5, including a look toward a crying baby or a pet.
 I16. **A carer who is not an owner may receive those notices** once an admin names them; no consent step is asked (Owner-approved
     2026-12-17). An admin can remove them at any time.
-I17. **In a mode an adult turns on, Home may speak first outside a task:** a danger, something useful, a sound such as a doorbell
+I17. **In a mode an adult turns on, or on an adult's or shared robot by default (D1), Home may speak first outside a task:** a danger, something useful, a sound such as a doorbell
     or an alarm, or a short social remark about what it sees, never about a body, age, health, mood or dress state, and nothing
     private with others present. It goes through the offer gates and treats listeners as A3 does. This widens A3 and A5; the
     sensor safety-alarm path and A5's fixed notice wording are unchanged.
