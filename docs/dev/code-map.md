@@ -1049,6 +1049,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/interruptedReply.ts` | CUT_IN_STREAK, SHORT_TURNS_AFTER_CUT_INS, shorterAfterCutIns, noteInterruptedReply, takeInterruptedReply, mayCarryInterruptedReply |
 | `backend/src/lib/investigateScreen.ts` | withoutHousehold, investigate, defaultDeps, investigateInChat |
 | `backend/src/lib/investigateScreenGate.ts` | investigateScreenAllowed |
+| `backend/src/lib/isReadOnlyTool.ts` | isReadOnlyTool |
+| `backend/src/lib/isResearchGoal.ts` | isResearchGoal |
 | `backend/src/lib/issueStillTrue.ts` | issueStillTrue |
 | `backend/src/lib/issues.ts` | __setReminderTimingForTests, __resetReminderTimersForTests, raiseIssue, resolveIssue, listIssues, registerFixHandler |
 | `backend/src/lib/items/tool.ts` | READ_ITEM_TOOL_ID, ITEM_REF_PATTERN, ITEM_READERS, itemRefsIn, readItemToolSpec, runReadItemTool |
