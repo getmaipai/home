@@ -21754,6 +21754,12 @@ Budget mode moves these four to the local-model lane as COORDINATOR-written brie
 
 **Full gate**: [to be filled after `scripts/check.sh` in `home-src-links`].
 
+## STEER-11: quiet tools-used line under replies (2026-12-21)
+
+The chat message footer reads the ordered calls from its existing `tool_timeline` part and passes them directly to the shipped `ToolGroup` with `variant="summary"`. Known tools use plain names; an unknown package gets the neutral label “Assistant tool” rather than exposing its internal id. Research-plan entries are omitted because they describe planning, not a tool used. Existing tool-specific cards remain the sole presentation of generation jobs. A failed entry opens a short next step derived only from the public failure kind; raw error text and internal call ids never enter the summary. An empty list renders no line. The summary is separate from the existing tool timeline disclosure.
+
+`toolsUsedLine.test.tsx` covers the kit Element with a successful and failed call, opening the failure guidance, and the empty case. Verified with `tsc --noEmit`, `lint:ui-rules`, `i18n:extract`, and all chat tests.
+
 ## Slice 5(b): the tool timeline, consumer before producer (2026-09-22)
 
 **Why**: COORDINATOR's own slice 5 order, item (b) - the tool-timeline Element from the wiring table, "against the tool parts that exist." TOOL-EVENTS-01 (`docs/BACKLOG.md`) has its spec half tagged (`spec-v0.1.16`, `spec/schemas/turn-stream-event.schema.json` and its Zod mirror `spec/stack/ts/turn-stream-event.ts`) but its backend half (`backend/src/routes/turn.ts`, `turnEngine.ts` actually emitting `tool_call`/`tool_result`/`tool_error`) is a separate lane's own in-progress work, not landed here. A `design-resolver` pass read the kit's `ToolTimeline` Element, TOOL-EVENTS-01's own backlog line and dev.md handoff note, and the tagged wire shape before any code was written, since the item's own scope depends entirely on what's real on the wire today (nothing) versus what the spec already promises (a real, typed shape).

@@ -376,7 +376,7 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
       // chatModelAdapter.test.ts's own scripted NDJSON until then.
       // Insertion order (Map's own iteration order) is step order -
       // there is no separate sequence field on these events.
-      const toolCalls = new Map<string, { packageId: string; state: "running" | "ok" | "error"; failureKind?: string; sites?: { host: string; url: string }[] }>();
+      const toolCalls = new Map<string, { packageId: string; label?: string; state: "running" | "ok" | "error"; failureKind?: string; sites?: { host: string; url: string }[] }>();
       let failedTool = false;
       let music: { id: string } | undefined;
       // GENUI-03b: the answer blocks streamed so far, in arrival (tool-call)

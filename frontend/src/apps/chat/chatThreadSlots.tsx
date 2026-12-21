@@ -74,6 +74,25 @@ import { AnswerStyleSelect } from "@maipai/ui/src/elements/answer-style-select";
 import { ChatAvailabilityContext, useEngineDownReason } from "@/apps/chat/useChatAvailability";
 import { TurnErrorDetails, hasErrorFacts } from "@/shell/pages/TurnErrorDetails";
 import { formatNumber, formatUnit } from "@/lib/format";
+import { ToolGroup, type GroupedTool } from "@maipai/ui/src/elements/tool-group";
+import type { TimelineCall } from "@/apps/chat/chatToolUis";
+
+const TOOL_NAMES: Record<string, string> = { websearch: "Search", weather: "Weather", "almanac-date": "Date and calendar", sources: "Sources", browser: "Web page", write_document: "Document", picture: "Picture", picture_progress: "Picture", generate_music: "Music", music: "Music", research_plan: "Research plan", assistant: "Assistant", code: "Code" };
+const FAILURE_NEXT_STEP: Record<string, string> = {
+  "timed out": "It took too long. Try the request again.", timeout: "It took too long. Try the request again.",
+  down: "The tool is unavailable right now. Try again later.", unavailable: "The tool is unavailable right now. Try again later.",
+  "found nothing": "No results were found. Try changing the request.",
+};
+function failureNextStep(kind?: string): string { return kind ? FAILURE_NEXT_STEP[kind.toLowerCase()] ?? "The tool could not complete this request. Try again." : "The tool could not complete this request. Try again."; }
+export function toolsUsedLineItems(calls: readonly TimelineCall[]): GroupedTool[] {
+  return calls.filter((call) => call.packageId !== "research_plan").map((call) => ({
+    id: call.callId,
+    name: call.label?.trim() || TOOL_NAMES[call.packageId] || "Assistant tool",
+    target: "",
+    state: call.state === "error" ? "failed" : call.state === "ok" ? "done" : "running",
+    ...(call.state === "error" ? { error: failureNextStep(call.failureKind) } : {}),
+  }));
+}
 
 // ADMIN-COMPARE-01: no icon in the kit's own registry reads as "compare"
 // specifically - grid-2x2 (a two-pane split) is the closest already-
@@ -893,6 +912,8 @@ export function BareModelBadge() {
 // composition, no shared logic between them.
 export function MessageFooterExtra() {
   const message = useAuiState((s) => s.message);
+  const toolTimeline = message.content.find((part) => part.type === "tool-call" && part.toolName === "tool_timeline");
+  const toolCalls = toolTimeline?.type === "tool-call" && Array.isArray(toolTimeline.result) ? toolTimeline.result as TimelineCall[] : [];
   const turnId = message.metadata?.custom?.turnId as string | undefined;
   const sources = sourcesFromMessage(message);
   const sourceOpen = useContext(SourcesOpenContext);
@@ -906,6 +927,7 @@ export function MessageFooterExtra() {
   const crisisSupport = useAuiState((s) => s.message.metadata?.custom?.crisisSupport as CrisisSupport | undefined);
   return (
     <>
+      <ToolGroup variant="summary" tools={toolsUsedLineItems(toolCalls)} />
       <BareModelBadge />
       {turnId && sources.length ? (
         // SEARCH-ANSWER-04 (rule 9): the kit's own sources trigger as it ships
