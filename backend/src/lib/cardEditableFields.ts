@@ -1,0 +1,15 @@
+export type CardEditableField = { key: string; type: "string" | "number"; value: string | number };
+
+/** Plain values a person may change on a card, in key order. */
+export function cardEditableFields(args: Record<string, unknown>): CardEditableField[] {
+  const fields: CardEditableField[] = [];
+  for (const [key, value] of Object.entries(args)) {
+    if (key === "action" || key === "to") continue;
+    if (typeof value === "string") {
+      if (value.trim() !== "") fields.push({ key, type: "string", value });
+    } else if (typeof value === "number" && Number.isFinite(value)) {
+      fields.push({ key, type: "number", value });
+    }
+  }
+  return fields;
+}
