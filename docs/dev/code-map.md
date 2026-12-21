@@ -1495,6 +1495,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/projects/types.ts` | planSteps, stepStateFor |
 | `backend/src/lib/promptPrefix.ts` | comparePrompt |
 | `backend/src/lib/promptSanitize.ts` | sanitizeForPrompt, stripInstructionSentences |
+| `backend/src/lib/pushDevices.ts` | setPushDevice |
 | `backend/src/lib/quickConnect.ts` | createQuickConnect, approveQuickConnect, recordQuickConnectWrongGuess, consumeQuickConnect, isQuickConnectPending, quickConnectKindForCode |
 | `backend/src/lib/quickReaction.ts` | QUICK_REACTION_DEADLINE_MS, __setQuickReactionRunnerForTests, __resetQuickReactionForTests, parseQuickCue, cleanReaction, quickReaction |
 | `backend/src/lib/quickTimers.ts` | listQuickTimers, createQuickTimer, updateQuickTimer, deleteQuickTimer |
