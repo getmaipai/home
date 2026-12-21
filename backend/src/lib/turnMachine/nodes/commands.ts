@@ -15,6 +15,10 @@
 // "search the web for X" without ever reaching the interim rule.
 import { matchCommand, runCommand } from "@/lib/commands";
 import { matchPattern, loadAllManifests } from "@/lib/turnShared";
+import { parseCompanionSwitch } from "@/lib/companionSwitchCommand";
+import { PERSONAS } from "@/lib/persona";
+import { mayUseCompanion } from "@/lib/companionsApp";
+import { updateConversationCompanion } from "@/lib/conversationHistory";
 import { FORGET_COMMAND_ID, forgetFromConversation, parseForgetCommand } from "@/lib/forgetCommand";
 import { runPlugin } from "@/lib/plugins";
 import { mayUse } from "@/lib/filter/pass";
@@ -118,6 +122,18 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
   if (forget) {
     const text = state.temporary ? "There's nothing to forget in a temporary chat." : forgetFromConversation(state.actor, state.conversationId, forget.topic, state.turnId).reply;
     const outcome = outcomeOf({ callId: `command:${FORGET_COMMAND_ID}`, packageId: FORGET_COMMAND_ID, status: "succeeded", via: "command", userMessage: text });
+    return { outcome: { ok: true }, output: { matched: true, text, outcome } };
+  }
+
+  // COMP-15: "talk to Nova" switches this chat's companion, answered by the engine and never by the model.
+  const switchTo = state.temporary ? null : parseCompanionSwitch(input.utterance);
+  if (switchTo) {
+    const usable = PERSONAS.filter((persona) => persona.id !== "default" && mayUseCompanion(state.actor, persona));
+    const target = usable.find((persona) => persona.display_name.toLowerCase() === switchTo.name.toLowerCase());
+    const text = target && updateConversationCompanion(state.actor, state.conversationId, target.id).ok
+      ? `Okay, you're talking with ${target.display_name} now.`
+      : `I don't know a companion called ${switchTo.name}. You can talk to ${usable.map((persona) => persona.display_name).join(", ")}.`;
+    const outcome = outcomeOf({ callId: "command:companion-switch", packageId: "companion-switch", status: "succeeded", via: "command", userMessage: text });
     return { outcome: { ok: true }, output: { matched: true, text, outcome } };
   }
 
