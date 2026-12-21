@@ -1,8 +1,10 @@
 // ROBOT-TRACE-01: a switchable, stage-by-stage record of robot turns, so "it did not answer me" can be read back. Off by default.
-// It holds no words, names or record ids (rules 6a, I2, A1): a stage is a name from the spec's closed list, a time offset and short
-// machine tokens. The last MAX_TRACES turns younger than MAX_AGE_MS are kept, and switching the setting off deletes them.
+// It holds no names or record ids (rule 6a): a stage is a name from the spec's closed list, a time offset and short machine tokens. The only
+// words are the heard and reply lines of rule 6a's turn record exception, for adult turns, in these files alone. The last MAX_TRACES turns
+// younger than MAX_AGE_MS are kept, and switching the setting off deletes them.
 import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import type { TurnTrace } from "@maipai/spec/gen/ts/turn-trace.js";
 import { nextHlc } from "./hlc";
@@ -19,7 +21,9 @@ export interface StageExtra { reason?: string; count?: number }
 const MAX_TRACES = 100;
 const MAX_STAGES = 64;
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
-/** Outside the data folder, which only the service account can open: the timeline has no words or names, so the owner or an agent may read it. */
+const MAX_WORDS = 2000;
+const SWEEP_MS = 10 * 60 * 1000;
+/** Outside the data folder, which only the service account can open, so the owner or an agent can read the record without root. */
 export const turnTraceDir = (): string => process.env.MAIPAI_TURN_TRACE_DIR ?? join(dirname(dataDir), "diagnostics");
 const storeFile = (): string => join(turnTraceDir(), "robot-turns.json");
 export const timelineFile = (): string => join(turnTraceDir(), "robot-turns.txt");
@@ -41,8 +45,13 @@ function load(): TurnTrace[] {
 
 function writeReadable(path: string, text: string): void {
   const temp = `${path}.tmp`;
-  writeFileSync(temp, text, { mode: 0o644 });
-  chmodSync(temp, 0o644);
+  rmSync(temp, { force: true });
+  writeFileSync(temp, text, { mode: 0o600 });
+  // The record can hold words, so only the service account and the computer's admins may read it. If the grant fails it stays service-only.
+  try {
+    if (process.platform === "darwin") execFileSync("/bin/chmod", ["+a", "group:admin allow read", temp]);
+    else chmodSync(temp, 0o640);
+  } catch { /* stays 0600 */ }
   renameSync(temp, path);
 }
 
@@ -60,6 +69,37 @@ function prune(now: number): void {
   while (rows.length > MAX_TRACES) rows.shift();
   while (rows.length > 0 && now - Date.parse(rows[0]!.started_at) > MAX_AGE_MS) rows.shift();
 }
+
+let sweeper: ReturnType<typeof setInterval> | null = null;
+
+/** Drops turns older than a day even when nothing new is heard, so no words outlive the limit. */
+function sweep(now = Date.now()): void {
+  if (!turnTraceOn()) { clearTurnTraces(); return; }
+  const before = load().length;
+  prune(now);
+  if (load().length !== before) persist();
+}
+
+export function startTurnTraceSweep(): void {
+  if (sweeper) return;
+  // At once too: after a restart, an old record must not wait for the next turn to be dropped.
+  try { sweep(); } catch { /* a diagnostic never affects the hub */ }
+  sweeper = setInterval(() => { try { sweep(); } catch { /* a diagnostic never affects the hub */ } }, SWEEP_MS);
+  sweeper.unref?.();
+}
+
+/** Adds the heard line, or one spoken sentence, to a turn. The caller decides that this turn may keep words (rule 6a: adults only). */
+export function noteTurnWords(id: string | null | undefined, kind: "heard" | "reply", text: string): void {
+  if (!id || !turnTraceOn()) return;
+  const trace = load().find((row) => row.id === id);
+  const line = text.replace(/\s+/g, " ").trim();
+  if (!trace || !line) return;
+  trace[kind] = (kind === "reply" && trace.reply ? `${trace.reply} ${line}` : line).slice(0, MAX_WORDS);
+  persist();
+}
+
+/** The same turns with no words, for anything other than the two local files. */
+export const withoutWords = (rows: readonly TurnTrace[]): TurnTrace[] => rows.map(({ heard: _heard, reply: _reply, ...rest }) => rest);
 
 /** Deletes everything recorded. Called when the switch goes off, and whenever a read finds it off. */
 export function clearTurnTraces(): void {
@@ -137,7 +177,8 @@ export function formatTimeline(rows: readonly TurnTrace[]): string {
     const end = !last ? "Stopped here: nothing was recorded."
       : last.stage === "robot_play_finished" ? "Finished: the robot played the whole answer."
       : `Stopped here: ${WORDS[last.stage].toLowerCase()}.`;
-    return [`Turn ${trace.id}, ${trace.started_at}`, ...trace.stages.map(line), `  ${end}`].join("\n");
+    const words = [trace.heard ? `  Heard: "${trace.heard}"` : "", trace.reply ? `  Said back: "${trace.reply}"` : ""].filter(Boolean);
+    return [`Turn ${trace.id}, ${trace.started_at}`, ...words, ...trace.stages.map(line), `  ${end}`].join("\n");
   }).join("\n\n")}\n`;
 }
 
