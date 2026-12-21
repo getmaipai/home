@@ -5,9 +5,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@maipai/ui/src/queryClient";
 import { PackageAppHeaderActions, PackageAppHeaderLeft, PackageHeaderTourPrompt, publishPackageAppHeader, sectionsBarEntries } from "./packageAppHeaderBar";
 import { api } from "@/lib/api";
-import { spyOn } from "bun:test";
+import { mock, spyOn } from "bun:test";
 
-afterEach(() => { cleanup(); publishPackageAppHeader(null); });
+afterEach(() => { cleanup(); publishPackageAppHeader(null); mock.restore(); }); // a spy left on `api` leaks into every later file
 
 test("create tour prompt displays once and persists dismissal for the person", async () => {
   const settings = spyOn(api, "settingsValues").mockResolvedValue([] as never);
