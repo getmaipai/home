@@ -127,7 +127,7 @@ export async function checkEffects(
 function writeClaimShaped(text: string): boolean {
   const s = text.trim();
   if (/^(?:done|okay,? noted|noted)[.!?…]*$/i.test(s)) return true;
-  if (/\b(?:i(?:'ll|’ll) remember|i\s+(?:added|set|saved|turned|removed|forgot|changed|dimmed|locked)|(?:is|are)\s+on\s+(?:the|your)\s+[^.!?\n]+?\s+list|(?:is|are)\s+(?:dimmed|off|on)|your\s+(?:alarm|reminder)\s+(?:is|has been)\s+set|\d{1,2}(?::\d{2})?\s*am\s+alarm\s+is\s+set|\b(?:saved|added)\b)/i.test(s)) return true;
+  if (/\b(?:i(?:'ll|’ll) remember|i(?:'|’)?\s*(?:ve|have)?\s+(?:\w+\s+)?(?:added|set|saved|updated|turned|removed|forgot|changed|dimmed|locked)|(?:is|are)\s+on\s+(?:the|your)\s+[^.!?\n]+?\s+list|(?:is|are)\s+(?:dimmed|off|on)|your\s+(?:alarm|reminder)\s+(?:is|has been)\s+set|\d{1,2}(?::\d{2})?\s*am\s+alarm\s+is\s+set|\b(?:saved|added)\b)/i.test(s)) return true;
   if (/\bi\s*(?:'|’)?\s*(?:ve|have)?\s+(?:deleted|cleared|emptied|wiped|cancelled|canceled)\b/i.test(s)) return true;
   if (/\b(?:list|reminders?|alarms?)\s+(?:is|are)\s+(?:now\s+)?(?:empty|gone|cleared|deleted|cancelled|canceled)\b/i.test(s)) return true;
   if (/\b(?:list|reminders?|alarms?)\s+(?:has|have)\s+been\s+(?:cleared|deleted|emptied|cancelled|canceled)\b/i.test(s)) return true;
@@ -153,7 +153,7 @@ function isReadOrQuestion(utterance: string): boolean {
 }
 
 function actionClaimShaped(text: string): boolean {
-  return /\b(?:i\s+(?:added|set|saved|turned|removed|forgot|changed|dimmed|locked|deleted|cleared|emptied|wiped|cancelled|canceled)|i(?:'|’)ve\s+(?:added|set|saved|turned|removed|forgotten|changed|dimmed|locked|deleted|cleared|emptied|wiped|cancelled|canceled)|(?:has|have) been\s+(?:added|set|saved|removed|deleted|cleared|turned|changed)|(?:added|set|removed|turned|deleted|cleared|saved)\s+for you|^(?:done|added|set|removed|turned|deleted|cleared|saved)\b)/i.test(text);
+  return /\b(?:i\s+(?:\w+\s+)?(?:added|set|saved|updated|turned|removed|forgot|changed|dimmed|locked|deleted|cleared|emptied|wiped|cancelled|canceled)|i(?:'|’)ve\s+(?:added|set|saved|turned|removed|forgotten|changed|dimmed|locked|deleted|cleared|emptied|wiped|cancelled|canceled)|(?:has|have) been\s+(?:added|set|saved|removed|deleted|cleared|turned|changed)|(?:added|set|removed|turned|deleted|cleared|saved)\s+for you|^(?:done|added|set|removed|turned|deleted|cleared|saved)\b)/i.test(text);
 }
 
 export function writeClaimPrompt(reply: string): string {
@@ -176,6 +176,32 @@ function successfulStateRead(outcome: ToolExecutionOutcome, family: WriteEffect)
   return outcome.packageId === "remind" && ["show_reminders", "find_reminders", "list_reminders"].includes(action);
 }
 
+/** True when any string inside outcome.args names something the reply text mentions. Strings under the keys
+ * "action", "list", "list_name" and "listName" are skipped. A string holding a clock time is matched by that
+ * time; otherwise by the whole trimmed string plus each part split on commas, "&" and the word "and".
+ * Needles shorter than three characters are ignored. */
+function receiptMatchesText(outcome: ToolExecutionOutcome, text: string): boolean {
+  const skipKeys = new Set(["action", "list", "list_name", "listName"]);
+  const strings: string[] = [];
+  const collect = (value: unknown, key?: string): void => {
+    if (typeof value === "string") { if (key === undefined || !skipKeys.has(key)) strings.push(value); return; }
+    if (Array.isArray(value)) { for (const item of value) collect(item); return; }
+    if (value !== null && typeof value === "object") { for (const [k, v] of Object.entries(value)) collect(v, k); }
+  };
+  collect(outcome.args);
+  const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const raw of strings) {
+    const trimmed = raw.trim();
+    const timeMatch = trimmed.match(/\b\d{1,2}:\d{2}\b/);
+    const needles = timeMatch ? [timeMatch[0]] : [trimmed, ...trimmed.split(/\s*(?:,|&|\band\b)\s*/i)];
+    for (const needle of needles) {
+      if (needle.trim().length < 3) continue;
+      if (new RegExp(`(?:^|\\W)${escape(needle.trim())}(?=\\W|$)`, "i").test(text)) return true;
+    }
+  }
+  return false;
+}
+
 export async function checkWriteClaims(text: string, outcomes: readonly ToolExecutionOutcome[], judge: ClaimJudge, opts: { automaticMemory?: boolean; earlierOutcomes?: readonly ToolExecutionOutcome[]; personOutcomes?: readonly ToolExecutionOutcome[]; utterance?: string } = {}): Promise<EffectCheckResult> {
   if (!writeClaimShaped(text)) return { text, claimed: [], unbacked: [], repaired: false };
   if (opts.utterance && isReadOrQuestion(opts.utterance) && !actionClaimShaped(text)) return { text, claimed: [], unbacked: [], repaired: false };
@@ -190,7 +216,7 @@ export async function checkWriteClaims(text: string, outcomes: readonly ToolExec
     claimed = parsed.filter((effect) => effectMentioned(text, effect) || !parsed.some((other) => other !== effect && effectMentioned(text, other)));
   } catch { return { text, claimed: [], unbacked: [], repaired: false }; }
   const refersBack = /\b(?:already|earlier|before|yes|as i said)\b/i.test(text);
-  const receipts = receiptEffects(refersBack ? [...(opts.personOutcomes ?? []), ...(opts.earlierOutcomes ?? []), ...outcomes] : outcomes);
+  const receipts = receiptEffects([...(refersBack ? opts.earlierOutcomes ?? [] : []), ...[...(opts.personOutcomes ?? []), ...(opts.earlierOutcomes ?? [])].filter((o) => receiptMatchesText(o, text)), ...outcomes]);
   const family = stateFamily(text);
   const stateReport = family !== null && /\b(?:is|are|was|were|has been|have been)\b|\bon your list\b/i.test(text) && !actionClaimShaped(text) && !(family === "reminder_set" && /\bset\b/i.test(text));
   if (stateReport && family && [...(opts.earlierOutcomes ?? []), ...outcomes].some((outcome) => successfulStateRead(outcome, family))) receipts.add(family);
