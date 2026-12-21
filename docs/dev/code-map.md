@@ -1003,6 +1003,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/household/undo.ts` | householdRunnersFor |
 | `backend/src/lib/householdCa.ts` | onLeafRenewed, __notifyLeafRenewedForTests, __clearLeafRenewedListenersForTests, ensureHouseholdCa, registerRenewFixHandler, ensureHouseholdLeaf |
 | `backend/src/lib/householdCompanions.ts` | householdCompanionFolder, getHouseholdCompanion, householdCompanionAuthorId, migrateOwnerJsonAll, listHouseholdCompanionIds, createHouseholdCompanion |
+| `backend/src/lib/householdPrivateDetails.ts` | householdPrivateDetails |
 | `backend/src/lib/householdVoiceCheck.ts` | HOUSEHOLD_PREVIEW_SENTENCE, renderHouseholdVoice, cacheHouseholdPreview, dropHouseholdPreview, householdPreviewAudio |
 | `backend/src/lib/httpCachePolicy.ts` | backoffSeconds, parseRetryAfter, maxAgeSeconds, effectiveTtlSeconds |
 | `backend/src/lib/hubEndpoints.ts` | normalizeEndpointUrl, guessEndpointKind, detectLanIps, listManagedEndpoints, listHubEndpoints, nextEndpointPriority |
