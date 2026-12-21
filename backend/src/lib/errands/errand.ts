@@ -288,7 +288,9 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
         { role: "user", content: `Goal: ${claimed.goal}\n\nResearch notes:\n${claimed.planState.result ?? ""}` },
       ], claimed.companionId), { temperature: 0.2 });
       if (!final.ok || gateText(claimed.personId, final.text).gate !== "passed") return end(claimed, "failed", "It could not write a result it can show you.");
-      if (write(claimed, { status: "done", result: final.text, found: [] })) await trigger("errand.done", {}, { personId: claimed.personId });
+      // Keep the pages it read as links, without their text, so the task page can list sources.
+      const sources = claimed.found.map((item) => ({ title: item.title, url: item.url, text: "" }));
+      if (write(claimed, { status: "done", result: final.text, found: sources })) await trigger("errand.done", {}, { personId: claimed.personId });
     } else if (claimed.step === "look") {
       const found = await deps.search(claimed.goal, person);
       if (!found.length) return end(claimed, "failed", "The search found nothing to choose from.");

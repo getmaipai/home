@@ -1,5 +1,6 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { ErrandsView } from "@/apps/reminders/ErrandsView";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
@@ -15,7 +16,7 @@ test("a finished call errand shows a tap-to-dial link, hours, script and saves t
     if (init?.method === "POST") { sent.push(String(input), JSON.parse(String(init.body))); return Promise.resolve(Response.json(errand)); }
     return Promise.resolve(Response.json([errand]));
   }) as unknown as typeof fetch;
-  const view = renderWithQueryClient(<ErrandsView />);
+  const view = renderWithQueryClient(<MemoryRouter><ErrandsView /></MemoryRouter>);
   const link = await view.findByRole("link", { name: /Call 5555550142/ });
   expect(link.getAttribute("href")).toBe("tel:5555550142");
   expect(view.getByText("Hi, my tap drips.")).toBeTruthy();

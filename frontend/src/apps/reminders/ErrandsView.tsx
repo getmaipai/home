@@ -1,5 +1,6 @@
 import { i18n } from "@lingui/core";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { Button } from "@maipai/ui/src/ui/button";
@@ -43,7 +44,7 @@ export function ErrandsView() {
       {query.data && rows.length === 0 ? <li className="py-3 text-muted-foreground">{i18n._({ id: "No errands yet. Home looks things up, asks you which, and never buys.", message: "No errands yet. Home looks things up, asks you which, and never buys." })}</li> : null}
       {rows.map((errand) => <li key={errand.id} className="grid gap-3 border-b py-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="m-0 min-w-0 break-words">{errand.goal}</p>
+          <p className="m-0 min-w-0 break-words"><Link className="underline" to={`/reminders/tasks/${encodeURIComponent(errand.id)}`}>{errand.goal}</Link></p>
           <div className="flex items-center gap-2">
             <Badge variant={errand.status === "waiting" ? "secondary" : "outline"}>{stateLabel(errand)}</Badge>
             {errand.status === "working" || errand.status === "waiting" ? <Button variant="outline" disabled={act.busy} onClick={() => void act.run({ id: errand.id, action: "pause" })}>{i18n._({ id: "Pause", message: "Pause" })}</Button> : null}

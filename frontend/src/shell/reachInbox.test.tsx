@@ -29,6 +29,7 @@ function start(pinnedApps?: string[]) {
   globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input.toString();
     if (url.startsWith("/api/activity")) return Promise.resolve(Response.json({ items: Array.from({ length: waiting }, (_, n) => ({ id: `ask-${n}`, source: "job", kind: "chat_ask", state: "waiting", title: "Send the message?", line: null, percent: null, href: "/chat/c1", conversationId: "c1", startedAt: "2026-12-21T10:00:00Z", finishedAt: null })), seenAt: null, dot: waiting ? "attention" : "none" }));
+    if (url.endsWith("/api/errands/errand-one")) return Promise.resolve(Response.json({ id: "errand-one", goal: "Find a quiet kettle", status: "working", step: "look", plan: null, plan_progress: null, result: null, question: null, choices: [], sources: [], link: null, error: null, call_sheet: null, created_at: "2026-12-21T10:00:00Z", companion_id: null }));
     if (url.startsWith("/api/apps")) return Promise.resolve(Response.json(rows));
     if (url.endsWith("/api/lists")) return Promise.resolve(Response.json([]));
     if (url.endsWith("/api/coming-up")) return Promise.resolve(Response.json([]));
@@ -86,5 +87,12 @@ describe("reaching the inbox and Scheduled", () => {
     fireEvent.click(await rail(view).findByRole("link", { name: "All apps" }));
     fireEvent.click(await view.findByRole("button", { name: "Scheduled" }));
     expect(await view.findByRole("heading", { name: "Scheduled" })).toBeTruthy();
+  });
+
+  test("the owner can open a task page from the shell", async () => {
+    waiting = 0;
+    start([]);
+    const view = open("/reminders/tasks/errand-one");
+    expect(await view.findByRole("heading", { name: "Task" })).toBeTruthy();
   });
 });
