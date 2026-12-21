@@ -1,3 +1,4 @@
+import { tookMediaTurn } from "@/lib/perception/mediaDialogue";
 import { trackBackgroundWork } from "@/lib/backgroundWork";
 import { sentUserMessageFor } from "./sentUserMessages";
 import { setBounded } from "@/lib/boundedMap";
@@ -671,7 +672,7 @@ function buildTurnRow(
     // and found no clause the judge may extract from: then the turn is
     // skipped at insert (the retired turn engine's judgeStatusAtInsert()), never
     // queued, about a third of turns off the 4B.
-    judgeStatus: opts.judgeStatus ?? null,
+    judgeStatus: tookMediaTurn(value.turn_id) ? "skipped" : (opts.judgeStatus ?? null),
     judgeAttempts: 0,
     // CHAT-15: the turn's typed outcomes, retained as they were
     // produced, through the same credential door as the text columns
@@ -697,7 +698,8 @@ function buildTurnRow(
     // none of them this field. Adult reasoning is unaffected: still
     // stored, still gated on read by the reading actor
     // (listConversationTurns()/list() below).
-    reasoning: minorSpeaker ? null : (value.reasoning ?? proseReasoning ?? null),
+    // HUM-97: reasoning may restate words heard from a television, which are never stored.
+    reasoning: minorSpeaker || tookMediaTurn(value.turn_id) ? null : (value.reasoning ?? proseReasoning ?? null),
     // getmaipai/home#130: the same structured part the done event already
     // carries (the turn machine sets value.structured_part
     // from structuredPartForOutcomes() beside this exact row), persisted

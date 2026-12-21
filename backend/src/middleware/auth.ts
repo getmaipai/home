@@ -205,6 +205,8 @@ const ROBOT_SESSION_ROUTES: ReadonlyArray<readonly [string, RegExp]> = [
   ["POST", /^\/api\/turn\/stream\/?$/],
   ["POST", /^\/api\/turn\/[^/]+\/cancel\/?$/],
   ["POST", /^\/api\/stt\/transcribe\/?$/],
+  ["GET", /^\/api\/devices\/me\/media-words\/?$/],
+  ["POST", /^\/api\/devices\/me\/media-words\/?$/],
   ["POST", /^\/api\/music\/identify\/?$/],
   ["GET", /^\/api\/stt\/stream\/?$/],
   // DUPLEX-01: full-duplex voice. The turn runs on the robot surface with no speaker evidence, so it gets the

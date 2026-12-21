@@ -38,6 +38,8 @@ import { listHubEndpoints } from "@/lib/hubEndpoints";
 import { getHubInstanceId } from "@/lib/hubIdentity";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
 import { soundListeningNow, DEVICE_AMBIENT_KEY, HOUSE_AMBIENT_ENABLED_KEY } from "@/settings/ambientKeys";
+import { MAX_REACTION_CLIP_BYTES, reactionFollowingOn, takeReactionClip } from "@/lib/perception/reactionListening";
+import { mediaPlayingNow } from "@/lib/perception/mediaDialogue";
 import { companionsForControls, robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
 import { mayUseCompanion } from "@/lib/companionsApp";
 import { resolvePersona } from "@/lib/persona";
@@ -840,6 +842,44 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
   // Whether anyone is in view: the Look's own object list or the robot's own face count, either one saying yes.
   const person = (outcome.scene.look?.objects.some((object) => object.label === "person") ?? false) || (outcome.scene.people ?? 0) > 0;
   return c.json({ ok: true as const, expires_in_s: Math.round((outcome.scene.expiresAt - outcome.scene.at) / 1000), person }, 200);
+});
+
+// HUM-97 stage 2 (rules I1, A1): while media plays, a robot an admin set to follow reactions sends short speech clips. It asks first,
+// so no audio leaves the robot when nothing would be kept.
+const mediaListenRoute = createRoute({
+  method: "get",
+  path: "/me/media-words",
+  tags: ["Devices"],
+  summary: "Whether this robot should send speech right now",
+  middleware: [requireDeviceSession("robot")] as const,
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ listen: z.boolean() }) } }, description: "listen is true only while the setting is on and media is playing." },
+    ...errorResponses({ 401: "Not signed in" }),
+  },
+});
+devicesRoutes.openapi(mediaListenRoute, (c) => {
+  const deviceId = c.get("deviceId");
+  return c.json({ listen: reactionFollowingOn(deviceId) && mediaPlayingNow(deviceId) }, 200);
+});
+const mediaWordsRoute = createRoute({
+  method: "post",
+  path: "/me/media-words",
+  tags: ["Devices"],
+  summary: "The robot posts up to 4 seconds of speech heard while media plays",
+  middleware: [requireDeviceSession("robot")] as const,
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "The words were kept in memory for a minute; the audio is gone." },
+    ...errorResponses({ 401: "Not signed in", 403: "Following reactions is off for this robot", 409: "No media is playing", 413: "Too long" }),
+  },
+});
+devicesRoutes.openapi(mediaWordsRoute, async (c) => {
+  if (Number(c.req.header("content-length") ?? "0") > MAX_REACTION_CLIP_BYTES) return c.json({ error: "A clip must be 4 seconds or shorter." }, 413);
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (bytes.length > MAX_REACTION_CLIP_BYTES) return c.json({ error: "A clip must be 4 seconds or shorter." }, 413);
+  const outcome = await takeReactionClip(c.get("deviceId"), bytes);
+  if (outcome === "off") return c.json({ error: "Following reactions is off for this robot. Stop sending.", code: "off" }, 403);
+  if (outcome === "no_media") return c.json({ error: "No television or video is playing. Stop sending.", code: "no_media" }, 409);
+  return c.json({ ok: true as const }, 200);
 });
 
 // PLACE-03: a survey of the spot the robot was set down on (lib/placeSurvey.ts, RULES.md Place memory). One JPEG per head angle is

@@ -12,7 +12,7 @@ export const ASK_IF_UNSURE = "If someone reacts to something and these lines do 
 /** The players are on the home network; a turn never waits longer than this for them. */
 const PLAYERS_WAIT_MS = 400;
 /** Context lines about what just happened. The ask line rides only with at least one of them. */
-const RECENT_IDS = new Set(["robot-scene", "robot-history", "robot-shared-look", "heard-song", "interrupted-reply"]);
+const RECENT_IDS = new Set(["robot-scene", "robot-history", "robot-shared-look", "heard-song", "interrupted-reply", "media-heard"]);
 
 export type JustNowItem = { id: "now-playing" | "ask-if-unsure"; text: string };
 

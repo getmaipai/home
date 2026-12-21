@@ -1382,7 +1382,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/logoMark.ts` | cropMark, describeMark, matchMark |
 | `backend/src/lib/perception/logoMemory.ts` | identifyLogo, teachLogo |
 | `backend/src/lib/perception/lookQuestion.ts` | LOOK_QUESTION_NOTE |
-| `backend/src/lib/perception/mediaDialogue.ts` | DIALOGUE_LISTEN_MS, DIALOGUE_KEEP_MS, createMediaDialogue, MEDIA_HEARD_MS, noteMediaSound, mediaHeardRecently |
+| `backend/src/lib/perception/mediaDialogue.ts` | DIALOGUE_KEEP_MS, MEDIA_PLAYING_MS, keepMediaWords, mediaWords, dropMediaWords, markMediaTurn |
 | `backend/src/lib/perception/meetVoice.ts` | MET_VOICE_MODEL_ID, LEARN_AT_HOME_KEY, metVoiceStore, hearForMeeting |
 | `backend/src/lib/perception/metAtHome.ts` | MET_EXPIRY_MS, createMetAtHome |
 | `backend/src/lib/perception/naming.ts` | parseNaming, createNaming |
@@ -1394,6 +1394,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/posture.ts` | STILL_MS, ANSWER_WAIT_MS, createPostureCare |
 | `backend/src/lib/perception/privateScreen.ts` | lookAtScreen, screenEvidence |
 | `backend/src/lib/perception/ptzAim.ts` | aimCamera |
+| `backend/src/lib/perception/reactionListening.ts` | MAX_REACTION_CLIP_BYTES, __setReactionTranscriberForTests, reactionFollowingOn, takeReactionClip |
 | `backend/src/lib/perception/robotRemarks.ts` | ROBOT_JOB_KEY, remarkOnScene, __resetRemarksForTests |
 | `backend/src/lib/perception/robotVoiceName.ts` | VOICE_NAME_MIN_SCORE, VOICE_NAME_MARGIN, voicePrintAllowed, nameVoice, scoreVoice |
 | `backend/src/lib/perception/scenarios.ts` | SCENARIOS, BUILT_RULES, offeredScenarios, scenarioFor |

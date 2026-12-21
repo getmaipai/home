@@ -1,81 +1,61 @@
-// PERCEPT-23 (rules I1 and I3): film dialogue is transcribed only while a television or music is heard, for a few seconds, then dropped. Library
-// only, nothing calls it yet. Before anything wires this in the following must be settled: which caller feeds it the heard sound and the audio, and
-// how the outbound builder is told that these words came off a screen rather than out of the room. Until then the words live in this instance's
-// memory alone: no logging, no database, no network. They may reach the outbound builder only as evidence carrying a media screen mark.
-
-/** How long one listening window stays open after a television or music is first heard. */
-export const DIALOGUE_LISTEN_MS = 8 * 1000;
+// PERCEPT-23 and HUM-97 stage 2 (rules I1, A1): words heard from a television while it plays, so a turn can know what a person is
+// reacting to. They live in this process's memory only, per robot, for 60 seconds: no logging, no database, no file. A turn that used
+// them is marked, so its reasoning is not stored and the memory judge never reads it.
 
 /** How long a captured line is kept before it is dropped. */
 export const DIALOGUE_KEEP_MS = 60 * 1000;
-
+/** Media counts as playing for this long after it was last heard; words are taken only then. */
+export const MEDIA_PLAYING_MS = 30 * 1000;
+const KEEP_CHARS = 800;
+const MARKED_TURNS = 200;
 const MEDIA_SOUND = "music_tv";
 
-export interface MediaDialogueOptions {
-  now(): number;
-  transcribe(audio: Float32Array): Promise<string>;
+const words = new Map<string, Array<{ text: string; at: number }>>();
+const markedTurns = new Set<string>();
+
+function fresh(deviceId: string, now: number) {
+  const kept = (words.get(deviceId) ?? []).filter((line) => now - line.at < DIALOGUE_KEEP_MS);
+  while (kept.reduce((n, line) => n + line.text.length, 0) > KEEP_CHARS) kept.shift();
+  if (kept.length) words.set(deviceId, kept);
+  else words.delete(deviceId);
+  return kept;
 }
 
-interface KeptLine {
-  text: string;
-  at: number;
+export function keepMediaWords(deviceId: string, text: string, now = Date.now()): void {
+  const line = text.replace(/\s+/g, " ").trim().slice(0, KEEP_CHARS);
+  if (!line) return;
+  words.set(deviceId, [...fresh(deviceId, now), { text: line, at: now }]);
+  fresh(deviceId, now);
 }
 
-/** Drop lines older than DIALOGUE_KEEP_MS, oldest first. */
-function prune(kept: KeptLine[], at: number): void {
-  while (kept.length > 0 && at - kept[0]!.at >= DIALOGUE_KEEP_MS) kept.shift();
+export function mediaWords(deviceId: string, now = Date.now()): Array<{ text: string; ageSeconds: number }> {
+  return fresh(deviceId, now).map((line) => ({ text: line.text, ageSeconds: Math.max(0, Math.round((now - line.at) / 1000)) }));
 }
 
-export function createMediaDialogue({ now, transcribe }: MediaDialogueOptions) {
-  // Everything lives here and nowhere else: the window state and the words both die with the instance.
-  const kept: KeptLine[] = [];
-  let lastSound: string | null = null;
-  let openedAt: number | null = null;
-  let generation = 0;
-
-  return {
-    /** Note what was heard. A change to music or television opens a listening window; repeating the same sound leaves the current window alone.
-     * Any other sound closes the window and drops every line kept so far. */
-    sound(kind: string): void {
-      if (kind === MEDIA_SOUND) {
-        if (lastSound !== MEDIA_SOUND) openedAt = now();
-      } else {
-        openedAt = null;
-        generation += 1;
-        kept.length = 0;
-      }
-      lastSound = kind;
-    },
-
-    /** Transcribe this clip when the window is open, and report whether a line was kept. False when no window is open, when the window has run
-     * past DIALOGUE_LISTEN_MS, or when the window closed while the clip was being made. */
-    async hear(audio: Float32Array): Promise<boolean> {
-      const at = now();
-      prune(kept, at);
-      if (openedAt === null) return false;
-      if (at - openedAt > DIALOGUE_LISTEN_MS) return false;
-      const started = generation;
-      const text = await transcribe(audio);
-      if (generation !== started) return false;
-      const done = now();
-      prune(kept, done);
-      kept.push({ text, at: done });
-      return true;
-    },
-
-    /** Lines still inside their keep window, oldest first. */
-    lines(): string[] {
-      prune(kept, now());
-      return kept.map((line) => line.text);
-    },
-
-    /** Throw away every line kept so far, in flight results included. */
-    drop(): void {
-      kept.length = 0;
-      generation += 1;
-    },
-  };
+export function dropMediaWords(deviceId: string): void {
+  words.delete(deviceId);
 }
+
+export function markMediaTurn(turnId: string): void {
+  markedTurns.add(turnId);
+  if (markedTurns.size > MARKED_TURNS) markedTurns.delete(markedTurns.values().next().value!);
+}
+
+export function tookMediaTurn(turnId: string): boolean {
+  return markedTurns.has(turnId);
+}
+
+export function __resetMediaDialogueForTests(): void {
+  words.clear();
+  markedTurns.clear();
+  mediaHeardAt.clear();
+}
+
+export function mediaPlayingNow(deviceId: string, at = Date.now()): boolean {
+  const heard = mediaHeardAt.get(deviceId);
+  return heard !== undefined && at - heard < MEDIA_PLAYING_MS;
+}
+
 /** How long after a robot last heard a television or music its room still counts as having one on. */
 export const MEDIA_HEARD_MS = 2 * 60 * 1000;
 
