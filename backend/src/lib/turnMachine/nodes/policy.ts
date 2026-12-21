@@ -54,7 +54,6 @@ import { householdActionKind, householdToolFor } from "@/lib/household";
 import { CODE_TOOL_ID, codeAskPrompt, validCodeArgs } from "@/lib/coding/chatTool";
 import { BROWSER_TOOL_ID, browserOutboundPrompt, browserSensitiveRefused } from "@/lib/stack/browserTool";
 import { ASSISTANT_TOOL_ID, assistantVerdict } from "@/lib/assistant/tool";
-import { plainRuleDecision } from "@/lib/plainRuleDecision";
 import { MAIL_TOOL_ID, mailEnvelopeFor } from "@/lib/accounts/mailTool";
 import { parseSendAllowlist, planMailWrite } from "@/lib/accounts/mailSend";
 import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
@@ -456,7 +455,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       const args = (call.args ?? {}) as Record<string, unknown>;
       const proposal: ActionProposal = { kind: projectType.consequential ? "side_effecting" : "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
       const gate = decide({ who: { personId: state.actor.id, role: state.actor.role as Role, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), anonymous: speakerIsAnonymous(state) }, what: { capabilities: ["artifact:write"], consequential: projectType.consequential, minRole: projectType.minRole }, context: { crisis: state.crisis, temporary: state.temporary } });
-    if (gate.kind === "deny") {
+      if (gate.kind === "deny") {
         const reason = gateRefusalReason(gate.reason);
         noteRefusal(reason);
         entries.push({ proposal, decision: { allow: false, reason } });
@@ -1052,18 +1051,9 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         const listActions: ReadonlySet<string> = new Set(LIST_ACTIONS);
         const brakeTool: BrakeTool = call.tool === "remind" && listActions.has(action) ? "lists" : call.tool as BrakeTool;
         const rawMode = getHouseholdSettingValue(`tools.${brakeTool}.mode`);
-        let mode: BrakeMode = rawMode === "ask" || rawMode === "never" ? rawMode : "do";
+        const mode: BrakeMode = rawMode === "ask" || rawMode === "never" ? rawMode : "do";
         const itemCount = typeof args.itemCount === "number" ? args.itemCount : typeof args.item_count === "number" ? args.item_count : Array.isArray(args.items) ? args.items.length : undefined;
-        const plainRulesRaw = getPersonSettingValue(state.actor, "approvals.plain_rules");
-        const plainRules = (() => { try { const rows = JSON.parse(String(plainRulesRaw ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
-        const written = plainRuleDecision(plainRules, action, { mustAsk: mode === "ask", role: String(state.actor.role) });
-        if (written === "block") {
-          noteRefusal("not_available");
-          entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
-          continue;
-        }
-        if (written === "ask") mode = "ask";
-        const brake = brakeFor({ tool: brakeTool, action, args, itemCount, plainRules, actor: { id: state.actor.id, role: String(state.actor.role), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) }, listScope: scope, tainted: runTaint(state.context, state.conversationTaint).untrusted, mode });
+        const brake = brakeFor({ tool: brakeTool, action, args, itemCount, actor: { id: state.actor.id, role: String(state.actor.role), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) }, listScope: scope, tainted: runTaint(state.context, state.conversationTaint).untrusted, mode });
         const auditBand = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
         recordToolAudit({ personId: state.actor.id, tool: brakeTool, action, decision: brake.decision, band: auditBand, temporary: state.temporary });
         if (brake.reason === "parent_required") {
@@ -1091,15 +1081,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
           continue;
         }
       }
-      const plainRaw = getPersonSettingValue(state.actor, "approvals.plain_rules");
-      const plainRows = (() => { try { const rows = JSON.parse(String(plainRaw ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
-      const writtenDecision = plainRuleDecision(plainRows, call.tool, { mustAsk: gate.kind === "ask_self", role: String(state.actor.role) });
-      if (writtenDecision === "block") {
-        noteRefusal("not_available");
-        entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
-        continue;
-      }
-      if (gate.kind === "ask_self" || writtenDecision === "ask") {
+      if (gate.kind === "ask_self") {
         if (denyMemoHit(proposal, call)) continue;
         parkDenyMemo(call, args);
         noteRefusal("confirm_needed");

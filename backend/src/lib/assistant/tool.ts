@@ -16,11 +16,6 @@ import { isAdultRole } from "@/lib/audience";
 import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
 import type { ToolSpec } from "@/lib/llm";
 import type { PersonRow } from "@/types";
-import { PLAIN_RULES_KEY } from "@/settings/plainRulesKeys";
-import { upsertPlainRule, type WrittenRule } from "@/lib/upsertPlainRule";
-import { ruleSentence } from "@/lib/ruleSentence";
-import { parsePlainRule } from "@/lib/plainRuleDecision";
-import { plainRuleDecision } from "@/lib/plainRuleDecision";
 
 export const ASSISTANT_TOOL_ID = "assistant";
 
@@ -33,9 +28,9 @@ const MODE_RULES: Record<string, { key: string; label: string }> = {
 const MAIL_RULE = "mail_recipients";
 const UNPROMPTED_RULE = "unprompted_messages";
 
-const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "watch_add", "watch_confirm", "watch_stop", "media_move", "rules_list", "rule_set", "rule_remove"] as const;
+const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "watch_add", "watch_confirm", "watch_stop", "media_move", "rules_list", "rule_set"] as const;
 /** These ask the person first, on a card that names what will change. */
-const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "watch_confirm", "watch_stop", "rule_set", "rule_remove"]);
+const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "watch_confirm", "watch_stop", "rule_set"]);
 const READS: ReadonlySet<string> = new Set(["status", "rules_list"]);
 
 export type AssistantArgs = {
@@ -50,7 +45,7 @@ export function assistantToolSpec(): ToolSpec {
       "Only for these, not for anything you can answer or do now: an errand to keep looking into over time (errand_start goal; errand_answer id choice), a request to run later or repeatedly (task_add text, at or time days 0=Sunday), " +
       "changing or holding one of your scheduled messages (task_update id with text, at or time days; task_pause id paused true or false), " +
       "a price watch (watch_add url below; watch_confirm id), moving what is playing to another screen (media_move screen), what is running (status), stopping one (errand_stop, task_stop, watch_stop id), " +
-      `or your permission rules (rules_list; rule_set rule value: ${Object.keys(MODE_RULES).join(", ")} take do, ask or never, ${MAIL_RULE} the whole address list, ${UNPROMPTED_RULE} off, quiet, normal or chatty; plain action words may be stored with allow, ask or block as value; rule_remove removes by action).`,
+      `or your permission rules (rules_list; rule_set rule value: ${Object.keys(MODE_RULES).join(", ")} take do, ask or never, ${MAIL_RULE} the whole address list, ${UNPROMPTED_RULE} off, quiet, normal or chatty).`,
     args: {
       type: "object",
       required: ["action"],
@@ -72,12 +67,7 @@ const isAdmin = (role: string): boolean => role === "owner" || role === "admin";
 function settingText(actor: PersonRow, rule: string): string {
   if (rule === MAIL_RULE) return String(getPersonSettingValue(actor, MAIL_SEND_ALLOWLIST_KEY) ?? "") || "anyone";
   if (rule === UNPROMPTED_RULE) return String(getPersonSettingValue(actor, UNPROMPTED_DIAL_KEY) ?? "normal");
-  if (rule === "plain") return JSON.stringify(plainRules(actor));
   return String(getHouseholdSettingValue(MODE_RULES[rule]!.key) ?? "do");
-}
-
-function plainRules(actor: PersonRow): WrittenRule[] {
-  try { const value = JSON.parse(String(getPersonSettingValue(actor, PLAIN_RULES_KEY) ?? "[]")); return Array.isArray(value) ? value.filter((row) => row && typeof row.action === "string" && typeof row.words === "string" && ["allow", "ask", "block"].includes(row.decision)) : []; } catch { return []; }
 }
 
 /** What the card says for a call that asks first, or null when the thing it names is not this person's. */
@@ -110,9 +100,7 @@ function confirmPrompt(actor: PersonRow, args: AssistantArgs): string | null {
     const price = row.observations.at(-1)?.price;
     return price === undefined ? null : `Home read ${row.currency ?? ""} ${price} for ${name}. Is that the right price to watch (tell you at ${row.below} or less)?`;
   }
-  if (args.action === "rule_remove") return `Remove your rule for ${args.value ?? "that action"}?`;
   const rule = args.rule ?? "";
-  if (rule === "plain") return `Save the rule "${args.text ?? ""}" for ${args.goal ?? "that action"} as ${args.value ?? "ask"}?`;
   const next = args.value ?? "";
   if (rule === MAIL_RULE) return `Change who Home may email for you from "${settingText(actor, rule)}" to "${next || "anyone"}"?`;
   if (rule === UNPROMPTED_RULE) return `Change how often Home sends unprompted messages from "${settingText(actor, rule)}" to "${next}"?`;
@@ -128,14 +116,11 @@ export function assistantVerdict(input: { actor: PersonRow; args: AssistantArgs;
   const action = args.action ?? "";
   if (READS.has(action)) return { allow: true };
   if (input.tainted) return no;
-  const written = plainRuleDecision(plainRules(actor), `assistant.${action}`, { mustAsk: CONFIRM.has(action), role: actor.role });
-  if (written === "block") return no;
   // The address is fetched as soon as the watch is made, so it must be one the person wrote themselves.
   if (action === "watch_add" && !(args.url && input.sources.some((text) => text.includes(args.url!)))) return no;
-  if (!CONFIRM.has(action) && written !== "ask") return { allow: true };
+  if (!CONFIRM.has(action)) return { allow: true };
   const prompt = confirmPrompt(actor, args);
-  return prompt === null && written === "ask" ? { allow: false, reason: "confirm_needed", prompt: `May I ${action.replaceAll("_", " ")}?` }
-    : prompt === null ? no : { allow: false, reason: "confirm_needed", prompt };
+  return prompt === null ? no : { allow: false, reason: "confirm_needed", prompt };
 }
 
 function statusText(personId: string): string {
@@ -206,25 +191,9 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
       return sent === "ok" ? `Playing on ${target.name} now.` : fail("that can't be played on that screen right now");
     }
     case "rules_list":
-      return [...Object.keys(MODE_RULES), MAIL_RULE, UNPROMPTED_RULE].map((rule) => `${rule}: ${settingText(actor, rule)}`).concat(plainRules(actor).map((row) => ruleSentence(row.words, row.decision) ?? row.words)).join("\n");
-    case "rule_remove": {
-      const action = (args.value ?? "").trim();
-      const next = plainRules(actor).filter((row) => row.action !== action);
-      const result = setValue(actor, `person:${actor.id}`, PLAIN_RULES_KEY, JSON.stringify(next));
-      return result.ok ? `Removed the rule for ${action}.` : fail(result.error);
-    }
+      return [...Object.keys(MODE_RULES), MAIL_RULE, UNPROMPTED_RULE].map((rule) => `${rule}: ${settingText(actor, rule)}`).join("\n");
     case "rule_set": {
       const rule = args.rule ?? "";
-      if (rule === "plain") {
-        const words = (args.text ?? "").trim();
-        const parsed = parsePlainRule(words);
-        const action = parsed?.action ?? (args.goal ?? "").trim().toLowerCase().replace(/[^a-z0-9_.-]+/g, "_").slice(0, 80);
-        const decision = parsed?.decision ?? args.value;
-        if (!words || !action || !["allow", "ask", "block"].includes(decision ?? "")) return fail("a written rule needs action words, an action name and allow, ask or block");
-        const next = upsertPlainRule(plainRules(actor), action, decision as WrittenRule["decision"], words);
-        const result = setValue(actor, `person:${actor.id}`, PLAIN_RULES_KEY, JSON.stringify(next));
-        return result.ok ? `Saved: ${ruleSentence(words, decision as WrittenRule["decision"])}.` : fail(result.error);
-      }
       if (rule !== MAIL_RULE && rule !== UNPROMPTED_RULE && !MODE_RULES[rule]) return fail("there is no rule by that name");
       if (rule === UNPROMPTED_RULE && !["off", "quiet", "normal", "chatty"].includes(args.value ?? "")) return fail("choose off, quiet, normal or chatty");
       const result = rule === MAIL_RULE
