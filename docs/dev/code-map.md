@@ -725,6 +725,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/closeAppsProbe.ts` | HARMLESS_TEST_APP, probeCloseApps |
 | `backend/src/lib/closedBrowserPayload.ts` | closedBrowserPayload |
 | `backend/src/lib/closedPushNeeded.ts` | closedPushNeeded |
+| `backend/src/lib/closedPushText.ts` | closedPushText |
 | `backend/src/lib/codeGate.ts` | PROXY_HEADERS, isTailnetAddress, isPublicHost, fromSandboxNetwork, transportRefusal, requestsPerMinute |
 | `backend/src/lib/codeGatewayTier.ts` | CODER_MODEL_BY_TIER, tierFromModel, tierForPersonalKey |
 | `backend/src/lib/codeReady.ts` | probeRoute, codeReady |
