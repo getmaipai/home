@@ -6,6 +6,7 @@ import { assistantVerdict, runAssistantTool, ASSISTANT_TOOL_ID } from "@/lib/ass
 import { resolveTurnBudget, withTurnToolGates } from "@/lib/turnMachine/budget";
 import { catalogEntries } from "@/lib/modelCatalog";
 import { listErrands, createErrand } from "@/lib/errands/errand";
+import { runDueErrands, type ErrandDeps } from "@/lib/errands/errand";
 import { listTurnSchedules } from "@/lib/schedules/turnSchedules";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { resetDb } from "./reset-db";
@@ -35,7 +36,41 @@ describe("CHAT-ASSIST-01", () => {
     const me = owner();
     expect((await run(me, { action: "errand_start", goal: "Find a quiet robot vacuum under 300" })).status).toBe("succeeded");
     expect(listErrands(me.id)).toHaveLength(1);
+    expect(listErrands(me.id)[0]?.step).toBe("plan");
     expect((await run(me, { action: "status" })).result?.reply?.text).toContain("robot vacuum");
+  });
+
+  test("a real chat turn starts a free-form errand and its read-only steps finish with a written answer", async () => {
+    const me = owner();
+    const { setHouseholdSettingValue } = await import("@/lib/settings");
+    setHouseholdSettingValue("chat.model_id", "qwen3-8b-instruct-q4-k-m");
+    const { useDefaultScriptedStack } = await import("./stackFixture");
+    const { withStub } = await import("./turnMachine/toolHarness");
+    const { runTurnNext } = await import("@/lib/turnMachine/turnNext");
+    useDefaultScriptedStack();
+    const call = [{ id: "errand-start", name: ASSISTANT_TOOL_ID, args: JSON.stringify({ action: "errand_start", goal: "Research how to reduce attic heat" }) }];
+    let offered: string[] = [];
+    const turn = await withStub({ calls: (q) => { offered = (q.tools ?? []).map((t) => t.function.name); return offered.includes(ASSISTANT_TOOL_ID) ? call : undefined; }, reply: () => "Started." }, () => runTurnNext(me, "chat", "start an errand to research how to reduce attic heat"));
+    delete process.env.MAIPAI_LLAMA_SERVER_URL;
+    const { __resetLlmSupervisorForTests } = await import("@/lib/llmSupervisor");
+    __resetLlmSupervisorForTests();
+    useDefaultScriptedStack();
+    expect(turn.ok).toBe(true);
+    expect({ offered: offered.includes(ASSISTANT_TOOL_ID), step: listErrands(me.id)[0]?.step }).toEqual({ offered: true, step: "plan" });
+    const deps: ErrandDeps = {
+      allowed: async () => true,
+      search: async () => [{ title: "Energy guide", url: "https://example.com/attic", text: "Seal air leaks before adding insulation." }],
+      compare: async () => [],
+      plan: async () => "Find attic heat guidance",
+      runPlanStep: async () => ({ result: "The guide recommends sealing air leaks before adding insulation." }),
+    };
+    await runDueErrands(deps);
+    await runDueErrands(deps);
+    await runDueErrands(deps);
+    const done = listErrands(me.id)[0]!;
+    expect(done.status).toBe("done");
+    expect(done.planState?.result).toContain("sealing air leaks");
+    expect(done.result).toBeTruthy();
   });
 
   test("stopping asks on a card that names the errand; a stranger's id is refused", async () => {

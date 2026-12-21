@@ -3304,4 +3304,6 @@ export const errands = sqliteTable("errands", {
   provenance: text("provenance").notNull(),
   hlc: text("hlc").notNull(),
   companionId: text("companion_id"),
+  planState: text("plan_state", { mode: "json" }).$type<{ steps: string[]; progress: number; result: string | null } | null>(),
+  result: text("result"),
 });

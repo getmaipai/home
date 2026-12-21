@@ -32,6 +32,7 @@ Rules that override everything: [../design/RULES.md](../design/RULES.md).
 | Package host (every feature is a package) | `lib/apps.ts`, `lib/package*.ts`; packages in `backend/packages/<id>/` (`manifest.json`, `handler.ts`, `pages/*.json`) |
 | Auth and credentials | `routes/auth.ts`, `routes/authSessions.ts`, `lib/session.ts`, `lib/apiKeys.ts`, `middleware/auth.ts` |
 | Background jobs, scheduler | `lib/jobs/`, `lib/schedules/`, `lib/backgroundWork.ts` |
+| Errands | `lib/errands/errand.ts`: people-started research goals use a model-written, bounded read-only plan and one step per background tick; phone calls and a request to choose one booking or purchase option retain the fixed compare-and-ask flow. Each tick stores progress and the written answer on the errand. `lib/planSteps.ts` limits generated plans to the configured step ceiling. |
 | Backups, updates, install | `routes/backups.ts`, `lib/backup*.ts`, `lib/stackUpdates.ts`, `setup/` |
 
 ## Frontend (`frontend/src`)

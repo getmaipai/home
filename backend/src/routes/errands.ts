@@ -12,7 +12,10 @@ const rowSchema = z.object({
   id: z.string(),
   goal: z.string(),
   status: z.enum(["working", "waiting", "paused", "done", "stopped", "failed"]),
-  step: z.enum(["look", "compare", "ask", "finish"]),
+  step: z.string(),
+  plan: z.array(z.string()).nullable(),
+  plan_progress: z.number().nullable(),
+  result: z.string().nullable(),
   question: z.string().nullable(),
   choices: z.array(z.object({ title: z.string(), detail: z.string().optional(), url: z.string() })),
   link: z.string().nullable(),
@@ -21,7 +24,7 @@ const rowSchema = z.object({
   call_sheet: z.object({ phone: z.string().nullable(), tel: z.string().nullable(), hours: z.string(), script: z.string(), outcome: z.string().nullable() }).nullable(),
   companion_id: z.string().nullable(),
 });
-const view = (row: ErrandRow) => ({ id: row.id, goal: row.goal, status: row.status as "working", step: row.step as "look", question: row.question, choices: row.choices, link: row.link, error: row.error, call_sheet: row.callSheet ? { ...row.callSheet, tel: row.callSheet.phone ? `tel:${row.callSheet.phone}` : null } : null, created_at: row.createdAt, companion_id: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) ? row.companionId : null });
+const view = (row: ErrandRow) => ({ id: row.id, goal: row.goal, status: row.status as "working", step: row.step, plan: row.planState?.steps ?? null, plan_progress: row.planState?.progress ?? null, result: row.result, question: row.question, choices: row.choices, link: row.link, error: row.error, call_sheet: row.callSheet ? { ...row.callSheet, tel: row.callSheet.phone ? `tel:${row.callSheet.phone}` : null } : null, created_at: row.createdAt, companion_id: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) ? row.companionId : null });
 const json = <T extends z.ZodTypeAny>(schema: T, description: string) => ({ content: { "application/json": { schema } }, description });
 const refusals = errorResponses({ 401: "Not signed in", 403: ADULTS });
 

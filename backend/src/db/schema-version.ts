@@ -14,7 +14,7 @@ import type { Database } from "bun:sqlite";
 // PERCEPT-19: thing_memory table
 // DEV-06: unattended_usage, the per-person daily record for background work.
 // PERCEPT-62: thing_memory.companion_id and biometric_prints.companion_id
-export const CURRENT_SCHEMA_VERSION = 201;
+export const CURRENT_SCHEMA_VERSION = 202;
 
 export class SchemaTooNewError extends Error {
   constructor(
