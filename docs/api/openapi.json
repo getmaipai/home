@@ -58298,6 +58298,210 @@
         }
       }
     },
+    "/api/errands/{id}": {
+      "get": {
+        "tags": [
+          "Errands"
+        ],
+        "summary": "One of my errands",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "errand-abc123"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's own errand.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "goal": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "working",
+                        "waiting",
+                        "paused",
+                        "done",
+                        "stopped",
+                        "failed"
+                      ]
+                    },
+                    "step": {
+                      "type": "string"
+                    },
+                    "plan": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "plan_progress": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "result": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "question": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "choices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "detail": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "url"
+                        ]
+                      }
+                    },
+                    "link": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "error": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "call_sheet": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "phone": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "tel": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "hours": {
+                          "type": "string"
+                        },
+                        "script": {
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "phone",
+                        "tel",
+                        "hours",
+                        "script",
+                        "outcome"
+                      ]
+                    },
+                    "companion_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "url"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "goal",
+                    "status",
+                    "step",
+                    "plan",
+                    "plan_progress",
+                    "result",
+                    "question",
+                    "choices",
+                    "link",
+                    "error",
+                    "created_at",
+                    "call_sheet",
+                    "companion_id",
+                    "sources"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Errands are for adults.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such errand",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/errands/{id}/answer": {
       "post": {
         "tags": [

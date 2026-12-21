@@ -221,6 +221,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/reminders/ComingUpRow.tsx` | TimerCountdown, ComingUpRow |
 | `frontend/src/apps/reminders/CreateListSheet.tsx` | CreateListSheet |
 | `frontend/src/apps/reminders/DeviceSchedulesView.tsx` | DeviceSchedulesView |
+| `frontend/src/apps/reminders/ErrandTaskPage.tsx` | ErrandTaskPage |
 | `frontend/src/apps/reminders/ErrandsView.tsx` | ERRANDS_QUERY_KEY, ErrandsView |
 | `frontend/src/apps/reminders/ListColumn.tsx` | ListColumn |
 | `frontend/src/apps/reminders/ListMain.tsx` | ListMain |
