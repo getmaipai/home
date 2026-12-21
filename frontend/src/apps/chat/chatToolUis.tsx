@@ -155,7 +155,8 @@ export const ConfirmToolRender: ToolCallMessagePartComponent<Record<string, neve
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, turnId, respond, values, result?.fields]);
-  if (!result || !turnId) return null;
+  // An answered or passed-over ask draws no buttons.
+  if (!result || !open || !turnId) return null;
   const ShieldCheckIcon = getIcon("shield-check");
   const createdAtDate = createdAt instanceof Date ? createdAt : createdAt ? new Date(createdAt) : undefined;
   const waitingSince = createdAtDate && !Number.isNaN(createdAtDate.getTime())
