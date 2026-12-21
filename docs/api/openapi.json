@@ -58303,7 +58303,7 @@
         "tags": [
           "Errands"
         ],
-        "summary": "Pick one of the choices",
+        "summary": "Answer an errand question",
         "parameters": [
           {
             "schema": {
@@ -58316,22 +58316,40 @@
           }
         ],
         "requestBody": {
-          "description": "Which choice.",
+          "description": "A choice or free-text answer.",
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "choice": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 2
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "choice": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2
+                      }
+                    },
+                    "required": [
+                      "choice"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "answer": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      }
+                    },
+                    "required": [
+                      "answer"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "choice"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
