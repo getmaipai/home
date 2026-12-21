@@ -26,7 +26,8 @@ import { isOwnerOrAdmin, mayUseClipVoices } from "@/lib/access";
 import { requireRole } from "@/middleware/auth";
 import { storeVoiceTrace, VoiceTraceUploadSchema } from "@/lib/voiceTrace";
 import { ResolvedSettingSchema } from "@/routes/settings";
-import { joinReferenceClips, prepareStyleClip } from "@/lib/voiceSamples";
+import { joinReferenceClips, prepareStyleClip, readClipPcm } from "@/lib/voiceSamples";
+import { rankVoiceSamples } from "@/lib/voiceSampleRank";
 import {
   listClonedVoices,
   saveStyleSample,
@@ -671,6 +672,7 @@ const clonedUploadRoute = createRoute({
             kind: z.literal("inspired").optional(),
             inspiredLevel: z.enum(["much_lower", "lower", "different", "very_different"]).optional(),
             inspiredBaseId: z.string().optional(),
+            samples: z.array(z.object({ name: z.string(), score: z.number(), reason: z.string() })).optional(),
           }),
         },
       },
@@ -696,11 +698,27 @@ voiceRoutes.openapi(clonedUploadRoute, async (c) => {
   // VOICE-SAMPLES-01: up to three recordings (file, file2, file3) are cleaned and joined into one reference clip.
   let saveBytes: Uint8Array<ArrayBuffer> = bytes, saveType = file.type;
   let voiceNotice: string | undefined;
+  let sampleReport: { name: string; score: number; reason: string }[] | undefined;
   if (!inspiredLevel) {
     const extra = [body.file2, body.file3].filter((item): item is File => item instanceof File);
     const all = [file, ...extra];
     const extensionOf = (item: File) => (/\.([a-z0-9]+)$/i.exec(item.name)?.[1] ?? (item.type.includes("mpeg") ? "mp3" : item.type.includes("flac") ? "flac" : "wav")).toLowerCase();
-    const joined = await joinReferenceClips(await Promise.all(all.map(async (item) => ({ bytes: new Uint8Array(await item.arrayBuffer()), extension: extensionOf(item) }))), cleanOptions);
+    // VOICE-SAMPLE-RANK-01: with more than one recording, each is scored before joining so the best one leads and the
+    // answer can say what to fix about the rest. A recording that cannot be read ranks last instead of breaking the upload.
+    const uploads = await Promise.all(all.map(async (item) => ({ item, bytes: new Uint8Array(await item.arrayBuffer()), extension: extensionOf(item) })));
+    let ordered = uploads;
+    if (all.length > 1) {
+      const measured = await Promise.all(uploads.map(async (upload) => ({ upload, clip: await readClipPcm(upload.bytes, upload.extension) })));
+      const readable = measured.filter((row) => row.clip !== null);
+      const ranked = rankVoiceSamples(readable.map((row) => ({ id: row.upload.item.name, samples: row.clip!.samples, rate: row.clip!.sampleRate })));
+      const rows = [
+        ...ranked.map((row) => ({ upload: readable.find((candidate) => candidate.upload.item.name === row.id)!.upload, score: row.score, reason: row.reason })),
+        ...measured.filter((row) => row.clip === null).map((row) => ({ upload: row.upload, score: 0, reason: "Could not be read." })),
+      ];
+      sampleReport = rows.map((row) => ({ name: row.upload.item.name, score: row.score, reason: row.reason }));
+      ordered = rows.map((row) => row.upload);
+    }
+    const joined = await joinReferenceClips(ordered, cleanOptions);
     if (joined.ok) { saveBytes = joined.wav as Uint8Array<ArrayBuffer>; saveType = "audio/wav"; voiceNotice = joined.notice; }
     else if (extra.length > 0) return c.json({ error: joined.error }, 400);
   }
@@ -730,7 +748,7 @@ voiceRoutes.openapi(clonedUploadRoute, async (c) => {
   }
   if (check.audio && check.audio.byteLength > 44) cacheHouseholdPreview(result.value.id, check.audio);
   if (voiceNotice) c.header("x-voice-notice", voiceNotice);
-  return c.json(result.value, 201);
+  return c.json(sampleReport ? { ...result.value, samples: sampleReport } : result.value, 201);
 });
 
 // VOICE-INSPIRED-02: a short shifted sample of an upload, so the person hears a level before keeping it. Saves nothing.

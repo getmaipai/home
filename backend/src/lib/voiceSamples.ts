@@ -135,6 +135,12 @@ export function normalizePeak(samples: Float32Array): Float32Array {
   return samples.map((value) => value * gain);
 }
 
+/** Reads one uploaded recording into PCM, turning MP3 or FLAC into WAV first. Null when it cannot be read. */
+export async function readClipPcm(bytes: Uint8Array, extension: string): Promise<PcmClip | null> {
+  const wav = await clipToWav(bytes, extension);
+  return wav ? decodeWavClip(wav) : null;
+}
+
 /** Cleans each recording and joins them into one WAV, or says why it could not. Each recording gets an equal share of the 29 seconds. */
 export async function joinReferenceClips(clips: { bytes: Uint8Array; extension: string }[], clean: CleanOptions = {}): Promise<{ ok: true; wav: Uint8Array; seconds: number; notice?: string } | { ok: false; error: string }> {
   let notice: string | undefined;
