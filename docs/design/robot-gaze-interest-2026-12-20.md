@@ -55,3 +55,21 @@ Interest scales down with the age of the last detection. Nothing under 0.12 is w
 ## 7. Open
 
 Body wiring in the Reachy and StackChan hosts (retire the random `about` look when the setting is on) needs a robot run (hardware). Dwells and recovery times are unmeasured starting values. A spec tag is needed before Home honors the setting.
+
+## When someone looks at the robot (HUM-96)
+
+With the setting on, the robot notices a face turned toward it and answers it once.
+It reads head direction (the HUM-80 head pose of faces the watch already tracks),
+not eye tracking: a person can face the robot while looking past it.
+
+| Behavior | Rule |
+|---|---|
+| Counts as looking | head within 15 degrees sideways and 20 up or down, held 0.7 s; it stays counted up to 25 and 30 |
+| Turn | that face outranks every other target |
+| Acknowledgment | one nod or small tilt per look, at most one per 90 s; tilt only on a body with a head roll axis |
+| Held back | while speaking, asleep, in quiet hours, running hot, held or fallen |
+| Not a stare | after 4 to 8 s it glances aside for 1.5 s and returns |
+| Several people | one is picked (largest face) and kept |
+
+The numbers are unmeasured. It runs on the Reachy host with `MAIPAI_BOT_ATTENTION=1`.
+StackChan has its own gaze loop and no face landmarks, so it does not do this yet.
