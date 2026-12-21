@@ -637,6 +637,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/appHelperClient.ts` | consoleUserHome, helperSocketPath, listHelperApps, askHelper, quitHelperApp, reopenHelperApp |
 | `backend/src/lib/appHelperInstall.ts` | helperScriptPath, canInstallHelper, installLogPath, installHelper |
 | `backend/src/lib/appNeeds.ts` | __setStatusAppsForTests, __resetStatusAppsForTests, appsFromManifests, listStatusApps, configuredServiceComponents |
+| `backend/src/lib/approvalOffer.ts` | shouldOfferStopAsking |
 | `backend/src/lib/approvals.ts` | summarizeApproval, requestApproval, listApprovals, decideApproval |
 | `backend/src/lib/apps.ts` | registerAppData, settingsAreaProblems, appLoadProblems, sidebarFor, headerFor, appPackageProblems |
 | `backend/src/lib/artifacts.ts` | toArtifact, createArtifact, updateArtifact, getArtifactRow, currentArtifactRow, deleteArtifactsForTurns |
