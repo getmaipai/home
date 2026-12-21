@@ -1373,6 +1373,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/paperless/ids.ts` | PAPERLESS_TOOL_ID |
 | `backend/src/lib/paperless/paperless.ts` | fetchPaperless |
 | `backend/src/lib/paperless/tool.ts` | PAPERLESS_ACTIONS, visiblePaperlessInstances, paperlessAllowed, paperlessToolSpec, runPaperlessTool |
+| `backend/src/lib/parallelGroups.ts` | parallelGroups |
 | `backend/src/lib/partialRestore.ts` | PartialRestoreRefused, restorePersonFromBackup |
 | `backend/src/lib/passkeys.ts` | __resetPasskeyChallengesForTests, registrationOptions, verifyRegistration, authenticationOptions, verifyAuthentication, listPasskeys |
 | `backend/src/lib/paths.ts` | PACKAGES_DIR, isValidPackageId, repoRoot, defaultDataDir, bootLocations, classDir |
