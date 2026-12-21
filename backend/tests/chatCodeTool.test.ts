@@ -114,7 +114,8 @@ describe("offer (slice 1)", () => {
 describe("start (slice 2)", () => {
   test("a start parks a tap card; a typed yes starts nothing", async () => {
     const parked = await turn(START, "fix the thermostat bug in code");
-    expect(parked.confirm).toEqual({ package_id: "code", open: true });
+    // The card carries the task as an editable field (STEER-04); a typed yes still starts nothing.
+    expect(parked.confirm).toEqual({ package_id: "code", open: true, fields: [{ key: "task", type: "string", value: "Fix the thermostat bug" }] });
     expect(parked.reply.text).toContain("Fix the thermostat bug");
     expect(parked.reply.text).toContain("Ask mode");
     expect(getPendingAsk(parked.conversation_id)?.tapOnly).toBe(true);
@@ -172,7 +173,7 @@ describe("untrusted session text (slice 4)", () => {
     expect(stored).not.toContain("SECRET-COMMAND-OUTPUT");
     expect(getConversationTaint(read.conversation_id)).toEqual({ untrusted: true, private: true });
     const sent = await turn({ action: "send", session_id: session.id, task: "also run the tests" }, "tell it to run the tests", { conversationId: read.conversation_id });
-    expect(sent.confirm).toEqual({ package_id: "code", open: true });
+    expect(sent.confirm).toEqual({ package_id: "code", open: true, fields: [{ key: "task", type: "string", value: "also run the tests" }] });
   });
   test("a send in a clean chat runs without a card", async () => {
     const session = seed();
