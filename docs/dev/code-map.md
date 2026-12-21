@@ -1349,6 +1349,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/notificationTypes.ts` | NOTIFICATION_TYPES, registerPackageNotificationTypes, getNotificationType |
 | `backend/src/lib/notifications.ts` | trigger, nextMorning, quietHours, deliverHeldNotifications, notifyIfFlagged, listPending |
 | `backend/src/lib/offerAllowedAgain.ts` | offerAllowedAgain |
+| `backend/src/lib/offerKey.ts` | offerKey |
 | `backend/src/lib/offline/media.ts` | matches, playableItem, keepRefusal, missing, mediaManifest, mediaFile |
 | `backend/src/lib/offline/reference.ts` | referenceOfflineProvider |
 | `backend/src/lib/offline/registry.ts` | registerOfflineProvider, offlineProvider |
