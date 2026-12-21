@@ -15647,7 +15647,7 @@ msgid "Included skills"
 msgstr "Included skills"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1035
+#: src/apps/chat/chatModelAdapter.ts:1045
 msgid "Incognito can't turn on partway through a chat. Start a new chat to go incognito."
 msgstr "Incognito can't turn on partway through a chat. Start a new chat to go incognito."
 
@@ -23143,7 +23143,7 @@ msgid "One moment. Back soon."
 msgstr "One moment. Back soon."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1029
+#: src/apps/chat/chatModelAdapter.ts:1039
 #: src/lib/hubReachability.ts:12
 msgid "One moment. Home will be back in about a minute."
 msgstr "One moment. Home will be back in about a minute."
@@ -32273,7 +32273,7 @@ msgid "that device"
 msgstr "that device"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1038
+#: src/apps/chat/chatModelAdapter.ts:1048
 msgid "That did not send. Try again."
 msgstr "That did not send. Try again."
 
@@ -32587,6 +32587,11 @@ msgid "api.error.project_missing"
 msgstr "That project was not found. Refresh Projects and try again."
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatModelAdapter.ts:1013
+msgid "That question has timed out. Ask again if you still want it."
+msgstr "That question has timed out. Ask again if you still want it."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ClipRecorder.tsx:38
 msgid "That recording did not load. Record it again."
 msgstr "That recording did not load. Record it again."
@@ -32703,6 +32708,11 @@ msgstr "That voice is not on this hub. Choose one from the list."
 #: src/shell/pages/MusicSpeechPage.tsx:59
 msgid "That voice sample is not available right now."
 msgstr "That voice sample is not available right now."
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatModelAdapter.ts:1014
+msgid "That was already answered on another device."
+msgstr "That was already answered on another device."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:155
