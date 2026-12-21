@@ -1980,6 +1980,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceTools.ts` | VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID, GET_SCORE_TOOL_ID, voiceoverToolSpec |
 | `backend/src/lib/voiceTrace.ts` | VOICE_TRACE_EVENTS, TraceEntrySchema, VoiceTraceUploadSchema, storeVoiceTrace, voiceTraces, formatVoiceTrace |
 | `backend/src/lib/voiceover.ts` | voicesFor, makeVoiceover, speakToBytes, speakAndStore |
+| `backend/src/lib/waitedFor.ts` | waitedFor |
 | `backend/src/lib/wakewordAssets.ts` | WAKEWORD_SHARED_ASSETS, WAKEWORD_STOCK_DETECTOR, WAKEWORD_ALL_ASSETS, wakewordAssetPath, isWakewordAssetInstalled, areWakewordAssetsInstalled |
 | `backend/src/lib/wallClock.ts` | wallClockParts, wallClockMinutes, validTimeZone |
 | `backend/src/lib/weatherAdvice.ts` | weatherAdvice, adviceLine, adviceFromRecipeData, adviceChips |
