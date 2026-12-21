@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T10:33:45.250Z",
+  "generatedAt": "2026-12-21T10:49:53.561Z",
   "kitTag": "ui-v0.5.974",
   "items": [
     {
@@ -2253,7 +2253,7 @@
       "group": "reasoning/tools",
       "verdict": "no-fit",
       "verdictReason": "No current Home feature needs this Element’s specific data and interaction; the audit records the current scope decision.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "tool-timeline.tsx",
