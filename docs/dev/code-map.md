@@ -484,6 +484,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/settings/ChatShortcutsView.tsx` | ChatShortcutsView |
 | `frontend/src/shell/pages/settings/ChatSkillsSection.tsx` | ChatSkillsSection |
 | `frontend/src/shell/pages/settings/ClockCardRenderer.tsx` | ClockCardRenderer |
+| `frontend/src/shell/pages/settings/ClosedPushSettings.tsx` | useClosedPushSettings |
 | `frontend/src/shell/pages/settings/DeviceAppearanceControl.tsx` | DeviceAppearanceControl |
 | `frontend/src/shell/pages/settings/HouseSettings.tsx` | HouseSettings |
 | `frontend/src/shell/pages/settings/MediaCardViews.tsx` | STYLES_CARD_KEYS, MediaKidsView, MediaPicturesView, MediaVideosView, MediaMusicView, MediaStylesView |
@@ -724,6 +725,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/clonedVoices.ts` | MAX_BYTES, listClonedVoices, conversionModelPath, conversionIndexPath, saveVoiceConversion, deleteVoiceConversion |
 | `backend/src/lib/closeAppsProbe.ts` | HARMLESS_TEST_APP, probeCloseApps |
 | `backend/src/lib/closedBrowserPayload.ts` | closedBrowserPayload |
+| `backend/src/lib/closedBrowserPush.ts` | closedPushPublicKey, closedPushEnabled, saveClosedPushDevice, removeClosedPushDevice, removeClosedPushDevices, __setClosedPushSenderForTests |
 | `backend/src/lib/closedPushNeeded.ts` | closedPushNeeded |
 | `backend/src/lib/closedPushText.ts` | closedPushText |
 | `backend/src/lib/codeGate.ts` | PROXY_HEADERS, isTailnetAddress, isPublicHost, fromSandboxNetwork, transportRefusal, requestsPerMinute |
@@ -2000,6 +2002,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/weatherAlerts.ts` | __resetWeatherAlertsForTests, __setWeatherAlertsFetcherForTests, isUsAlertCoordinate, weatherAlerts, notifyWeatherAlertsForHome, weatherAlertsEnabled |
 | `backend/src/lib/weatherMoon.ts` | __resetMoonForTests, moonTile, cardMoon |
 | `backend/src/lib/weatherSummary.ts` | __setWeatherSummaryCompleterForTests, __weatherSummaryCacheKeysForTests, __resetWeatherSummaryForTests, hoursOf, outlookLine, factualLine |
+| `backend/src/lib/webPush.ts` | webPushRequest, generateVapidKeys |
 | `backend/src/lib/webSearchBudget.ts` | SEARXNG_CONNECT_LIMIT_MS, SEARXNG_ATTEMPT_LIMIT_MS, ADULT_WRITTEN_WEBSEARCH_DEADLINE_MS, __setWebSearchToolDeadlineForTests, webSearchToolDeadlineMs |
 | `backend/src/lib/webTabSearch.ts` | WEB_TAB_MAX_RESULTS, WEB_TAB_QUERY_MAX, webTabSearch |
 | `backend/src/lib/wellFormed.ts` | EMOJI_RE, visibleText, analysisLead, thinkingPrefix, newThinkSplitState, feedThinkSplit |
