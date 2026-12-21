@@ -490,6 +490,7 @@ function resumesAsk(ask: PendingAsk, utterance: string, askAnswer: { turn_id: st
   }
   let args = ask.args;
   if (askAnswer?.edit !== undefined) {
+    if (ask.fromForm) return null;
     const editableKeys = new Set(cardEditableFields(ask.args).map((field) => field.key));
     if (Object.keys(askAnswer.edit).some((key) => !editableKeys.has(key))) return null;
     const merged = mergeCardEdit(ask.args, askAnswer.edit);
@@ -645,7 +646,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer && !pendingAskHadExpiry && pendingAsk.turnId && pendingAsk.actorId) {
     return { ok: false, result: { ok: false, status: 409, code: "ask_stale", error: "This confirmation is no longer waiting for an answer." } };
   }
-  if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer && askAnswer.edit !== undefined && (!cardEditableFields(pendingAsk.args).length || Object.keys(askAnswer.edit).some((key) => !cardEditableFields(pendingAsk.args).some((field) => field.key === key)))) return { ok: false, result: { ok: false, status: 400, code: "invalid_input", error: "This card has no editable values." } };
+  if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer && askAnswer.edit !== undefined && (pendingAsk.fromForm || !cardEditableFields(pendingAsk.args).length || Object.keys(askAnswer.edit).some((key) => !cardEditableFields(pendingAsk.args).some((field) => field.key === key)))) return { ok: false, result: { ok: false, status: 400, code: "invalid_input", error: "This card has no editable values." } };
   if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer) {
     recordToolAudit({ personId: actor.id, tool: pendingAsk.packageId ?? "unknown", action: typeof pendingAsk.args.action === "string" ? pendingAsk.args.action : "unknown", decision: askAnswer.approved ? "answered_yes" : "answered_no", band });
     // DENY-MEMO-01: only the explicit approved:false button counts as a deny (no wording
@@ -1123,7 +1124,7 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
     // HUM-97: backstop for a tool that asks on its own; a turn given heard words saves no ask.
     if (ask && !temporary && !state.ephemeral && !tookMediaTurn(state.turnId)) setPendingAsk(conversationId, { ...ask, turnId: state.turnId, actorId: state.actor.id, expiresAt: ask.expiresAt ?? new Date(Date.now() + ASK_FORM_TTL_MS).toISOString(), capabilities: ask.capabilities, consequential: ask.consequential });
     value = buildTurnValue(state, startedAt, "confirm", promptText, undefined, undefined, undefined, contextSegments);
-    const editableFields = ask && !ask.fields ? cardEditableFields(ask.args) : [];
+    const editableFields = ask && !ask.fields && !ask.fromForm ? cardEditableFields(ask.args) : [];
     if (ask && !ask.fields && !temporary && !state.ephemeral) value.confirm = { package_id: ask.packageId, open: true, ...(editableFields.length ? { fields: editableFields } : {}) };
     if (ask?.fields && ask.expiresAt && !temporary && !state.ephemeral) value.ask = { turn_id: state.turnId, prompt: ask.prompt, fields: ask.fields, expires_at: ask.expiresAt };
   } else if (finalState === "refused") {
