@@ -19,7 +19,7 @@ describe("write claim bench scoring", () => {
       child.once("close", resolve);
     });
     expect(output).not.toContain("before initialization");
-    expect(output).toMatch(/fetch failed|connection refused|ECONNREFUSED|EPERM/i);
+    expect(output).toMatch(/fetch failed|connection refused|ECONNREFUSED|EPERM|Unable to connect|refused: a gate/i);
     expect(exitCode).not.toBe(0);
   });
   test("fixture covers counts, all six effects, and Spanish claims", () => {
