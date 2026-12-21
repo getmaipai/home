@@ -49,6 +49,7 @@ import { trackChatTurn } from "@/lib/jobs/householdQueue";
 import { trackFamilyTurn } from "@/lib/familyActivity";
 import type { PersonRow } from "@/lib/memoryIngestion";
 import { resolveOrCreateConversation, resolveSupersedes, getPendingAsk, setPendingAsk, takePendingAsk, logTurn, appendTemporaryTurn, insertProvisionalTurn, isTemporaryConversation, type PendingAsk } from "@/lib/conversationHistory";
+import { cardAnswerState } from "@/lib/cardAnswerState";
 import { classifyTurnSignal } from "@/lib/turnSignal";
 import { speakerIsAnonymous, turnAgeBand } from "./speaker";
 import { ASK_FORM_TTL_MS, ASK_SUBMITTED_LINE, RESUMED_ASK_CALL_PREFIX, validateAskValues } from "@/lib/askForm";
@@ -595,6 +596,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // stored, so a refused request leaves no provisional row or file behind.
   // THIN-7C: an edit never resumes an ask (the old path cleared it first).
   const pendingAsk = temporary || opts.bare === true || opts.inbound === true || supersedes || continuation || opts.ephemeral === true ? null : getPendingAsk(conversation.id);
+  const requestedCardId = opts.ask_answer && "turn_id" in opts.ask_answer ? opts.ask_answer.turn_id : undefined;
   const latestTurnId = db.select({ id: conversationTurns.id }).from(conversationTurns).where(eq(conversationTurns.conversationId, conversation.id)).all().at(-1)?.id;
   const band = turnAgeBand(surface, actor, opts.speakerEvidence, new Date(), opts.deviceId);
   const speaker = { surface, actor, speakerEvidence: opts.speakerEvidence ?? null };
@@ -623,7 +625,8 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   }
   const isFormAsk = pendingAsk?.kind === "ask" && pendingAsk.fields !== undefined;
   if (askAnswer && (!pendingAsk || (pendingAsk.turnId && pendingAsk.turnId !== askAnswer.turn_id) || ("values" in askAnswer) !== isFormAsk)) {
-    return { ok: false, result: { ok: false, status: 409, code: "ask_stale", error: "This confirmation is no longer waiting for an answer." } };
+    const answerState = cardAnswerState(pendingAsk, askAnswer.turn_id, Date.now());
+    return { ok: false, result: { ok: false, status: 409, code: "ask_stale", ...(answerState === "answered" || answerState === "expired" ? { answer_state: answerState } : {}), error: "This confirmation is no longer waiting for an answer." } };
   }
   if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer && !pendingAskHadExpiry && pendingAsk.turnId && pendingAsk.actorId) {
     return { ok: false, result: { ok: false, status: 409, code: "ask_stale", error: "This confirmation is no longer waiting for an answer." } };

@@ -4,6 +4,7 @@ import { takeCarry } from "@/apps/chat/chatCarry";
 import type { ChatModelAdapter, ChatModelRunOptions, ChatModelRunResult, PendingAttachment, ThreadMessage } from "@assistant-ui/react";
 import { createChatModelAdapter, stripThinking, type ChatModelAdapterDeps } from "@/apps/chat/chatModelAdapter";
 import { ChatTurnError } from "@/apps/chat/chatTurnError";
+import { ApiError } from "@/lib/api";
 import { failureLine } from "@maipai/home-backend/src/lib/failureCopy";
 import { SHOWCASE_BLOCKS } from "@maipai/home-backend/src/lib/uiFixtureBlocks";
 import { galleryBlockFor } from "@maipai/home-backend/src/lib/answerImages/gallery";
@@ -1209,6 +1210,27 @@ describe("createChatModelAdapter typed asks (FORM-CHAT-WEB-01)", () => {
       expect(settled).toEqual([{ ok: true }]);
     } finally {
       env.restore();
+    }
+  });
+
+  test("a stale confirmation is reported through the calm reply channel", async () => {
+    const original = globalThis.fetch;
+    (globalThis as unknown as { AudioContext: unknown }).AudioContext = FakeAudioContext;
+    const replyStates: string[] = [];
+    const replyTexts: string[] = [];
+    try {
+      const { error } = await collect([fakeUserMessage("Yes")], undefined, undefined, undefined, undefined, undefined, {
+        openStream: () => Promise.reject(new ApiError("stale", 409, "ask_stale", undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, "answered")),
+        consumeAskAnswer: () => ({ turnId: "turn-ask1", approved: true }),
+        onReplyState: (state) => replyStates.push(state),
+        onReplyText: (text) => replyTexts.push(text),
+      });
+      expect(error).toBeUndefined();
+      expect(replyTexts).toEqual(["That was already answered on another device."]);
+      expect(replyStates).toContain("ready");
+      expect(replyStates).not.toContain("error");
+    } finally {
+      globalThis.fetch = original;
     }
   });
 

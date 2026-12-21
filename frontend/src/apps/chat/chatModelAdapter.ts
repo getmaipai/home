@@ -1007,6 +1007,16 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
           scheduler.stop();
           throw new DOMException("The form was not accepted.", "AbortError");
         }
+        if (askArm0 && !askForm && e instanceof ApiError && e.code === "ask_stale" && e.answerState) {
+          deps.onReplyState?.("idle");
+          const line = e.answerState === "expired"
+            ? i18n._({ id: "That question has timed out. Ask again if you still want it.", message: "That question has timed out. Ask again if you still want it." })
+            : i18n._({ id: "That was already answered on another device.", message: "That was already answered on another device." });
+          deps.onReplyState?.("ready");
+          deps.onReplyText?.(line);
+          scheduler.stop();
+          return;
+        }
         deps.onReplyState?.("error");
         scheduler.finish(); // a genuine failure, not a user stop - let whatever already started speaking finish naturally, enqueue nothing more
         // Show the generic banner for generic "unavailable" code; pass backend's

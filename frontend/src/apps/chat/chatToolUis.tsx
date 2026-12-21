@@ -135,8 +135,8 @@ export const ConfirmToolRender: ToolCallMessagePartComponent<Record<string, neve
   // result, so the card closes itself once it is no longer the last message.
   const isLast = useAuiState((state) => state.message.isLast);
   const pointer = useSurface().pointer;
-  const open = result?.open === true && isLast;
   const turnId = result?.turn_id;
+  const open = result?.open === true && isLast;
   // APPROVE-CALM-01: Ctrl (or Cmd) and Enter approve the one open ask,
   // except while the person is typing somewhere (the composer's own keys).
   useEffect(() => {
@@ -151,7 +151,7 @@ export const ConfirmToolRender: ToolCallMessagePartComponent<Record<string, neve
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, turnId, respond]);
-  if (!result || !open || !turnId) return null;
+  if (!result || !turnId) return null;
   const ShieldCheckIcon = getIcon("shield-check");
   const createdAtDate = createdAt instanceof Date ? createdAt : createdAt ? new Date(createdAt) : undefined;
   const waitingSince = createdAtDate && !Number.isNaN(createdAtDate.getTime())
