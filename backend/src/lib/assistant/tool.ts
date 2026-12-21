@@ -134,7 +134,7 @@ export function assistantVerdict(input: { actor: PersonRow; args: AssistantArgs;
   if (action === "watch_add" && !(args.url && input.sources.some((text) => text.includes(args.url!)))) return no;
   if (!CONFIRM.has(action) && written !== "ask") return { allow: true };
   const prompt = confirmPrompt(actor, args);
-  return prompt === null && written === "ask" ? { allow: false, reason: "confirm_needed", prompt: `May I ${action.replaceAll("_", " ")}?` }
+  return prompt === null && written === "ask" && !CONFIRM.has(action) ? { allow: false, reason: "confirm_needed", prompt: `May I ${action.replaceAll("_", " ")}?` }
     : prompt === null ? no : { allow: false, reason: "confirm_needed", prompt };
 }
 
