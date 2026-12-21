@@ -13,7 +13,7 @@ import type { Database } from "bun:sqlite";
 // PC-GRANTS-01: computer_audit and its append-only triggers
 // PERCEPT-19: thing_memory table
 // PERCEPT-62: thing_memory.companion_id and biometric_prints.companion_id
-export const CURRENT_SCHEMA_VERSION = 197;
+export const CURRENT_SCHEMA_VERSION = 198;
 
 export class SchemaTooNewError extends Error {
   constructor(

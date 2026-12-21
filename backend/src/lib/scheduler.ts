@@ -350,6 +350,8 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   "notifications.deliver_held": async () => { return (await deliverHeldNotifications()) === 0 ? IDLE : undefined; },
   // INITIATIVE-01: send the queued robot offers whose gates pass, after closing the expired ones into the centre (so a backoff sees them).
   "robot.offers.tick": async () => {
+    const { dispatchRobotNotices } = await import("@/lib/robotNotices");
+    await dispatchRobotNotices();
     const closed = await sweepRobotOffers();
     const dispatched = dispatchRobotOffers();
     const views = sweepLiveViews();

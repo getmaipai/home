@@ -229,6 +229,8 @@ const ROBOT_SESSION_ROUTES: ReadonlyArray<readonly [string, RegExp]> = [
   ["POST", /^\/api\/devices\/me\/survey\/[A-Za-z0-9_-]{1,64}\/(frame|finish)\/?$/],
   // ATTENTIVE-01: a robot listening without a wake word asks whether it may answer (lib/attentiveListening.ts).
   ["POST", /^\/api\/devices\/me\/attention\/?$/],
+  ["POST", /^\/api\/devices\/me\/notices\/?$/],
+  ["POST", /^\/api\/devices\/me\/notices\/resolve\/?$/],
   // ROBOT-TEST-01: the robot returns one part self-test result to the waiting admin request.
   ["POST", /^\/api\/devices\/me\/self-test\/[^/]+\/?$/],
 ];

@@ -44446,6 +44446,127 @@
         }
       }
     },
+    "/api/devices/me/notices": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Report a robot body notice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,40}$"
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "normal",
+                      "urgent"
+                    ]
+                  },
+                  "facts": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        }
+                      ]
+                    }
+                  },
+                  "dedupe_key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "expires_in_s": {
+                    "type": "integer",
+                    "minimum": 30,
+                    "maximum": 86400
+                  }
+                },
+                "required": [
+                  "kind",
+                  "severity",
+                  "facts",
+                  "dedupe_key",
+                  "expires_in_s"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Notice accepted"
+          },
+          "400": {
+            "description": "Invalid notice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/me/notices/resolve": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Resolve a robot notice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dedupe_key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "dedupe_key"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Notice resolved"
+          },
+          "400": {
+            "description": "Invalid notice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices/discover-robots": {
       "get": {
         "tags": [

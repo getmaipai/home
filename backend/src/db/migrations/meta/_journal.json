@@ -1772,6 +1772,13 @@
       "when": 1797665000000,
       "tag": "0253_task_companions",
       "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "6",
+      "when": 1797816885786,
+      "tag": "0254_little_vargas",
+      "breakpoints": true
     }
   ]
 }

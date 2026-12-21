@@ -29,6 +29,7 @@ export type AttentionFrame = {
   media_audio?: boolean;
   /** The robot is speaking right now. */
   robot_speaking?: boolean;
+  spoke?: boolean;
 };
 export type AttentionSettings = { enabled: boolean; who: WhoCounts; cooldownMs: number; followUpMs: number };
 export type AttentionReason =
@@ -76,6 +77,11 @@ export function decideAttention(frame: AttentionFrame, settings: AttentionSettin
 }
 
 const states = new Map<string, AttentionState>();
+const faceSeen = new Map<string, number>();
+const turnSeen = new Map<string, number>();
+export function attentionFaceSeenAt(deviceId: string): number | null { return faceSeen.get(deviceId) ?? null; }
+export function recentRobotTurnAt(deviceId: string): number | null { return turnSeen.get(deviceId) ?? null; }
+export function noteRobotTurn(deviceId: string, now = Date.now()): void { turnSeen.set(deviceId, now); }
 const MAX_ROBOTS = 200;
 
 export function attentionStateFor(deviceId: string): AttentionState { return states.get(deviceId) ?? { lastSpokeAt: null, lastPersonId: null }; }
@@ -90,7 +96,7 @@ export function closeFollowUp(deviceId: string): void {
   if (state) states.set(deviceId, { ...state, lastSpokeAt: null });
 }
 
-export function clearAttentionStates(): void { states.clear(); }
+export function clearAttentionStates(): void { states.clear(); faceSeen.clear(); turnSeen.clear(); }
 
 export function attentionSettings(deviceId: string): AttentionSettings {
   const who = getDeviceSettingValue(deviceId, ATTENTIVE_WHO_KEY);
@@ -107,6 +113,8 @@ export function attentionSettings(deviceId: string): AttentionSettings {
 /** The route's one call: read the settings and the hub's own context, decide, and remember nothing but the spoke time. */
 export function attentionFor(deviceId: string, frame: AttentionFrame, now = Date.now()): AttentionDecision {
   const device = getDeviceById(deviceId);
+  if (frame.face_count > 0) faceSeen.set(deviceId, now);
+  if (frame.spoke || frame.robot_speaking) turnSeen.set(deviceId, now);
   const speakerId = frame.speaker_person_id ?? null;
   const speaker = speakerId ? db.select().from(people).where(eq(people.id, speakerId)).get() ?? null : null;
   // Quiet hours follow the speaker; an unknown voice follows the person this robot belongs to.

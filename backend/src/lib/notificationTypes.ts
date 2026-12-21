@@ -82,6 +82,8 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
     defaultChannels: ["in_app"],
     toast: false,
   },
+  { id: "robot.battery_low", link: null, level: "passive", audience: "person", template: "{robot}'s battery is low. Plug it in.", configurable: false, defaultChannels: ["in_app"], toast: false },
+  { id: "robot.notice", link: null, level: "passive", audience: "person", template: "{robot} has something to tell you.", configurable: false, defaultChannels: ["in_app"], toast: false },
   {
     id: "robot.offline",
     link: null,

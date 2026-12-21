@@ -1590,6 +1590,24 @@ export const robotAddressedDecisions = sqliteTable("robot_addressed_decisions", 
   hlc: text("hlc").notNull(),
 }, (t) => [index("robot_addressed_decisions_device_idx").on(t.deviceId, t.at)]);
 
+// NOTICE-01: one-time robot speech queue, with declared notification fallback.
+export const robotNotices = sqliteTable("robot_notices", {
+  id: text("id").primaryKey(),
+  deviceId: text("device_id").notNull().references(() => devices.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  facts: text("facts", { mode: "json" }).$type<Record<string, string | number | boolean>>().notNull(),
+  severity: text("severity").notNull(),
+  dedupeKey: text("dedupe_key").notNull(),
+  aboutSelf: integer("about_self", { mode: "boolean" }).notNull(),
+  typeId: text("type_id").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  fallbackAt: text("fallback_at").notNull(),
+  retryAfter: text("retry_after"),
+  state: text("state").notNull(),
+  createdAt: text("created_at").notNull(),
+  closedAt: text("closed_at"),
+}, (t) => [index("robot_notices_device_key_idx").on(t.deviceId, t.dedupeKey)]);
+
 // ROBOT-CARD-01: the latest robot-reported state is a hub-local
 // projection, deliberately separate from the synced Device record.
 export const deviceStates = sqliteTable("device_states", {

@@ -52,6 +52,8 @@ import { getRobotCheckin, recordRobotCheckin, type RobotCheckin } from "@/lib/ro
 import { apiError } from "@/lib/apiErrorCopy";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { attentionFor, noteRobotSpoke } from "@/lib/attentiveListening";
+import { raiseNotice, resolveNotice, dispatchRobotNoticesInBackground } from "@/lib/robotNotices";
+
 import { createHash } from "node:crypto";
 import { botReleaseVersion, ensureStackChanFirmware } from "@/lib/botRelease";
 import { verifiedFlashPart, verifiedStackChanManifest } from "@/lib/stackchanInstall";
@@ -216,6 +218,7 @@ devicesRoutes.openapi(updateMyStateRoute, (c) => {
   if (!device) return c.json({ error: "Not signed in" }, 401);
   recordRobotSocketAddress(c, device.id);
   upsertDeviceState(device.id, c.req.valid("json"));
+  dispatchRobotNoticesInBackground();
   return c.body(null, 204);
 });
 
@@ -928,8 +931,31 @@ devicesRoutes.openapi(attentionRoute, async (c) => {
   const deviceId = c.get("deviceId");
   const body = c.req.valid("json");
   if (body.spoke) noteRobotSpoke(deviceId, body.speaker_person_id ?? null);
+  dispatchRobotNoticesInBackground();
   return c.json(attentionFor(deviceId, { ...body, speaker_person_id: body.speaker_person_id ?? null }), 200);
 });
+
+
+const noticeFactsSchema = z.record(z.string().max(80), z.union([z.string().max(120), z.number().finite(), z.boolean()])).refine((facts) => Object.keys(facts).length <= 10);
+const noticesRoute = createRoute({
+  method: "post", path: "/me/notices", tags: ["Devices"], summary: "Report a robot body notice", middleware: [requireDeviceSession("robot")] as const,
+  request: { body: { content: { "application/json": { schema: z.object({ kind: z.string().regex(/^[a-z0-9_]{1,40}$/), severity: z.enum(["normal", "urgent"]), facts: noticeFactsSchema, dedupe_key: z.string().min(1).max(80), expires_in_s: z.number().int().min(30).max(86400) }) } } } },
+  responses: { 201: { description: "Notice accepted" }, ...errorResponses({ 400: "Invalid notice" }) },
+});
+devicesRoutes.openapi(noticesRoute, (c) => {
+  const body = c.req.valid("json");
+  if (["music_or_tv", "glass_breaking", "shouting", "smoke_alarm", "co_alarm", "siren", "smoke", "co", "gas", "leak", "temperature", "alarm_panel", "doorbell", "knock", "sound", "light"].includes(body.kind)) return c.json({ error: "That names an ambient event. Report only a fact about the robot itself." }, 400);
+  const deviceId = c.get("deviceId");
+  const row = raiseNotice({ deviceId, kind: body.kind, severity: body.severity, facts: body.facts, dedupeKey: body.dedupe_key, aboutSelf: true, typeId: body.kind === "battery_low" ? "robot.battery_low" : "robot.notice", expiresInMs: body.expires_in_s * 1000, fallbackInMs: (body.severity === "urgent" ? 120_000 : 300_000), now: new Date() });
+  dispatchRobotNoticesInBackground();
+  return c.json({ id: row?.id }, 201);
+});
+const resolveNoticeRoute = createRoute({
+  method: "post", path: "/me/notices/resolve", tags: ["Devices"], summary: "Resolve a robot notice", middleware: [requireDeviceSession("robot")] as const,
+  request: { body: { content: { "application/json": { schema: z.object({ dedupe_key: z.string().min(1).max(80) }) } } } },
+  responses: { 200: { description: "Notice resolved" }, ...errorResponses({ 400: "Invalid notice" }) },
+});
+devicesRoutes.openapi(resolveNoticeRoute, (c) => c.json({ resolved: resolveNotice(c.get("deviceId"), c.req.valid("json").dedupe_key) }, 200));
 
 const deleteRoute = createRoute({
   method: "delete",
