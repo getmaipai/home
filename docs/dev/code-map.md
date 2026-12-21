@@ -311,6 +311,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/setup/PerformanceStep.tsx` | PerformanceStep |
 | `frontend/src/apps/setup/PlanDiskSummary.tsx` | liveVerdict, PlanDiskSummary |
 | `frontend/src/apps/setup/PlanStep.tsx` | VRAM_CHOICES, PlanStep |
+| `frontend/src/apps/setup/RestoreFlow.tsx` | RestoreFlow |
 | `frontend/src/apps/setup/SetupReviewPage.tsx` | SetupReviewPage |
 | `frontend/src/apps/setup/SetupWizard.tsx` | checksTitle, checksErrorMessage, checksSummary, renderSetupReviewScreen, SetupWizard |
 | `frontend/src/apps/setup/StorageStep.tsx` | placementLine, StorageStep |
