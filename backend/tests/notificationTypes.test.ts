@@ -34,6 +34,10 @@ test("host guard restart notice has the admin time-sensitive shape", () => {
   });
 });
 
+test("stack.restarting reaches Bark push devices by default", () => {
+  expect(getNotificationType("stack.restarting")?.defaultChannels).toEqual(["in_app", "bark"]);
+});
+
 test("file.shared_with_you is a passive, configurable, person-audience notice matching memory.updated's posture", () => {
   const type = getNotificationType("file.shared_with_you");
   expect(type).toBeDefined();

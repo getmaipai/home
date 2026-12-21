@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { listIssues } from "@/lib/issues";
 import { __resetStackEngineForTests, __setStackClientForTests } from "@/lib/stackEngine";
 import { StackError } from "@/lib/stack/errors";
 import { setHouseholdSettingValue, getHouseholdSettingValue } from "@/lib/settings";
-import { __setStackPortProbeForTests, __resetStackSelfHealForTests, __setNotifierForTests, engineCrashSummary, healNoticeText, pollStackSelfHeal, UNREACHABLE_GAVE_UP_MS, UNREACHABLE_NOTICE_MS } from "@/lib/stackSelfHeal";
+import { __setStackPortProbeForTests, __resetStackSelfHealForTests, __setNotifierForTests, __setStackLaunchdRunnerForTests, __setStackHealPlatformForTests, engineCrashSummary, healNoticeText, pollStackSelfHeal, UNREACHABLE_GAVE_UP_MS, UNREACHABLE_NOTICE_MS, SERVICE_KICKSTART_INTERVAL_MS } from "@/lib/stackSelfHeal";
+import { installRoot } from "@/lib/localStackService";
 
 const sent: Array<{ type: string; text: string }> = [];
 let up = true;
@@ -18,7 +21,7 @@ beforeEach(() => {
     selfHeal: async () => ({ enabled: true, crashesByDay: [{ day: "2026-10-17", crashes: 2, healed: 1, gaveUp: 1 }], events, stopped: [], healing: [] }),
   } as never);
 });
-afterEach(() => { __setStackPortProbeForTests(null); __setNotifierForTests(null); __resetStackEngineForTests(); __resetStackSelfHealForTests(); });
+afterEach(() => { __setStackPortProbeForTests(null); __setStackLaunchdRunnerForTests(null); __setStackHealPlatformForTests(null); __setNotifierForTests(null); __resetStackEngineForTests(); __resetStackSelfHealForTests(); });
 
 const healed = (id: string, role = "chat") => ({ id, kind: "healed", at: "2026-10-17T14:48:12.000Z", role, cause: "x", causeKind: "killed", seconds: 12, crashedAt: "2026-10-17T14:48:00.000Z" });
 
@@ -39,20 +42,42 @@ test("old news is not replayed", async () => {
   expect(sent).toHaveLength(0);
 });
 
-test("Stack unreachable: nothing at 1 minute, 'restarting itself' at 2, 'could not restart itself: open Repairs' at 6, resolved when it answers", async () => {
+test("local macOS Stack down: asks launchd after a minute at most every two minutes; Repairs explains what to do", async () => {
+  setHouseholdSettingValue("engines.stack.url", "http://127.0.0.1:8770");
+  setHouseholdSettingValue("engines.stack.where", "this_computer");
+  mkdirSync(join(installRoot(), "stack"), { recursive: true });
+  writeFileSync(join(installRoot(), "stack", ".user"), "sage\n");
+  __setStackHealPlatformForTests("darwin");
+  const kicks: string[] = [];
+  __setStackLaunchdRunnerForTests((user, label) => { kicks.push(user); expect(user).toBe("sage"); expect(label).toBe("com.maipai.stack"); return { status: 0 }; });
   up = false;
   await pollStackSelfHeal(now);
   await pollStackSelfHeal(now + 60_000);
-  expect(sent).toHaveLength(0);
+  expect(kicks).toHaveLength(1);
+  await pollStackSelfHeal(now + 90_000);
+  expect(kicks).toHaveLength(1);
+  await pollStackSelfHeal(now + SERVICE_KICKSTART_INTERVAL_MS);
+  expect(kicks).toHaveLength(2);
   await pollStackSelfHeal(now + UNREACHABLE_NOTICE_MS);
   await pollStackSelfHeal(now + UNREACHABLE_NOTICE_MS + 30_000);
-  expect(sent).toEqual([{ type: "stack.restarting", text: "The AI stopped and is restarting itself." }]);
-  expect(listIssues().find((i) => i.key === "unreachable")).toMatchObject({ severity: "warning", title: "The AI stopped and is restarting itself" });
+  expect(sent[0]?.text).toContain("Home cannot reach the AI");
+  expect(listIssues().find((i) => i.key === "unreachable")).toMatchObject({ severity: "warning", title: "Home asked the computer to start the AI service" });
   await pollStackSelfHeal(now + UNREACHABLE_GAVE_UP_MS);
-  expect(listIssues().find((i) => i.key === "unreachable")).toMatchObject({ severity: "error", title: "The AI could not restart itself: open Repairs" });
+  expect(listIssues().find((i) => i.key === "unreachable")).toMatchObject({ severity: "error", title: "The AI service did not start: open Repairs" });
   up = true;
   await pollStackSelfHeal(now + UNREACHABLE_GAVE_UP_MS + 30_000);
   expect(listIssues().find((i) => i.key === "unreachable")).toBeUndefined();
+});
+
+test("remote Stack does not ask local launchd to start anything", async () => {
+  setHouseholdSettingValue("engines.stack.url", "http://127.0.0.1:8770");
+  setHouseholdSettingValue("engines.stack.where", "another_computer");
+  __setStackHealPlatformForTests("darwin");
+  const runner = () => { throw new Error("must not run"); };
+  __setStackLaunchdRunnerForTests(runner);
+  up = false;
+  await pollStackSelfHeal(now);
+  await pollStackSelfHeal(now + 60_000);
 });
 
 test("the Status page line counts today's crashes", async () => {

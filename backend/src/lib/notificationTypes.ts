@@ -221,7 +221,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
     audience: "admins",
     template: "{text}",
     configurable: true,
-    defaultChannels: ["in_app"],
+    defaultChannels: ["in_app", "bark"],
     toast: true,
   },
   {

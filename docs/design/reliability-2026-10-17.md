@@ -27,11 +27,11 @@ launchd (KeepAlive)            process dead            restart the Stack        
 
 | Layer | Detects | Acts | Person sees (existing mechanism) | Owner |
 |---|---|---|---|---|
-| 1 launchd watchdog | Stack process exit, non-zero | restarts it (KeepAlive SuccessfulExit=false, 30 s throttle) | Status page, chat pause line "restarting" | SELFHEAL-01 |
+| 1 Home service request | Local Stack stays unreachable for 60 s | Home asks macOS launchd to start the existing job (no force-kill, no bootstrap; at most every 2 minutes). The registered Stack service also uses KeepAlive. | Admin notice and Repairs say Home asked the computer; if it stays down, start the AI service on that computer. | Home stackSelfHeal |
 | 2 Stack supervisor self-heal | engine process exit; role offline with no process (20 s sweep) | classify cause, back off 2, 10, 30, 120 s, circuit opens on the 5th failure in 30 min or at once when retry cannot help | Repairs `engine.crashed.<role>`; open circuit: "The <role> engine keeps stopping" with Restart engine and the last 20 log lines | SELFHEAL-01 |
 | 3 engine and role health | role state, memory level, identity | gate: waits while an install, engine update, GPU job, pause or memory level not normal is in force | chat pause line (CHAT-PAUSE-01), Status component dots | existing |
 | 4 behavioural canaries | the product does the wrong thing with a live process | Repairs item per check after 2 failures in a row; one restart request for a dead chat with a live process | Repairs item with a plain cause and fix; one admin Notification per incident | CANARY-01 |
-| 5 Home-side watcher | Stack unreachable more than 2 minutes | one admin Notification | Status crash counts | SELFHEAL-01 |
+| 5 Home-side watcher | Stack unreachable for 2 minutes | For local macOS, Home has already asked launchd to start the existing service at 60 seconds; notice and Repairs explain next steps. | Status crash counts | Home stackSelfHeal |
 | 6 admin surfaces | everything above | Run checks now; Keep the AI warm switch | Status row "Last checked 3 minutes ago: chat, tools, search, voice, pictures" with pass or fail dots | CANARY-01 |
 
 ### Who owns what (agreed with the self-heal agent, 2026-10-17)

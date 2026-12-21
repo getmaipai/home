@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { checkTestIsolation, snapshotTestIsolation, PRODUCTION_CHAT_PORT, PRODUCTION_BACKGROUND_PORT, PRODUCTION_EMBED_PORT } from "./isolation";
 
+test("test preload blocks real signals to protected and group pids but allows signal 0 checks", () => {
+  for (const pid of [-1, 0, 1, -42]) expect(() => process.kill(pid, "SIGTERM")).toThrow(/Tests cannot send signal/);
+  expect(() => process.kill(process.pid, 0)).not.toThrow();
+});
+
 // Drives checkTestIsolation() against a plain object, never process.env
 // itself - the real guard (installed by tests/preload.ts) is already
 // watching this very test, and deliberately breaking process.env here

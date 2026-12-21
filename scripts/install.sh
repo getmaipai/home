@@ -3033,7 +3033,9 @@ stack_build_current() {
 # from the rsync), so stopping it was only ever needed for a rebuild or a changed service.
 stack_service_fp() {
   local user="$1" binary="$2" data_dir="$3" port="$4" bun_bin="$5"
-  { printf '%s\n' "$user"; stack_install_service_argv "$binary" "$data_dir" "$port" "$bun_bin"; } | sha256_stdin
+  # KeepAlive policy is part of the registered service definition. Include
+  # it so a Stack update that changes the launchd plist cannot be skipped.
+  { printf '%s\n' "$user" 'launchd KeepAlive=true'; stack_install_service_argv "$binary" "$data_dir" "$port" "$bun_bin"; } | sha256_stdin
 }
 # True when the running Stack can stay as it is: same STACK_TAG built here, binary present, service definition unchanged, and it answers.
 stack_keepable() {

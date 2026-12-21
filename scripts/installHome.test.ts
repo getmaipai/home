@@ -668,11 +668,14 @@ describe("an unchanged Stack stays running (DIRECT-FAST-06)", () => {
   }
   const keepable = (root: string, answers = "true", bunBin = "/b/bun", env: Record<string, string> = {}) => bash(`stack_answers_on() { ${answers}; }; stack_keepable "${root}" linux x64 ${bunBin}`, env).exitCode;
 
-  test("the service fingerprint changes with the user, binary, data folder, port and Bun path, and with nothing else", () => {
+  test("the service fingerprint changes with the user, binary, data folder, port, Bun path and launchd restart policy", () => {
     const root = install("fp1"); const base = fp(root);
+    const legacy = bash(`{ printf '%s\\n' sage; stack_install_service_argv "${bin(root)}" "${root}/stack/data" 8770 /b/bun; } | sha256_stdin`).stdout.toString().trim();
     expect(base).toMatch(/^[0-9a-f]{64}$/); expect(fp(root)).toBe(base);
+    expect(base).not.toBe(legacy); // First update under the new policy re-registers the plist.
     expect(fp(root, "marlow")).not.toBe(base); expect(fp(root, "sage", "8771")).not.toBe(base); expect(fp(root, "sage", "8770", "/other/bun")).not.toBe(base);
     expect(bash(`stack_service_fp sage "/elsewhere/stack" "${root}/stack/data" 8770 /b/bun`).stdout.toString().trim()).not.toBe(base);
+    expect(readFileSync(INSTALL_SH, "utf8")).toContain("launchd KeepAlive=true");
   });
 
   test("stack_keepable: yes only for the same tag, binary, fingerprint and an answering Stack", () => {

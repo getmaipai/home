@@ -28,7 +28,7 @@ Nothing.
 - **Document the raw `launchctl` and `systemctl` calls**: rejected. Four calls in the right order, two services, a password
   and a wait for the memory to be free is what went wrong by hand on 2026-10-21 (Home restarting engines the person had just
   stopped; an engine left holding memory). One tested command is the fix.
-- **A button in the app**: not possible as the whole answer, because Home cannot stop itself and start itself again.
+- **A button in the app**: not possible as the whole answer. Home does not stop the AI service; its unreachable watcher can ask launchd to start the existing local macOS job.
 
 ## What each command controls
 
@@ -71,7 +71,7 @@ that backlog row, not the hook.
 
 - A passwordless rule (`/etc/sudoers.d/maipai-control`) so the command never prompts. Owner decision.
 - Windows (`maipai.ps1` over the Home service). Backlog row.
-- A button in the app. Home cannot stop itself and then start itself, and the existing Restart flows are separate.
+- A button in the app. Home does not stop the AI service; the unreachable watcher can ask launchd to start the existing local macOS job.
 
 ## Open question for the owner
 

@@ -4,11 +4,10 @@
 // banner:
 //  - "The AI stopped and is restarting itself" (one admin Notification, a
 //    warning in Repairs) when the Stack has not answered for 2 minutes;
-//    "The AI could not restart itself: open Repairs" (the same Repairs
+//    "The AI service did not start: open Repairs" (the same Repairs
 //    item turned into an error, which notifies the admins once) when it
-//    is still gone after 6. Home cannot restart launchd safely, so the
-//    one safe thing it owns is dropping its cached connection so a dead
-//    keep-alive is never reused; the LaunchAgent restarts the Stack.
+//    is still gone after 6. Home asks launchd to start the local Stack
+//    service at 60 seconds, without killing or bootstrapping the job.
 //  - one admin Notification when the Stack restarted an engine ("Chat
 //    engine crashed and was restarted at 14:48; it was back in 12
 //    seconds"), once per incident and once per engine per 10 minutes.
@@ -17,6 +16,7 @@
 // item (stackHealthSync.ts) with the Restart engine fix and the log lines.
 import { and, eq } from "drizzle-orm";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { db } from "@/db";
 import { notificationDeliveries } from "@/db/schema";
@@ -33,6 +33,7 @@ export const UNREACHABLE_NOTICE_MS = 2 * 60_000;
 export const UNREACHABLE_GAVE_UP_MS = 6 * 60_000;
 export const HEAL_NOTICE_PER_ROLE_MS = 10 * 60_000;
 export const PORT_PROBE_AFTER_MS = 60_000;
+export const SERVICE_KICKSTART_INTERVAL_MS = 2 * 60_000;
 const LOCAL_PREFIX = "http://127.0.0.1:";
 const ISSUE_KEY = "unreachable";
 const ROLE_WORDS: Record<string, string> = { chat: "Chat", embed: "Memory search", judge: "Safety check", router: "Router", stt: "Speech to text", tts: "Voice", vision: "Picture reading", image: "Picture" };
@@ -43,6 +44,18 @@ let stage: 0 | 1 | 2 = 0;
 let latest: StackSelfHeal | null = null;
 const lastRoleNotice = new Map<string, number>();
 let trigger: (typeId: string, vars: Record<string, string>) => Promise<void> = realTrigger;
+export type StackLaunchdRunner = (user: string, label: string) => { status: number | null; error?: Error };
+const realLaunchdRunner: StackLaunchdRunner = (user, label) => {
+  if (process.env.NODE_ENV === "test") throw new Error("Refusing to call launchctl from a test.");
+  const lookup = spawnSync("/usr/bin/id", ["-u", user], { encoding: "utf8", timeout: 5_000 });
+  if (lookup.status !== 0 || !/^\d+\s*$/.test(lookup.stdout)) throw new Error("could not find the Stack service user's uid");
+  return spawnSync("/bin/launchctl", ["kickstart", `gui/${Number(lookup.stdout.trim())}/${label}`], { encoding: "utf8", timeout: 10_000 });
+};
+let launchdRunner: StackLaunchdRunner = realLaunchdRunner;
+let platformForHeal: NodeJS.Platform = process.platform;
+let lastServiceKickstart: number | null = null;
+export function __setStackLaunchdRunnerForTests(fn: StackLaunchdRunner | null): void { launchdRunner = fn ?? realLaunchdRunner; }
+export function __setStackHealPlatformForTests(value: NodeJS.Platform | null): void { platformForHeal = value ?? process.platform; }
 export function __setNotifierForTests(fn: typeof trigger | null): void { trigger = fn ?? realTrigger; }
 
 /** Which local port a MaiPai Stack answers on, or null. A Stack is told apart
@@ -133,16 +146,34 @@ async function noticeUnreachable(now: number): Promise<void> {
   const down = now - unreachableSince;
   if (down >= PORT_PROBE_AFTER_MS && stage < 1 && (await healStackPort())) { unreachableSince = null; return; }
   const tried = getStackUrl() ?? "its saved address";
+  const localMacService = platformForHeal === "darwin" && getHouseholdSettingValue("engines.stack.where") !== "another_computer" && configuredLocalPort() !== null;
+  if (down >= PORT_PROBE_AFTER_MS && localMacService && (lastServiceKickstart === null || now - lastServiceKickstart >= SERVICE_KICKSTART_INTERVAL_MS)) {
+    lastServiceKickstart = now;
+    let outcome = "failed";
+    try {
+      const user = readFileSync(join(installRoot(), "stack", ".user"), "utf8").trim();
+      if (!user) throw new Error("Stack service user is missing");
+      const result = launchdRunner(user, "com.maipai.stack");
+      outcome = result.status === 0 ? "succeeded" : `failed${result.error ? `: ${result.error.message}` : ` (exit ${result.status})`}`;
+    } catch (error) { outcome = `failed: ${(error as Error).message}`; }
+    console.error(`[self-heal] asked launchd to start the local Stack service: ${outcome}.`);
+  }
   if (down >= UNREACHABLE_NOTICE_MS && stage < 1) {
     stage = 1;
     dropStackClientCache();
-    await raiseIssue({ source: "stack", key: ISSUE_KEY, severity: "warning", title: "The AI stopped and is restarting itself", detail: `The Stack has not answered at ${tried} for 2 minutes. Its service restarts it by itself; nothing is needed yet.`, notifyOnEscalation: true });
-    await trigger("stack.restarting", { text: "The AI stopped and is restarting itself." });
+    const title = localMacService ? "Home asked the computer to start the AI service" : "Home cannot reach the AI service";
+    const detail = localMacService
+      ? `Home cannot reach the AI at ${tried}. It asked the computer to start the service. If the AI stays down, open Repairs and restart the AI service on that computer.`
+      : `Home cannot reach the AI at ${tried}. If it stays down, open Repairs and restart the AI service on the computer that runs it.`;
+    await raiseIssue({ source: "stack", key: ISSUE_KEY, severity: "warning", title, detail, notifyOnEscalation: true });
+    await trigger("stack.restarting", { text: localMacService
+      ? "Home cannot reach the AI. It asked the computer to start the AI service. If it stays down, open Repairs and restart the service on that computer."
+      : "Home cannot reach the AI service. If it stays down, open Repairs and restart the service on the computer that runs it." });
   }
   if (down >= UNREACHABLE_GAVE_UP_MS && stage < 2) {
     stage = 2;
     dropStackClientCache();
-    await raiseIssue({ source: "stack", key: ISSUE_KEY, severity: "error", title: "The AI could not restart itself: open Repairs", detail: `The Stack has not answered at ${tried} for 6 minutes, and no Stack was found on a nearby port. Restart the computer's AI service from the Engines page. If that does not help, the service may be installed but not loaded: on the computer it runs on, run the Stack's start command or restart the computer.`, notifyOnEscalation: true });
+    await raiseIssue({ source: "stack", key: ISSUE_KEY, severity: "error", title: "The AI service did not start: open Repairs", detail: `Home still cannot reach the AI at ${tried}. On the computer that runs the AI, open Repairs and start the AI service. If it still does not start, restart that computer.`, notifyOnEscalation: true });
   }
 }
 
@@ -192,4 +223,4 @@ export function startStackSelfHealWatch(intervalMs = 30_000): () => void {
   return () => clearInterval(timer);
 }
 
-export function __resetStackSelfHealForTests(): void { unreachableSince = null; stage = 0; latest = null; lastRoleNotice.clear(); }
+export function __resetStackSelfHealForTests(): void { unreachableSince = null; stage = 0; latest = null; lastServiceKickstart = null; platformForHeal = process.platform; launchdRunner = realLaunchdRunner; lastRoleNotice.clear(); }
