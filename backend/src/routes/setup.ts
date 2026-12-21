@@ -42,6 +42,7 @@ import { REMOTE_ALLOW_TAILNET_KEY, refreshConfiguredEngineLink, validateRemoteEn
 import { codingModeReadiness } from "@/lib/codingMode";
 import { listCodingPieces, installCodingPiece, type CodingPieceId } from "@/lib/stackCodingPieces";
 import { isOwnerOrAdmin } from "@/lib/access";
+import { importBackupKey, BackupKeyError } from "@/lib/backupKeyImport";
 
 // A person on the household's own LAN hits this a handful of times while
 // working through the trust step, never dozens of times a second - the
@@ -298,6 +299,35 @@ const setupStepRoute = createRoute({
     403: { content: { "application/json": { schema: SetupErrorSchema } }, description: "Only the owner may continue." },
     409: { content: { "application/json": { schema: SetupErrorSchema } }, description: "Setup is closed or a prerequisite is incomplete." },
   },
+});
+const restoreKeyBody = z.object({ key: z.string().max(200) }).strict();
+const restoreKeyRoute = createRoute({
+  method: "post", path: "/restore/key", tags: ["Setup"], summary: "Import the backup key from an emergency kit",
+  request: { body: { content: { "application/json": { schema: restoreKeyBody } } } },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ status: z.enum(["imported", "already-present"]) }) } }, description: "The key was imported or already present." },
+    400: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "The key format is invalid." },
+    401: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Owner sign-in required." },
+    403: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Only the owner may continue." },
+    409: { content: { "application/json": { schema: z.object({ error: z.string(), next: z.string().optional() }) } }, description: "Setup is closed or a different key is already stored." },
+  },
+});
+setupRoutes.openapi(restoreKeyRoute, (c) => {
+  if (setupIsOver()) {
+    const token = getCookie(c, "session");
+    const person = token ? resolveHumanSession(token) : null;
+    if (!person) return c.json({ error: "Sign in as the owner to continue setup." }, 401);
+    if (person.role !== "owner") return c.json({ error: "Only the owner can continue setup." }, 403);
+    return c.json(SETUP_CLOSED, 409);
+  }
+  try {
+    return c.json(importBackupKey(c.req.valid("json").key), 200);
+  } catch (error) {
+    if (!(error instanceof BackupKeyError)) throw error;
+    return error.code === "different-key-present"
+      ? c.json({ error: error.message }, 409)
+      : c.json({ error: error.message }, 400);
+  }
 });
 // Public (unauthenticated) by design, the same reason GET /api/auth/profiles
 // is: a household member trusting the hub's CA is exactly the step that

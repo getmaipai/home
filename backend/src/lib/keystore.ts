@@ -16,6 +16,10 @@ export function getOrCreateHexKey(...args: Parameters<typeof keystore.getOrCreat
   assertClassFolder(join(classDir("keys"), args[0]));
   return keystore.getOrCreateHexKey(...args);
 }
+export function importHexKey(...args: Parameters<typeof keystore.importHexKey>): ReturnType<typeof keystore.importHexKey> {
+  assertClassFolder(join(classDir("keys"), args[0]));
+  return keystore.importHexKey(...args);
+}
 export const markKeychainProvisioned = keystore.markKeychainProvisioned;
 export const wasKeychainProvisioned = keystore.wasKeychainProvisioned;
 export { KeystoreUnavailableError, KeystoreProtectionFailedError } from "@maipai/core/src/keystore";
