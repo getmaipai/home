@@ -25,7 +25,7 @@
 // core's are declared, and get its own settings-key toggle through its
 // manifest's `config[]` (already-spec'd, docs/SETTINGS.md), not by
 // editing this file.
-import { queueRobotNotice } from "@/lib/robotNotices";
+import { queueRobotNotice } from "@/lib/robotNoticeQueue";
 import { isAdultRole } from "@/lib/audience";
 import { assistantNameFor } from "@/lib/assistantName";
 import { eq, and, isNull, inArray, desc, lte } from "drizzle-orm";

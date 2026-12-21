@@ -52,7 +52,7 @@ import { getRobotCheckin, recordRobotCheckin, type RobotCheckin } from "@/lib/ro
 import { apiError } from "@/lib/apiErrorCopy";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { attentionFor, noteRobotSpoke } from "@/lib/attentiveListening";
-import { raiseNotice, resolveNotice, dispatchRobotNoticesInBackground } from "@/lib/robotNotices";
+import { raiseNotice, resolveNotice, dispatchRobotNoticesInBackground } from "@/lib/robotNoticeQueue";
 
 import { createHash } from "node:crypto";
 import { botReleaseVersion, ensureStackChanFirmware } from "@/lib/botRelease";

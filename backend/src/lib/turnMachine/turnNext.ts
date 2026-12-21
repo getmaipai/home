@@ -58,6 +58,7 @@ import { loadManifestOnly } from "@/lib/plugins";
 import { getHouseholdCompanion, householdCompanionAuthorId } from "@/lib/householdCompanions";
 import { companionAreaOn, mayUseCompanion } from "@/lib/companionsApp";
 import { ROBOT_GUISE_KEY, companionFits, companionLayersOf, noteRobotTurnBand, robotControlsOf, robotCompanionOf } from "@/lib/robotCompanion";
+import { noteRobotTurn } from "@/lib/attentiveListening";
 import { synthById, maySeeSynth, synthFloor } from "@/lib/synths";
 import { FAMILY_REPLY, REAL_PERSON_REPLY, asksToStopImpression, stopImpression, declinedImpressionReply, currentImpression, styleImpressionBrief, synthImpressionBrief } from "@/lib/impressionState";
 import { canHaveTemporaryChat, isOwnerOrAdmin } from "@/lib/access";
@@ -695,7 +696,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   const bare = opts.bare === true;
   // ROBOT-COMPANION-01: a robot with a companion assigned talks as that companion, whoever is signed in; the person's own pick and the household
   // companions switch are theirs, not the robot's (an admin chose this robot's companion).
-  if (surface === "robot" && opts.deviceId && !bare) noteRobotTurnBand(opts.deviceId, band);
+  if (surface === "robot" && opts.deviceId && !bare) { noteRobotTurnBand(opts.deviceId, band); noteRobotTurn(opts.deviceId); }
   // IMPRESSION-02: a short "stop" ends the play here, by the code, even when the model only says it stopped (a robot also drops its guise).
   if (!temporary && !bare && asksToStopImpression(text)) {
     if (currentImpression(conversation.id)) stopImpression(conversation.id);
