@@ -114,8 +114,12 @@ describe("a held look", () => {
     expect(await say({}, line, [], { settings: [["robot.wake.stare", true]] })).toEqual(line);
   });
 
-  test("is ignored when look to wake is off, which is the default", async () => {
-    expect(await say({}, line, [], { settings: [] })).toEqual([]);
+  test("counts by default", async () => {
+    expect(await say({}, line, [], { settings: [] })).toEqual(line);
+  });
+
+  test("is ignored when look to wake is switched off", async () => {
+    expect(await say({}, line, [], { settings: [["robot.wake.stare", false]] })).toEqual([]);
   });
 
   test("is ignored when the robot's camera is off", async () => {
@@ -130,7 +134,7 @@ describe("a conversation a held look opened", () => {
     expect(await say({ woke: "stare" }, line, [], { settings: [["robot.wake.stare", true]], frame: false })).toEqual(line);
   });
 
-  test("is judged as usual when look to wake is off", async () => {
-    expect(await say({ woke: "stare" }, line, [], { settings: [], frame: false })).toEqual([]);
+  test("is judged as usual when look to wake is switched off", async () => {
+    expect(await say({ woke: "stare" }, line, [], { settings: [["robot.wake.stare", false]], frame: false })).toEqual([]);
   });
 });
