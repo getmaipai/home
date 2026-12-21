@@ -22454,11 +22454,6 @@ msgid "off"
 msgstr "off"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2360
-msgid "setting.unprompted.dial.option_label.off"
-msgstr "Off"
-
-#. js-lingui-explicit-id
 #: src/apps/clock/AlarmRecordRow.tsx:50
 #: src/apps/settings/CloseAppsSettings.tsx:96
 #: src/apps/settings/CloseAppsSettings.tsx:97
@@ -22665,6 +22660,11 @@ msgstr "Off"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2145
 msgid "setting.synths.real_people.option_label.off"
+msgstr "Off"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2360
+msgid "setting.unprompted.dial.option_label.off"
 msgstr "Off"
 
 #. js-lingui-explicit-id
@@ -25531,13 +25531,13 @@ msgid "Quick timers"
 msgstr "Quick timers"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2361
-msgid "setting.unprompted.dial.option_label.quiet"
+#: src/shell/library/LibraryViewer.tsx:133
+msgid "Quiet"
 msgstr "Quiet"
 
 #. js-lingui-explicit-id
-#: src/shell/library/LibraryViewer.tsx:133
-msgid "Quiet"
+#: src/lib/settingCopy.generated.ts:2361
+msgid "setting.unprompted.dial.option_label.quiet"
 msgstr "Quiet"
 
 #. js-lingui-explicit-id
