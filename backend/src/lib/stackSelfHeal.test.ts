@@ -15,6 +15,7 @@ const now = Date.parse("2026-10-17T14:50:00.000Z");
 beforeEach(() => {
   sent.length = 0; up = true; events = [];
   __resetStackSelfHealForTests();
+  setHouseholdSettingValue("engines.stack.where", "this_computer");
   __setNotifierForTests(async (type, vars) => { sent.push({ type, text: vars.text ?? "" }); });
   __setStackClientForTests({
     health: async () => { if (!up) throw new StackError("unreachable", "down"); return { health: [] }; },
@@ -56,10 +57,10 @@ test("local macOS Stack down: asks launchd after a minute at most every two minu
   expect(kicks).toHaveLength(1);
   await pollStackSelfHeal(now + 90_000);
   expect(kicks).toHaveLength(1);
-  await pollStackSelfHeal(now + SERVICE_KICKSTART_INTERVAL_MS);
+  await pollStackSelfHeal(now + 60_000 + SERVICE_KICKSTART_INTERVAL_MS);
   expect(kicks).toHaveLength(2);
-  await pollStackSelfHeal(now + UNREACHABLE_NOTICE_MS);
-  await pollStackSelfHeal(now + UNREACHABLE_NOTICE_MS + 30_000);
+  await pollStackSelfHeal(now + UNREACHABLE_NOTICE_MS + 61_000);
+  await pollStackSelfHeal(now + UNREACHABLE_NOTICE_MS + 90_000);
   expect(sent[0]?.text).toContain("Home cannot reach the AI");
   expect(listIssues().find((i) => i.key === "unreachable")).toMatchObject({ severity: "warning", title: "Home asked the computer to start the AI service" });
   await pollStackSelfHeal(now + UNREACHABLE_GAVE_UP_MS);

@@ -15,18 +15,11 @@ import { afterAll, afterEach, beforeEach } from "bun:test";
 import { installTestIsolationGuard } from "./isolation";
 import { reserveFreePort } from "./fixtures/reserveFreePort";
 import { __drainBackgroundWorkForTests } from "@/lib/backgroundWork";
+import { guardKill } from "./killGuard";
 import type { StackFixture } from "./stackFixture";
 import { HostError } from "@maipai/spec/emulators/ts/host-emulator.js";
 
-// Tests may check whether a child is alive with signal 0, but a real signal
-// to a process group, init, or the current process is never safe.
-const nativeProcessKill = process.kill.bind(process);
-process.kill = ((pid: number, signal?: NodeJS.Signals | number) => {
-  if (signal !== 0 && (pid <= 1)) {
-    throw new Error(`Tests cannot send signal ${signal ?? "SIGTERM"} to protected pid ${pid}.`);
-  }
-  return nativeProcessKill(pid, signal);
-}) as typeof process.kill;
+process.kill = guardKill(process.kill.bind(process));
 
 // This preload runs only in tests; the cost drop does not apply to production.
 {
