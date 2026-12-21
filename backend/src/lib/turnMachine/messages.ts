@@ -43,6 +43,8 @@ const SOURCE_LABEL: Record<Exclude<ContextItem["source"], "window" | "utterance"
   profile: "profile",
   clock: "clock",
   scene: "scene",
+  // HUM-97: what a television or video just said (lib/perception/mediaDialogue.ts).
+  media_words: "heard from the television",
   roster: "household",
   subjects: "subjects",
   tool_result: "result",

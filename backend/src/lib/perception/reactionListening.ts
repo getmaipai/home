@@ -35,6 +35,7 @@ export async function takeReactionClip(deviceId: string, bytes: Uint8Array): Pro
   if (!mediaPlayingNow(deviceId)) return "no_media";
   const text = await transcribe(bytes).catch(() => "");
   if (!reactionFollowingOn(deviceId)) return "off";
+  if (!mediaPlayingNow(deviceId)) return "no_media";
   keepMediaWords(deviceId, text);
   return "kept";
 }

@@ -21,6 +21,13 @@ function fresh(deviceId: string, now: number) {
   return kept;
 }
 
+/** The 60 seconds hold even when nothing reads: expired words are cleared for every robot. */
+export function sweepMediaWords(now = Date.now()): number {
+  for (const deviceId of words.keys()) fresh(deviceId, now);
+  return words.size;
+}
+setInterval(() => sweepMediaWords(), 5_000).unref();
+
 export function keepMediaWords(deviceId: string, text: string, now = Date.now()): void {
   const line = text.replace(/\s+/g, " ").trim().slice(0, KEEP_CHARS);
   if (!line) return;

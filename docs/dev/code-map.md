@@ -1382,7 +1382,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/logoMark.ts` | cropMark, describeMark, matchMark |
 | `backend/src/lib/perception/logoMemory.ts` | identifyLogo, teachLogo |
 | `backend/src/lib/perception/lookQuestion.ts` | LOOK_QUESTION_NOTE |
-| `backend/src/lib/perception/mediaDialogue.ts` | DIALOGUE_KEEP_MS, MEDIA_PLAYING_MS, keepMediaWords, mediaWords, dropMediaWords, markMediaTurn |
+| `backend/src/lib/perception/mediaDialogue.ts` | DIALOGUE_KEEP_MS, MEDIA_PLAYING_MS, sweepMediaWords, keepMediaWords, mediaWords, dropMediaWords |
 | `backend/src/lib/perception/meetVoice.ts` | MET_VOICE_MODEL_ID, LEARN_AT_HOME_KEY, metVoiceStore, hearForMeeting |
 | `backend/src/lib/perception/metAtHome.ts` | MET_EXPIRY_MS, createMetAtHome |
 | `backend/src/lib/perception/naming.ts` | parseNaming, createNaming |

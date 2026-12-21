@@ -4,6 +4,7 @@
 // scope BACKLOG.md's "Sessions per device under Profile with revoke"
 // describes - not a household-wide admin view (that's a later, undecided
 // feature; nothing in this wave's contract asks for one).
+import { bodyLimit } from "hono/body-limit";
 import { robotSource, takeIn } from "@/lib/perception/intake";
 import { registerHandoffRoutes, requireChannelDevice } from "@/routes/handoff";
 import { getCookie } from "hono/cookie";
@@ -866,16 +867,14 @@ const mediaWordsRoute = createRoute({
   path: "/me/media-words",
   tags: ["Devices"],
   summary: "The robot posts up to 4 seconds of speech heard while media plays",
-  middleware: [requireDeviceSession("robot")] as const,
+  middleware: [requireDeviceSession("robot"), bodyLimit({ maxSize: MAX_REACTION_CLIP_BYTES, onError: (c) => c.json({ error: "A clip must be 4 seconds or shorter." }, 413) })] as const,
   responses: {
     200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "The words were kept in memory for a minute; the audio is gone." },
     ...errorResponses({ 401: "Not signed in", 403: "Following reactions is off for this robot", 409: "No media is playing", 413: "Too long" }),
   },
 });
 devicesRoutes.openapi(mediaWordsRoute, async (c) => {
-  if (Number(c.req.header("content-length") ?? "0") > MAX_REACTION_CLIP_BYTES) return c.json({ error: "A clip must be 4 seconds or shorter." }, 413);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
-  if (bytes.length > MAX_REACTION_CLIP_BYTES) return c.json({ error: "A clip must be 4 seconds or shorter." }, 413);
   const outcome = await takeReactionClip(c.get("deviceId"), bytes);
   if (outcome === "off") return c.json({ error: "Following reactions is off for this robot. Stop sending.", code: "off" }, 403);
   if (outcome === "no_media") return c.json({ error: "No television or video is playing. Stop sending.", code: "no_media" }, 409);

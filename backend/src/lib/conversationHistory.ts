@@ -612,6 +612,9 @@ function buildTurnRow(
   // tool-resolved turn's reasoning already lived in its own column
   // (REASONING-02) rather than embedded in reply_text.
   const minorSpeaker = speakerAgeBand(actor, new Date(value.safety.checked_at)) !== "adult";
+  // HUM-97: on a turn that was given words heard from a television, everything that could restate them is left out. Only the person's
+  // own words and the spoken reply are stored.
+  const heardMedia = tookMediaTurn(value.turn_id);
   // A code review caught this: splitting BEFORE redaction would store an
   // echoed credential inside a think block verbatim in the new
   // `reasoning` column, bypassing the exact protection replyText already
@@ -672,15 +675,15 @@ function buildTurnRow(
     // and found no clause the judge may extract from: then the turn is
     // skipped at insert (the retired turn engine's judgeStatusAtInsert()), never
     // queued, about a third of turns off the 4B.
-    judgeStatus: tookMediaTurn(value.turn_id) ? "skipped" : (opts.judgeStatus ?? null),
+    judgeStatus: heardMedia ? "skipped" : (opts.judgeStatus ?? null),
     judgeAttempts: 0,
     // CHAT-15: the turn's typed outcomes, retained as they were
     // produced, through the same credential door as the text columns
     // and trimmed to a bounded row; null when the turn proposed no
     // package call.
-    outcomes: opts.outcomes && opts.outcomes.length > 0 ? JSON.stringify(opts.outcomes.map((outcome) => outcomeForRow(actor, outcome))) : null,
-    document: document ? JSON.stringify(document) : null,
-    sources: value.sources ? JSON.stringify(value.sources) : null,
+    outcomes: !heardMedia && opts.outcomes && opts.outcomes.length > 0 ? JSON.stringify(opts.outcomes.map((outcome) => outcomeForRow(actor, outcome))) : null,
+    document: document && !heardMedia ? JSON.stringify(document) : null,
+    sources: value.sources && !heardMedia ? JSON.stringify(value.sources) : null,
     media: value.media ? JSON.stringify(value.media_items?.length ? { ...value.media, media_items: value.media_items } : value.media) : null,
     stats: value.stats ? JSON.stringify(value.stats) : null,
     // REASONING-03 (owner's ruling, 2026-09-22, a privacy invariant, not
@@ -699,7 +702,7 @@ function buildTurnRow(
     // stored, still gated on read by the reading actor
     // (listConversationTurns()/list() below).
     // HUM-97: reasoning may restate words heard from a television, which are never stored.
-    reasoning: minorSpeaker || tookMediaTurn(value.turn_id) ? null : (value.reasoning ?? proseReasoning ?? null),
+    reasoning: minorSpeaker || heardMedia ? null : (value.reasoning ?? proseReasoning ?? null),
     // getmaipai/home#130: the same structured part the done event already
     // carries (the turn machine sets value.structured_part
     // from structuredPartForOutcomes() beside this exact row), persisted
@@ -709,14 +712,14 @@ function buildTurnRow(
     // (listConversationTurns()/list() below) - the card is the reply
     // itself, not the reasoning behind it, so REASONING-03's minor-only
     // drop never applied to it.
-    structuredPart: value.structured_part ? JSON.stringify(value.structured_part) : null,
+    structuredPart: value.structured_part && !heardMedia ? JSON.stringify(value.structured_part) : null,
     // APPROVE-CARD-01: wire.ts's TurnValue.confirm, persisted the same
     // way structuredPart above is - set only for the turn that just
     // parked a confirm_needed/consent_needed ask (turnNext.ts's
     // finishTurn() "asked" branch), null for every other turn. No age
     // gate on read, same reasoning as structuredPart: the card names
     // which package is asking, not the reasoning behind it.
-    confirm: value.confirm ? JSON.stringify(value.confirm) : null,
+    confirm: value.confirm && !heardMedia ? JSON.stringify(value.confirm) : null,
     // ACT-01: the frozen signal, as the engine computed it before
     // routing. Its clause ranges index the raw utterance; on a redacted
     // row (CHAT-03) they are approximate, and a `policy` turn is skipped
@@ -725,7 +728,7 @@ function buildTurnRow(
     // dropped with the rest of the words (a review: "my wifi password
     // Sunshine" named a subject).
     signal: opts.signal ? JSON.stringify(credentialTurn ? withoutNames(opts.signal) : opts.signal) : null,
-    plan: opts.plan ? JSON.stringify(opts.plan) : null,
+    plan: opts.plan && !heardMedia ? JSON.stringify(opts.plan) : null,
     // RVW-1: the answering rung and the rules that fired; the
     // correction flag is written on this row by the next turn's log.
     rung: opts.rung ?? null,

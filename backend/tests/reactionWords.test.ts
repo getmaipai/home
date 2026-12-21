@@ -10,9 +10,10 @@ import { storeRobotCredential } from "@/lib/robotCredentials";
 import { setHouseholdSettingValue, setValue } from "@/lib/settings";
 import { contextNode } from "@/lib/turnMachine/nodes/context";
 import { withTurnDefaults } from "./turnMachine/turnStateDefaults";
-import { DIALOGUE_KEEP_MS, MEDIA_PLAYING_MS, __resetMediaDialogueForTests, keepMediaWords, mediaWords, noteMediaSound, tookMediaTurn } from "@/lib/perception/mediaDialogue";
+import { DIALOGUE_KEEP_MS, MEDIA_PLAYING_MS, __resetMediaDialogueForTests, keepMediaWords, mediaWords, sweepMediaWords, noteMediaSound, tookMediaTurn } from "@/lib/perception/mediaDialogue";
 import { createConversation, logTurn } from "@/lib/conversationHistory";
 import { __setReactionTranscriberForTests } from "@/lib/perception/reactionListening";
+import { runTaint } from "@/lib/accounts/taint";
 import { ROBOT_FOLLOW_REACTIONS_KEY } from "@/settings/robotJustNowKeys";
 import type { PersonRow } from "@/types";
 
@@ -47,6 +48,18 @@ describe("the store", () => {
     keepMediaWords("d1", LINE, 1_000);
     expect(mediaWords("d1", 11_000)).toEqual([{ text: LINE, ageSeconds: 10 }]);
     expect(mediaWords("d1", 1_000 + DIALOGUE_KEEP_MS)).toEqual([]);
+  });
+});
+
+describe("limits", () => {
+  test("expired words are cleared even when nothing reads them", () => {
+    keepMediaWords("d1", LINE, 1_000);
+    expect(sweepMediaWords(2_000)).toBe(1);
+    expect(sweepMediaWords(1_000 + DIALOGUE_KEEP_MS)).toBe(0);
+  });
+
+  test("heard words taint the run: no write on them, and a search asks first", () => {
+    expect(runTaint([{ source: "media_words" }])).toEqual({ untrusted: true, private: true });
   });
 });
 
@@ -93,6 +106,24 @@ describe("the turn", () => {
     return { state, item: output.items.find((i) => i.id === "media-heard") };
   };
 
+  test("a guest's turn gets no media line", async () => {
+    const { row, deviceId, turnOn } = await household();
+    turnOn();
+    keepMediaWords(deviceId, LINE);
+    const state = withTurnDefaults({ actor: { ...row, role: "guest" }, surface: "chat", conversationId: "", deviceId } as never);
+    state.surface = "robot";
+    state.speakerEvidence = { person: row.id, basis: "voice", level: "confirmed" } as never;
+    const { output } = await contextNode(state, { utterance: "that was funny" }, new AbortController().signal);
+    expect(output.items.find((i) => i.id === "media-heard")).toBeUndefined();
+  });
+
+  test("a clip over four seconds is refused", async () => {
+    const { robot, turnOn, deviceId } = await household();
+    turnOn();
+    noteMediaSound(deviceId, "music_tv");
+    expect((await robot.postBytes("/api/devices/me/media-words", new Uint8Array(200_000), "audio/wav")).status).toBe(413);
+  });
+
   test("a child's turn gets no media line", async () => {
     const { row, deviceId, turnOn } = await household();
     turnOn();
@@ -126,9 +157,9 @@ describe("nothing kept holds a media line", () => {
     const conversation = createConversation(row, { surface: "robot" });
     if (!conversation.ok) throw new Error(conversation.error);
     const logged = logTurn(row, "robot", "that was funny", {
-      turn_id: state.turnId, conversation_id: conversation.value.id, source: "model", routing: { tier: "tool", score: 1 }, reply: { text: "He really is a riot." },
+      turn_id: state.turnId, conversation_id: conversation.value.id, source: "model", routing: { tier: "tool", score: 1 }, reply: { text: "He really is a riot." }, sources: [{ url: "https://example.com", title: LINE }],
       reasoning: `The television said: ${LINE}`, safety: { flagged: false, categories: [], action: "allow", notify_parent: false, matched_signals: [], checked_at: new Date().toISOString() },
-    } as never);
+    } as never, { plan: { note: LINE } as never, outcomes: [{ tool: "web_search", args: { query: LINE } } as never] });
     expect(logged.reasoning).toBeNull();
     expect(logged.judgeStatus).toBe("skipped");
     const raw = (db as unknown as { $client: { query(sql: string): { all(): Array<Record<string, unknown>> } } }).$client;

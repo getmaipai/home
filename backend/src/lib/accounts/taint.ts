@@ -15,8 +15,9 @@ export function runTaint(context: readonly { source: string }[], stored?: RunTai
   let untrusted = stored?.untrusted ?? false;
   let private_ = stored?.private ?? false;
   for (const item of context) {
-    if (item.source === "search_result" || item.source === "page" || item.source === "account") untrusted = true;
-    if (item.source === "account") private_ = true;
+    if (item.source === "search_result" || item.source === "page" || item.source === "account" || item.source === "media_words") untrusted = true;
+    // HUM-97: words from the room are attacker-writable and private: no write runs on them, and a web search after them asks.
+    if (item.source === "account" || item.source === "media_words") private_ = true;
   }
   return { untrusted, private: private_ };
 }
