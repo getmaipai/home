@@ -74,6 +74,17 @@ export const ROBOT_VISION_SETTINGS_KEYS: SettingsKey[] = [
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
+    key: "robot.perception.attributes",
+    scope: "device",
+    selector: "boolean",
+    default: false,
+    label: "Appearance guesses",
+    help: "When someone asks, the robot may guess how old an unrecognized person looks and other details of their appearance. A likely child also makes a stranger's turn child safe. Guesses are never saved.",
+    level: "advanced",
+    lives_in: "robot.hello",
+    honoured_by: ["home", "bot"],
+  }),
+  SettingsKey.parse({
     key: "robot.sleep.on_request",
     scope: "device",
     selector: "boolean",

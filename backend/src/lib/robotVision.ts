@@ -7,6 +7,7 @@
 // memory, the library, a backup, a log or a stat, never returned by any route, never shown to another person; there is no
 // history, only the one latest description per robot, and it expires. Nothing here reads, writes or logs the picture's bytes
 // beyond handing them once to the local chat engine through Home's own Stack client (docs/PRIVACY.md).
+import { attributesFor, forgetAttributes } from "@/lib/perception/personAttributes";
 import { complete, type LlmImagePart, type LlmMessage } from "@/lib/llm";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
 import { activeTurnCount } from "@/lib/turnActivity";
@@ -98,6 +99,8 @@ export interface FaceHooks {
   enrolled(deviceId: string): EnrolledFace[];
   /** True when this robot also remembers unnamed faces (rule I13), so matching runs even with nobody enrolled. */
   remembers(deviceId: string): boolean;
+  /** HUM-54: appearance guesses are on for this robot. */
+  describes?(deviceId: string): boolean;
   /** Match the faces in one picture against the enrolled prints. */
   recognize(jpeg: Uint8Array, deviceId: string): Promise<FaceRecognition>;
   /** True while this person may still be named: their print is live, they are not deleted, and they are not now off. */
@@ -334,6 +337,7 @@ export function forgetScene(deviceId: string, now = Date.now()): void {
   scenes.delete(deviceId);
   lastDescription.delete(deviceId);
   lastRecognition.delete(deviceId);
+  forgetAttributes(deviceId);
 }
 
 /** The latest description for this robot, or null when there is none or it has expired. An expired one is deleted on the way. */
@@ -410,11 +414,11 @@ export function noPictureLine(deviceId: string, now = Date.now()): string | null
 
 /** ROBOT-LOOK-NOW-01: the one camera block a robot turn carries. It never waits: it hands over the last description that is still valid,
  * with its age, and says plainly when that description came before the question so the model calls look_now first. */
-export function robotSceneBlock(deviceId: string, now = Date.now()): string | null {
+export function robotSceneBlock(deviceId: string, now = Date.now(), asked = false): string | null {
   if (robotVisionMode(deviceId) === "none") return null;
   const scene = sceneFor(deviceId, now);
   if (!scene) return noPictureLine(deviceId, now);
-  const line = sceneContextLine(deviceId, now);
+  const line = sceneContextLine(deviceId, now, asked);
   if (!line) return null;
   if (usable(deviceId, scene, now)) return line;
   return `${line}\nThis description is from before the question was asked, so it is not what you see now. Call look_now before saying what is in front of you.`;
@@ -464,7 +468,32 @@ export function sceneTiming(deviceId: string, now = Date.now()): { lookAgeMs: nu
   return { lookAgeMs: Math.max(0, now - scene.at), descriptionAgeMs: scene.captionAt === null ? null : Math.max(0, now - scene.captionAt) };
 }
 
-export function sceneContextLine(deviceId: string, now = Date.now()): string | null {
+/** HUM-54 (rule R1): the guesses, worded as guesses and said only when asked. A recognized person is described by their name alone,
+ * apart from a smile. */
+function appearanceLine(deviceId: string, names: Array<{ personId: string; name: string }>, now: number): string {
+  if (!faceHooks?.describes?.(deviceId)) {
+    forgetAttributes(deviceId);
+    return "";
+  }
+  const lines = Object.entries(attributesFor(deviceId, now)).flatMap(([key, guess]) => {
+    const smiling = guess.expression === "smiling";
+    if (!key.startsWith("unknown:")) {
+      const known = names.find((person) => person.personId === key);
+      return smiling && known ? [`${known.name} seems to be smiling.`] : [];
+    }
+    const spread = guess.age !== null && guess.age < 20 ? 6 : 8;
+    const parts = [
+      guess.gender ? `a ${guess.gender}` : null,
+      guess.age !== null ? `around ${Math.max(0, Math.round(guess.age - spread))} to ${Math.round(guess.age + spread)}` : null,
+      guess.race ? guess.race.replace("_", " ") : null,
+    ].filter(Boolean);
+    if (!parts.length && !smiling) return [];
+    return [`One person not recognized ${parts.length ? `looks like ${parts.join(", ")}` : "seems to be there"}${smiling ? ", smiling" : ""}.`];
+  });
+  return lines.length ? `Guesses from appearance (say one only if the person asks about it, and call it a guess): ${lines.join(" ")}` : "";
+}
+
+export function sceneContextLine(deviceId: string, now = Date.now(), asked = false): string | null {
   if (robotVisionMode(deviceId) === "none") return null;
   const scene = sceneFor(deviceId, now);
   if (!scene) return null;
@@ -499,6 +528,8 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
     parts.push(`Recognized from enrolled faces: ${recognized}.${scene.faces.unknown > 0 ? ` plus ${scene.faces.unknown} not recognized.` : ""}${scene.faces.seenBefore ? ` ${scene.faces.seenBefore} of them seen before; who they are is not known.` : ""}${!current.length && scene.faces.unknown > 0 ? " The person in view now is not someone you named earlier in this talk; do not call them by any earlier name." : ""}`);
   }
   const light = scene.brightness === "unknown" && scene.look ? scene.look.light : scene.brightness;
+  const appearance = asked ? appearanceLine(deviceId, (scene.faces?.names ?? []).filter((entry) => faceHooks?.stillNameable(entry.personId)), now) : "";
+  if (appearance) parts.push(appearance);
   const joined = parts.join("; ");
   // Where there are recognized names, the guidance says who may be named by name and who may not.
   const guidance = cameraWatch !== "off" && scene.faces ? " Name only the people listed as recognized; for everyone else never name anyone from how they look." : "";
@@ -678,7 +709,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
       caption = await describeWithVisionRole(input.bytes);
     }
     const faceSignature = `${signature}|${input.people ?? "unknown"}`;
-    const facesWorthRunning = (eligible.length > 0 || faceHooks?.remembers(input.deviceId) === true) && (input.purpose === "ask" || !rememberedFaces || rememberedFaces.signature !== faceSignature || now - rememberedFaces.at >= FACE_RECOGNITION_STALE_MS);
+    const facesWorthRunning = (eligible.length > 0 || faceHooks?.remembers(input.deviceId) === true || faceHooks?.describes?.(input.deviceId) === true) && (input.purpose === "ask" || !rememberedFaces || rememberedFaces.signature !== faceSignature || now - rememberedFaces.at >= FACE_RECOGNITION_STALE_MS);
     // PLACE-06: a face in a picture or on a screen is never someone here, so those are painted black first. A picture that cannot be
     // checked is not matched: the names already kept stand.
     const safe = facesWorthRunning && !(scene && activeTurnCount() > 0) ? await maskPictured(input.bytes) : null;

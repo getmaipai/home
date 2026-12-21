@@ -17,6 +17,8 @@ import { maskPictured } from "@/lib/picturedRegions";
 import { LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
 import { setFaceHooks, type EnrolledFace, type FaceRecognition, type FaceWatchLevel } from "@/lib/robotVision";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
+import { getStackClient } from "@/lib/stackEngine";
+import { forgetAttributes, noteAttributes } from "@/lib/perception/personAttributes";
 
 /** A face counts as this person once its vector is at least this close to one of that person's prints. */
 export const FACE_MATCH_THRESHOLD = 0.4;
@@ -104,6 +106,33 @@ export function remembersUnnamed(deviceId: string): boolean {
   return getDeviceSettingValue(deviceId, "robot.perception.seen_before") === true && robotCameraWatchLevel(deviceId) !== "off";
 }
 
+/** HUM-54 (rule R1): an admin turned on appearance guesses for this robot, and its camera is not off. */
+export function describesFaces(deviceId: string): boolean {
+  return getDeviceSettingValue(deviceId, "robot.perception.attributes") === true && robotCameraWatchLevel(deviceId) !== "off";
+}
+
+/** Ask the Stack for guesses about the faces already found, and hold them in memory only (personAttributes drops them after 90 seconds).
+ * A missing component or a failed call leaves the look as it was. Nothing is logged. */
+async function guessAttributes(jpeg: Uint8Array, deviceId: string, faces: Array<{ box: Face["bbox"]; personId: string | null }>): Promise<void> {
+  const client = getStackClient();
+  if (!client.faceAttributes) return;
+  const asked = [...faces].sort((a, b) => a.box[0] - b.box[0]).slice(0, 8);
+  const form = new FormData();
+  form.append("image", new Blob([new Uint8Array(jpeg)], { type: "image/jpeg" }), "frame.jpg");
+  form.append("boxes", JSON.stringify(asked.map(({ box }) => box)));
+  try {
+    const { faces: guessed } = await client.faceAttributes(form, { signal: AbortSignal.timeout(5_000) });
+    let unknown = 0;
+    noteAttributes(deviceId, asked.flatMap(({ personId }, index) => {
+      const attrs = guessed[index];
+      const key = personId ?? `unknown:${++unknown}`;
+      return attrs ? [{ key, attrs }] : [];
+    }), Date.now());
+  } catch {
+    return;
+  }
+}
+
 /** Match the faces in one picture against the enrolled prints. Each face takes its best match, a person is named once however many
  * faces of theirs are in the picture, and every face that reached nobody is counted as unknown. A picture the models cannot read is
  * simply nothing recognized. */
@@ -113,7 +142,10 @@ export async function recognizeFaces(jpeg: Uint8Array, deviceId: string): Promis
   // already met, so the same unnamed face comes back as the same one. Recognition runs even with nobody enrolled, since there is then
   // nothing to match against but the remembered faces.
   const remember = remembersUnnamed(deviceId);
-  if (!enrolled.length && !remember) return { names: [], unknown: 0 };
+  const describe = describesFaces(deviceId);
+  if (!describe) forgetAttributes(deviceId);
+  if (!enrolled.length && !remember && !describe) return { names: [], unknown: 0 };
+  const found: Array<{ box: Face["bbox"]; personId: string | null }> = [];
   // A print counts unless the person or the robot's own camera level is explicitly off. A robot set to off names nobody, and its
   // faces are counted as unrecognized rather than guessed at.
   const device = robotCameraWatchLevel(deviceId);
@@ -142,12 +174,15 @@ export async function recognizeFaces(jpeg: Uint8Array, deviceId: string): Promis
       vector = null;
     }
     const match = vector === null ? null : bestMatch(vector, naming);
+    // A recognized person who is not to be named is neither described nor mistaken for a stranger.
+    if (match !== null || vector === null || bestMatch(vector, enrolled) === null) found.push({ box: face.bbox, personId: match?.personId ?? null });
     if (match === null) {
       unknown++;
       // Somebody enrolled who is not to be named (watch off) is never remembered as an unnamed face either.
       if (vector !== null && remember && bestMatch(vector, enrolled) === null && seenBefore(robotCompanionOf(deviceId)?.id ?? null, vector).seenBefore) seen++;
     } else if (!names.some((entry) => entry.personId === match.personId)) names.push({ personId: match.personId, name: match.name });
   }
+  if (describe && found.length) await guessAttributes(jpeg, deviceId, found);
   return remember ? { names, unknown, seenBefore: seen } : { names, unknown };
 }
 
@@ -186,4 +221,4 @@ export function applyLink(link: { voice: string; face: string } | null): void {
 }
 
 // The turn path reaches these seams through lib/robotVision.ts alone; loading this module installs them.
-setFaceHooks({ enrolled: enrolledFaces, remembers: remembersUnnamed, recognize: recognizeFaces, stillNameable, speaking: speakingFrame });
+setFaceHooks({ enrolled: enrolledFaces, remembers: remembersUnnamed, describes: describesFaces, recognize: recognizeFaces, stillNameable, speaking: speakingFrame });

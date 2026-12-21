@@ -782,7 +782,10 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // ROBOT-LOOK-NOW-01: no wait here. The turn carries the last description that is still valid, with its age, and the model calls
     // look_now when the answer depends on what the camera sees right now.
     const waitedFrom = Date.now();
-    const scene = robotSceneBlock(state.deviceId);
+    // HUM-54 (rule R1): appearance guesses ride only on a turn a person started, and never on a child's.
+    const asked = !state.offer && !state.inbound && !state.background && !state.bare && !state.ephemeral
+      && turnAgeBand(state.surface, state.actor, state.speakerEvidence, now, state.deviceId) !== "child";
+    const scene = robotSceneBlock(state.deviceId, Date.now(), asked);
     // How fresh the picture behind this answer is: milliseconds only, never what was seen.
     const timing = sceneTiming(state.deviceId);
     console.info(`[robot-vision] turn wait_ms=${Date.now() - waitedFrom} look_age_ms=${timing?.lookAgeMs ?? "none"} description_age_ms=${timing?.descriptionAgeMs ?? "none"}`);
