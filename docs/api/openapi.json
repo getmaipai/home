@@ -24310,6 +24310,28 @@
                     },
                     "inspiredBaseId": {
                       "type": "string"
+                    },
+                    "samples": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "score": {
+                            "type": "number"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "score",
+                          "reason"
+                        ]
+                      }
                     }
                   },
                   "required": [
