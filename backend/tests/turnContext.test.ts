@@ -8,7 +8,7 @@ import { classifyTurnSignal } from "@/lib/turnSignal";
 import { worryingConversation } from "@/lib/turnContext";
 import { fuseScene, observationsForTurn, sceneForTests } from "@/lib/scene";
 import { sceneSpeakerForTurn } from "@/lib/turnMachine/nodes/context";
-import { noteAttributes, __resetPersonAttributesForTests } from "@/lib/perception/personAttributes";
+import { noteAttributes, possibleMinor, __resetPersonAttributesForTests } from "@/lib/perception/personAttributes";
 import type { FaceAttributes } from "@maipai/spec/gen/ts/face-attributes.js";
 
 describe("HUM-55: age estimates only tighten unknown robot turns", () => {
@@ -19,6 +19,7 @@ describe("HUM-55: age estimates only tighten unknown robot turns", () => {
   test("possible minor sets child_present in the fused scene", () => {
     __resetPersonAttributesForTests();
     noteAttributes(deviceId, [{ key: "unknown:1", attrs: face }], 100);
+    expect(possibleMinor(deviceId, 100)).toBe(true);
     expect(fuseScene(null, [], 100, "hum55-scene").child_present).toBe(false);
     const estimatedScene = fuseScene(null, [], 100, "hum55-scene", null, deviceId);
     expect(estimatedScene.child_present).toBe(true);

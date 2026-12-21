@@ -492,3 +492,11 @@ describe("LOOK-01: Home calls the Stack's Look route", () => {
     expect(lines.join("\n")).not.toContain("sofa-shaped");
   });
 });
+
+describe("HUM-54: appearance guesses stay off until an admin asks for them", () => {
+  test("robot.perception.attributes is off by default and a scene line carries no guess", async () => {
+    const { deviceId } = await household();
+    expect(getDeviceSettingValue(deviceId, "robot.perception.attributes")).toBe(false);
+    expect(sceneContextLine(deviceId, Date.now(), true) ?? "").not.toContain("Guesses from appearance");
+  });
+});
