@@ -506,6 +506,7 @@ startTrashSweeper();
 ensureCoreJob("favicons.sweep", "every:1d");
 ensureCoreJob("answer_images.sweep", "every:1d");
 ensureCoreJob("watch.check", "every:1h");
+ensureCoreJob("personal_watch.check", "every:1h");
 if (!isWorkbench()) startInboundLoop();
 // KS-07: the search fetch cache (lib/retrieval/fetchCache.ts), same daily cadence.
 ensureCoreJob("fetch_cache.sweep", "every:1d");

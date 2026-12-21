@@ -30,6 +30,7 @@ import { recomputeNightlyMixes, pruneReads } from "@/lib/news/records";
 import { fireHubDeviceTask } from "@/lib/schedules/executor";
 import { runDueErrands } from "@/lib/errands/errand";
 import { checkDueWatches } from "@/lib/priceWatch/watch";
+import { checkDuePersonalWatches } from "@/lib/personalWatches";
 import { reconcileAllInstances } from "@/lib/schedules/reconcile";
 import { sweepLiveViews } from "@/lib/liveView";
 import { dispatchRobotOffers, sweepRobotOffers } from "@/lib/robotOffers";
@@ -566,6 +567,7 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   },
   // PRICEWATCH-01: each watch is read at most once every six hours.
   "watch.check": async () => { await checkDueWatches(); },
+  "personal_watch.check": async () => { await checkDuePersonalWatches(); },
   // ERRAND-01: one step of each working errand.
   "errand.tick": async () => { await runDueErrands(); },
   "answer_images.sweep": () => {

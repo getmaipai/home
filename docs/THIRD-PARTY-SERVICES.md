@@ -94,3 +94,7 @@ When an adult creates or refreshes a real-person synth, Home asks its enabled ad
 | Backlog row | Request | Lifetime limit | Pace | Site limit | Stop rule |
 |---|---|---|---|---|---|
 | TALENT-14 | Public figure name; first run adds interview and speech transcript searches | At most one run per synth per day; 20 runs per household per local day | Existing shared web search limiter | At most 3 result pages per query and 9 per first run, subject to the shared host budget | The shared search path pauses on refusal or rate limit; no retry through a block |
+
+### Personal mail and calendar watches
+
+An adult can ask in chat to be told when their own already-linked mail or calendar has a matching row. Home asks for confirmation before saving the watch. While active, the existing scheduler checks during daytime no more often than every three hours, using the same account session and read-only functions as chat. It makes no provider request beyond the existing account sync/read path. A watch sees only its owner's rows. A match is notified only to that person, once per distinct finding, with a cap of three notices per day across their personal watches. An account authentication error stops the watch and sends that person one notice to relink; other read errors defer the next check.

@@ -517,6 +517,8 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // PRICEWATCH-01: the two things a price watch tells its owner.
   { id: "watch.triggered", link: null, level: "passive", audience: "person", template: "{label} is now {price}.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "watch.stuck", link: null, level: "passive", audience: "person", template: "The price of {label} could not be read three times in a row.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  { id: "personal_watch.found", link: "/chat", level: "passive", audience: "person", template: "Your watch found a match: {finding}", configurable: false, defaultChannels: ["in_app"], toast: true },
+  { id: "personal_watch.auth", link: "/settings/profile?tab=accounts", level: "passive", audience: "person", template: "Your personal watch stopped because its account needs to be linked again.", configurable: false, defaultChannels: ["in_app"], toast: true },
   // ERRAND-01: fixed words, no goal or choice in the alert.
   { id: "errand.question", link: "/companions", level: "time_sensitive", audience: "person", template: "An errand has a question for you.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "errand.done", link: null, level: "passive", audience: "person", template: "An errand is finished.", configurable: true, defaultChannels: ["in_app"], toast: true },

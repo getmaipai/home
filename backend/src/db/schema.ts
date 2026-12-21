@@ -3254,6 +3254,20 @@ export const priceWatches = sqliteTable("price_watches", {
   pausedAt: text("paused_at"),
 }, (table) => [index("price_watches_person_idx").on(table.personId)]);
 
+/** WATCH-IN-WORDS-01: an adult's own mail/calendar watch. */
+export const personalWatches = sqliteTable("personal_watches", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  source: text("source").notNull(),
+  about: text("about").notNull(),
+  from: text("from_filter"),
+  status: text("status").notNull(),
+  createdAt: text("created_at").notNull(),
+  nextCheckAt: text("next_check_at").notNull(),
+  authNoticeSentAt: text("auth_notice_sent_at"),
+  notices: text("notices", { mode: "json" }).$type<{ finding: string; at: string }[]>().notNull(),
+}, (table) => [index("personal_watches_person_idx").on(table.personId), index("personal_watches_due_idx").on(table.status, table.nextCheckAt)]);
+
 /** INBOUND-TELEGRAM-01: a Telegram account one adult linked to their own profile (the numeric id only). Never synced. */
 export const inboundBindings = sqliteTable("inbound_bindings", {
   externalId: text("external_id").primaryKey(),

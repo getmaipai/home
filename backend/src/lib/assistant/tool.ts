@@ -21,6 +21,8 @@ import { upsertPlainRule, type WrittenRule } from "@/lib/upsertPlainRule";
 import { ruleSentence } from "@/lib/ruleSentence";
 import { parsePlainRule } from "@/lib/plainRuleDecision";
 import { plainRuleDecision } from "@/lib/plainRuleDecision";
+import { addPersonalWatch, listPersonalWatches, removePersonalWatch } from "@/lib/personalWatches";
+import { parseWatchSentence } from "@/lib/parseWatchSentence";
 
 export const ASSISTANT_TOOL_ID = "assistant";
 
@@ -33,9 +35,9 @@ const MODE_RULES: Record<string, { key: string; label: string }> = {
 const MAIL_RULE = "mail_recipients";
 const UNPROMPTED_RULE = "unprompted_messages";
 
-const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "watch_add", "watch_confirm", "watch_stop", "media_move", "rules_list", "rule_set", "rule_remove"] as const;
+const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "watch_add", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "media_move", "rules_list", "rule_set", "rule_remove"] as const;
 /** These ask the person first, on a card that names what will change. */
-const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "watch_confirm", "watch_stop", "rule_set", "rule_remove"]);
+const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "rule_set", "rule_remove"]);
 const READS: ReadonlySet<string> = new Set(["status", "rules_list"]);
 
 export type AssistantArgs = {
@@ -49,7 +51,8 @@ export function assistantToolSpec(): ToolSpec {
     description:
       "Only for these, not for anything you can answer or do now: an errand to keep looking into over time (errand_start goal; errand_answer id with choice or free-text answer), a request to run later or repeatedly (task_add text, at or time days 0=Sunday), " +
       "changing or holding one of your scheduled messages (task_update id with text, at or time days; task_pause id paused true or false), " +
-      "a price watch (watch_add url below; watch_confirm id), moving what is playing to another screen (media_move screen), what is running (status), stopping one (errand_stop, task_stop, watch_stop id), " +
+      "a price watch (watch_add url below; watch_confirm id), or a personal mail/calendar watch from the person's exact request (watch_words text; then personal_watch_confirm id), listed by status and stopped with personal_watch_stop id; " +
+      "moving what is playing to another screen (media_move screen), what is running (status), stopping one (errand_stop, task_stop, watch_stop id), " +
       `or your permission rules (rules_list; rule_set rule value: ${Object.keys(MODE_RULES).join(", ")} take do, ask or never, ${MAIL_RULE} the whole address list, ${UNPROMPTED_RULE} off, quiet, normal or chatty; plain action words may be stored with allow, ask or block as value; rule_remove removes by action).`,
     args: {
       type: "object",
@@ -110,6 +113,15 @@ function confirmPrompt(actor: PersonRow, args: AssistantArgs): string | null {
     const price = row.observations.at(-1)?.price;
     return price === undefined ? null : `Home read ${row.currency ?? ""} ${price} for ${name}. Is that the right price to watch (tell you at ${row.below} or less)?`;
   }
+  if (args.action === "watch_words") {
+    const parsed = parseWatchSentence(args.text ?? "");
+    return parsed ? `Start a personal ${parsed.source} watch for "${parsed.about}"${parsed.from ? ` from ${parsed.from}` : ""}? It will check during the day and notify only you.` : null;
+  }
+  if (args.action === "personal_watch_confirm" || args.action === "personal_watch_stop") {
+    const row = listPersonalWatches(actor.id).find((item) => item.id === id);
+    if (!row) return null;
+    return args.action === "personal_watch_stop" ? `Stop watching your ${row.source} for "${row.about}"?` : `Start watching your ${row.source} for "${row.about}" during the day and notify you when there is a match?`;
+  }
   if (args.action === "rule_remove") return `Remove your rule for ${args.value ?? "that action"}?`;
   const rule = args.rule ?? "";
   if (rule === "plain") return `Save the rule "${args.text ?? ""}" for ${args.goal ?? "that action"} as ${args.value ?? "ask"}?`;
@@ -143,6 +155,7 @@ function statusText(personId: string): string {
     ...listErrands(personId).filter((row) => isOpen(row.status)).map((row) => `errand ${row.id}: "${row.goal}" (${row.status}${row.question ? `; asking: ${row.question} ${row.choices.map((c, i) => `${i}: ${c.title}`).join(", ")}` : ""})`),
     ...listTurnSchedules(personId).filter((row) => row.state === "active").map((row) => `scheduled task ${row.id}: "${row.text}"${row.next_run ? `, next ${row.next_run}` : ""}`),
     ...listWatches(personId).map((row) => `price watch ${row.id}: ${row.label ?? row.url}, at ${row.below} or less (${row.status})`),
+    ...listPersonalWatches(personId).filter((row) => row.status === "active").map((row) => `personal ${row.source} watch ${row.id}: ${row.about} (${row.status})`),
   ];
   return lines.length > 0 ? lines.join("\n") : "Nothing is running or waiting.";
 }
@@ -195,6 +208,14 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
     }
     case "watch_confirm": return (await confirmWatch(actor.id, args.id ?? "")) ? "Watching that price now." : fail("that watch has nothing to confirm");
     case "watch_stop": return removeWatch(actor.id, args.id ?? "") ? "Stopped watching that price." : fail("there is no price watch like that");
+    case "watch_words": {
+      const parsed = parseWatchSentence(args.text ?? "");
+      if (!parsed) return fail("I could not understand that watch request");
+      const id = addPersonalWatch(actor.id, parsed);
+      return id ? `Saved personal watch ${id} for ${parsed.source} about ${parsed.about}. Say status to list it, or ask me to stop that personal watch.` : fail("personal watches are for adults");
+    }
+    case "personal_watch_confirm": return `Started your personal watch ${args.id ?? ""}.`;
+    case "personal_watch_stop": return removePersonalWatch(actor.id, args.id ?? "") ? "Stopped that personal watch." : fail("there is no personal watch like that");
     case "media_move": {
       const source = freshMediaPresence(actor)[0];
       if (!source) return fail("nothing is playing on any of your screens");
