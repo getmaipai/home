@@ -1718,7 +1718,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/stackLookSheet.ts` | stackLookSheetEnabled, LOOK_SHEET_BLOCKED_LINE, STACK_SHEET_MAX_REFERENCES, SHEET_RETRIES, __setStackLookToolsForTests, useStackLookSheet |
 | `backend/src/lib/stackRequirement.ts` | STACK_REQUIREMENT_ISSUE, syncStackRequirementIssue |
 | `backend/src/lib/stackRestart.ts` | STACK_BACK_MAX_MS, isStackRestart, waitForStackBack |
-| `backend/src/lib/stackSelfHeal.ts` | UNREACHABLE_NOTICE_MS, UNREACHABLE_GAVE_UP_MS, HEAL_NOTICE_PER_ROLE_MS, PORT_PROBE_AFTER_MS, __setNotifierForTests, __setStackPortProbeForTests |
+| `backend/src/lib/stackSelfHeal.ts` | UNREACHABLE_NOTICE_MS, UNREACHABLE_GAVE_UP_MS, HEAL_NOTICE_PER_ROLE_MS, PORT_PROBE_AFTER_MS, SERVICE_KICKSTART_INTERVAL_MS, __setStackLaunchdRunnerForTests |
 | `backend/src/lib/stackSelfUpdate.ts` | readStackSelfUpdate, noticeStackUpdate, checkStackSelfUpdate, stackReleaseNotes |
 | `backend/src/lib/stackUpdates.ts` | getStackUpdatesState, checkStackUpdates, applyStackEngineUpdate, rollbackStackEngine, sweepStackStorage, runStackReadinessCheck |
 | `backend/src/lib/stackWarmup.ts` | WARM_POLL_MS, WARM_MAX_MS, warmupInFlight, __resetWarmupForTests, warmStack |
