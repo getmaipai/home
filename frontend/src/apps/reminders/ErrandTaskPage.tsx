@@ -1,3 +1,4 @@
+import { MarkdownDocument } from "@/shell/pages/MarkdownDocument";
 import { useState } from "react";
 import { i18n } from "@lingui/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,7 +37,7 @@ export function ErrandTaskPage() {
           <Button type="submit" disabled={reply.busy}>{i18n._({ id: "Send", message: "Send" })}</Button>
         </form> : null}
       </section> : null}
-      {task?.result ? <section><h2 className="m-0 text-title">{i18n._({ id: "Result", message: "Result" })}</h2><p className="m-0 whitespace-pre-wrap break-words">{task.result}</p></section> : null}
+      {task?.result ? <><h2 className="m-0 text-title">{i18n._({ id: "Result", message: "Result" })}</h2><MarkdownDocument text={task.result} /></> : null}
       {task?.link ? <p className="m-0"><a className="underline" href={task.link} target="_blank" rel="noreferrer noopener">{i18n._({ id: "Open selected source", message: "Open selected source" })}</a></p> : null}
       {task?.plan && task.status === "working" ? <p className="m-0 text-muted-foreground">{task.plan_progress === null ? i18n._({ id: "Planning", message: "Planning" }) : task.plan_progress >= task.plan.length ? i18n._({ id: "Writing the result", message: "Writing the result" }) : i18n._({ id: "Step {current} of {total}: {step}", message: "Step {current} of {total}: {step}", values: { current: task.plan_progress + 1, total: task.plan.length, step: task.plan[task.plan_progress] ?? "" } })}</p> : null}
       {task?.error ? <p className="m-0 text-muted-foreground">{task.error}</p> : null}

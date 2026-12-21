@@ -10,6 +10,7 @@ import { newErrandId } from "@/lib/id";
 import { completeBackground } from "@/lib/llm";
 import { trigger } from "@/lib/notifications";
 import { runPlugin } from "@/lib/plugins";
+import { isResearchGoal } from "@/lib/isResearchGoal";
 import { gateText } from "@/lib/projects/gate";
 import { modelAllowsBackgroundTurns } from "@/lib/schedules/backgroundTurns";
 import { topicMessagesForId } from "@/lib/topicPrompt";
@@ -17,6 +18,7 @@ import { recall } from "@/lib/memory";
 import { minutesSpent } from "@/lib/spendCap";
 import { capReached, recordSpend, UNATTENDED_LIMIT_LINE } from "@/lib/unattendedUsage";
 import { planSteps } from "@/lib/planSteps";
+import { researchReportText } from "@/lib/researchReportText";
 import type { PersonRow } from "@/types";
 
 export const MAX_OPEN_ERRANDS = 10;
@@ -290,7 +292,13 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
       if (!final.ok || gateText(claimed.personId, final.text).gate !== "passed") return end(claimed, "failed", "It could not write a result it can show you.");
       // Keep the pages it read as links, without their text, so the task page can list sources.
       const sources = claimed.found.map((item) => ({ title: item.title, url: item.url, text: "" }));
-      if (write(claimed, { status: "done", result: final.text, found: sources })) await trigger("errand.done", { link: `/reminders/tasks/${encodeURIComponent(claimed.id)}` }, { personId: claimed.personId });
+      let result = final.text;
+      if (isResearchGoal(claimed.goal)) {
+        const report = researchReportText({ goal: claimed.goal, answer: final.text, sources });
+        if (report && gateText(claimed.personId, report).gate !== "passed") return end(claimed, "failed", "It could not write a result it can show you.");
+        result = report ?? final.text;
+      }
+      if (write(claimed, { status: "done", result, found: sources })) await trigger("errand.done", { link: `/reminders/tasks/${encodeURIComponent(claimed.id)}` }, { personId: claimed.personId });
     } else if (claimed.step === "look") {
       const found = await deps.search(claimed.goal, person);
       if (!found.length) return end(claimed, "failed", "The search found nothing to choose from.");
