@@ -41,6 +41,13 @@ const COULD_NOT: Record<string, () => string> = {
   "update reminders": () => i18n._({ id: "Could not update reminders.", message: "Could not update reminders." }),
   "update the alarm": () => i18n._({ id: "Could not update the alarm.", message: "Could not update the alarm." }),
   "update the reminder": () => i18n._({ id: "Could not update the reminder.", message: "Could not update the reminder." }),
+  "delete the schedule": () => i18n._({ id: "Could not delete the schedule.", message: "Could not delete the schedule." }),
+  "change the schedule": () => i18n._({ id: "Could not change the schedule.", message: "Could not change the schedule." }),
+  "change the price watch": () => i18n._({ id: "Could not change the price watch.", message: "Could not change the price watch." }),
+  "delete the price watch": () => i18n._({ id: "Could not delete the price watch.", message: "Could not delete the price watch." }),
+  "delete the reminder": () => i18n._({ id: "Could not delete the reminder.", message: "Could not delete the reminder." }),
+  "run the schedule": () => i18n._({ id: "Could not run the schedule.", message: "Could not run the schedule." }),
+  "check the price watch": () => i18n._({ id: "Could not check the price watch.", message: "Could not check the price watch." }),
 };
 
 export const HUB_MUTATION_VERBS: readonly string[] = Object.keys(COULD_NOT);

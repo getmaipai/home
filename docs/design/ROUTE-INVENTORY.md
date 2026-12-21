@@ -930,6 +930,11 @@ Route manifest used by the scripted capture. `auth: none` means the signed-out s
     "slug": "apps-image-character-sheet",
     "path": "/apps/image/character-sheet",
     "auth": "sage"
+  },
+  {
+    "slug": "scheduled",
+    "path": "/scheduled",
+    "auth": "sage"
   }
 ]
 ```

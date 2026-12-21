@@ -8044,8 +8044,18 @@ msgid "Could not change the pause setting."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:46
+msgid "Could not change the price watch."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotWifi.tsx:39
 msgid "Could not change the robot's Wi-Fi. Try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:45
+msgid "Could not change the schedule."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -8081,6 +8091,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/EnginesPage.tsx:138
 msgid "Could not check the connection."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:50
+msgid "Could not check the price watch."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -8138,8 +8153,23 @@ msgid "Could not delete the alarm."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:47
+msgid "Could not delete the price watch."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:24
 msgid "Could not delete the quick timer."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:48
+msgid "Could not delete the reminder."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:44
+msgid "Could not delete the schedule."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -8641,7 +8671,7 @@ msgid "Could not load your saved articles. Check that Home is running, then try 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:43
+#: src/apps/scheduled/ScheduledPage.tsx:44
 msgid "Could not load your scheduled items. Check your connection and try again."
 msgstr ""
 
@@ -8928,6 +8958,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/BackupsSection.tsx:170
 msgid "Could not run a backup."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:49
+msgid "Could not run the schedule."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9955,10 +9990,10 @@ msgstr ""
 #: src/apps/code/SessionRow.tsx:125
 #: src/apps/people/VoiceEnrollmentBody.tsx:105
 #: src/apps/reminders/ListMenu.tsx:38
-#: src/apps/scheduled/ScheduledPage.tsx:37
 #: src/apps/scheduled/ScheduledPage.tsx:38
 #: src/apps/scheduled/ScheduledPage.tsx:39
 #: src/apps/scheduled/ScheduledPage.tsx:40
+#: src/apps/scheduled/ScheduledPage.tsx:41
 #: src/apps/settings/CommandsSection.tsx:203
 #: src/apps/settings/VoiceManagerSection.tsx:127
 #: src/shell/library/LibraryItems.tsx:57
@@ -10036,7 +10071,7 @@ msgid "Delete old copy"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:37
+#: src/apps/scheduled/ScheduledPage.tsx:38
 msgid "Delete schedule: {what}"
 msgstr ""
 
@@ -21227,12 +21262,12 @@ msgid "No music model"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:39
+#: src/apps/scheduled/ScheduledPage.tsx:40
 msgid "No next check shown"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:37
+#: src/apps/scheduled/ScheduledPage.tsx:38
 msgid "No next run"
 msgstr ""
 
@@ -22075,7 +22110,7 @@ msgid "Nothing saved yet. Open an article and press Save to keep it here."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:41
+#: src/apps/scheduled/ScheduledPage.tsx:42
 msgid "Nothing scheduled yet."
 msgstr ""
 
@@ -23716,9 +23751,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:49
-#: src/apps/scheduled/ScheduledPage.tsx:37
 #: src/apps/scheduled/ScheduledPage.tsx:38
 #: src/apps/scheduled/ScheduledPage.tsx:39
+#: src/apps/scheduled/ScheduledPage.tsx:40
 #: src/apps/settings/ReferenceLibrarySettings.tsx:277
 #: src/shell/pages/MusicStudioView.tsx:161
 msgid "Pause"
@@ -23760,7 +23795,7 @@ msgstr ""
 #: src/apps/code/codeTranscript.ts:61
 #: src/apps/reminders/DeviceSchedulesView.tsx:29
 #: src/apps/reminders/ErrandsView.tsx:16
-#: src/apps/scheduled/ScheduledPage.tsx:39
+#: src/apps/scheduled/ScheduledPage.tsx:40
 #: src/apps/settings/AssistantKeysSettings.tsx:65
 #: src/apps/settings/ReferenceLibrarySettings.tsx:89
 #: src/shell/pages/settings/RoutinesView.tsx:20
@@ -26505,9 +26540,9 @@ msgstr ""
 #: src/apps/code/CodeThread.tsx:227
 #: src/apps/code/CodeThread.tsx:260
 #: src/apps/reminders/ErrandsView.tsx:50
-#: src/apps/scheduled/ScheduledPage.tsx:37
 #: src/apps/scheduled/ScheduledPage.tsx:38
 #: src/apps/scheduled/ScheduledPage.tsx:39
+#: src/apps/scheduled/ScheduledPage.tsx:40
 msgid "Resume"
 msgstr ""
 
@@ -26554,7 +26589,7 @@ msgstr ""
 #: src/apps/code/CodeThread.tsx:260
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/reminders/RemindersPage.tsx:203
-#: src/apps/scheduled/ScheduledPage.tsx:43
+#: src/apps/scheduled/ScheduledPage.tsx:44
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
 #: src/shell/GlobalMiniPlayer.tsx:167
@@ -27091,8 +27126,8 @@ msgid "Run microphone test"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:37
-#: src/apps/scheduled/ScheduledPage.tsx:39
+#: src/apps/scheduled/ScheduledPage.tsx:38
+#: src/apps/scheduled/ScheduledPage.tsx:40
 msgid "Run now"
 msgstr ""
 
@@ -27680,7 +27715,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:39
 #: src/apps/reminders/SmartListView.tsx:14
-#: src/apps/scheduled/ScheduledPage.tsx:35
+#: src/apps/scheduled/ScheduledPage.tsx:36
 #: src/shell/pages/status/StatusBoard.tsx:26
 msgid "Scheduled"
 msgstr ""
@@ -31969,7 +32004,7 @@ msgstr ""
 #: src/apps/people/ProfileForm.tsx:191
 #: src/apps/people/VoiceEnrollmentBody.tsx:103
 #: src/apps/reminders/RemindersPage.tsx:203
-#: src/apps/scheduled/ScheduledPage.tsx:43
+#: src/apps/scheduled/ScheduledPage.tsx:44
 #: src/apps/settings/AddVoiceForm.tsx:104
 #: src/apps/settings/AddVoiceForm.tsx:151
 #: src/apps/settings/AssistantKeysSettings.tsx:74
@@ -33893,7 +33928,7 @@ msgid "There is nothing new to apply."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:36
+#: src/apps/scheduled/ScheduledPage.tsx:37
 msgid "There is nothing scheduled here yet."
 msgstr ""
 
