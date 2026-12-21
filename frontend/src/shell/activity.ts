@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type ActivityDotState, type ActivityListView, type HomeJobView } from "@/lib/api";
 import { useJobs } from "@/lib/useInstallStatus";
+import { approvalBadge, approvalBadgeLabel } from "@/apps/chat/approvalBadge";
 
 // ACTIVITY-PAGE-01 (PRO-LOOK-01 section 25; RULES.md S6, the Activity row): the Activity page's list and the dot on its entry. One read of
 // `GET /api/activity` (the hub words every row and computes the dot), refreshed when the job list the progress strip already polls changes,
@@ -20,6 +21,17 @@ export function makingSignature(rows: readonly HomeJobView[]): string {
 const signatureOf = (rows: HomeJobView[]): string => makingSignature(rows);
 
 export const ACTIVE_ACTIVITY_POLL_MS = 3_000;
+
+/** Pending chat approval cards in the signed-in person's Activity list. */
+export function waitingApprovalCount(items: readonly ActivityListView["items"][number][]): number {
+  return items.filter((item) => item.kind === "chat_ask" && item.state === "waiting").length;
+}
+
+export function activityApprovalCountProps(count: number): { count: string; countLabel: string } | undefined {
+  const badge = approvalBadge(count);
+  const countLabel = approvalBadgeLabel(count);
+  return badge && countLabel ? { count: badge, countLabel } : undefined;
+}
 
 export function useActivity(enabled = true, readOwn?: () => Promise<ActivityListView>) {
   return useQuery<ActivityListView>({

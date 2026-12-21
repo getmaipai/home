@@ -9,6 +9,7 @@ export function approvalInboxOrder<T extends Expirable>(
   cards: readonly T[],
   personId: string,
   now: number,
+  ownerIdOf: (card: T) => string | undefined = () => undefined,
 ): T[] {
   const expiryOf = (card: T): number | undefined => {
     if (!card.expiresAt) return undefined;
@@ -17,7 +18,9 @@ export function approvalInboxOrder<T extends Expirable>(
   };
 
   return cards
-    .filter((card) => card.actorId === personId)
+    // Older pending confirms predate actorId; their owner is the person who
+    // owns the conversation. An explicit actorId always takes precedence.
+    .filter((card) => (card.actorId ?? ownerIdOf(card)) === personId)
     .filter((card) => {
       const expiry = expiryOf(card);
       return expiry === undefined || expiry > now;

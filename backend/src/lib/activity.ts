@@ -6,7 +6,7 @@ import { isOpen, listErrands } from "@/lib/errands/errand";
 import { plainPrompt } from "@/lib/pictures/quality";
 import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm";
 import { db } from "@/db";
-import { activityDismissals, attachments, musicJobs, people, pictureJobs, videoJobs } from "@/db/schema";
+import { activityDismissals, attachments, conversations, musicJobs, people, pictureJobs, videoJobs } from "@/db/schema";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { jobQueueCopy, plainStageLabel, type JobQueueAudience } from "@/lib/jobQueueCopy";
 import { listJobsForViewer } from "@/lib/jobs";
@@ -26,6 +26,7 @@ import { listFilmRunsInStates } from "@/lib/films/store";
 import { filmShotJobIds } from "@/lib/films/progressStore";
 import { LIVE_PERSONA_IDS } from "@/lib/personaIds";
 import { resolvePersona } from "@/lib/persona";
+import { approvalInboxOrder } from "@/lib/approvalInboxOrder";
 
 /** The five states of the one status card (section 20): WAITING, MAKING NOW, DONE, NEEDS A LOOK, COULD NOT FINISH. */
 export type ActivityState = "waiting" | "making" | "done" | "attention" | "failed";
@@ -34,6 +35,7 @@ export type ActivitySource = "picture" | "video" | "song" | "job";
 export interface ActivityItem {
   id: string;
   source: ActivitySource;
+  kind?: string;
   state: ActivityState;
   /** The person's own prompt or title in one line; a child gets the child-safe label. */
   title: string;
@@ -186,7 +188,14 @@ const OTHER_JOB_KINDS = new Set(["backup", "import", "chat_plan", "approval", "c
  * their own rows with a state and a title come through, never a row about someone else and never a reminder or routine. */
 function otherItems(actor: PersonRow): ActivityItem[] {
   const out: ActivityItem[] = [];
-  for (const row of listJobsForViewer(actor)) {
+  const ownJobs = listJobsForViewer(actor);
+  const orderedAsks = approvalInboxOrder(ownJobs.filter((row) => row.kind === "chat_ask") as Array<{ id: string; actorId?: string; expiresAt?: string; conversationId?: string } & Record<string, unknown>>, actor.id, Date.now(), (row) => {
+    const conversationId = row.conversationId;
+    if (!conversationId) return undefined;
+    return db.select({ personId: conversations.personId }).from(conversations).where(eq(conversations.id, conversationId)).get()?.personId ?? undefined;
+  });
+  const orderedAskIds = new Map(orderedAsks.map((row, index) => [String(row.id), index]));
+  for (const row of ownJobs) {
     const kind = String(row.kind ?? "");
     if (!OTHER_JOB_KINDS.has(kind) || row.forPersonName !== undefined || typeof row.title !== "string" || typeof row.state !== "string") continue;
     if (row.forPerson !== undefined && row.forPerson !== null && row.forPerson !== actor.id) continue;
@@ -198,8 +207,10 @@ function otherItems(actor: PersonRow): ActivityItem[] {
     // A Studio picture edit opens back in the Studio (its result ref); the title is the plain label, never the person's words.
     const href = conversationId ? `/chat?conversation=${encodeURIComponent(conversationId)}` : kind === "backup" || kind === "import" ? "/backups" : kind === "picture_edit" && typeof row.resultRef === "string" ? row.resultRef : null;
     const line = state === "attention" ? "This is waiting for your answer." : state === "failed" ? "It did not finish. Open it to try again." : null;
-    out.push({ id: `job:${String(row.id)}`, source: "job", state, title: oneLine(row.title), line, percent: null, typicalMinutes: null, href, at, companion: null });
+    if (kind === "chat_ask" && !orderedAskIds.has(String(row.id))) continue;
+    out.push({ id: `job:${String(row.id)}`, source: "job", kind, state: kind === "chat_ask" ? "waiting" : state, title: oneLine(row.title), line: kind === "chat_ask" && typeof row.prompt === "string" ? oneLine(row.prompt, 300) : line, percent: null, typicalMinutes: null, href, at, companion: null, ...(kind === "chat_ask" && conversationId ? { conversationId, turnId: typeof row.turnId === "string" ? row.turnId : undefined, expiresAt: typeof row.expiresAt === "string" ? row.expiresAt : undefined } : {}) });
   }
+  out.sort((a, b) => a.kind === "chat_ask" && b.kind === "chat_ask" ? (orderedAskIds.get(a.id.slice(4)) ?? 0) - (orderedAskIds.get(b.id.slice(4)) ?? 0) : 0);
   return out;
 }
 

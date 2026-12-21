@@ -207,6 +207,11 @@ msgid "{count, plural, one {# animation} other {# animations}} · Select the one
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/approvalBadge.ts:10
+msgid "{count, plural, one {# approval waiting} other {# approvals waiting}}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:229
 msgid "{count, plural, one {# change is waiting} other {# changes are waiting}}"
 msgstr ""
@@ -8210,7 +8215,7 @@ msgid "Could not delete this voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:602
+#: src/shell/Routes.tsx:605
 msgid "Could not discard Incognito chats. Try again."
 msgstr ""
 
@@ -8806,7 +8811,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:335
-#: src/shell/Routes.tsx:476
+#: src/shell/Routes.tsx:479
 msgid "Could not reach {name}. Try again."
 msgstr ""
 
@@ -9388,7 +9393,7 @@ msgstr ""
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/MusicWorkspacePage.tsx:111
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:618
+#: src/shell/Routes.tsx:621
 msgid "Create"
 msgstr ""
 
@@ -12057,7 +12062,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:286
-#: src/shell/Routes.tsx:476
+#: src/shell/Routes.tsx:479
 msgid "Find me"
 msgstr ""
 
@@ -13815,8 +13820,8 @@ msgstr ""
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:616
-#: src/shell/Routes.tsx:676
+#: src/shell/Routes.tsx:619
+#: src/shell/Routes.tsx:679
 msgid "Home"
 msgstr ""
 
@@ -17323,7 +17328,7 @@ msgstr ""
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:619
+#: src/shell/Routes.tsx:622
 msgid "Library"
 msgstr ""
 
@@ -19585,8 +19590,8 @@ msgstr ""
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:617
-#: src/shell/Routes.tsx:676
+#: src/shell/Routes.tsx:620
+#: src/shell/Routes.tsx:679
 msgid "Media"
 msgstr ""
 
@@ -20668,7 +20673,7 @@ msgid "setting.voice.hf_token.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/activity.ts:58
+#: src/shell/activity.ts:70
 msgid "needs a look"
 msgstr ""
 
@@ -20872,7 +20877,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1541
-#: src/shell/Routes.tsx:512
+#: src/shell/Routes.tsx:515
 msgid "New chat"
 msgstr ""
 
@@ -23327,8 +23332,8 @@ msgid "Open {title}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:516
-#: src/shell/Routes.tsx:517
+#: src/shell/Routes.tsx:519
+#: src/shell/Routes.tsx:520
 msgid "Open a clip in the Studio first"
 msgstr ""
 
@@ -23343,7 +23348,7 @@ msgid "Open a song from your list, then choose Studio."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:514
+#: src/shell/Routes.tsx:517
 msgid "Open Activity"
 msgstr ""
 
@@ -23370,6 +23375,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:62
 msgid "Open Chat"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/ActivityPage.tsx:172
+msgid "Open conversation"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -23425,7 +23435,7 @@ msgid "Open in Studio"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:513
+#: src/shell/Routes.tsx:516
 msgid "Open Library"
 msgstr ""
 
@@ -23477,7 +23487,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/HousePage.tsx:46
-#: src/shell/Routes.tsx:515
+#: src/shell/Routes.tsx:518
 msgid "Open Settings"
 msgstr ""
 
@@ -25909,7 +25919,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
 #: src/shell/pages/MusicStudioView.tsx:201
-#: src/shell/Routes.tsx:517
+#: src/shell/Routes.tsx:520
 msgid "Redo"
 msgstr ""
 
@@ -29029,7 +29039,7 @@ msgstr ""
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:47
-#: src/shell/Routes.tsx:676
+#: src/shell/Routes.tsx:679
 msgid "Settings"
 msgstr ""
 
@@ -29316,7 +29326,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:578
+#: src/shell/Routes.tsx:581
 msgid "Show me around"
 msgstr ""
 
@@ -30230,22 +30240,22 @@ msgid "Something else happened"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/activity.ts:59
+#: src/shell/activity.ts:71
 msgid "something finished"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/activity.ts:59
+#: src/shell/activity.ts:71
 msgid "Something finished."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/activity.ts:60
+#: src/shell/activity.ts:72
 msgid "something is being made"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/activity.ts:60
+#: src/shell/activity.ts:72
 msgid "Something is being made."
 msgstr ""
 
@@ -30261,7 +30271,7 @@ msgid "notification.house.sound_event_alarm"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/activity.ts:58
+#: src/shell/activity.ts:70
 msgid "Something needs a look."
 msgstr ""
 
@@ -32362,7 +32372,7 @@ msgstr ""
 #: src/shell/pages/UpdatesPage.tsx:256
 #: src/shell/pages/UpdatesPage.tsx:287
 #: src/shell/pages/UpdatesPage.tsx:290
-#: src/shell/Routes.tsx:476
+#: src/shell/Routes.tsx:479
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr ""
@@ -35674,7 +35684,7 @@ msgstr ""
 #: src/shell/pages/MusicLibrary.tsx:189
 #: src/shell/pages/MusicStudioView.tsx:148
 #: src/shell/pages/MusicStudioView.tsx:200
-#: src/shell/Routes.tsx:516
+#: src/shell/Routes.tsx:519
 #: src/shell/skip/SkipControls.tsx:22
 msgid "Undo"
 msgstr ""
@@ -35960,7 +35970,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:199
-#: src/shell/Routes.tsx:676
+#: src/shell/Routes.tsx:679
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""

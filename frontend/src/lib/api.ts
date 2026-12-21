@@ -1148,6 +1148,8 @@ export interface HomeJobView {
 export interface ActivityItemView {
   id: string;
   source: "picture" | "video" | "song" | "job";
+  kind?: string;
+  expiresAt?: string;
   state: "waiting" | "making" | "done" | "attention" | "failed";
   title: string;
   line: string | null;
@@ -1157,6 +1159,8 @@ export interface ActivityItemView {
   thumbnailUrl?: string | null;
   at: string;
   companion?: { name: string; companion_id: string } | null;
+  conversationId?: string;
+  turnId?: string;
 }
 export type ActivityDotState = "none" | "running" | "attention" | "finished";
 export interface ActivityListView { items: ActivityItemView[]; seenAt: string | null; dot: ActivityDotState }
