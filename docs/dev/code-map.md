@@ -1605,6 +1605,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/ruleChangeLine.ts` | ruleChangeLine |
 | `backend/src/lib/ruleForAction.ts` | ruleForAction |
 | `backend/src/lib/ruleNames.ts` | RUNGS, isTypedSourcePackage, isLookupPackage, rungOf, RULES, RULE_NAMES |
+| `backend/src/lib/ruleSentence.ts` | ruleSentence |
 | `backend/src/lib/safeSearch.ts` | safeSearchDefaultFor, safeSearchStrictness, safeSearchModeFor, applySafeSearchLimits, resolveSafeSearchLevel, safeSearchNumericLevel |
 | `backend/src/lib/safety.ts` | evaluateSafety, forOutput, carriesCrisisSignal, evaluateReply, refusePackageReplyIfUnsafe |
 | `backend/src/lib/safetyAlarm.ts` | safetySensorMappings, refreshSafetyAlarmSensors, initSafetyAlarm, applyAlarmAction, applyRobotAlarmAction, listActiveSafetyAlarms |
