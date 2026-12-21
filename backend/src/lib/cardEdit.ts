@@ -8,7 +8,7 @@ export function mergeCardEdit(
     const type = typeof value;
     if (type !== typeof args[key]) return { ok: false };
     if (type === "string") {
-      if (value.trim() === "") return { ok: false };
+      if ((value as string).trim() === "") return { ok: false };
     } else if (type === "number") {
       if (!Number.isFinite(value as number)) return { ok: false };
     } else {
