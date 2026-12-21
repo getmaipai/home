@@ -24,7 +24,7 @@ is not an offer: it uses the offer's gates, not its consent step.
 
 **What this may not carry (ambient sensing A3 and A5).** A heard sound, a light change or a temperature reading never
 raises a notice. `raiseNotice` is not called from `lib/scene.ts` or `lib/hear.ts`, a test pins that neither imports it,
-and `POST /me/notices` refuses the kinds that name a scene event (the sound, light and temperature class names). A5's
+and `POST /me/notices` accepts only the declared robot kinds (today `battery_low`). A5's
 "the robot says nothing aloud" for a heard sound stands unchanged. Safety alarms keep their own path.
 
 ## One mechanism: Notifications (rule S6)

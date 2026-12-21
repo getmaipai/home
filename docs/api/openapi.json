@@ -41545,6 +41545,253 @@
                     "type": "boolean",
                     "description": "Whether the robot's clock was last corrected against the hub's. Omission means the producer does not yet report this field."
                   },
+                  "power": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "plugged",
+                          "battery",
+                          "low",
+                          "unknown"
+                        ],
+                        "description": "plugged in, running on battery, running low, or not known (nothing measured, or the last reading is too old)."
+                      },
+                      "volts": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "The measured supply voltage. Omitted when not measured."
+                      },
+                      "battery_level": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "The battery fraction from 0 to 1, the same value as the flat battery_level. Omitted when the body has no way to measure or estimate it."
+                      },
+                      "warn_volts": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "The body's own measured low-battery voltages: at or below this the battery is low."
+                      },
+                      "urgent_volts": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "The body's own measured low-battery voltages: at or below this it needs power now."
+                      },
+                      "minutes_left": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Measured or estimated whole minutes remaining."
+                      },
+                      "minutes_left_is_floor": {
+                        "type": "boolean",
+                        "description": "True when minutes_left is a lower bound because the voltage is above the highest curve point."
+                      },
+                      "estimated": {
+                        "type": "boolean",
+                        "description": "True when battery level and minutes are estimated from voltage."
+                      },
+                      "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When the body last measured this. Omitted when it has never measured."
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The one power record of every bot: what its own body measured. A producer that sends it derives on_battery (battery or low: true; plugged: false; unknown: null) and battery_level from it."
+                  },
+                  "health": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "ok",
+                          "warn",
+                          "failed",
+                          "unknown"
+                        ]
+                      },
+                      "power": {
+                        "type": "object",
+                        "properties": {
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "plugged",
+                              "battery",
+                              "low",
+                              "unknown"
+                            ],
+                            "description": "plugged in, running on battery, running low, or not known (nothing measured, or the last reading is too old)."
+                          },
+                          "volts": {
+                            "type": "number",
+                            "minimum": 0,
+                            "description": "The measured supply voltage. Omitted when not measured."
+                          },
+                          "battery_level": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "The battery fraction from 0 to 1, the same value as the flat battery_level. Omitted when the body has no way to measure or estimate it."
+                          },
+                          "warn_volts": {
+                            "type": "number",
+                            "minimum": 0,
+                            "description": "The body's own measured low-battery voltages: at or below this the battery is low."
+                          },
+                          "urgent_volts": {
+                            "type": "number",
+                            "minimum": 0,
+                            "description": "The body's own measured low-battery voltages: at or below this it needs power now."
+                          },
+                          "minutes_left": {
+                            "type": "number",
+                            "minimum": 0,
+                            "description": "Measured or estimated whole minutes remaining."
+                          },
+                          "minutes_left_is_floor": {
+                            "type": "boolean",
+                            "description": "True when minutes_left is a lower bound because the voltage is above the highest curve point."
+                          },
+                          "estimated": {
+                            "type": "boolean",
+                            "description": "True when battery level and minutes are estimated from voltage."
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the body last measured this. Omitted when it has never measured."
+                          }
+                        },
+                        "required": [
+                          "state"
+                        ],
+                        "additionalProperties": false,
+                        "description": "The one power record of every bot: what its own body measured. A producer that sends it derives on_battery (battery or low: true; plugged: false; unknown: null) and battery_level from it."
+                      },
+                      "temperatures": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "celsius": {
+                              "type": "number"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "ok",
+                                "warn",
+                                "failed",
+                                "unknown"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "celsius",
+                            "state"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "fan": {
+                        "type": "object",
+                        "properties": {
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "warn",
+                              "failed",
+                              "unknown"
+                            ]
+                          },
+                          "rpm": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "percent": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "state"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "cpu_percent": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "memory_percent": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "disk_percent": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "checks": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "ok",
+                                "warn",
+                                "failed",
+                                "unknown"
+                              ]
+                            },
+                            "message": {
+                              "type": "string"
+                            },
+                            "advice": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "state",
+                            "message",
+                            "advice"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "state",
+                      "power",
+                      "temperatures",
+                      "checks"
+                    ],
+                    "additionalProperties": false
+                  },
                   "on_battery": {
                     "anyOf": [
                       {

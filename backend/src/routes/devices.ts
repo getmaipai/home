@@ -938,6 +938,8 @@ devicesRoutes.openapi(attentionRoute, async (c) => {
 });
 
 
+/** The declared sources a robot itself may report (rule N1). A new one is added here with its own notification type and ruling. */
+const ROBOT_NOTICE_KINDS: ReadonlySet<string> = new Set(["battery_low"]);
 const noticeFactsSchema = z.record(z.string().max(80), z.union([z.string().max(120), z.number().finite(), z.boolean()])).refine((facts) => Object.keys(facts).length <= 10);
 const noticesRoute = createRoute({
   method: "post", path: "/me/notices", tags: ["Devices"], summary: "Report a robot body notice", middleware: [requireDeviceSession("robot")] as const,
@@ -946,9 +948,9 @@ const noticesRoute = createRoute({
 });
 devicesRoutes.openapi(noticesRoute, (c) => {
   const body = c.req.valid("json");
-  if (["music_or_tv", "glass_breaking", "shouting", "smoke_alarm", "co_alarm", "siren", "smoke", "co", "gas", "leak", "temperature", "alarm_panel", "doorbell", "knock", "sound", "light"].includes(body.kind)) return c.json({ error: "That names an ambient event. Report only a fact about the robot itself." }, 400);
+  if (!ROBOT_NOTICE_KINDS.has(body.kind)) return c.json({ error: "Home does not know this kind of notice. Send battery_low, the one a robot may report today." }, 400);
   const deviceId = c.get("deviceId");
-  const row = raiseNotice({ deviceId, kind: body.kind, severity: body.severity, facts: body.facts, dedupeKey: body.dedupe_key, aboutSelf: true, typeId: body.kind === "battery_low" ? "robot.battery_low" : "robot.notice", expiresInMs: body.expires_in_s * 1000, fallbackInMs: (body.severity === "urgent" ? 120_000 : 300_000), now: new Date() });
+  const row = raiseNotice({ deviceId, kind: body.kind, severity: body.severity, facts: body.facts, dedupeKey: body.dedupe_key, aboutSelf: true, typeId: "robot.battery_low", expiresInMs: body.expires_in_s * 1000, fallbackInMs: (body.severity === "urgent" ? 120_000 : 300_000), now: new Date() });
   dispatchRobotNoticesInBackground();
   return c.json({ id: row?.id }, 201);
 });
