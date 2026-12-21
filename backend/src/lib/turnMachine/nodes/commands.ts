@@ -26,6 +26,8 @@ import { classifyTurnSignal } from "@/lib/turnSignal";
 import { COMPUTED_WILDCARD_RESOLVERS, NEVER_FIRES_WILDCARDS } from "@/lib/manifestLint";
 import type { Node, NodeOutcome } from "../contract";
 import { blockEventsFor } from "../blockEvents";
+import { getPersonSettingValue } from "@/lib/settings";
+import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
 
 export interface CommandsInput {
   utterance: string;
@@ -121,6 +123,11 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
 
   const custom = matchCommand(input.utterance, state.actor);
   if (custom) {
+    if (custom.action.kind !== "reply") {
+      const rules: PlainRule[] = (() => { try { const rows = JSON.parse(String(getPersonSettingValue(state.actor, "approvals.plain_rules") ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
+      const decision = plainRuleDecision(rules, "house.change");
+      if (decision === "block" || decision === "ask") return { outcome: { ok: true }, output: { matched: false } };
+    }
     const result = await runCommand(custom);
     const outcome = outcomeOf({
       callId: `command:${custom.id}`,
@@ -223,6 +230,10 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
         // A list phrase captures nothing, and the tool's expression is never empty.
         ? { action: alarmAction, expression: captured || alarmPatternWords(alarmAction, pattern) }
         : captured ? { [firstArgName(manifest)]: captured } : {};
+      const rules: PlainRule[] = (() => { try { const rows = JSON.parse(String(getPersonSettingValue(state.actor, "approvals.plain_rules") ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
+      const action = `${id}.${typeof args.action === "string" ? args.action : id}`;
+      const decision = plainRuleDecision(rules, action);
+      if (decision === "block" || decision === "ask") continue;
       // An alarm is private to the identified person, even when a robot has a signed-in owner. The answer is a fixed line,
       // never the model, which once claimed it would "set a reminder" when nothing was set. A plain timer is not an alarm
       // action, so an unidentified speaker's kitchen timer still runs.

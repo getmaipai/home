@@ -42,6 +42,7 @@ export function strictestRule(
 
 export function plainRuleDecision(rules: readonly PlainRule[], action: string, opts: { mustAsk?: boolean; role?: string } = {}): "allow" | "ask" | "block" | null {
   const dot = action.lastIndexOf(".");
+  if (dot >= 0 && /^(list|get|read|show|search|find|query)(_|$)/.test(action.slice(dot + 1))) return opts.mustAsk ? "ask" : null;
   const names = dot < 0 ? [CATEGORY[action] ?? action] : [...actionCategories(action.slice(0, dot), action.slice(dot + 1)), action];
   if (dot >= 0 && action.slice(dot + 1) === "send") names.push("send_message");
   if (dot >= 0) names.push(TOOL_CATEGORY_BY_TOOL[action.slice(0, dot)] ?? "");
