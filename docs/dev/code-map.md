@@ -643,6 +643,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/approvalHistory.ts` | approvalHistory |
 | `backend/src/lib/approvalInboxOrder.ts` | approvalInboxOrder |
 | `backend/src/lib/approvalOffer.ts` | shouldOfferStopAsking |
+| `backend/src/lib/approvalOfferStore.ts` | declinedOfferAt, declineOffer |
 | `backend/src/lib/approvals.ts` | summarizeApproval, requestApproval, listApprovals, decideApproval |
 | `backend/src/lib/apps.ts` | registerAppData, settingsAreaProblems, appLoadProblems, sidebarFor, headerFor, appPackageProblems |
 | `backend/src/lib/artifacts.ts` | toArtifact, createArtifact, updateArtifact, getArtifactRow, currentArtifactRow, deleteArtifactsForTurns |
