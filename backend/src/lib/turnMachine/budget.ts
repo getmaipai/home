@@ -215,7 +215,7 @@ const MUSIC_SHRINK_ORDER = `get_score writing_format show_images ${START_PROJECT
 /** Past the cap with no video clip: the creation tools go first, then the song edit when an object's own edit tool is in the set (the song is not in view then). Nothing else is dropped. */
 const STUDIO_SHRINK_ORDER = "get_score house uptime browser writing_format make_song_style make_album make_sound edit_music show_images".split(" ");
 
-export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, picturesOk = false, videosOk = false, musicOk = false, musicEditOk = false, itemRefOk = false, musicBandOk = false, videoEditOk = false, musicObject: MusicObjectGate = null, writingFormatOk = false, editPictureOk = false, voiceoverOk = false, filmOk = false, houseOk = false, uptimeOk = false, inspiredVoiceOk = false, referenceVideoOk = false, sceneOk = false, songNameOk = false, impressionOk = false, videoFrameToPictureOk = false, musicSongOk = false, musicMinorEditOk = false, mailOk = false, browserOk = false, calendarOk = false, householdIds: readonly string[] = [], codeOk = false, lookNowOk = false, assistantOk = false, lookCameraOk = false, whoIsThatOk = false, identifyThingOk = false, investigateOk = false, selfKnowledgeOk = false, services: { paperlessOk?: boolean; mealieOk?: boolean } = {}): TurnBudget {
+export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, picturesOk = false, videosOk = false, musicOk = false, musicEditOk = false, itemRefOk = false, musicBandOk = false, videoEditOk = false, musicObject: MusicObjectGate = null, writingFormatOk = false, editPictureOk = false, voiceoverOk = false, filmOk = false, houseOk = false, uptimeOk = false, inspiredVoiceOk = false, referenceVideoOk = false, sceneOk = false, songNameOk = false, impressionOk = false, videoFrameToPictureOk = false, musicSongOk = false, musicMinorEditOk = false, mailOk = false, browserOk = false, calendarOk = false, householdIds: readonly string[] = [], codeOk = false, lookNowOk = false, assistantOk = false, lookCameraOk = false, whoIsThatOk = false, identifyThingOk = false, investigateOk = false, selfKnowledgeOk = false, services: { paperlessOk?: boolean; mealieOk?: boolean } = {}, structural: { hasPicture?: boolean; songReference?: boolean; musicInConversation?: boolean } = {}): TurnBudget {
   const household = new Set(householdIds);
   const cap = budget.max_tools ?? 0;
   if (budget === NO_RECORD_BUDGET) return budget;
@@ -263,13 +263,18 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
   // if the set is still over the cap. The person's wording never decides this (rule 1): the old VOICEOVER_INTENT swap kept `voiceover` only for a
   // message that matched a pattern. Without `voiceover` in the set, nothing here changes any existing worst case.
   for (const id of [MAKE_INSPIRED_VOICE_TOOL_ID, CHANGE_VOICE_TOOL_ID]) { if (candidates.size <= cap) break; candidates.delete(id); }
-  // VIDEO-CHAT-01: the video set (at most four tools) keeps its place; when the total would pass the cap, the music set shrinks first.
+  const structuralKeep = new Set<string>();
+  if (structural.hasPicture) for (const id of ["identify_thing", "who_is_that", "edit_picture", "investigate_screen"]) if (candidates.has(id)) structuralKeep.add(id);
+  if (structural.songReference) structuralKeep.add("make_band");
+  if (structural.musicInConversation) for (const id of ["edit_music", "edit_band", "edit_album", "edit_song_style"]) if (candidates.has(id)) structuralKeep.add(id);
+  // VIDEO-CHAT-01: the video set (at most four tools) keeps its place; when the total would pass the cap, the music set shrinks first, except for a structurally pointed-at tool.
   if (candidates.size > cap && candidates.has("video.frame_to_picture")) candidates.delete("video.frame_to_picture");
   if (candidates.size > cap && (candidates.has("edit_video") || candidates.has("make_film") || candidates.has("make_reference_video"))) {
-    for (const id of MUSIC_SHRINK_ORDER) { if (candidates.size <= cap) break; candidates.delete(id); }
+    for (const id of MUSIC_SHRINK_ORDER) { if (candidates.size <= cap) break; if (!structuralKeep.has(id)) candidates.delete(id); }
   }
   // MUSIC-STUDIO-HOME: the studio tools are the newest and the least needed, so they also give way (and only they) when the music set alone would pass the cap.
-  for (const id of [...STUDIO_SHRINK_ORDER.slice(0, 3), "paperless", "mealie", ...STUDIO_SHRINK_ORDER.slice(3)]) {
+  const studioShrinkOrder = [...STUDIO_SHRINK_ORDER.slice(0, 3), "paperless", "mealie", ...STUDIO_SHRINK_ORDER.slice(3)].filter((id) => !structuralKeep.has(id));
+  for (const id of studioShrinkOrder) {
     if (candidates.size <= cap) break;
     if (id === "edit_music" && !(candidates.has("edit_band") || candidates.has("edit_album") || candidates.has("edit_song_style"))) continue;
     candidates.delete(id);
