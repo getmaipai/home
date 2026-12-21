@@ -656,6 +656,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/backupClasses.ts` | DB_SUFFIX, MANIFEST_SUFFIX, OBJECTS_DIR, neverBackedUpReason, incompleteClasses, objectIntact |
 | `backend/src/lib/backupCrypto.ts` | BACKUP_KEY_NAME, ARCHIVE_OVERHEAD, encryptFile, decryptFile, encryptFileHashed, decryptFileHashed |
 | `backend/src/lib/backupFreshness.ts` | BACKUP_STALE_HOURS, backupFreshness, currentBackupFreshness |
+| `backend/src/lib/backupKeyImport.ts` | BackupKeyError, importBackupKey |
 | `backend/src/lib/backupTargets.ts` | getSmbTarget, setSmbTarget, removeSmbTarget |
 | `backend/src/lib/barkChannel.ts` | barkConfigured, serverAddress, sendBarkMessage |
 | `backend/src/lib/bench/browserBench.ts` | BROWSER_BENCH_MARKS, pageText, scoreAnswer, markAnswer, summarize |
@@ -1045,7 +1046,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/jobs/stackHardware.ts` | refreshStackHardware, currentHardware, startStackHardwareRefresh, __setHardwareForTests |
 | `backend/src/lib/jobs/stackWindow.ts` | stackMaxWindow |
 | `backend/src/lib/judgeFallback.ts` | completeWithFallback |
-| `backend/src/lib/keystore.ts` | getOrCreateHexKey, markKeychainProvisioned, wasKeychainProvisioned |
+| `backend/src/lib/keystore.ts` | getOrCreateHexKey, importHexKey, markKeychainProvisioned, wasKeychainProvisioned |
 | `backend/src/lib/kiwixCatalog.ts` | KIWIX_BINARIES, KIWIX_READY_MARKER, selectKiwixBinary |
 | `backend/src/lib/kiwixClient.ts` | KIWIX_REQUEST_TIMEOUT_MS, libraryRequest, installed |
 | `backend/src/lib/kiwixSidecar.ts` | KIWIX_SIDECAR_ID, KIWIX_SERVE_PORT, referenceLibraryDir, resolveReferenceLibraryLocation, ensureKiwixInstalled, regenerateLibrary |
