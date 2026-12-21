@@ -102,7 +102,7 @@ export function policyRefusalLine(reason: PolicyRefusedReason): string {
   if (reason === "parent_required") return PARENT_REQUIRED_LINE;
   if (reason === "household_subject_never") return HOUSEHOLD_SUBJECT_NEVER_LINE;
   if (reason === "media_words") return "I can't search or start anything that needs a yes while I'm following what is on the television. Ask me again in a minute.";
-  if (reason === "private_search_detail") return "I can't send a household member's full name or home address to web search.";
+  if (reason === "private_search_detail") return "I can't send a household member's full name or home address out to the web.";
   if (reason === "picture_not_here") return PICTURE_NOT_HERE_LINE;
   if (reason === "picture_refused_minor") return PROMPT_REFUSAL_LINE.minor_sexual;
   if (reason === "item_not_here") return "I can't open that one from here. Open it in its app and ask again from there.";

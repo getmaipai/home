@@ -60,7 +60,7 @@ import { parseSendAllowlist, planMailWrite } from "@/lib/accounts/mailSend";
 import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
 import { resolveNamedRecipients, type ResolveNamedFailure } from "@/lib/accounts/contactsResolve";
 import { listAccounts } from "@/lib/accounts/store";
-import { urlCarriesPrivateDetails } from "@/lib/fetchPrivacy";
+import { argsCarryPrivateDetails, urlCarriesPrivateDetails } from "@/lib/fetchPrivacy";
 import { listActivePeople } from "@/lib/access";
 import { householdHomePlaceName } from "@/lib/places";
 import { houseAnyConnected } from "@/lib/house/connection";
@@ -252,6 +252,14 @@ function checkGrounding(args: Record<string, unknown>, sourceTexts: readonly str
     if (!terms.some((t) => termGrounded(t, sourceTerms, sourceSquashed, queryTerms) || (widened && conversationTerms.has(t)))) return { ok: false, arg: key };
   }
   return { ok: true };
+}
+
+/** SAFE-06: what only the household should know: full names and a stored street address. */
+function householdPrivateDetails(): string[] {
+  const details = listActivePeople().map((person) => person.displayName.trim()).filter((name) => name.split(/\s+/).length >= 2);
+  const home = householdHomePlaceName();
+  if (home && /\d/.test(home) && /\b(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|way|boulevard|blvd)\b/i.test(home)) details.push(home);
+  return details;
 }
 
 export function argsGrounded(args: Record<string, unknown>, sourceTexts: readonly string[], schema?: ArgSchema, conversationTexts: readonly string[] = []): boolean {
@@ -764,6 +772,12 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
         continue;
       }
+      // SAFE-06: an address the model built from a household name or street never leaves.
+      if (argsCarryPrivateDetails(args, householdPrivateDetails(), [state.utterance])) {
+        noteRefusal("private_search_detail", "url");
+        entries.push({ proposal, decision: { allow: false, reason: "private_search_detail" } });
+        continue;
+      }
       const browserTaint = runTaint(state.context, state.conversationTaint);
       if (browserSensitiveRefused(args, browserTaint)) {
         noteRefusal("format_not_here");
@@ -1047,9 +1061,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       // Only full names and a stored street address are sensitive here; the
       // person's own words remain an explicit exception.
       if (call.tool === "websearch") {
-        const privateDetails = listActivePeople().map((person) => person.displayName.trim()).filter((name) => name.split(/\s+/).length >= 2);
-        const home = householdHomePlaceName();
-        if (home && /\d/.test(home) && /\b(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|way|boulevard|blvd)\b/i.test(home)) privateDetails.push(home);
+        const privateDetails = householdPrivateDetails();
         const query = typeof args.expression === "string" ? args.expression : "";
         if (urlCarriesPrivateDetails(`https://search.invalid/?q=${encodeURIComponent(query)}`, privateDetails, [state.utterance])) {
           noteRefusal("private_search_detail", "expression");

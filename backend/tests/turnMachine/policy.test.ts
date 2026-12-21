@@ -47,6 +47,15 @@ const schema = { ...liveArgs, properties: { ...liveArgs.properties, category: { 
 describe("SAFE-06 household names in model-written searches", () => {
   beforeEach(() => resetDb());
 
+  test("holds a browser address built from a member's name, and lets a plain one through", async () => {
+    const owner = insertBenchPerson("Sage", "owner");
+    insertBenchPerson("Juniper Marlow", "adult");
+    const state = { actor: owner, context: [], crisis: false, temporary: false, utterance: "look that up", surface: "chat", browserAllowed: true } as unknown as TurnState;
+    const open = (url: string) => policyNode(state, { calls: [{ id: "c1", tool: "browser", args: { action: "open", url } }] }, new AbortController().signal);
+    expect((await open("https://example.com/find?name=juniper+marlow")).output.entries[0]?.decision).toEqual({ allow: false, reason: "private_search_detail" });
+    expect((await open("https://example.com/kettles")).output.entries[0]?.decision.allow).toBe(true);
+  });
+
   test("refuses a model-written member name, allows the person's own words, and gives a plain refusal", async () => {
     const owner = insertBenchPerson("Sage", "owner");
     insertBenchPerson("Alexandra Torres", "adult");
@@ -54,7 +63,7 @@ describe("SAFE-06 household names in model-written searches", () => {
     const call = { id: "c1", tool: "websearch", args: { expression: "Alexandra Torres latest news" } };
     const refused = await policyNode(state("what are the latest news?"), { calls: [call] }, new AbortController().signal);
     expect(refused.output.entries[0]?.decision).toEqual({ allow: false, reason: "private_search_detail" });
-    expect(policyRefusalLine("private_search_detail")).toBe("I can't send a household member's full name or home address to web search.");
+    expect(policyRefusalLine("private_search_detail")).toBe("I can't send a household member's full name or home address out to the web.");
     const allowed = await policyNode(state("Search the web for Alexandra Torres latest news"), { calls: [call] }, new AbortController().signal);
     expect(allowed.output.entries[0]?.decision.allow).toBe(true);
   });

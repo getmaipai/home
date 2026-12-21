@@ -38,3 +38,29 @@ export function urlCarriesPrivateDetails(url: string, privateDetails: readonly s
   }
   return false;
 }
+
+const MAX_DEPTH = 12;
+const ADDRESS_PREFIXES = ["http://", "https://"];
+
+export function argsCarryPrivateDetails(args: unknown, privateDetails: readonly string[], personText: readonly string[]): boolean {
+  const seen = new Set<object>();
+
+  const walk = (value: unknown, depth: number): boolean => {
+    if (depth > MAX_DEPTH) return false;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      const lower = trimmed.toLowerCase();
+      if (!ADDRESS_PREFIXES.some((prefix) => lower.startsWith(prefix))) return false;
+      return urlCarriesPrivateDetails(trimmed, privateDetails, personText);
+    }
+    if (typeof value !== "object" || value === null) return false;
+    if (seen.has(value)) return false;
+    seen.add(value);
+    for (const child of Object.values(value)) {
+      if (walk(child, depth + 1)) return true;
+    }
+    return false;
+  };
+
+  return walk(args, 0);
+}
