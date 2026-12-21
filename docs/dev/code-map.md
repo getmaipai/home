@@ -1732,7 +1732,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/structuredPartIds.ts` | SPEC_SHEET_READY, SPEC_SHEET_BOUND |
 | `backend/src/lib/stt.ts` | noteHeardLanguage, languageHeardDetail, languageHeard, transcribeUtterance, transcribeAudioClip |
 | `backend/src/lib/sttAssets.ts` | SILERO_VAD_ASSET, sileroVadPath, ensureSileroVadAsset |
-| `backend/src/lib/sttSession.ts` | EDGE_SILENCE_S, FIRST_PARTIAL_S, EARLY_PARTIALS, getEndpointer, __setSileroLoaderForTests, __resetSileroLoaderForTests |
+| `backend/src/lib/sttSession.ts` | EDGE_SILENCE_S, FIRST_PARTIAL_S, EARLY_PARTIALS, getEndpointer, stackEndpointer, __setSileroLoaderForTests |
 | `backend/src/lib/styleLock.ts` | pictureStyleAccess, styleOfComponent, styleAccessResolver, componentStyleAccess |
 | `backend/src/lib/subjects.ts` | findEntityByName, ensureSubjectEntity, findSubjectByName, ensurePersonEntity, RELATION_PHRASES, writeRelation |
 | `backend/src/lib/summaryRefresh.ts` | scheduleSummaryRefresh, __setSummaryRefreshDelayForTests, __clearPendingSummaryRefreshesForTests |
