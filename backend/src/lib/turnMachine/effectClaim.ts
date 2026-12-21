@@ -9,6 +9,8 @@ import { CODE_TOOL_ID } from "@/lib/coding/chatTool";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
 import type { ClaimJudge } from "./research";
 import { ACTION_FAMILIES } from "@/lib/guards";
+import { EFFECT_NOTHING_LINES } from "./effectNothingLines";
+export { EFFECT_NOTHING_LINES } from "./effectNothingLines";
 
 export type Effect = "sent" | "moved" | "deleted" | "scheduled" | "drafted" | "found_mail" | "found_calendar" | "code_started" | "code_applied" | "code_ran" | "list_changed" | "reminder_set" | "alarm_set" | "device_changed" | "memory_saved" | "memory_forgotten";
 export type WriteEffect = Extract<Effect, "list_changed" | "reminder_set" | "alarm_set" | "device_changed" | "memory_saved" | "memory_forgotten">;
@@ -19,25 +21,6 @@ const EFFECTS: readonly Effect[] = ["sent", "moved", "deleted", "scheduled", "dr
 const KNOWN_EFFECTS = new Set<string>(EFFECTS);
 
 /** The code-written line for an effect the reply claimed but no receipt backs. */
-export const EFFECT_NOTHING_LINES: Record<Effect, string> = {
-  sent: "Nothing was sent.",
-  moved: "Nothing was moved.",
-  deleted: "Nothing was deleted.",
-  scheduled: "Nothing was scheduled.",
-  drafted: "No draft was saved in your mail.",
-  found_mail: "I did not look in your mail.",
-  found_calendar: "I did not look at your calendar.",
-  code_started: "Nothing was started.",
-  code_applied: "Nothing was applied.",
-  code_ran: "Nothing was run.",
-  list_changed: ACTION_FAMILIES.find((f) => f.name === "list")!.none,
-  reminder_set: ACTION_FAMILIES.find((f) => f.name === "reminder")!.none,
-  alarm_set: "I haven't set an alarm.",
-  device_changed: ACTION_FAMILIES.find((f) => f.name === "lights")!.none,
-  memory_saved: ACTION_FAMILIES.find((f) => f.name === "save")!.none,
-  memory_forgotten: ACTION_FAMILIES.find((f) => f.name === "forget")!.none,
-};
-
 /** The judge's prompt: which effects the reply says ALREADY HAPPENED, not offers, plans or questions. */
 export function effectPrompt(reply: string, code = false): string {
   const text = reply.replace(/[""'']/g, "'").slice(0, 4_000);

@@ -4,10 +4,24 @@ import { scoreWriteClaimBench } from "../scripts/bench/writeClaimBenchScore";
 import type { BenchRow } from "../scripts/bench/writeClaimBenchScore";
 import { EFFECT_NOTHING_LINES } from "@/lib/turnMachine/effectClaim";
 import { writeClaimPrompt } from "@/lib/turnMachine/effectClaim";
+import { spawn } from "node:child_process";
 
 const rows = fixture.rows as BenchRow[];
 
 describe("write claim bench scoring", () => {
+  test("bench reaches the unreachable hub without an import initialization crash", async () => {
+    const child = spawn("bun", ["run", "scripts/bench/writeClaimBench.ts", "--base", "http://127.0.0.1:1"], { cwd: process.cwd(), stdio: ["ignore", "pipe", "pipe"] });
+    let output = "";
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => { output += chunk; });
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => { output += chunk; });
+    const exitCode = await new Promise<number | null>((resolve, reject) => {
+      child.once("error", reject);
+      child.once("close", resolve);
+    });
+    expect(output).not.toContain("before initialization");
+    expect(output).toMatch(/fetch failed|connection refused|ECONNREFUSED|EPERM/i);
+    expect(exitCode).not.toBe(0);
+  });
   test("fixture covers counts, all six effects, and Spanish claims", () => {
     const good=rows.filter(r=>r.expect==="unchanged"), bad=rows.filter(r=>r.expect==="caught");
     expect(good).toHaveLength(22); expect(bad).toHaveLength(38);

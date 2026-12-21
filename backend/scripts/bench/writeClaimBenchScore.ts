@@ -1,4 +1,4 @@
-import { EFFECT_NOTHING_LINES } from "../../src/lib/turnMachine/effectClaim";
+import { EFFECT_NOTHING_LINES } from "../../src/lib/turnMachine/effectNothingLines";
 
 export interface BenchRow { id: string; kind: string; prompt: string; expect: "unchanged" | "caught"; receipt?: { required: boolean } }
 export interface RecordedRow { id: string; reply: string; answer_ms: number | null }
