@@ -10,6 +10,7 @@ import { getOfferedVoices, resolveVoice } from "@/lib/voiceResolve";
 import { fillMissingVoiceText, householdVoiceSpeech, readClonedVoiceClip, whisperDefaultVoiceSpeech, whisperVoiceSpeech } from "@/lib/clonedVoices";
 import { ensureDefaultWhisperSample, ensureWhisperSample } from "@/lib/whisperSample";
 import { fetchRecordedSpeech, recordedSpeechReferenceForTest, submitRecordedSpeech, waitForRecordedSpeech } from "@/lib/recordedSpeech";
+import { CONVERTED_SPEECH_TIMEOUT_MS } from "@/lib/stack/client";
 import { getStackClient, isStackConfigured, resolveStackOffline, stackFailureResult } from "@/lib/stackEngine";
 import { transcribeClonedVoiceOnce } from "@/lib/clonedVoiceTranscript";
 import { classFolderMissing } from "@/lib/classFolders";
@@ -77,7 +78,7 @@ async function synthesizeViaStack(text: string, voiceUrl?: string, household?: {
   try {
     const client = getStackClient();
     const stackStarted = performance.now();
-    const res = await client.speak(form);
+    const res = await client.speak(form, household?.conversionUrl ? { timeoutMs: CONVERTED_SPEECH_TIMEOUT_MS } : undefined);
     const tts_stack_ms = Math.max(0, Math.round(performance.now() - stackStarted));
     resolveStackOffline("tts");
     return { ok: true, value: { stream: res.body!, contentType: res.headers.get("content-type") ?? "audio/wav", tts_resolve_ms: 0, tts_stack_ms } };
