@@ -37,7 +37,9 @@ describe("watches said in words", () => {
     linkAccount(people.owner.id, { provider: "imap", account: "sage@example.test", secret: "secret", auth: "password", verbs: ["mail_read"], provenance: "test" });
     const id = addPersonalWatch(people.owner.id, { source: "mail", from: "the school", about: "Friday" })!;
     const watch = listPersonalWatches(people.owner.id)[0]!;
-    const now = new Date(new Date(watch.nextCheckAt).getTime() + 1);
+    // Noon the next day: watches only run in the daytime, so the real clock must not decide this test.
+    const due = new Date(watch.nextCheckAt);
+    const now = new Date(due.getFullYear(), due.getMonth(), due.getDate() + 1, 12);
     const notices: unknown[] = [];
     await checkDuePersonalWatches({ now: () => now, openMail: (async () => ({ search: async () => [{ id: "m1", from: "Riverside School <office@example.com>", subject: "Friday update", date: "2026-12-21", unread: true }], close: async () => undefined })) as never, notify: (async (...args: unknown[]) => { notices.push(args); }) as never });
     expect(notices).toHaveLength(1);
