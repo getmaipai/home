@@ -69,6 +69,6 @@ export function stripInstructionSentences(text: string): string {
   return result
     .split("\n")
     .map((line) => line.replace(/[ \t]+$/, ""))
-    .filter((line, index, lines) => line.trim() !== "" || (index > 0 && index < lines.length - 1 && lines[index - 1].trim() !== ""))
+    .filter((line, index, lines) => line.trim() !== "" || (index > 0 && index < lines.length - 1 && lines[index - 1]!.trim() !== ""))
     .join("\n");
 }
