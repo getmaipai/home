@@ -30,6 +30,8 @@ export async function renderHouseholdVoice(id: string, signal?: AbortSignal): Pr
   form.append("text", HOUSEHOLD_PREVIEW_SENTENCE);
   form.append("model", "tts");
   form.append("voice_url", household.voiceUrl);
+  if (household.conversionUrl) form.append("conversion_url", household.conversionUrl);
+  if (household.conversionIndexUrl) form.append("conversion_index_url", household.conversionIndexUrl);
   if (household.temperature !== undefined) form.append("temperature", String(household.temperature));
   if (household.pitchSemitones !== undefined && household.pitchSemitones !== 0) form.append("pitch_semitones", String(household.pitchSemitones));
   if (household.voiceText) form.append("voice_text", household.voiceText);

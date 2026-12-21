@@ -8,6 +8,8 @@ Open **Settings**, then **Voices**, and choose **+ Add voice**. Pick a tab:
 
 Your new voice appears with the other voices. A parent or admin can help choose a voice for a child.
 
+When the speech service supports voice models, open **Edit** on a made voice to add an optional `.pth` model file and `.index` file. Home keeps these files with the voice recording and removes them when the voice is deleted.
+
 ## Voice packs
 
 An owner or admin can install a voice pack from the catalog. Each pack lists who made its voices, their licence and, for a real person's voice, a consent file; a pack without these is not published. The starter voices are designed by VoxCPM2 from written descriptions, with no recording of a real person. They have plain names like "Warm and calm" and show up in the list only after someone has listened to them. Children hear the starter voices not marked adult, and never a voice made from a recording.

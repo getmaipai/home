@@ -10,6 +10,7 @@ import { setHouseholdSettingValue } from "@/lib/settings";
 import { synthesizeSpeech } from "@/lib/tts";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
+import { householdVoiceSpeech } from "@/lib/clonedVoices";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -76,7 +77,49 @@ describe("renaming a voice", () => {
   });
 });
 
+describe("conversion files", () => {
+  test("uploads, lists, serves by purpose signed URLs and deletes conversion files", async () => {
+    const h = await household();
+    const made = (await (await makeVoice(h.owner)).json()) as { id: string };
+    const form = new FormData();
+    form.set("model", new File([new Uint8Array([1, 2, 3])], "voice.pth"));
+    form.set("index", new File([new Uint8Array([4, 5])], "voice.index"));
+    expect((await h.owner.postForm(`/api/voice/cloned/${made.id}/conversion`, form)).status).toBe(200);
+    const list = (await (await h.owner.get("/api/voice/cloned")).json()) as { voices: Array<{ id: string; hasConversion?: boolean }> };
+    expect(list.voices[0]).toMatchObject({ id: made.id, hasConversion: true });
+    const speech = householdVoiceSpeech(made.id)!;
+    const modelUrl = new URL(speech.conversionUrl!); const indexUrl = new URL(speech.conversionIndexUrl!);
+    expect((await new TestClient().get(`${modelUrl.pathname}${modelUrl.search}`)).status).toBe(200);
+    expect((await new TestClient().get(`${indexUrl.pathname}${indexUrl.search}`)).status).toBe(200);
+    const clip = new URL(speech.voiceUrl);
+    expect((await new TestClient().get(`/api/voice/cloned/${made.id}/conversion/model${clip.search}`)).status).toBe(403);
+    expect((await h.owner.post(`/api/voice/cloned/${made.id}/conversion/delete`, {})).status).toBe(200);
+    expect(existsSync(join(clonedVoicesDir, `${made.id}.pth`))).toBe(false);
+    expect(existsSync(join(clonedVoicesDir, `${made.id}.index`))).toBe(false);
+  });
+  test("only creator or owner/admin may upload and extensions are explained", async () => {
+    const h = await household(); const made = (await (await makeVoice(h.owner)).json()) as { id: string };
+    const form = new FormData(); form.set("model", new File([new Uint8Array([1])], "voice.bin"));
+    const bad = await h.owner.postForm(`/api/voice/cloned/${made.id}/conversion`, form);
+    expect(bad.status).toBe(400); expect(JSON.stringify(await bad.json())).toContain(".pth");
+    const valid = new FormData(); valid.set("model", new File([new Uint8Array([1])], "voice.pth"));
+    expect((await h.adult.client.postForm(`/api/voice/cloned/${made.id}/conversion`, valid)).status).toBe(403);
+    expect((await h.admin.client.postForm(`/api/voice/cloned/${made.id}/conversion`, valid)).status).toBe(200);
+    expect((await new TestClient().postForm(`/api/voice/cloned/${made.id}/conversion`, valid)).status).toBe(401);
+  });
+});
+
 describe("making a voice", () => {
+  test("speech multipart carries the conversion addresses when the saved voice has files", async () => {
+    const h = await household();
+    const made = (await (await makeVoice(h.owner)).json()) as { id: string };
+    const form = new FormData(); form.set("model", new File([new Uint8Array([1])], "voice.pth")); form.set("index", new File([new Uint8Array([2])], "voice.index"));
+    await h.owner.postForm(`/api/voice/cloned/${made.id}/conversion`, form);
+    const { synthesizeSpeech } = await import("@/lib/tts");
+    await synthesizeSpeech("Hello", made.id);
+    expect(speechForms.at(-1)?.conversion_url).toContain("/conversion/model?t=");
+    expect(speechForms.at(-1)?.conversion_index_url).toContain("/conversion/index?t=");
+  });
   test("every member can make one (V4): owner, admin, member, teen and child each get 201; a minor may not set liveliness or pitch", async () => {
     const h = await household();
     for (const [name, who] of [["adult", h.adult], ["teen", h.teen], ["child", h.child]] as const) {

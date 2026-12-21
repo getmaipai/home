@@ -17,7 +17,7 @@ const HELP = "text-sm text-muted-foreground";
 
 /** The form inside the Add voice dialog (VOICES-04): name, a WAV, MP3 or FLAC clip of 6 to 30 seconds, and optional liveliness and pitch.
  * The dialog itself is the kit's, rendered where it is used (design rule 9). */
-export function AddVoiceForm({ onCancel, onMade, onBusyChange, canTune = true, minor = false, inspired = false, edit }: { edit?: HouseholdVoice; onCancel: () => void; onMade: (name: string) => void; onBusyChange: (busy: boolean) => void; canTune?: boolean; minor?: boolean; inspired?: boolean }) {
+export function AddVoiceForm({ onCancel, onMade, onBusyChange, canTune = true, minor = false, inspired = false, edit, canConvert = false }: { edit?: HouseholdVoice; onCancel: () => void; onMade: (name: string) => void; onBusyChange: (busy: boolean) => void; canTune?: boolean; minor?: boolean; inspired?: boolean; canConvert?: boolean }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(edit?.label ?? "");
   const [clip, setClip] = useState<File | undefined>();
@@ -26,6 +26,8 @@ export function AddVoiceForm({ onCancel, onMade, onBusyChange, canTune = true, m
   const [reduceEcho, setReduceEcho] = useState(false);
   const [whisperClip, setWhisperClip] = useState<File | undefined>();
   const [angerClip, setAngerClip] = useState<File | undefined>();
+  const [conversionModel, setConversionModel] = useState<File | undefined>();
+  const [conversionIndex, setConversionIndex] = useState<File | undefined>();
   const [extraClips, setExtraClips] = useState<(File | undefined)[]>([undefined, undefined]);
   const [temperature, setTemperature] = useState(edit?.temperature !== undefined ? String(edit.temperature) : "");
   const [pitch, setPitch] = useState(edit?.pitchSemitones !== undefined ? String(edit.pitchSemitones) : "");
@@ -64,6 +66,7 @@ export function AddVoiceForm({ onCancel, onMade, onBusyChange, canTune = true, m
       if (edit) {
         const tuned = canTune && !inspired;
         await householdVoicesApi.update(edit.id, { clip, extraClips: extraClips.filter((item): item is File => item !== undefined), whisperClip, angerClip, reduceNoise, reduceEcho, isolateVoice, temperature: tuned && temperature !== "" ? Number(temperature) : undefined, pitchSemitones: tuned && pitch !== "" ? Number(pitch) : undefined });
+        if (conversionModel) await householdVoicesApi.conversion(edit.id, conversionModel, conversionIndex);
         await Promise.all([queryClient.invalidateQueries({ queryKey: ["household-voices"] }), queryClient.invalidateQueries({ queryKey: ["stack-voices"] })]);
         setBusy(false);
         onMade(voiceName);
@@ -112,6 +115,7 @@ export function AddVoiceForm({ onCancel, onMade, onBusyChange, canTune = true, m
     <div className={FIELD}><label htmlFor="add-voice-recording" className="text-base">{i18n._({ id: edit ? "Replace recording (optional)" : "Recording", message: edit ? "Replace recording (optional)" : "Recording" })}</label><Input id="add-voice-recording" type="file" accept=".wav,.mp3,.flac,audio/wav,audio/mpeg,audio/flac" onChange={(event) => setClip(event.target.files?.[0])} disabled={busy} /><ClipRecorder onClip={setClip} disabled={busy} />{clip ? <p className={HELP}>{clip.name}</p> : null}</div>
     {!inspired ? [0, 1].map((slot) => <div key={slot} className={FIELD}><label htmlFor={`add-voice-recording-${slot + 2}`} className="text-base">{slot === 0 ? i18n._({ id: "Second recording (optional)", message: "Second recording (optional)" }) : i18n._({ id: "Third recording (optional)", message: "Third recording (optional)" })}</label><Input id={`add-voice-recording-${slot + 2}`} type="file" accept=".wav,.mp3,.flac,audio/wav,audio/mpeg,audio/flac" onChange={(event) => setExtraClips((old) => old.map((item, index) => index === slot ? event.target.files?.[0] : item))} disabled={busy} /></div>) : null}
     {!inspired ? <p className={HELP}>{i18n._({ id: "Aim for 20 to 28 seconds of clear speech in total, with no music. Up to 3 normal clips are joined into one.", message: "Aim for 20 to 28 seconds of clear speech in total, with no music. Up to 3 normal clips are joined into one." })}</p> : null}
+    {edit && (canConvert || edit.hasConversion) ? <section className={`${FIELD} md:col-span-2`}><label>{i18n._({ id: "Voice model (optional)", message: "Voice model (optional)" })}</label><p className={HELP}>{i18n._({ id: "A trained model file that makes this voice sound closer to the original.", message: "A trained model file that makes this voice sound closer to the original." })}</p><Input type="file" accept=".pth" aria-label={i18n._({ id: "Voice model file", message: "Voice model file" })} onChange={(event) => setConversionModel(event.target.files?.[0])} disabled={busy} /><Input type="file" accept=".index" aria-label={i18n._({ id: "Voice index file (optional)", message: "Voice index file (optional)" })} onChange={(event) => setConversionIndex(event.target.files?.[0])} disabled={busy} />{edit.hasConversion ? <Button type="button" variant="outline" disabled={busy} onClick={() => { setBusy(true); void householdVoicesApi.deleteConversion(edit.id).then(async () => { await queryClient.invalidateQueries({ queryKey: ["household-voices"] }); setBusy(false); onMade(name); }).catch((cause) => { setError(errorLine(cause, i18n._({ id: "Could not remove the voice model. Try again.", message: "Could not remove the voice model. Try again." }))); setBusy(false); }); }}>{i18n._({ id: "Remove voice model", message: "Remove voice model" })}</Button> : null}</section> : null}
     {inspired ? <div className={FIELD}>
       <span className="text-body">{i18n._({ id: "How different from the original", message: "How different from the original" })}</span>
       <Select aria-label={i18n._({ id: "How different from the original", message: "How different from the original" })} value={level} options={INSPIRED_LEVELS} getLabel={(id) => inspiredLevelLabel(id as InspiredLevel)} onValueChange={(id) => setLevel(id as InspiredLevel)} disabled={busy} />

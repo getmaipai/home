@@ -7,7 +7,7 @@
 // audio-conditioning state per URL after first use, so storing the file
 // and serving it at a stable local URL is sufficient; precomputing is a
 // later optimization (faster reload), not a correctness requirement.
-import { writeFileSync, unlinkSync, existsSync, readFileSync } from "node:fs";
+import { writeFileSync, unlinkSync, existsSync, readFileSync, renameSync } from "node:fs";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
@@ -94,7 +94,39 @@ export function listClonedVoices(): ClonedVoiceInfo[] {
     .from(clonedVoices)
     .leftJoin(people, eq(clonedVoices.creatorId, people.id))
     .all();
-  return rows.map((r) => toInfo(r.voice, r.creatorName ?? "Someone"));
+  return rows.map((r) => ({ ...toInfo(r.voice, r.creatorName ?? "Someone"), ...(existsSync(conversionModelPath(r.voice.id)) ? { hasConversion: true } : {}) }));
+}
+
+export const conversionModelPath = (id: string) => join(clonedVoicesDir, `${id}.pth`);
+export const conversionIndexPath = (id: string) => join(clonedVoicesDir, `${id}.index`);
+export function saveVoiceConversion(actor: PersonRow, id: string, model: Uint8Array, index?: Uint8Array): ClonedVoiceOpResult<true> {
+  assertClassFolder(clonedVoicesDir);
+  const row = db.select().from(clonedVoices).where(eq(clonedVoices.id, id)).get();
+  if (!row) return { ok: false, status: 404, error: "cloned voice not found" };
+  if (row.creatorId !== actor.id && !isOwnerOrAdmin(actor)) return { ok: false, status: 403, error: "Only the person who made this voice, or an owner or admin, can edit it." };
+  const modelPath = conversionModelPath(id), indexPath = conversionIndexPath(id);
+  const modelTemp = `${modelPath}.tmp`, indexTemp = `${indexPath}.tmp`;
+  try {
+    writeFileSync(modelTemp, model, { mode: 0o600 });
+    if (index?.byteLength) writeFileSync(indexTemp, index, { mode: 0o600 });
+    renameSync(modelTemp, modelPath);
+    if (index?.byteLength) renameSync(indexTemp, indexPath); else if (existsSync(indexPath)) unlinkSync(indexPath);
+  } finally {
+    for (const path of [modelTemp, indexTemp]) if (existsSync(path)) unlinkSync(path);
+  }
+  return { ok: true, value: true };
+}
+export function deleteVoiceConversion(actor: PersonRow, id: string): ClonedVoiceOpResult<true> {
+  const row = db.select().from(clonedVoices).where(eq(clonedVoices.id, id)).get();
+  if (!row) return { ok: false, status: 404, error: "cloned voice not found" };
+  if (row.creatorId !== actor.id && !isOwnerOrAdmin(actor)) return { ok: false, status: 403, error: "Only the person who made this voice, or an owner or admin, can edit it." };
+  for (const path of [conversionModelPath(id), conversionIndexPath(id)]) if (existsSync(path)) unlinkSync(path);
+  return { ok: true, value: true };
+}
+export function getVoiceConversionFile(id: string, kind: "model" | "index"): string | null {
+  const row = db.select().from(clonedVoices).where(eq(clonedVoices.id, id)).get();
+  const path = kind === "model" ? conversionModelPath(id) : conversionIndexPath(id);
+  return row && existsSync(path) ? path : null;
 }
 
 export function saveClonedVoice(
@@ -306,6 +338,7 @@ export function deleteClonedVoice(actor: PersonRow, id: string): ClonedVoiceOpRe
     if (existsSync(whisperSamplePath(id))) unlinkSync(whisperSamplePath(id));
     if (existsSync(angerSamplePath(id))) unlinkSync(angerSamplePath(id));
     if (existsSync(filePath)) unlinkSync(filePath);
+    for (const path of [conversionModelPath(id), conversionIndexPath(id)]) if (existsSync(path)) unlinkSync(path);
   } catch {
     // Same "harmless orphan, not a stuck delete" reasoning as the
     // reordering above - the voice is already gone from the household's
@@ -412,7 +445,7 @@ const VOICE_ADDRESS = /\/cloned\/(voice-[a-z0-9]{6,})\/file/;
 
 /** What a saved voice choice (`tts.voice_id`, `robot.voice.id`) means when it names a voice made at home: the clip's address and the
  * voice's own temperature and pitch. Both the plain token and the older address form are understood; null for anything else. */
-export function householdVoiceSpeech(stored: unknown): { voiceUrl: string; temperature?: number; pitchSemitones?: number; voiceText?: string } | null {
+export function householdVoiceSpeech(stored: unknown): { voiceUrl: string; conversionUrl?: string; conversionIndexUrl?: string; temperature?: number; pitchSemitones?: number; voiceText?: string } | null {
   if (typeof stored !== "string") return null;
   const id = VOICE_TOKEN.test(stored) ? stored : VOICE_ADDRESS.exec(stored)?.[1];
   if (!id) return null;
@@ -420,11 +453,31 @@ export function householdVoiceSpeech(stored: unknown): { voiceUrl: string; tempe
   if (!row) return null;
   return {
     voiceUrl: clonedVoiceUrl(id),
+    ...(existsSync(conversionModelPath(id)) ? { conversionUrl: clonedConversionUrl(id, "model") } : {}),
+    ...(existsSync(conversionIndexPath(id)) ? { conversionIndexUrl: clonedConversionUrl(id, "index") } : {}),
     ...(row.temperature !== null ? { temperature: row.temperature } : {}),
     ...(row.pitchSemitones !== null ? { pitchSemitones: row.pitchSemitones } : {}),
     // VOICE-VOXCPM2-01: the words spoken in the clip (the stored transcript), sent as `voice_text`; absent means the engine reads the clip itself.
     ...(row.transcript?.trim() ? { voiceText: row.transcript.trim().slice(0, 2000) } : {}),
   };
+}
+
+export function clonedConversionUrl(id: string, kind: "model" | "index"): string {
+  const baseUrl = isRemoteStackSelected() ? "http://127.0.0.1:8772" : selfBaseUrl();
+  const expiry = Math.floor(Date.now() / 1000) + 24 * 60 * 60;
+  const purpose = kind === "model" ? "model" : "index";
+  return `${baseUrl}/api/voice/cloned/${id}/conversion/${purpose}?t=${expiry}.${conversionToken(id, purpose, expiry)}`;
+}
+export function isConversionTokenValid(id: string, kind: "model" | "index", token: string | undefined): boolean {
+  if (!token || !/^\d+\.[a-f0-9]{64}$/.test(token)) return false;
+  const [raw, supplied] = token.split("."); const expiry = Number(raw);
+  if (!Number.isSafeInteger(expiry) || expiry <= Math.floor(Date.now() / 1000)) return false;
+  const expected = Buffer.from(conversionToken(id, kind, expiry), "hex"); const bytes = Buffer.from(supplied!, "hex");
+  return bytes.length === expected.length && timingSafeEqual(bytes, expected);
+}
+function conversionToken(id: string, kind: string, expiry: number): string {
+  const key = createHmac("sha256", householdKeyBytes()).update("maipai-conversion-url-v1").digest();
+  return createHmac("sha256", key).update(`${kind}:${id}:${expiry}`).digest("hex");
 }
 
 /** Lazy backfill: a voice made before its words were stored gets them read once, in the background, the first time it is spoken. */

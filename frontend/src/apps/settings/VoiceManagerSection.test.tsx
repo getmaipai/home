@@ -42,6 +42,20 @@ describe("VoiceManagerSection", () => {
     expect(view.queryByText("Default voice")).toBeNull();
   });
 
+  test("hides the conversion control when no Stack voice can convert", async () => {
+    const view = render([builtIn, stackVoice("voice-cutey1234", { name: "Cutey", source: "cloned" })], [made("voice-cutey1234")]);
+    await view.findByText("Cutey");
+    fireEvent.click(within(view.getByText("Cutey").closest("li")!).getByRole("button", { name: "Edit" }));
+    expect(view.queryByLabelText("Voice model file")).toBeNull();
+  });
+
+  test("shows the conversion control only for a supporting Stack voice or an existing conversion", async () => {
+    const view = render([{ ...builtIn, converts: true }, stackVoice("voice-cutey1234", { name: "Cutey", source: "cloned" })], [made("voice-cutey1234")]);
+    await view.findByText("Cutey");
+    fireEvent.click(within(view.getByText("Cutey").closest("li")!).getByRole("button", { name: "Edit" }));
+    expect(await view.findByLabelText("Voice model file")).toBeTruthy();
+  });
+
   test("the voice that is Home's default carries a badge and no Set as default button; the others offer it", async () => {
     const view = render([builtIn, cutey], [made("voice-cutey1234", { label: "Cutey" })], "voice-cutey1234");
     await view.findByText("Cutey");

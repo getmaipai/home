@@ -8,6 +8,7 @@ checklist (`docs/dev.md`). The first release is 0.1.0.
 ## [Unreleased]
 
 ### Added
+- Voice: a made voice can keep an optional model file and index beside its recording. Home sends their signed addresses with speech when present and includes them in backups.
 - Voice: recording voices are offered beside any Stack voice engine whose built-in voice says it can speak a clip (`clips`), so a new engine needs no change in Home. Older Stacks keep working through the previous engine list.
 - Hosted browser: the page sends numbers about its picture (rate, gaps, drops, decoder queue, sizes; never an address or page content) every 5 s, and the relay adds its own counts per open session. Home keeps the last 200 in `data/logs/browser-telemetry.jsonl`, to trace a choppy picture.
 

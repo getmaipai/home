@@ -65,6 +65,8 @@ export interface StackVoice {
   engine?: string; onDisk: boolean;
   /** True on an engine's built-in voice when the engine can also speak a voice copied from a recording (additive; absent on an older Stack). */
   clips?: boolean; licence: string | null; revision: string;
+  /** Built-in voice can use an optional trained voice model. Additive. */
+  converts?: boolean;
   /** Who the Stack offers the voice to (for example everyone) and the picker group it belongs to (for example standard or recordings). Additive. */
   audience?: string; group?: string;
 }
@@ -80,6 +82,7 @@ export const StackVoiceSchema = z.object({
   source: z.preprocess((v) => ["preset", "starter", "community", "cloned"].includes(String(v)) ? v : "unknown", z.enum(["preset", "starter", "community", "cloned", "unknown"])).default("unknown"),
   engine: z.preprocess((v) => typeof v === "string" ? v : undefined, z.string().optional()),
   clips: z.preprocess((v) => typeof v === "boolean" ? v : undefined, z.boolean().optional()),
+  converts: z.preprocess((v) => typeof v === "boolean" ? v : undefined, z.boolean().optional()),
   onDisk: z.preprocess((v) => typeof v === "boolean" ? v : false, z.boolean()),
   licence: z.preprocess((v) => typeof v === "string" || v === null ? v : null, z.string().nullable()),
   revision: z.preprocess((v) => typeof v === "string" && v.trim() ? v.trim() : "unknown", z.string()),

@@ -44,6 +44,7 @@ import {
   householdVoiceSpeech,
   isClonedVoiceTokenValid,
   MAX_BYTES as MAX_CLONED_VOICE_BYTES,
+  saveVoiceConversion, deleteVoiceConversion, getVoiceConversionFile, isConversionTokenValid,
 } from "@/lib/clonedVoices";
 import type { AppEnv } from "@/types";
 import { apiRouter, errorResponses } from "@/lib/openapi";
@@ -575,6 +576,7 @@ const clonedListRoute = createRoute({
                 createdAt: z.string(),
                 temperature: z.number().optional(),
                 pitchSemitones: z.number().optional(),
+                hasConversion: z.boolean().optional(),
               }),
             ),
           }),
@@ -588,6 +590,38 @@ const clonedListRoute = createRoute({
 
 voiceRoutes.openapi(clonedListRoute, async (c) => {
   return c.json({ voices: listClonedVoices() }, 200);
+});
+
+const CONVERSION_MODEL_MAX = 200 * 1024 * 1024;
+const CONVERSION_INDEX_MAX = 500 * 1024 * 1024;
+voiceRoutes.post("/cloned/:id/conversion", requireAuth, bodyLimit({ maxSize: CONVERSION_MODEL_MAX + CONVERSION_INDEX_MAX + 64 * 1024 }), async (c) => {
+  if (!mayUseClipVoices(c.get("person"))) return c.json({ error: "A guest cannot change a voice. Ask the person who manages Home to add you as a member first." }, 403);
+  const body = await c.req.parseBody().catch(() => ({} as Record<string, unknown>));
+  const model = body.model;
+  const index = body.index;
+  if (!(model instanceof File)) return c.json({ error: "Choose a .pth model file." }, 400);
+  if (!model.name.toLowerCase().endsWith(".pth")) return c.json({ error: "Choose a .pth model file." }, 400);
+  if (model.size > CONVERSION_MODEL_MAX) return c.json({ error: "The model file must be 200 MB or smaller." }, 400);
+  if (index !== undefined && !(index instanceof File)) return c.json({ error: "Choose an .index file for the optional index." }, 400);
+  if (index instanceof File && !index.name.toLowerCase().endsWith(".index")) return c.json({ error: "Choose an .index file, or leave the optional index empty." }, 400);
+  if (index instanceof File && index.size > CONVERSION_INDEX_MAX) return c.json({ error: "The index file must be 500 MB or smaller." }, 400);
+  const result = saveVoiceConversion(c.get("person"), c.req.param("id"), new Uint8Array(await model.arrayBuffer()), index instanceof File ? new Uint8Array(await index.arrayBuffer()) : undefined);
+  if (!result.ok) return c.json({ error: result.error }, result.status);
+  dropHouseholdPreview(c.req.param("id"));
+  return c.json({ success: true }, 200);
+});
+voiceRoutes.post("/cloned/:id/conversion/delete", requireAuth, async (c) => {
+  const result = deleteVoiceConversion(c.get("person"), c.req.param("id"));
+  if (!result.ok) return c.json({ error: result.error }, result.status);
+  dropHouseholdPreview(c.req.param("id"));
+  return c.json({ success: true }, 200);
+});
+voiceRoutes.get("/cloned/:id/conversion/:kind", async (c) => {
+  const id = c.req.param("id"), kind = c.req.param("kind");
+  if (kind !== "model" && kind !== "index") return c.json({ error: "not found" }, 404);
+  if (!isConversionTokenValid(id, kind, c.req.query("t"))) return c.json({ error: "This voice link has expired. Open the voice again to refresh it." }, 403);
+  const path = getVoiceConversionFile(id, kind);
+  return path ? new Response(Bun.file(path), { status: 200, headers: { "content-type": "application/octet-stream" } }) : c.json({ error: "not found" }, 404);
 });
 
 // bodyLimit rejects an oversized request as its bytes arrive (checking

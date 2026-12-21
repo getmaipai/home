@@ -62,7 +62,7 @@ export async function plannedRecordedEngine(voiceUrl?: string): Promise<Recorded
  * already restricted by that setting key's own `select` options, not
  * anything this function re-checks. */
 /** The Stack's /v1/audio/speech accepts text and voice_url. */
-async function synthesizeViaStack(text: string, voiceUrl?: string, household?: { temperature?: number; pitchSemitones?: number; voiceText?: string }): Promise<TtsOpResult> {
+async function synthesizeViaStack(text: string, voiceUrl?: string, household?: { temperature?: number; pitchSemitones?: number; voiceText?: string; conversionUrl?: string; conversionIndexUrl?: string }): Promise<TtsOpResult> {
   const form = new FormData();
   form.append("text", text);
   if (voiceUrl) form.append("voice_url", voiceUrl);
@@ -71,6 +71,8 @@ async function synthesizeViaStack(text: string, voiceUrl?: string, household?: {
   if (household?.pitchSemitones !== undefined && household.pitchSemitones !== 0) form.append("pitch_semitones", String(household.pitchSemitones));
   // VOICE-VOXCPM2-01: the words spoken in the clip, when stored; the Stack hands them to VoxCPM2 only. Absent, the engine reads the clip itself.
   if (household?.voiceText) form.append("voice_text", household.voiceText);
+  if (household?.conversionUrl) form.append("conversion_url", household.conversionUrl);
+  if (household?.conversionIndexUrl) form.append("conversion_index_url", household.conversionIndexUrl);
   form.append("model", "tts");
   try {
     const client = getStackClient();

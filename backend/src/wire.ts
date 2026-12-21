@@ -687,6 +687,7 @@ export interface ClonedVoiceInfo {
   creatorName: string;
   bytes: number;
   createdAt: string;
+  hasConversion?: boolean;
   /** VOICES-03: the voice's own sampling temperature (0.1 to 2.0); absent means the engine default. */
   temperature?: number;
   /** VOICES-03: pitch offset in semitones (-12 to 12), formants kept; absent means no shift. */
@@ -702,7 +703,7 @@ export interface StackVoice {
   id: string; name: string; description: string; language: string; country: string;
   gender: "female" | "male" | "neutral" | "unknown";
   source: "preset" | "starter" | "community" | "cloned" | "unknown";
-  engine?: string; onDisk: boolean; licence: string | null; revision: string;
+  engine?: string; onDisk: boolean; licence: string | null; revision: string; clips?: boolean; converts?: boolean;
 }
 
 // Inlined rather than re-exported from lib/modelCatalog.ts (which uses
