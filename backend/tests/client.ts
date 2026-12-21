@@ -90,6 +90,15 @@ export class TestClient {
     return res;
   }
 
+  async putStream(path: string, stream: ReadableStream<Uint8Array>, contentType: string): Promise<Response> {
+    const headers: Record<string, string> = { host: "localhost", "content-type": contentType };
+    if (this.cookie) headers["cookie"] = this.cookie;
+    const res = await app.request(path, { method: "PUT", headers, body: stream, duplex: "half" } as RequestInit, { server: this.server });
+    const setCookie = res.headers.get("set-cookie");
+    if (setCookie) this.cookie = setCookie.split(";")[0]!;
+    return res;
+  }
+
   clearCookie(): void {
     this.cookie = null;
   }

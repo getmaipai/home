@@ -43,6 +43,14 @@ import { codingModeReadiness } from "@/lib/codingMode";
 import { listCodingPieces, installCodingPiece, type CodingPieceId } from "@/lib/stackCodingPieces";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { importBackupKey, BackupKeyError } from "@/lib/backupKeyImport";
+import { listBackups, stageRestore, pendingRestore } from "@/lib/backup";
+import { RestoreRefused } from "@/lib/restoreStaging";
+import { backupDir } from "@/lib/paths";
+import { createWriteStream, existsSync, mkdirSync, unlinkSync } from "node:fs";
+import { basename, join } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { Transform } from "node:stream";
 
 // A person on the household's own LAN hits this a handful of times while
 // working through the trust step, never dozens of times a second - the
@@ -327,6 +335,53 @@ setupRoutes.openapi(restoreKeyRoute, (c) => {
     return error.code === "different-key-present"
       ? c.json({ error: error.message }, 409)
       : c.json({ error: error.message }, 400);
+  }
+});
+
+const SETUP_BACKUP_MAX_BYTES = 64 * 1024 ** 3; // 64 GiB; stream cap for an imported household backup.
+const setupBackupInfo = z.object({ filename: z.string(), createdAt: z.string(), bytes: z.number(), incomplete: z.array(z.object({ classId: z.string(), reason: z.string() })).optional() });
+const setupRestoreListRoute = createRoute({ method: "get", path: "/restore/backups", tags: ["Setup"], summary: "List backups available during setup", responses: { 200: { content: { "application/json": { schema: z.array(setupBackupInfo) } }, description: "Available backup files." }, 409: { content: { "application/json": { schema: z.object({ error: z.string(), next: z.string().optional() }) } }, description: "Setup is closed." } } });
+setupRoutes.openapi(setupRestoreListRoute, (c) => setupIsOver() ? c.json(SETUP_CLOSED, 409) : c.json(listBackups(), 200));
+
+const setupRestoreUploadRoute = createRoute({ method: "put", path: "/restore/backups/{filename}", tags: ["Setup"], summary: "Receive a backup file during setup", request: { params: z.object({ filename: z.string() }), body: { content: { "application/octet-stream": { schema: z.string().openapi({ format: "binary" }) } }, required: true } }, responses: { 201: { content: { "application/json": { schema: setupBackupInfo } }, description: "Backup received." }, 400: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "The name or upload is invalid." }, 409: { content: { "application/json": { schema: z.object({ error: z.string(), next: z.string().optional() }) } }, description: "Setup is closed or the name already exists." } } });
+setupRoutes.openapi(setupRestoreUploadRoute, async (c) => {
+  if (setupIsOver()) return c.json(SETUP_CLOSED, 409);
+  const filename = c.req.valid("param").filename;
+  if (filename !== basename(filename) || filename === "." || filename === ".." || !filename.endsWith(".db.enc")) return c.json({ error: "Choose a backup file ending in .db.enc with no folder path." }, 400);
+  mkdirSync(backupDir, { recursive: true, mode: 0o700 });
+  const destination = join(backupDir, filename);
+  if (existsSync(destination)) return c.json({ error: "A backup with that name already exists. Choose a different name." }, 409);
+  let bytes = 0;
+  const limiter = new Transform({ transform(chunk: Buffer, _encoding, callback) { bytes += chunk.byteLength; if (bytes > SETUP_BACKUP_MAX_BYTES) { callback(new Error("backup too large")); return; } callback(null, chunk); } });
+  try {
+    const body = c.req.raw.body;
+    if (!body) return c.json({ error: "The upload was empty. Choose a backup file and try again." }, 400);
+    await pipeline(Readable.fromWeb(body as import("node:stream/web").ReadableStream), limiter, createWriteStream(destination, { flags: "wx", mode: 0o600 }));
+    return c.json(listBackups().find((item) => item.filename === filename)!, 201);
+  } catch {
+    try { unlinkSync(destination); } catch {}
+    return c.json({ error: "The backup could not be received. Check the connection and try again." }, 400);
+  }
+});
+
+const setupRestoreStageRoute = createRoute({
+  method: "post", path: "/restore/stage", tags: ["Setup"], summary: "Stage a backup to restore at restart",
+  request: { body: { content: { "application/json": { schema: z.object({ filename: z.string().min(1).max(255) }).strict() } } } },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ pending: z.unknown(), next: z.string() }) } }, description: "Restore staged for restart." },
+    400: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Backup could not be staged." },
+    409: { content: { "application/json": { schema: z.object({ error: z.string(), next: z.string().optional() }) } }, description: "Setup is closed." },
+  },
+});
+setupRoutes.openapi(setupRestoreStageRoute, async (c) => {
+  if (setupIsOver()) return c.json(SETUP_CLOSED, 409);
+  const { filename } = c.req.valid("json");
+  try { const pending = await stageRestore(filename, "setup"); return c.json({ pending, next: "Restart Home to finish." }, 200); }
+  catch (error) {
+    if (error instanceof RestoreRefused) return c.json({ error: error.message }, 400);
+    const message = error instanceof Error ? error.message : "";
+    if (/could not decrypt|authenticate data|could not read backup/i.test(message)) return c.json({ error: "That key does not open this backup. Check the emergency kit key and try again." }, 400);
+    return c.json({ error: "The backup could not be staged. Check that the file is complete and try again." }, 400);
   }
 });
 // Public (unauthenticated) by design, the same reason GET /api/auth/profiles
