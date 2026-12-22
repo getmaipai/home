@@ -67675,7 +67675,8 @@
                     "enum": [
                       "plan",
                       "ask",
-                      "auto_edit"
+                      "auto_edit",
+                      "unattended"
                     ],
                     "default": "ask"
                   },
@@ -67814,7 +67815,8 @@
                       "enum": [
                         "plan",
                         "ask",
-                        "auto_edit"
+                        "auto_edit",
+                        "unattended"
                       ]
                     },
                     "state": {
@@ -67828,6 +67830,7 @@
                         "paused",
                         "done",
                         "failed",
+                        "blocked",
                         "archived"
                       ]
                     },
@@ -68024,6 +68027,48 @@
                       "type": "string",
                       "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                       "description": "Hybrid logical clock: wall_ms:counter:node."
+                    },
+                    "tests": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "exit": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "summary",
+                        "command"
+                      ]
+                    },
+                    "pinned_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "archived_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "unread": {
+                      "type": "boolean"
+                    },
+                    "failure": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "waiting_reason": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "reviews_waiting": {
+                      "type": "number"
                     }
                   },
                   "required": [
@@ -68040,10 +68085,16 @@
                     "created_at",
                     "last_activity_at",
                     "provenance",
-                    "hlc"
+                    "hlc",
+                    "tests",
+                    "pinned_at",
+                    "archived_at",
+                    "unread",
+                    "failure",
+                    "waiting_reason",
+                    "reviews_waiting"
                   ],
-                  "additionalProperties": false,
-                  "description": "CODE-SPEC-01 and CODE-TIER-01 (Home docs/design/local-coding-2026-10-17.md section 4.2, code-session-tiers-2026-11-21.md section 3.1). One Code app session, person scope and owner only. `tier` is the person's stored choice and holds across turns and restarts; each turn still clamps it to what the person may run, and Home writes the corrected value back. `model_id` is provenance, never a choice: Home writes the model that answered the last turn from the Stack's reply and never maps a tier to a model. The transcript is the session's message list in the chat message-part shape and is stored like a conversation, not in this record."
+                  "additionalProperties": false
                 }
               }
             }
@@ -68184,7 +68235,8 @@
                         "enum": [
                           "plan",
                           "ask",
-                          "auto_edit"
+                          "auto_edit",
+                          "unattended"
                         ]
                       },
                       "state": {
@@ -68198,6 +68250,7 @@
                           "paused",
                           "done",
                           "failed",
+                          "blocked",
                           "archived"
                         ]
                       },
@@ -68740,7 +68793,8 @@
                           "enum": [
                             "plan",
                             "ask",
-                            "auto_edit"
+                            "auto_edit",
+                            "unattended"
                           ]
                         },
                         "state": {
@@ -68754,6 +68808,7 @@
                             "paused",
                             "done",
                             "failed",
+                            "blocked",
                             "archived"
                           ]
                         },
@@ -69402,7 +69457,8 @@
                       "enum": [
                         "plan",
                         "ask",
-                        "auto_edit"
+                        "auto_edit",
+                        "unattended"
                       ]
                     },
                     "state": {
@@ -69416,6 +69472,7 @@
                         "paused",
                         "done",
                         "failed",
+                        "blocked",
                         "archived"
                       ]
                     },
@@ -69612,6 +69669,48 @@
                       "type": "string",
                       "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                       "description": "Hybrid logical clock: wall_ms:counter:node."
+                    },
+                    "tests": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "exit": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "summary",
+                        "command"
+                      ]
+                    },
+                    "pinned_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "archived_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "unread": {
+                      "type": "boolean"
+                    },
+                    "failure": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "waiting_reason": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "reviews_waiting": {
+                      "type": "number"
                     }
                   },
                   "required": [
@@ -69628,10 +69727,16 @@
                     "created_at",
                     "last_activity_at",
                     "provenance",
-                    "hlc"
+                    "hlc",
+                    "tests",
+                    "pinned_at",
+                    "archived_at",
+                    "unread",
+                    "failure",
+                    "waiting_reason",
+                    "reviews_waiting"
                   ],
-                  "additionalProperties": false,
-                  "description": "CODE-SPEC-01 and CODE-TIER-01 (Home docs/design/local-coding-2026-10-17.md section 4.2, code-session-tiers-2026-11-21.md section 3.1). One Code app session, person scope and owner only. `tier` is the person's stored choice and holds across turns and restarts; each turn still clamps it to what the person may run, and Home writes the corrected value back. `model_id` is provenance, never a choice: Home writes the model that answered the last turn from the Stack's reply and never maps a tier to a model. The transcript is the session's message list in the chat message-part shape and is stored like a conversation, not in this record."
+                  "additionalProperties": false
                 }
               }
             }
@@ -69806,7 +69911,8 @@
                       "enum": [
                         "plan",
                         "ask",
-                        "auto_edit"
+                        "auto_edit",
+                        "unattended"
                       ]
                     },
                     "state": {
@@ -69820,6 +69926,7 @@
                         "paused",
                         "done",
                         "failed",
+                        "blocked",
                         "archived"
                       ]
                     },
@@ -70016,6 +70123,48 @@
                       "type": "string",
                       "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                       "description": "Hybrid logical clock: wall_ms:counter:node."
+                    },
+                    "tests": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "exit": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "summary",
+                        "command"
+                      ]
+                    },
+                    "pinned_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "archived_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "unread": {
+                      "type": "boolean"
+                    },
+                    "failure": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "waiting_reason": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "reviews_waiting": {
+                      "type": "number"
                     }
                   },
                   "required": [
@@ -70032,10 +70181,16 @@
                     "created_at",
                     "last_activity_at",
                     "provenance",
-                    "hlc"
+                    "hlc",
+                    "tests",
+                    "pinned_at",
+                    "archived_at",
+                    "unread",
+                    "failure",
+                    "waiting_reason",
+                    "reviews_waiting"
                   ],
-                  "additionalProperties": false,
-                  "description": "CODE-SPEC-01 and CODE-TIER-01 (Home docs/design/local-coding-2026-10-17.md section 4.2, code-session-tiers-2026-11-21.md section 3.1). One Code app session, person scope and owner only. `tier` is the person's stored choice and holds across turns and restarts; each turn still clamps it to what the person may run, and Home writes the corrected value back. `model_id` is provenance, never a choice: Home writes the model that answered the last turn from the Stack's reply and never maps a tier to a model. The transcript is the session's message list in the chat message-part shape and is stored like a conversation, not in this record."
+                  "additionalProperties": false
                 }
               }
             }
@@ -70205,7 +70360,8 @@
                       "enum": [
                         "plan",
                         "ask",
-                        "auto_edit"
+                        "auto_edit",
+                        "unattended"
                       ]
                     },
                     "state": {
@@ -70219,6 +70375,7 @@
                         "paused",
                         "done",
                         "failed",
+                        "blocked",
                         "archived"
                       ]
                     },
@@ -70652,7 +70809,8 @@
                       "enum": [
                         "plan",
                         "ask",
-                        "auto_edit"
+                        "auto_edit",
+                        "unattended"
                       ]
                     },
                     "state": {
@@ -70666,6 +70824,7 @@
                         "paused",
                         "done",
                         "failed",
+                        "blocked",
                         "archived"
                       ]
                     },
@@ -71099,7 +71258,8 @@
                       "enum": [
                         "plan",
                         "ask",
-                        "auto_edit"
+                        "auto_edit",
+                        "unattended"
                       ]
                     },
                     "state": {
@@ -71113,6 +71273,7 @@
                         "paused",
                         "done",
                         "failed",
+                        "blocked",
                         "archived"
                       ]
                     },
@@ -71528,7 +71689,8 @@
                       "enum": [
                         "plan",
                         "ask",
-                        "auto_edit"
+                        "auto_edit",
+                        "unattended"
                       ]
                     },
                     "state": {
@@ -71542,6 +71704,7 @@
                         "paused",
                         "done",
                         "failed",
+                        "blocked",
                         "archived"
                       ]
                     },
