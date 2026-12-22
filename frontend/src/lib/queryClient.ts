@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { SHARED_STALE_MS } from "@/lib/sharedReads";
+import { wireRetryWhenBack } from "@/lib/retryWhenBack";
 
 /** One factory, not a bare `new QueryClient()` at every call site
  * (docs/plans/session-b-ui.md step 3): the hub is a local machine on the
@@ -39,5 +40,7 @@ export function createQueryClient(): QueryClient {
     staleTime: (query: { state: { data: unknown } }) => (summaryOnly(query.state.data) ? 0 : 60_000),
     refetchInterval: (query: { state: { data: unknown; dataUpdateCount: number } }) => (summaryOnly(query.state.data) && query.state.dataUpdateCount < 8 ? 1_500 : false),
   });
+  // CHAT-07: failed lists refill themselves when Home is back (browser online again, or the health read succeeding).
+  wireRetryWhenBack(client);
   return client;
 }
