@@ -114,7 +114,8 @@ describe("a robot's companion: a plain synth or a person's companion", () => {
     const ids = robotLinkChoices(row, "child").map((c) => c.id);
     expect(ids).toContain(mine);
     expect(ids).not.toContain(adultLink);
-    expect(robotLinkChoices(row, "child").find((c) => c.id === mine)?.label).toBe("Rivet (Sage's)");
+    expect(robotLinkChoices(row, "child").find((c) => c.id === mine)?.label).toBe("Sage: Rivet");
+    expect(robotLinkChoices(row, "child").find((c) => c.id === mine)).toMatchObject({ name: "Rivet", person: "Sage", person_id: row.id });
     expect(robotLinkProblem(row, mine)).toBeNull();
   });
 });

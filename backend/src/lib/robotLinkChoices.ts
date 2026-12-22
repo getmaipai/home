@@ -11,7 +11,6 @@ import type { AgeBand } from "@/lib/ageBand";
 import type { PersonRow } from "@/types";
 
 function personOf(id: string): PersonRow | null { return (db.select().from(people).where(and(eq(people.id, id), isNull(people.deletedAt))).get() as PersonRow | undefined) ?? null; }
-const possessive = (name: string): string => (name.endsWith("s") ? `${name}'` : `${name}'s`);
 
 /** Whether this admin may set a robot to this link: the owner's own act for an adult's companion; a minor's only for a manager of that minor. */
 function mayPick(actor: PersonRow, personId: string): boolean {
@@ -20,12 +19,12 @@ function mayPick(actor: PersonRow, personId: string): boolean {
   return speakerAgeBand(person, new Date()) === "adult" || canManage(actor, person);
 }
 
-export function robotLinkChoices(actor: PersonRow, controls: AgeBand): Array<CompanionInfo & { label: string }> {
+export function robotLinkChoices(actor: PersonRow, controls: AgeBand): Array<CompanionInfo & { label: string; person_id: string; person: string }> {
   return listLinkIds().flatMap((id) => {
     const link = readLink(id), info = link ? companionInfo(id) : null;
     if (!link || !info || !companionFits(controls, info.floor) || !mayPick(actor, link.person_id)) return [];
     const person = personOf(link.person_id);
-    return person ? [{ ...info, label: `${info.name} (${possessive(person.displayName)})` }] : [];
+    return person ? [{ ...info, label: `${person.displayName}: ${info.name}`, person_id: person.id, person: person.displayName }] : [];
   });
 }
 

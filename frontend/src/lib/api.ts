@@ -440,7 +440,7 @@ export interface RobotCompanionInfo {
   companion_id: string;
   guise?: string | null;
   /** `audience` is who the companion is for: all (dynamic, any robot), teen or adult (explicit). `type` is the lowest controls level that may use it. */
-  companions: Array<{ id: string; name: string; type: "child" | "teen" | "adult"; audience: "all" | "teen" | "adult" }>;
+  companions: Array<{ id: string; name: string; type: "child" | "teen" | "adult"; audience: "all" | "teen" | "adult"; kind?: "synth" | "person"; person_id?: string; person?: string }>;
   home_location_set: boolean;
   /** The voice the robot speaks in and where it comes from: its own setting, its companion's voice, or Home's default. "default" is the built-in voice. */
   speaking: { voice_id: string; source: "robot" | "companion" | "home"; companion_name?: string };

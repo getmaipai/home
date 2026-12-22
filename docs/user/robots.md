@@ -105,7 +105,7 @@ An owner or admin picks how a robot talks. Open the robot and look for **Compani
 
 A robot with no companion answers with child controls.
 
-A robot has one companion, and it is the same for everyone who talks to it. In the list you can pick a plain synth or a person's own companion. A plain synth talks as it is and keeps no memories: the robot reads none and saves none. A person's companion, shown like "Tessa (Jesse's)", talks with that person's changes, and memories of the conversation are saved to that companion. Only an owner or admin can pick a person's companion. A child's or teen's companion shows only for the adults who manage them. The robot never goes past its controls: if the companion is meant for an older audience than the controls allow, the robot talks as its default instead.
+A robot has one companion, and it is the same for everyone who talks to it. In the list you can pick a plain synth or a person's own companion. A plain synth talks as it is and keeps no memories: the robot reads none and saves none. A person's companion, listed under their name as "Jesse: Tessa", talks with that person's changes, and memories of the conversation are saved to that companion. The list is searchable: type a person's name or a companion's name. Only an owner or admin can pick a person's companion, and a person has one only after they choose a companion for themselves. A child's or teen's companion shows only for the adults who manage them. The robot never goes past its controls: if the companion is meant for an older audience than the controls allow, the robot talks as its default instead.
 
 If you pick a companion the controls do not allow, Home says so and tells you what to do. To lower a robot's controls, change its companion first.
 

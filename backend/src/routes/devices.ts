@@ -421,7 +421,7 @@ const robotCompanionRoute = createRoute({
       controls: z.enum(["child", "teen", "adult"]),
       companion_id: z.string(),
       guise: z.string().nullable(),
-      companions: z.array(z.object({ id: z.string(), name: z.string(), type: z.enum(["child", "teen", "adult"]), audience: z.enum(["all", "teen", "adult"]), tagline: z.string().optional() })),
+      companions: z.array(z.object({ id: z.string(), name: z.string(), type: z.enum(["child", "teen", "adult"]), audience: z.enum(["all", "teen", "adult"]), tagline: z.string().optional(), kind: z.enum(["synth", "person"]), person_id: z.string().optional(), person: z.string().optional() })),
       home_location_set: z.boolean(),
       speaking: z.object({ voice_id: z.string(), source: z.enum(["robot", "companion", "home"]), companion_name: z.string().optional() }),
     }) } }, description: "The robot's assignment, its allowed companions and the voice it speaks in (a voice id, or \"default\" for the built-in one)." },
@@ -445,7 +445,7 @@ devicesRoutes.openapi(robotCompanionRoute, (c) => {
     guise: getHouseholdCompanion(guise)?.companion?.display_name ?? null,
     speaking,
     companion_id: companion?.id ?? "",
-    companions: [...companionsForControls(controls).map((persona) => ({ id: persona.id, name: persona.name, type: persona.floor, audience: persona.audience })), ...robotLinkChoices(c.get("person"), controls).map((persona) => ({ id: persona.id, name: persona.label, type: persona.floor, audience: persona.audience }))],
+    companions: [...companionsForControls(controls).map((persona) => ({ id: persona.id, name: persona.name, type: persona.floor, audience: persona.audience, kind: "synth" as const })), ...robotLinkChoices(c.get("person"), controls).map((persona) => ({ id: persona.id, name: persona.name, type: persona.floor, audience: persona.audience, kind: "person" as const, person_id: persona.person_id, person: persona.person }))],
     home_location_set: typeof getHouseholdSettingValue("household.home") === "string",
   }, 200);
 });

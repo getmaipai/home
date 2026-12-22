@@ -4,12 +4,15 @@ import { Link } from "react-router-dom";
 import { Alert, AlertDescription } from "@maipai/ui/src/ui/alert";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@maipai/ui/src/dashboard/components/ui/field";
 import { Select } from "@maipai/ui/src/primitives/Select";
+import {
+  Combobox, ComboboxCollection, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList,
+} from "@maipai/ui/src/dashboard/components/ui/combobox";
+import { companionGroups, NONE_COMPANION, type CompanionEntry, type CompanionGroup } from "@/apps/settings/robotCompanionGroups";
 import { Section } from "@maipai/ui/src/primitives/Section";
 import { api, type RobotCompanionInfo, type StackVoice } from "@/lib/api";
 import { voiceFriendlyName } from "@/lib/voice/voiceBrowserRows";
 import { errorLine } from "@/lib/hubReachability";
 
-const NONE = "none";
 const CONTROLS = ["child", "teen", "adult"] as const;
 const controlsLabel = (): Record<string, string> => ({ child: i18n._({ id: "Child controls", message: "Child controls" }), teen: i18n._({ id: "Teen controls", message: "Teen controls" }), adult: i18n._({ id: "Adult controls", message: "Adult controls" }) });
 const controlsNote = (): Record<string, string> => ({
@@ -60,14 +63,27 @@ export function RobotCompanionChoices({ deviceId }: { deviceId: string }) {
         </Field>
         <Field>
           <FieldLabel htmlFor={`robot-companion-${deviceId}`}>{i18n._({ id: "Companion", message: "Companion" })}</FieldLabel>
-          <Select
-            aria-label={i18n._({ id: "Companion", message: "Companion" })}
-            value={info.companion_id || NONE}
-            options={[NONE, ...info.companions.map((companion) => companion.id)]}
-            getLabel={(value) => value === NONE ? i18n._({ id: "None (child controls)", message: "None (child controls)" }) : (() => { const companion = info.companions.find((entry) => entry.id === value); return companion ? (companion.audience === "all" ? companion.name : i18n._({ id: "{name} ({audience} only)", message: "{name} ({audience} only)", values: { name: companion.name, audience: companion.audience } })) : value; })()}
+          <Combobox<CompanionEntry>
+            items={companionGroups(info.companions)}
+            value={companionGroups(info.companions).flatMap((group) => group.items).find((entry) => entry.id === (info.companion_id || NONE_COMPANION)) ?? null}
+            onValueChange={(entry) => { if (entry) void save("robot.companion.id", entry.id === NONE_COMPANION ? "" : entry.id); }}
+            itemToStringLabel={(entry) => entry.label}
+            isItemEqualToValue={(a, b) => a.id === b.id}
             disabled={busy}
-            onValueChange={(value) => void save("robot.companion.id", value === NONE ? "" : value)}
-          />
+          >
+            <ComboboxInput aria-label={i18n._({ id: "Companion", message: "Companion" })} placeholder={i18n._({ id: "Search synths and people", message: "Search synths and people" })} disabled={busy} />
+            <ComboboxContent>
+              <ComboboxEmpty>{i18n._({ id: "No companion matches. Try a person's name or a synth's name.", message: "No companion matches. Try a person's name or a synth's name." })}</ComboboxEmpty>
+              <ComboboxList>
+                {(group: CompanionGroup) => (
+                  <ComboboxGroup key={group.value} items={group.items}>
+                    <ComboboxLabel>{group.value}</ComboboxLabel>
+                    <ComboboxCollection>{(entry: CompanionEntry) => <ComboboxItem key={entry.id} value={entry}>{entry.label}</ComboboxItem>}</ComboboxCollection>
+                  </ComboboxGroup>
+                )}
+              </ComboboxList>
+            </ComboboxContent>
+          </Combobox>
           <FieldDescription>{i18n._({ id: "The companion sets how this robot talks. The controls above set which protections apply. Who is speaking does not change either. A teen or adult companion is listed only when the controls allow it.", message: "The companion sets how this robot talks. The controls above set which protections apply. Who is speaking does not change either. A teen or adult companion is listed only when the controls allow it." })}</FieldDescription>
         </Field>
         <FieldDescription>{info.guise ? `Taking on ${info.guise}.` : speakingLine(info.speaking, voices)}</FieldDescription>

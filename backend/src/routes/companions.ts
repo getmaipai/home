@@ -26,7 +26,7 @@ import { companionFits, companionFloor, robotControlsOf, ROBOT_COMPANION_KEY } f
 import { PERSONAS, reloadPersonas, resolvePersona } from "@/lib/persona";
 import { loadManifestOnly } from "@/lib/plugins";
 import { resolvePackageDir } from "@/lib/packageResolve";
-import { createHouseholdCompanion, copyHouseholdCompanion, getHouseholdCompanion, updateHouseholdCompanion, saveHouseholdCompanionPersonality, deleteHouseholdCompanion, setHouseholdCompanionAudience, setHouseholdCompanionStatus, householdCompanionAuthorId, readLink, isLinkId, listLinksFor, resetLinkOverride } from "@/lib/householdCompanions";
+import { createHouseholdCompanion, copyHouseholdCompanion, getHouseholdCompanion, updateHouseholdCompanion, saveHouseholdCompanionPersonality, deleteHouseholdCompanion, setHouseholdCompanionAudience, setHouseholdCompanionStatus, householdCompanionAuthorId, readLink, isLinkId, listLinkIds, listLinksFor, resetLinkOverride } from "@/lib/householdCompanions";
 import { addVersion, approveSheet, deleteVersion, readLook, setRest, setSheetCard, setSheetKey, unapproveSheet, updateSheet, versionOriginalPath, versionPath, normalizePicture, uploadLabel, TalkRecordSchema } from "@/lib/companionLook";
 import { LOOK_STYLE_IDS, stylesForBand, capOfStyle, type LookStyleId } from "@/lib/companionLookStyles";
 import { LOOK_EDIT_PROMPT_LINE, LOOK_JOB_BUSY_LINE, LOOK_PROMPT_REQUIRED_LINE, activeLookJob, canGenerateLook, cancelLookJob, activeLookInfo, pollLookJob, runningSheetJob, startLookEdit, startLookGeneration, startLookSheet } from "@/lib/companionLookJobs";
@@ -652,10 +652,18 @@ companionsRoutes.openapi(defaultRoute, (c) => {
   if (!persona) return c.json({ error: "No such companion" }, 404);
   const refusal = pickRefusal(person, persona);
   if (refusal) return c.json({ error: refusal }, 403);
-  const result = setValue(person, `person:${person.id}`, "persona.active_id", persona.id);
+  // PEOPLE-LINK-01: a person's default is always their own companion (a link), so it lists under their name. A synth becomes a link on the way.
+  let chosenId = persona.id;
+  if (!isLinkId(persona.id)) {
+    const made = chooseSynth(person, persona.id);
+    if (made.ok) chosenId = made.value.id;
+    else if (made.status === 404) return c.json({ error: made.error }, 404);
+    else console.warn(`[companions] ${person.id} could not get a link of ${persona.id} (${made.error}); kept the plain default`);
+  }
+  const result = setValue(person, `person:${person.id}`, "persona.active_id", chosenId);
   if (!result.ok) return c.json({ error: result.error }, 403);
-  publishSettingsChanged(`person:${person.id}`, "persona.active_id", persona.id);
-  return c.json({ default_id: persona.id }, 200);
+  publishSettingsChanged(`person:${person.id}`, "persona.active_id", chosenId);
+  return c.json({ default_id: chosenId }, 200);
 });
 
 const fields = z.object({
@@ -1208,11 +1216,13 @@ companionsRoutes.openapi(unapproveStateRoute, (c) => { const p = c.req.valid("pa
 const deleteTakeRoute = createRoute({ method: "delete", path: "/{id}/states/{state}/{take}", tags: ["Companions"], summary: "Delete a companion clip take", middleware: [requireAuth] as const, request: { params: statesParams }, responses: { 204: { description: "Clip deleted." }, ...errorResponses({ 403: "Only the author or an admin can edit this companion", 404: "No such take", 409: "Clip is approved" }) } });
 companionsRoutes.openapi(deleteTakeRoute, (c) => { const p = c.req.valid("param"), denied = statesAccess(c.get("person"), p.id); if (denied) return refuseWith(c, denied); try { if (!deleteTake(p.id, p.state!, p.take!)) return c.json({ error: "That clip could not be found." }, 404); return c.body(null, 204); } catch (e) { return c.json({ error: e instanceof Error ? e.message : "The clip could not be deleted." }, 409); } });
 function allUseCounts(id: string) {
-  const robots = listDevicesByKind("robot").filter((device) => getDeviceSettingValue(device.id, ROBOT_COMPANION_KEY) === id).length;
+  // PEOPLE-LINK-01: a person's default is a link of the synth, so the synth is in use when one of its links is.
+  const named = new Set([id, ...listLinkIds().filter((linkId) => readLink(linkId)?.synth_id === id)]);
+  const robots = listDevicesByKind("robot").filter((device) => named.has(String(getDeviceSettingValue(device.id, ROBOT_COMPANION_KEY)))).length;
   const rows = db.select().from(people).where(isNull(people.deletedAt)).all() as import("@/types").PersonRow[];
   const peopleCount = rows.filter((person) => {
     const stored = db.select({ value: settingsValues.value }).from(settingsValues).where(and(eq(settingsValues.scope, `person:${person.id}`), eq(settingsValues.key, "persona.active_id"))).get();
-    try { return Boolean(stored && JSON.parse(stored.value) === id); } catch { return false; }
+    try { return Boolean(stored && named.has(JSON.parse(stored.value))); } catch { return false; }
   }).length;
   return { robots, people: peopleCount };
 }
@@ -1318,6 +1328,15 @@ companionsRoutes.openapi(bundledMigrationRoute, async (c) => {
   const last = (await import("@/lib/bundledSynthsMigration")).readLastBundledRun();
   const ids = (action: string) => (last?.lines ?? []).filter((l) => l.action === action).map((l) => l.id);
   return c.json({ ran: !!last, at: last?.at ?? null, seeded: ids("seeded"), refreshed: ids("refreshed"), kept: ids("kept").length, skipped: (last?.lines ?? []).filter((l) => l.action === "skipped").map((l) => ({ id: l.id, why: l.note ?? "skipped" })) }, 200);
+});
+const pointerMigrationRoute = createRoute({ method: "get", path: "/my/pointer-migration", tags: ["Companions"], summary: "What the last boot did with chosen companions that pointed straight at a synth (owner and admins; ids and counts only)", middleware: [requireAuth] as const,
+  responses: { 200: { content: { "application/json": { schema: z.object({ ran: z.boolean(), at: z.string().nullable(), converted: z.number(), kept: z.number(), skipped: z.array(z.object({ person_id: z.string(), note: z.string() })) }) } }, description: "The last run." }, ...errorResponses({ 401: "Not signed in", 403: "Not an owner or admin" }) } });
+companionsRoutes.openapi(pointerMigrationRoute, async (c) => {
+  const actor = c.get("person");
+  if (actor.role !== "owner" && actor.role !== "admin") return c.json({ error: "Only the owner and admins can read this." }, 403);
+  const last = (await import("@/lib/pointerLinksMigration")).readLastPointerRun();
+  const lines = last?.lines ?? [];
+  return c.json({ ran: !!last, at: last?.at ?? null, converted: lines.filter((l) => l.action === "converted").length, kept: lines.filter((l) => l.action === "kept").length, skipped: lines.filter((l) => l.action === "skipped").map((l) => ({ person_id: l.person_id, note: l.note ?? "" })) }, 200);
 });
 const resetOverrideRoute = createRoute({ method: "delete", path: "/{id}/link/overrides/{key}", tags: ["Companions"], summary: "Reset one of your companion's overrides to follow the synth again", middleware: [requireAuth] as const,
   request: { params: z.object({ id: z.string().min(1).max(80).openapi({ param: { name: "id", in: "path" } }), key: z.string().min(1).max(40).openapi({ param: { name: "key", in: "path" } }) }) }, responses: { 200: { content: { "application/json": { schema: z.object({ id: z.string() }) } }, description: "The override is gone; the field follows the synth." }, ...errorResponses({ 400: "Not an override you can reset", 403: "Not your companion", 404: "No such companion" }) } });

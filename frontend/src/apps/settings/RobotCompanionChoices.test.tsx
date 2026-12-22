@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, mock, spyOn } from "bun:test";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { api, type RobotCompanionInfo, type StackVoice } from "@/lib/api";
 import { RobotCompanionChoices } from "@/apps/settings/RobotCompanionChoices";
@@ -28,6 +28,38 @@ describe("RobotCompanionChoices", () => {
     const view = render(<MemoryRouter><RobotCompanionChoices deviceId="d1" /></MemoryRouter>);
     await view.findByText("Speaking in Home's default voice.");
     expect(view.getAllByText(/Adult answers/).length).toBeGreaterThan(0);
+  });
+});
+
+describe("RobotCompanionPicker", () => {
+  const people = (): RobotCompanionInfo => info({
+    controls: "adult", companion_id: "hc-link-bmo-aaaaaa",
+    companions: [
+      { id: "rivet", name: "Rivet", type: "child", audience: "all", kind: "synth" },
+      { id: "hc-link-bmo-aaaaaa", name: "BMO", type: "child", audience: "all", kind: "person", person_id: "person-jesse1", person: "Jesse" },
+      { id: "hc-link-tessa-bbbbbb", name: "Tessa", type: "child", audience: "all", kind: "person", person_id: "person-pippa1", person: "Pippa" },
+    ],
+  });
+  test("shows the chosen person's companion as Person: Companion", async () => {
+    spyOn(api, "stackVoices").mockResolvedValue({ voices: [] });
+    spyOn(api, "robotCompanion").mockResolvedValue(people());
+    const view = render(<MemoryRouter><RobotCompanionChoices deviceId="d1" /></MemoryRouter>);
+    await view.findByText(/Speaking in/);
+    expect((view.getByLabelText("Companion") as HTMLInputElement).value).toBe("Jesse: BMO");
+  });
+  test("lists synths and each person's companions in groups, and search finds a person", async () => {
+    spyOn(api, "stackVoices").mockResolvedValue({ voices: [] });
+    spyOn(api, "robotCompanion").mockResolvedValue(people());
+    const view = render(<MemoryRouter><RobotCompanionChoices deviceId="d1" /></MemoryRouter>);
+    await view.findByText(/Speaking in/);
+    const input = view.getByLabelText("Companion") as HTMLInputElement;
+    input.focus(); fireEvent.keyDown(input, { key: "ArrowDown" }); fireEvent.change(input, { target: { value: "" } });
+    await view.findByText("Synths");
+    expect(view.getAllByText("Jesse").length).toBeGreaterThan(0);
+    expect(view.getAllByText("Pippa").length).toBeGreaterThan(0);
+    fireEvent.change(input, { target: { value: "pippa" } });
+    await view.findByText("Pippa: Tessa");
+    expect(view.queryByText("Rivet")).toBeNull();
   });
 });
 
