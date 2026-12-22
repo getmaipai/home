@@ -19,7 +19,9 @@ async function sage() {
   await new TestClient().post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
   return db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
 }
-const withCard = () => PERSONAS.filter((p) => p.id !== "default" && p.tagline && (p.behavior?.length ?? 0) > 0);
+const LENGTH_HINT = /\b(sentences?|words?|short|brief|briefly|concise|long|longer|length|paragraphs?|syllables?|one-liners?)\b/i;
+const eligible = (p: (typeof PERSONAS)[number]) => (p.behavior ?? []).filter((line) => !LENGTH_HINT.test(line));
+const withCard = () => PERSONAS.filter((p) => p.id !== "default" && p.tagline && eligible(p).length > 0);
 
 test("a companion with a tagline and tic lines gets a small written card carrying them; the default persona gets none", () => {
   const some = withCard();
@@ -28,8 +30,9 @@ test("a companion with a tagline and tic lines gets a small written card carryin
     const card = composePersonaPrompt(persona, "written");
     expect(card).toContain(persona.display_name);
     expect(card).toContain(persona.tagline!);
-    expect(card).toContain(persona.behavior![0]!);
+    expect(card).toContain(eligible(persona)[0]!);
     expect(card.split(/\s+/).length).toBeLessThanOrEqual(70);
+    expect(card).not.toMatch(/\bsentences?\b/i);
   }
   expect(composePersonaPrompt(DEFAULT_PERSONA, "written")).toBe("");
 });
@@ -54,6 +57,6 @@ test("a written chat turn in a companion's conversation sends the model that com
     expect(result.ok).toBe(true);
     const sent = JSON.stringify(stub.requests());
     expect(sent).toContain(persona.tagline!);
-    expect(sent).toContain(persona.behavior![0]!);
+    expect(sent).toContain(eligible(persona)[0]!);
   } finally { stub.stop(); }
 });

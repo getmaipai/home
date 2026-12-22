@@ -526,12 +526,14 @@ export const WRITTEN_ANSWER_GUIDANCE =
 // companion's own behavior lines, each its own sentence. At most 70 words, trimmed by dropping
 // behavior lines first; nothing else (no dial fragments, no examples, no policy text).
 const MAX_WRITTEN_CARD_WORDS = 70;
+const LENGTH_HINT = /\b(sentences?|words?|short|brief|briefly|concise|long|longer|length|paragraphs?|syllables?|one-liners?)\b/i;
 function writtenCard(persona: Persona): string {
   const head = persona.tagline ? `You are ${persona.display_name}, ${persona.tagline}.` : `You are ${persona.display_name}.`;
   let words = head.split(/\s+/).length;
   const parts = [head];
   for (const line of persona.behavior ?? []) {
     if (parts.length >= 3) break; // head plus at most two behavior lines
+    if (LENGTH_HINT.test(line)) continue; // rule: no length hint on adult written chat, so a line about sentences or word counts stays out of the card
     const sentence = /[.!?]$/.test(line) ? line : `${line}.`;
     const count = sentence.split(/\s+/).length;
     if (words + count > MAX_WRITTEN_CARD_WORDS) break;
