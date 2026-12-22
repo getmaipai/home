@@ -31,6 +31,7 @@ import { codeApi, type CodeContext, type CodeMessage, type CodePart, type CodeSe
 import { whereWords } from "./SessionRow";
 import { CODE_UNGROUPED, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stopWords, tierWord } from "./codeTranscript";
 import { messageWords, modeName } from "./codeWords";
+import { codeCommandDescriptions, codeStatusLine, compactFailureLine } from "./codeCommands";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
 import { createChatSpeechAdapter } from "@/apps/chat/chatSpeechAdapter";
 import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
@@ -384,9 +385,9 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   const [, setCommandNotice] = useState<string | null>(null);
   const plan = [...messages].reverse().flatMap((message) => message.parts).find((part) => part.type === "plan");
   const slashCommands = useMemo<ThreadSlashCommand[]>(() => [
-    { id: "compact", label: "/compact", description: i18n._({ id: "Summarize earlier messages to free room", message: "Summarize earlier messages to free room" }), execute: async () => { try { const result = await codeApi.compact(sessionId); setCommandNotice(result.message); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); } catch { setCommandNotice(i18n._({ id: "The thread could not be compacted. Check the coding engine, then try again.", message: "The thread could not be compacted. Check the coding engine, then try again." })); } } },
-    { id: "todo", label: "/todo", description: i18n._({ id: "Show or hide the task card", message: "Show or hide the task card" }), execute: () => setTodoVisible((shown) => !shown) },
-    { id: "status", label: "/status", description: i18n._({ id: "Show mode, model and folder", message: "Show mode, model and folder" }), execute: () => setCommandNotice(`${modeName(session.mode)} · ${state.context?.model_name ?? i18n._({ id: "Model not named", message: "Model not named" })} · ${repoLine(session.repo)}`) },
+    { id: "compact", label: "/compact", description: codeCommandDescriptions.compact(), execute: async () => { try { const result = await codeApi.compact(sessionId); setCommandNotice(result.message); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); } catch { setCommandNotice(compactFailureLine()); } } },
+    { id: "todo", label: "/todo", description: codeCommandDescriptions.todo(), execute: () => setTodoVisible((shown) => !shown) },
+    { id: "status", label: "/status", description: codeCommandDescriptions.status(), execute: () => setCommandNotice(codeStatusLine(session, state.context?.model_name)) },
   ], [queryClient, session, sessionId, state.context?.model_name]);
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

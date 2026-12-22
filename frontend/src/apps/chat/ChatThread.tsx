@@ -5,7 +5,7 @@ import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
 import { api } from "@/lib/api";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 import { useAssistantDataUI, useAssistantToolUI, useAui, useAuiState, type ToolCallMessagePartComponent } from "@assistant-ui/react";
-import { Thread, type ThreadComponents } from "@maipai/ui/src/elements/thread.aui";
+import { Thread, type ThreadComponents, type ThreadSlashCommand } from "@maipai/ui/src/elements/thread.aui";
 import { setPendingChatFolder } from "@/apps/chat/chatThreadListAdapter";
 import { AdminToolFallback, DATA_BINDINGS, MODEL_TRAILING_SLOT, THREAD_SLOTS, TOOL_BINDINGS, type DataBinding, type ToolBinding } from "@/apps/chat/elementBindings";
 import { ChatConnectionBanner } from "@/apps/chat/chatConnectionBanner";
@@ -19,6 +19,12 @@ import { useReplyFace } from "@/apps/chat/useReplyFace";
 import { ASK_MODE, pickedComposerMode, setComposerPick, subscribeComposerMode } from "@/apps/chat/chatComposerHint";
 import { useComposerModes, useComposerState } from "@/shell/composer/composerModes";
 import "@/apps/chat/chatOriginHighlight.css";
+import { useChatWorkspace } from "@/shell/chatWorkspacePane";
+import { codeApi } from "@/apps/code/codeApi";
+import { codeCommandDescriptions, codeStatusLine, compactFailureLine } from "@/apps/code/codeCommands";
+import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@maipai/ui/src/ui/button";
 
 type OriginHighlightStyle = CSSProperties & {
   "--origin-left": string;
@@ -95,6 +101,20 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const ageBand = useContext(ChatAgeBandContext);
+  const { sessionId: workspaceSessionId } = useChatWorkspace();
+  const queryClient = useQueryClient();
+  const [todoVisible, setTodoVisible] = useState(true);
+  const [, setCommandNotice] = useState<string | null>(null);
+  const workspaceTranscript = useQuery({ queryKey: ["code-messages", workspaceSessionId], queryFn: async () => (await codeApi.messagePage(workspaceSessionId!, undefined, 50)).messages, enabled: ageBand === "adult" && Boolean(workspaceSessionId), refetchInterval: 1000 });
+  const workspacePlan = useMemo(() => [...(workspaceTranscript.data ?? [])].reverse().flatMap((message) => message.parts).find((part) => part.type === "plan"), [workspaceTranscript.data]);
+  const workspaceCommands = useMemo<ThreadSlashCommand[] | undefined>(() => {
+    if (ageBand !== "adult" || temporary || !workspaceSessionId) return undefined;
+    return [
+      { id: "compact", label: "/compact", description: codeCommandDescriptions.compact(), execute: async () => { try { const result = await codeApi.compact(workspaceSessionId); setCommandNotice(result.message); void queryClient.invalidateQueries({ queryKey: ["code-messages", workspaceSessionId] }); } catch { setCommandNotice(compactFailureLine()); } } },
+      { id: "todo", label: "/todo", description: codeCommandDescriptions.todo(), execute: () => setTodoVisible((shown) => !shown) },
+      { id: "status", label: "/status", description: codeCommandDescriptions.status(), execute: async () => { try { const [view, context] = await Promise.all([codeApi.view(workspaceSessionId), codeApi.context(workspaceSessionId)]); setCommandNotice(codeStatusLine(view.session, context.model_name)); } catch { setCommandNotice(i18n._({ id: "Workspace status is unavailable.", message: "Workspace status is unavailable." })); } } },
+    ];
+  }, [ageBand, queryClient, temporary, workspaceSessionId]);
   const replyFace = useReplyFace();
   // A new or switched chat (also from a menu item, which closes after the click) is an arrival too.
   const mainThreadId = useAuiState((s) => s.threads.mainThreadId);
@@ -289,6 +309,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
           composerTourId="chat.composer"
           sendButtonTourId="chat.send"
           temporary={temporary}
+          slashCommands={workspaceCommands}
           scrollToBottomOffset={56}
           components={{
             ...THREAD_SLOTS,
@@ -299,6 +320,10 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
             BelowComposer: () => <>
               {THREAD_SLOTS.BelowComposer?.()}
               <ChatWorkspaceCards person={{ age_band: ageBand }} />
+              {workspacePlan?.type === "plan" && workspacePlan.items.length ? <section aria-label={i18n._({ id: "Task list", message: "Task list" })}>
+                <div><h2>{i18n._({ id: "Task list", message: "Task list" })}</h2><Button variant="ghost" size="sm" onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
+                {todoVisible ? <AgentPlan steps={workspacePlan.items.map((item) => item.done ? `✓ ${item.text}` : item.text)} activeIndex={workspacePlan.items.filter((item) => item.done).length} title={i18n._({ id: "Plan", message: "Plan" })} /> : null}
+              </section> : null}
             </>,
             onEditSend,
             sendHeld,
