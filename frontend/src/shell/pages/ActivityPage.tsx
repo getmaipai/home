@@ -19,6 +19,7 @@ import { useContext } from "react";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 import { HouseholdApprovals } from "@/shell/pages/HouseholdApprovals";
+import { approvalBadge } from "@/apps/chat/approvalBadge";
 
 // ACTIVITY-PAGE-01 (PRO-LOOK-01 sections 20 to 25; RULES.md S6, the Activity row) plus ACTIVITY-MERGE-01: the viewer's own jobs and
 // status messages in one list, newest first, grouped by day, each drawn as the kit StatusCard. The hub words every line
@@ -44,6 +45,17 @@ export function ActivityPage() {
   const client = useQueryClient();
   const feed = useActivityFeed();
   const household = useQuery({ queryKey: ["activity-household"], queryFn: api.householdActivity, retry: false, enabled: !!person && isOwnerOrAdminRole(person.role) });
+  const approvals = useQuery({ queryKey: ["household-approvals"], queryFn: api.pendingApprovals, enabled: !!person && ["owner", "admin", "adult"].includes(person.role), retry: false });
+  const decided = useQuery({ queryKey: ["household-decided-approvals"], queryFn: api.decidedApprovals, enabled: !!person && ["owner", "admin", "adult"].includes(person.role), retry: false });
+  const errands = useQuery({ queryKey: ["activity-errands"], queryFn: () => api.errands().then((rows) => (Array.isArray(rows) ? rows : [])), retry: false });
+  const reports = useQuery({ queryKey: ["made-for-you"], queryFn: api.madeForYou, retry: false });
+  const approvalRows = (Array.isArray(approvals.data) ? approvals.data : []).filter((row) => row.personId !== person?.id);
+  const waitingErrands = (errands.data ?? []).filter((row) => row.status === "waiting" && row.question);
+  const finishedErrands = (errands.data ?? []).filter((row) => ["done", "stopped", "failed"].includes(row.status)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const answeredRows = (Array.isArray(decided.data) ? decided.data : []).filter((row) => row.personId === person?.id && row.decidedAt && Date.parse(row.decidedAt) >= cutoff);
+  const reportRows = (reports.data?.items ?? []).slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const needsCount = approvalRows.length + waitingErrands.length;
   const marked = useRef(false);
   const senderIds = [...new Set(feed.items.flatMap((item) => [item.sender?.companion_id, item.companion?.companion_id].filter((id): id is string => !!id)))];
   const stills = useCompanionStills(senderIds);
@@ -122,6 +134,23 @@ export function ActivityPage() {
         <PageHeading eyebrow={i18n._({ id: "Your Home", message: "Your Home" })}>{i18n._({ id: "Activity", message: "Activity" })}</PageHeading>
         {clearable ? <Button type="button" size="sm" shape="pill" variant="outline" disabled={busy} onClick={() => setConfirming(true)}>{i18n._({ id: "Clear all", message: "Clear all" })}</Button> : null}
       </header>
+      <section aria-label={i18n._({ id: "Inbox", message: "Inbox" })} className="flex flex-col gap-3">
+        <h2 className="text-section font-semibold">{i18n._({ id: "Inbox", message: "Inbox" })}{needsCount ? ` ${approvalBadge(needsCount)}` : ""}</h2>
+        <section aria-label={i18n._({ id: "Needs you", message: "Needs you" })} className="flex flex-col gap-2">
+          <h3 className="text-supporting font-semibold text-muted-foreground">{i18n._({ id: "Needs you", message: "Needs you" })}</h3>
+          {approvalRows.length === 0 && waitingErrands.length === 0 ? <p className="text-muted-foreground">{i18n._({ id: "Nothing needs you right now.", message: "Nothing needs you right now." })}</p> : null}
+          {person && ["owner", "admin", "adult"].includes(person.role) ? <HouseholdApprovals /> : null}
+          {waitingErrands.map((row) => <StatusCard key={row.id} kind="waiting" stateWord={i18n._({ id: "Waiting", message: "Waiting" })} title={row.goal} line={row.question ?? undefined} icon={leadIcon("waiting")} action={{ label: i18n._({ id: "Open", message: "Open" }), onSelect: () => navigate(`/errands/${encodeURIComponent(row.id)}`) }} />)}
+        </section>
+        <section aria-label={i18n._({ id: "Answered", message: "Answered" })} className="flex flex-col gap-2">
+          <h3 className="text-supporting font-semibold text-muted-foreground">{i18n._({ id: "Answered", message: "Answered" })}</h3>
+          {answeredRows.length === 0 ? <p className="text-muted-foreground">{i18n._({ id: "Nothing answered in the last 7 days.", message: "Nothing answered in the last 7 days." })}</p> : answeredRows.map((row) => <StatusCard key={row.id} kind="done" stateWord={row.status === "approved" ? i18n._({ id: "Approved", message: "Approved" }) : i18n._({ id: "Denied", message: "Denied" })} title={i18n._({ id: "You answered {summary}", message: "You answered {summary}", values: { summary: row.summary } })} icon={leadIcon("done")} />)}
+        </section>
+        <section aria-label={i18n._({ id: "Finished", message: "Finished" })} className="flex flex-col gap-2">
+          <h3 className="text-supporting font-semibold text-muted-foreground">{i18n._({ id: "Finished", message: "Finished" })}</h3>
+          {finishedErrands.length === 0 && reportRows.length === 0 ? <p className="text-muted-foreground">{i18n._({ id: "Nothing finished yet.", message: "Nothing finished yet." })}</p> : [...finishedErrands.map((row) => ({ at: row.created_at, id: `errand:${row.id}`, title: row.goal, line: row.result ?? row.error ?? undefined, failed: row.status === "failed", href: `/errands/${encodeURIComponent(row.id)}` })), ...reportRows.map((row) => ({ at: row.created_at, id: `report:${row.id}`, title: row.title, line: undefined, failed: false, href: "errand_id" in row.open ? `/errands/${encodeURIComponent(row.open.errand_id)}` : `/chat?conversation=${encodeURIComponent(row.open.conversation_id)}` }))].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).map((row) => <StatusCard key={row.id} kind={row.failed ? "problem" : "done"} stateWord={row.failed ? i18n._({ id: "Could not finish", message: "Could not finish" }) : i18n._({ id: "Done", message: "Done" })} title={row.title} line={row.line} icon={leadIcon(row.failed ? "failed" : "done")} action={{ label: i18n._({ id: "Open", message: "Open" }), onSelect: () => navigate(row.href) }} />)}
+        </section>
+      </section>
       {clearFailed ? (
         <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "Activity was not cleared", message: "Activity was not cleared" })} line={i18n._({ id: "Check that this computer is online, then try again.", message: "Check that this computer is online, then try again." })} icon={leadIcon("failed")} />
       ) : null}
@@ -144,7 +173,6 @@ export function ActivityPage() {
       {muted === "thread-failed" ? (
         <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "The conversation was not muted", message: "The conversation was not muted" })} line={i18n._({ id: "Check that this computer is online, then try again.", message: "Check that this computer is online, then try again." })} icon={leadIcon("failed")} />
       ) : null}
-      <HouseholdApprovals />
       <AsyncState
         data={feed.activity.data ?? (feed.items.length ? { items: [], seenAt: null, dot: "none" as const } : undefined)}
         error={feed.isError && feed.items.length === 0}

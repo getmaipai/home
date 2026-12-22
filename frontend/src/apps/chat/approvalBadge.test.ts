@@ -7,5 +7,6 @@ test("the count on the rail", () => {
   expect(approvalBadge(Number.NaN)).toBeNull();
   expect(approvalBadge(3)).toBe("3");
   expect(approvalBadge(9)).toBe("9");
-  expect(approvalBadge(12)).toBe("9+");
+  expect(approvalBadge(12)).toBe("12");
+  expect(approvalBadge(120)).toBe("99+");
 });

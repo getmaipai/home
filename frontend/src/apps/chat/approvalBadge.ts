@@ -2,7 +2,7 @@ import { i18n } from "@lingui/core";
 
 export function approvalBadge(count: number): string | null {
   if (!Number.isFinite(count) || count < 1) return null;
-  return count > 9 ? "9+" : String(count);
+  return count > 99 ? "99+" : String(count);
 }
 
 export function approvalBadgeLabel(count: number): string | undefined {
