@@ -332,6 +332,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/AmbientCompanionPane.tsx` | AMBIENT_QUICK_ACTIONS, ambientQuickActionsForApp, ambientQuickActionPrompt, companionActivityItems, readAmbientPaneState, isProtectedReply |
 | `frontend/src/shell/BrowserAlerts.tsx` | shouldShowBrowserAlert, requestBrowserAlertPermission, BrowserAlerts |
 | `frontend/src/shell/ChatWorkspaceCards.tsx` | ChatWorkspaceCards |
+| `frontend/src/shell/ChatWorkspaceControls.tsx` | ChatWorkspaceControls |
 | `frontend/src/shell/ChatWorkspaceTabs.tsx` | ChatWorkspaceTabs |
 | `frontend/src/shell/CompanionMadeFiles.tsx` | CompanionMadeFiles |
 | `frontend/src/shell/CueMotion.tsx` | CueMotion |
