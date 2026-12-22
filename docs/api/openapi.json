@@ -122997,6 +122997,99 @@
         }
       }
     },
+    "/api/companions/my/link-migration": {
+      "get": {
+        "tags": [
+          "Companions"
+        ],
+        "summary": "What the last boot did with old copied synths (owner and admins)",
+        "responses": {
+          "200": {
+            "description": "Empty when no copy was found or the hub has not run the check yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ran": {
+                      "type": "boolean"
+                    },
+                    "at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "converted": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "merged": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "left_untouched": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "why": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "why"
+                        ]
+                      }
+                    },
+                    "repoints": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "ran",
+                    "at",
+                    "converted",
+                    "merged",
+                    "left_untouched",
+                    "repoints"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner and admins can read this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/companions/{id}/link/overrides/{key}": {
       "delete": {
         "tags": [
