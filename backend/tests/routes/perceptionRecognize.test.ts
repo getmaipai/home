@@ -9,6 +9,8 @@ import { createApiKey } from "@/lib/apiKeys";
 import { __setPerceptionDepsForTests } from "@/routes/perception";
 import { robotSource } from "@/lib/perception/intake";
 import { app } from "@/app";
+import { setHouseholdSettingValue } from "@/lib/settings";
+import { storeRobotCredential } from "@/lib/robotCredentials";
 
 export const LAN = { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } };
 import type { RecognitionRequest } from "@maipai/spec/gen/ts/recognition-request.js";
@@ -60,7 +62,9 @@ describe("POST /api/perception/recognize", () => {
 
   test("a paired robot gets surface robot and its own source id, whatever it sent", async () => {
     const { ownerRow } = await household();
+    setHouseholdSettingValue("home.robots.enabled", true);
     const { token, deviceId } = issueDeviceToken(ownerRow.id, "robot", "StackChan", ["mic", "speaker", "camera"]);
+    storeRobotCredential(deviceId, "192.0.2.10", "pollen", "a-freshly-rotated-password");
     const robot = new TestClient();
     expect((await robot.post("/api/auth/devices/redeem", { token })).status).toBe(200);
     const res = await recognizeAs(robot);
