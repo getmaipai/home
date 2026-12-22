@@ -993,7 +993,7 @@ describe("turnNext.ts: APPROVE-CARD-01, the confirm card's wire shape and its st
     expect(outcomes.some((o) => o.packageId === "lock-doors" && o.status === "pending" && o.via === "confirm")).toBe(true);
     // Persisted on the row too (chatHistoryAdapter.ts's own reload path
     // reads it from here, not from the live TurnValue).
-    expect(row?.confirm ? (JSON.parse(row.confirm as unknown as string) as { package_id: string; open: boolean }) : null).toEqual({ package_id: "lock-doors", open: true, prompt: "Go ahead and lock the front door?" });
+    expect(row?.confirm ? (JSON.parse(row.confirm as unknown as string) as { package_id: string; open: boolean; prompt?: string }) : null).toEqual({ package_id: "lock-doors", open: true, prompt: "Go ahead and lock the front door?" });
   });
 
   test("a temporary conversation's own asked turn carries no confirm field - setPendingAsk/getPendingAsk are no-ops there, so a card promising a resumable confirm would lie", async () => {

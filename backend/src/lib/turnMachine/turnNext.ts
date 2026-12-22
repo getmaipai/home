@@ -1213,7 +1213,7 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
     }
     value = buildTurnValue(state, startedAt, "confirm", ask?.writeQueue?.length ? `${promptText} (1 of ${ask.writeQueue.length + 1})` : promptText, undefined, undefined, undefined, contextSegments);
     const editableFields = ask && !ask.fields && !ask.fromForm ? cardEditableFields(ask.args) : [];
-    if (ask && !ask.fields && !temporary && !state.ephemeral) value.confirm = { package_id: ask.packageId, open: true, prompt: promptText, ...(editableFields.length ? { fields: editableFields } : {}) };
+    if (ask && !ask.fields && !temporary && !state.ephemeral) value.confirm = { package_id: ask.packageId, open: true, ...(editableFields.length ? { fields: editableFields } : { prompt: promptText }) };
     if (ask?.fields && ask.expiresAt && !temporary && !state.ephemeral) value.ask = { turn_id: state.turnId, prompt: ask.prompt, fields: ask.fields, expires_at: ask.expiresAt };
   } else if (finalState === "refused") {
     // A review caught this reading `step` (SafetyOutput there, not
