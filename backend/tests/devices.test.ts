@@ -704,3 +704,39 @@ describe("GET /api/devices/:id/robot-password-status", () => {
     expect(await after.json()).toEqual({ rotated: true });
   });
 });
+
+describe("ROBOT-NET-03: leased ports and the gateway device stamp", () => {
+  test("hub-endpoints lists the robot's leased ports by role, and only that robot's", async () => {
+    const { personId } = await owner();
+    const { token, deviceId } = issueDeviceToken(personId, "robot", "Reachy");
+    storeRobotCredential(deviceId, "test-host", "pollen", "rotated-test-password");
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { dataDir } = await import("@/lib/paths");
+    mkdirSync(join(dataDir, "robots", deviceId), { recursive: true });
+    writeFileSync(join(dataDir, "robots", deviceId, "host.json"), JSON.stringify({ deviceId, label: "Reachy", personId, ports: { control: 62900, voice: 62901 }, serve: "gateway", createdAt: new Date().toISOString() }));
+    const robot = new TestClient();
+    expect((await robot.post("/api/auth/devices/redeem", { token })).status).toBe(200);
+    const body = await (await robot.get("/api/devices/me/hub-endpoints")).json() as Array<{ ports?: Record<string, number> }>;
+    expect(body.length).toBeGreaterThan(0);
+    expect(body.every((row) => row.ports?.control === 62900 && row.ports?.voice === 62901)).toBe(true);
+    const other = issueDeviceToken(personId, "robot", "Other");
+    storeRobotCredential(other.deviceId, "test-host-2", "pollen", "rotated-test-password");
+    const second = new TestClient();
+    await second.post("/api/auth/devices/redeem", { token: other.token });
+    const rows = await (await second.get("/api/devices/me/hub-endpoints")).json() as Array<{ ports?: Record<string, number> }>;
+    expect(rows.every((row) => row.ports === undefined)).toBe(true);
+  });
+
+  test("the gateway device stamp can only narrow a session", async () => {
+    const { client: admin, personId } = await owner();
+    const { token, deviceId } = issueDeviceToken(personId, "robot", "Reachy");
+    storeRobotCredential(deviceId, "test-host", "pollen", "rotated-test-password");
+    const robot = new TestClient();
+    await robot.post("/api/auth/devices/redeem", { token });
+    expect((await robot.get("/api/devices/me/hub-endpoints", { "x-maipai-gateway-device": deviceId })).status).toBe(200);
+    expect((await robot.get("/api/devices/me/hub-endpoints", { "x-maipai-gateway-device": "device-other1" })).status).toBe(403);
+    expect((await robot.get("/api/devices/me/hub-endpoints")).status).toBe(200);
+    expect((await admin.get("/api/devices", { "x-maipai-gateway-device": deviceId })).status).toBe(403);
+  });
+});
