@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { APP_CATALOG } from "@/shell/appCatalog";
-import { AUTO_COLLAPSE_PREFIXES, RAIL_GROUPS, RAIL_GROUP_BY_APP_ID, railGroupForApp, railAutoCollapseActive, railItemsForCatalog, routeAutoCollapses } from "@/shell/railGroups";
+import { ALWAYS_IN_RAIL, AUTO_COLLAPSE_PREFIXES, RAIL_GROUPS, RAIL_GROUP_BY_APP_ID, railGroupForApp, railAutoCollapseActive, railItemsForCatalog, routeAutoCollapses } from "@/shell/railGroups";
 
 describe("rail group mapping", () => {
   test("covers every core catalog route and keeps Main heading free", () => {
@@ -8,8 +8,9 @@ describe("rail group mapping", () => {
     expect(RAIL_GROUPS[0]).toEqual({ id: "main" });
   });
 
-  test("the media group is headed Media, holds Audio, Video, Image and Elements, and all four are there even when nothing is pinned", () => {
-    expect(RAIL_GROUPS.find((group) => group.id === "create")?.label).toBe("Media");
+  test("the main menu has only the four fixed destinations when nothing is pinned", () => {
+    expect(RAIL_GROUPS.some((group) => group.id === "create")).toBe(false);
+    expect(ALWAYS_IN_RAIL.size).toBe(0);
     for (const to of ["/apps/audio", "/apps/video", "/apps/image", "/apps/elements"]) expect(railGroupForApp(to)).toBe("create");
     expect(railGroupForApp("/apps/code")).toBe("main");
     const apps = [
@@ -17,12 +18,16 @@ describe("rail group mapping", () => {
       { to: "/apps/video", label: "Video", icon: "film", description: "" },
       { to: "/apps/image", label: "Image", icon: "image", description: "" },
       { to: "/apps/elements", label: "Elements", icon: "layers", description: "" },
+      { to: "/apps/code", label: "Code", icon: "code", description: "" },
     ] as unknown as Parameters<typeof railItemsForCatalog>[0];
-    const none = railItemsForCatalog(apps, []).map((item) => item.href);
-    expect(none).toContain("/apps/audio");
-    expect(none).toContain("/apps/video");
-    expect(none).toContain("/apps/image");
-    expect(none).toContain("/apps/elements");
+    const core = ["/chat", "/media", "/files", "/people"];
+    expect(railItemsForCatalog([], []).map((item) => item.href)).toEqual(core);
+    expect(railItemsForCatalog([], [], [{ id: "extra", label: "Activity", icon: "activity", href: "/activity", group: "tools" }]).map((item) => item.href)).toEqual(["/activity", ...core]);
+    expect(railItemsForCatalog(apps, []).map((item) => item.href)).toEqual(core);
+    for (const app of apps) {
+      expect(railItemsForCatalog(apps, [app.to]).map((item) => item.href)).toContain(app.to);
+      expect(railItemsForCatalog(apps, []).map((item) => item.href)).not.toContain(app.to);
+    }
   });
 
   test("routes owning a side column auto-collapse, with siblings staying open", () => {

@@ -59,11 +59,11 @@ afterEach(() => {
 });
 
 describe("the rail's apps", () => {
-  test("Weather is in the rail on first load with no pins saved, and Notes is only on the All apps page", async () => {
+  test("unselected apps stay on All apps and a person's pinned apps appear in the rail", async () => {
     start();
     const view = open();
-    const link = await rail(view).findByRole("link", { name: "Weather" });
-    expect(link.getAttribute("href")).toBe("/apps/weather");
+    await rail(view).findByRole("link", { name: "All apps" });
+    expect(rail(view).getByRole("link", { name: "Weather" }).getAttribute("href")).toBe("/apps/weather");
     expect(rail(view).queryByRole("link", { name: "Notes" })).toBeNull();
     fireEvent.click(rail(view).getByRole("link", { name: "All apps" }));
     expect(await view.findByText("Notes")).toBeTruthy();
@@ -115,7 +115,7 @@ describe("the rail's apps", () => {
     expect(view.queryByText("Weather")).toBeNull();
   });
 
-  test("with no package apps the rail still has Reminders and Clock starred, an All apps entry, and Wikipedia left for the person to star", async () => {
+  test("with no package apps the rail has the primary list, default pins and All apps", async () => {
     rows = [];
     start();
     const view = open();
@@ -142,19 +142,17 @@ describe("the rail's apps", () => {
     await within(drawer).findByRole("link", { name: "Weather" });
   });
 
-  test.each(["/clock", "/reminders"]) ("core navigation is present at every S3 width on %s", async (path) => {
+  test.each(["/clock", "/reminders"]) ("the primary list is present at every S3 width on %s", async (path) => {
     start();
     for (const width of [360, 402, 874, 744, 1440]) {
       const view = open(path, width);
       if (width >= 640) {
-        expect(await rail(view).findByRole("link", { name: "Reminders" })).toBeTruthy();
-        expect(rail(view).getByRole("link", { name: "Clock" })).toBeTruthy();
+        for (const label of ["Chat", "Media", "Library", "Family", "Activity", "All apps", "Reminders", "Clock"]) expect(await rail(view).findByRole("link", { name: label })).toBeTruthy();
       } else {
         expect(view.queryByRole("navigation", { name: "Primary navigation" })).toBeNull();
         await act(async () => { fireEvent.click(await view.findByRole("button", { name: "Open menu" })); });
         const drawer = await view.findByRole("dialog");
-        expect(within(drawer).getByRole("link", { name: "Reminders" })).toBeTruthy();
-        expect(within(drawer).getByRole("link", { name: "Clock" })).toBeTruthy();
+        for (const label of ["Chat", "Media", "Library", "Family", "Activity", "All apps", "Reminders", "Clock"]) expect(within(drawer).getByRole("link", { name: label })).toBeTruthy();
       }
       cleanup();
     }

@@ -84,11 +84,12 @@ describe("RULES S3 in es", () => {
       const view = open(path, width);
       if (width >= 640) {
         const rail = within(await view.findByRole("navigation", { name: kitI18n._({ id: "ui.Primary navigation", message: "Primary navigation" }) }) as HTMLElement);
-        expect(await rail.findByRole("link", { name: t("Reminders") })).toBeTruthy();
-        expect(rail.getByRole("link", { name: t("Clock") })).toBeTruthy();
+        for (const label of ["Chat", "Media", "Library", "Family"]) expect(rail.getByRole("link", { name: label })).toBeTruthy(); // core entries are not translated yet
+        for (const label of ["Activity", "All apps", "Reminders", "Clock"]) expect(rail.getByRole("link", { name: t(label) })).toBeTruthy();
       } else {
         await act(async () => { fireEvent.click(await view.findByRole("button", { name: kitI18n._({ id: "ui.Open menu", message: "Open menu" }) })); });
         const drawer = await view.findByRole("dialog");
+        for (const label of ["Activity", "All apps"]) expect(within(drawer).getByRole("link", { name: t(label) })).toBeTruthy();
         expect(within(drawer).getByRole("link", { name: t("Reminders") })).toBeTruthy();
         expect(within(drawer).getByRole("link", { name: t("Clock") })).toBeTruthy();
       }
