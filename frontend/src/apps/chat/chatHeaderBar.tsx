@@ -186,6 +186,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const stills = useCompanionStills(data?.companions.map(({ id }) => id) ?? []);
   const [renaming, setRenaming] = useState(false);
   const [open, setOpen] = useState(false);
+  const [workspacePickerOpen, setWorkspacePickerOpen] = useState(false);
   const [identityNotice, setIdentityNotice] = useState("");
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const switchedReplySignal = useRef<string | number | undefined>(undefined);
@@ -218,6 +219,33 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   // companion-shells bar run edge to edge, so they leave room for it; the desktop header already reserves it (pe-28).
   const reserveEnd = !onPhone && !inBar && (shells || phoneRow);
   if (inBar) phoneRow = true;
+  const workspaceAllowed = data.person?.age_band === "adult" && data.conversationExists === true && Boolean(data.conversationId) && Boolean(data.codingSessions?.length) && Boolean(data.onWorkspaceChange);
+  const selectWorkspace = async (sessionId: string | null) => {
+    try {
+      await data.onWorkspaceChange?.(sessionId);
+      setWorkspacePickerOpen(false);
+    } catch { /* The bridge reports failed saves through the app's mutation path. */ }
+  };
+  const workspaceItems = workspaceAllowed ? <>
+    <DropdownMenuSeparator />
+    {data.codingSessionId ? <>
+      <DropdownMenuItem onSelect={() => setWorkspacePickerOpen(true)}>{i18n._({ id: "Change workspace", message: "Change workspace" })}</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => void selectWorkspace(null)}>{i18n._({ id: "Detach workspace", message: "Detach workspace" })}</DropdownMenuItem>
+    </> : <DropdownMenuItem onSelect={() => setWorkspacePickerOpen(true)}>{i18n._({ id: "Attach a workspace", message: "Attach a workspace" })}</DropdownMenuItem>}
+  </> : null;
+  const workspacePicker = (
+    <Dialog open={workspacePickerOpen} onOpenChange={setWorkspacePickerOpen}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{i18n._({ id: "Choose a workspace", message: "Choose a workspace" })}</DialogTitle>
+          <DialogDescription>{i18n._({ id: "Choose one of your coding sessions to attach to this chat.", message: "Choose one of your coding sessions to attach to this chat." })}</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-1">
+          {data.codingSessions?.map((session) => <Button key={session.id} type="button" variant="ghost" onClick={() => void selectWorkspace(session.id)}>{session.title}</Button>)}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 
   const actions = (
     <>
@@ -229,12 +257,14 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
         <DropdownMenuContent align="end" density="compact">
           {onHistory ? <><DropdownMenuItem onClick={onHistory}><HistoryIcon className="size-4" />{i18n._({ id: "Chat history", message: "Chat history" })}</DropdownMenuItem><DropdownMenuSeparator /></> : null}
           <DropdownMenuItem onClick={() => setRenaming(true)}><PencilIcon className="size-4" />{i18n._({ id: "Rename", message: "Rename" })}</DropdownMenuItem>
+          {workspaceItems}
           {data.pinnable ? <DropdownMenuItem onClick={() => void data.onPinChange(!data.pinned)}>{data.pinned ? <PinOffIcon className="size-4" /> : <PinIcon className="size-4" />}{data.pinned ? "Unpin" : "Pin"}</DropdownMenuItem> : null}
           <DropdownMenuItem onClick={() => void data.onArchive()}><ArchiveIcon className="size-4" />{i18n._({ id: "Archive", message: "Archive" })}</DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onClick={() => void data.onDelete()}><TrashIcon className="size-4" />{i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>
           {data.ttsAvailable ? <><DropdownMenuSeparator /><DropdownMenuCheckboxItem checked={data.autoReadReplies} onCheckedChange={data.onAutoReadRepliesChange}>{i18n._({ id: "Read replies aloud", message: "Read replies aloud" })}</DropdownMenuCheckboxItem></> : null}
         </DropdownMenuContent>
       </DropdownMenu>
+      {workspacePicker}
     </>
   );
   const companionId = data.conversationExists ? data.companionId : data.companionId ?? data.defaultCompanionId ?? null;
@@ -264,6 +294,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
             <ChatHeaderRename title={data.title} onRename={data.onRename} onDone={() => setRenaming(false)} commitOnBlur={false} />
           </DialogContent>
         </Dialog>
+        {workspacePicker}
       </>
     );
   }
@@ -311,6 +342,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
               <DropdownMenuItem onClick={() => setRenaming(true)}>
                 <PencilIcon className="size-4" />
                 {i18n._({ id: "Rename", message: "Rename" })}</DropdownMenuItem>
+              {workspaceItems}
               {data.pinnable ? (
                 <DropdownMenuItem onClick={() => void data.onPinChange(!data.pinned)}>
                   {data.pinned ? <PinOffIcon className="size-4" /> : <PinIcon className="size-4" />}
@@ -337,6 +369,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
           </DropdownMenu>
         </>
       )}
+      {workspacePicker}
     </div>
   );
 }

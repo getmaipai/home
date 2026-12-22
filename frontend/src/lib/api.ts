@@ -15,6 +15,7 @@ import type { MemoryRecord } from "@maipai/spec/gen/ts/memory-record.js";
 import type { PackageManifest } from "@maipai/spec/gen/ts/manifest.js";
 import type { Issue } from "@maipai/spec/gen/ts/issue.js";
 import type { Conversation } from "@maipai/spec/gen/ts/conversation.js";
+import type { ConversationSummary as ConversationSummaryWire } from "@maipai/home-backend/src/wire";
 import type { ChatFolder } from "@maipai/spec/gen/ts/chat-folder.js";
 import type { ReplyFeedback } from "@maipai/spec/gen/ts/reply-feedback.js";
 import type { Entity } from "@maipai/spec/gen/ts/entity.js";
@@ -55,6 +56,7 @@ export type PersonalWatchView = { id: string; source: "mail" | "calendar"; about
 import type { Share } from "@maipai/spec/gen/ts/share.js";
 import type { SttStatusResponse } from "@maipai/spec/voice/ts/sttTypes.js";
 import type { SearchGroup, WebSearchResponse } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderSearch";
+export type ConversationSummary = ConversationSummaryWire & { coding_session_id: string | null };
 import type {
   Roster,
   TurnValue,
@@ -63,7 +65,6 @@ import type {
   StructuredPart,
   ConversationTurnRow,
   ConversationTurnWithMemoryIds,
-  ConversationSummary,
   ResolvedSetting,
   BackupInfo,
   HardwareInfo,
@@ -339,7 +340,7 @@ export type { TurnErrorDetail };
 /** MODEL-SWITCH-01: where the choice of one catalog chat model stands. */
 export type ChatModelChoice = { modelId: string; status: "none" | "downloading" | "loading" | "ready" | "failed"; reason?: string; jobs?: string[] };
 export interface WaterfallOffsets { context_end_ms: number | null; prefill_end_ms: number | null; first_token_ms: number | null; first_sentence_ms: number | null; first_audio_ms: number | null; total_ms: number | null }
-export type { Roster, TurnValue, Media, TurnStreamEvent, StructuredPart, ConversationTurnRow, ConversationTurnWithMemoryIds, ConversationSummary, ResolvedSetting, BackupInfo, HardwareInfo, ModelFit, ChatModelOption, ChatModelsResponse, ChatCapabilities, EngineStatus, EngineStatsSample, StackVoice, RoutingStats, PrivacyConnection, PendingRestore, CommandRow, CommandAction, NotificationDeliveryView, HealthStatus, EngineHealthEntry, Dashboard, SetupChecklistItem, DashboardActivityRow, DashboardTurnsPerDay, DashboardEngineCounts, StackRoleId, StackRoleInfo, StackEngineInfo, StackBudget, StackHealthItem, EnginesOverview, EnginesHealth, BareCompareEvent, BareCompareTrace, TurnStats, Performance, PerformanceTurns, PerformanceTurnDayStats, PerformanceEngineStats, PerformanceQueues, PerformanceLabels, PerformanceLayers, PerformanceLayerStats, PerformanceEngines, PerformanceHardware, PerformanceDisk, PersonStorageRow, StorageUsageOverview };
+export type { Roster, TurnValue, Media, TurnStreamEvent, StructuredPart, ConversationTurnRow, ConversationTurnWithMemoryIds, ResolvedSetting, BackupInfo, HardwareInfo, ModelFit, ChatModelOption, ChatModelsResponse, ChatCapabilities, EngineStatus, EngineStatsSample, StackVoice, RoutingStats, PrivacyConnection, PendingRestore, CommandRow, CommandAction, NotificationDeliveryView, HealthStatus, EngineHealthEntry, Dashboard, SetupChecklistItem, DashboardActivityRow, DashboardTurnsPerDay, DashboardEngineCounts, StackRoleId, StackRoleInfo, StackEngineInfo, StackBudget, StackHealthItem, EnginesOverview, EnginesHealth, BareCompareEvent, BareCompareTrace, TurnStats, Performance, PerformanceTurns, PerformanceTurnDayStats, PerformanceEngineStats, PerformanceQueues, PerformanceLabels, PerformanceLayers, PerformanceLayerStats, PerformanceEngines, PerformanceHardware, PerformanceDisk, PersonStorageRow, StorageUsageOverview };
 export type { ReplyFeedback };
 export type { MemoryRecord };
 export type { Entity };
@@ -1546,10 +1547,12 @@ export const api = {
     request<Conversation>(`/api/conversations/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ folder_id: folderId }) }),
   setConversationCompanion: (id: string, companionId: string | null) =>
     request<Conversation>(`/api/conversations/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ companion_id: companionId }) }),
+  setConversationWorkspace: (id: string, sessionId: string | null) =>
+    request<Conversation>(`/api/conversations/${encodeURIComponent(id)}/workspace`, { method: "PUT", body: JSON.stringify({ session_id: sessionId }) }),
   setConversationPlacement: (id: string, placement: "chat" | "side") =>
     request<Conversation>(`/api/conversations/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ placement }) }),
   resumeConversation: (id: string) => request<Conversation>(`/api/conversations/${encodeURIComponent(id)}/resume`, { method: "POST" }),
-  conversation: (id: string) => request<Conversation>(`/api/conversations/${encodeURIComponent(id)}`),
+  conversation: (id: string) => request<Conversation & { coding_session_id?: string | null }>(`/api/conversations/${encodeURIComponent(id)}`),
   setConversationSettings: (id: string, settings: Record<string, unknown>) =>
     request<Conversation>(`/api/conversations/${encodeURIComponent(id)}`, {
       method: "PATCH",

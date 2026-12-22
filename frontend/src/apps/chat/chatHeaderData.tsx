@@ -34,6 +34,11 @@ export interface ChatHeaderData {
   onArchive: () => Promise<void>;
   companionId: string | null;
   conversationExists?: boolean;
+  person?: import("@/lib/api").Roster;
+  conversationId?: string;
+  codingSessionId?: string | null;
+  codingSessions?: Array<{ id: string; title: string }>;
+  onWorkspaceChange?: (sessionId: string | null) => Promise<void>;
   companionName?: string;
   assistantReplySignal?: string | number;
   companionSpeaking?: boolean;
@@ -101,6 +106,11 @@ export function useSetChatHeaderData(data: ChatHeaderData | null): void {
   const pinned = data?.pinned;
   const companionId = data?.companionId;
   const conversationExists = data?.conversationExists;
+  const person = data?.person;
+  const conversationId = data?.conversationId;
+  const codingSessionId = data?.codingSessionId;
+  const codingSessions = data?.codingSessions?.map(({ id, title }) => `${id}\u0000${title}`).join("\u0001");
+  const onWorkspaceChange = data?.onWorkspaceChange;
   const defaultCompanionId = data?.defaultCompanionId;
   const companions = data?.companions?.map(({ id, name, tagline, portrait }) => `${id}\u0000${name}\u0000${tagline ?? ""}\u0000${portrait ?? ""}`).join("\u0001");
   const companionName = data?.companionName;
@@ -113,5 +123,5 @@ export function useSetChatHeaderData(data: ChatHeaderData | null): void {
     setData(dataRef.current);
     return () => setData(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberately narrower than `data` itself; see this function's own comment above.
-  }, [data === null, title, ttsAvailable, autoReadReplies, pinnable, pinned, companionId, conversationExists, companionName, assistantReplySignal, companionSpeaking, defaultCompanionId, companions, sheetOpen, inShellBar, companionActivityLine, setData]);
+  }, [data === null, title, ttsAvailable, autoReadReplies, pinnable, pinned, companionId, conversationExists, person?.id, person?.age_band, conversationId, codingSessionId, codingSessions, onWorkspaceChange, companionName, assistantReplySignal, companionSpeaking, defaultCompanionId, companions, sheetOpen, inShellBar, companionActivityLine, setData]);
 }
