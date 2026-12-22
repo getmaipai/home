@@ -42,6 +42,36 @@ async function setup(mode: string) {
 }
 
 describe("CODE-13 unattended run", () => {
+  test("creates its branch before the first edit and commits one passing cycle only", async () => {
+    const { client, session } = await setup("unattended");
+    const gitCalls: string[][] = [];
+    let cyclePasses = true;
+    const sandbox = {
+      start: async () => undefined, stop: async () => undefined, destroy: async () => undefined,
+      async *exec({ argv }: { sessionId: string; argv: string[]; cwd?: string; signal: AbortSignal }): AsyncIterable<ExecChunk> {
+        if (argv[0] === "git") { gitCalls.push(argv); yield { exit: 0 }; return; }
+        if (argv[0] === "sh" && argv[1] === "-c") { yield { stream: "stdout", text: "1\t0\tanswer.ts\n" }; yield { exit: 0 }; return; }
+        yield { stream: "stdout", text: cyclePasses ? "1 pass\n" : "1 fail\n" }; yield { exit: cyclePasses ? 0 : 1 };
+      },
+    };
+    const agent: CodingAgent = { async runTurn({ host }) {
+      host.emit({ kind: "file_write", path: "answer.ts" });
+      return { finalMessage: "Implement widget behavior\nDetails follow." } as never;
+    } };
+    setCodingRuntime({ agent, sandbox: sandbox as never });
+    const sendCycle = async (text: string) => {
+      const sent = await client.post(`/api/code/sessions/${session.id}/messages`, { text });
+      await turnFinished(((await sent.json()) as { turn_id: string }).turn_id);
+    };
+    await sendCycle("Fix widget");
+    expect(gitCalls.filter((argv) => argv[1] === "switch" && argv[2] === "-c")).toHaveLength(1);
+    expect(gitCalls.filter((argv) => argv[1] === "commit")).toHaveLength(1);
+    expect(gitCalls.find((argv) => argv[1] === "commit")?.at(-1)).toBe("step 1: Implement widget behavior");
+    cyclePasses = false;
+    await sendCycle("Fix widget again");
+    expect(gitCalls.filter((argv) => argv[1] === "commit")).toHaveLength(1);
+  });
+
   test("creates and returns an unattended session through the real route", async () => {
     const { client, session } = await setup("unattended");
     expect(session.mode).toBe("unattended");
@@ -93,7 +123,7 @@ describe("CODE-13 unattended run", () => {
       start: async () => undefined, stop: async () => undefined, destroy: async () => undefined,
       snapshot: async () => ({ id: "before", files: 1 }),
       async *exec({ argv }: { sessionId: string; argv: string[]; cwd?: string; signal: AbortSignal }): AsyncIterable<ExecChunk> {
-        if (argv[0] === "sh" && argv[1] === "-c") { yield { stream: "stdout", text: "0\t0\n" }; yield { exit: 0 }; return; }
+        if (argv[0] === "git") { yield { exit: 0 }; return; }
         yield { stream: "stdout", text: "0 pass\n1 fail\n" }; yield { exit: 1 };
       },
     };

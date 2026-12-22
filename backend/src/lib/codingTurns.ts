@@ -27,14 +27,14 @@ import { trigger } from "@/lib/notifications";
 import { readChangeSummary } from "@/lib/codingChanges";
 import { revertInstallArtifacts } from "@/lib/codingAgentDefaults";
 import { testCommandFor, summarizeTestOutput } from "@/lib/codingTestStamp";
-import { nextAction } from "@/lib/codingUnattended";
+import { branchNameFor, commitMessageFor, nextAction } from "@/lib/codingUnattended";
 import type { ExecChunk } from "@/lib/codingSandbox";
 import { appendCodingMessage, hasUnansweredQuestion, lastErrorStopCode, lastUserText, listCodingMessages, listQuestionParts, replaceCodingMessageParts } from "@/lib/codingTranscript";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { PersonRow } from "@/types";
 
 /** What the agent bridge returns for a finished turn. `modelId` is provenance from the Stack's reply (never chosen or branched on). */
-export interface CodingTurnResult { modelId?: string; usage?: { input_tokens: number; output_tokens: number } }
+export interface CodingTurnResult { modelId?: string; finalMessage?: string; usage?: { input_tokens: number; output_tokens: number } }
 /** The agent bridge (CODE-AGENT-01, later: OpenCode events to message parts). It runs at the tier it is given; Home maps no tier to a model. */
 export interface CodingAgent {
   /** A plain sentence when the agent cannot run now (no gateway key, no driver), else null. Checked before a turn is queued, so nothing starts that cannot finish. */
@@ -89,6 +89,7 @@ interface Turn {
   stopReason: "user" | "wall_clock" | "denied" | null; abort: AbortController; done: Promise<void>; finish: () => void;
 }
 const turns = new Map<string, Turn>();
+const unattendedBranches = new Set<string>();
 const newTurnId = () => `ctrn-${randomSuffix(10)}`;
 
 /** The wall-clock budget for one message (design 3.4): 30 minutes unless the person's own `coding.person.message_minutes` is lower or set; then the agent stops with a stopped-run. */
@@ -272,6 +273,14 @@ async function recordTests(rt: CodingRuntime, sessionId: string, personId: strin
   }
 }
 
+async function unattendedGit(rt: CodingRuntime, sessionId: string, argv: string[]): Promise<number> {
+  const exec = (rt.sandbox as { exec?: (input: { sessionId: string; argv: string[]; cwd?: string; signal: AbortSignal }) => AsyncIterable<ExecChunk> }).exec;
+  if (!exec) throw new Error("sandbox exec unavailable");
+  let exit = -1;
+  for await (const chunk of exec.call(rt.sandbox, { sessionId, argv, cwd: "/workspace", signal: new AbortController().signal })) if ("exit" in chunk) exit = chunk.exit;
+  return exit;
+}
+
 /** The stopped-run card and trail line for a turn ended because the person's access, or Coding itself, ended. */
 function noteDenied(turn: Pick<Turn, "id" | "sessionId" | "personId">): void {
   appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "stopped", reason: "denied" }] });
@@ -334,6 +343,12 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
   try {
     let at = Date.now();
     await startSandboxOnce(rt, turn.sessionId, environmentId); at = mark("sandbox", at);
+    const initialSession = getSessionRow(turn.personId, turn.sessionId);
+    if (initialSession?.mode === "unattended" && !unattendedBranches.has(turn.sessionId)) {
+      const branch = branchNameFor(initialSession.title, turn.sessionId.slice(-8));
+      if (await unattendedGit(rt, turn.sessionId, ["git", "switch", "-c", branch]) !== 0) throw new Error("could not create unattended branch");
+      unattendedBranches.add(turn.sessionId);
+    }
     if (rt.gateway && !(await rt.gateway.ensure())) throw new CodingTurnError(sandboxListenerFailure() === "port_in_use" ? "gateway_port_in_use" : "gateway_unreachable");
     at = mark("gateway", at);
     if (rt.sandbox.snapshot && !turn.abort.signal.aborted) {
@@ -376,7 +391,18 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
         if (action.kind === "blocked") {
           cycles[cycles.length - 1] = { passed: false, reason: action.reason };
           updateSession(turn.sessionId, { unattendedCycles: cycles, state: "blocked", lastActivityAt: new Date().toISOString() });
-        } else updateSession(turn.sessionId, { unattendedCycles: cycles });
+        } else {
+          updateSession(turn.sessionId, { unattendedCycles: cycles });
+          if (afterTests.tests.exit === 0) {
+            const changeExec = (rt.sandbox as { exec?: (input: { sessionId: string; argv: string[]; cwd?: string; signal: AbortSignal }) => AsyncIterable<ExecChunk> }).exec?.bind(rt.sandbox);
+            const changes = await readChangeSummary(changeExec, turn.sessionId);
+            if ((changes?.counts.files ?? 0) > 0) {
+              const summary = (result.finalMessage ?? "").split(/\r?\n/, 1)[0] ?? "";
+              await unattendedGit(rt, turn.sessionId, ["git", "add", "-A"]);
+              await unattendedGit(rt, turn.sessionId, ["git", "commit", "-m", commitMessageFor(cycles.length, summary)]);
+            }
+          }
+        }
       }
     }
     marks.push(`total=${Date.now() - t0}`); logStages();
@@ -656,4 +682,4 @@ export async function deleteCodingSession(person: Pick<PersonRow, "id">, session
 }
 
 /** Tests only: forget every turn and the retry timer. The waiting messages stay where they are: that is the restart W3-H is about. */
-export function __resetCodingTurnsForTests(): void { turns.clear(); budgetOverrideMs = null; runtime = null; capOverride = null; }
+export function __resetCodingTurnsForTests(): void { turns.clear(); unattendedBranches.clear(); budgetOverrideMs = null; runtime = null; capOverride = null; }
