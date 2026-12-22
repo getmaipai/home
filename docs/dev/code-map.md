@@ -265,6 +265,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/HouseholdRobotsSection.tsx` | isTestFirmware, checkinFacts, HouseholdRobotsSection |
 | `frontend/src/apps/settings/HuggingFaceTokenSection.tsx` | HuggingFaceTokenSection |
 | `frontend/src/apps/settings/IntegrationReadiness.tsx` | IntegrationReadinessRows |
+| `frontend/src/apps/settings/MakeConvertedVoiceForm.tsx` | MakeConvertedVoiceForm |
 | `frontend/src/apps/settings/McpConnectorsSection.tsx` | McpConnectorsSection |
 | `frontend/src/apps/settings/MicrophoneSection.tsx` | MicrophoneSection |
 | `frontend/src/apps/settings/PeopleAccess.tsx` | PeopleAccess |
@@ -2012,6 +2013,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceLibrary.ts` | VCTK_ATTRIBUTION, buildVoiceLibrary, searchVoiceLibrary |
 | `backend/src/lib/voiceLibraryData.ts` | VCTK_SPEAKERS |
 | `backend/src/lib/voiceList.ts` | playableVoices, listPlayableVoices, isPlayableVoiceId |
+| `backend/src/lib/voiceMake.ts` | stackMake, finishConvertedVoice |
 | `backend/src/lib/voiceMatch.ts` | computeVoiceVerdict |
 | `backend/src/lib/voiceMatchVerdict.ts` | voiceMatchSessionKey, setVoiceMatchVerdict, consumeVoiceMatchVerdict, clearVoiceMatchVerdictsForTests |
 | `backend/src/lib/voicePack.ts` | voicePackRows |
