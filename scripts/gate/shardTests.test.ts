@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { balance, chooseShardCount, jobWrapArgs, DEFERRED_EXIT, devShedActive, discoverTests, failedFiles, failedTests, FlakeLedger, landingActive, junitFileSeconds, parseStackBudget, parseSummary, pressureWaitMs, readShardLog, reserveWorkerSlot, run, sourceThrottleCap, workerSlotCount } from "./shardTests";
+import { balance, chooseShardCount, jobWrapArgs, DEFERRED_EXIT, devShedActive, discoverTests, failedFiles, failedTests, FlakeLedger, landingActive, familyYield, niceWrap, junitFileSeconds, parseStackBudget, parseSummary, pressureWaitMs, readShardLog, reserveWorkerSlot, run, sourceThrottleCap, workerSlotCount } from "./shardTests";
 
 describe("balance", () => {
   test("every file lands in exactly one shard", () => {
@@ -585,4 +585,27 @@ describe("job launcher wrap (DEV-BUDGET-01)", () => {
       expect(r.exitCode).toBe(0);
     } finally { rmSync(state, { recursive: true, force: true }); rmSync(ws, { recursive: true, force: true }); }
   }, 60000);
+});
+
+describe("VOICE-FIRST-01: test workers give way to a person", () => {
+  test("familyYield asks the hub rarely and only while a person is there; off means never", () => {
+    let asked = 0;
+    let present = true;
+    const busy = familyYield(() => { asked += 1; return present; }, {} as never);
+    expect(busy(0)).toBe(true);
+    expect(busy(1000)).toBe(true);
+    expect(asked).toBe(1);
+    present = false;
+    expect(busy(6000)).toBe(false);
+    expect(asked).toBe(2);
+    expect(familyYield(() => true, { MAIPAI_GATE_FAMILY_YIELD: "off" } as never)(0)).toBe(false);
+    expect(familyYield(() => { throw new Error("hub down"); }, {} as never)(0)).toBe(false);
+  });
+
+  test("niceWrap starts a worker at a lower priority, and never above 19; 0 leaves it alone", () => {
+    expect(niceWrap(["bun", "test"], {} as never).slice(1, 3)).toEqual(["-n", "10"]);
+    expect(niceWrap(["bun", "test"], {} as never).slice(3)).toEqual(["bun", "test"]);
+    expect(niceWrap(["bun"], { MAIPAI_GATE_NICE: "99" } as never)[2]).toBe("19");
+    expect(niceWrap(["bun", "test"], { MAIPAI_GATE_NICE: "0" } as never)).toEqual(["bun", "test"]);
+  });
 });

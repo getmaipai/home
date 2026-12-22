@@ -25,6 +25,7 @@ import { cpus, freemem, loadavg, tmpdir, totalmem } from "node:os";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import flakesFile from "./flakes.json";
+import { familyPresent } from "../jobs/lease";
 
 export type Timings = Record<string, number>;
 
@@ -188,6 +189,29 @@ export function landingActive(env = process.env, now = Date.now()): boolean {
   const file = env.MAIPAI_GATE_YIELD_FILE;
   if (!file) return false;
   try { return now - statSync(file).mtimeMs <= 1_200_000; } catch { return false; }
+}
+
+/** VOICE-FIRST-01 (2026-12-22): test workers hold back while a person is using the hub. Robot turns were silent for up to 74 s while
+ * ten test shards shared the machine (load 8, low-memory reports). While a turn runs or a voice was just heard (the hub's claim
+ * file, or its answer when the file is closed to this account) no new worker starts, for at most MAIPAI_GATE_YIELD_MAX seconds in
+ * total so a busy household cannot starve the suite; running workers finish. Asked at most every FAMILY_ASK_MS because the fallback
+ * asks the hub over HTTP. MAIPAI_GATE_FAMILY_YIELD=off turns it off. */
+export const FAMILY_ASK_MS = 5_000;
+export function familyYield(ask: () => boolean = familyPresent, env = process.env): (now: number) => boolean {
+  let at = -Infinity;
+  let last = false;
+  return (now) => {
+    if (env.MAIPAI_GATE_FAMILY_YIELD === "off") return false;
+    if (now - at >= FAMILY_ASK_MS) { at = now; try { last = ask(); } catch { last = false; } }
+    return last;
+  };
+}
+
+/** The shard command, started at a lower scheduling priority (nice) so a voice turn always gets the CPU first. MAIPAI_GATE_NICE=0 turns it off. */
+export function niceWrap(args: string[], env = process.env): string[] {
+  const level = Number(env.MAIPAI_GATE_NICE ?? 10);
+  if (!Number.isFinite(level) || level <= 0) return args;
+  return [sysTool("nice", "/usr/bin", "/bin"), "-n", String(Math.min(19, Math.floor(level))), ...args];
 }
 
 /** SOURCE THROTTLE (HOST-GUARD-09). On 2026-11-12 the file-event daemon grew about 45 GB in two hours while safety-test shards
@@ -544,7 +568,7 @@ export async function run(opts: RunOptions): Promise<number> {
     const logPath = join(scratch, `s${index}.log`);
     const junit = join(scratch, `s${index}.xml`);
     const args = ["test", "--timeout", String(TEST_TIMEOUT_MS), ...(opts.record ? [`--reporter=junit`, `--reporter-outfile=${junit}`] : []), ...(opts.extraArgs ?? []), ...shardFiles.map((f) => (f.startsWith("./") ? f : `./${f}`))];
-    const proc = Bun.spawn(["bun", ...args], {
+    const proc = Bun.spawn(niceWrap(["bun", ...args]), {
       cwd: dir,
       env: { ...process.env, TMPDIR: tmp },
       // Two sinks on one path each write from offset 0 and overwrite each
@@ -661,6 +685,7 @@ export async function run(opts: RunOptions): Promise<number> {
   };
   let nextShard = 0;
   let yieldedMs = 0;
+  const familyBusy = familyYield();
   const yieldMaxMs = (Number.isFinite(Number(process.env.MAIPAI_GATE_YIELD_MAX)) ? Number(process.env.MAIPAI_GATE_YIELD_MAX) : 600) * 1000;
   while (nextShard < plan.length || active.size > 0) {
     if (firstFail || deferred) {
@@ -692,6 +717,13 @@ export async function run(opts: RunOptions): Promise<number> {
     if (deferred) continue;
     if (nextShard < plan.length && yieldedMs < yieldMaxMs && landingActive(process.env, clock())) {
       if (yieldedMs === 0) console.log("shard: a landing is running; starting no new workers until it ends");
+      const t0 = clock();
+      await Promise.race([pause(1000), ...[...active].map((shard) => shard.done)]);
+      yieldedMs += Math.max(1000, clock() - t0);
+      continue;
+    }
+    if (nextShard < plan.length && yieldedMs < yieldMaxMs && familyBusy(clock())) {
+      if (yieldedMs === 0) console.log("shard: a person is using the hub; starting no new workers until they stop");
       const t0 = clock();
       await Promise.race([pause(1000), ...[...active].map((shard) => shard.done)]);
       yieldedMs += Math.max(1000, clock() - t0);

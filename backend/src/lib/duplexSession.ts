@@ -238,6 +238,8 @@ export type DuplexDeps = {
   stareWoke?(): void;
   /** FEEL-1: the line for sound with no words, or null when this listener should hear nothing. */
   unheardLine?(): string | null;
+  /** A person started to speak: the hub counts it as family use so development work holds back at once. */
+  onSpeech?(): void;
   /** PERCEPT-61: a robot that woke for an offer opens by saying the offer's plain line; the next words the person says answer that offer. */
   openingOffer?(): { offerId: string; line: string } | null;
   /** A plain-text notice Home sent this robot (the notify command): said once at the start, ahead of nothing else. */
@@ -926,6 +928,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           boundary = true;
           speechStartedAt = deps.now();
           speechEndedAt = null;
+          deps.onSpeech?.();
           // A fresh utterance starts a fresh clip for the gate.
           clipChunks = [];
           clipSamples = 0;

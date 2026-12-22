@@ -105,6 +105,9 @@ function hubFamily(mode: Mode): Lease[] {
   return [familyLease(turns === null ? "hub-unknown" : "hub-family", now, now + 60)];
 }
 
+/** True while a person is using the hub (a running turn, a voice just heard, or activity within RECENT_ACTIVITY_WINDOW_S). The test sharder holds back new workers on it. */
+export const familyPresent = (): boolean => hubFamily("gated").length > 0;
+
 function withLock<T>(fn: () => T): T {
   const lock = dirOf(".lock"); ensureDirs(dirOf("held"), dirOf("queue"));
   for (let i = 0; ; i++) {

@@ -1,4 +1,5 @@
 import { computeVoiceVerdict } from "@/lib/voiceMatch";
+import { noteVoiceActivity } from "@/lib/familyActivity";
 // Bridges the duplex socket session onto Home's turn pipeline so a full-
 // duplex conversation runs through the same safety, child gates and
 // memory as every other surface.
@@ -503,6 +504,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     warm,
     utteranceGate,
     safetyFirstGate,
+    onSpeech: noteVoiceActivity,
     ...(addressed ? { woke: () => addressed.woke() } : {}),
     // Look to wake: a held look is a wake only while an admin has it on and the camera is allowed.
     ...(addressed && robotDeviceId ? { stareWoke: () => {

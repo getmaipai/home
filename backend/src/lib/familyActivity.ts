@@ -45,9 +45,29 @@ export function trackFamilyTurn<T extends { release(): void }>(lease: T): T {
   return lease;
 }
 
+/** How long a heard voice counts as a person using the hub. A robot or phone voice starts a turn only after the words are read, a second or more later; the claim starts at the first speech so development work already holds back (2026-12-22: robot turns were silent for up to 74 s while test suites ran on the same machine). */
+export const VOICE_HOLD_MS = 30_000;
+let voiceTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** A person is speaking to a bot: counts as one family turn for VOICE_HOLD_MS after the latest speech. Advisory, like the rest of this file. */
+export function noteVoiceActivity(holdMs: number = VOICE_HOLD_MS): void {
+  if (voiceTimer) clearTimeout(voiceTimer);
+  else active += 1;
+  lastActiveAt = Math.floor(Date.now() / 1000);
+  write();
+  if (!timer) { timer = setInterval(write, REFRESH_MS); timer.unref?.(); }
+  voiceTimer = setTimeout(() => {
+    voiceTimer = null;
+    active = Math.max(0, active - 1);
+    write();
+    if (active === 0 && timer) { clearInterval(timer); timer = null; }
+  }, holdMs);
+  voiceTimer.unref?.();
+}
+
 /** For the health facts (lib/shipHealth.ts): the claim file sits in a folder only the service account reads. */
 export const familyActiveCount = (): number => active;
 /** Epoch seconds of the most recent family chat turn start, or 0 when none has been seen since the hub started. */
 export const familyLastActive = (): number => lastActiveAt;
 
-export function __resetFamilyActivityForTests(): void { active = 0; lastActiveAt = 0; if (timer) { clearInterval(timer); timer = null; } }
+export function __resetFamilyActivityForTests(): void { active = 0; lastActiveAt = 0; if (voiceTimer) { clearTimeout(voiceTimer); voiceTimer = null; } if (timer) { clearInterval(timer); timer = null; } }

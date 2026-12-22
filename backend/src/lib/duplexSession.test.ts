@@ -259,6 +259,17 @@ describe("duplex session", () => {
     session.close();
   });
 
+  test("the first speech of a person tells the hub at once, before any words are read", async () => {
+    let spoke = 0;
+    const fakes = makeFakes({ transcriptScript: [[{ type: "speechStart" }]] });
+    const session = createDuplexSession({ ...fakes.deps, onSpeech: () => { spoke += 1; } }, (msg) => fakes.sent.push(msg));
+    fakes.advance(FRAME_MS / 1000);
+    session.audio(micFrame());
+    session.tick();
+    await settle();
+    expect(spoke).toBe(1);
+  });
+
   test("a stop word flushes and discards the rest", async () => {
     const fakes = makeFakes({
       transcriptScript: [

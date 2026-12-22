@@ -96,6 +96,15 @@ through the launcher, returns it. Also `take --manual`, `extend`, `acquire` / `r
   wait for it and held ones are told to yield. It never queues, caps or slows a turn, and a failed write is ignored. In direct mode it
   changes nothing.
 
+## Voice first (VOICE-FIRST-01, 2026-12-22)
+
+Why: three robot turns on the live hub were silent for 12 s to 74 s while ten test shards shared the machine (load 8, low-memory reports).
+A person speaking to a bot now counts as family use from the first speech, not from the turn start a second later:
+`noteVoiceActivity()` (`backend/src/lib/familyActivity.ts`) claims one family turn for 30 s after the latest speech, through the same
+claim file the broker already reads. The test sharder (`scripts/gate/shardTests.ts`) starts no new worker while a person is present
+(`familyYield`, asked every 5 s, at most `MAIPAI_GATE_YIELD_MAX` seconds in total, `MAIPAI_GATE_FAMILY_YIELD=off` to skip), and every worker
+runs at `nice` 10 (`MAIPAI_GATE_NICE`, 0 to skip) so a voice turn gets the CPU first. Running workers are never stopped.
+
 ## Stray test runs (GUARD-STRAY-01, 2026-11-13)
 
 A raw `bun test` started outside `job.sh` has no timeout and no process group, so it can run for hours at full CPU and starve the
