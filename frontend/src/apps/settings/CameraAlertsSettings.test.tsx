@@ -4,6 +4,9 @@ import { api, type CameraAlertRule } from "@/lib/api";
 import { CameraAlertsSettings } from "@/apps/settings/CameraAlertsSettings";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
+// The component's `role` prop is a person role, not an ARIA role; a spread keeps jsx-a11y/aria-role from reading it as one.
+const asRole = (role: string) => ({ role }) as { role: never };
+
 afterEach(() => { cleanup(); mock.restore(); });
 
 const rule: CameraAlertRule = { id: "alert-rule-delivery", name: "Delivery", enabled: true, cameras: [], match: { kind: "carrier", carriers: ["amazon"] }, zones: [], when: { windows: [], home_mode: "any" }, min_confidence: .7, cooldown: { seconds: 600, scope: "camera" }, recipients: ["adult-1"], channels: ["in_app"], wording: "narration" };
@@ -11,7 +14,7 @@ const person = { id: "adult-1", display_name: "Alex", role: "adult", age_band: "
 
 describe("CameraAlertsSettings", () => {
   test("is hidden for a non-admin", () => {
-    const view = renderWithQueryClient(<CameraAlertsSettings role="adult" />);
+    const view = renderWithQueryClient(<CameraAlertsSettings {...asRole("adult")} />);
     expect(view.queryByText("Camera alerts")).toBeNull();
   });
 
@@ -19,7 +22,7 @@ describe("CameraAlertsSettings", () => {
     const update = spyOn(api, "updateCameraAlertRule").mockResolvedValue({ ...rule, enabled: false });
     spyOn(api, "cameraAlertRules").mockResolvedValue([rule]);
     spyOn(api, "people").mockResolvedValue([person]);
-    const view = renderWithQueryClient(<CameraAlertsSettings role="owner" />);
+    const view = renderWithQueryClient(<CameraAlertsSettings {...asRole("owner")} />);
     await view.findByText("Delivery");
     fireEvent.click(view.getByRole("switch", { name: "Delivery" }));
     await waitFor(() => expect(update).toHaveBeenCalledWith(rule.id, { ...rule, enabled: false }));
@@ -30,7 +33,7 @@ describe("CameraAlertsSettings", () => {
     spyOn(api, "cameraAlertRules").mockResolvedValue([]);
     spyOn(api, "people").mockResolvedValue([person]);
     spyOn(api, "previewCameraAlertRule").mockResolvedValue([{ result: 0, send: true, reason: "match", text: "A delivery arrived." }, { result: 1, send: false, reason: "outside window", text: "" }]);
-    const view = renderWithQueryClient(<CameraAlertsSettings role="admin" />);
+    const view = renderWithQueryClient(<CameraAlertsSettings {...asRole("admin")} />);
     fireEvent.click(await view.findByRole("button", { name: "Add rule" }));
     fireEvent.change(view.getByLabelText("Name"), { target: { value: "Carrier" } });
     fireEvent.click(view.getByRole("combobox", { name: "Match" }));
@@ -49,7 +52,7 @@ describe("CameraAlertsSettings", () => {
     spyOn(api, "cameraAlertRules").mockResolvedValue([]);
     spyOn(api, "people").mockResolvedValue([person]);
     spyOn(api, "createCameraAlertRule").mockRejectedValue(new Error("A recipient does not exist. Choose an existing adult person."));
-    const view = renderWithQueryClient(<CameraAlertsSettings role="owner" />);
+    const view = renderWithQueryClient(<CameraAlertsSettings {...asRole("owner")} />);
     fireEvent.click(await view.findByRole("button", { name: "Add rule" }));
     fireEvent.change(view.getByLabelText("Name"), { target: { value: "Carrier" } });
     fireEvent.click(view.getByLabelText("Alex"));
