@@ -26,8 +26,8 @@ async function household() {
   setHouseholdSettingValue("household.quiet_hours.from", "21:00");
   setHouseholdSettingValue("household.quiet_hours.to", "07:00");
   setHouseholdSettingValue("robot.initiative.tiers_spoken", "all");
-  const adultRobot = issueDeviceToken(adult.id, "robot", "Reachy Mini").deviceId;
-  const childRobot = issueDeviceToken(child.id, "robot", "Reachy Mini").deviceId;
+  const adultRobot = issueDeviceToken(adult.id, "robot", "Reachy Mini", ["mic", "speaker", "screen", "camera"]).deviceId;
+  const childRobot = issueDeviceToken(child.id, "robot", "Reachy Mini", ["mic", "speaker", "screen", "camera"]).deviceId;
   return { client, adult, child, adultRobot, childRobot };
 }
 

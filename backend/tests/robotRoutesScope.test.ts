@@ -8,6 +8,7 @@ import { people } from "@/db/schema";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { storeRobotCredential } from "@/lib/robotCredentials";
 import { robotSessionMayReach } from "@/middleware/auth";
+const ROBOT_ALL = ["mic", "speaker", "screen", "camera"];
 
 beforeEach(() => { resetDb(); setHouseholdSettingValue("home.robots.enabled", true); });
 
@@ -20,7 +21,7 @@ async function ownerSession(): Promise<{ client: TestClient; personId: string }>
 }
 
 async function deviceSession(personId: string, kind: "robot" | "tv"): Promise<TestClient> {
-  const { token, deviceId } = issueDeviceToken(personId, kind, "Test device");
+  const { token, deviceId } = issueDeviceToken(personId, kind, "Test device", kind === "robot" ? ROBOT_ALL : []);
   if (kind === "robot") storeRobotCredential(deviceId, "192.0.2.10", "pollen", "a-freshly-rotated-password");
   const client = new TestClient();
   expect((await client.post("/api/auth/devices/redeem", { token })).status).toBe(200);
@@ -74,7 +75,7 @@ describe("ROBOT-ROUTES-01: a robot's session is scoped to its own routes", () =>
 
   test("a revoked robot's session is 401, not a scope answer", async () => {
     const { client: owner, personId } = await ownerSession();
-    const { token, deviceId } = issueDeviceToken(personId, "robot", "Test device");
+    const { token, deviceId } = issueDeviceToken(personId, "robot", "Test device", ["mic", "speaker", "screen", "camera"]);
     storeRobotCredential(deviceId, "192.0.2.10", "pollen", "a-freshly-rotated-password");
     const robot = new TestClient();
     await robot.post("/api/auth/devices/redeem", { token });
@@ -85,30 +86,30 @@ describe("ROBOT-ROUTES-01: a robot's session is scoped to its own routes", () =>
 
 describe("robotSessionMayReach", () => {
   test("admits exactly the listed method and path pairs", () => {
-    expect(robotSessionMayReach("POST", "/api/turn")).toBe(true);
-    expect(robotSessionMayReach("POST", "/api/turn/stream")).toBe(true);
-    expect(robotSessionMayReach("POST", "/api/turn/abc/cancel")).toBe(true);
-    expect(robotSessionMayReach("POST", "/api/tts")).toBe(true);
-    expect(robotSessionMayReach("GET", "/api/stt/stream")).toBe(true);
-    expect(robotSessionMayReach("GET", "/api/devices/me/assets")).toBe(true);
-    expect(robotSessionMayReach("GET", "/api/devices/me/assets/example-model")).toBe(true);
-    expect(robotSessionMayReach("GET", "/api/devices/me/events")).toBe(true);
-    expect(robotSessionMayReach("GET", "/api/devices/me/people")).toBe(true);
-    expect(robotSessionMayReach("POST", "/api/devices/me/self-test/run-1")).toBe(true);
+    expect(robotSessionMayReach("POST", "/api/turn", ROBOT_ALL)).toBe(true);
+    expect(robotSessionMayReach("POST", "/api/turn/stream", ROBOT_ALL)).toBe(true);
+    expect(robotSessionMayReach("POST", "/api/turn/abc/cancel", ROBOT_ALL)).toBe(true);
+    expect(robotSessionMayReach("POST", "/api/tts", ROBOT_ALL)).toBe(true);
+    expect(robotSessionMayReach("GET", "/api/stt/stream", ROBOT_ALL)).toBe(true);
+    expect(robotSessionMayReach("GET", "/api/devices/me/assets", ROBOT_ALL)).toBe(true);
+    expect(robotSessionMayReach("GET", "/api/devices/me/assets/example-model", ROBOT_ALL)).toBe(true);
+    expect(robotSessionMayReach("GET", "/api/devices/me/events", ROBOT_ALL)).toBe(true);
+    expect(robotSessionMayReach("GET", "/api/devices/me/people", ROBOT_ALL)).toBe(true);
+    expect(robotSessionMayReach("POST", "/api/devices/me/self-test/run-1", ROBOT_ALL)).toBe(true);
   });
 
   test("refuses lookalikes and siblings", () => {
-    expect(robotSessionMayReach("POST", "/api/turn/bare")).toBe(false);
-    expect(robotSessionMayReach("POST", "/api/turn/a/b/cancel")).toBe(false);
-    expect(robotSessionMayReach("GET", "/api/turn")).toBe(false);
-    expect(robotSessionMayReach("POST", "/api/tts/voices")).toBe(false);
-    expect(robotSessionMayReach("GET", "/api/people")).toBe(false);
-    expect(robotSessionMayReach("GET", "/api/devices/me/assets/one/two")).toBe(false);
-    expect(robotSessionMayReach("POST", "/api/devices/me/events")).toBe(false);
-    expect(robotSessionMayReach("POST", "/api/devices/me/people")).toBe(false);
-    expect(robotSessionMayReach("GET", "/api/devices/me/people/x")).toBe(false);
-    expect(robotSessionMayReach("POST", "/api/devices/me/self-test/a/b")).toBe(false);
-    expect(robotSessionMayReach("POST", "/api/devices/robot-1/self-test")).toBe(false);
-    expect(robotSessionMayReach("PUT", "/api/devices/me/state/../../people")).toBe(false);
+    expect(robotSessionMayReach("POST", "/api/turn/bare", ROBOT_ALL)).toBe(false);
+    expect(robotSessionMayReach("POST", "/api/turn/a/b/cancel", ROBOT_ALL)).toBe(false);
+    expect(robotSessionMayReach("GET", "/api/turn", ROBOT_ALL)).toBe(false);
+    expect(robotSessionMayReach("POST", "/api/tts/voices", ROBOT_ALL)).toBe(false);
+    expect(robotSessionMayReach("GET", "/api/people", ROBOT_ALL)).toBe(false);
+    expect(robotSessionMayReach("GET", "/api/devices/me/assets/one/two", ROBOT_ALL)).toBe(false);
+    expect(robotSessionMayReach("POST", "/api/devices/me/events", ROBOT_ALL)).toBe(false);
+    expect(robotSessionMayReach("POST", "/api/devices/me/people", ROBOT_ALL)).toBe(false);
+    expect(robotSessionMayReach("GET", "/api/devices/me/people/x", ROBOT_ALL)).toBe(false);
+    expect(robotSessionMayReach("POST", "/api/devices/me/self-test/a/b", ROBOT_ALL)).toBe(false);
+    expect(robotSessionMayReach("POST", "/api/devices/robot-1/self-test", ROBOT_ALL)).toBe(false);
+    expect(robotSessionMayReach("PUT", "/api/devices/me/state/../../people", ROBOT_ALL)).toBe(false);
   });
 });
