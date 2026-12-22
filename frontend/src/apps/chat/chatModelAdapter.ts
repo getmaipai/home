@@ -863,7 +863,8 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
                 // reference reads ("...so it waits for your approval", then
                 // the card), and the same place on reload (chatHistoryAdapter.ts).
                 ...(ask ? [toolCallPart(`${event.value.turn_id}-ask`, "ask", ask)] : []),
-                ...(confirm ? [toolCallPart(`${event.value.turn_id}-confirm`, "confirm", { package_id: confirm.package_id, open: confirm.open, turn_id: event.value.turn_id, fields: confirm.fields })] : []),
+                ...(confirm ? [toolCallPart(`${event.value.turn_id}-confirm`, "confirm", { package_id: confirm.package_id, open: confirm.open, prompt: confirm.prompt, turn_id: event.value.turn_id, fields: confirm.fields })] : []),
+                ...(confirm?.prompt ? [toolCallPart(`${event.value.turn_id}-quick-confirm`, "quick_confirm", { package_id: confirm.package_id, open: confirm.open, prompt: confirm.prompt, turn_id: event.value.turn_id })] : []),
                 // Native source parts stay after the reply text. The
                 // footer's static Sources card and [n] citation mapper
                 // both read them in this same order.

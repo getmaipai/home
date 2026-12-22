@@ -499,7 +499,7 @@ export interface TurnValue {
    * superseded, or from before this ask existed). The frontend pairs
    * this with the tool-call part's own `turn_id` to match a button tap
    * back to the right ask (chatToolCallPart.ts). */
-  confirm?: { package_id: string; open: boolean; turn_id?: string; expires_at?: string; fields?: Array<{ key: string; type: "string" | "number"; value: string | number }> };
+  confirm?: { package_id: string; open: boolean; prompt?: string; turn_id?: string; expires_at?: string; fields?: Array<{ key: string; type: "string" | "number"; value: string | number }> };
   /** A package argument form that can be submitted to resume its ask. */
   ask?: TurnAsk;
   /** STATS-01: optional adult-only engine telemetry, never required. */
@@ -591,7 +591,7 @@ export interface Media { kind: "image"; url: string; thumbnail: string | null; s
  * tool_call and tool_result events): what was searched, whether it worked, and the sites it read. */
 export interface ResearchStep { call_id: string; package_id: string; label: string; state: "ok" | "error"; sites?: { host: string; url: string }[] }
 
-export type ConversationTurnWithMemoryIds = Omit<ConversationTurnRow, "sources" | "media" | "stats" | "reasoning" | "structuredPart" | "confirm" | "images" | "audio" | "answerImages" | "blocks" | "answeredBy"> & { answered_by: AnsweredBy | null; sources?: Source[]; media?: TurnValue["media"]; media_items?: Media[]; images?: ChatImagePart[]; audio?: ChatAudioPart[]; blocks?: AnswerBlock[]; stats?: TurnStats; reasoning?: string; memory_ids: string[]; crisis_support?: CrisisSupport; research_steps?: ResearchStep[]; artifact?: { id: string; version: number }; project?: { id: string }; code_session?: { session_id: string }; picture?: { id: string } | { locked: true }; video?: { id?: string; locked?: true }; film?: { id: string }; music?: { id: string }; structured_part?: StructuredPart; confirm?: { package_id: string; open: boolean; turn_id?: string; expires_at?: string; fields?: Array<{ key: string; type: "string" | "number"; value: string | number }> } };
+export type ConversationTurnWithMemoryIds = Omit<ConversationTurnRow, "sources" | "media" | "stats" | "reasoning" | "structuredPart" | "confirm" | "images" | "audio" | "answerImages" | "blocks" | "answeredBy"> & { answered_by: AnsweredBy | null; sources?: Source[]; media?: TurnValue["media"]; media_items?: Media[]; images?: ChatImagePart[]; audio?: ChatAudioPart[]; blocks?: AnswerBlock[]; stats?: TurnStats; reasoning?: string; memory_ids: string[]; crisis_support?: CrisisSupport; research_steps?: ResearchStep[]; artifact?: { id: string; version: number }; project?: { id: string }; code_session?: { session_id: string }; picture?: { id: string } | { locked: true }; video?: { id?: string; locked?: true }; film?: { id: string }; music?: { id: string }; structured_part?: StructuredPart; confirm?: { package_id: string; open: boolean; prompt?: string; turn_id?: string; expires_at?: string; fields?: Array<{ key: string; type: "string" | "number"; value: string | number }> } };
 
 // POST /api/turn/stream's real wire shape (2026-09-04): newline-delimited
 // JSON, one event per line (the same shape the legacy hub's own

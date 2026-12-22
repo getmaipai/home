@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAui, useAuiState, type ToolCallMessagePartComponent } from "@assistant-ui/react";
 import { TierSegment } from "@maipai/ui/src/elements/tier-segment";
 import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
+import { QuickConfirm } from "@maipai/ui/src/elements/quick-confirm";
 import { ElicitationForm } from "@maipai/ui/src/elements/elicitation-form";
 import { SpecSheet } from "@maipai/ui/src/elements/spec-sheet";
 import { ArtifactCard } from "@maipai/ui/src/elements/artifact-card";
@@ -129,7 +130,7 @@ const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(naviga
 // APPROVE-CARD-02: map the server-parked ask to the kit's shipped
 // ApprovalCard. The tool-call part carries `{package_id, open, turn_id}`;
 // answering still sends a genuinely new turn through Home's lifted handler.
-export const ConfirmToolRender: ToolCallMessagePartComponent<Record<string, never>, { package_id: string; open: boolean; turn_id: string; fields?: Array<{ key: string; type: "string" | "number"; value: string | number }> }> = function ConfirmToolRender({ result }) {
+export const ConfirmToolRender: ToolCallMessagePartComponent<Record<string, never>, { package_id: string; open: boolean; prompt?: string; turn_id: string; fields?: Array<{ key: string; type: "string" | "number"; value: string | number }> }> = function ConfirmToolRender({ result }) {
   const respond = useContext(ConfirmAskAnswerContext);
   const createdAt = useAuiState((state) => state.message.createdAt);
   // A reply after this one means the ask was answered or passed over: the
@@ -156,7 +157,7 @@ export const ConfirmToolRender: ToolCallMessagePartComponent<Record<string, neve
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, turnId, respond, values, result?.fields]);
   // An answered or passed-over ask draws no buttons.
-  if (!result || !open || !turnId) return null;
+  if (!result || !open || !turnId || result.prompt) return null;
   const ShieldCheckIcon = getIcon("shield-check");
   const createdAtDate = createdAt instanceof Date ? createdAt : createdAt ? new Date(createdAt) : undefined;
   const waitingSince = createdAtDate && !Number.isNaN(createdAtDate.getTime())
@@ -175,6 +176,14 @@ export const ConfirmToolRender: ToolCallMessagePartComponent<Record<string, neve
       onDeny={() => respond(turnId, false)}
     />
   );
+};
+
+/** A compact Yes/Cancel affordance for the latest still-pending ask. Both actions use the ordinary chat turn path. */
+export const QuickConfirmToolRender: ToolCallMessagePartComponent<Record<string, never>, { package_id: string; open: boolean; prompt?: string; turn_id: string }> = ({ result }) => {
+  const respond = useContext(ConfirmAskAnswerContext);
+  const isLast = useAuiState((state) => state.message.isLast);
+  if (!result?.open || !isLast || !result.turn_id || !result.prompt) return null;
+  return <QuickConfirm message={result.prompt} onConfirm={() => respond(result.turn_id, true)} onCancel={() => respond(result.turn_id, false)} />;
 };
 
 // FORM-CHAT-WEB-01: the typed package ask, drawn by the kit ElicitationForm (a registered render: it

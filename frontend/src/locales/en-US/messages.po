@@ -355,7 +355,7 @@ msgid "{count, plural, one {# thing to do yourself, if you like} other {# things
 msgstr "{count, plural, one {# thing to do yourself, if you like} other {# things to do yourself, if you like}}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:510
+#: src/apps/chat/chatToolUis.tsx:519
 msgid "{count, plural, one {# tool call} other {# tool calls}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
 msgstr "{count, plural, one {# tool call} other {# tool calls}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
 
@@ -1485,7 +1485,7 @@ msgid "{time} skipped"
 msgstr "{time} skipped"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:348
+#: src/apps/chat/chatToolUis.tsx:357
 msgid "{title} didn't finish: {error}"
 msgstr "{title} didn't finish: {error}"
 
@@ -1495,7 +1495,7 @@ msgid "notification.project.failed"
 msgstr "{title} didn't finish: {reason}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:348
+#: src/apps/chat/chatToolUis.tsx:357
 msgid "{title} didn't finish."
 msgstr "{title} didn't finish."
 
@@ -1505,7 +1505,7 @@ msgid "notification.project.done"
 msgstr "{title} is ready."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:351
+#: src/apps/chat/chatToolUis.tsx:360
 msgid "{title} was cancelled."
 msgstr "{title} was cancelled."
 
@@ -8300,7 +8300,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "Could not delete this voice. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:613
+#: src/shell/Routes.tsx:614
 msgid "Could not discard Incognito chats. Try again."
 msgstr "Could not discard Incognito chats. Try again."
 
@@ -8897,7 +8897,7 @@ msgstr "Could not push. Try again."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:341
-#: src/shell/Routes.tsx:487
+#: src/shell/Routes.tsx:488
 msgid "Could not reach {name}. Try again."
 msgstr "Could not reach {name}. Try again."
 
@@ -9429,7 +9429,7 @@ msgid "Couldn't check for robot updates: {robotsError}"
 msgstr "Couldn't check for robot updates: {robotsError}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:331
+#: src/apps/chat/chatToolUis.tsx:340
 msgid "Couldn't check on this project right now."
 msgstr "Couldn't check on this project right now."
 
@@ -9494,7 +9494,7 @@ msgstr "Cover art"
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/MusicWorkspacePage.tsx:111
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:629
+#: src/shell/Routes.tsx:630
 msgid "Create"
 msgstr "Create"
 
@@ -10787,7 +10787,7 @@ msgid "down for {time} ({percent}% up)"
 msgstr "down for {time} ({percent}% up)"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:112
+#: src/apps/chat/chatToolUis.tsx:113
 #: src/apps/settings/AddVoiceBox.tsx:20
 #: src/apps/settings/BackupsSection.tsx:98
 #: src/apps/setup/SetupWizard.tsx:488
@@ -10846,7 +10846,7 @@ msgid "Download MIDI"
 msgstr "Download MIDI"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:801
+#: src/apps/chat/chatToolUis.tsx:810
 msgid "Download original"
 msgstr "Download original"
 
@@ -12192,7 +12192,7 @@ msgstr "Find anything across your household."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:292
-#: src/shell/Routes.tsx:487
+#: src/shell/Routes.tsx:488
 msgid "Find me"
 msgstr "Find me"
 
@@ -13448,7 +13448,7 @@ msgid "Go ahead"
 msgstr "Go ahead"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:169
+#: src/apps/chat/chatToolUis.tsx:170
 msgid "Go ahead?"
 msgstr "Go ahead?"
 
@@ -13968,8 +13968,8 @@ msgstr "Holds what some downloads ask for before they start."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:627
-#: src/shell/Routes.tsx:687
+#: src/shell/Routes.tsx:628
+#: src/shell/Routes.tsx:688
 msgid "Home"
 msgstr "Home"
 
@@ -15500,17 +15500,17 @@ msgid "failure.ask_form.other"
 msgstr "I could not send the form. Submit it again in a moment."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:649
+#: src/apps/chat/chatToolUis.tsx:658
 msgid "I couldn't check on that picture"
 msgstr "I couldn't check on that picture"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:861
+#: src/apps/chat/chatToolUis.tsx:870
 msgid "I couldn't check on that song"
 msgstr "I couldn't check on that song"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:752
+#: src/apps/chat/chatToolUis.tsx:761
 msgid "I couldn't check on that video"
 msgstr "I couldn't check on that video"
 
@@ -15794,7 +15794,7 @@ msgid "Included skills"
 msgstr "Included skills"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1047
+#: src/apps/chat/chatModelAdapter.ts:1048
 msgid "Incognito can't turn on partway through a chat. Start a new chat to go incognito."
 msgstr "Incognito can't turn on partway through a chat. Start a new chat to go incognito."
 
@@ -17506,7 +17506,7 @@ msgstr "Level: {toFixed} percent"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:630
+#: src/shell/Routes.tsx:631
 msgid "Library"
 msgstr "Library"
 
@@ -19490,7 +19490,7 @@ msgid "Making your song"
 msgstr "Making your song"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:771
+#: src/apps/chat/chatToolUis.tsx:780
 msgid "Making your video"
 msgstr "Making your video"
 
@@ -19795,8 +19795,8 @@ msgstr "Mealie API token"
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:628
-#: src/shell/Routes.tsx:687
+#: src/shell/Routes.tsx:629
+#: src/shell/Routes.tsx:688
 msgid "Media"
 msgstr "Media"
 
@@ -20273,7 +20273,7 @@ msgid "more"
 msgstr "more"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:106
+#: src/apps/chat/chatToolUis.tsx:107
 #: src/apps/clock/TimersTab.tsx:161
 #: src/apps/settings/PersonMore.tsx:72
 #: src/shell/AlarmRinger.tsx:64
@@ -21086,7 +21086,7 @@ msgstr "New alarm"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1541
-#: src/shell/Routes.tsx:523
+#: src/shell/Routes.tsx:524
 msgid "New chat"
 msgstr "New chat"
 
@@ -23333,7 +23333,7 @@ msgid "One moment. Back soon."
 msgstr "One moment. Back soon."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1041
+#: src/apps/chat/chatModelAdapter.ts:1042
 #: src/lib/hubReachability.ts:12
 msgid "One moment. Home will be back in about a minute."
 msgstr "One moment. Home will be back in about a minute."
@@ -23514,7 +23514,7 @@ msgid "setting.robot.attentive.who_counts.option_label.facing_me"
 msgstr "Only when you look at it (default)"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:111
+#: src/apps/chat/chatToolUis.tsx:112
 #: src/shell/activityRows.tsx:21
 #: src/shell/activityRows.tsx:23
 #: src/shell/activityRows.tsx:24
@@ -23538,8 +23538,8 @@ msgid "Open {title}"
 msgstr "Open {title}"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:527
 #: src/shell/Routes.tsx:528
+#: src/shell/Routes.tsx:529
 msgid "Open a clip in the Studio first"
 msgstr "Open a clip in the Studio first"
 
@@ -23554,7 +23554,7 @@ msgid "Open a song from your list, then choose Studio."
 msgstr "Open a song from your list, then choose Studio."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:525
+#: src/shell/Routes.tsx:526
 msgid "Open Activity"
 msgstr "Open Activity"
 
@@ -23641,7 +23641,7 @@ msgid "Open in Studio"
 msgstr "Open in Studio"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:524
+#: src/shell/Routes.tsx:525
 msgid "Open Library"
 msgstr "Open Library"
 
@@ -23698,7 +23698,7 @@ msgstr "Open selected source"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/HousePage.tsx:46
-#: src/shell/Routes.tsx:526
+#: src/shell/Routes.tsx:527
 msgid "Open Settings"
 msgstr "Open Settings"
 
@@ -25681,7 +25681,7 @@ msgid "QR code for your Home address away from home"
 msgstr "QR code for your Home address away from home"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:799
+#: src/apps/chat/chatToolUis.tsx:808
 #: src/apps/chat/MusicCardView.tsx:111
 msgid "Quality"
 msgstr "Quality"
@@ -26160,7 +26160,7 @@ msgstr "Red"
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
 #: src/shell/pages/MusicStudioView.tsx:201
-#: src/shell/Routes.tsx:528
+#: src/shell/Routes.tsx:529
 msgid "Redo"
 msgstr "Redo"
 
@@ -26328,7 +26328,7 @@ msgid "Reminders"
 msgstr "Reminders"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:800
+#: src/apps/chat/chatToolUis.tsx:809
 #: src/apps/chat/MusicCardView.tsx:108
 #: src/shell/pages/MusicLibrary.tsx:115
 #: src/shell/pages/MusicSongDetails.tsx:185
@@ -27813,7 +27813,7 @@ msgid "Save as an element"
 msgstr "Save as an element"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:803
+#: src/apps/chat/chatToolUis.tsx:812
 msgid "Save as GIF"
 msgstr "Save as GIF"
 
@@ -29313,7 +29313,7 @@ msgstr "Setting up your AI"
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:47
-#: src/shell/Routes.tsx:687
+#: src/shell/Routes.tsx:688
 msgid "Settings"
 msgstr "Settings"
 
@@ -29590,7 +29590,7 @@ msgid "Show fewer"
 msgstr "Show fewer"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:113
+#: src/apps/chat/chatToolUis.tsx:114
 msgid "Show in Library"
 msgstr "Show in Library"
 
@@ -29606,7 +29606,7 @@ msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:589
+#: src/shell/Routes.tsx:590
 msgid "Show me around"
 msgstr "Show me around"
 
@@ -32558,15 +32558,15 @@ msgid "that device"
 msgstr "that device"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1050
+#: src/apps/chat/chatModelAdapter.ts:1051
 msgid "That did not send. Try again."
 msgstr "That did not send. Try again."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:217
 #: src/apps/chat/chatThreadSlots.tsx:274
-#: src/apps/chat/chatToolUis.tsx:331
-#: src/apps/chat/chatToolUis.tsx:348
+#: src/apps/chat/chatToolUis.tsx:340
+#: src/apps/chat/chatToolUis.tsx:357
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/WorldClocksTab.tsx:168
@@ -32673,7 +32673,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/UpdatesPage.tsx:256
 #: src/shell/pages/UpdatesPage.tsx:287
 #: src/shell/pages/UpdatesPage.tsx:290
-#: src/shell/Routes.tsx:487
+#: src/shell/Routes.tsx:488
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr "That did not work"
@@ -32872,7 +32872,7 @@ msgid "api.error.project_missing"
 msgstr "That project was not found. Refresh Projects and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1013
+#: src/apps/chat/chatModelAdapter.ts:1014
 msgid "That question has timed out. Ask again if you still want it."
 msgstr "That question has timed out. Ask again if you still want it."
 
@@ -32995,7 +32995,7 @@ msgid "That voice sample is not available right now."
 msgstr "That voice sample is not available right now."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1014
+#: src/apps/chat/chatModelAdapter.ts:1015
 msgid "That was already answered on another device."
 msgstr "That was already answered on another device."
 
@@ -34009,7 +34009,7 @@ msgid "the recorded voice engine"
 msgstr "the recorded voice engine"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:830
+#: src/apps/chat/chatToolUis.tsx:839
 msgid "The reference sheet made from your pictures"
 msgstr "The reference sheet made from your pictures"
 
@@ -36020,7 +36020,7 @@ msgstr "Understood the request"
 #: src/shell/pages/MusicLibrary.tsx:189
 #: src/shell/pages/MusicStudioView.tsx:148
 #: src/shell/pages/MusicStudioView.tsx:200
-#: src/shell/Routes.tsx:527
+#: src/shell/Routes.tsx:528
 #: src/shell/skip/SkipControls.tsx:22
 msgid "Undo"
 msgstr "Undo"
@@ -36306,7 +36306,7 @@ msgstr "Update all ({count})"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:199
-#: src/shell/Routes.tsx:687
+#: src/shell/Routes.tsx:688
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr "Update available"
@@ -38502,12 +38502,12 @@ msgid "setting.person.family_files.exclude.help"
 msgstr "Words in a file or folder name that Home must never list or read, separated by commas or new lines. Names with password, key, secret or recovery in them are always skipped."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:516
+#: src/apps/chat/chatToolUis.tsx:525
 msgid "Worked for {minutes, plural, one {# minute} other {# minutes}}, {steps, plural, one {# step} other {# steps}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
 msgstr "Worked for {minutes, plural, one {# minute} other {# minutes}}, {steps, plural, one {# step} other {# steps}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:513
+#: src/apps/chat/chatToolUis.tsx:522
 msgid "Worked for {seconds, plural, one {# second} other {# seconds}}, {steps, plural, one {# step} other {# steps}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
 msgstr "Worked for {seconds, plural, one {# second} other {# seconds}}, {steps, plural, one {# step} other {# steps}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
 
@@ -39543,7 +39543,7 @@ msgid "setting.ui.home_layout.option.shelves"
 msgstr "Your shows, music and things you made are up front with the day beside them."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatToolUis.tsx:861
+#: src/apps/chat/chatToolUis.tsx:870
 #: src/shell/pages/MusicComposer.tsx:143
 msgid "Your song"
 msgstr "Your song"

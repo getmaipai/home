@@ -1109,7 +1109,7 @@ async function finishTurn(begun: BegunTurn): Promise<TurnValue> {
       setPendingAsk(begun.conversationId, promoted);
       value.reply.text = `${value.reply.text}\n\n${prompt}`;
       value.source = "confirm";
-      value.confirm = { package_id: promoted.packageId, open: true, turn_id: turnId, expires_at: expiresAt };
+      value.confirm = { package_id: promoted.packageId, open: true, prompt, turn_id: turnId, expires_at: expiresAt };
     }
     return value;
   } finally {
@@ -1213,7 +1213,7 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
     }
     value = buildTurnValue(state, startedAt, "confirm", ask?.writeQueue?.length ? `${promptText} (1 of ${ask.writeQueue.length + 1})` : promptText, undefined, undefined, undefined, contextSegments);
     const editableFields = ask && !ask.fields && !ask.fromForm ? cardEditableFields(ask.args) : [];
-    if (ask && !ask.fields && !temporary && !state.ephemeral) value.confirm = { package_id: ask.packageId, open: true, ...(editableFields.length ? { fields: editableFields } : {}) };
+    if (ask && !ask.fields && !temporary && !state.ephemeral) value.confirm = { package_id: ask.packageId, open: true, prompt: promptText, ...(editableFields.length ? { fields: editableFields } : {}) };
     if (ask?.fields && ask.expiresAt && !temporary && !state.ephemeral) value.ask = { turn_id: state.turnId, prompt: ask.prompt, fields: ask.fields, expires_at: ask.expiresAt };
   } else if (finalState === "refused") {
     // A review caught this reading `step` (SafetyOutput there, not
