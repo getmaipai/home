@@ -789,6 +789,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingTerminalRelay.ts` | MAX_INPUT_BYTES, terminalUpstream, terminalRefusal, stackErrorReason, inputKind, TerminalRelays |
 | `backend/src/lib/codingTestStamp.ts` | testCommandFor, summarizeTestOutput |
 | `backend/src/lib/codingTranscript.ts` | appendCodingMessage, replaceCodingMessageParts, listCodingMessages, listCodingMessagesAfter, pageCodingMessages, lastErrorStopCode |
+| `backend/src/lib/codingTranscriptTurns.ts` | mapTranscriptToTurns |
 | `backend/src/lib/codingTurns.ts` | CodingTurnError, setCodingRuntime, DEFAULT_MESSAGE_MINUTES, __setBudgetMsForTests, messageBudgetMs, DEFAULT_MAX_SESSIONS |
 | `backend/src/lib/codingUnattended.ts` | nextAction, branchNameFor, commitMessageFor, isPushCommand |
 | `backend/src/lib/codingUpload.ts` | UPLOAD_MAX_BYTES, UPLOAD_MAX_FILES, uploadToWorkspace |
