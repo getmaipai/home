@@ -85,13 +85,18 @@ describe("RULES S3 in es", () => {
       if (width >= 640) {
         const rail = within(await view.findByRole("navigation", { name: kitI18n._({ id: "ui.Primary navigation", message: "Primary navigation" }) }) as HTMLElement);
         for (const label of ["Chat", "Media", "Library", "Family"]) expect(rail.getByRole("link", { name: label })).toBeTruthy(); // core entries are not translated yet
-        for (const label of ["Activity", "All apps", "Reminders", "Clock"]) expect(rail.getByRole("link", { name: t(label) })).toBeTruthy();
+        for (const label of ["Activity", "All apps"]) expect(rail.getByRole("link", { name: t(label) })).toBeTruthy();
+        expect(rail.queryByRole("link", { name: t("Reminders") })).toBeNull();
+        expect(rail.queryByRole("link", { name: t("Clock") })).toBeNull();
+        // These are not pinned into this person's rail, but remain valid translated app destinations.
+        expect(routeTitle("/reminders")).toBe(t("Reminders"));
+        expect(routeTitle("/clock")).toBe(t("Clock"));
       } else {
         await act(async () => { fireEvent.click(await view.findByRole("button", { name: kitI18n._({ id: "ui.Open menu", message: "Open menu" }) })); });
         const drawer = await view.findByRole("dialog");
         for (const label of ["Activity", "All apps"]) expect(within(drawer).getByRole("link", { name: t(label) })).toBeTruthy();
-        expect(within(drawer).getByRole("link", { name: t("Reminders") })).toBeTruthy();
-        expect(within(drawer).getByRole("link", { name: t("Clock") })).toBeTruthy();
+        expect(routeTitle("/reminders")).toBe(t("Reminders"));
+        expect(routeTitle("/clock")).toBe(t("Clock"));
       }
       cleanup();
     }

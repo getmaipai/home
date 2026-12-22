@@ -42,9 +42,9 @@ const weatherApp = { ...packageApp, package: "weather", label: "Weather", to: "/
 const notesApp = { ...packageApp, package: "notes", label: "Notes", icon: "calendar", to: "/apps/notes" };
 const clockApp = { ...packageApp, package: "clock", label: "Clock", to: "/apps/clock", pinned_by_default: true, pin_order: 5 };
 test("default pins are the apps that ask for one, lowest pin_order first, then by name", () => {
-  expect(defaultPinnedRoutes([notesApp, weatherApp, clockApp])).toEqual(["/reminders", "/clock", "/activity", "/apps/clock", "/apps/weather"]);
-  expect(defaultPinnedRoutes([notesApp])).toEqual(["/reminders", "/clock", "/activity"]);
-  expect(defaultPinnedRoutes(undefined)).toEqual(["/reminders", "/clock", "/activity"]);
+  expect(defaultPinnedRoutes([notesApp, weatherApp, clockApp])).toEqual(["/activity", "/apps/clock", "/apps/weather"]);
+  expect(defaultPinnedRoutes([notesApp])).toEqual(["/activity"]);
+  expect(defaultPinnedRoutes(undefined)).toEqual(["/activity"]);
 });
 test("the rail lists package apps and the starrable built-ins, pinned first in pin order, then the rest by name; a pinned fixed route is not repeated", () => {
   const apps = mergeAppCatalog([weatherApp, notesApp, clockApp], false);

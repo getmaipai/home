@@ -97,10 +97,10 @@ describe("the rail's apps", () => {
     await rail(view).findByRole("link", { name: "Weather" });
     fireEvent.click(rail(view).getByRole("link", { name: "All apps" }));
     await act(async () => { fireEvent.click(await view.findByRole("button", { name: "Add Notes to favorites" })); });
-    await waitFor(() => expect(home.puts.at(-1)).toMatchObject({ key: "ui.pinned_apps", value: JSON.stringify(["/reminders", "/clock", "/activity", "/apps/weather", "/apps/notes"]) }));
+    await waitFor(() => expect(home.puts.at(-1)).toMatchObject({ key: "ui.pinned_apps", value: JSON.stringify(["/activity", "/apps/weather", "/apps/notes"]) }));
     await rail(view).findByRole("link", { name: "Notes" });
     await act(async () => { fireEvent.click(within(view.container.querySelector('[data-layout="grid"]') as HTMLElement).getByRole("button", { name: "Remove Weather from favorites" })); });
-    await waitFor(() => expect(home.puts.at(-1)).toMatchObject({ value: JSON.stringify(["/reminders", "/clock", "/activity", "/apps/notes"]) }));
+    await waitFor(() => expect(home.puts.at(-1)).toMatchObject({ value: JSON.stringify(["/activity", "/apps/notes"]) }));
     await waitFor(() => expect(rail(view).queryByRole("link", { name: "Weather" })).toBeNull());
   });
 
@@ -115,14 +115,18 @@ describe("the rail's apps", () => {
     expect(view.queryByText("Weather")).toBeNull();
   });
 
-  test("with no package apps the rail has the primary list, default pins and All apps", async () => {
+  test("with no package apps the rail has the primary list, Activity and All apps", async () => {
     rows = [];
     start();
     const view = open();
     await waitFor(() => expect(rail(view).getByRole("link", { name: "Chat" })).toBeTruthy());
     expect(rail(view).getByRole("link", { name: "All apps" })).toBeTruthy();
-    expect(rail(view).getByRole("link", { name: "Reminders" })).toBeTruthy();
-    expect(rail(view).getByRole("link", { name: "Clock" })).toBeTruthy();
+    expect(rail(view).getByRole("link", { name: "Activity" })).toBeTruthy();
+    expect(rail(view).queryByRole("link", { name: "Reminders" })).toBeNull();
+    expect(rail(view).queryByRole("link", { name: "Clock" })).toBeNull();
+    fireEvent.click(rail(view).getByRole("link", { name: "All apps" }));
+    expect(await view.findByText("Reminders")).toBeTruthy();
+    expect(view.getByText("Clock")).toBeTruthy();
     expect(rail(view).queryByRole("link", { name: "Wikipedia" })).toBeNull();
   });
 
@@ -147,12 +151,20 @@ describe("the rail's apps", () => {
     for (const width of [360, 402, 874, 744, 1440]) {
       const view = open(path, width);
       if (width >= 640) {
-        for (const label of ["Chat", "Media", "Library", "Family", "Activity", "All apps", "Reminders", "Clock"]) expect(await rail(view).findByRole("link", { name: label })).toBeTruthy();
+        for (const label of ["Chat", "Media", "Library", "Family", "Activity", "All apps"]) expect(await rail(view).findByRole("link", { name: label })).toBeTruthy();
+        expect(rail(view).queryByRole("link", { name: "Reminders" })).toBeNull();
+        expect(rail(view).queryByRole("link", { name: "Clock" })).toBeNull();
+        fireEvent.click(rail(view).getByRole("link", { name: "All apps" }));
+        expect(await view.findByText("Reminders")).toBeTruthy();
+        expect(view.getByText("Clock")).toBeTruthy();
       } else {
         expect(view.queryByRole("navigation", { name: "Primary navigation" })).toBeNull();
         await act(async () => { fireEvent.click(await view.findByRole("button", { name: "Open menu" })); });
         const drawer = await view.findByRole("dialog");
-        for (const label of ["Chat", "Media", "Library", "Family", "Activity", "All apps", "Reminders", "Clock"]) expect(within(drawer).getByRole("link", { name: label })).toBeTruthy();
+        for (const label of ["Chat", "Media", "Library", "Family", "Activity", "All apps"]) expect(within(drawer).getByRole("link", { name: label })).toBeTruthy();
+        fireEvent.click(within(drawer).getByRole("link", { name: "All apps" }));
+        expect(await view.findByText("Reminders")).toBeTruthy();
+        expect(view.getByText("Clock")).toBeTruthy();
       }
       cleanup();
     }

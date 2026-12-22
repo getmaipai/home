@@ -75,9 +75,9 @@ export function defaultPinnedRoutes(rows: readonly AppRow[] | undefined): string
 }
 
 /** The rail's fixed places are Home, Search, Chat, Media, Library and Family (Jesse, 2026-10-30). Every other app is the person's to
- * star, built-in or package: these built-ins are pinnable, and Reminders and Clock start pinned (they used to be fixed) until the person chooses. */
+ * star, built-in or package: these built-ins are pinnable, and only Activity starts pinned (the menu is kept short; Reminders and Clock are under All apps) until the person chooses. */
 export const PINNABLE_BUILTIN_ROUTES: readonly string[] = ["/reminders", "/clock", "/wikipedia", "/activity", "/scheduled", "/browser"];
-export const DEFAULT_BUILTIN_PINS: readonly string[] = ["/reminders", "/clock", "/activity"];
+export const DEFAULT_BUILTIN_PINS: readonly string[] = ["/activity"];
 export const isPinnableApp = (to: string): boolean => to.startsWith("/apps/") || PINNABLE_BUILTIN_ROUTES.includes(to);
 
 /** The package apps for the left rail and its launcher: pinned ones first in pin order, then the rest by name. The core
