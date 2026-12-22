@@ -370,6 +370,44 @@ companion. Owner-approved: 2026-10-21 (chat).
     speaker evidence, per-companion reply pools, server-side speech
     text, the exact-command router, the privacy-mode writers, and the
     OpenAI-style and Wyoming callers (rewired as spoken turns).
+    Port list for merging Code into chat (Owner-approved 2026-12-22,
+    Jesse: "approve"). Decisions: the coding session record stays as the
+    workspace row of a conversation; its transcript moves into
+    conversation turns after a read-only shadow period; a workspace is
+    never shown in a shared conversation (owner only); `/apps/code` links
+    redirect for one full release, then a plain "moved" page; an
+    unattended run is a conversation. Every behaviour below is ported
+    with a test before any Code screen is deleted: the session list
+    (newest first, pinned first, archived hidden, unread dot, state
+    word); new session with place, folder and first task; folder import
+    with size and secret limits; sandbox, paired computers, network and
+    mounts and the storage cap; modes, with the second yes for edits by
+    itself; permission cards and allowances; the agent's questions and
+    review requests; the queue that survives a restart; resume and
+    retry; changes, apply and undo of an apply; checkpoints and undo;
+    the terminal behind its Stack gate; unattended cycles, own branch,
+    one commit per passing cycle and the three-failure block; model
+    tiers and the Max lease; usage and the context ring; the tests
+    stamp; voice only when the household turned it on; find in session;
+    project notes; push, pull request and handoff, owner only; the
+    "needs you" notice and the pause switch; search; soft delete, trash,
+    restore and purge with sandbox cleanup, and person deletion; the
+    child and teen exclusion; stream replay and reconnect without
+    duplicates; the audit trail; readiness and pause (Code absent while
+    Coding is off, paused or a Stack piece is missing); and the
+    keyboard, stop, upload and title controls. Order, each step landed
+    alone and revertible: backfill one conversation per session; chat
+    list shows workspace conversations; create from chat; pane
+    controls; one queue for chat and workspace turns (shipped alone);
+    terminal, notes, activity, find, voice and share tabs; unattended in
+    chat (one real run end to end first); transcript move with
+    `coding_messages` kept read-only as a shadow; delete and retention
+    follow the conversation; redirect `/apps/code` and hide the Code
+    entry, behind a flag; and only after one release and the owner's yes
+    delete the Code screens, `coding_messages` and
+    `coding_queued_messages` (`coding_sessions`, `coding_events` and
+    `coding_computers` stay). Code leaves the sidebar only at the step
+    that makes it a filtered view of chat.
 13. **Measured, not argued.** CHAT-AB-01 is the acceptance bench and
     stays out of `check.sh`. On adult written chat, Home's replies
     follow what mainstream assistants do for the same question, the most
