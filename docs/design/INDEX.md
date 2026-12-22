@@ -65,6 +65,7 @@ and a proposed design; otherwise the household IP gets blocked.
 | [resource-profiles-2026-10-30.md](resource-profiles-2026-10-30.md) | proposed, not decided, not built | resource profile slices |
 | [robot-companions-2026-10-21.md](robot-companions-2026-10-21.md) | partly superseded by dynamic-companions | robot companion slices |
 | [robot-face-color-and-night-2026-10-20.md](robot-face-color-and-night-2026-10-20.md) | design note; hub, spec and bot | robot face slices |
+| [robot-leased-ports-2026-12-22.md](robot-leased-ports-2026-12-22.md) | current 2026-12-22, design only | ROBOT-NET-01 to 09 |
 | [robot-own-name-and-memory-2026-10-20.md](robot-own-name-and-memory-2026-10-20.md) | design note for spec, Home and bot | robot identity and memory slices |
 | [robot-vision-2026-10-21.md](robot-vision-2026-10-21.md) | owner ruling (RULES.md) | ROBOT-VISION-01, -02 |
 | [robots-switch-and-install-2026-10-20.md](robots-switch-and-install-2026-10-20.md) | design note; hub side | robot switch/install slices |
