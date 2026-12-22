@@ -24,6 +24,7 @@ import { SectionSidebar, SectionSidebarShowButton } from "@maipai/ui/src/primiti
 import type { ProjectSettingsValue } from "@maipai/ui/src/elements/project-settings";
 import { MarkdownDocument } from "@/shell/pages/MarkdownDocument";
 import { codeApi } from "@/apps/code/codeApi";
+import { publishChatWorkspaceForAudience, setChatWorkspace } from "@/shell/chatWorkspacePane";
 // APPROVE-CARD-02: the confirm ask uses the kit ApprovalCard renderer
 // registered in elementBindings.ts; this page supplies its lifted answer
 // callback through ConfirmAskAnswerProvider below.
@@ -868,6 +869,10 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
   const companionList = useQuery({ queryKey: ["companions"], queryFn: api.companions });
   const personSettings = useQuery({ queryKey: ["settings-values", `person:${person.id}`], queryFn: () => api.settingsValues(`person:${person.id}`) });
   const conversation = useQuery({ queryKey: ["conversation", conversationId], queryFn: () => api.conversation(conversationId!), enabled: Boolean(conversationId) });
+  useEffect(() => {
+    publishChatWorkspaceForAudience(person.age_band ?? "child", trying || incognito, conversationId ? conversation.data?.coding_session_id ?? null : null);
+    return () => setChatWorkspace(null);
+  }, [conversation.data?.coding_session_id, conversationId, incognito, person.age_band, trying]);
   const codingSessions = useQuery({ queryKey: ["chat-workspace-sessions"], queryFn: codeApi.list, enabled: person.age_band === "adult" && Boolean(conversationId) && !trying });
   const onWorkspaceChange = useCallback(async (sessionId: string | null) => {
     if (!conversationId || person.age_band !== "adult") return;

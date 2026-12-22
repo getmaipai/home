@@ -41,6 +41,8 @@ import { MusicPlayerBar } from "@/shell/music/MusicPlayerBar";
 import { useReportNowPlaying } from "@/shell/music/useReportNowPlaying";
 import { musicPaneTabs } from "@/shell/music/MusicQueuePane";
 import { isMusicTab, musicPane, useMusicPane } from "@/shell/music/musicPane";
+import { useChatWorkspace, mergeWorkspaceTabs } from "@/shell/chatWorkspacePane";
+import { ChatWorkspaceTabs } from "@/shell/ChatWorkspaceTabs";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { IncognitoProvider, INCOGNITO_DISCARDED_EVENT, useIncognitoContext } from "@/shell/incognitoContext";
 import { MemoriesRedirect, LegacyProfileMemoriesRedirect } from "@/shell/MemoriesRedirect";
@@ -541,6 +543,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   // SF-08c: Queue and Recent are two more tabs of this one right pane (rule S2). On a phone, or with no pane to give, the player bar opens
   // the same tabs in a drawer instead (`hosted` tells it which).
   const musicState = useMusicPane();
+  const chatWorkspace = useChatWorkspace();
   const phoneLayout = useIsPhoneLayout();
   const musicHosted = !!ambient && !phoneLayout;
   useEffect(() => { musicPane.setHosted(musicHosted); return () => musicPane.setHosted(false); }, [musicHosted]);
@@ -568,7 +571,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const ambientRightPane = ambient ? <RightPane
     {...ambientPaneProps}
     {...(musicHosted ? {
-      tabs: [...ambientPaneProps.tabs, ...musicPaneTabs()] as never,
+      tabs: mergeWorkspaceTabs(mergeWorkspaceTabs(ambientPaneProps.tabs, musicPaneTabs()), chatWorkspace.tabs) as never,
       activeTab: (musicState.tab ?? ambientPaneProps.activeTab) as never,
       onActiveTabChange: ((id: string) => { if (isMusicTab(id)) musicPane.select(id); else { musicPane.release(); ambientPaneProps.onActiveTabChange(id as never); } }) as never,
       onOpenChange: (open: boolean) => { if (!open) musicPane.release(); ambientPaneProps.onOpenChange(open); },
@@ -637,6 +640,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
       {shellWake.indicator && !ambient ? <LauncherBubble docked open={false} unread={0} greeting="" prompts={[]} {...shellWake.indicator} /> : null}
       <ShellInstallStrip person={person} />
       <GlobalMiniPlayer />
+      {chatWorkspace.sessionId ? <ChatWorkspaceTabs key={chatWorkspace.sessionId} sessionId={chatWorkspace.sessionId} /> : null}
       <ImmersivePlayerBack />
       <AdDetailsHost />
       {/* A fault inside the song bar must never blank the page: it fails quietly (the song stops, the page stays). */}
