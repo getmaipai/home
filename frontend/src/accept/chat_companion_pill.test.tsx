@@ -37,6 +37,7 @@ test("Chat has one companion pill that opens its pane, with a header sized avata
   const avatar = pill.querySelector(".size-10");
   expect(avatar).not.toBeNull();
   expect(avatar?.classList.contains("size-16")).toBe(false);
+  expect(pill.className).toContain("me-2");
   view.rerender(<QueryClientProvider client={client}><TooltipProvider><MemoryRouter initialEntries={["/other"]}><ChatHeaderDataProvider><AmbientOtherRoute /></ChatHeaderDataProvider></MemoryRouter></TooltipProvider></QueryClientProvider>);
   await waitFor(() => expect(view.getByRole("button", { name: "Sprout ambient avatar" })).toBeTruthy());
   api.companionAvatar = originalAvatar;

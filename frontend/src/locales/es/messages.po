@@ -31617,6 +31617,7 @@ msgstr "Buscar ciudades"
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:394
+#: src/shell/AmbientCompanionPane.tsx:394
 msgid "Search companions"
 msgstr ""
 
@@ -41178,6 +41179,11 @@ msgstr ""
 #, needs-review
 msgid "View page"
 msgstr "Ver página"
+
+#. js-lingui-explicit-id
+#: src/shell/AmbientCompanionPane.tsx:394
+msgid "View profile"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2268
