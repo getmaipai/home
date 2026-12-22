@@ -68,6 +68,7 @@ import "@/shell/pages/chatReplyMarkdown.css";
 import { useWakeWordListening } from "@/apps/chat/useWakeWordListening";
 import { LauncherBubble } from "@maipai/ui/src/elements/launcher-bubble";
 import { useSetChatHeaderData } from "@/apps/chat/chatHeaderData";
+import { setChatCompanionSwitch } from "@/shell/chatCompanionSwitch";
 import { ChatHeaderBar } from "@/apps/chat/chatHeaderBar";
 import { useHeaderExtra } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderExtraContext";
 import { useIsPhoneLayout } from "@maipai/ui/src/dashboard/layouts/full/FullLayout";
@@ -899,6 +900,49 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     const message = [...s.thread.messages].reverse().find((entry) => entry.role === "assistant" && entry.status.type === "running");
     return message?.id;
   });
+  const switchNotice = useRef("");
+  const switchNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const switchReplySignal = useRef<string | number | undefined>(undefined);
+  const waitingForSwitchReply = useRef(false);
+  const [visibleSwitchNotice, setVisibleSwitchNotice] = useState("");
+  useEffect(() => {
+    if (waitingForSwitchReply.current && assistantReplySignal !== undefined && assistantReplySignal !== switchReplySignal.current) {
+      switchNotice.current = "";
+      setVisibleSwitchNotice("");
+      waitingForSwitchReply.current = false;
+      if (switchNoticeTimer.current) clearTimeout(switchNoticeTimer.current);
+    }
+  }, [assistantReplySignal]);
+  useEffect(() => () => { if (switchNoticeTimer.current) clearTimeout(switchNoticeTimer.current); }, []);
+  const companionChangeRef = useRef<(nextId: string | null) => Promise<void>>(async () => {});
+  const onCompanionChange = useCallback(async (nextId: string | null) => companionChangeRef.current(nextId), []);
+  companionChangeRef.current = async (nextId: string | null) => {
+    if (trying || !pinnable) return;
+    if (!conversationId && nextId === null) return;
+    await companionMutation.run(async () => {
+      if (!conversationId) {
+        await api.setSetting(`person:${person.id}`, "persona.active_id", nextId!);
+        await Promise.all([queryClient.invalidateQueries({ queryKey: ["settings-values", `person:${person.id}`] }), queryClient.invalidateQueries({ queryKey: ["companion-avatar"] })]);
+        return;
+      }
+      const updated = await api.setConversationCompanion(conversationId, nextId);
+      queryClient.setQueryData(["conversation", conversationId], updated);
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["conversation", conversationId] }), queryClient.invalidateQueries({ queryKey: ["companion-avatar"] })]);
+    });
+    const name = nextId === null ? "MaiPai" : companionChoices.find(({ id }) => id === nextId)?.name ?? "MaiPai";
+    const notice = `${name} will answer next.`;
+    switchNotice.current = notice;
+    switchReplySignal.current = assistantReplySignal;
+    waitingForSwitchReply.current = true;
+    setVisibleSwitchNotice(notice);
+    if (switchNoticeTimer.current) clearTimeout(switchNoticeTimer.current);
+    switchNoticeTimer.current = setTimeout(() => { switchNotice.current = ""; setVisibleSwitchNotice(""); waitingForSwitchReply.current = false; }, 8000);
+  };
+  useEffect(() => {
+    const allowed = !incognito && !trying && pinnable;
+    setChatCompanionSwitch(allowed ? { choices: companionChoices, activeId: conversation.data?.companion_id ?? (conversationId ? null : defaultCompanionId), onChange: onCompanionChange, notice: visibleSwitchNotice, temporary: incognito || trying } : null);
+    return () => setChatCompanionSwitch(null);
+  }, [companionChoices, conversation.data?.companion_id, conversationId, defaultCompanionId, incognito, onCompanionChange, pinnable, trying, visibleSwitchNotice]);
   const companionSpeaking = useAuiState((s) => [...s.thread.messages].reverse().some((entry) => entry.role === "assistant" && entry.status.type === "running"));
   const answeredByName = useAuiState((s) => [...s.thread.messages].reverse().map((entry) => entry.metadata?.custom?.answered_by as { companion_id?: string; name?: string } | undefined).find((speaker) => speaker?.name && speaker.companion_id === conversation.data?.companion_id)?.name);
   useEffect(() => {
@@ -933,29 +977,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     defaultCompanionId,
     companions: companionChoices,
     ...(trying ? { defaultCompanionId: null } : {}),
-    onCompanionChange: async (companionId: string | null) => {
-      if (trying) return;
-      if (!pinnable) return;
-      await companionMutation.run(async () => {
-        if (!conversationId) {
-          // A new chat has no stored conversation yet: the choice becomes the person's own companion, which the empty chat and the first message follow.
-          // There is no "no companion" setting, so the default choice is answered out loud, never dropped silently.
-          if (companionId === null) { toast.error(i18n._({ id: "A new chat always uses one of your companions. Choose a companion to switch.", message: "A new chat always uses one of your companions. Choose a companion to switch." })); return; }
-          await api.setSetting(`person:${person.id}`, "persona.active_id", companionId);
-          await Promise.all([
-            queryClient.invalidateQueries({ queryKey: ["settings-values", `person:${person.id}`] }),
-            queryClient.invalidateQueries({ queryKey: ["companion-avatar"] }),
-          ]);
-          return;
-        }
-        const updated = await api.setConversationCompanion(conversationId, companionId);
-        queryClient.setQueryData(["conversation", conversationId], updated);
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ["conversation", conversationId] }),
-          queryClient.invalidateQueries({ queryKey: ["companion-avatar"] }),
-        ]);
-      });
-    },
+    onCompanionChange,
     // Same call the row menu makes: updateCustom replaces the whole
     // object, so keep the other keys.
     onPinChange: async (next: boolean) => {

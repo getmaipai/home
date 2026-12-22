@@ -111,7 +111,7 @@ export function MakeConvertedVoiceForm({ onCancel, onMade, onBusyChange }: { onC
       <p className={HELP}>{prepared.enough
         ? i18n._({ id: "That is enough to train a voice model.", message: "That is enough to train a voice model." })
         : i18n._({ id: "A voice model learns best from {needed} minutes. Send about {more} more minutes of clear speech, or train now for a rougher copy.", message: "A voice model learns best from {needed} minutes. Send about {more} more minutes of clear speech, or train now for a rougher copy.", values: { needed: minutes(prepared.needed_seconds), more: minutes(prepared.more_seconds) } })}</p>
-      {prepared.skipped > 0 ? <p className={HELP}>{i18n._({ id: "{count} recordings could not be read and were left out.", message: "{count} recordings could not be read and were left out.", values: { count: prepared.skipped } })}</p> : null}
+      {prepared.skipped > 0 ? <p className={HELP}>{i18n._({ id: "{count} recordings were unreadable and left out.", message: "{count} recordings were unreadable and left out.", values: { count: prepared.skipped } })}</p> : null}
     </section> : null}
     {training && !failed ? <div className="flex flex-col gap-2">
       <Progress mode="determinate" value={training.progress} label={training.stage_label ?? i18n._({ id: "Training the voice", message: "Training the voice" })} />
