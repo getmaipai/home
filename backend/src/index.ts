@@ -91,6 +91,7 @@ import { pruneClosedPushDevices } from "@/lib/closedBrowserPush";
 import { syncStackDiskConfig, startStackDeclaredFoldersSync } from "@/lib/storage";
 import { syncStackRequirementIssue } from "@/lib/stackRequirement";
 import { initSafetyAlarm } from "@/lib/safetyAlarm";
+import { startFrigateIngestFromSettings } from "@/lib/perception/frigateMqtt";
 import { migratePendingAsksThroughGate } from "@/lib/gate/pendingAskMigration";
 import { registerCompanionReadGate } from "@/lib/memory";
 import { maySeeSynth, synthById } from "@/lib/synths";
@@ -120,6 +121,7 @@ const configuredPort = configuredHubPort();
 startPerfWatch();
 purgeLegacyHubLogs();
 initSafetyAlarm();
+try { startFrigateIngestFromSettings(); } catch { /* optional LAN ingest must never hold boot */ }
 installConsoleFileMirror();
 installFatalErrorHandlers(shutdownEngines);
 
