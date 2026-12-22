@@ -19,7 +19,7 @@ import { listCodingMessages, listQuestionParts } from "@/lib/codingTranscript";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 
 export const CODE_TOOL_ID = "code";
-export const CODE_ACTIONS = ["places", "start", "status", "read", "send", "stop"] as const;
+export const CODE_ACTIONS = ["places", "start", "status", "read", "send", "stop", "measure", "fix", "verify", "note"] as const;
 export type CodeAction = (typeof CODE_ACTIONS)[number];
 
 const ARGS_SCHEMA = {
@@ -32,6 +32,9 @@ const ARGS_SCHEMA = {
     place: { type: "string", description: "A place id from `places` (start). Leave out for this hub." },
     folder: { type: "string", maxLength: 100, description: "A folder name a computer offers (start on a computer)." },
     mode: { type: "string", enum: ["plan", "ask"], description: "plan only reads and plans; ask asks before each change (start)." },
+    text: { type: "string", maxLength: 4000, description: "Ledger item text." },
+    evidence: { type: "string", maxLength: 2000, description: "Evidence for a verify entry." },
+    fixes: { type: "array", items: { type: "integer", minimum: 1 }, description: "Fix entry numbers this verify checks." },
   },
   additionalProperties: false,
 };
@@ -68,7 +71,7 @@ export function codeAllowed(input: CodeOfferInput): boolean {
   return true;
 }
 
-type Args = { action: CodeAction; session_id?: string; task?: string; place?: string; folder?: string; mode?: "plan" | "ask" };
+type Args = { action: CodeAction; session_id?: string; task?: string; place?: string; folder?: string; mode?: "plan" | "ask"; text?: string; evidence?: string; fixes?: number[] };
 
 const titleFor = (task: string): string => task.trim().split("\n")[0]!.slice(0, 80) || "Coding task";
 
@@ -146,6 +149,15 @@ export async function runCodeTool(input: CodeToolInput): Promise<ToolExecutionOu
       case "read":
         if (!owned) return fail("Say which session to read.");
         return ok(readText(actor, owned.id), { codeSessionId: owned.id, taint: { untrusted: true, private: true } });
+      case "measure": case "fix": case "verify": case "note": {
+        if (!owned || owned.mode !== "measure_first") return fail("Ledger entries are available in a measure-first session.");
+        if (!isOwnerOrAdmin(actor)) return fail("Only the session owner can change its ledger.");
+        if (!args.text?.trim()) return fail("Give the ledger entry a plain description.");
+        const { appendSessionLedger } = await import("@/lib/codingSessions");
+        const number = appendSessionLedger(owned.id, { verb: args.action, text: args.text.trim(), ...(args.evidence ? { evidence: args.evidence } : {}), ...(args.fixes ? { fixes: args.fixes } : {}) });
+        if (number === null) return fail("That session was not found. It may have been deleted.");
+        return ok(`Recorded ${args.action} entry ${number}.`, { codeSessionId: owned.id });
+      }
       case "stop":
         if (!owned) return fail("Say which session to stop.");
         stopCodingSession(actor, owned.id);

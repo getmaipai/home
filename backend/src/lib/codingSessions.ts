@@ -2,10 +2,10 @@
 // spec `coding-session`. Its `tier` is the person's stored wish: it survives a restart, and every turn clamps it again and writes the corrected value
 // back (`correctStoredTier`). `model_id` is provenance written from the agent's reply, never a choice, and Home never maps a tier to a model (rule E).
 // Turns, the queue, the Max lease and the agent live in lib/codingTurns.ts. Rule 6a: nothing here puts a title, repository or path in a log or a job.
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { CodingSession } from "@maipai/spec/gen/ts/coding-session.js";
-import { db } from "@/db";
+import { db, sqlite } from "@/db";
 import { codingSessions, people } from "@/db/schema";
 import { newCodingSessionId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
@@ -26,7 +26,7 @@ import type { PersonRow } from "@/types";
 type Row = typeof codingSessions.$inferSelect;
 /** CODE-UX-01: the spec record plus the owner's own list state. These three are Home's, not shared fields, so they ride beside the spec shape (additive). */
 export const CodingSessionListed = CodingSession.extend({
-  mode: z.enum(["plan", "ask", "auto_edit", "unattended"]),
+  mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first"]),
   state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]),
   tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable(),
   /** When the owner pinned it, or null. Pinned sessions lead the list, newest pin first. */
@@ -42,7 +42,7 @@ export const CodingSessionListed = CodingSession.extend({
   /** W2-I: how many reviews the agent asked for and the owner has not marked reviewed yet. It counts over the whole transcript, whatever state the session is in. */
   reviews_waiting: z.number(),
 });
-const CodingSessionHomeWire = CodingSession.extend({ mode: z.enum(["plan", "ask", "auto_edit", "unattended"]), state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]), tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable() });
+const CodingSessionHomeWire = CodingSession.extend({ mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first"]), state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]), tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable() });
 export type CodingSessionWire = z.infer<typeof CodingSessionListed>;
 export type CodingSessionState = Row["state"];
 
@@ -60,7 +60,7 @@ export const CreateCodingSessionInput = z.object({
   environment_id: z.string().regex(/^(cenv-[a-z0-9]{6,}|computer:pc[a-z0-9]{6,})$/),
   /** The folder name on a paired computer. Never a path. */
   folder: z.string().max(100).optional(),
-  mode: z.enum(["plan", "ask", "auto_edit", "unattended"]).default("ask"),
+  mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first"]).default("ask"),
   /** Absent means the tier the person used last in Code (design 3.2), clamped to what they may run now. */
   tier: z.enum(["standard", "boost", "max"]).optional(),
   network: CodingSession.shape.network.default({ policy: "none", hosts: [] }),
@@ -192,7 +192,7 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   const tier = authorizeTier({ person, category: "coding", requested: body.tier ?? lastTierOf(person.id) }).tier;
   const at = new Date().toISOString();
   const row = db.insert(codingSessions).values({
-    id: newCodingSessionId(), personId: person.id, title: body.title, repo: body.repo, environmentId, computerFolder, mode: body.mode, state: "idle", tier,
+    id: newCodingSessionId(), personId: person.id, title: body.title, repo: body.repo, environmentId, computerFolder, mode: body.mode, ledger: { entries: [] }, state: "idle", tier,
     network: body.network, mounts: body.mounts ?? null, usage: { input_tokens: 0, output_tokens: 0 }, changes: { files: 0, additions: 0, deletions: 0 },
     createdAt: at, lastActivityAt: at, lastOpenedAt: at, provenance: "Started in the Code app", hlc: nextHlc(), updatedAt: at,
   }).returning().get();
@@ -216,6 +216,29 @@ export function getCodingSession(person: Pick<PersonRow, "id">, id: string): Cod
 export function updateSession(id: string, patch: Partial<Pick<Row, "state" | "tier" | "mode" | "modelId" | "usage" | "lastActivityAt" | "changes" | "tests" | "unattendedCycles" | "title" | "pinnedAt" | "archivedAt" | "lastOpenedAt">>): void {
   const at = new Date().toISOString();
   db.update(codingSessions).set({ ...patch, updatedAt: at, hlc: nextHlc() }).where(eq(codingSessions.id, id)).run();
+}
+
+/** Append in one SQLite write: the JSON array length and insertion are evaluated under the same write lock. */
+export function appendSessionLedger(id: string, entry: { verb: "measure" | "fix" | "verify" | "note"; text: string; evidence?: string; fixes?: number[] }): number | null {
+  const at = new Date().toISOString();
+  // Drizzle's bun-sqlite .run() is typed void. Use SQLite directly so the
+  // conditional append and its change count come from the same atomic write.
+  const changes = sqlite.query(`
+    UPDATE coding_sessions
+    SET ledger = json_insert(ledger, '$.entries[#]', json_object(
+      'n', json_array_length(ledger, '$.entries') + 1,
+      'verb', ?, 'text', ?${entry.evidence !== undefined ? ", 'evidence', ?" : ""}${entry.fixes !== undefined ? ", 'fixes', json(?)" : ""}
+    )), updated_at = ?, hlc = ?
+    WHERE id = ?
+  `).run(...[
+    entry.verb, entry.text,
+    ...(entry.evidence !== undefined ? [entry.evidence] : []),
+    ...(entry.fixes !== undefined ? [JSON.stringify(entry.fixes)] : []),
+    at, nextHlc(), id,
+  ]).changes;
+  if (!changes) return null;
+  const stored = db.select({ ledger: codingSessions.ledger }).from(codingSessions).where(eq(codingSessions.id, id)).get();
+  return stored?.ledger.entries.at(-1)?.n ?? null;
 }
 
 /** Checkpoints kept per session; the oldest drop off first. */

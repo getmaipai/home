@@ -278,7 +278,8 @@ export const codingSessions = sqliteTable("coding_sessions", {
   environmentId: text("environment_id").notNull(),
   /** The folder name on a paired computer this session works in (never a path). Null for a session on this hub. */
   computerFolder: text("computer_folder"),
-  mode: text("mode", { enum: ["plan", "ask", "auto_edit", "unattended"] }).notNull(),
+  mode: text("mode", { enum: ["plan", "ask", "auto_edit", "unattended", "measure_first"] }).notNull(),
+  ledger: text("ledger", { mode: "json" }).$type<{ entries: { n: number; verb: "measure" | "fix" | "verify" | "note"; text: string; evidence?: string; fixes?: number[] }[] }>().notNull().default({ entries: [] }),
   state: text("state", { enum: ["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"] }).notNull(),
   unattendedCycles: text("unattended_cycles", { mode: "json" }).$type<{ passed: boolean; reason?: string }[]>().notNull().default([]),
   tier: text("tier", { enum: ["standard", "boost", "max"] }).notNull().default("standard"),

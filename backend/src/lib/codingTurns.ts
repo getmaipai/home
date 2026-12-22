@@ -32,6 +32,9 @@ import type { ExecChunk } from "@/lib/codingSandbox";
 import { appendCodingMessage, hasUnansweredQuestion, lastErrorStopCode, lastUserText, listCodingMessages, listQuestionParts, replaceCodingMessageParts } from "@/lib/codingTranscript";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { PersonRow } from "@/types";
+import { measureFirstClosing } from "@/lib/codingInstructions";
+import { appendSessionLedger } from "@/lib/codingSessions";
+import { parseLedgerLines } from "@/lib/codingLedger";
 
 /** What the agent bridge returns for a finished turn. `modelId` is provenance from the Stack's reply (never chosen or branched on). */
 export interface CodingTurnResult { modelId?: string; finalMessage?: string; usage?: { input_tokens: number; output_tokens: number } }
@@ -90,6 +93,7 @@ interface Turn {
   stopReason: "user" | "wall_clock" | "denied" | null; abort: AbortController; done: Promise<void>; finish: () => void;
 }
 const turns = new Map<string, Turn>();
+const collectedAssistantText = new Map<string, string[]>();
 const unattendedBranches = new Set<string>();
 const newTurnId = () => `ctrn-${randomSuffix(10)}`;
 
@@ -365,6 +369,10 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
     // W2-F: the tool-step boundary. The event is written first (the step ends), then the turn is stopped; the promoted message runs next.
     const host: CodingHost = { ...inner, emit(event) {
       if (event.kind === "file_write") wroteFile = true;
+      const current = collectedAssistantText.get(turn.id) ?? [];
+      if (event.kind === "text") current.push(event.text);
+      else if (current.length && current[current.length - 1] !== "\n") current.push("\n");
+      if (current.length) collectedAssistantText.set(turn.id, current);
       inner.emit(event);
       if (turn.sendNowPending && (event.kind === "command" || event.kind === "file_write" || event.kind === "external_read")) {
         turn.sendNowPending = false;
@@ -379,6 +387,22 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
     const result = await rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${context}${turn.message}`, signal: turn.abort.signal, host });
     if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
+    if (row?.mode === "measure_first") {
+      const segments = collectedAssistantText.get(turn.id);
+      const ownText = segments?.length ? segments.join("") : result.finalMessage || "";
+      const parsed = parseLedgerLines(ownText);
+      for (const entry of parsed.entries) appendSessionLedger(turn.sessionId, entry);
+      const unknownNote = parsed.unknown ? `Ignored ${parsed.unknown} unknown ledger line${parsed.unknown === 1 ? "" : "s"}.` : "";
+      const latest = getSessionRow(turn.personId, turn.sessionId);
+      const suffix = measureFirstClosing(unknownNote, latest?.ledger ?? row.ledger);
+      if (segments?.length && suffix) {
+        const replyMessage = listCodingMessages(turn.personId, turn.sessionId).findLast((message) => message.role === "agent" && message.parts.some((part) => part.type === "text"));
+        const replyText = replyMessage?.parts.filter((part) => part.type === "text").map((part) => part.type === "text" ? part.text : "").join("") ?? "";
+        const merged = `${replyText}${replyText.trim() ? "\n\n" : ""}${suffix}`;
+        if (replyMessage) replaceCodingMessageParts(turn.personId, replyMessage.id, [{ type: "text", text: merged }]);
+        else appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "text", text: merged }] });
+      } else if (suffix) appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "text", text: suffix }] });
+    }
     if (row) {
       const modelId = result.modelId && /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/.test(result.modelId) ? result.modelId : null;
       // W2-A: a turn that ended while one of its questions still waits leaves the session on needs_you, like a held approval does.
@@ -420,6 +444,7 @@ const why = String((e as { reason?: unknown }).reason ?? (e as { name?: unknown 
     if (turn.abort.signal.aborted) stopped(); else { log("turn_failed", turn, `reason=${why}`); appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code: why }] }); }
     settle(turn, turn.abort.signal.aborted ? "cancelled" : "failed");
   } finally {
+    collectedAssistantText.delete(turn.id);
     if (timer) clearTimeout(timer);
     // The kill switch may have stopped the sandbox while this turn was still starting it: stop it again so nothing is left running.
     if (turn.stopReason === "denied") void rt.sandbox.stop(turn.sessionId).catch(() => undefined);
@@ -628,6 +653,7 @@ export async function compactCodingSession(person: PersonRow, sessionId: string,
 /** Resolves when the turn has finished, failed or been cancelled. */
 export function turnFinished(turnId: string): Promise<void> { return turns.get(turnId)?.done ?? Promise.resolve(); }
 export function turnState(turnId: string): TurnState | null { return turns.get(turnId)?.state ?? null; }
+export function __collectedAssistantTextForTests(turnId: string): string[] | undefined { return collectedAssistantText.get(turnId); }
 
 /** Stop cancels a queued turn and aborts a running one. The session returns to idle and keeps its tier. The person's own Stop passes `keepQueue`: waiting messages stay
  * and run, in order, with the next one sent. Every other stop (switched off, deleted) clears them. */

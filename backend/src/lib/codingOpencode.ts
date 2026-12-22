@@ -94,7 +94,7 @@ const OPENCODE_DIR = `${OPENCODE_CONFIG_HOME}/opencode`;
 /** Writes the tool files into the sandbox before the run (a heredoc keeps the content verbatim; the delimiter never appears in it). */
 export const ASK_PERSON_SETUP_SCRIPT = `mkdir -p ${OPENCODE_TOOL_DIR} ${OPENCODE_DIR}/node_modules && printf '%s' '${PLUGIN_STUB}' > ${OPENCODE_DIR}/package.json && printf '%s' '${PLUGIN_LOCK_STUB}' > ${OPENCODE_DIR}/package-lock.json && cat > ${OPENCODE_TOOL_DIR}/ask_person.ts <<'MAIPAI_ASK_PERSON_EOF'\n${ASK_PERSON_TOOL}\nMAIPAI_ASK_PERSON_EOF\ncat > ${OPENCODE_TOOL_DIR}/request_review.ts <<'MAIPAI_REQUEST_REVIEW_EOF'\n${REQUEST_REVIEW_TOOL}\nMAIPAI_REQUEST_REVIEW_EOF\ncat > ${OPENCODE_TOOL_DIR}/save_project_note.ts <<'MAIPAI_SAVE_PROJECT_NOTE_EOF'\n${SAVE_PROJECT_NOTE_TOOL}\nMAIPAI_SAVE_PROJECT_NOTE_EOF`;
 
-export function openCodeConfig(input: { gatewayUrl: string; key: string; tier: Tier; allowEdit: boolean; allowBash: boolean; readOnly?: boolean; contextTokens?: number; voice?: string | null }): string {
+export function openCodeConfig(input: { gatewayUrl: string; key: string; tier: Tier; allowEdit: boolean; allowBash: boolean; readOnly?: boolean; contextTokens?: number; voice?: string | null; mode?: string }): string {
   // "deny" hides a tool from the model altogether (the model then says it has no such tool and prints the script); "ask" keeps it visible and `opencode run` refuses the call
   // with "rejected permission", which is how a per-action ask starts. Only plan mode (read-only) uses "deny".
   const rule = (allowed: boolean) => (allowed ? "allow" : input.readOnly ? "deny" : "ask");
@@ -104,7 +104,7 @@ export function openCodeConfig(input: { gatewayUrl: string; key: string; tier: T
     model: `maipai/${GATEWAY_MODEL}`,
     provider: { maipai: { npm: "@ai-sdk/openai-compatible", name: "MaiPai", options: { baseURL: input.gatewayUrl, apiKey: input.key, headers: { "x-maipai-coding-tier": input.tier } }, models: { [GATEWAY_MODEL]: { name: "Coding", limit: { context: input.contextTokens ?? AGENT_CONTEXT_TOKENS, output: AGENT_MAX_OUTPUT_TOKENS } } } } },
     // No separate title request: on one model slot it would run a whole extra completion ahead of the answer; the app titles sessions itself. No model-list fetch either (no network in the sandbox).
-    agent: { title: { disable: true }, build: { prompt: input.voice ? `${SANDBOX_PROMPT}\n${input.voice}` : SANDBOX_PROMPT } },
+    agent: { title: { disable: true }, build: { prompt: input.voice ? `${input.mode === "measure_first" ? codingInstructions({ mode: input.mode }) : SANDBOX_PROMPT}\n${input.voice}` : input.mode === "measure_first" ? codingInstructions({ mode: input.mode }) : SANDBOX_PROMPT } },
     permission: { edit: rule(input.allowEdit), bash: rule(input.allowBash), webfetch: "deny" },
   });
 }
@@ -220,7 +220,7 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
         const seed = compacted && round === 0 ? `${marker.text}\n\n${kept}\n\n` : "";
         const message = round === 0 ? `${seed}${carriedNote ? `${carriedNote}\n\n` : ""}${guardPrompt(input.message)}` : closing ? CLOSING_MESSAGE : continueMessage(allowed);
         const window = await codingWindow().catch(() => null);
-        const config = openCodeConfig({ gatewayUrl: gateway, key, tier: input.tier, allowEdit: granted.edit, allowBash: granted.bash, readOnly: row.mode === "plan", contextTokens: agentContextTokens(window), voice: voiceFor(row.personId) });
+        const config = openCodeConfig({ gatewayUrl: gateway, key, tier: input.tier, allowEdit: granted.edit, allowBash: granted.bash, readOnly: row.mode === "plan", contextTokens: agentContextTokens(window), voice: voiceFor(row.personId), mode: row.mode });
         const feed = (line: string) => {
           if (!line.trim()) return;
           let parsed: unknown; try { parsed = JSON.parse(line); } catch { return; }

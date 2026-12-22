@@ -1877,6 +1877,13 @@
       "when": 1799000000007,
       "tag": "0268_robot_capability_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 268,
+      "version": "6",
+      "when": 1799000000008,
+      "tag": "0269_coding_measure_first_ledger",
+      "breakpoints": true
     }
   ]
 }

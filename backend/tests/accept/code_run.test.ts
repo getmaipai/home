@@ -96,4 +96,21 @@ describe("CODE-01 coding session acceptance", () => {
     const body = await view.json() as { session: { state: string; changes: { files: number; additions: number; deletions: number } } };
     expect(body.session.state).toBe("idle"); expect(body.session.changes.files).toBe(1);
   });
+
+  test("a real measure-first turn records assistant text ledger lines without finalMessage", async () => {
+    const person = actor();
+    const sandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined };
+    setCodingRuntime({ sandbox, agent: { async runTurn({ host }) {
+      host.emit({ kind: "text", text: "LEDGER measure: baseline\nLEDGER fix: guard null\n" });
+      host.emit({ kind: "text", text: "LEDGER verify: passes (fixes 2)\nFinished." });
+      return { modelId: "fake-engine" };
+    } } });
+    const session = createCodingSession(person, { title: "Ledger", repo: { kind: "none", base_branch: "main", work_branch: "code/ledger" }, environment_id: "cenv-default", mode: "measure_first" });
+    const { submitTurn } = await import("@/lib/codingTurns");
+    const { turn_id } = submitTurn(person, session.id, "work");
+    await turnFinished(turn_id);
+    const { getSessionRow } = await import("@/lib/codingSessions");
+    const stored = getSessionRow(person.id, session.id)!;
+    expect(stored.ledger.entries.map((e) => [e.n, e.verb])).toEqual([[1, "measure"], [2, "fix"], [3, "verify"]]);
+  });
 });

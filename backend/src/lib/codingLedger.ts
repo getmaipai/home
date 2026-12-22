@@ -24,7 +24,7 @@ export function addEntry(
     throw new Error(`unknown verb: ${input.verb}`);
   }
   const entry: Entry = {
-    n: ledger.entries.length + 1,
+    n: Math.max(0, ...ledger.entries.map((entry) => entry.n)) + 1,
     verb: input.verb,
     text: input.text,
   };
@@ -62,4 +62,22 @@ export function ledgerLines(ledger: Ledger): string[] {
     const base = `${e.n} ${e.verb}: ${e.text}`;
     return typeof e.evidence === "string" && e.evidence.length > 0 ? `${base} [${e.evidence}]` : base;
   });
+}
+
+/** Parse only assistant-authored text parts; callers must never pass tool or external content. */
+export function parseLedgerLines(text: string): { entries: { verb: "measure" | "fix" | "verify" | "note"; text: string; fixes?: number[] }[]; unknown: number } {
+  const entries: { verb: "measure" | "fix" | "verify" | "note"; text: string; fixes?: number[] }[] = [];
+  let unknown = 0;
+  for (const line of text.split(/\r?\n/)) {
+    if (entries.length >= 50) break;
+    const match = /^LEDGER ([^:]+):\s*(.*)$/.exec(line);
+    if (!match) continue;
+    const verb = match[1]!.trim();
+    if (!["measure", "fix", "verify", "note"].includes(verb)) { unknown++; continue; }
+    let body = match[2]!.trim();
+    const fixes = verb === "verify" ? /\s+\(fixes\s+(\d+)\)\s*$/.exec(body) : null;
+    if (fixes) body = body.slice(0, fixes.index).trim();
+    if (body) entries.push({ verb: verb as "measure" | "fix" | "verify" | "note", text: body.slice(0, 500), ...(fixes ? { fixes: [Number(fixes[1])] } : {}) });
+  }
+  return { entries, unknown };
 }

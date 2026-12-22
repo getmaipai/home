@@ -1,6 +1,12 @@
 // The coding agent's system prompt. The W1-B working habits are ON (owner, 2026-12-16): the reworked set passed the AV0 bench 8 of 8, and a short
 // explanation before the agent's question is acceptable. `habits: false` gives the plain prompt, for the bench's other arm. Pure: the same text for every session.
-import { DEFAULT_PERSONA, type Persona } from "@/lib/persona";
+import type { Persona } from "@/lib/persona";
+import { notVerified, type Ledger } from "@/lib/codingLedger";
+
+const DEFAULT_PERSONA_ID = "default";
+const DEFAULT_PERSONA_NAME = "MaiPai";
+
+export const MEASURE_FIRST_INSTRUCTIONS = "Write ledger lines in your normal replies, each on its own line, exactly: LEDGER measure: <text>, LEDGER fix: <text>, LEDGER verify: <text> (fixes 3), LEDGER note: <text>. Before each fix, measure. Verify fixes and name their fix entry number.";
 const HABITS = [
   "Before you act on a group of steps, say in one sentence what you are about to do.",
   "When something fails, say what failed and what you will try next. Never hide a failure.",
@@ -23,12 +29,12 @@ const VOICE_CLOSING = "This changes only your wording. It never changes what you
 const PLAIN_NAME = /^(?=.{1,24}$)[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?: [\p{L}\p{N}][\p{L}\p{M}\p{N}]*){0,2}$/u;
 
 export function voiceBlock(persona: Pick<Persona, "id" | "display_name" | "formality" | "social">): string | null {
-  if (persona.id === DEFAULT_PERSONA.id) return null;
-  const name = PLAIN_NAME.test(persona.display_name) ? persona.display_name : DEFAULT_PERSONA.display_name;
+  if (persona.id === DEFAULT_PERSONA_ID) return null;
+  const name = PLAIN_NAME.test(persona.display_name) ? persona.display_name : DEFAULT_PERSONA_NAME;
   return [`Your name is ${name}.`, FORMALITY[persona.formality], HUMOR[persona.social?.humor ?? "medium"], WARMTH[persona.social?.warmth ?? "medium"], VOICE_CLOSING].join(" ");
 }
 
-export function codingInstructions({ habits = true }: { habits?: boolean } = {}): string {
+export function codingInstructions({ habits = true, mode }: { habits?: boolean; mode?: string } = {}): string {
   const facts = [
     "You are the coding agent of MaiPai Home. You work inside a private sandbox: your project folder is /workspace, and nothing outside it exists for you. There is no internet.",
     "You have tools to read and search files, and (outside plan mode) to edit and write files and to run commands. Use the tools you are given to do the task; never paste a whole file or script into your answer in place of writing it.",
@@ -36,5 +42,11 @@ export function codingInstructions({ habits = true }: { habits?: boolean } = {})
     `When a fact only the person has is missing, ask with the ask_person tool and then stop.${habits ? " If you do not have that tool, ask in your reply and stop." : ""}`,
   ];
   const rest = habits ? ["How you work:", ...HABITS.map((habit, i) => `${i + 1}. ${habit}`)] : ["Keep answers short and plain. Say what you changed and where."];
-  return [...facts, ...rest].join("\n");
+  return [...facts, ...rest, ...(mode === "measure_first" ? [MEASURE_FIRST_INSTRUCTIONS] : [])].join("\n");
+}
+
+export function measureFirstClosing(text: string, ledger: Ledger): string {
+  const pending = notVerified(ledger);
+  if (!pending.length) return text;
+  return `${text}${text.trim() ? "\n\n" : ""}Not verified (nothing is fixed for these):\n${pending.map((item) => `- ${item.text}: ${item.reason}`).join("\n")}`;
 }

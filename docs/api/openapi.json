@@ -67840,7 +67840,8 @@
                       "plan",
                       "ask",
                       "auto_edit",
-                      "unattended"
+                      "unattended",
+                      "measure_first"
                     ],
                     "default": "ask"
                   },
@@ -67980,7 +67981,8 @@
                         "plan",
                         "ask",
                         "auto_edit",
-                        "unattended"
+                        "unattended",
+                        "measure_first"
                       ]
                     },
                     "state": {
@@ -68400,7 +68402,8 @@
                           "plan",
                           "ask",
                           "auto_edit",
-                          "unattended"
+                          "unattended",
+                          "measure_first"
                         ]
                       },
                       "state": {
@@ -68772,6 +68775,73 @@
         }
       }
     },
+    "/api/code/sessions/modes": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Available coding session modes",
+        "responses": {
+          "200": {
+            "description": "Available session modes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "modes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "needs_second_yes": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "description",
+                          "needs_second_yes"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "modes"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Coding is not available to you",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/code/sessions/environments": {
       "get": {
         "tags": [
@@ -68958,7 +69028,8 @@
                             "plan",
                             "ask",
                             "auto_edit",
-                            "unattended"
+                            "unattended",
+                            "measure_first"
                           ]
                         },
                         "state": {
@@ -69211,6 +69282,73 @@
                         },
                         "reviews_waiting": {
                           "type": "number"
+                        },
+                        "ledger": {
+                          "type": "object",
+                          "properties": {
+                            "entries": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "n": {
+                                    "type": "number"
+                                  },
+                                  "verb": {
+                                    "type": "string",
+                                    "enum": [
+                                      "measure",
+                                      "fix",
+                                      "verify",
+                                      "note"
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "evidence": {
+                                    "type": "string"
+                                  },
+                                  "fixes": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "n",
+                                  "verb",
+                                  "text"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "entries"
+                          ]
+                        },
+                        "not_verified": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "n": {
+                                "type": "number"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "n",
+                              "text",
+                              "reason"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -69234,7 +69372,9 @@
                         "unread",
                         "failure",
                         "waiting_reason",
-                        "reviews_waiting"
+                        "reviews_waiting",
+                        "ledger",
+                        "not_verified"
                       ],
                       "additionalProperties": false
                     },
@@ -69622,7 +69762,8 @@
                         "plan",
                         "ask",
                         "auto_edit",
-                        "unattended"
+                        "unattended",
+                        "measure_first"
                       ]
                     },
                     "state": {
@@ -70076,7 +70217,8 @@
                         "plan",
                         "ask",
                         "auto_edit",
-                        "unattended"
+                        "unattended",
+                        "measure_first"
                       ]
                     },
                     "state": {
@@ -70525,7 +70667,8 @@
                         "plan",
                         "ask",
                         "auto_edit",
-                        "unattended"
+                        "unattended",
+                        "measure_first"
                       ]
                     },
                     "state": {
@@ -70974,7 +71117,8 @@
                         "plan",
                         "ask",
                         "auto_edit",
-                        "unattended"
+                        "unattended",
+                        "measure_first"
                       ]
                     },
                     "state": {
@@ -71423,7 +71567,8 @@
                         "plan",
                         "ask",
                         "auto_edit",
-                        "unattended"
+                        "unattended",
+                        "measure_first"
                       ]
                     },
                     "state": {
@@ -71854,7 +71999,8 @@
                         "plan",
                         "ask",
                         "auto_edit",
-                        "unattended"
+                        "unattended",
+                        "measure_first"
                       ]
                     },
                     "state": {

@@ -35,6 +35,7 @@ import { codingConcern } from "@/lib/roleHealth";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { codingNotice } from "@/lib/failureCopy";
+import { notVerified } from "@/lib/codingLedger";
 import type { PersonRow } from "@/types";
 
 export const codingSessionsRoutes = apiRouter();
@@ -66,10 +67,11 @@ async function view(person: PersonRow, id: string) {
   // CODE-UI-04: the computer the session runs on (the hub, whose sandbox runs it) and its workspace branch, for the row under the composer.
   const computer = computerOfEnvironment(session.environment_id);
   const runsOn = computer ? { computer: computer.name, branch: null } : { computer: getHubName(), branch: await workspaceBranch(person.id, id) };
-  return { runs_on: runsOn, session, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || getPersonSettingValue(person, "coding.person.terminal") === true), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id) };
+  const row = getSessionRow(person.id, id)!;
+  return { runs_on: runsOn, session: { ...session, ledger: row.ledger, not_verified: notVerified(row.ledger) }, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || getPersonSettingValue(person, "coding.person.terminal") === true), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id) };
 }
 const ViewSchema = z.object({
-  session: CodingSessionListed,
+  session: CodingSessionListed.extend({ ledger: z.object({ entries: z.array(z.object({ n: z.number(), verb: z.enum(["measure", "fix", "verify", "note"]), text: z.string(), evidence: z.string().optional(), fixes: z.array(z.number()).optional() })) }), not_verified: z.array(z.object({ n: z.number(), text: z.string(), reason: z.string() })) }),
   /** CODE-NOTIFY-01: the one composer line while the coding engine cannot take a message (null when it can). */
   coding_notice: z.string().nullable(),
   waiting: z.object({ turn_id: z.string(), line: z.string().nullable() }).nullable(),
@@ -119,6 +121,13 @@ codingSessionsRoutes.openapi(tiersR, (c) => {
   const person = c.get("person"); const refusal = codingSessionRefusal(person);
   if (refusal) return c.json({ error: refusal }, 403);
   return c.json(offeredCodingTiers(person), 200);
+});
+
+const modesR = createRoute({ method: "get", path: "/modes", tags: ["Code"], summary: "Available coding session modes", middleware: [requireAuth] as const, responses: { 200: { content: { "application/json": { schema: z.object({ modes: z.array(z.object({ id: z.string(), description: z.string(), needs_second_yes: z.boolean() })) }) } }, description: "Available session modes." }, ...errorResponses({ 401: "Not signed in", 403: "Coding is not available to you" }) } });
+codingSessionsRoutes.openapi(modesR, (c) => {
+  const refusal = codingSessionRefusal(c.get("person"));
+  if (refusal) return c.json({ error: refusal }, 403);
+  return c.json({ modes: [{ id: "plan", description: "Plan the work before making changes.", needs_second_yes: false }, { id: "ask", description: "Ask before each change.", needs_second_yes: false }, { id: "auto_edit", description: "Make changes as needed.", needs_second_yes: false }, { id: "unattended", description: "Run through bounded work cycles.", needs_second_yes: false }, { id: "measure_first", description: "Measure the current state, make fixes, then verify each fix with evidence.", needs_second_yes: false }] }, 200);
 });
 
 /** CODE-UX-02 (N1): the coding environments this person may start a session in, plus the default one. A list, so a paired computer can join later; each names the computer it runs on (today this hub). */

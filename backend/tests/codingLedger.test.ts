@@ -1,7 +1,7 @@
 // CODE-14 (pure parts): measure-first fix mode. The run uses fixed verbs, keeps a ledger, and ends with a "not verified" list:
 // every fix that was not measured before it or not verified after it.
 import { describe, expect, test } from "bun:test";
-import { VERBS, addEntry, emptyLedger, notVerified, ledgerLines } from "@/lib/codingLedger";
+import { VERBS, addEntry, emptyLedger, notVerified, ledgerLines, parseLedgerLines } from "@/lib/codingLedger";
 
 describe("addEntry", () => {
   test("the verbs are fixed: measure, fix, verify, note", () => {
@@ -57,4 +57,17 @@ describe("ledgerLines", () => {
     l = addEntry(l, { verb: "note", text: "flaky on CI" });
     expect(ledgerLines(l)).toEqual(["1 measure: 3 failing [exit 1]", "2 note: flaky on CI"]);
   });
+});
+
+test("line protocol accepts only known assistant text lines and counts unknown verbs", () => {
+  expect(parseLedgerLines("tool output: LEDGER fix: ignored\nLEDGER fix: real\nLEDGER bogus: ignored\nLEDGER verify: passed (fixes 3)")).toEqual({
+    entries: [{ verb: "fix", text: "real" }, { verb: "verify", text: "passed", fixes: [3] }], unknown: 1,
+  });
+});
+
+test("line protocol caps entries at 50 and truncates each entry to 500 characters", () => {
+  const entries = Array.from({ length: 55 }, (_, i) => `LEDGER note: ${String(i).padStart(2, "0")}${"x".repeat(600)}`).join("\n");
+  const parsed = parseLedgerLines(entries);
+  expect(parsed.entries).toHaveLength(50);
+  expect(parsed.entries[0]?.text).toHaveLength(500);
 });

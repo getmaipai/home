@@ -91,13 +91,13 @@ const tap = (value: { turn_id: string; conversation_id: string }) => turn(null, 
 
 describe("offer (slice 1)", () => {
   const base = () => ({ actor: people.owner, band: "adult" as const, surface: "chat", surfaceClass: "written", spoken: false, bare: false, temporary: false });
-  test("an adult's written chat turn is offered code with exactly six actions", async () => {
+  test("an adult's written chat turn is offered code with the fixed ledger actions", async () => {
     offered.length = 0;
     await turn(null, "hello");
     expect(offered[0]).toContain("code");
     expect(offered[0]!.length).toBeLessThanOrEqual(16);
     expect((codeToolSpec().args as { properties: { action: { enum: string[] } } }).properties.action.enum).toEqual([...CODE_ACTIONS]);
-    expect(CODE_ACTIONS.length).toBe(6);
+    expect(CODE_ACTIONS.length).toBe(10);
   });
   test("never spoken, robot, temporary, bare, without admission, or with Coding off", () => {
     expect(codeAllowed(base())).toBe(true);
