@@ -32,6 +32,7 @@ import { codeErrorLine, pollDelay } from "./codeShared";
 import { CodeThread } from "./CodeThread";
 import { useCodeReadiness } from "./useCodeReadiness";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
+import { useSessionStream } from "./useSessionStream";
 
 const TerminalIcon = getIcon("terminal");
 const ChatIcon = getIcon("message-circle");
@@ -44,10 +45,16 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   const phone = useBreakpoint().tier === "phone";
   const view = useQuery({ queryKey: ["code-session", id], queryFn: () => codeApi.view(id), retry: false, refetchInterval: (q) => q.state.data && isBusy(q.state.data.session.state) ? 1000 : pollDelay({ hidden: typeof document !== "undefined" && document.hidden, failures: q.state.errorUpdateCount }, 6000), refetchIntervalInBackground: true });
   // W2-E: the transcript opens on its last TRANSCRIPT_PAGE messages. The window lives in this one cache entry: earlier pages prepend into it, polling appends, and a refetch keeps what was loaded.
+  const [streamFallback, setStreamFallback] = useState(false);
   const messages = useQuery({ queryKey: ["code-messages", id], queryFn: async () => {
     const page = await codeApi.messagePage(id, undefined, TRANSCRIPT_PAGE);
     return refreshWindow(queryClient.getQueryData<TranscriptWindow>(["code-messages", id]), { messages: page.messages, hasEarlier: page.has_earlier });
-  }, retry: false });
+  }, retry: false, refetchInterval: () => streamFallback ? 1000 : false });
+  const onStreamMessage = useCallback((message: import("./codeApi").CodeMessage) => {
+    queryClient.setQueryData<TranscriptWindow>(["code-messages", id], (old) => old ? { ...old, messages: mergeMessages(old.messages, [message]) } : old);
+  }, [id, queryClient]);
+  const reportStreamFallback = useCallback((enabled: boolean) => setStreamFallback(enabled), []);
+  useSessionStream(id, messages.data?.messages.at(-1)?.seq ?? 0, onStreamMessage, reportStreamFallback);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [surface, setSurface] = useState<"chat" | "terminal">("chat");
   // A session opens on its chat, whatever the last one was left on.
@@ -127,7 +134,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   useEffect(() => { if (state && !isBusy(state)) setMaxNext(false); }, [state]);
   // W2-E: while the session works, only the tail from pollCursor() is fetched and merged.
   useEffect(() => {
-    if (!busyNow) return;
+    if (!busyNow || !streamFallback) return;
     const timer = setInterval(() => {
       const held = queryClient.getQueryData<TranscriptWindow>(["code-messages", id]);
       if (!held) return;
@@ -136,7 +143,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
       }).catch(() => { /* the next tick tries again */ });
     }, 1000);
     return () => clearInterval(timer);
-  }, [busyNow, id, queryClient]);
+  }, [busyNow, id, queryClient, streamFallback]);
   // The last rows can land as the session stops working, so the newest page is read once more then.
   useEffect(() => { if (state && !isBusy(state)) void queryClient.invalidateQueries({ queryKey: ["code-messages", id] }); }, [state, id, queryClient]);
 
