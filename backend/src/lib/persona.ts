@@ -522,32 +522,11 @@ export const WRITTEN_VOICE_PROSE = false;
 export const WRITTEN_ANSWER_GUIDANCE =
   "Give the complete answer first: cover every part of what was asked, with the practical specifics, steps, options, trade-offs and worked examples an expert friend would include. Use plain prose, with lists, headers and tables where they help the reader.";
 
-// COMP-07: the small companion card for the written class - name, tagline, then at most two of the
-// companion's own behavior lines, each its own sentence. At most 70 words, trimmed by dropping
-// behavior lines first; nothing else (no dial fragments, no examples, no policy text).
-const MAX_WRITTEN_CARD_WORDS = 70;
-const LENGTH_HINT = /\b(sentences?|words?|short|brief|briefly|concise|long|longer|length|paragraphs?|syllables?|one-liners?)\b/i;
-function writtenCard(persona: Persona): string {
-  const head = persona.tagline ? `You are ${persona.display_name}, ${persona.tagline}.` : `You are ${persona.display_name}.`;
-  let words = head.split(/\s+/).length;
-  const parts = [head];
-  for (const line of persona.behavior ?? []) {
-    if (parts.length >= 3) break; // head plus at most two behavior lines
-    if (LENGTH_HINT.test(line)) continue; // rule: no length hint on adult written chat, so a line about sentences or word counts stays out of the card
-    const sentence = /[.!?]$/.test(line) ? line : `${line}.`;
-    const count = sentence.split(/\s+/).length;
-    if (words + count > MAX_WRITTEN_CARD_WORDS) break;
-    parts.push(sentence);
-    words += count;
-  }
-  return parts.join(" ");
-}
-
 export function composePersonaPrompt(persona: Persona, surfaceClass: SurfaceClass = "spoken"): string {
   const written = surfaceClass === "written";
   if (written && !WRITTEN_VOICE_PROSE) {
-    // COMP-07: the long written dial prose stays off, but a non-default companion carries a small card.
-    return persona.id === DEFAULT_PERSONA_ID || persona === DEFAULT_PERSONA ? "" : writtenCard(persona);
+    // RULES.md Chat turn rule 14: companion voice is a per-request mechanism, never prompt prose, so written chat carries none (FEEL-10; the COMP-07 card was removed on the architect's verdict).
+    return "";
   }
   const formality = written ? FORMALITY_FRAGMENT_WRITTEN[persona.formality] : FORMALITY_FRAGMENT[persona.formality];
   const complexity = written ? COMPLEXITY_FRAGMENT_WRITTEN[persona.complexity] : COMPLEXITY_FRAGMENT[persona.complexity];

@@ -169,8 +169,7 @@ describe("INFORMATION_HANDLING_POLICY", () => {
 // floor; the two that ever cleared close to it (the ceiling, arm e's
 // own no-prose variant) both lacked it entirely. While WRITTEN_VOICE_
 // PROSE is false, composePersonaPrompt(persona, "written") returns ""
-// for the default persona and a small companion card (name, tagline,
-// up to two behavior lines) for every other one (COMP-07) - the
+// for every persona (rule 14; the COMP-07 card was removed) - the
 // written dial/policy twins (FORMALITY_FRAGMENT_WRITTEN and the rest,
 // still exported below) stay declared for WRITTEN-VOICE-TIER-01 to turn
 // on once a bigger tier measures them clearing the bar, but this
@@ -180,14 +179,8 @@ describe("composePersonaPrompt written class (PREFIX-CLASS-01, decided)", () => 
     expect(WRITTEN_VOICE_PROSE).toBe(false);
   });
 
-  test("while the switch is off: empty for the default persona, a small card carrying name and tagline for everyone else", () => {
-    expect(composePersonaPrompt(DEFAULT_PERSONA, "written")).toBe("");
-    for (const persona of PERSONAS.filter((p) => p.id !== DEFAULT_PERSONA_ID)) {
-      const card = composePersonaPrompt(persona, "written");
-      expect(card).toContain(persona.display_name);
-      if (persona.tagline !== undefined) expect(card).toContain(persona.tagline);
-      expect(card.split(/\s+/).length).toBeLessThanOrEqual(70);
-    }
+  test("while the switch is off: empty for every persona, because companion voice is never written-prompt prose (rule 14)", () => {
+    for (const persona of PERSONAS) expect(composePersonaPrompt(persona, "written")).toBe("");
   });
 
   test("the written dial/policy twins still exist as real, non-empty, third-person text - reachable directly, just not through this function while the switch is off", () => {
