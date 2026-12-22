@@ -125,6 +125,8 @@ function resolveChannelsFor(type: NotificationType, recipient: PersonRow): Notif
 }
 
 export interface TriggerOptions {
+  /** Narrow or choose the delivery channels for this one invocation. in_app remains mandatory. */
+  channels?: readonly NotificationChannel[];
   link?: string;
   /** Stable producer event identity. The notification store deduplicates
    * this key per type and recipient, including after a Home restart. */
@@ -297,7 +299,9 @@ export function quietHours(recipient: PersonRow, now: Date): { active: boolean; 
 }
 
 async function deliver(type: NotificationType, recipient: PersonRow, text: string, vars: Record<string, string>, opts: TriggerOptions, now: Date): Promise<void> {
-    const channels = resolveChannelsFor(type, recipient);
+    const channels = opts.channels
+      ? resolveChannelsFor(type, recipient).filter((channel) => channel === "in_app" || opts.channels!.includes(channel))
+      : resolveChannelsFor(type, recipient);
     const notificationId = newNotificationId();
     if (channels.includes("telegram")) {
       // resolveChannelsFor() only ever includes "telegram" once it has

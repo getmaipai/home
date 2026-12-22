@@ -48,6 +48,13 @@ export const people = sqliteTable("people", {
   memorializedAt: text("memorialized_at"),
 });
 
+export const cameraAlertRules = sqliteTable("camera_alert_rules", {
+  id: text("id").primaryKey(),
+  rule: text("rule", { mode: "json" }).notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
 // A person's sign-in secret (PIN or password, same hashing either way, see
 // lib/secret.ts). Separate from `people` so the profile picker's public
 // listing query never has to project a hash column out by hand. Not every

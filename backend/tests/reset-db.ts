@@ -63,6 +63,7 @@ import {
   settingsValues,
   settingsChanges,
   notificationHolds,
+  cameraAlertRules,
   safetyAlarms,
   scheduledJobs,
   jobs,
@@ -314,6 +315,7 @@ export function resetDb(): void {
   db.delete(pendingMemoryWork).run();
   db.delete(memoryRecords).run();
   db.delete(notificationHolds).run();
+  db.delete(cameraAlertRules).run();
   db.delete(safetyAlarms).run();
   db.delete(settingsValues).run();
   db.delete(settingsChanges).run();

@@ -1891,6 +1891,13 @@
       "when": 1799000000009,
       "tag": "0270_robot_capability_backfill",
       "breakpoints": true
+    },
+    {
+      "idx": 271,
+      "version": "6",
+      "when": 1797970066448,
+      "tag": "0271_nervous_stone_men",
+      "breakpoints": true
     }
   ]
 }

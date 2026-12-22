@@ -63,6 +63,7 @@ function isDeliveredChannel(channel: string): channel is NotificationChannel {
 // off the household's own history of what happened, not just muting a
 // ping. Every type - configurable or not - always gets it.
 export const NOTIFICATION_TYPES: readonly NotificationType[] = [
+  { id: "camera.alert", link: null, level: "time_sensitive", audience: "person", template: "{text}", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "house.sound_event", link: null, level: "passive", audience: "adults", template: "{device} heard something.", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
   // Rule A5: the safety notice carries no class and no label, and rings through quiet hours.
   { id: "house.sound_event_alarm", link: null, level: "time_sensitive", audience: "adults", template: "Something may be wrong, check the room.", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },

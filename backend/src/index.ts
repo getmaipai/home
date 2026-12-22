@@ -92,6 +92,7 @@ import { syncStackDiskConfig, startStackDeclaredFoldersSync } from "@/lib/storag
 import { syncStackRequirementIssue } from "@/lib/stackRequirement";
 import { initSafetyAlarm } from "@/lib/safetyAlarm";
 import { startFrigateIngestFromSettings } from "@/lib/perception/frigateMqtt";
+import { deliverRecognitionToCameraAlerts } from "@/lib/perception/frigateMqtt";
 import { migratePendingAsksThroughGate } from "@/lib/gate/pendingAskMigration";
 import { registerCompanionReadGate } from "@/lib/memory";
 import { maySeeSynth, synthById } from "@/lib/synths";
@@ -121,7 +122,7 @@ const configuredPort = configuredHubPort();
 startPerfWatch();
 purgeLegacyHubLogs();
 initSafetyAlarm();
-try { startFrigateIngestFromSettings(); } catch { /* optional LAN ingest must never hold boot */ }
+try { startFrigateIngestFromSettings({ onResult: (result, id) => { void deliverRecognitionToCameraAlerts(result, id).catch((error) => console.warn(`[camera-alerts] delivery failed: ${(error as Error).message}`)); } }); } catch { /* optional LAN ingest must never hold boot */ }
 installConsoleFileMirror();
 installFatalErrorHandlers(shutdownEngines);
 

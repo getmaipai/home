@@ -8,6 +8,29 @@ import { recognize as realRecognize } from "@/lib/perception/recognize";
 import { addressLanFetch } from "@/lib/connectors/instances";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { FRIGATE_MQTT_LOGIN_KEY, FRIGATE_MQTT_URL_KEY, FRIGATE_URL_KEY } from "@/settings/householdServiceKeys";
+import { listCameraAlertRules } from "@/lib/perception/cameraAlertStore";
+import { evaluate, type AlertState } from "@/lib/perception/alertRules";
+import { trigger } from "@/lib/notifications";
+import { db } from "@/db";
+import { people } from "@/db/schema";
+import { inArray } from "drizzle-orm";
+import { speakerAgeBand } from "@/lib/ageBand";
+
+// In-memory cooldown is intentionally reset on restart; losing it is acceptable.
+const alertCooldowns = new Map<string, AlertState>();
+export async function deliverRecognitionToCameraAlerts(result: RecognitionResult, eventId: string): Promise<void> {
+  const now = new Date();
+  for (const rule of listCameraAlertRules()) {
+    const ctx = { localTime: { day: now.getDay(), hhmm: now.toTimeString().slice(0, 5) }, homeMode: "home" as const, cameraZones: (result as any).zones ?? [], eventId, camera: result.source_id };
+    const state = alertCooldowns.get(rule.id) ?? {};
+    const verdict = evaluate(rule, result, state, now.getTime(), ctx);
+    if (!verdict.send) continue;
+    const rows = db.select().from(people).where(inArray(people.id, rule.recipients)).all();
+    for (const recipient of rows) if (speakerAgeBand(recipient, now) === "adult") await trigger("camera.alert", { text: verdict.text }, { recipientId: recipient.id, channels: verdict.channels });
+    const scopeKey = rule.cooldown.scope === "camera" ? ctx.camera : rule.cooldown.scope === "rule" ? rule.id : eventId;
+    state[scopeKey] = now.getTime(); alertCooldowns.set(rule.id, state);
+  }
+}
 
 const eventSchema = z.object({ type: z.string(), after: z.object({ id: z.string(), camera: z.string() }).passthrough() }).passthrough();
 const lprSchema = z.object({ type: z.literal("lpr"), id: z.string(), plate: z.string(), score: z.number().optional(), camera: z.string() }).passthrough();
@@ -44,9 +67,10 @@ export function createFrigateIngest(deps: IngestDeps = {}) {
   const parsePayload = (payload: Buffer) => { try { return JSON.parse(payload.toString("utf8")) as unknown; } catch { return null; } };
   const prune = () => { for (const [id, s] of states) if (s.ended && now() - s.endedAt >= 300_000) { if (s.timer) clearTimeout(s.timer); states.delete(id); } };
   const runRecognition = async (id: string, s: EventState, picture: boolean) => {
-    const request = { source_id: `source-frigate-${s.camera.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`, media: { kind: "frigate_event", event_id: id }, context: { surface: "camera", learn: false, deadline_ms: 2500 }, hints: { ...(s.label ? { label: s.label } : {}), zones: [...s.zones], sub_label: s.subLabel, score: s.topScore, ...(s.plate ? { plate: { text: s.plate, score: s.plateScore } } : {}) } } as unknown as RecognitionRequest;
+    const sourceId = `source-frigate-${s.camera.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+    const request = { source_id: sourceId, media: { kind: "frigate_event", event_id: id }, context: { surface: "camera", learn: false, deadline_ms: 2500 }, hints: { ...(s.label ? { label: s.label } : {}), zones: [...s.zones], sub_label: s.subLabel, score: s.topScore, ...(s.plate ? { plate: { text: s.plate, score: s.plateScore } } : {}) } } as unknown as RecognitionRequest;
     let jpeg: Uint8Array = new Uint8Array(); if (picture) { try { jpeg = await getPicture(s.camera) ?? new Uint8Array(); } catch { jpeg = new Uint8Array(); } }
-    try { const result = await recognize(request, jpeg); ring.push(result); if (ring.length > 50) ring.shift(); deps.onResult?.(result, id); } catch { warn("recognize_failed"); } finally { jpeg = new Uint8Array(); }
+    try { const result = await recognize(request, jpeg); const seen = { ...result, source_id: result.source_id ?? sourceId, zones: [...s.zones] } as RecognitionResult; ring.push(seen); if (ring.length > 50) ring.shift(); deps.onResult?.(seen, id); } catch { warn("recognize_failed"); } finally { jpeg = new Uint8Array(); }
   };
   const trigger = (id: string, s: EventState, picture: boolean) => {
     if (s.pending || s.ended) return;
@@ -85,4 +109,8 @@ export function startFrigateIngestFromSettings(overrides: Partial<IngestDeps> = 
   if (!cfg.url || !cfg.mqttUrl) return async () => undefined;
   moduleIngest = createFrigateIngest({ ...overrides, settings: () => cfg }); moduleIngest.start(); return async () => { await moduleIngest?.stop(); moduleIngest = null; };
 }
-export function recentFrigateRecognitions(): RecognitionResult[] { return moduleIngest?.recent() ?? []; }
+let recentForTests: RecognitionResult[] | null = null;
+/** Test hook: stand in for the live ring of recent Frigate results. */
+export function __setRecentFrigateRecognitionsForTests(results: RecognitionResult[] | null): void { recentForTests = results; }
+/** Recent Frigate results, each carrying the Frigate zones it was seen in as `zones` (in memory only, never stored). */
+export function recentFrigateRecognitions(): RecognitionResult[] { return recentForTests ?? moduleIngest?.recent() ?? []; }
