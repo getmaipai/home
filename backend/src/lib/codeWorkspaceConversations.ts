@@ -49,6 +49,12 @@ export function ensureWorkspaceConversation(actor: PersonRow, sessionId: string)
 /** Ensure every eligible live session for this admitted owner, isolating each row's transaction and failure. */
 export function ensureWorkspaceConversationsFor(actor: PersonRow): number {
   if (!admittedAdult(actor)) return 0;
+  // Most adults have no historical Code sessions. Use the indexed session
+  // owner/deletion lookup and avoid entering the per-session transaction path.
+  const candidate = db.select({ id: codingSessions.id }).from(codingSessions).where(and(
+    eq(codingSessions.personId, actor.id), isNull(codingSessions.deletedAt),
+  )).get();
+  if (!candidate) return 0;
   const ids = db.select({ id: codingSessions.id }).from(codingSessions).where(and(
     eq(codingSessions.personId, actor.id), isNull(codingSessions.deletedAt),
   )).all().map((row) => row.id);

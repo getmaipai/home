@@ -52,7 +52,7 @@ import { trashFile } from "@/lib/libraryTrash";
 import { checkFolderFor } from "@/lib/chatFolders";
 import { db, sqlite } from "@/db";
 import { sealSavedProvenance } from "@/lib/memoryVoice";
-import { conversationTurns, conversations, people, memoryRecords, commands, openQuestions, relationships } from "@/db/schema";
+import { conversationTurns, conversations, codingSessions, people, memoryRecords, commands, openQuestions, relationships } from "@/db/schema";
 import { pruneTemporaryChatImages } from "@/lib/attachments";
 import { picturesWindowNote, storedImages } from "@/lib/chatImageNote";
 import type { ChatImagePart } from "@/wire";
@@ -883,6 +883,7 @@ export function listTemporaryConversations(actor: PersonRow, personId?: string, 
     .map(({ conversation, turns }) => ({
       id: conversation.id,
       coding_session_id: null,
+      coding_session_state: null,
       surface: conversation.surface,
       placement: conversation.placement,
       companion_id: conversation.companion_id,
@@ -1802,6 +1803,7 @@ function toConversationSummary(row: ConversationRow, turnCount: number, lastTurn
   return {
     id: row.id,
     coding_session_id: row.codingSessionId ?? null,
+    coding_session_state: null,
     surface: row.surface,
     placement: row.placement as ConversationSummary["placement"],
     companion_id: row.companionId,
@@ -1964,6 +1966,10 @@ export function listConversations(actor: PersonRow, personId?: string, query?: s
   // AUDIT-PERF-CONV-01: the count and newest time come from one grouped statement, and the preview from the newest
   // eligible turn's own row (one indexed lookup per listed conversation), so the list never loads every turn's text.
   const { byConversation, latestUserTurn } = listAggregates(ids);
+  const workspaceIds = rows.map((row) => row.codingSessionId).filter((id): id is string => id !== null);
+  const workspaceStates = workspaceIds.length
+    ? new Map(db.select({ id: codingSessions.id, state: codingSessions.state }).from(codingSessions).where(inArray(codingSessions.id, workspaceIds)).all().map((session) => [session.id, session.state]))
+    : new Map<string, string>();
 
   const ownAdultView = actor.id === target && speakerAgeBand(actor, new Date()) === "adult";
   const ownMinorView = actor.id === target && !ownAdultView;
@@ -1974,7 +1980,7 @@ export function listConversations(actor: PersonRow, personId?: string, query?: s
       (ownMinorView && (turn.safetyFlagged || turn.safetyAction === "refuse" || turn.crisisSignal))
       ? null
       : previewText(turn.userText);
-    return { ...toConversationSummary(r, agg.count, agg.last), preview };
+    return { ...toConversationSummary(r, agg.count, agg.last), coding_session_state: r.codingSessionId ? workspaceStates.get(r.codingSessionId) ?? null : null, preview };
   });
 }
 

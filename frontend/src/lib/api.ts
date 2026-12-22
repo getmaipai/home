@@ -56,7 +56,7 @@ export type PersonalWatchView = { id: string; source: "mail" | "calendar"; about
 import type { Share } from "@maipai/spec/gen/ts/share.js";
 import type { SttStatusResponse } from "@maipai/spec/voice/ts/sttTypes.js";
 import type { SearchGroup, WebSearchResponse } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderSearch";
-export type ConversationSummary = ConversationSummaryWire & { coding_session_id: string | null };
+export type ConversationSummary = ConversationSummaryWire & { coding_session_id: string | null; coding_session_state: string | null };
 import type {
   Roster,
   TurnValue,

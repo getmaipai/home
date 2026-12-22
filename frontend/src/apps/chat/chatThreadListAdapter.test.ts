@@ -193,7 +193,7 @@ describe("saved conversations", () => {
 describe("HOME-UI-02e: restored Conversations functions", () => {
   test("an opened chat keeps its project and pin, the same metadata the list gives", async () => {
     globalThis.fetch = mock(async () => Response.json({ id: "conv-inproject", surface: "chat", title: "In a project", status: "open", pinned: true, folder_id: "folder-a" })) as unknown as typeof fetch;
-    expect((await createChatThreadListAdapter("Sage").fetch("conv-inproject")).custom).toEqual({ pinned: true, folder_id: "folder-a" });
+    expect((await createChatThreadListAdapter("Sage").fetch("conv-inproject")).custom).toEqual({ pinned: true, folder_id: "folder-a", coding_session_id: null });
   });
 
   test("a person picker: an admin viewing a child's own id lists only that child's conversations", async () => {
@@ -252,7 +252,7 @@ describe("HOME-UI-02e: restored Conversations functions", () => {
     await adapter.updateCustom?.(saved.id, { pinned: true });
     expect(saved.title).toBe("Keep this title");
     const reloaded = await createChatThreadListAdapter("Nova").list();
-    expect(reloaded.threads[0]!.custom).toEqual({ pinned: true, folder_id: null });
+    expect(reloaded.threads[0]!.custom).toEqual({ pinned: true, folder_id: null, coding_session_id: null, coding_session_state: null });
   });
 
   test("PROJECTS-01b: moving a chat sends only folder_id, and a pin sends only pinned", async () => {
@@ -269,7 +269,7 @@ describe("HOME-UI-02e: restored Conversations functions", () => {
     }) as unknown as typeof fetch;
     const adapter = createChatThreadListAdapter("Nova");
     const listed = await adapter.list();
-    expect(listed.threads[0]!.custom).toEqual({ pinned: false, folder_id: null });
+    expect(listed.threads[0]!.custom).toEqual({ pinned: false, folder_id: null, coding_session_id: null, coding_session_state: null });
     await adapter.updateCustom?.("conv-move1", { pinned: false, folder_id: "folder-garden1" });
     await adapter.updateCustom?.("conv-move1", { pinned: true, folder_id: "folder-garden1" });
     await adapter.updateCustom?.("conv-move1", { pinned: true, folder_id: null });

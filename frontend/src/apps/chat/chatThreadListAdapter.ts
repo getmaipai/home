@@ -143,7 +143,7 @@ export function needsTitleCatchUp(item: { remoteId?: string; title?: string; sta
   return !incognito && item.status === "regular" && Boolean(item.remoteId) && !item.title && messageCount > 0 && !isRunning;
 }
 
-function rememberCustom(remoteId: string, custom: { pinned?: boolean; folder_id?: string | null }) {
+function rememberCustom(remoteId: string, custom: { pinned?: boolean; folder_id?: string | null; coding_session_id?: string | null; coding_session_state?: string | null }) {
   knownCustom.set(remoteId, custom);
   return { ...custom };
 }
@@ -160,7 +160,7 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
         remoteId: row.id,
         title: row.title ?? undefined,
         lastMessageAt: new Date(row.last_turn_at ?? row.created_at),
-        custom: rememberCustom(row.id, { pinned: row.pinned, folder_id: row.folder_id ?? null }),
+        custom: rememberCustom(row.id, { pinned: row.pinned, folder_id: row.folder_id ?? null, coding_session_id: row.coding_session_id ?? null, coding_session_state: row.coding_session_state ?? null }),
       })) };
     },
     async rename(remoteId, title) { await api.renameConversation(remoteId, title); },
@@ -261,7 +261,7 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
         if (row.status === "closed") closedConversationIds.add(remoteId);
         else closedConversationIds.delete(remoteId);
         // The same metadata list() gives: without it an opened chat drops out of its project and its pin in the column.
-        return { status: "regular", remoteId: row.id, title: row.title ?? undefined, custom: rememberCustom(row.id, { pinned: row.pinned, folder_id: row.folder_id ?? null }) };
+        return { status: "regular", remoteId: row.id, title: row.title ?? undefined, custom: rememberCustom(row.id, { pinned: row.pinned, folder_id: row.folder_id ?? null, coding_session_id: row.coding_session_id ?? null }) };
       } catch (error) {
         onOpenFailed?.(remoteId);
         throw error;

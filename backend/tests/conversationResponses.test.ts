@@ -28,10 +28,14 @@ describe("conversation route response schemas with a coding workspace", () => {
 
     const detail = await client.get(`/api/conversations/${id}`);
     expect(detail.status).toBe(200);
-    expect((await detail.json() as { coding_session_id: string | null }).coding_session_id).toBe("code-route-test");
+    const detailBody = await detail.json() as { coding_session_id: string | null };
+    expect(detailBody.coding_session_id).toBe("code-route-test");
+    expect(detailBody).not.toHaveProperty("coding_session_state");
     const list = await client.get("/api/conversations");
     expect(list.status).toBe(200);
-    expect(((await list.json()) as Array<{ id: string; coding_session_id: string | null }>).find((row) => row.id === id)?.coding_session_id).toBe("code-route-test");
+    const summaries = await list.json() as Array<{ id: string; coding_session_id: string | null; coding_session_state: string | null }>;
+    expect(summaries.find((row) => row.id === id)).toMatchObject({ coding_session_id: "code-route-test", coding_session_state: "idle" });
+    expect(Conversation.safeParse(summaries[0]).success).toBe(false);
 
     for (const body of [
       { title: "Renamed" },

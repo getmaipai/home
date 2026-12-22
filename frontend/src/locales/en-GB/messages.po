@@ -4324,7 +4324,7 @@ msgid "Asked to run"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1726
+#: src/shell/pages/ChatPage.tsx:1739
 msgid "Asking the bare model…"
 msgstr ""
 
@@ -4742,13 +4742,13 @@ msgid "Bands could not be loaded. Open this page again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1900
+#: src/shell/pages/ChatPage.tsx:1913
 msgid "Bare mode is on"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:904
-#: src/shell/pages/ChatPage.tsx:1724
+#: src/shell/pages/ChatPage.tsx:1737
 msgid "Bare model"
 msgstr ""
 
@@ -5524,8 +5524,8 @@ msgstr ""
 #: src/shell/components/DataTableRowActions.tsx:53
 #: src/shell/pages/ActivityPage.tsx:208
 #: src/shell/pages/ActivityPage.tsx:233
-#: src/shell/pages/ChatPage.tsx:1778
-#: src/shell/pages/ChatPage.tsx:1794
+#: src/shell/pages/ChatPage.tsx:1791
+#: src/shell/pages/ChatPage.tsx:1807
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
 #: src/shell/pages/CompanionsPage.tsx:197
 #: src/shell/pages/FilesPage.tsx:492
@@ -5964,7 +5964,7 @@ msgstr ""
 #: src/shell/AmbientCompanionPane.tsx:375
 #: src/shell/coreLabels.ts:8
 #: src/shell/pageHeaderTitle.tsx:96
-#: src/shell/pages/ChatPage.tsx:1848
+#: src/shell/pages/ChatPage.tsx:1861
 #: src/shell/pages/CompanionsPage.tsx:172
 #: src/shell/pages/CompanionsPage.tsx:178
 #: src/shell/pages/CompanionsPage.tsx:183
@@ -6150,10 +6150,10 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1202
-#: src/shell/pages/ChatPage.tsx:1595
-#: src/shell/pages/ChatPage.tsx:1595
-#: src/shell/pages/ChatPage.tsx:2005
-#: src/shell/pages/ChatPage.tsx:2005
+#: src/shell/pages/ChatPage.tsx:1608
+#: src/shell/pages/ChatPage.tsx:1608
+#: src/shell/pages/ChatPage.tsx:2018
+#: src/shell/pages/ChatPage.tsx:2018
 msgid "Chat settings"
 msgstr ""
 
@@ -7316,7 +7316,7 @@ msgstr ""
 #: src/apps/setup/AwayFromHome.tsx:175
 #: src/shell/AmbientCompanionPane.tsx:295
 #: src/shell/AmbientCompanionPane.tsx:297
-#: src/shell/pages/ChatPage.tsx:1820
+#: src/shell/pages/ChatPage.tsx:1833
 #: src/shell/pages/MusicSongDetails.tsx:128
 #: src/shell/pages/status/StatusBoard.tsx:114
 #: src/shell/pages/status/StatusBoard.tsx:133
@@ -7666,7 +7666,7 @@ msgid "Compare"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2033
+#: src/shell/pages/ChatPage.tsx:2046
 msgid "Compare with the bare model"
 msgstr ""
 
@@ -8049,9 +8049,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:374
-#: src/shell/pages/ChatPage.tsx:1599
-#: src/shell/pages/ChatPage.tsx:2002
-#: src/shell/pages/ChatPage.tsx:2005
+#: src/shell/pages/ChatPage.tsx:1612
+#: src/shell/pages/ChatPage.tsx:2015
+#: src/shell/pages/ChatPage.tsx:2018
 msgid "Conversations"
 msgstr ""
 
@@ -8086,7 +8086,7 @@ msgid "Copy"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1819
+#: src/shell/pages/ChatPage.tsx:1832
 #: src/shell/pages/TurnErrorDetails.tsx:94
 msgid "Copy details"
 msgstr ""
@@ -8338,7 +8338,7 @@ msgid "Could not continue this side chat. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1625
+#: src/shell/pages/ChatPage.tsx:1638
 #: src/shell/pages/MicTestPage.tsx:50
 msgid "Could not copy. Select the text instead."
 msgstr ""
@@ -10309,7 +10309,7 @@ msgid "Delete all samples"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1780
+#: src/shell/pages/ChatPage.tsx:1793
 msgid "Delete chat and {media}"
 msgstr ""
 
@@ -10370,7 +10370,7 @@ msgid "Delete this alarm?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1774
+#: src/shell/pages/ChatPage.tsx:1787
 msgid "Delete this chat?"
 msgstr ""
 
@@ -10477,7 +10477,7 @@ msgid "Describe it, pick a sound, press Make. Your songs, bands and albums stay 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1792
+#: src/shell/pages/ChatPage.tsx:1805
 msgid "Describe the changes to this {kind}"
 msgstr ""
 
@@ -10538,7 +10538,7 @@ msgid "Describe the task, for example: fix the failing test in the thermostat co
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1790
+#: src/shell/pages/ChatPage.tsx:1803
 msgid "Describe what you want changed. The original stays."
 msgstr ""
 
@@ -10600,7 +10600,7 @@ msgid "Details"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1625
+#: src/shell/pages/ChatPage.tsx:1638
 msgid "Details copied."
 msgstr ""
 
@@ -10827,7 +10827,7 @@ msgid "setting.tools.timer.mode.option_label.do"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2021
+#: src/shell/pages/ChatPage.tsx:2034
 #: src/shell/pages/FilesPage.tsx:205
 msgid "Document"
 msgstr ""
@@ -10911,6 +10911,7 @@ msgstr ""
 #: src/shell/pages/ActivityPage.tsx:180
 #: src/shell/pages/ActivityPage.tsx:186
 #: src/shell/pages/AllAppsPage.tsx:118
+#: src/shell/pages/ChatPage.tsx:1570
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:97
 #: src/shell/pages/MadePage.tsx:41
 #: src/shell/pages/settings/SettingsAreaPage.tsx:267
@@ -11798,7 +11799,7 @@ msgid "setting.synths.real_people.option.all"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1901
+#: src/shell/pages/ChatPage.tsx:1914
 msgid "Every reply in this conversation is the bare model - no persona, routing, packages, or quality guards."
 msgstr ""
 
@@ -12805,7 +12806,7 @@ msgid "For example: D minor"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1792
+#: src/shell/pages/ChatPage.tsx:1805
 msgid "For example: make it night time, add a red hat"
 msgstr ""
 
@@ -13782,7 +13783,7 @@ msgid "setting.music.library_sort.option.creator"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1715
+#: src/shell/pages/ChatPage.tsx:1728
 msgid "Guard:"
 msgstr ""
 
@@ -16546,7 +16547,7 @@ msgid "Keep"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1779
+#: src/shell/pages/ChatPage.tsx:1792
 msgid "Keep {media}"
 msgstr ""
 
@@ -19465,7 +19466,7 @@ msgid "Make Inspired voice"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1795
+#: src/shell/pages/ChatPage.tsx:1808
 msgid "Make it"
 msgstr ""
 
@@ -20245,7 +20246,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:297
-#: src/shell/pages/ChatPage.tsx:1807
+#: src/shell/pages/ChatPage.tsx:1820
 msgid "Microphone help"
 msgstr ""
 
@@ -20468,7 +20469,7 @@ msgid "area.Model per job"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1717
+#: src/shell/pages/ChatPage.tsx:1730
 msgid "Model:"
 msgstr ""
 
@@ -21208,6 +21209,7 @@ msgstr ""
 #: src/apps/code/codeTranscript.ts:59
 #: src/shell/pages/ActivityPage.tsx:145
 #: src/shell/pages/ActivityPage.tsx:146
+#: src/shell/pages/ChatPage.tsx:1569
 #: src/shell/pages/CompanionsPage.tsx:344
 #: src/shell/pages/CompanionsPage.tsx:347
 #: src/shell/pages/CompanionsPage.tsx:347
@@ -21340,7 +21342,7 @@ msgid "New alarm"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1586
+#: src/shell/pages/ChatPage.tsx:1599
 #: src/shell/Routes.tsx:535
 msgid "New chat"
 msgstr ""
@@ -24216,12 +24218,12 @@ msgid "Other tools"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2034
+#: src/shell/pages/ChatPage.tsx:2047
 msgid "Our reply beside the same model with no routing, packages, persona or guards"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1703
+#: src/shell/pages/ChatPage.tsx:1716
 msgid "Ours"
 msgstr ""
 
@@ -24442,7 +24444,7 @@ msgid "Password"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2003
+#: src/shell/pages/ChatPage.tsx:2016
 msgid "Past conversations"
 msgstr ""
 
@@ -24634,7 +24636,7 @@ msgid "setting.care.person_sensors.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1718
+#: src/shell/pages/ChatPage.tsx:1731
 msgid "Persona in effect:"
 msgstr ""
 
@@ -26316,6 +26318,7 @@ msgstr ""
 #: src/apps/setup/AwayFromHome.tsx:139
 #: src/apps/setup/CheckGrid.tsx:31
 #: src/apps/setup/SetupWizard.tsx:476
+#: src/shell/pages/ChatPage.tsx:1572
 #: src/shell/pages/companionFlow/AnimateStep.tsx:31
 #: src/shell/pages/CompanionsPage.tsx:257
 #: src/shell/pages/EnginesPage.tsx:26
@@ -26654,7 +26657,7 @@ msgid "Remix and edit"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1789
+#: src/shell/pages/ChatPage.tsx:1802
 msgid "Remix this {kind}"
 msgstr ""
 
@@ -27887,7 +27890,7 @@ msgid "Route taken"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1711
+#: src/shell/pages/ChatPage.tsx:1724
 msgid "Route:"
 msgstr ""
 
@@ -27918,7 +27921,7 @@ msgid "Rows per page:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1714
+#: src/shell/pages/ChatPage.tsx:1727
 msgid "Rules fired:"
 msgstr ""
 
@@ -27959,7 +27962,7 @@ msgid "Run the test"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1709
+#: src/shell/pages/ChatPage.tsx:1722
 msgid "Rung:"
 msgstr ""
 
@@ -28695,8 +28698,8 @@ msgid "Search by name, accent or tone"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1596
-#: src/shell/pages/ChatPage.tsx:2005
+#: src/shell/pages/ChatPage.tsx:1609
+#: src/shell/pages/ChatPage.tsx:2018
 msgid "Search chats"
 msgstr ""
 
@@ -29907,7 +29910,7 @@ msgid "Show archived ({count})"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1887
+#: src/shell/pages/ChatPage.tsx:1900
 msgid "Show conversations"
 msgstr ""
 
@@ -33444,6 +33447,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:265
 #: src/apps/code/codeTranscript.ts:63
+#: src/shell/pages/ChatPage.tsx:1571
 msgid "The agent stopped"
 msgstr ""
 
@@ -33594,7 +33598,7 @@ msgid "The backup from {backupDate} will replace everything in MaiPai Home the n
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1729
+#: src/shell/pages/ChatPage.tsx:1742
 msgid "The bare reply was refused by the same safety pass a real turn uses."
 msgstr ""
 
@@ -33764,7 +33768,7 @@ msgid "setting.music.dj.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2022
+#: src/shell/pages/ChatPage.tsx:2035
 msgid "The document from this reply"
 msgstr ""
 
@@ -35000,7 +35004,7 @@ msgid "setting.coding.thinking_budget.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1716
+#: src/shell/pages/ChatPage.tsx:1729
 msgid "Thinking:"
 msgstr ""
 
@@ -35080,7 +35084,7 @@ msgid "failure.prompt_limit.carry_offer.minor"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1775
+#: src/shell/pages/ChatPage.tsx:1788
 msgid "This chat made {media}. Delete them too, or keep them in your Library? Deleted files wait in Trash for 30 days."
 msgstr ""
 
@@ -35827,7 +35831,7 @@ msgid "Tour targets not found"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1708
+#: src/shell/pages/ChatPage.tsx:1721
 msgid "Trace"
 msgstr ""
 
@@ -37551,7 +37555,7 @@ msgid "Voice cloning will no longer be able to use this token."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1829
+#: src/shell/pages/ChatPage.tsx:1842
 msgid "Voice conversation"
 msgstr ""
 
@@ -38965,6 +38969,7 @@ msgstr ""
 #: src/apps/settings/CodingSettings.tsx:75
 #: src/shell/pages/ActivityPage.tsx:152
 #: src/shell/pages/ActivityPage.tsx:153
+#: src/shell/pages/ChatPage.tsx:1568
 #: src/shell/pages/CompanionsPage.tsx:324
 #: src/shell/pages/CompanionsPage.tsx:339
 #: src/shell/pages/CompanionsPage.tsx:344
@@ -39633,7 +39638,7 @@ msgid "Your character will appear here"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1571
+#: src/shell/pages/ChatPage.tsx:1584
 msgid "Your chats will show up here."
 msgstr ""
 

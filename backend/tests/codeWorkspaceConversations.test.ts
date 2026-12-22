@@ -6,7 +6,7 @@ import { db, sqlite } from "@/db";
 import { codingSessions, conversations, people, sessions } from "@/db/schema";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { ensureWorkspaceConversation, ensureWorkspaceConversationsFor, setAfterWorkspaceSessionSelectionForTest } from "@/lib/codeWorkspaceConversations";
-import { listConversations, toConversationRecord } from "@/lib/conversationHistory";
+import { createConversation, listConversations, listTemporaryConversations, toConversationRecord } from "@/lib/conversationHistory";
 import { conversationsRoutes } from "@/routes/conversations";
 import { resetDb } from "./reset-db";
 
@@ -68,6 +68,21 @@ describe("CODE-PORT lazy workspace conversations", () => {
     ensureWorkspaceConversation(actor, "repeat-session"); ensureWorkspaceConversation(actor, "repeat-session");
     ensureWorkspaceConversationsFor(actor); ensureWorkspaceConversationsFor(actor);
     expect(db.select().from(conversations).where(eq(conversations.codingSessionId, "repeat-session")).all()).toHaveLength(1);
+  });
+  test("normal owner list lazily ports sessions while child and incognito lists do not", async () => {
+    const actor = addPerson("person-list-port", "adult"); addSession("list-session", actor.id);
+    const token = `token-${actor.id}`;
+    db.insert(sessions).values({ id: `auth-${actor.id}`, personId: actor.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 60_000).toISOString(), createdAt: now }).run();
+    const list = await app.request("http://localhost/api/conversations", { headers: { cookie: `session=${token}` } });
+    expect(list.status).toBe(200);
+    expect((await list.json() as Array<{ coding_session_id: string | null; coding_session_state: string | null }>)).toEqual([expect.objectContaining({ coding_session_id: "list-session", coding_session_state: "idle" })]);
+    expect((await app.request("http://localhost/api/conversations", { headers: { cookie: `session=${token}` } })).status).toBe(200);
+    expect(db.select().from(conversations).where(eq(conversations.codingSessionId, "list-session")).all()).toHaveLength(1);
+  });
+  test("temporary conversation list summaries have no coding workspace state", () => {
+    const actor = addPerson("person-temporarysummary", "adult");
+    createConversation(actor, { surface: "chat", mode: "temporary" });
+    expect(listTemporaryConversations(actor)).toEqual([expect.objectContaining({ coding_session_id: null, coding_session_state: null })]);
   });
   test("rechecks after candidate selection when an attach arrives before the transaction", () => {
     const actor = addPerson("person-race-ensure", "adult"); addSession("race-session", actor.id);

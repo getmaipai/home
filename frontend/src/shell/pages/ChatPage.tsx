@@ -1560,6 +1560,19 @@ export function ChatPage({ person }: { person: Roster }) {
     setTimeout(() => { if (runtime.thread.composer.getState().text === askText) runtime.thread.composer.setText(""); }, 0);
   }, [askText, askParams, setAskParams, runtime, routeLocation.key]);
   const threadListState = useChatThreadListState(runtime);
+  const threadStatuses = useMemo(() => Object.fromEntries(threadListState.threadIds.flatMap((id) => {
+    const item = threadListState.threadItems[id];
+    const custom = item?.custom as { coding_session_id?: string | null; coding_session_state?: string | null } | undefined;
+    if (!custom?.coding_session_id || !custom.coding_session_state) return [];
+    const state = custom.coding_session_state;
+    const label = state === "working" || state === "running" ? i18n._({ id: "Working", message: "Working" })
+      : state === "needs_you" ? i18n._({ id: "Needs you", message: "Needs you" })
+      : state === "done" ? i18n._({ id: "Done", message: "Done" })
+      : state === "failed" ? i18n._({ id: "The agent stopped", message: "The agent stopped" })
+      : i18n._({ id: "Ready", message: "Ready" });
+    const tone = state === "working" || state === "running" ? "working" as const : state === "needs_you" ? "needs_you" as const : state === "done" ? "done" as const : state === "failed" ? "failed" as const : "neutral" as const;
+    return [[id, { label, tone }]];
+  })), [threadListState]);
   const hasThreads = threadListState.threadIds.length > 0;
   const isLoadingThreads = threadListState.isLoading;
   const [newChatTick, setNewChatTick] = useState(0);
@@ -1567,7 +1580,7 @@ export function ChatPage({ person }: { person: Roster }) {
   const { projects, settingsDialog } = useChatProjects({ person, temporary: temporaryNext, onNewChatStarted, runtime });
   const threadSidebarBody = (
     <ThreadListRoot density="compact" tourId="chat.history">
-      <ThreadListItems density="compact" searchQuery={hasThreads ? column.search : ""} pinnable={!temporaryNext} projects={projects} groupLimit={5} />
+      <ThreadListItems density="compact" searchQuery={hasThreads ? column.search : ""} pinnable={!temporaryNext} projects={projects} groupLimit={5} statuses={threadStatuses} />
       {!isLoadingThreads && !hasThreads ? <p data-slot="chat-column-empty" className="px-2.5 py-2 text-sm text-muted-foreground">{i18n._({ id: "Your chats will show up here.", message: "Your chats will show up here." })}</p> : null}
     </ThreadListRoot>
   );

@@ -562,6 +562,7 @@ export type ConversationRow = typeof conversations.$inferSelect;
 export interface ConversationSummary {
   id: string;
   coding_session_id: string | null;
+  coding_session_state: string | null;
   surface: string;
   placement: "chat" | "side";
   companion_id: string | null;

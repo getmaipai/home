@@ -54,6 +54,7 @@ import type { Surface } from "@/lib/turnShared";
 import { apiError } from "@/lib/apiErrorCopy";
 import { audienceBand } from "@/lib/audience";
 import { isNull } from "drizzle-orm";
+import { ensureWorkspaceConversationsFor } from "@/lib/codeWorkspaceConversations";
 
 export const conversationsRoutes = apiRouter();
 
@@ -62,6 +63,7 @@ export const conversationsRoutes = apiRouter();
 function withoutWorkspaceKey(conversation: Conversation & { coding_session_id?: string | null }): Conversation {
   const record = { ...conversation } as Record<string, unknown>;
   delete record.coding_session_id;
+  delete record.coding_session_state;
   return record as unknown as Conversation;
 }
 
@@ -83,6 +85,10 @@ function withoutWorkspaceKey(conversation: Conversation & { coding_session_id?: 
 // full list of what else needs updating).
 conversationsRoutes.get("/", requireAuth, async (c) => {
   const actor = c.get("person");
+  if ((!c.req.query("person") || c.req.query("person") === actor.id) && !c.req.query("temporary")) {
+    try { ensureWorkspaceConversationsFor(actor); }
+    catch { console.error(`[conversations] workspace ensure failed actor=${actor.id} created=0`); }
+  }
   const person = c.req.query("person");
   const query = c.req.query("q");
   // HOME-UI-02e: was `query ? undefined : person` - a search query
