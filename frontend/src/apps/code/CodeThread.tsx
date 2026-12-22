@@ -10,7 +10,7 @@ import { createSttDictationAdapter } from "@/lib/voice/sttDictationAdapter";
 import { createSttSocket } from "@/lib/voice/sttSocket";
 import { useNavigate } from "react-router-dom";
 import { AssistantRuntimeProvider, ComposerPrimitive, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
-import { ComposerInputField, Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart } from "@maipai/ui/src/elements/thread.aui";
+import { ComposerInputField, Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart, type ThreadSlashCommand } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
 import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
 import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
@@ -83,6 +83,7 @@ export interface CodeThreadState {
   restarted: boolean;
   /** W1-E: a row of the files-changed strip was pressed, or its "All N files" button with a null path. */
   onOpenChanges: (path: string | null) => void;
+  onCompact?: () => Promise<void>;
 }
 const StateContext = createContext<CodeThreadState | null>(null);
 const WaitingContext = createContext<ReturnType<typeof pendingCards>>([]);
@@ -124,6 +125,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
       else if (p.type === "search") content.push({ type: "tool-call", toolCallId: id, toolName: "search", args: { pattern: p.pattern, matches: p.matches }, result: {} });
       else if (p.type === "subagent") content.push({ type: "tool-call", toolCallId: id, toolName: "subagent", args: { task: p.task, steps: p.steps, ok: p.ok }, result: {} });
       else if (p.type === "plan") content.push({ type: "tool-call", toolCallId: id, toolName: "plan", args: { done: p.items.filter((x) => x.done).length, total: p.items.length }, result: {} });
+      else if (p.type === "compaction") content.push({ type: "tool-call", toolCallId: id, toolName: "compaction", args: { label: p.label, text: p.text }, result: {} });
       // CODE-UI-04: a card still waiting on the person sits above the composer (pendingCards), not in the transcript.
       else if (isPendingCard(p)) return;
       else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.where ? { where: p.where } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } });
@@ -209,6 +211,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     case "search": return <p className="break-words font-mono text-body text-muted-foreground">{i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } })}</p>;
     case "subagent": return <div className="text-body text-muted-foreground"><p className="whitespace-pre-wrap break-words">{String(args.task ?? "")}</p><p>{Number(args.steps ?? 0) === 1 ? i18n._({ id: "1 step", message: "1 step" }) : i18n._({ id: "{steps} steps", message: "{steps} steps", values: { steps: Number(args.steps ?? 0) } })}</p>{args.ok === false ? <p>{i18n._({ id: "The helper could not finish.", message: "The helper could not finish." })}</p> : null}</div>;
     case "plan": return <p className="text-body text-muted-foreground">{i18n._({ id: "Plan updated: {done} of {total} steps done.", message: "Plan updated: {done} of {total} steps done.", values: { done: Number(args.done ?? 0), total: Number(args.total ?? 0) } })}</p>;
+    case "compaction": return <details className="text-body text-muted-foreground"><summary>{String(args.label ?? i18n._({ id: "Thread compacted", message: "Thread compacted" }))}</summary><p className="whitespace-pre-wrap">{String(args.text ?? "")}</p></details>;
     case "approval": {
       const words = approvalWords(String(args.effect ?? ""));
       const status = String(result?.status ?? "pending");
@@ -377,6 +380,14 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   // leaves the turn running, since stopping takes its own double Escape here.
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
+  const [todoVisible, setTodoVisible] = useState(true);
+  const [, setCommandNotice] = useState<string | null>(null);
+  const plan = [...messages].reverse().flatMap((message) => message.parts).find((part) => part.type === "plan");
+  const slashCommands = useMemo<ThreadSlashCommand[]>(() => [
+    { id: "compact", label: "/compact", description: i18n._({ id: "Summarize earlier messages to free room", message: "Summarize earlier messages to free room" }), execute: async () => { try { const result = await codeApi.compact(sessionId); setCommandNotice(result.message); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); } catch { setCommandNotice(i18n._({ id: "The thread could not be compacted. Check the coding engine, then try again.", message: "The thread could not be compacted. Check the coding engine, then try again." })); } } },
+    { id: "todo", label: "/todo", description: i18n._({ id: "Show or hide the task card", message: "Show or hide the task card" }), execute: () => setTodoVisible((shown) => !shown) },
+    { id: "status", label: "/status", description: i18n._({ id: "Show mode, model and folder", message: "Show mode, model and folder" }), execute: () => setCommandNotice(`${modeName(session.mode)} · ${state.context?.model_name ?? i18n._({ id: "Model not named", message: "Model not named" })} · ${repoLine(session.repo)}`) },
+  ], [queryClient, session, sessionId, state.context?.model_name]);
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const key = event.key.toLowerCase();
@@ -405,7 +416,11 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
       <ChatShortcutRegistration onNew={() => (state.onNewSession ? state.onNewSession() : navigate("/apps/code"))} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
       <MentionsContext.Provider value={mentions}>
         <ReadAloudBar />
-        <Thread tourId="code.thread" composerTourId="code.composer" components={{ ...THREAD_COMPONENTS, composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlier ? { earlier } : {}) }} />
+        {plan?.type === "plan" && plan.items.length > 0 ? <section aria-label={i18n._({ id: "Task list", message: "Task list" })}>
+          <div><h2>{i18n._({ id: "Task list", message: "Task list" })}</h2><Button variant="ghost" size="sm" onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
+          {todoVisible ? <ol>{plan.items.map((item, index) => <li key={`${index}-${item.text}`}>{item.done ? <><span aria-label={i18n._({ id: "Done", message: "Done" })}>✓ </span><s>{item.text}</s></> : item.text}</li>)}</ol> : null}
+        </section> : null}
+        <Thread tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...THREAD_COMPONENTS, composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlier ? { earlier } : {}) }} />
       </MentionsContext.Provider>
       </CodeComposerContexts>
     </WaitingContext.Provider></StateContext.Provider>

@@ -49,6 +49,7 @@ export interface CodeView {
 export type CodePart =
   | { type: "text"; text: string }
   | { type: "plan"; items: { text: string; done: boolean }[] }
+  | { type: "compaction"; label: string; text: string; keep_from_seq: number }
   | { type: "search"; pattern: string; matches: number }
   | { type: "subagent"; task: string; ok: boolean; steps: number }
   | { type: "tool"; tool: "command" | "file_write" | "read" | "fetch"; status: "running" | "done" | "failed"; summary: string; exit_code?: number; output?: string }
@@ -150,6 +151,7 @@ export const codeApi = {
   tree: (id: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files`),
   file: (id: string, path: string) => request<{ path: string; content: string }>(`${base}/${id}/file?path=${encodeURIComponent(path)}`),
   context: (id: string) => request<CodeContext>(`${base}/${id}/context`),
+  compact: (id: string, keepLast?: number) => request<{ message: string }>(`${base}/${id}/compact`, { method: "POST", body: JSON.stringify(keepLast === undefined ? {} : { keep_last: keepLast }) }),
   upload: (id: string, file: File) => { const form = new FormData(); form.append("file", file); return request<{ path: string; bytes: number }>(`${base}/${id}/upload`, { method: "POST", body: form }); },
   ready: () => request<CodeReady>("/api/coding/ready"),
   readiness: () => request<CodeReadiness>("/api/code/readiness"),
