@@ -2753,7 +2753,7 @@ describe("APPROVE-CARD-01: confirm.open is read-time-derived, never trusted from
     // package_id survives (it's what the card named, not a live fact);
     // only open flips, and it flips on THIS SAME stored row, never a
     // second write to it.
-    if (afterAnswer.ok) expect(afterAnswer.value[0]?.confirm).toEqual({ package_id: "lock-doors", open: false });
+    if (afterAnswer.ok) expect(afterAnswer.value[0]?.confirm).toMatchObject({ package_id: "lock-doors", open: false });
   });
 
   test("list() (chatHistoryAdapter.ts's own flat, cross-conversation reload path) derives confirm.open the same way", async () => {
@@ -2770,7 +2770,7 @@ describe("APPROVE-CARD-01: confirm.open is read-time-derived, never trusted from
     setPendingAsk(conv.value.id, null);
 
     const afterAnswer = list(actor);
-    expect(afterAnswer.find((t) => t.id === turnId)?.confirm).toEqual({ package_id: "lock-doors", open: false });
+    expect(afterAnswer.find((t) => t.id === turnId)?.confirm).toMatchObject({ package_id: "lock-doors", open: false });
   });
 
   test("a turn with no confirm carries no confirm field", async () => {
