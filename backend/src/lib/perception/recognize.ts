@@ -9,6 +9,8 @@ import type { RecognitionRequest } from "@maipai/spec/gen/ts/recognition-request
 import { getStackClient } from "@/lib/stackEngine";
 import { recognizeFaces } from "@/lib/robotFaces";
 import { narrate } from "@/lib/perception/narrate";
+import { checkCarriers } from "@/lib/perception/carrier";
+import type { AskPicture } from "@/lib/perception/logoMark";
 
 type Box = [number, number, number, number];
 export type LookObject = { label: string; score: number; box: Box };
@@ -24,6 +26,7 @@ export interface RecognizeDeps {
   /** Whether this request may hear names. */
   mayName(request: RecognitionRequest): boolean;
   now(): number;
+  ask?: AskPicture;
 }
 
 /** How long the same picture from the same source reuses the detector's boxes. */
@@ -76,6 +79,7 @@ function withDefaults(overrides: Partial<RecognizeDeps>): RecognizeDeps {
     deviceIdOf,
     mayName: overrides.mayName ?? ((r) => r.context.surface !== "agent"),
     now: overrides.now ?? Date.now,
+    ask: overrides.ask,
   };
 }
 
@@ -160,6 +164,19 @@ export async function recognize(request: RecognitionRequest, jpeg: Uint8Array, o
         else result.people.push({ box: WHOLE, score: 1, uniform: null, known, seen_before: false });
       });
     }
+  }
+
+  // Tier 3: closed carrier and package questions on the largest person/vehicle crops.
+  if (hasPicture && wanted(request, "carriers", "packages") && (result.people.length > 0 || result.vehicles.length > 0 || request.context.surface === "camera") && open()) {
+    const t = deps.now();
+    const personBoxes = result.people.map((p) => ({ label: "person", score: p.score, box: p.box as Box }));
+    const vehicleBoxes = result.vehicles.map((v) => ({ label: v.type, score: v.score, box: (v.box ?? WHOLE) as Box }));
+    const checked = await checkCarriers(jpeg, personBoxes, vehicleBoxes, deps.ask);
+    checked.uniforms.forEach((carrier, i) => { if (result.people[i]) result.people[i]!.uniform = carrier; });
+    checked.vehicleCarriers.forEach((carrier, i) => { if (result.vehicles[i]) result.vehicles[i]!.carrier = carrier; });
+    result.carriers.push(...checked.carriers);
+    result.packages.push(...checked.packages);
+    result.tiers.push({ tier: 3, check: "carrier", model: "vision-role", ms: Math.max(0, Math.round(deps.now() - t)) });
   }
 
   if (wanted(request, "narration")) {
