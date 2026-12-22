@@ -12,6 +12,9 @@ import { robotMemoryOff } from "@/lib/turnMachine/speaker";
 import { robotLinkChoices, robotLinkProblem } from "@/lib/robotLinkChoices";
 import { chooseSynth, getSynth } from "@/lib/synths";
 import { setValue } from "@/lib/settings";
+import { sqlite } from "@/db";
+import { recall, list as listMemory } from "@/lib/memory";
+import { nextHlc } from "@/lib/hlc";
 import { getHouseholdCompanion, updateHouseholdCompanion } from "@/lib/householdCompanions";
 import { seedBundledSynths } from "@/lib/bundledSynthsMigration";
 import type { PersonRow } from "@/types";
@@ -70,6 +73,18 @@ describe("a robot's companion: a plain synth or a person's companion", () => {
     expect(getSynth(guestOf(row), mine)).toBeNull();
     const other = { ...row, id: "person-other01", role: "adult" } as PersonRow;
     expect(getSynth(other, mine)).toBeNull();
+  });
+  test("memory written under a person's companion is read back for nobody but that person (read path, end to end)", async () => {
+    const { row, deviceId } = await setup("tessa");
+    const mine = link(row, "rivet");
+    expect(setValue(row, `device:${deviceId}`, "robot.companion.id", mine).ok).toBe(true);
+    const now = new Date().toISOString();
+    sqlite.query("INSERT INTO memory_records (id, record_kind, text, category, tier, status, scope, person, companion_id, source, importance, created_at, last_used_at, hlc) VALUES ('mem1-abc123','memory','Sage likes tea.','fact','durable','active','companion',NULL,?,'test',0.8,?,?,?)").run(mine, now, now, nextHlc());
+    const other = { ...row, id: "person-other01", role: "adult" } as PersonRow;
+    const seen = (actor: PersonRow) => listMemory(actor, { scope: "companion", companionId: mine }).length + recall(actor, "tea", { scope: "companion", companionId: mine, selfOnly: true, bumpUsage: false }).length;
+    expect(seen(row)).toBeGreaterThan(0);
+    expect(seen(other)).toBe(0);
+    expect(seen(guestOf(row))).toBe(0);
   });
   test("a companion above the robot's controls reads as none", async () => {
     const { row, deviceId } = await setup("tessa", "adult");

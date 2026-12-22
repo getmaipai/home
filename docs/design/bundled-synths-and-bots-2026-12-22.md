@@ -62,11 +62,12 @@ Jesse, 2026-12-22: "when I set a bot companion, I can set it as any user's compa
 owner or admin writes it, a child's or teen's companion only for their manager (`robotLinkChoices`), and the picker shows the person beside
 the companion's name and nothing else (rule 6a names activity, not this). No log line carries the link id.
 
-**Link memory on a robot (after the architect's second ruling).** The architect rejected the first draft: under rule 0, conversation-derived
-link records (profile, recall, episodes) must not reach people other than the confirmed owner. Resolution, stricter than Jesse's wording and
-already how `getSynth` gates a link: the link's memories (read and write) are used only on a turn where the robot is sure the owner is
-speaking. For anyone else, including guests, the robot is still that companion (name, persona, voice, look) but reads no link memory and writes
-none; a guest turn writes nothing. Memories made while the owner talks belong to the link.
+**Link memory on a robot (after the architect's second and third rulings).** Rule 0 asks that conversation-derived records reach nobody but
+the person they are about. That is enforced at the data layer, not by a robot rule: a link's companion-scope records are visible only to the
+link's owner (`maySeeSynth`, `list` and `recall` return none for a guest or another person; tested end to end), and a person-scope record always belongs
+to its speaker. On a robot set to a link: everyone gets the companion's name, persona, voice and look; the owner (recognized) also gets the
+link's memory; a recognized non-owner reads only their own person-scope records, and the judge writes only their own records; an unidentified
+speaker or guest reads and writes nothing (`speakerIsAnonymous`, unchanged). No record of one person is ever read for another.
 
 **Open disagreement, kept on Jesse's explicit word.** The architect also asked that an adult's link be visible to nobody else, so the admin picker
 must not list it. Jesse said an admin may set a robot to any user's companion, so the picker lists it, labeled with the person. No `RULES.md`
