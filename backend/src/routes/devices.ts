@@ -860,7 +860,7 @@ const handsRoute = createRoute({
   path: "/me/hands",
   tags: ["Devices"],
   summary: "Get hand landmarks from one robot camera picture",
-  middleware: [requireDeviceSession("robot")] as const,
+  middleware: [requireDeviceSession("robot", "camera")] as const,
   responses: {
     200: { content: { "application/json": { schema: z.record(z.string(), z.unknown()) } }, description: "Hand landmarks and handedness. The picture is dropped." },
     ...errorResponses({ 401: "Not signed in", 403: "Hand gestures, camera, or ambient gates are off", 413: "Too large", 415: "Not a JPEG", 503: "The hand landmark model is not installed or unavailable" }),

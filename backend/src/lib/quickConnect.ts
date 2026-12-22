@@ -191,6 +191,11 @@ export function quickConnectKindForCode(code: string): DeviceKind | null {
   return getByCode(code)?.kind ?? null;
 }
 
+/** Capabilities shown to the signed-in approver before the request is consumed. */
+export function quickConnectCapabilitiesForCode(code: string): string[] {
+  return [...(getByCode(code)?.capabilities ?? [])];
+}
+
 /** Test-only: forgets every pending request. */
 export function __resetQuickConnectForTests(): void {
   requestsByCode.clear();

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 import { db } from "@/db";
-import { people } from "@/db/schema";
+import { devices, people } from "@/db/schema";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { storeRobotCredential } from "@/lib/robotCredentials";
 import { setValue } from "@/lib/settings";
@@ -28,7 +28,7 @@ async function setup() {
   expect((await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
   setHouseholdSettingValue("home.robots.enabled", true);
   const actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()! as PersonRow;
-  const { token, deviceId } = issueDeviceToken(actor.id, "robot", "StackChan");
+  const { token, deviceId } = issueDeviceToken(actor.id, "robot", "StackChan", ["mic", "speaker", "screen", "camera"]);
   storeRobotCredential(deviceId, "192.0.2.10", "pollen", "test-password");
   const robot = new TestClient();
   expect((await robot.post("/api/auth/devices/redeem", { token })).status).toBe(200);
@@ -39,12 +39,29 @@ async function setup() {
 
 describe("robot hand landmarks", () => {
   test("is reachable only to a robot session and defaults disabled", async () => {
-    expect(robotSessionMayReach("POST", "/api/devices/me/hands")).toBe(true);
+    expect(robotSessionMayReach("POST", "/api/devices/me/hands", [])).toBe(false);
+    expect(robotSessionMayReach("POST", "/api/devices/me/hands", ["camera"])).toBe(true);
     const { owner, robot, deviceId } = await setup();
-    expect(getDeviceSettingValue(deviceId, "robot.hand_gestures")).toBe(false);
+    expect(getDeviceSettingValue(deviceId, "robot.hand_gestures")).toBe(true);
     expect((await owner.postBytes("/api/devices/me/hands", JPEG, "image/jpeg")).status).toBeGreaterThanOrEqual(401);
     expect((await new TestClient().postBytes("/api/devices/me/hands", JPEG, "image/jpeg")).status).toBe(401);
-    expect((await robot.postBytes("/api/devices/me/hands", JPEG, "image/jpeg")).status).toBe(403);
+    expect((await robot.postBytes("/api/devices/me/hands", JPEG, "image/jpeg")).status).toBe(503);
+  });
+
+  test("camera capability admits the vision route and its absence returns 403", async () => {
+    const owner = new TestClient();
+    await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()! as PersonRow;
+    const noCamera = issueDeviceToken(actor.id, "robot", "No camera", ["mic", "speaker"]).token;
+    const withCamera = issueDeviceToken(actor.id, "robot", "Camera", ["mic", "speaker", "camera"]).token;
+    storeRobotCredential(db.select({ id: devices.id }).from(devices).where(eq(devices.name, "No camera")).get()!.id, "192.0.2.11", "pollen", "rotated");
+    storeRobotCredential(db.select({ id: devices.id }).from(devices).where(eq(devices.name, "Camera")).get()!.id, "192.0.2.12", "pollen", "rotated");
+    const noCameraClient = new TestClient();
+    const cameraClient = new TestClient();
+    await noCameraClient.post("/api/auth/devices/redeem", { token: noCamera });
+    await cameraClient.post("/api/auth/devices/redeem", { token: withCamera });
+    expect((await noCameraClient.postBytes("/api/devices/me/hands", JPEG, "image/jpeg")).status).toBe(403);
+    expect((await cameraClient.postBytes("/api/devices/me/hands", JPEG, "image/jpeg")).status).toBe(503);
   });
 
   test("returns only the hands after all gates pass", async () => {

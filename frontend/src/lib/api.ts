@@ -1444,7 +1444,7 @@ export const api = {
   stopRobotLiveView: (viewId: string) =>
     request<unknown>(`/api/devices/live-view/${encodeURIComponent(viewId)}`, { method: "DELETE" }),
   approveRobotCode: (code: string, totpToken?: string) =>
-    request<{ success: true }>("/api/auth/quick-connect/approve", {
+    request<{ success: true; capabilities: string[] }>("/api/auth/quick-connect/approve", {
       method: "POST",
       body: JSON.stringify({ code, totpToken }),
     }),

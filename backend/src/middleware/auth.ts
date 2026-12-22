@@ -209,9 +209,15 @@ function robotRoutePattern(routePath: string): RegExp {
   return new RegExp(`^${source}$`);
 }
 
-export function robotSessionMayReach(method: string, path: string, capabilities: readonly string[] = []): boolean {
-  return ROBOT_ROUTES.some((route) => route.method === method && robotRoutePattern(route.path).test(path)
-    && (route.grant === "control" || capabilities.includes(route.grant)));
+function routePathMatches(routePath: string, path: string): boolean {
+  const normalizedRoute = routePath.replace(/\/\?$/, "").replace("(?:/app.bin)?", "");
+  const normalizedPath = path.replace(/\/$/, "");
+  return robotRoutePattern(normalizedRoute).test(normalizedPath);
+}
+
+export function robotSessionMayReach(method: string, path: string, capabilities?: readonly string[]): boolean {
+  return ROBOT_ROUTES.some((route) => route.method === method && routePathMatches(route.path, path)
+    && (route.grant === "control" || (capabilities ?? []).includes(route.grant)));
 }
 
 // With Robots off, only the two robot socket upgrades pass, so those routes can close with 4403 robots_off,

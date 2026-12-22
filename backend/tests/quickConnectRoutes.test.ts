@@ -32,6 +32,16 @@ describe("Quick Connect end to end", () => {
     expect(await approval.json()).toEqual({ error: "Robots are turned off on this home. An admin can turn them on in Settings, Devices." });
     expect(await (await robot.get(`/api/auth/quick-connect/poll?poll_token=${poll_token}`)).json()).toEqual({ status: "pending" });
   });
+  test("approval returns the non-hosted robot's announced capabilities to the admin", async () => {
+    const phone = new TestClient();
+    await phone.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    await phone.request("/api/settings", { method: "PUT", body: { scope: "household", key: "home.robots.enabled", value: true } });
+    const robot = new TestClient();
+    const { code } = await robot.post("/api/auth/quick-connect/code", { label: "Camera bot", kind: "robot", capabilities: ["mic", "camera"] }).then((r) => r.json() as Promise<{ code: string }>);
+    const response = await phone.post("/api/auth/quick-connect/approve", { code });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true, capabilities: ["mic", "camera"] });
+  });
   test("an approved robot poll expires without creating a device when Robots is turned off", async () => {
     const phone = new TestClient();
     await phone.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });

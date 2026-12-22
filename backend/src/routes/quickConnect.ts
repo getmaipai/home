@@ -7,7 +7,7 @@ import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { issueSession, sessionSignInSource } from "@/lib/session";
 import { issueDeviceToken } from "@/lib/deviceTokens";
-import { createQuickConnect, approveQuickConnect, recordQuickConnectWrongGuess, consumeQuickConnect, isQuickConnectPending, quickConnectKindForCode } from "@/lib/quickConnect";
+import { createQuickConnect, approveQuickConnect, recordQuickConnectWrongGuess, consumeQuickConnect, isQuickConnectPending, quickConnectKindForCode, quickConnectCapabilitiesForCode } from "@/lib/quickConnect";
 import { isTotpEnabled, verifyTotp } from "@/lib/totp";
 import { db } from "@/db";
 import { people } from "@/db/schema";
@@ -175,7 +175,7 @@ const approveRoute = createRoute({
     },
   },
   responses: {
-    200: { content: { "application/json": { schema: z.object({ success: z.literal(true) }) } }, description: "Approved." },
+    200: { content: { "application/json": { schema: z.object({ success: z.literal(true), capabilities: z.array(z.string()) }) } }, description: "Approved, including the capabilities announced by the robot." },
     ...errorResponses({ 400: "Unknown, expired, or already-approved code", 401: "A current TOTP code is required to approve a new device", 403: "Robots are turned off on this home" }),
   },
 });
@@ -204,5 +204,5 @@ quickConnectRoutes.openapi(approveRoute, (c) => {
     recordQuickConnectWrongGuess(code, sourceAddress);
     return c.json({ error: "That code is no longer valid. Ask for a new code on the TV." }, 400);
   }
-  return c.json({ success: true as const }, 200);
+  return c.json({ success: true as const, capabilities: quickConnectCapabilitiesForCode(code) }, 200);
 });

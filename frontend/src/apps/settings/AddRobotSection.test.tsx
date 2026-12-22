@@ -40,11 +40,9 @@ function stubFetch(opts: StubOptions): () => void {
       const body = JSON.parse((init?.body as string) ?? "{}") as { code: string; totpToken?: string };
       opts.onApprove?.(body);
       if (opts.approveResult) {
-        return Promise.resolve(
-          new Response(JSON.stringify({ error: opts.approveResult.message }), { status: opts.approveResult.status }),
-        );
+        return Promise.resolve(new Response(JSON.stringify({ error: opts.approveResult.message }), { status: opts.approveResult.status }));
       }
-      return Promise.resolve(new Response(JSON.stringify({ success: true }), { status: 200 }));
+      return Promise.resolve(new Response(JSON.stringify({ success: true, capabilities: ["camera", "light_ring"] }), { status: 200 }));
     }
     if (url.endsWith("/api/devices") || url.endsWith("/api/devices/robots")) {
       return Promise.resolve(new Response(JSON.stringify([]), { status: 200 }));
@@ -193,7 +191,7 @@ describe("AddRobotSection", () => {
       }
       if (url.endsWith("/api/auth/quick-connect/approve")) {
         approved = true;
-        return Promise.resolve(new Response(JSON.stringify({ success: true }), { status: 200 }));
+        return Promise.resolve(new Response(JSON.stringify({ success: true, capabilities: [] }), { status: 200 }));
       }
       if (url.endsWith("/robot-password-status")) {
         return Promise.resolve(new Response(JSON.stringify({ rotated }), { status: 200 }));

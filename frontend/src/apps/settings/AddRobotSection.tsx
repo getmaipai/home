@@ -8,7 +8,7 @@ import { Input } from "@maipai/ui/src/ui/input";
 import { Button } from "@maipai/ui/src/ui/button";
 import { api, ApiError, type DeviceInfo, type DiscoveredRobotInfo } from "@/lib/api";
 import { RobotPasswordRow } from "./RobotPasswordSection";
-import { NO_VENDOR_LOGIN } from "./capabilityLabels";
+import { NO_VENDOR_LOGIN, robotCapabilityLabel } from "./capabilityLabels";
 import { errorLine } from "@/lib/hubReachability";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 
@@ -62,6 +62,7 @@ export function AddRobotSection({ onClose }: { onClose?: () => void } = {}) {
   const [awaitingSince, setAwaitingSince] = useState<number | null>(null);
   const [rotationDone, setRotationDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [announcedCapabilities, setAnnouncedCapabilities] = useState<string[]>([]);
 
   const awaitingRobot = priorRobotIds !== null && !rotationDone;
   const robotsQuery = useQuery<DeviceInfo[]>({
@@ -108,6 +109,7 @@ export function AddRobotSection({ onClose }: { onClose?: () => void } = {}) {
     setAwaitingSince(null);
     setRotationDone(false);
     setError(null);
+    setAnnouncedCapabilities([]);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -127,7 +129,8 @@ export function AddRobotSection({ onClose }: { onClose?: () => void } = {}) {
       // can tell "the robot that just paired" apart from any other robot
       // already on this household.
       const existing = await api.robotDevices();
-      await api.approveRobotCode(code.trim(), needsTotp ? totpToken.trim() : undefined);
+      const approval = await api.approveRobotCode(code.trim(), needsTotp ? totpToken.trim() : undefined);
+      setAnnouncedCapabilities(approval.capabilities);
       setCode("");
       setTotpToken("");
       setNeedsTotp(false);
@@ -220,6 +223,7 @@ export function AddRobotSection({ onClose }: { onClose?: () => void } = {}) {
         </form>
       ) : newRobot ? (
         <div className="flex max-w-sm flex-col gap-2">
+          {(announcedCapabilities ?? []).length > 0 ? <p className="text-sm text-muted-foreground">{i18n._({ id: "Announced capabilities", message: "Announced capabilities" })}: {(announcedCapabilities ?? []).map(robotCapabilityLabel).join(", ")}</p> : null}
           {noVendorLogin ? (
             <>
               <p className="text-base text-primary">
