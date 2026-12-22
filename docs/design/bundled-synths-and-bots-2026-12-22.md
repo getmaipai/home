@@ -48,13 +48,22 @@ or stored in a robot setting, but it is resolved per confirmed speaker at turn t
 The migration receipt route returns counts and synth ids only, no person ids and no per-person activity. The robot's controls still set the band of an unknown speaker, the robot voice setting and the guise keep their
 order (guise, robot voice, companion voice). Device-level readers (faces, remarks, notices, `devices.ts`) keep the default synth.
 
-## 3. Admin picks a person's link for a robot (parked)
+## 3. An admin sets a robot to a person's companion
 
-Jesse's later wish (2026-12-22): an admin setting a robot's companion may pick any user's linked companion. That shows one adult's
-private companion (its name and look) to an admin, which `linked-companions-2026-12-22.md` section 3 and RULES.md rule 6a forbid.
-Not built. The robot already speaks as each recognized person's own companion (section 2), which gives the same result without the admin
-seeing it. A child's or teen's link is already visible to their manager, so the same manager-visible rule would apply if the architect
-rules it allowed. Needs a ruling from Jesse on rule 6a before any code; parked under BLOCKED in the away log.
+Jesse, in chat, 2026-12-22: "when I set a bot companion, I can set it as any user's companion." **Owner-approved: 2026-12-22.** This is the owner's
+explicit act and narrows `linked-companions-2026-12-22.md` section 3 ("a link is never offered to a robot") for admins only.
+
+- `robot.companion.id` may now hold a synth id **or a link id**. Only an owner or admin may write a link id there (the settings write already
+  needs an admin). The picker lists synths, then people's companions labeled with the owner, for example "Tessa (Jesse's)". A child's or
+  teen's companion is listed like any other, since a manager already sees it.
+- **The admin's explicit choice wins.** A robot set to a link speaks as that link (its overrides, its memories) to everyone, including
+  guests. Memories made while it talks belong to that link. "Follow whoever is talking" is a separate choice (`robot.companion.id` empty or a
+  synth id, then section 2 applies) and stays the default for a synth setting. So: a link id means "always this person's"; a synth id means
+  "this synth, or each recognized person's own companion".
+- The audience floor still applies: the link's floor against the robot's controls, at write time and at every turn (a link that no longer fits reads as none).
+- The link's owner is not shown their companion's use on a robot beyond their own Companions page (no new log or status line names them).
+  The picker is an admin page that names a person next to a companion's name only, never an activity, text or record id (rule 6a's test).
+  If the architect finds a RULES.md conflict, this section is not built and the conflict is reported as NEEDS-RULE-CHANGE.
 
 ## Reuse check
 
