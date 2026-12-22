@@ -125,6 +125,8 @@ export interface StackTalkFramesBody { job: string; sourceEye?: number; sourceLi
 export type StackTalkFramesReply = { kind: "done"; body: StackTalkFramesBody } | { kind: "running"; job: string };
 /** One finished edit as POST /v1/images/edits states it: a PNG with no metadata. */
 export interface StackImageEditItem { b64_json: string; width: number; height: number; content_type: string; operation: string; engine?: string; model?: string; ms?: number }
+export interface StackFoundObject { query: string; score: number; box: [number, number, number, number] }
+export type StackFindObjectsResult = { state: "ok"; objects: StackFoundObject[]; model: string; cost: { ms: number } } | { state: "unavailable" };
 /** DISK-GUARD-03: local mirror of the worktree Stack disk endpoint until this wire shape is pinned in @maipai/spec. */
 export interface StackDiskReading { level: "normal" | "warn" | "critical"; volumes: Array<{ path: string; free_bytes: number; total_bytes: number; level: "normal" | "warn" | "critical"; warn_bytes: number; critical_bytes: number }>; missing: Array<{ role: string; model: string; part_id?: string; override?: boolean; missing_paths: string[] }> }
 /** DISK-GUARD-04: local mirror of Stack tidy plan/run responses. */
@@ -210,6 +212,8 @@ export interface StackClient {
   placeFingerprint(form: FormData, opts?: { signal?: AbortSignal }): Promise<unknown>;
   /** POST /v1/images/things/fingerprint: one JPEG in (form fields `image` and `source`), one fingerprint vector out as base64 float32 with its dims and model. Nothing is kept. */
   thingFingerprint(form: FormData, opts?: { signal?: AbortSignal }): Promise<unknown>;
+  /** POST /v1/images/objects/find: transient JPEG and fixed query words; unavailable on old Stacks or while model is missing/loading. */
+  findObjects(form: FormData, opts?: { signal?: AbortSignal }): Promise<StackFindObjectsResult>;
   /** POST /v1/images/text/read: one JPEG in, the words on it out as `{ lines: [{ text, box }], language }`. */
   readPictureText(form: FormData, opts?: { signal?: AbortSignal }): Promise<unknown>;
   /** POST /v1/images/edits: 200 is the finished PNG, 202 a job to poll (`job()`), fetch with `imageEditResult()` and stop with `cancelJob()`. */
@@ -616,6 +620,14 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
     handLandmarks: (form, opts) => call("/v1/images/hands/landmarks", formInit(form), (res) => json<unknown>(res), opts),
     placeFingerprint: (form, opts) => call("/v1/images/places/fingerprint", formInit(form), (res) => json<unknown>(res), opts),
     thingFingerprint: (form, opts) => call("/v1/images/things/fingerprint", formInit(form), (res) => json<unknown>(res), opts),
+    findObjects: async (form, opts) => {
+      try {
+        return { state: "ok" as const, ...await call("/v1/images/objects/find", formInit(form), (res) => json<Omit<Extract<StackFindObjectsResult, { state: "ok" }>, "state">>(res), opts) };
+      } catch (error) {
+        if (error instanceof StackError && (error.status === 404 || error.status === 503)) return { state: "unavailable" as const };
+        throw error;
+      }
+    },
     readPictureText: (form, opts) => call("/v1/images/text/read", formInit(form), (res) => json<unknown>(res), opts),
     imageEdit: (form, opts) => call("/v1/images/edits", formInit(form), async (res) => {
       const body = await json<{ job: string; data: StackImageEditItem[] }>(res);

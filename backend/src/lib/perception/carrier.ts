@@ -5,6 +5,8 @@ import { askPictureBytes } from "@/lib/chatPictures";
 import type { AskPicture } from "@/lib/perception/logoMark";
 import type { LookObject } from "@/lib/perception/recognize";
 import type { RecognitionResult as Result } from "@maipai/spec/gen/ts/recognition-result.js";
+import { getStackClient } from "@/lib/stackEngine";
+import type { StackFoundObject } from "@/lib/stack/client";
 
 export const CARRIERS = ["amazon", "ups", "fedex", "usps", "dhl"] as const;
 const CARRIER_WORDS = [...CARRIERS, "other", "none", "unsure"] as const;
@@ -44,7 +46,8 @@ async function crop(jpeg: Uint8Array, box: LookObject["box"]): Promise<Uint8Arra
 }
 
 export interface CarrierCheck { carriers: Result["carriers"]; uniforms: Map<number, string>; vehicleCarriers: Map<number, string>; packages: Result["packages"]; }
-export async function checkCarriers(jpeg: Uint8Array, people: LookObject[], vehicles: LookObject[], ask: AskPicture = (bytes, system, question) => askPictureBytes(bytes, "image/jpeg", system, question)): Promise<CarrierCheck> {
+export type FindObjects = (jpeg: Uint8Array, queries: string[], minScore: number) => Promise<{ state: "ok"; objects: StackFoundObject[] } | { state: "unavailable" }>;
+export async function checkCarriers(jpeg: Uint8Array, people: LookObject[], vehicles: LookObject[], ask: AskPicture = (bytes, system, question) => askPictureBytes(bytes, "image/jpeg", system, question), find?: FindObjects): Promise<CarrierCheck> {
   const result: CarrierCheck = { carriers: [], uniforms: new Map(), vehicleCarriers: new Map(), packages: [] };
   for (const [index, person] of [...people].map((p, i) => ({ p, i })).sort((a, b) => area(b.p) - area(a.p)).slice(0, 3).map(({ p, i }) => [i, p] as const)) {
     try {
@@ -66,7 +69,15 @@ export async function checkCarriers(jpeg: Uint8Array, people: LookObject[], vehi
     } catch { /* A failed crop or question leaves this item unknown. */ }
   }
   if (people.length === 0) {
-    try {
+    let useQuestion = !find;
+    if (find) {
+      try {
+        const found = await find(jpeg, ["a cardboard box", "a parcel", "a padded envelope"], .3);
+        useQuestion = found.state === "unavailable";
+        if (found.state === "ok") for (const object of found.objects) if (object.score >= .3) result.packages.push({ box: object.box, state: "left", score: object.score });
+      } catch { /* Detector failures leave packages empty. */ }
+    }
+    if (useQuestion) try {
       if (firstObject(await ask(jpeg, PICTURE_SYSTEM, GROUND_QUESTION))?.package === "on_ground") result.packages.push({ box: [0, 0, 1, 1], state: "left", score: .7 });
     } catch { /* A failed question leaves package status unknown. */ }
   }

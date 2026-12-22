@@ -11,6 +11,7 @@ import { recognizeFaces } from "@/lib/robotFaces";
 import { narrate } from "@/lib/perception/narrate";
 import { checkCarriers } from "@/lib/perception/carrier";
 import type { AskPicture } from "@/lib/perception/logoMark";
+import type { StackFoundObject } from "@/lib/stack/client";
 
 type Box = [number, number, number, number];
 export type LookObject = { label: string; score: number; box: Box };
@@ -27,6 +28,7 @@ export interface RecognizeDeps {
   mayName(request: RecognitionRequest): boolean;
   now(): number;
   ask?: AskPicture;
+  find?(jpeg: Uint8Array, queries: string[], minScore: number, sourceId: string): Promise<{ state: "ok"; objects: StackFoundObject[] } | { state: "unavailable" }>;
 }
 
 /** How long the same picture from the same source reuses the detector's boxes. */
@@ -80,6 +82,15 @@ function withDefaults(overrides: Partial<RecognizeDeps>): RecognizeDeps {
     mayName: overrides.mayName ?? ((r) => r.context.surface !== "agent"),
     now: overrides.now ?? Date.now,
     ask: overrides.ask,
+    find: overrides.find ?? (async (jpeg, queries, minScore, sourceId) => {
+      const form = new FormData();
+      form.append("image", new Blob([new Uint8Array(jpeg)], { type: "image/jpeg" }), "frame.jpg");
+      form.append("source", sourceId);
+      form.append("queries", JSON.stringify(queries));
+      form.append("min_score", String(minScore));
+      const reply = await getStackClient().findObjects(form, { signal: AbortSignal.timeout(5_000) });
+      return reply.state === "ok" ? { state: "ok", objects: reply.objects } : reply;
+    }),
   };
 }
 
@@ -171,7 +182,7 @@ export async function recognize(request: RecognitionRequest, jpeg: Uint8Array, o
     const t = deps.now();
     const personBoxes = result.people.map((p) => ({ label: "person", score: p.score, box: p.box as Box }));
     const vehicleBoxes = result.vehicles.map((v) => ({ label: v.type, score: v.score, box: (v.box ?? WHOLE) as Box }));
-    const checked = await checkCarriers(jpeg, personBoxes, vehicleBoxes, deps.ask);
+    const checked = await checkCarriers(jpeg, personBoxes, vehicleBoxes, deps.ask, (bytes, queries, minScore) => deps.find!(bytes, queries, minScore, sourceId));
     checked.uniforms.forEach((carrier, i) => { if (result.people[i]) result.people[i]!.uniform = carrier; });
     checked.vehicleCarriers.forEach((carrier, i) => { if (result.vehicles[i]) result.vehicles[i]!.carrier = carrier; });
     result.carriers.push(...checked.carriers);
