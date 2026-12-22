@@ -2672,12 +2672,12 @@ describe("ChatPage (PROJECTS-01b: projects in the column)", () => {
       await within(column()).findByText("Dinner ideas");
       const project = (await within(column()).findByText("Garden")).closest('[data-slot="aui_thread-list-project"]') as HTMLElement;
       expect(within(column()).getByLabelText("New project")).toBeTruthy();
-      // Open by default (the row chevron is hidden by a token); the name folds and opens the chats.
+      // Folded by default (a short menu); the name opens the chats and folds them again.
+      expect(within(column()).queryByText("Raised beds")).toBeNull();
+      fireEvent.click(project.querySelector('[data-slot="aui_thread-list-project-trigger"]')!);
       expect(await within(column()).findByText("Raised beds")).toBeTruthy();
       fireEvent.click(project.querySelector('[data-slot="aui_thread-list-project-trigger"]')!);
       await waitFor(() => expect(within(column()).queryByText("Raised beds")).toBeNull());
-      fireEvent.click(project.querySelector('[data-slot="aui_thread-list-project-trigger"]')!);
-      expect(await within(column()).findByText("Raised beds")).toBeTruthy();
       void view;
     } finally {
       restore();
@@ -2795,6 +2795,8 @@ describe("ChatPage (PROJECTS-01b: projects in the column)", () => {
           <ChatPage person={makePerson()} />
         </MemoryRouter>,
       );
+      const project = (await within(column()).findByText("Garden")).closest('[data-slot="aui_thread-list-project"]') as HTMLElement;
+      fireEvent.click(project.querySelector('[data-slot="aui_thread-list-project-trigger"]')!);
       expect(await within(column()).findByText("No chats")).toBeTruthy();
       expect(within(column()).queryByText("See all projects")).toBeNull();
       fireEvent.click(within(column()).getByLabelText("Browse all projects"));

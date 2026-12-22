@@ -47,7 +47,7 @@ export function RailProfile({
       tourId="shell.profile-menu"
       displayName={person.display_name}
       subtitle={ROLE_LABELS[person.role]}
-      notifications={{ count: pending, urgent, onOpen: () => navigate("/activity") }}
+      notifications={{ count: pending, urgent, showCount: false, onOpen: () => navigate("/activity") }}
       status={status}
       incognito={{ on: incognito, onChange: onIncognitoChange }}
       settingsHref="/settings"

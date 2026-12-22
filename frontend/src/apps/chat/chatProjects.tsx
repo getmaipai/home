@@ -75,7 +75,7 @@ export function useChatProjects({ person, temporary, onNewChatStarted, runtime }
       folders: folders.map((folder) => ({ id: folder.id, name: folder.name, icon: folder.icon, color: folder.color, pinned: folder.pinned })),
       canManage,
       canMove: true,
-      defaultOpen: true,
+      defaultOpen: false,
       onSeeAll: () => navigate("/chat/projects"),
       onNew: canManage ? () => setCreating(true) : undefined,
       onDelete: canManage && allManage

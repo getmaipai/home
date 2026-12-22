@@ -1523,7 +1523,7 @@ export function ChatPage({ person }: { person: Roster }) {
   const { projects, settingsDialog } = useChatProjects({ person, temporary: temporaryNext, onNewChatStarted, runtime });
   const threadSidebarBody = (
     <ThreadListRoot density="compact" tourId="chat.history">
-      <ThreadListItems density="compact" searchQuery={hasThreads ? column.search : ""} pinnable={!temporaryNext} projects={projects} />
+      <ThreadListItems density="compact" searchQuery={hasThreads ? column.search : ""} pinnable={!temporaryNext} projects={projects} groupLimit={5} />
       {!isLoadingThreads && !hasThreads ? <p data-slot="chat-column-empty" className="px-2.5 py-2 text-sm text-muted-foreground">{i18n._({ id: "Your chats will show up here.", message: "Your chats will show up here." })}</p> : null}
     </ThreadListRoot>
   );
