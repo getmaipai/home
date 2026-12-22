@@ -6,6 +6,7 @@ import { codingMessages } from "@/db/schema";
 import { newCodingMessageId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { redactDeep } from "@/lib/codingRedact";
+import { notifyCodingChange } from "@/lib/codingStream";
 
 /** The part shapes the agent bridge writes. `tool` covers a command or a file change; `approval` is a held host request; `stopped` is the stopped-run card. */
 export type CodingPart =
@@ -37,13 +38,16 @@ export function appendCodingMessage(input: { sessionId: string; personId: string
   const seq = (db.select({ top: max(codingMessages.seq) }).from(codingMessages).where(eq(codingMessages.sessionId, input.sessionId)).get()?.top ?? 0) + 1;
   const id = newCodingMessageId();
   db.insert(codingMessages).values({ id, sessionId: input.sessionId, personId: input.personId, seq, role: input.role, parts: clean.value as unknown as Record<string, unknown>[], createdAt: new Date().toISOString(), hlc: nextHlc() }).run();
+  notifyCodingChange(input.sessionId);
   return { id, seq, redacted: clean.found };
 }
 
 /** Replaces one message's parts (a streaming reply grows, a pending approval resolves). Redacted again. */
 export function replaceCodingMessageParts(personId: string, messageId: string, parts: CodingPart[]): void {
   const clean = redactDeep(parts);
+  const row = db.select({ sessionId: codingMessages.sessionId }).from(codingMessages).where(and(eq(codingMessages.id, messageId), eq(codingMessages.personId, personId))).get();
   db.update(codingMessages).set({ parts: clean.value as unknown as Record<string, unknown>[], hlc: nextHlc() }).where(and(eq(codingMessages.id, messageId), eq(codingMessages.personId, personId))).run();
+  if (row) notifyCodingChange(row.sessionId);
 }
 
 const toWire = (r: typeof codingMessages.$inferSelect): CodingMessageWire => ({ id: r.id, session_id: r.sessionId, seq: r.seq, role: r.role, parts: r.parts as unknown as CodingPart[], created_at: r.createdAt });

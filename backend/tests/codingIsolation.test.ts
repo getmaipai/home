@@ -58,6 +58,7 @@ const ROUTES: Record<string, Route> = {
   [`POST ${S}/messages`]: session({ text: "run this for me" }),
   [`GET ${S}/messages`]: session(),
   [`GET ${S}/messages/page`]: session(),
+  [`GET ${S}/stream`]: session(),
   [`POST ${S}/warm`]: session(),
   [`GET ${S}/events`]: session(),
   [`GET ${S}/changes`]: session(),

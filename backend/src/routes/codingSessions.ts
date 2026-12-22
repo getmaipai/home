@@ -22,6 +22,7 @@ import { ApplyRefusal } from "@/lib/codingApply";
 import { applyFor, applyPlanFor, undoFor } from "@/lib/codingApplySession";
 import { answerHostRequest, assertReviewWaiting, dropAllowancesFor, listAllowances, markReviewDone, pendingRequestsFor, removeAllowance } from "@/lib/codingBridge";
 import { listCodingMessages, listCodingMessagesAfter, pageCodingMessages } from "@/lib/codingTranscript";
+import { codingChangeGeneration, framesAfter, waitForCodingChange } from "@/lib/codingStream";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
 import { uploadToWorkspace } from "@/lib/codingUpload";
@@ -140,6 +141,55 @@ codingSessionsRoutes.openapi(getR, async (c) => {
   const refusal = codingSessionRefusal(c.get("person")); if (refusal) return c.json({ error: refusal }, 403);
   const v = await view(c.get("person"), c.req.valid("param").id);
   return v ? c.json(v, 200) : c.json({ error: "That session was not found. It may have been deleted." }, 404);
+});
+
+// A resumable transcript transport. Only persisted, gated parts are read here.
+const streamR = createRoute({
+  method: "get", path: "/{id}/stream", tags: ["Code"], summary: "Stream stored Code messages as NDJSON", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, query: z.object({ after: z.coerce.number().int().min(0).default(0) }) },
+  responses: { 200: { content: { "application/x-ndjson": { schema: z.string() } }, description: "Persisted message frames, heartbeat, and end." }, ...errorResponses(errors), 403: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Code is not available" }, 404: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Session not found" } },
+});
+codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
+  const id = c.req.param("id");
+  if (!/^csess-[a-z0-9]{6,}$/.test(id)) return c.json({ error: "Not found" }, 404);
+  const query = z.object({ after: z.coerce.number().int().min(0).default(0) }).safeParse({ after: c.req.query("after") });
+  if (!query.success) return c.json({ error: "The cursor must be a non-negative integer." }, 400);
+  const person = c.get("person");
+  const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
+  const session = getCodingSession(person, id);
+  if (!session) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
+  const abort = c.req.raw.signal;
+  let stopStream = () => undefined;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      const encoder = new TextEncoder(); let cursor = query.data.after;
+      let previous = new Map<number, string>(); let closed = false;
+      stopStream = () => { closed = true; };
+      const write = (value: unknown) => controller.enqueue(encoder.encode(`${JSON.stringify(value)}\n`));
+      void (async () => {
+        try {
+          while (!closed && !abort.aborted) {
+            const generation = codingChangeGeneration(id);
+            const current = getCodingSession(person, id);
+            if (!current || current.archived_at || current.state === "archived") { write({ type: "end" }); break; }
+            const messages = listCodingMessages(person.id, id);
+            for (const frame of framesAfter(messages, cursor)) { write(frame); cursor = frame.seq; previous.set(frame.seq, JSON.stringify(frame.data.parts)); }
+            // A seq cursor cannot resume an old message revision. Within this connection, send updates when stored parts change.
+            for (const message of messages) {
+              const parts = JSON.stringify(message.parts), old = previous.get(message.seq);
+              if (old !== undefined && old !== parts) { write({ seq: message.seq, type: "coding_message_update", data: message }); previous.set(message.seq, parts); }
+            }
+            const beforeWait = codingChangeGeneration(id);
+            await waitForCodingChange(id, abort, 15_000, generation);
+            if (!abort.aborted && codingChangeGeneration(id) === beforeWait) write({ type: "heartbeat" });
+          }
+        } catch { /* client disconnected */ }
+        finally { if (!closed) { closed = true; controller.close(); } }
+      })();
+    },
+    cancel() { stopStream(); },
+  });
+  return new Response(body, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-cache", "x-accel-buffering": "no" } });
 });
 
 const modeR = createRoute({
