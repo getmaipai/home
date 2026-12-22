@@ -167,20 +167,26 @@ describe("INFORMATION_HANDLING_POLICY", () => {
 // design record, 2026-09-23): every shape that added persona or policy
 // prose to the written-adult prompt measured 0.12x to 0.48x the bare
 // floor; the two that ever cleared close to it (the ceiling, arm e's
-// own no-prose variant) both lacked it entirely. composePersonaPrompt(
-// persona, "written") returns "" while WRITTEN_VOICE_PROSE is false -
-// the written dial/policy twins (FORMALITY_FRAGMENT_WRITTEN and the
-// rest, still exported below) stay declared for WRITTEN-VOICE-TIER-01
-// to turn on once a bigger tier measures them clearing the bar, but
-// this function never reaches them while the switch is off.
+// own no-prose variant) both lacked it entirely. While WRITTEN_VOICE_
+// PROSE is false, composePersonaPrompt(persona, "written") returns ""
+// for the default persona and a small companion card (name, tagline,
+// up to two behavior lines) for every other one (COMP-07) - the
+// written dial/policy twins (FORMALITY_FRAGMENT_WRITTEN and the rest,
+// still exported below) stay declared for WRITTEN-VOICE-TIER-01 to turn
+// on once a bigger tier measures them clearing the bar, but this
+// function never reaches them while the switch is off.
 describe("composePersonaPrompt written class (PREFIX-CLASS-01, decided)", () => {
   test("WRITTEN_VOICE_PROSE is off", () => {
     expect(WRITTEN_VOICE_PROSE).toBe(false);
   });
 
-  test("returns empty while the switch is off - no dial fragment, no policy, for any persona", () => {
-    for (const persona of PERSONAS) {
-      expect(composePersonaPrompt(persona, "written")).toBe("");
+  test("while the switch is off: empty for the default persona, a small card carrying name and tagline for everyone else", () => {
+    expect(composePersonaPrompt(DEFAULT_PERSONA, "written")).toBe("");
+    for (const persona of PERSONAS.filter((p) => p.id !== DEFAULT_PERSONA_ID)) {
+      const card = composePersonaPrompt(persona, "written");
+      expect(card).toContain(persona.display_name);
+      if (persona.tagline !== undefined) expect(card).toContain(persona.tagline);
+      expect(card.split(/\s+/).length).toBeLessThanOrEqual(70);
     }
   });
 
