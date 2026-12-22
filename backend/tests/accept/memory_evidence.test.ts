@@ -56,6 +56,8 @@ describe("MEM-01 memory evidence", () => {
     const row = db.select().from(memoryRecords).get()!;
     expect(row.evidence).toBe("really love green tea");
     expect(row.person).toBe(actor.id);
+    const listed = await client.get("/api/memory");
+    expect(await listed.json()).toContainEqual(expect.objectContaining({ id: row.id, evidence: "really love green tea" }));
   });
 
   test("drops absent and nonmatching quotes with no_quote", async () => {

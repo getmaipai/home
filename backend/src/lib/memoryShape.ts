@@ -18,6 +18,7 @@ export function toMemoryRecord(row: MemoryRecordRow): MemoryRecord {
     person: row.person,
     companion_id: row.companionId ?? null,
     created_by: row.createdBy ?? null,
+    evidence: row.evidence ?? null,
     device_id: row.deviceId ?? null,
     subject_id: row.subjectId ?? null,
     source: row.source,
