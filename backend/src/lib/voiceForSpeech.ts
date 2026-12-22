@@ -3,7 +3,7 @@ import { getDeviceSettingValue, getHouseholdSettingValue, getPersonSettingValue 
 import { getDeviceById } from "@/lib/devices";
 import { mayUseClipVoices } from "@/lib/access";
 import { companionLayersOf, recentRobotTurnBand } from "@/lib/robotCompanion";
-import { getHouseholdCompanion } from "@/lib/householdCompanions";
+import { getHouseholdCompanion, linkBaseId } from "@/lib/householdCompanions";
 import { VOICE_ENGINE_DEFAULT, VOICE_PRESET_NAMES } from "@/settings/voiceKeys";
 import { getOfferedVoices, peekOfferedVoices, voicePresetName } from "@/lib/voiceResolve";
 import { companionVoiceKey } from "@/settings/companionVoiceKeys";
@@ -32,6 +32,9 @@ export function isPresetVoice(id: string): boolean {
 export function companionOwnVoice(id: string): string | undefined {
   const value = getHouseholdSettingValue(companionVoiceKey(id));
   if (typeof value === "string" && value && value !== VOICE_ENGINE_DEFAULT) return value;
+  // LINK-01: a link with no voice of its own speaks in the synth's voice, live.
+  const baseId = linkBaseId(id);
+  if (baseId && !getHouseholdCompanion(id)?.companion?.voice_id) return companionOwnVoice(baseId);
   const own = getHouseholdCompanion(id)?.companion?.voice_id;
   return typeof own === "string" && own && own !== VOICE_ENGINE_DEFAULT ? own : undefined;
 }

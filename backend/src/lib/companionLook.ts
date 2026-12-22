@@ -1,9 +1,9 @@
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync, cpSync } from "node:fs";
 import { basename, join } from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
 import media from "@maipai/spec/vocab/companion-media.json";
-import { householdCompanionFolder } from "@/lib/householdCompanions";
+import { householdCompanionFolder, linkAssetFolder, setLinkLookOwn } from "@/lib/householdCompanions";
 import { chatModelReadsPictures } from "@/lib/chatPictures";
 import { markChatReaderUnusable, pictureReader } from "@/lib/pictures/ageCheck";
 import { complete } from "@/lib/llm";
@@ -125,7 +125,7 @@ export async function describeCharacter(png: Uint8Array, lookPrompt: string): Pr
   }
 }
 
-function saveLook(id: string, look: CompanionLook): void { const path = manifestPath(id); if (!path) throw new Error("That household companion could not be found."); const dir = lookFolder(id)!; makeDir(dir, { recursive: true }); atomicJson(path, look); }
+function saveLook(id: string, look: CompanionLook): void { const dir = lookFolder(id, true); if (!dir) throw new Error("That household companion could not be found."); makeDir(dir, { recursive: true }); atomicJson(join(dir, "look.json"), look); }
 export function updateSheet(id: string, sheet: CompanionSheet | null): void { saveLook(id, { ...readLook(id), ...(sheet ? { key: sheet.key } : {}), sheet }); }
 export function setSheetCard(id: string, card: { text: string; species?: string }): void { const look = readLook(id); if (!look.sheet) throw new Error("Make the character sheet before editing its card. Start the sheet job, then try again."); const nextCard = { text: card.text, species: card.species ?? look.sheet.card?.species ?? "", colours: look.sheet.card?.colours ?? [] }; saveLook(id, { ...look, sheet: { ...look.sheet, card: nextCard, state: "needs_review", approved_by: null, approved_at: null } }); }
 export function setSheetKey(id: string, key: "#00FF00" | "#FF00FF"): void { const look = readLook(id); if (!look.sheet) throw new Error("Make the character sheet before changing its key colour. Start the sheet job, then try again."); saveLook(id, { ...look, key, sheet: { ...look.sheet, key, state: "needs_review", approved_by: null, approved_at: null } }); }
@@ -204,9 +204,21 @@ export async function compositeOnKey(png: Uint8Array, keyHex: string): Promise<U
   return new Uint8Array(await sharp(png, { limitInputPixels: 40_000_000, failOn: "error" }).flatten({ background: { r, g, b } }).png().toBuffer());
 }
 
-function lookFolder(id: string): string | null {
+/** A person's own look folder (a real synth's, or a link's once it has its own). */
+function ownLookFolder(id: string): string | null {
   const folder = householdCompanionFolder(id);
   return folder ? join(folder, "look") : null;
+}
+/** LINK-01: a link reads the synth's look until it has its own; the first write copies the synth's look into the link's folder, so the synth's files are never touched. */
+function lookFolder(id: string, write = false): string | null {
+  const own = ownLookFolder(id); if (!own) return null;
+  const base = linkAssetFolder(id);
+  if (!base || existsSync(own)) return own;
+  const inherited = join(base, "look");
+  if (!write) return inherited;
+  if (existsSync(inherited)) cpSync(inherited, own, { recursive: true }); else makeDir(own, { recursive: true });
+  setLinkLookOwn(id);
+  return own;
 }
 function manifestPath(id: string): string | null { const dir = lookFolder(id); return dir ? join(dir, "look.json") : null; }
 function sequencePath(id: string): string | null { const dir = lookFolder(id); return dir ? join(dir, ".sequence") : null; }
@@ -236,7 +248,7 @@ export function versionOriginalPath(id: string, versionId: string): string | nul
 }
 
 export function addVersion(id: string, png: Uint8Array, meta: Omit<LookVersion, "id" | "created_at" | "width" | "height" | "has_original"> & { width: number; height: number }, original?: Uint8Array): LookVersion {
-  const dir = lookFolder(id), path = manifestPath(id), seqPath = sequencePath(id);
+  const dir = lookFolder(id, true), path = manifestPath(id), seqPath = sequencePath(id);
   if (!dir || !path || !seqPath) throw new Error("That household companion could not be found.");
   const look = readLook(id);
   if (look.versions.length >= 60) throw new Error(LOOK_LIMIT_LINE);
@@ -259,6 +271,7 @@ export function addVersion(id: string, png: Uint8Array, meta: Omit<LookVersion, 
 function readFileSyncSafe(path: string): string { try { return readFileSync(path, "utf8"); } catch { return "0"; } }
 
 export function deleteVersion(id: string, versionId: string): boolean {
+  lookFolder(id, true);
   const path = manifestPath(id), image = versionPath(id, versionId);
   if (!path || !image) throw new Error("That picture ID is not valid.");
   const look = readLook(id);
@@ -272,6 +285,7 @@ export function deleteVersion(id: string, versionId: string): boolean {
   return true;
 }
 export function setRest(id: string, versionId: string): boolean {
+  lookFolder(id, true);
   const path = manifestPath(id);
   if (!path) throw new Error("That household companion could not be found.");
   const look = readLook(id);
@@ -279,7 +293,7 @@ export function setRest(id: string, versionId: string): boolean {
   atomicJson(path, { ...look, rest: versionId, ...(look.rest !== versionId ? { sheet: null } : {}) });
   return true;
 }
-export function deleteLook(id: string): void { const dir = lookFolder(id); if (dir) rmSync(dir, { recursive: true, force: true }); }
+export function deleteLook(id: string): void { const dir = ownLookFolder(id); if (dir) rmSync(dir, { recursive: true, force: true }); }
 
 export type BackgroundRemover = (bytes: Uint8Array) => Promise<Uint8Array>;
 export type PictureUpscaler = (bytes: Uint8Array) => Promise<Uint8Array>;

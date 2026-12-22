@@ -143,6 +143,8 @@ function loadPersonaCatalog(): Persona[] {
   }
   const bundledIds = new Set(listPackageIds());
   for (const id of listHouseholdCompanionIds()) if (!bundledIds.has(id)) { const manifest = getHouseholdCompanion(id); if (manifest) { const persona = personaFromManifest(id, manifest); if (persona) out.push(persona); } }
+  // LINK-01: a person's companion is a link to a synth; it is a persona in its own right (its id keys memory, chats and settings).
+  for (const id of listLinkIds()) if (!bundledIds.has(id)) { const manifest = getHouseholdCompanion(id); if (manifest) { const persona = personaFromManifest(id, manifest); if (persona) out.push(persona); } }
   return out;
 }
 

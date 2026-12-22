@@ -2,7 +2,7 @@ import { chmodSync, existsSync, readFileSync, renameSync, rmSync, statSync, writ
 import { join } from "node:path";
 import { z } from "zod";
 import media from "@maipai/spec/vocab/companion-media.json";
-import { householdCompanionFolder, getHouseholdCompanion, setHouseholdCompanionAnimation } from "@/lib/householdCompanions";
+import { householdCompanionFolder, householdCompanionReadFolder, getHouseholdCompanion, setHouseholdCompanionAnimation } from "@/lib/householdCompanions";
 import { readLook, versionPath } from "@/lib/companionLook";
 import { ArtWithheldError, checkCompanionArt, takeAssets } from "@/lib/companionArtCheck";
 import type { PersonRow } from "@/types";
@@ -32,7 +32,7 @@ const FILES = new Set(["clip.h264.mp4", "clip.phone.h264.mp4", "clip.av1.mp4", "
 const jobs = new Map<string, { state: "running" | "done" | "failed"; label: string; report?: unknown; failure?: string; companionId: string; takeId: string }>();
 let rootsReady = false;
 function stateId(raw: string): string { if (!/^[a-z_]+$/.test(raw) || !StateId.safeParse(raw).success) throw new Error("Choose one of the listed companion states."); return raw; }
-function folder(id: string): string { const root = householdCompanionFolder(id); if (!root || !getHouseholdCompanion(id)) throw new Error("That household companion could not be found."); return root; }
+function folder(id: string): string { const root = householdCompanionReadFolder(id); if (!root || !getHouseholdCompanion(id)) throw new Error("That household companion could not be found."); return root; }
 function statesPath(id: string): string { return join(folder(id), "states", "states.json"); }
 export interface CompanionKeyframeMeta { source: "generated" | "upload" | "edit"; style: string; prompt_hash: string; model: string | null; created_at: string; edited_at: string }
 export function keyframePath(id: string, rawState: string): string { return join(folder(id), "states", stateId(rawState), "keyframe.png"); }

@@ -40,7 +40,7 @@ import { join } from "node:path";
 import { removeBackground, upscale } from "@/lib/imaging/tools";
 import media from "@maipai/spec/vocab/companion-media.json";
 import { readStates, addTake, deleteTake, setMotion, takePath, bestTake, finishTake, companionStateJob, companionHasFinishingJob, deleteStates, clearApprovedStates, saveStates, swapInAnimation, creatorStateRows, legacyStateRows, keyframePath, keyframeMetaPath, readKeyframeMeta, writeKeyframe, removeKeyframe } from "@/lib/companionStates";
-import { householdCompanionFolder, setHouseholdCompanionAnimation, listHouseholdCompanionIds } from "@/lib/householdCompanions";
+import { householdCompanionFolder, householdCompanionReadFolder, setHouseholdCompanionAnimation, listHouseholdCompanionIds } from "@/lib/householdCompanions";
 import { activeTakeRun, cancelTakeRun, companionHasTakeRun, publicTakeRun, startStateTakes, takeRunFor, TAKE_NO_REST_LINE } from "@/lib/companionTakes";
 import { clipPromptPack, picturePromptPack } from "@/lib/companionPromptPack";
 import { packPreviewFile, PACK_PREVIEW_NOT_WAITING_LINE, approvePackStage, cancelPackJob, publicPackJob, readPackJobReconciled, startPackJob } from "@/lib/companionPackMaker";
@@ -232,7 +232,7 @@ companionsRoutes.openapi(avatarRoute, (c) => {
   const etag = `"${version}"`;
   const headers = { "cache-control": "private, max-age=0, must-revalidate", etag };
   if (matchesEtag(c.req.header("if-none-match"), etag)) return new Response(null, { status: 304, headers });
-  const folder = householdCompanionFolder(persona.id) ?? resolvePackageDir(persona.id);
+  const folder = householdCompanionReadFolder(persona.id) ?? resolvePackageDir(persona.id);
   const states = Object.fromEntries((Object.entries(animation.states) as Array<[string, { h264?: string; av1?: string; still: string; loop: boolean }]>).map(([state, files]) => [state, {
     loop: files.loop,
     urls: {
@@ -521,7 +521,7 @@ companionsRoutes.openapi(animationFileRoute, (c) => {
   const validFile = /^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,63}(?:\.mp4|\.png)$/.test(file);
   const listed = [animation.sheet?.rest, ...Object.values(animation.states).flatMap((state) => [state.h264, state.av1, state.still])].filter((name): name is string => typeof name === "string");
   if (!validFile || !listed.includes(file)) return c.json({ error: "That animation file could not be found for this person. Check the companion and file name." }, 404);
-  const root = householdCompanionFolder(id) ?? (loaded?.ok ? resolvePackageDir(id) : null);
+  const root = householdCompanionReadFolder(id) ?? (loaded?.ok ? resolvePackageDir(id) : null);
   if (!root) return c.json({ error: "That animation file could not be found for this person. Check the companion and file name." }, 404);
   const path = join(root, "animation", file);
   if (!existsSync(path)) return c.json({ error: "That animation file could not be found for this person. Check the companion and file name." }, 404);

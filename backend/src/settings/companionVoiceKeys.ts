@@ -31,11 +31,25 @@ export function companionVoiceSettingsKeys(): SettingsKey[] {
   return ids.flatMap((id) => {
     const path = join(PACKAGES_DIR, id, "manifest.json");
     const householdPath = join(householdDir, id, "manifest.json");
+    const linkPath = join(householdDir, id, "link.json");
     const manifestPath = existsSync(path) ? path : householdPath;
-    if (!existsSync(manifestPath)) return [];
-    const manifest = JSON.parse(readFileSync(manifestPath, "utf-8")) as { kind?: string; companion?: { display_name?: string } };
-    if (manifest.kind !== "companion" || !manifest.companion?.display_name) return [];
-    const name = manifest.companion.display_name;
+    let name: string | undefined;
+    if (!existsSync(manifestPath) && existsSync(linkPath)) {
+      // LINK-01: a person's companion is a link to a synth; its keys are declared with the name it shows (its own, else the synth's).
+      try {
+        const link = JSON.parse(readFileSync(linkPath, "utf-8")) as { synth_id?: string; overrides?: { persona?: { display_name?: string } } };
+        const baseBundled = join(PACKAGES_DIR, link.synth_id ?? "", "manifest.json"), baseHousehold = join(householdDir, link.synth_id ?? "", "manifest.json");
+        const baseFile = existsSync(baseBundled) ? baseBundled : baseHousehold;
+        const baseName = existsSync(baseFile) ? (JSON.parse(readFileSync(baseFile, "utf-8")) as { companion?: { display_name?: string } }).companion?.display_name : undefined;
+        name = link.overrides?.persona?.display_name ?? baseName;
+      } catch { return []; }
+      if (!name) return [];
+    } else {
+      if (!existsSync(manifestPath)) return [];
+      const manifest = JSON.parse(readFileSync(manifestPath, "utf-8")) as { kind?: string; companion?: { display_name?: string } };
+      if (manifest.kind !== "companion" || !manifest.companion?.display_name) return [];
+      name = manifest.companion.display_name;
+    }
     return companionKeyFamilies().map((family) => SettingsKey.parse(companionSettingKey(family.family, id, name)));
   });
 }

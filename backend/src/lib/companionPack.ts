@@ -4,7 +4,7 @@ import { join, relative, resolve, sep } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import packSchema from "@maipai/spec/schemas/companion-pack.schema.json";
 import { validateCompanionPack } from "@maipai/spec/companion/ts/validateCompanionPack";
-import { householdCompanionFolder } from "@/lib/householdCompanions";
+import { householdCompanionFolder, householdCompanionReadFolder } from "@/lib/householdCompanions";
 
 export type PackManifest = Record<string, unknown>;
 export const PACK_TYPES: Record<string, string> = { ".mp4": "video/mp4", ".webp": "image/webp", ".json": "application/json", ".z": "application/octet-stream" };
@@ -34,7 +34,7 @@ export function packFolderProblems(dir: string, pack: any): string[] {
 }
 
 export function packFolder(id: string): string | null {
-  const root = householdCompanionFolder(id);
+  const root = householdCompanionReadFolder(id);
   return root ? join(root, "pack") : null;
 }
 

@@ -11,6 +11,7 @@ import { floorProblemsForStyle } from "@/lib/speechSounds";
 import { sqlite } from "@/db";
 import { tombstoneMemoryRecords } from "@/lib/memory";
 import { makeDir } from "@/lib/classFolders";
+import { CompanionLink, type CompanionLink as LinkRecord } from "@maipai/spec/gen/ts/companion-link.js";
 
 function root(): string { return join(process.env.MAIPAI_DATA_DIR || dataDir, "companions"); }
 type Companion = NonNullable<Manifest["companion"]>;
@@ -23,12 +24,70 @@ function validId(id: string): boolean { return ID_PATTERN.test(id) && id.length 
 function folder(id: string): string | null { return validId(id) ? join(root(), id) : null; }
 /** The on-disk directory for a valid household companion. Bundled companions have no such directory. */
 export function householdCompanionFolder(id: string): string | null { return folder(id); }
-function read(id: string): Manifest | null {
+/** A real synth's own manifest.json; never a link. */
+function readReal(id: string): Manifest | null {
   const dir = folder(id); if (!dir) return null;
   try {
     const value = PackageManifest.safeParse(JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")));
     return value.success && value.data.kind === "companion" && value.data.id === id ? value.data : null;
   } catch { return null; }
+}
+// LINK-01 (docs/design/linked-companions-2026-12-22.md): a person's companion is a link to one synth, stored as companions/<id>/link.json.
+// `read` returns the resolved manifest for a link, so every reader that takes a companion id works unchanged.
+const PERSONA_OVERRIDE_KEYS = ["display_name", "pronouns", "tagline", "backstory", "interests", "formality", "complexity", "engagement", "filler_density", "clock_style", "hedging", "social", "behavior", "examples", "examples_child", "examples_teen", "examples_adult", "look_prompt"] as const;
+export type { LinkRecord };
+function linkPath(id: string): string | null { const dir = folder(id); return dir ? join(dir, "link.json") : null; }
+export function readLink(id: string): LinkRecord | null {
+  const path = linkPath(id); if (!path || !existsSync(path)) return null;
+  try { const value = CompanionLink.safeParse(JSON.parse(readFileSync(path, "utf8"))); return value.success && value.data.id === id ? value.data : null; } catch { return null; }
+}
+export function isLinkId(id: string): boolean { return readLink(id) !== null; }
+/** The base of a link: a bundled companion, or a household synth that is not itself a link. */
+function baseManifest(synthId: string): Manifest | null {
+  const loaded = loadManifestOnly(synthId);
+  if (loaded.ok && loaded.value.kind === "companion" && loaded.value.companion) return loaded.value;
+  const real = readReal(synthId);
+  return real?.companion ? real : null;
+}
+function emptySynthBlock(now: string): NonNullable<Manifest["synth"]> {
+  return { based_on: { kind: "none", person_id: null, name: null, refresh: "7d", minor: false }, life: { enabled: true, seed: "" }, subject_id: null, pins: { dials: [], examples: [] }, phrase_sources: {}, forked_from: null, private_to: null, owner_person_id: "person-unknown", provenance: "home:synth", created_at: now, updated_at: now, hlc: nextHlc() } as NonNullable<Manifest["synth"]>;
+}
+/** The synth with the link's overrides laid over its companion block. Audience, status and animation come from the synth only. */
+function resolveLink(link: LinkRecord): Manifest | null {
+  const base = baseManifest(link.synth_id); if (!base?.companion) return null;
+  const o = link.overrides ?? {};
+  const companion = { ...base.companion, ...(o.persona ?? {}), ...(o.voice?.voice_id ? { voice_id: o.voice.voice_id } : {}), ...(o.speech?.speech_style ? { speech_style: o.speech.speech_style } : {}) } as Companion;
+  const synth = { ...(base.synth ?? emptySynthBlock(link.created_at)), forked_from: link.synth_id, private_to: link.person_id, owner_person_id: link.person_id, subject_id: null, provenance: link.provenance, created_at: link.created_at, updated_at: link.updated_at, hlc: link.hlc } as NonNullable<Manifest["synth"]>;
+  return { ...base, id: link.id, display: companion.display_name, companion, synth } as Manifest;
+}
+function read(id: string): Manifest | null {
+  const link = readLink(id);
+  return link ? resolveLink(link) : readReal(id);
+}
+/** The synth a link is based on, or null for a real synth. */
+export function linkBaseId(id: string): string | null { return readLink(id)?.synth_id ?? null; }
+function sameJson(a: unknown, b: unknown): boolean { return JSON.stringify(a ?? null) === JSON.stringify(b ?? null); }
+/** The sparse overrides that turn the synth's companion block into `companion` (voice, speech and look flag kept from the link). */
+function overridesFor(base: Companion, companion: Companion, keepLook: boolean): LinkRecord["overrides"] {
+  const persona: Record<string, unknown> = {};
+  for (const key of PERSONA_OVERRIDE_KEYS) if (!sameJson(base[key], companion[key]) && companion[key] !== undefined) persona[key] = companion[key];
+  const overrides: LinkRecord["overrides"] = {};
+  if (Object.keys(persona).length) overrides.persona = persona as never;
+  if (companion.voice_id && companion.voice_id !== base.voice_id) overrides.voice = { voice_id: companion.voice_id };
+  if (companion.speech_style && !sameJson(companion.speech_style, base.speech_style)) overrides.speech = { speech_style: companion.speech_style as never };
+  if (keepLook) overrides.look = { own: true };
+  return overrides;
+}
+function saveLink(link: LinkRecord): { ok: true } | { ok: false; error: string } {
+  const dir = folder(link.id), parsed = CompanionLink.safeParse(link);
+  if (!dir || !parsed.success) return { ok: false, error: "The companion link is not valid. Check it and try again." };
+  try {
+    makeDir(dir, { recursive: true });
+    const tmp = join(dir, `.link-${crypto.randomUUID()}.tmp`);
+    writeFileSync(tmp, `${JSON.stringify(parsed.data, null, 2)}\n`, { flag: "wx" });
+    renameSync(tmp, join(dir, "link.json"));
+    return { ok: true };
+  } catch { return { ok: false, error: "The companion could not be saved. Check the household data folder and try again." }; }
 }
 const fieldLabels: Record<string, string> = {
   display_name: "Name", pronouns: "Pronouns", tagline: "One-line description", backstory: "About", interests: "Interests",
@@ -75,6 +134,17 @@ function write(manifest: Manifest): WriteResult {
     const problems = [...checkSpeechStyle(speechStyle), ...floorProblemsForStyle(speechStyle)];
     if (problems.length) return { ok: false, error: problems.slice(0, 3).join(" "), fields: { speech_style: problems[0]! } };
   }
+  const link = readLink(manifest.id);
+  if (link) {
+    // A link never stores a manifest: what differs from the synth becomes its overrides. Audience, status and animation are the synth's.
+    const base = baseManifest(link.synth_id);
+    if (!base?.companion || !parsed.data.companion) return { ok: false, error: "The synth this companion is based on could not be found." };
+    const now = new Date().toISOString();
+    const saved = saveLink({ ...link, overrides: overridesFor(base.companion, parsed.data.companion, link.overrides?.look?.own === true), updated_at: now, hlc: nextHlc() });
+    if (!saved.ok) return { ok: false, error: saved.error };
+    const again = read(link.id);
+    return again ? { ok: true, value: again } : { ok: false, error: "The companion could not be read after saving. Try again." };
+  }
   try {
     makeDir(dir, { recursive: true });
     const tmp = join(dir, `.manifest-${crypto.randomUUID()}.tmp`);
@@ -112,9 +182,59 @@ export function migrateOwnerJsonAll(): number {
   return migrated;
 }
 export function listHouseholdCompanionIds(): string[] {
-  try { return readdirSync(root(), { withFileTypes: true }).filter((entry) => entry.isDirectory() && validId(entry.name) && read(entry.name)).map((entry) => entry.name).sort(); }
+  try { return readdirSync(root(), { withFileTypes: true }).filter((entry) => entry.isDirectory() && validId(entry.name) && readReal(entry.name)).map((entry) => entry.name).sort(); }
   catch { return []; }
 }
+/** Every link folder (any person's), sorted. Synth listings never call this. */
+export function listLinkIds(): string[] {
+  try { return readdirSync(root(), { withFileTypes: true }).filter((entry) => entry.isDirectory() && validId(entry.name) && readLink(entry.name)).map((entry) => entry.name).sort(); }
+  catch { return []; }
+}
+export function listLinksFor(personId: string): LinkRecord[] {
+  return listLinkIds().flatMap((id) => { const link = readLink(id); return link && link.person_id === personId ? [link] : []; });
+}
+/** The person's link to this synth, if any (one per person per synth). */
+export function linkOf(personId: string, synthId: string): LinkRecord | null {
+  return listLinksFor(personId).find((link) => link.synth_id === synthId) ?? null;
+}
+/** Makes a link, or returns the existing one. The caller has already checked the person may use the synth. */
+export function createLink(personId: string, synthId: string, provenance = "home:link"): { ok: true; value: LinkRecord; created: boolean } | { ok: false; error: string } {
+  const existing = linkOf(personId, synthId); if (existing) return { ok: true, value: existing, created: false };
+  const base = baseManifest(synthId); if (!base?.companion) return { ok: false, error: "That synth could not be found. Check its ID and try again." };
+  const occupied = new Set([...listPackageIds(), ...listHouseholdCompanionIds(), ...listLinkIds()]);
+  let id = "";
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const suffix = crypto.randomUUID().replace(/-/g, "").slice(0, 6);
+    const candidate = `hc-link-${slug(synthId).slice(0, 24).replace(/-+$/g, "")}-${suffix}`;
+    if (!occupied.has(candidate)) { id = candidate; break; }
+  }
+  if (!id) return { ok: false, error: "The companion could not be created. Try again." };
+  const now = new Date().toISOString();
+  const link: LinkRecord = { id, person_id: personId, synth_id: synthId, overrides: {}, provenance, created_at: now, updated_at: now, hlc: nextHlc() };
+  const saved = saveLink(link);
+  return saved.ok ? { ok: true, value: link, created: true } : saved;
+}
+/** Resets one override group (or one persona field) so the link follows the synth again. */
+export function resetLinkOverride(id: string, group: "persona" | "voice" | "look" | "speech", key?: string): { ok: true; value: Manifest } | { ok: false; error: string } {
+  const link = readLink(id); if (!link) return { ok: false, error: "That companion could not be found." };
+  const overrides = { ...link.overrides } as Record<string, unknown>;
+  const current = overrides[group];
+  if (group === "persona" && key && current && typeof current === "object") {
+    const next = { ...(current as Record<string, unknown>) }; delete next[key];
+    if (Object.keys(next).length) overrides.persona = next; else delete overrides.persona;
+  } else if (group === "look") { delete overrides.look; const dir = folder(id); if (dir) rmSync(join(dir, "look"), { recursive: true, force: true }); }
+  else delete overrides[group];
+  const saved = saveLink({ ...link, overrides: overrides as LinkRecord["overrides"], updated_at: new Date().toISOString(), hlc: nextHlc() });
+  const again = saved.ok ? read(id) : null;
+  return saved.ok && again ? { ok: true, value: again } : { ok: false, error: saved.ok ? "The companion could not be read after saving. Try again." : saved.error };
+}
+export function setLinkLookOwn(id: string): void {
+  const link = readLink(id); if (!link || link.overrides?.look?.own) return;
+  saveLink({ ...link, overrides: { ...link.overrides, look: { own: true } }, updated_at: new Date().toISOString(), hlc: nextHlc() });
+}
+/** Where a link's inherited files (look, states, pack) live: the synth's folder. Null for a real synth. */
+export function householdCompanionReadFolder(id: string): string | null { return linkAssetFolder(id) ?? folder(id); }
+export function linkAssetFolder(id: string): string | null { const base = linkBaseId(id); return base ? folder(base) : null; }
 export function createHouseholdCompanion(input: Companion, author: CompanionAuthor, startingAudience: "adult" | "teen" | "all" = "adult", options: { synth?: Partial<Synth>; companion?: Partial<Companion> } = {}): WriteResult {
   const name = typeof input?.display_name === "string" ? input.display_name.trim() : "";
   if (!name) return { ok: false, error: "Name can't be empty. Add a few words.", fields: { name: "Name can't be empty. Add a few words." } };
