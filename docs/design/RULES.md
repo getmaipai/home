@@ -107,6 +107,14 @@ companion. Owner-approved: 2026-10-21 (chat).
    stop), offered only on written, non-temporary, non-bare chat turns of a signed-in person Code admits who has a place to run; never
    spoken, robot or guest. It never allows, answers or applies; start needs that person's tap. Own bench row; ten base tools must not
    regress; cap 16 holds. Record: [coding agents from Chat](../plans/chat-code-2026-12-16.md).
+   Fourth amendment (Owner-approved 2026-12-22, Jesse: yes, merge chat and Code): a conversation may have one workspace attached (a
+   hub sandbox or a live computer grant). In that conversation, on the same written, non-temporary, non-bare turns of a signed-in
+   adult that Code admits, the `code` tool may start, read, send and stop through the Code session functions. The person allows,
+   answers and applies by tapping or answering a card in that chat, through the same Code routes; the model never allows, answers or
+   applies on its own request, and a start still needs the person's tap. Coding output rides the turn stream by additions only
+   (rule 9). A child or teen never has a workspace; rules 0 and 5, every gate and the cap of 16 are unchanged, and no length
+   instruction is added for an adult. Sessions become conversations only after the port list of rule 12 is written.
+   Record: [coding agents from Chat](../plans/chat-code-2026-12-16.md).
 2. **The engine's native feature is the implementation.** Chat
    templates, the reasoning split, tool-call parsing, JSON-schema
    output and token counts come from the engine. Home never re-wraps,
