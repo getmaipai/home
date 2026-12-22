@@ -760,6 +760,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingImport.ts` | IMPORT_LIMITS, ImportRefusal, __setImportHooksForTests, setImportScanner, setStorageCapBytes, excludedName |
 | `backend/src/lib/codingImportRoots.ts` | projectsRootFor, ensureProjectsRoot, parseStoredRepoPath, deniedReason, resolveBrowseTarget, listBrowseFolders |
 | `backend/src/lib/codingInstructions.ts` | voiceBlock, codingInstructions |
+| `backend/src/lib/codingLedger.ts` | VERBS, emptyLedger, addEntry, notVerified, ledgerLines |
 | `backend/src/lib/codingMode.ts` | codingModeReadiness |
 | `backend/src/lib/codingModelTrouble.ts` | noteModelCall, modelTrouble |
 | `backend/src/lib/codingOpencode.ts` | MAX_ARG_CHARS, GATEWAY_MODEL, SANDBOX_PROMPT, OPENCODE_CONFIG_HOME, OPENCODE_TOOL_DIR, ASK_PERSON_TOOL |
