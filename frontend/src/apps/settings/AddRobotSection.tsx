@@ -223,7 +223,7 @@ export function AddRobotSection({ onClose }: { onClose?: () => void } = {}) {
         </form>
       ) : newRobot ? (
         <div className="flex max-w-sm flex-col gap-2">
-          {(announcedCapabilities ?? []).length > 0 ? <p className="text-sm text-muted-foreground">{i18n._({ id: "Announced capabilities", message: "Announced capabilities" })}: {(announcedCapabilities ?? []).map(robotCapabilityLabel).join(", ")}</p> : null}
+          {(announcedCapabilities ?? []).length > 0 ? <p className="text-caption text-muted-foreground">{i18n._({ id: "Announced capabilities", message: "Announced capabilities" })}: {(announcedCapabilities ?? []).map(robotCapabilityLabel).join(", ")}</p> : null}
           {noVendorLogin ? (
             <>
               <p className="text-base text-primary">
