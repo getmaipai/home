@@ -839,7 +839,7 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
     if (refused) return c.json({ error: refused.error, code: refused.code }, refused.status);
     return c.json({ ok: true as const, expires_in_s: 0, person: true }, 200);
   }
-  const outcome = await acceptFrame({ deviceId, bytes, people: query.people ?? null, brightness: query.light ?? "unknown", purpose });
+  const outcome = await acceptFrame({ deviceId, bytes, people: query.people ?? null, brightness: query.light ?? "unknown", purpose, sharedLook: query.purpose === "shared_look" });
   if (!outcome.ok) return c.json({ error: outcome.error, code: outcome.code }, outcome.status);
   // Whether anyone is in view: the Look's own object list or the robot's own face count, either one saying yes.
   const person = (outcome.scene.look?.objects.some((object) => object.label === "person") ?? false) || (outcome.scene.people ?? 0) > 0;

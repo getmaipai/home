@@ -568,6 +568,8 @@ export interface FrameInput {
   brightness: Brightness;
   /** "scene" is the robot's background refresh; "ask" is a look the person asked for (allowed in on_demand mode). */
   purpose: "scene" | "ask";
+  /** A glance toward where a person was looking: the robot's own policy already spaces these, so the 4 s scene pace does not apply. */
+  sharedLook?: boolean;
   now?: number;
 }
 
@@ -669,7 +671,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   }
   const scene = input.purpose === "scene";
   const last = (scene ? lastSceneFrameAt : lastFrameAt).get(input.deviceId);
-  const floor = scene ? SCENE_FRAME_INTERVAL_MS : MIN_FRAME_INTERVAL_MS;
+  const floor = input.sharedLook ? MIN_FRAME_INTERVAL_MS : scene ? SCENE_FRAME_INTERVAL_MS : MIN_FRAME_INTERVAL_MS;
   if (last !== undefined && now - last < floor) return { ok: false, status: 429, code: "too_fast", error: "Pictures are coming too fast. Wait a few seconds between pictures." };
   // ROBOT-VISION-BUSY-01: a look never competes with real work. A background look waits for any running
   // chat turn; and only one picture is described at a time per robot (dropped, never stacked). Nothing touches the model before these.
