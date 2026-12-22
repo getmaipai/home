@@ -16,7 +16,7 @@ import { personIsGranted } from "@/lib/grants";
 import { getDeviceById, type DeviceKind } from "@/lib/devices";
 import { robotsEnabled, ROBOTS_OFF_MESSAGE } from "@/lib/robots";
 import { Person } from "@maipai/spec/gen/ts/person.js";
-import { ROBOT_ROUTES } from "@maipai/spec/records/robot.ts";
+import { matchRobotRoute } from "@maipai/spec/records/robot.ts";
 import type { AppEnv, PersonRow } from "@/types";
 
 // Adapted from the legacy hub's middleware/auth.ts (principle 8): the
@@ -201,23 +201,9 @@ export type Role = (typeof ROLE_LADDER)[number];
 // everything else, including any route added later, is 403. Method plus
 // exact path, no prefix match, so a new sibling route is never admitted by
 // accident. Other device kinds are not scoped here.
-function robotRoutePattern(routePath: string): RegExp {
-  const source = routePath.replace(/:([A-Za-z][A-Za-z0-9_]*)|\[([A-Za-z0-9_-]+)\]\{([0-9,]+)\}/g, (_match, param: string | undefined, chars: string | undefined, bounds: string | undefined) => {
-    if (param) return "[^/]+";
-    return `[${chars}]${bounds ? `{${bounds}}` : ""}`;
-  });
-  return new RegExp(`^${source}$`);
-}
-
-function routePathMatches(routePath: string, path: string): boolean {
-  const normalizedRoute = routePath.replace(/\/\?$/, "").replace("(?:/app.bin)?", "");
-  const normalizedPath = path.replace(/\/$/, "");
-  return robotRoutePattern(normalizedRoute).test(normalizedPath);
-}
-
 export function robotSessionMayReach(method: string, path: string, capabilities?: readonly string[]): boolean {
-  return ROBOT_ROUTES.some((route) => route.method === method && routePathMatches(route.path, path)
-    && (route.grant === "control" || (capabilities ?? []).includes(route.grant)));
+  const route = matchRobotRoute(method, path);
+  return route !== undefined && (route.grant === "control" || (capabilities ?? []).includes(route.grant));
 }
 
 // With Robots off, only the two robot socket upgrades pass, so those routes can close with 4403 robots_off,
