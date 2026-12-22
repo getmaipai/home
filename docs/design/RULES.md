@@ -932,6 +932,18 @@ I18. **A still of published media on a screen may be sent to one named image sea
     a call, a camera feed, a home photo or video, a private screen, or anything showing a child (unsure age counts as a child);
     unsure means it is not sent. It never names a child. Home keeps no copy, a child or
     teen ask passes its search and rating gates, and a face match from it names only a public performer in a published work.
+I19. **An admin may turn on delivery, vehicle and package notices from a camera an admin added** (Owner-approved 2026-12-22,
+    chat: "approve I19 and I20"; design: [recognition service](recognition-service-2026-12-22.md)). A notice says what was seen in
+    fixed template wording built from recognized fields ("An Amazon driver is at the front door with a package."), never words a
+    model wrote. It names a carrier, a vehicle type, a known plate's label or a package, never a face, a person's name or how a
+    person looks. That line alone may go to the outside channel the admin picked for the rule (Telegram, Bark); no picture or
+    crop leaves the home. Recipients are adults an admin names. Each rule is off until an admin turns it on, and quiet hours
+    hold it. This widens I5 and I15 for these lines only; person, baby and care notices keep camera alerts' in-home limit.
+I20. **Home may keep plate memory and visit counts** (Owner-approved 2026-12-22, chat: "approve I19 and I20"). Plate memory holds
+    a plate's normalized text, a label, an optional owner, its kind (household, visitor, service), first and last seen and a count.
+    Visit counts hold sightings per carrier or plate per camera per hour of day. Both are encrypted like a face print, never
+    written to a log, visible to an admin, who can forget any entry, and never shown to a child or teen. An unlabeled plate is
+    kept at most 30 days, as I13 keeps an unnamed face. No picture or crop is kept. This widens I2 for these records only.
 
 ## Words in pictures
 

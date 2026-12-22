@@ -12,7 +12,7 @@ Design note, never published. Status: written for PERCEPT-45; architect APPROVED
 - No camera alert is on by default. An admin turns on a scenario or an alert.
 - Alerts are a fixed list in code. A model never adds one and never decides who is told.
 - Recipients are chosen by name by an admin, and the default list is the household's owners. The safety-sound alert is the exception: it always goes to every owner.
-- Person, baby and care notices stay inside the home: in the app, and as a "waiting" cue on a robot. They never go to an outside messaging service (I5).
+- Person, baby and care notices stay inside the home: in the app, and as a "waiting" cue on a robot. They never go to an outside messaging service (I5). Delivery, vehicle and package lines are the one exception (I19).
 - The notice text says what was noticed, in the fixed wording below, and nothing else is stored (rules A1, I15).
 
 ## 2. The alerts
@@ -24,9 +24,9 @@ Design note, never published. Status: written for PERCEPT-45; architect APPROVED
 | A baby crying | "Baby monitor" on | "Crying was heard." | the parents an admin picked | I15, I16 | not built |
 | Stillness or night wandering of a cared-for person | a care scenario on | "Someone has been still for a long time." or "Someone is up and about at night." | the named carer | I15, I16 | not built |
 | A fall, or no answer to "Are you okay?" | a care scenario on | "Someone may need help." | the named carer | I15, I16, I17 | not built |
-| A person in a Frigate zone while away | "Away, keep watch" on, a camera an admin added, Frigate reporting to Home Assistant with recording and snapshots off | "A person was seen at home." | owners an admin picked | I7, I15 | not built |
+| A person in a Frigate zone while away | "Away, keep watch" on, a camera an admin added, Frigate events reaching Home (Frigate may record; Home writes no frame, D8) | "A person was seen at home." | owners an admin picked | I7, I15 | not built |
 
-A person, baby or carer alert never names a person it recognized. Notices about cars, pets or parcels are not offered: rule I15 does not cover them.
+A person, baby or carer alert never names a person it recognized. Delivery, vehicle and package notices are allowed by rule I19 (2026-12-22) and designed in [recognition service](recognition-service-2026-12-22.md) section 5: admin-made rules, fixed template wording, never a face or a name, the line alone may go to Telegram or Bark. Pet notices are not offered.
 
 ## 3. Gates every alert passes
 
