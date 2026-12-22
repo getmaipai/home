@@ -112323,6 +112323,9 @@
                               "yours": {
                                 "type": "boolean"
                               },
+                              "is_link": {
+                                "type": "boolean"
+                              },
                               "shows": {
                                 "type": "array",
                                 "items": {
@@ -112351,6 +112354,7 @@
                               "forked_from",
                               "forked_from_name",
                               "yours",
+                              "is_link",
                               "shows"
                             ]
                           }
@@ -112508,6 +112512,9 @@
                               "yours": {
                                 "type": "boolean"
                               },
+                              "is_link": {
+                                "type": "boolean"
+                              },
                               "shows": {
                                 "type": "array",
                                 "items": {
@@ -112536,6 +112543,7 @@
                               "forked_from",
                               "forked_from_name",
                               "yours",
+                              "is_link",
                               "shows"
                             ]
                           }
@@ -115055,6 +115063,9 @@
                         "yours": {
                           "type": "boolean"
                         },
+                        "is_link": {
+                          "type": "boolean"
+                        },
                         "shows": {
                           "type": "array",
                           "items": {
@@ -115083,6 +115094,7 @@
                         "forked_from",
                         "forked_from_name",
                         "yours",
+                        "is_link",
                         "shows"
                       ]
                     },
@@ -122805,12 +122817,12 @@
         }
       }
     },
-    "/api/companions/{id}/fork": {
+    "/api/companions/{id}/link": {
       "post": {
         "tags": [
           "Companions"
         ],
-        "summary": "Make a synth your private companion",
+        "summary": "Choose a synth as your companion",
         "parameters": [
           {
             "schema": {
@@ -122824,7 +122836,7 @@
         ],
         "responses": {
           "201": {
-            "description": "Private companion fork created.",
+            "description": "Your companion, linked to the synth (an existing one is returned, never a second copy).",
             "content": {
               "application/json": {
                 "schema": {
@@ -122842,7 +122854,7 @@
             }
           },
           "400": {
-            "description": "The synth copy could not be created",
+            "description": "The companion could not be created",
             "content": {
               "application/json": {
                 "schema": {
@@ -122863,6 +122875,197 @@
           },
           "404": {
             "description": "No synth you can use",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Companions"
+        ],
+        "summary": "Remove your companion (the synth stays)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "hc-companion"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "403": {
+            "description": "Not your companion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such companion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/companions/my/links": {
+      "get": {
+        "tags": [
+          "Companions"
+        ],
+        "summary": "Your companions: each a link to a synth",
+        "responses": {
+          "200": {
+            "description": "Only the signed-in person's own links.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "synth_id": {
+                            "type": "string"
+                          },
+                          "synth_name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "overridden": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "synth_id",
+                          "synth_name",
+                          "name",
+                          "overridden"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "links"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/companions/{id}/link/overrides/{key}": {
+      "delete": {
+        "tags": [
+          "Companions"
+        ],
+        "summary": "Reset one of your companion's overrides to follow the synth again",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The override is gone; the field follows the synth.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not an override you can reset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not your companion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such companion",
             "content": {
               "application/json": {
                 "schema": {
