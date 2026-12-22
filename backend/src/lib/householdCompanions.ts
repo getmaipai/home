@@ -215,13 +215,14 @@ export function createLink(personId: string, synthId: string, provenance = "home
   return saved.ok ? { ok: true, value: link, created: true } : saved;
 }
 /** Resets one override group (or one persona field) so the link follows the synth again. */
-export function resetLinkOverride(id: string, group: "persona" | "voice" | "look" | "speech", key?: string): { ok: true; value: Manifest } | { ok: false; error: string } {
+export function resetLinkOverride(id: string, group: "persona" | "voice" | "look" | "speech" | "all", key?: string): { ok: true; value: Manifest } | { ok: false; error: string } {
   const link = readLink(id); if (!link) return { ok: false, error: "That companion could not be found." };
   const overrides = { ...link.overrides } as Record<string, unknown>;
   const current = overrides[group];
   if (group === "persona" && key && current && typeof current === "object") {
     const next = { ...(current as Record<string, unknown>) }; delete next[key];
     if (Object.keys(next).length) overrides.persona = next; else delete overrides.persona;
+  } else if (group === "all") { for (const name of Object.keys(overrides)) delete overrides[name]; const dir = folder(id); if (dir) rmSync(join(dir, "look"), { recursive: true, force: true });
   } else if (group === "look") { delete overrides.look; const dir = folder(id); if (dir) rmSync(join(dir, "look"), { recursive: true, force: true }); }
   else delete overrides[group];
   const saved = saveLink({ ...link, overrides: overrides as LinkRecord["overrides"], updated_at: new Date().toISOString(), hlc: nextHlc() });
@@ -233,6 +234,11 @@ export function setLinkLookOwn(id: string): void {
   saveLink({ ...link, overrides: { ...link.overrides, look: { own: true } }, updated_at: new Date().toISOString(), hlc: nextHlc() });
 }
 /** Where a link's inherited files (look, states, pack) live: the synth's folder. Null for a real synth. */
+function carriedFieldsEqual(a: Companion, b: Companion): boolean {
+  return [...PERSONA_OVERRIDE_KEYS, "voice_id", "speech_style"].every((key) => sameJson((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]));
+}
+/** For the one-time fork-to-link migration (linkedCompanionsMigration.ts) only. */
+export const linkMigrationApi = { baseManifest, overridesFor, saveLinkFile: saveLink, carriedFieldsEqual };
 export function householdCompanionReadFolder(id: string): string | null { return linkAssetFolder(id) ?? folder(id); }
 export function linkAssetFolder(id: string): string | null { const base = linkBaseId(id); return base ? folder(base) : null; }
 export function createHouseholdCompanion(input: Companion, author: CompanionAuthor, startingAudience: "adult" | "teen" | "all" = "adult", options: { synth?: Partial<Synth>; companion?: Partial<Companion> } = {}): WriteResult {

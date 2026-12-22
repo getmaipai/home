@@ -1311,7 +1311,7 @@ companionsRoutes.openapi(resetOverrideRoute, (c) => {
   const actor = c.get("person"), { id, key } = c.req.valid("param"), link = readLink(id);
   if (!link) return c.json({ error: "That companion could not be found." }, 404);
   if (!mayEdit(actor, id)) return c.json({ error: "Only the companion's owner can change it." }, 403);
-  const group = key === "voice" || key === "look" || key === "speech" ? key : "persona";
+  const group = key === "voice" || key === "look" || key === "speech" || key === "all" ? key : "persona";
   if (group === "persona" && !(key in (link.overrides?.persona ?? {}))) return c.json({ error: "That field already follows the synth." }, 400);
   const result = resetLinkOverride(id, group, group === "persona" ? key : undefined);
   if (!result.ok) return c.json({ error: result.error }, 400);

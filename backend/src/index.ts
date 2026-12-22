@@ -215,6 +215,8 @@ void recoverAllApplies().catch(() => undefined); // picks up applies that stoppe
 try { const { recoverInterruptedPackageInstalls } = await import("@/lib/store"); const result = recoverInterruptedPackageInstalls(); if (result.handled || result.repairNeeded.length) console.log(`[boot] recovered ${result.handled} interrupted package install(s); repair needed: ${result.repairNeeded.join(", ") || "none"}`); } catch { /* package recovery is disposable */ }
 registerCompanionReadGate((actor, id) => { const synth = synthById(id); return !!synth && maySeeSynth(actor, synth); });
 migrateOwnerJsonAll();
+// LINK-01: private forks become links in place (idempotent; a backup of each manifest goes under data/backups/linked-companions/).
+try { const { migrateForksToLinks } = await import("@/lib/linkedCompanionsMigration"); const report = migrateForksToLinks({ apply: true }); const done = report.lines.filter((line) => line.action === "converted" || line.action === "merged"); if (done.length || report.repoints.length) console.log(`[boot] linked companions: ${done.length} converted or merged; repoints: ${report.repoints.join("; ") || "none"}`); } catch (error) { console.error("[boot] linked companion migration failed; forks stay as they are:", error instanceof Error ? error.message : error); }
 
 // The scheduler's own timer: app.ts/routes stay import-only (no side
 // effects) so tests booting the app via Hono's .request() never start a

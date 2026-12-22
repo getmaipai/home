@@ -451,7 +451,7 @@ export interface CompanionCard {
   id: string; name: string; type: "child" | "teen" | "adult"; type_label: string; tagline: string; who_can_use: string;
   dials: Array<{ label: string; value: string }>; voice: string; is_default: boolean; is_household: boolean; portrait?: string | null; status: string; chats: number; can_edit: boolean; can_copy: boolean;
   task_count?: number; chat_count?: number; working_count?: number; waiting_count?: number; latest_activity?: string | null; latest_activity_at?: string | null;
-  synth?: { based_on: { kind: "none" | "household_member" | "real_person"; name: string | null }; forked_from: string | null; forked_from_name: string | null; yours: boolean; shows: Array<{ production_id: string; title: string; part: string }> } | null;
+  synth?: { based_on: { kind: "none" | "household_member" | "real_person"; name: string | null }; forked_from: string | null; forked_from_name: string | null; yours: boolean; is_link: boolean; shows: Array<{ production_id: string; title: string; part: string }> } | null;
 }
 export interface CompanionActivity { activity: Array<{ id: string; kind: string; title: string; state: string; created_at: string; updated_at: string; conversation_id?: string | null; placement?: "chat" | "side"; waiting_reason?: string | null; progress?: string | null; result_ref?: string | null; needs_you?: boolean }> }
 export interface SynthCreditItem { creation_id: string; kind: "picture" | "video" | "film" | "reel" | "song" | "sound" | "show"; file_id: string; thumb_file_id: string; title: string; role: string; made_at: string; production_id: string | null }
@@ -1911,8 +1911,9 @@ export const api = {
   createCompanion: (fields: CompanionCreateFields) => request<{ id: string; researching?: boolean }>("/api/companions", { method: "POST", body: JSON.stringify(fields) }),
   describeCompanion: (description: string) => request<{ draft: { display_name: string; tagline: string; formality: CompanionEditable["formality"]; complexity: CompanionEditable["complexity"]; engagement: CompanionEditable["engagement"]; filler_density: CompanionEditable["filler_density"]; behavior: string[] }; source: "model" | "default" }>("/api/companions/describe", { method: "POST", body: JSON.stringify({ description }) }),
   copyCompanion: (id: string) => request<{ id: string }>(`/api/companions/${encodeURIComponent(id)}/copy`, { method: "POST", body: "{}" }),
-  forkCompanion: (id: string) => request<{ id: string }>(`/api/companions/${encodeURIComponent(id)}/fork`, { method: "POST", body: "{}" }),
-  shareCompanion: (id: string) => request<{ id: string }>(`/api/companions/${encodeURIComponent(id)}/share`, { method: "POST", body: "{}" }),
+  chooseCompanion: (id: string) => request<{ id: string }>(`/api/companions/${encodeURIComponent(id)}/link`, { method: "POST", body: "{}" }),
+  resetCompanionOverrides: (id: string) => request<{ id: string }>(`/api/companions/${encodeURIComponent(id)}/link/overrides/all`, { method: "DELETE" }),
+  removeMyCompanion: (id: string) => request<void>(`/api/companions/${encodeURIComponent(id)}/link`, { method: "DELETE" }),
   editCompanion: (id: string) => request<CompanionEditable>(`/api/companions/${encodeURIComponent(id)}/edit`),
   companionLook: (id: string) => request<CompanionLook>(`/api/companions/${encodeURIComponent(id)}/look`),
   companionLookPrompt: (id: string) => request<CompanionPromptPack>(`/api/companions/${encodeURIComponent(id)}/look/prompt`),

@@ -6,7 +6,7 @@ import { api, ApiError, type CompanionCard, type CompanionDetail, type Companion
 import { CompanionDetailPage, CompanionsPage } from "@/shell/pages/CompanionsPage";
 import { CompanionShellViewer } from "@/lib/companionShells";
 
-const originals = { copyCompanion: api.copyCompanion, forkCompanion: api.forkCompanion, shareCompanion: api.shareCompanion, setCompanionStatus: api.setCompanionStatus, setCompanionAudience: api.setCompanionAudience, editCompanion: api.editCompanion, companions: api.companions, companion: api.companion, companionActivity: api.companionActivity, synthCredits: api.synthCredits, synthLife: api.synthLife, addSynthLife: api.addSynthLife, forgetSynthLife: api.forgetSynthLife, conversationList: api.conversationList, createConversation: api.createConversation, setDefaultCompanion: api.setDefaultCompanion, addCompanion: api.addCompanion, removeCompanion: api.removeCompanion, deleteCompanion: api.deleteCompanion, stackVoices: api.stackVoices, setSetting: api.setSetting, settingsValues: api.settingsValues };
+const originals = { copyCompanion: api.copyCompanion, chooseCompanion: api.chooseCompanion, resetCompanionOverrides: api.resetCompanionOverrides, removeMyCompanion: api.removeMyCompanion, setCompanionStatus: api.setCompanionStatus, setCompanionAudience: api.setCompanionAudience, editCompanion: api.editCompanion, companions: api.companions, companion: api.companion, companionActivity: api.companionActivity, synthCredits: api.synthCredits, synthLife: api.synthLife, addSynthLife: api.addSynthLife, forgetSynthLife: api.forgetSynthLife, conversationList: api.conversationList, createConversation: api.createConversation, setDefaultCompanion: api.setDefaultCompanion, addCompanion: api.addCompanion, removeCompanion: api.removeCompanion, deleteCompanion: api.deleteCompanion, stackVoices: api.stackVoices, setSetting: api.setSetting, settingsValues: api.settingsValues };
 afterEach(() => { cleanup(); Object.assign(api, originals); });
 
 function card(overrides: Partial<CompanionCard> = {}): CompanionCard {
@@ -107,8 +107,8 @@ test("card actions set a default without opening the card", async () => {
 
 test("synth cards show whose synth it is and the base", async () => {
   api.companions = async (): Promise<CompanionList> => ({ allowed: true, can_create: false, can_discover: false, companions: [
-    card({ id: "atlas", name: "Atlas", is_default: true, synth: { based_on: { kind: "real_person", name: "Ada Lovelace" }, forked_from: null, forked_from_name: null, yours: false, shows: [] } }),
-    card({ id: "atlas-fork", name: "Atlas copy", synth: { based_on: { kind: "none", name: null }, forked_from: "atlas", forked_from_name: "Atlas", yours: true, shows: [] } }),
+    card({ id: "atlas", name: "Atlas", is_default: true, synth: { based_on: { kind: "real_person", name: "Ada Lovelace" }, forked_from: null, forked_from_name: null, yours: false, is_link: false, shows: [] } }),
+    card({ id: "atlas-fork", name: "Atlas copy", synth: { based_on: { kind: "none", name: null }, forked_from: "atlas", forked_from_name: "Atlas", yours: true, is_link: false, shows: [] } }),
   ], discover: [], robots: null, default_id: "atlas" });
   const view = open("/companions");
   await view.findByRole("heading", { name: "Atlas" });
@@ -117,16 +117,35 @@ test("synth cards show whose synth it is and the base", async () => {
   expect(view.getByText("Yours, from Atlas")).toBeTruthy();
 });
 
-test("Make this my companion forks the synth and selects the new id", async () => {
-  api.companions = async (): Promise<CompanionList> => ({ allowed: true, can_create: false, can_discover: false, companions: [card({ id: "atlas", name: "Atlas", synth: { based_on: { kind: "none", name: null }, forked_from: null, forked_from_name: null, yours: false, shows: [] } })], discover: [], robots: null, default_id: "" });
+test("Make this my companion links the synth and selects the new link", async () => {
+  api.companions = async (): Promise<CompanionList> => ({ allowed: true, can_create: false, can_discover: false, companions: [card({ id: "atlas", name: "Atlas", synth: { based_on: { kind: "none", name: null }, forked_from: null, forked_from_name: null, yours: false, is_link: false, shows: [] } })], discover: [], robots: null, default_id: "" });
   const calls: string[] = [];
-  api.forkCompanion = async (id) => { calls.push(`fork:${id}`); return { id: "my-atlas" }; };
+  api.chooseCompanion = async (id) => { calls.push(`link:${id}`); return { id: "my-atlas" }; };
   api.setDefaultCompanion = async (id) => { calls.push(`default:${id}`); return { default_id: id }; };
   const view = open("/companions");
   await view.findByRole("heading", { name: "Atlas" });
   await openCardActions(view);
   fireEvent.click(await view.findByRole("menuitem", { name: "Make this my companion" }));
-  await waitFor(() => expect(calls).toEqual(["fork:atlas", "default:my-atlas"]));
+  await waitFor(() => expect(calls).toEqual(["link:atlas", "default:my-atlas"]));
+});
+
+test("a linked companion is listed under My companions, never under Synths, and can be reset or removed", async () => {
+  const link = (extra: Partial<CompanionCard> = {}) => card({ id: "hc-link-atlas-a1b2c3", name: "Atlas for me", synth: { based_on: { kind: "none", name: null }, forked_from: "atlas", forked_from_name: "Atlas", yours: true, is_link: true, shows: [] }, ...extra });
+  api.companions = async (): Promise<CompanionList> => ({ allowed: true, can_create: false, can_discover: false, companions: [card({ id: "atlas", name: "Atlas", synth: { based_on: { kind: "none", name: null }, forked_from: null, forked_from_name: null, yours: false, is_link: false, shows: [] } }), link()], discover: [], robots: null, default_id: "" });
+  const calls: string[] = [];
+  api.resetCompanionOverrides = async (id) => { calls.push(`reset:${id}`); return { id }; };
+  api.removeMyCompanion = async (id) => { calls.push(`remove:${id}`); };
+  const view = open("/companions");
+  await view.findByRole("heading", { name: "Atlas for me" });
+  expect(view.queryByRole("heading", { name: "Atlas" })).toBeNull();
+  await openCardActions(view);
+  expect(view.queryByRole("menuitem", { name: "Delete" })).toBeNull();
+  expect(view.queryByRole("menuitem", { name: "Audience" })).toBeNull();
+  fireEvent.click(await view.findByRole("menuitem", { name: "Reset to the synth" }));
+  await waitFor(() => expect(calls).toEqual(["reset:hc-link-atlas-a1b2c3"]));
+  await openCardActions(view);
+  fireEvent.click(await view.findByRole("menuitem", { name: "Remove my companion" }));
+  await waitFor(() => expect(calls).toEqual(["reset:hc-link-atlas-a1b2c3", "remove:hc-link-atlas-a1b2c3"]));
 });
 
 test("Add moves a discovered companion into Yours", async () => {
@@ -209,7 +228,7 @@ test("the household detail shows settings icon and copy actions", async () => {
 });
 
 test("synth page shows show credits with newest episodes and films, omitting empty groups", async () => {
-  api.companion = async () => detail({ id: "atlas", name: "Atlas", synth: { based_on: { kind: "none", name: null }, forked_from: null, forked_from_name: null, yours: false, shows: [] } });
+  api.companion = async () => detail({ id: "atlas", name: "Atlas", synth: { based_on: { kind: "none", name: null }, forked_from: null, forked_from_name: null, yours: false, is_link: false, shows: [] } });
   api.synthCredits = async () => ({
     shows: [{ production_id: "show-1", title: "Moon Radio", part: "Host", episodes: [
       { item_id: "ep-new", title: "The Last Broadcast", aired_at: "2026-11-06T10:00:00Z", duration_s: 1800 },
@@ -234,7 +253,7 @@ test("synth page shows show credits with newest episodes and films, omitting emp
 });
 
 test("synth life lists beats and Forget calls the life API", async () => {
-  api.companion = async () => detail({ id: "mine", synth: { based_on: { kind: "none", name: null }, forked_from: null, forked_from_name: null, yours: true, shows: [] } });
+  api.companion = async () => detail({ id: "mine", synth: { based_on: { kind: "none", name: null }, forked_from: null, forked_from_name: null, yours: true, is_link: false, shows: [] } });
   api.synthCredits = async () => ({ shows: [], films: [], bands: [], credits: [] });
   api.synthLife = async () => ({ beats: [{ id: "beat-1", text: "Moved to the blue house", at: "2026-11-01T00:00:00Z", valid_from: "2026-11-01", valid_to: null, source: "talent.life" }] });
   const forgotten: string[] = [];
@@ -246,7 +265,7 @@ test("synth life lists beats and Forget calls the life API", async () => {
 });
 
 test("synth page hides Credits and Life when both are empty", async () => {
-  api.companion = async () => detail({ id: "quiet", synth: { based_on: { kind: "none", name: null }, forked_from: null, forked_from_name: null, yours: false, shows: [] } });
+  api.companion = async () => detail({ id: "quiet", synth: { based_on: { kind: "none", name: null }, forked_from: null, forked_from_name: null, yours: false, is_link: false, shows: [] } });
   api.synthCredits = async () => ({ shows: [], films: [], bands: [], credits: [] });
   api.synthLife = async () => ({ beats: [] });
   const view = open("/companions/quiet?tab=about");
@@ -354,7 +373,7 @@ test("preview discovery is hidden when the list says it is unavailable", async (
   api.settingsValues = async () => [{ key: "companions.preview_shells", value: true, source: "user", label: "Preview", level: "basic", secret: false }] as never;
   api.companions = async () => ({ allowed: true, can_create: false, can_discover: false, default_id: "lively-child", companions: [card()], discover: [], robots: null });
   const view = open("/companions", true);
-  await waitFor(() => expect(view.getByRole("tab", { name: "Yours" })).toBeTruthy());
+  await waitFor(() => expect(view.getByRole("tab", { name: "Synths" })).toBeTruthy());
   expect(view.queryByRole("tab", { name: "Discover" })).toBeNull();
 });
 
