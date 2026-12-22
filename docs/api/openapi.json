@@ -42708,6 +42708,46 @@
                     ],
                     "additionalProperties": false
                   },
+                  "mood": {
+                    "type": "object",
+                    "properties": {
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "happy",
+                          "plain",
+                          "sad"
+                        ],
+                        "description": "The resting mood the bot shows."
+                      },
+                      "days_since_care": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Whole days since someone last cared for the bot (a pat on the head). Omitted when the bot does not know."
+                      },
+                      "reason": {
+                        "type": "string",
+                        "enum": [
+                          "cared_for",
+                          "no_care_days",
+                          "care_low",
+                          "rule_off",
+                          "unknown"
+                        ],
+                        "description": "Why the level is what it is, from a closed list: cared_for (cared for lately), no_care_days (the days with no care reached the rule's limit), care_low (care ran low before the limit, only when the rule allows it), rule_off (the mood rule is off), unknown."
+                      },
+                      "sad_after_days": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The limit the bot applied: days with no care before sad."
+                      }
+                    },
+                    "required": [
+                      "level"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The care mood a bot reports: how it feels from how it has been cared for, and why. Sent only by a bot that declares the care_mood capability. Home stores it and gives it to the companion, which explains it in its own words."
+                  },
                   "on_battery": {
                     "anyOf": [
                       {
