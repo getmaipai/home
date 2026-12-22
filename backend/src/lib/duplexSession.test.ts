@@ -289,7 +289,7 @@ describe("duplex session", () => {
     expect(spoken).toEqual([NO_FIRST_WORDS_LINE]);
     expect(closedReply).toBe(true);
     expect(audioBytes(fakes.sent).length).toBeGreaterThan(0);
-    const states = fakes.sent.filter((m): m is { type: "state"; value: string } => !(m instanceof Uint8Array) && (m as { type: string }).type === "state").map((m) => m.value);
+    const states = fakes.sent.flatMap((m) => (!(m instanceof Uint8Array) && m.type === "state" ? [m.value as string] : []));
     expect(states.at(-1)).toBe("listening");
     expect(stages).toContain("reply_failed:no_first_words");
   });
