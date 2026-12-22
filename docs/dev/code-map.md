@@ -248,6 +248,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/AwaySessionsSection.tsx` | AwaySessionsSection |
 | `frontend/src/apps/settings/BackupsSection.tsx` | EMERGENCY_KIT_SAVED_KEY, BackupsSection |
 | `frontend/src/apps/settings/BarkSettings.tsx` | BarkSettings |
+| `frontend/src/apps/settings/CameraAlertsSettings.tsx` | CameraAlertsSettings |
 | `frontend/src/apps/settings/CapabilityTable.tsx` | capabilityWords, CapabilityTable |
 | `frontend/src/apps/settings/ClipRecorder.tsx` | ClipRecorder |
 | `frontend/src/apps/settings/CloseAppsSettings.tsx` | CloseAppsSettings |
