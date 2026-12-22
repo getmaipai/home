@@ -12,7 +12,7 @@ import { resetDb } from "./reset-db";
 const network = JSON.parse(readFileSync(join(import.meta.dir, "../node_modules/@maipai/spec/vocab/robot-network.json"), "utf8")) as {
   routes: Array<{ method: string; path: string; grant: string }>;
 };
-const migration = readFileSync(join(import.meta.dir, "../src/db/migrations/0267_robot_capability_scope.sql"), "utf8");
+const migration = readFileSync(join(import.meta.dir, "../src/db/migrations/0268_robot_capability_scope.sql"), "utf8");
 
 beforeEach(resetDb);
 
