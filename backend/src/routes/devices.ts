@@ -225,6 +225,8 @@ devicesRoutes.openapi(updateMyStateRoute, (c) => {
   if (!device) return c.json({ error: "Not signed in" }, 401);
   recordRobotSocketAddress(c, device.id);
   upsertDeviceState(device.id, c.req.valid("json"));
+  // A robot that sends a mood has a care mood, whichever way it reports (state frame here, check-in below).
+  if (c.req.valid("json").mood) addDeviceCapability(device.id, "care_mood");
   noteRobotPower(device.id, c.req.valid("json").power);
   noteRobotHealth(device.id, c.req.valid("json").health);
   dispatchRobotNoticesInBackground();

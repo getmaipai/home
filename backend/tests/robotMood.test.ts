@@ -98,6 +98,18 @@ describe("the reported mood", () => {
     expect(getRobotMood(deviceId)).toEqual(sad);
   });
 
+  test("a robot that reports through its state frame also gains the care_mood capability", async () => {
+    const { row } = await robot();
+    const { token, deviceId } = issueDeviceToken(row.id, "robot", "Rover", ["no_vendor_login"]);
+    const client = new TestClient();
+    expect((await client.post("/api/auth/devices/redeem", { token })).status).toBeLessThan(300);
+    expect((await client.put("/api/devices/me/state", frame)).status).toBe(204);
+    expect(getDeviceById(deviceId)?.capabilities).not.toContain("care_mood");
+    expect((await client.put("/api/devices/me/state", { ...frame, mood: sad })).status).toBe(204);
+    expect(getRobotMood(deviceId)).toEqual(sad);
+    expect(getDeviceById(deviceId)?.capabilities).toContain("care_mood");
+  });
+
   test("adds nothing when no mood was reported, the rule is off, or the face is plain with no reason", async () => {
     const { row, deviceId } = await robot();
     upsertDeviceState(deviceId, frame);
