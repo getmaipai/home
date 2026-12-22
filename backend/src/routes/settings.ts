@@ -20,6 +20,7 @@ import { closeRobotDeviceCommandChannels, listRobotsPairedUnderPerson, publishSe
 import { listDevicesByKind } from "@/lib/devices";
 import { renderClipBundle } from "@/lib/robotClips";
 import { personaWriteRefusal } from "@/lib/companionsApp";
+import { robotLinkProblem } from "@/lib/robotLinkChoices";
 import { ROBOT_COMPANION_KEY, ROBOT_CONTROLS_KEY, ROBOT_GUISE_KEY, robotAssignmentRefusal } from "@/lib/robotCompanion";
 import { refreshHomeAssistantEvents } from "@/lib/integrations/homeAssistant";
 import { refreshSafetyAlarmSensors } from "@/lib/safetyAlarm";
@@ -392,7 +393,7 @@ settingsRoutes.openapi(putRoute, async (c) => {
   // ROBOT-COMPANION-01: a robot's controls and companion must agree; only an admin reaches this (anyone else gets setValue's 403 below).
   const assignScope = /^device:([a-z0-9-]+)$/.exec(body.scope);
   if (assignScope && (body.key === ROBOT_CONTROLS_KEY || body.key === ROBOT_COMPANION_KEY) && isOwnerOrAdminActor(actor)) {
-    const refusal = robotAssignmentRefusal(assignScope[1]!, body.key, body.value);
+    const refusal = robotAssignmentRefusal(assignScope[1]!, body.key, body.value) ?? (body.key === ROBOT_COMPANION_KEY && typeof body.value === "string" ? robotLinkProblem(actor, body.value) : null);
     if (refusal) return c.json({ error: refusal }, 400);
   }
   if (assignScope && body.key === ROBOT_GUISE_KEY && isOwnerOrAdminActor(actor) && typeof body.value === "string" && body.value) {

@@ -63,7 +63,7 @@ explicit act and narrows `linked-companions-2026-12-22.md` section 3 ("a link is
 - The audience floor still applies: the link's floor against the robot's controls, at write time and at every turn (a link that no longer fits reads as none).
 - The link's owner is not shown their companion's use on a robot beyond their own Companions page (no new log or status line names them).
   The picker is an admin page that names a person next to a companion's name only, never an activity, text or record id (rule 6a's test).
-  If the architect finds a RULES.md conflict, this section is not built and the conflict is reported as NEEDS-RULE-CHANGE.
+  Architect 2026-12-22: APPROVED, no RULES.md conflict (rule 6a is about activity). Required and built: a link's memories open only for its confirmed owner (`getSynth` gates every read; a guest or another person gets the overrides and no memories, and writes into a link's memories stay with its owner); the link wins per speaker only while the floor and band check runs every turn; a minor's companion is offered only to a manager of that minor (`robotLinkChoices`); no log line carries the link id.
 
 ## Reuse check
 

@@ -72,7 +72,7 @@ export function robotControlsOf(deviceId: string): AgeBand {
 /** The robot's assigned companion, or null when none is assigned, the id is unknown, or its audience floor is above the robot's controls. */
 export function robotCompanionOf(deviceId: string): CompanionInfo | null {
   const id = getDeviceSettingValue(deviceId, ROBOT_COMPANION_KEY);
-  if (typeof id !== "string" || !id || isLinkId(id)) return null; // LINK-01: a robot never takes a person's link
+  if (typeof id !== "string" || !id) return null; // BOT-LINK-01: an admin may name a person's link (an adult's, or a minor's for their manager); robotLinkChoices checks that at write time
   const persona = companionInfo(id);
   return persona && companionFits(robotControlsOf(deviceId), persona.floor) ? persona : null;
 }
@@ -115,6 +115,7 @@ export function speakerRecognized(evidence: { person: string | null; level: stri
  */
 export function companionForSpeaker(deviceId: string, actor: import("@/types").PersonRow, band: AgeBand, recognized: boolean): CompanionInfo | null {
   const robot = robotCompanionOf(deviceId);
+  if (robot && isLinkId(robot.id)) return robot; // the admin's explicit choice of a person's companion wins for everyone; memories open only for that person (getSynth)
   if (!recognized || actor.role === "guest" || !speakerMaySee) return robot;
   const ceiling = stricterBand(band, robotControlsOf(deviceId));
   const usable = (id: unknown): CompanionInfo | null => {
@@ -154,7 +155,6 @@ export function robotCompanionBand(deviceId: string | undefined): AgeBand | null
  * the robot would hold after the write. */
 export function robotAssignmentProblem(controls: AgeBand, companionId: string): string | null {
   if (!companionId) return null;
-  if (isLinkId(companionId)) return "A robot's companion is a synth, not a person's own companion. Pick a synth from the list. A person's own companion is used automatically when the robot recognizes them.";
   const persona = companionInfo(companionId);
   if (!persona) return "That companion is not installed on this Home. Pick one from the list.";
   if (companionFits(controls, persona.floor)) return null;

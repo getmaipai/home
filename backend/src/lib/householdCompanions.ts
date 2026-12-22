@@ -51,10 +51,10 @@ export function readLink(id: string): LinkRecord | null {
 export function isLinkId(id: string): boolean { return readLink(id) !== null; }
 /** The base of a link: a bundled companion, or a household synth that is not itself a link. */
 function baseManifest(synthId: string): Manifest | null {
+  const real = readReal(synthId); // a shipped synth's household copy wins over its package
+  if (real?.companion) return real;
   const loaded = loadManifestOnly(synthId);
-  if (loaded.ok && loaded.value.kind === "companion" && loaded.value.companion) return loaded.value;
-  const real = readReal(synthId);
-  return real?.companion ? real : null;
+  return loaded.ok && loaded.value.kind === "companion" && loaded.value.companion ? loaded.value : null;
 }
 function emptySynthBlock(now: string): NonNullable<Manifest["synth"]> {
   return { based_on: { kind: "none", person_id: null, name: null, refresh: "7d", minor: false }, life: { enabled: true, seed: "" }, subject_id: null, pins: { dials: [], examples: [] }, phrase_sources: {}, forked_from: null, private_to: null, owner_person_id: "person-unknown", provenance: "home:synth", created_at: now, updated_at: now, hlc: nextHlc() } as NonNullable<Manifest["synth"]>;

@@ -105,7 +105,7 @@ An owner or admin picks how a robot talks. Open the robot and look for **Compani
 
 A robot with no companion answers with child controls.
 
-The companion you pick is the robot's default. When the robot is sure who is talking (you are signed in, or it matched your voice), it talks as your own companion instead. It uses your companion for the robot's default synth if you have one. Otherwise it uses the companion you chose in Companions, and if you chose none, the default. Guests and people it does not recognize always get the default. Your companion never goes past the robot's controls: the stricter of your age band and the controls applies.
+The companion you pick is the robot's default. When the robot is sure who is talking (you are signed in, or it matched your voice), it talks as your own companion instead. It uses your companion for the robot's default synth if you have one. Otherwise it uses the companion you chose in Companions, and if you chose none, the default. Guests and people it does not recognize always get the default. An owner or admin can also pick a person's own companion in the list, shown like "Tessa (Jesse's)". The robot then talks as that companion to everyone, and only that person's memories of it open for that person. A child's or teen's companion shows only for the adults who manage them. Your companion never goes past the robot's controls: the stricter of your age band and the controls applies.
 
 If you pick a companion the controls do not allow, Home says so and tells you what to do. To lower a robot's controls, change its companion first.
 

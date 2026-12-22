@@ -54,7 +54,8 @@ default companion; the link and its memories are kept.
 - `listSynths`, the Synths app and every picker of base synths use `listSynthIds()`: real synths only.
 - A person's companions are `listLinksFor(person)`: their own links only. The Companions area shows them.
 - Rule 6a: an adult's link is visible to nobody else, admin included. A manager sees a child's or teen's links as they see a minor's private fork today.
-- Robots: `robotCompanionOf`, `companionsForControls` and the guise gate use synths only. A link is never offered to a robot and a link id
+- Robots: amended by [bundled-synths-and-bots-2026-12-22.md](bundled-synths-and-bots-2026-12-22.md) section 3: an admin may set a robot to a person's link
+  (the owner's explicit act), and a robot speaks as each confirmed speaker's own link. `companionsForControls` and the guise gate still use synths only. Before that amendment: a link is never offered to a robot and a link id
   stored in a robot setting reads as "none" (the migration repoints such a setting to the base synth and logs it).
 - Shared household companions: a synth made by a household member and shared is a synth, and anyone may link to it. The old "share a
   fork" action applies to legacy forks only; a person who wants to publish a customized companion makes a new synth deliberately (the existing create flow).

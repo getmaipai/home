@@ -8,8 +8,10 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { companionForSpeaker, speakerRecognized } from "@/lib/robotCompanion";
-import { chooseSynth } from "@/lib/synths";
+import { robotLinkChoices, robotLinkProblem } from "@/lib/robotLinkChoices";
+import { chooseSynth, getSynth } from "@/lib/synths";
 import { setValue } from "@/lib/settings";
+import { getHouseholdCompanion, updateHouseholdCompanion } from "@/lib/householdCompanions";
 import { seedBundledSynths } from "@/lib/bundledSynthsMigration";
 import type { PersonRow } from "@/types";
 
@@ -60,6 +62,33 @@ describe("a robot speaks as the person", () => {
     const rivet = link(row, "rivet");
     expect(setValue(row, `person:${row.id}`, "persona.active_id", rivet).ok).toBe(true);
     expect(companionForSpeaker(deviceId, row, "adult", true)?.id).toBe(rivet);
+  });
+  test("a link to a shipped synth follows an edit made to that synth", async () => {
+    const { row } = await setup("tessa");
+    seedBundledSynths({ apply: true });
+    const rivet = link(row, "rivet");
+    expect(updateHouseholdCompanion("rivet", { tagline: "Edited at home" }).ok).toBe(true);
+    expect(getHouseholdCompanion(rivet)?.companion?.tagline).toBe("Edited at home");
+  });
+  test("a robot set to a person's own companion speaks as it for everyone, and only that person opens its memories", async () => {
+    const { row, deviceId } = await setup("tessa");
+    const mine = link(row, "rivet");
+    expect(setValue(row, `device:${deviceId}`, "robot.companion.id", mine).ok).toBe(true);
+    expect(companionForSpeaker(deviceId, { ...row, role: "guest" } as PersonRow, "adult", true)?.id).toBe(mine);
+    expect(companionForSpeaker(deviceId, row, "adult", false)?.id).toBe(mine);
+    const guest = { ...row, id: "person-guest01", role: "guest" } as PersonRow;
+    expect(getSynth(guest, mine)).toBeNull();
+    expect(getSynth(row, mine)?.id).toBe(mine);
+  });
+  test("the picker names the person; a link above the robot's controls is not offered", async () => {
+    const { row } = await setup("tessa", "child");
+    const mine = link(row, "rivet");
+    const adultLink = link(row, "zz-test-adult");
+    const ids = robotLinkChoices(row, "child").map((c) => c.id);
+    expect(ids).toContain(mine);
+    expect(ids).not.toContain(adultLink);
+    expect(robotLinkChoices(row, "child").find((c) => c.id === mine)?.label).toBe("Rivet (Sage's)");
+    expect(robotLinkProblem(row, mine)).toBeNull();
   });
   test("only confirmed evidence for this person counts as recognized", () => {
     const person = { id: "person-abc123", role: "adult" } as PersonRow;

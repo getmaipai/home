@@ -40,6 +40,7 @@ import { getHubInstanceId } from "@/lib/hubIdentity";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
 import { soundListeningNow, DEVICE_AMBIENT_KEY, HOUSE_AMBIENT_ENABLED_KEY, ambientAllowedFor } from "@/settings/ambientKeys";
 import { MAX_REACTION_CLIP_BYTES, reactionFollowingOn, takeReactionClip } from "@/lib/perception/reactionListening";
+import { robotLinkChoices } from "@/lib/robotLinkChoices";
 import { companionsForControls, robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
 import { mayUseCompanion } from "@/lib/companionsApp";
 import { resolvePersona } from "@/lib/persona";
@@ -440,7 +441,7 @@ devicesRoutes.openapi(robotCompanionRoute, (c) => {
     guise: getHouseholdCompanion(guise)?.companion?.display_name ?? null,
     speaking,
     companion_id: companion?.id ?? "",
-    companions: companionsForControls(controls).map((persona) => ({ id: persona.id, name: persona.name, type: persona.floor, audience: persona.audience })),
+    companions: [...companionsForControls(controls).map((persona) => ({ id: persona.id, name: persona.name, type: persona.floor, audience: persona.audience })), ...robotLinkChoices(c.get("person"), controls).map((persona) => ({ id: persona.id, name: persona.label, type: persona.floor, audience: persona.audience }))],
     home_location_set: typeof getHouseholdSettingValue("household.home") === "string",
   }, 200);
 });
