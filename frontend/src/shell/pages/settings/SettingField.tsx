@@ -5,6 +5,7 @@ import type { MergedSetting } from "@maipai/ui/src/settings/groupSettings";
 import type { ResolvedSetting } from "@/lib/api";
 import { titleCaseOption } from "@maipai/ui/src/settings/SettingField";
 import { Input } from "@maipai/ui/src/ui/input";
+import { Textarea } from "@maipai/ui/src/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@maipai/ui/src/ui/select";
 import { Switch } from "@maipai/ui/src/ui/switch";
 import { Button } from "@maipai/ui/src/ui/button";
@@ -215,13 +216,20 @@ export function SettingField({ setting, onChange, onReset, disabled, selfPersonI
   } else if (def.selector === "text") {
     control = (
       <div className="w-64 max-w-full">
-        <Input
+        {def.key === "chat.talk_preferences" ? <><Textarea
+          value={draft}
+          disabled={disabled}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commitDraft}
+          maxLength={600}
+          aria-label={settingLabel(def)}
+        />{def.help ? <ItemDescription clamp={false}>{def.help}</ItemDescription> : null}</> : <Input
           value={draft}
           disabled={disabled}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commitDraft}
           aria-label={settingLabel(def)}
-        />
+        />}
       </div>
     );
   } else if (def.selector === "person" && (def.range as { multiple?: boolean } | undefined)?.multiple) {

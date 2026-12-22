@@ -225,6 +225,7 @@ export function validateSelectorValue(keyDef: SettingsKey, value: unknown): Sett
         break;
       }
       if (typeof value !== "string") return { ok: false, status: 400, error: "expected a string" };
+      if (keyDef.key === "chat.talk_preferences" && value.length > 600) return { ok: false, status: 400, error: "must be 600 characters or fewer" };
       break;
     case "select": {
       const options = range?.options as unknown[] | undefined;

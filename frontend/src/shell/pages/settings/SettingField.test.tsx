@@ -102,3 +102,15 @@ test("a text setting whose default is empty can be saved blank", async () => {
   fireEvent.blur(input);
   await waitFor(() => expect(onChange).toHaveBeenCalledWith(""));
 });
+
+test("talk preference uses a 600 character textarea and saves through the setting callback", async () => {
+  const def = SettingsKey.parse({ key: "chat.talk_preferences", scope: "person", selector: "text", range: { max: 600 }, default: "", label: "How I like to be talked to", help: "Tell every companion how you like to be talked to. Only you see this.", level: "basic", lives_in: "person.memory", honoured_by: ["home"] });
+  const onChange = mock(async () => true);
+  const view = render(<SettingField setting={{ def, resolved: { key: def.key, value: "", source: "default", label: def.label, help: def.help, level: "basic", secret: false } } as MergedSetting} onChange={onChange} onReset={() => {}} />);
+  const textarea = view.getByRole("textbox", { name: def.label }) as HTMLTextAreaElement;
+  expect(textarea.maxLength).toBe(600);
+  expect(view.getByText(def.help!)).toBeTruthy();
+  fireEvent.change(textarea, { target: { value: "Please be warm and explain unfamiliar terms." } });
+  fireEvent.blur(textarea);
+  await waitFor(() => expect(onChange).toHaveBeenCalledWith("Please be warm and explain unfamiliar terms."));
+});

@@ -21,6 +21,7 @@ import { composePersonaPrompt, DEFAULT_PERSONA, WRITTEN_ANSWER_GUIDANCE, INFORMA
 import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js";
 import type { SurfaceClass } from "@/lib/surfaceClass";
 import type { PersonRow } from "@/types";
+import { getPersonSettingValue } from "@/lib/settings";
 import type { PackageManifest } from "@maipai/spec/gen/ts/manifest.js";
 import type { SafetyResult } from "@maipai/spec/gen/ts/safety-result.js";
 import type { TurnSignal } from "@maipai/spec/gen/ts/turn-signal.js";
@@ -366,10 +367,12 @@ export function capSection(text: string, maxChars: number): string {
  * companion/rules/naturalness sections it composes with are unchanged
  * (the spoken persona fragments stay, as the designed fallback until
  * EVAL-03). */
-export function buildStablePrefix(persona: Persona = DEFAULT_PERSONA, surfaceClass: SurfaceClass = "spoken", topicBlock = "", identityName?: string): string {
+export function buildStablePrefix(persona: Persona = DEFAULT_PERSONA, surfaceClass: SurfaceClass = "spoken", topicBlock = "", identityName?: string, person?: PersonRow): string {
   const prefix = stablePrefixBody(persona, surfaceClass, identityName);
+  const preference = person ? getPersonSettingValue(person, "chat.talk_preferences") : "";
+  const withPreference = typeof preference === "string" && preference.length > 0 ? `${prefix}\n\nHow this person likes to be talked to: ${preference}` : prefix;
   // MINOR-TOPICS-01c: the sensitive-subject block follows the persona sections; "" (an adult) adds nothing.
-  return topicBlock.length > 0 ? `${prefix}\n\n${topicBlock}` : prefix;
+  return topicBlock.length > 0 ? `${withPreference}\n\n${topicBlock}` : withPreference;
 }
 
 function stablePrefixBody(persona: Persona, surfaceClass: SurfaceClass, identityName?: string): string {
