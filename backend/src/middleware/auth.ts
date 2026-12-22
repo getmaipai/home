@@ -225,10 +225,13 @@ function authenticate(c: Context<AppEnv>): PersonRow | Response {
 
   const deviceId = resolveSessionDeviceId(token);
   const device = deviceId ? getDeviceById(deviceId) : null;
+  const gatewayDevice = c.req.header("x-maipai-gateway-device");
   // A session naming a device whose row is gone fails closed too: it cannot
   // happen today (the FK and deleteDevice()), but it must never read as an
   // unscoped person session if it ever does.
   if (deviceId && !device) return c.json({ error: "Unauthorized" }, 401);
+  // The gateway header may bind a device session more tightly, never grant access to a human session or another device.
+  if (gatewayDevice && (!deviceId || deviceId !== gatewayDevice)) return c.json({ error: "Forbidden" }, 403);
   if (device?.kind === "robot" && !robotsEnabled() && !robotSocketUpgrade(c)) return c.json({ error: ROBOTS_OFF_MESSAGE }, 403);
   if (device?.kind === "robot" && !robotSessionMayReach(c.req.method, c.req.path, device.capabilities)) {
     return c.json({ error: "Forbidden" }, 403);
