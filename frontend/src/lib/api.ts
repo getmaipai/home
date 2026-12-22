@@ -27,6 +27,10 @@ import type { SetupState } from "@maipai/spec/gen/ts/setup-state.js";
 import type { File as FileRecord } from "@maipai/spec/gen/ts/file.js";
 import type { List as ListRecord } from "@maipai/spec/gen/ts/list.js";
 import type { Alarm } from "@maipai/spec/gen/ts/alarm.js";
+import type { CameraAlertRule } from "@maipai/spec/gen/ts/camera-alert-rule.js";
+export type { CameraAlertRule } from "@maipai/spec/gen/ts/camera-alert-rule.js";
+
+export type CameraAlertPreview = { result: number; send: boolean; reason: string; text: string };
 
 export type HouseScheduleItem = { id: string; what: string; when: string; state: "active" | "paused"; note: string | null };
 export type McpConnectorView = { id: string; name: string; enabled: boolean; transport: { kind: "http"; url: string } | { kind: "stdio"; command: string; args: string[] }; pins: Record<string, string>; tools: { name: string; description: string; changed: boolean; approved: boolean }[] };
@@ -1222,6 +1226,11 @@ export interface HeldBack { since: string; surfaces: Array<{ surface: "news" | "
 export type Connector = { id: string; type: string; instance: string; label: string; address: string; status_page: string };
 
 export const api = {
+  cameraAlertRules: () => request<CameraAlertRule[]>("/api/camera-alert-rules"),
+  createCameraAlertRule: (rule: CameraAlertRule) => request<CameraAlertRule>("/api/camera-alert-rules", { method: "POST", body: JSON.stringify(rule) }),
+  updateCameraAlertRule: (id: string, rule: CameraAlertRule) => request<CameraAlertRule>(`/api/camera-alert-rules/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(rule) }),
+  deleteCameraAlertRule: (id: string) => request<void>(`/api/camera-alert-rules/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  previewCameraAlertRule: (rule: CameraAlertRule) => request<CameraAlertPreview[]>("/api/camera-alert-rules/preview", { method: "POST", body: JSON.stringify({ rule }) }),
   installComponent: (id: string) => request<{ job: string | null; component: string }>(`/api/components/${encodeURIComponent(id)}/install`, { method: "POST", body: JSON.stringify({}) }),
   sceneWeatherAlerts: () => request<Array<{ id: string; event: string; severity: string; headline: string; ends: string; dismissed: "none" | "you" | "household" }>>("/api/scene/alerts"),
   lists: () => request<ListRecord[]>("/api/lists"),
