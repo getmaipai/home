@@ -1,0 +1,65 @@
+import { and, eq, isNull } from "drizzle-orm";
+import { db } from "@/db";
+import { codingSessions, conversations } from "@/db/schema";
+import { audienceBand } from "@/lib/audience";
+import { codeAdmission } from "@/lib/apiKeys";
+import { newConversationId } from "@/lib/id";
+import { nextHlc } from "@/lib/hlc";
+import type { PersonRow } from "@/types";
+
+function admittedAdult(actor: PersonRow): boolean {
+  return audienceBand(actor) === "adult" && codeAdmission(actor) === "ok";
+}
+
+/** Ensure one owner's live Code session has its ordinary chat identity. Existing attachments are never changed. */
+export function ensureWorkspaceConversation(actor: PersonRow, sessionId: string): boolean {
+  if (!admittedAdult(actor)) return false;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return db.transaction((tx) => {
+      const session = tx.select().from(codingSessions).where(and(
+        eq(codingSessions.id, sessionId), eq(codingSessions.personId, actor.id), isNull(codingSessions.deletedAt),
+      )).get();
+      if (!session) return false;
+      if (tx.select({ id: conversations.id }).from(conversations).where(eq(conversations.codingSessionId, session.id)).get()) return false;
+      tx.insert(conversations).values({
+        id: newConversationId(), personId: actor.id, surface: "chat", placement: "chat", mode: "chat",
+        codingSessionId: session.id, title: session.title, pinned: session.pinnedAt !== null,
+        archived: session.archivedAt !== null, status: "open", source: "hub", hlc: nextHlc(),
+        createdAt: session.createdAt, updatedAt: session.updatedAt,
+      }).run();
+      return true;
+      }, { behavior: "immediate" });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/SQLITE_BUSY|database is locked/i.test(message) && attempt < 2) {
+        // The immediate transaction plus SQLite's busy timeout normally waits;
+        // retry briefly for a competing process that still reports BUSY.
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20 * (attempt + 1));
+        continue;
+      }
+    // Session titles and repository details never enter logs. Count and ids are enough to locate a failed row.
+    console.error(`[codeWorkspaceConversations] failed session=${sessionId} actor=${actor.id} created=0`);
+    return false;
+    }
+  }
+  return false;
+}
+
+/** Ensure every eligible live session for this admitted owner, isolating each row's transaction and failure. */
+export function ensureWorkspaceConversationsFor(actor: PersonRow): number {
+  if (!admittedAdult(actor)) return 0;
+  const ids = db.select({ id: codingSessions.id }).from(codingSessions).where(and(
+    eq(codingSessions.personId, actor.id), isNull(codingSessions.deletedAt),
+  )).all().map((row) => row.id);
+  afterWorkspaceSessionSelection?.(ids);
+  let created = 0;
+  for (const id of ids) if (ensureWorkspaceConversation(actor, id)) created++;
+  return created;
+}
+
+// Test seam for the select/transaction race; production callers leave it unset.
+let afterWorkspaceSessionSelection: ((ids: string[]) => void) | undefined;
+export function setAfterWorkspaceSessionSelectionForTest(hook?: (ids: string[]) => void): void {
+  afterWorkspaceSessionSelection = hook;
+}
