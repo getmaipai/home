@@ -12804,6 +12804,1464 @@
         }
       }
     },
+    "/api/camera-alert-rules": {
+      "get": {
+        "tags": [
+          "Camera alerts"
+        ],
+        "summary": "List camera alert rules",
+        "responses": {
+          "200": {
+            "description": "Rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^alert-rule-[a-z0-9-]+$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "cameras": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^source-[a-z0-9-]+$"
+                        },
+                        "description": "Camera source ids. Empty means every camera an admin added."
+                      },
+                      "match": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "person",
+                              "known_person",
+                              "unknown_person",
+                              "vehicle",
+                              "known_plate",
+                              "unknown_plate",
+                              "package_left",
+                              "package_taken",
+                              "carrier",
+                              "animal"
+                            ]
+                          },
+                          "carriers": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9_]{2,40}$",
+                              "description": "A carrier or brand id: amazon, ups, fedex, usps, dhl, or a brand an admin taught (lower case, underscores)."
+                            },
+                            "description": "For kind carrier: which brands. Empty means any carrier."
+                          },
+                          "plates": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "description": "For kind known_plate: plate memory labels. Empty means any known plate."
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "zones": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "description": "Source zone names. Empty means any zone."
+                      },
+                      "when": {
+                        "type": "object",
+                        "properties": {
+                          "windows": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "days": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 6
+                                  },
+                                  "minItems": 1,
+                                  "description": "0 is Sunday."
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                                },
+                                "to": {
+                                  "type": "string",
+                                  "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                                }
+                              },
+                              "required": [
+                                "days",
+                                "from",
+                                "to"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "Local times the rule is live. Empty means all day every day. A window whose `to` is before `from` runs past midnight."
+                          },
+                          "home_mode": {
+                            "type": "string",
+                            "enum": [
+                              "any",
+                              "away",
+                              "home"
+                            ],
+                            "default": "any"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "min_confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "default": 0.7
+                      },
+                      "cooldown": {
+                        "type": "object",
+                        "properties": {
+                          "seconds": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 86400
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "camera",
+                              "rule",
+                              "object"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "seconds",
+                          "scope"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "recipients": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "minItems": 1,
+                        "description": "Adult person ids an admin named. Never a child or teen; Home checks the band when it sends."
+                      },
+                      "channels": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "in_app",
+                            "telegram",
+                            "bark",
+                            "robot"
+                          ]
+                        },
+                        "minItems": 1,
+                        "description": "Outside channels (telegram, bark) carry only I19 lines: carrier, vehicle, plate label or package, never a face or a name."
+                      },
+                      "wording": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9_]{1,40}$",
+                        "default": "narration",
+                        "description": "The fixed template id. `narration` uses the result's template line."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "enabled",
+                      "cameras",
+                      "match",
+                      "zones",
+                      "when",
+                      "cooldown",
+                      "recipients",
+                      "channels"
+                    ],
+                    "additionalProperties": false,
+                    "description": "One admin-made camera alert rule (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Camera alerts"
+        ],
+        "summary": "Create a camera alert rule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^alert-rule-[a-z0-9-]+$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "cameras": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^source-[a-z0-9-]+$"
+                    },
+                    "description": "Camera source ids. Empty means every camera an admin added."
+                  },
+                  "match": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "person",
+                          "known_person",
+                          "unknown_person",
+                          "vehicle",
+                          "known_plate",
+                          "unknown_plate",
+                          "package_left",
+                          "package_taken",
+                          "carrier",
+                          "animal"
+                        ]
+                      },
+                      "carriers": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9_]{2,40}$",
+                          "description": "A carrier or brand id: amazon, ups, fedex, usps, dhl, or a brand an admin taught (lower case, underscores)."
+                        },
+                        "description": "For kind carrier: which brands. Empty means any carrier."
+                      },
+                      "plates": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 80
+                        },
+                        "description": "For kind known_plate: plate memory labels. Empty means any known plate."
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "zones": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "description": "Source zone names. Empty means any zone."
+                  },
+                  "when": {
+                    "type": "object",
+                    "properties": {
+                      "windows": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "days": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 6
+                              },
+                              "minItems": 1,
+                              "description": "0 is Sunday."
+                            },
+                            "from": {
+                              "type": "string",
+                              "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                            },
+                            "to": {
+                              "type": "string",
+                              "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                            }
+                          },
+                          "required": [
+                            "days",
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "description": "Local times the rule is live. Empty means all day every day. A window whose `to` is before `from` runs past midnight."
+                      },
+                      "home_mode": {
+                        "type": "string",
+                        "enum": [
+                          "any",
+                          "away",
+                          "home"
+                        ],
+                        "default": "any"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "min_confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.7
+                  },
+                  "cooldown": {
+                    "type": "object",
+                    "properties": {
+                      "seconds": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 86400
+                      },
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "camera",
+                          "rule",
+                          "object"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "seconds",
+                      "scope"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "recipients": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1,
+                    "description": "Adult person ids an admin named. Never a child or teen; Home checks the band when it sends."
+                  },
+                  "channels": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "in_app",
+                        "telegram",
+                        "bark",
+                        "robot"
+                      ]
+                    },
+                    "minItems": 1,
+                    "description": "Outside channels (telegram, bark) carry only I19 lines: carrier, vehicle, plate label or package, never a face or a name."
+                  },
+                  "wording": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,40}$",
+                    "default": "narration",
+                    "description": "The fixed template id. `narration` uses the result's template line."
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "enabled",
+                  "cameras",
+                  "match",
+                  "zones",
+                  "when",
+                  "cooldown",
+                  "recipients",
+                  "channels"
+                ],
+                "additionalProperties": false,
+                "description": "One admin-made camera alert rule (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^alert-rule-[a-z0-9-]+$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^source-[a-z0-9-]+$"
+                      },
+                      "description": "Camera source ids. Empty means every camera an admin added."
+                    },
+                    "match": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "person",
+                            "known_person",
+                            "unknown_person",
+                            "vehicle",
+                            "known_plate",
+                            "unknown_plate",
+                            "package_left",
+                            "package_taken",
+                            "carrier",
+                            "animal"
+                          ]
+                        },
+                        "carriers": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9_]{2,40}$",
+                            "description": "A carrier or brand id: amazon, ups, fedex, usps, dhl, or a brand an admin taught (lower case, underscores)."
+                          },
+                          "description": "For kind carrier: which brands. Empty means any carrier."
+                        },
+                        "plates": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "description": "For kind known_plate: plate memory labels. Empty means any known plate."
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "zones": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "description": "Source zone names. Empty means any zone."
+                    },
+                    "when": {
+                      "type": "object",
+                      "properties": {
+                        "windows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "days": {
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 6
+                                },
+                                "minItems": 1,
+                                "description": "0 is Sunday."
+                              },
+                              "from": {
+                                "type": "string",
+                                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                              },
+                              "to": {
+                                "type": "string",
+                                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                              }
+                            },
+                            "required": [
+                              "days",
+                              "from",
+                              "to"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Local times the rule is live. Empty means all day every day. A window whose `to` is before `from` runs past midnight."
+                        },
+                        "home_mode": {
+                          "type": "string",
+                          "enum": [
+                            "any",
+                            "away",
+                            "home"
+                          ],
+                          "default": "any"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "min_confidence": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "default": 0.7
+                    },
+                    "cooldown": {
+                      "type": "object",
+                      "properties": {
+                        "seconds": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 86400
+                        },
+                        "scope": {
+                          "type": "string",
+                          "enum": [
+                            "camera",
+                            "rule",
+                            "object"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "seconds",
+                        "scope"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "recipients": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "minItems": 1,
+                      "description": "Adult person ids an admin named. Never a child or teen; Home checks the band when it sends."
+                    },
+                    "channels": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "in_app",
+                          "telegram",
+                          "bark",
+                          "robot"
+                        ]
+                      },
+                      "minItems": 1,
+                      "description": "Outside channels (telegram, bark) carry only I19 lines: carrier, vehicle, plate label or package, never a face or a name."
+                    },
+                    "wording": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]{1,40}$",
+                      "default": "narration",
+                      "description": "The fixed template id. `narration` uses the result's template line."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "enabled",
+                    "cameras",
+                    "match",
+                    "zones",
+                    "when",
+                    "cooldown",
+                    "recipients",
+                    "channels"
+                  ],
+                  "additionalProperties": false,
+                  "description": "One admin-made camera alert rule (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid rule or recipient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/camera-alert-rules/{id}": {
+      "put": {
+        "tags": [
+          "Camera alerts"
+        ],
+        "summary": "Update a camera alert rule",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^alert-rule-[a-z0-9-]+$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^alert-rule-[a-z0-9-]+$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "cameras": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^source-[a-z0-9-]+$"
+                    },
+                    "description": "Camera source ids. Empty means every camera an admin added."
+                  },
+                  "match": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "person",
+                          "known_person",
+                          "unknown_person",
+                          "vehicle",
+                          "known_plate",
+                          "unknown_plate",
+                          "package_left",
+                          "package_taken",
+                          "carrier",
+                          "animal"
+                        ]
+                      },
+                      "carriers": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9_]{2,40}$",
+                          "description": "A carrier or brand id: amazon, ups, fedex, usps, dhl, or a brand an admin taught (lower case, underscores)."
+                        },
+                        "description": "For kind carrier: which brands. Empty means any carrier."
+                      },
+                      "plates": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 80
+                        },
+                        "description": "For kind known_plate: plate memory labels. Empty means any known plate."
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "zones": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "description": "Source zone names. Empty means any zone."
+                  },
+                  "when": {
+                    "type": "object",
+                    "properties": {
+                      "windows": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "days": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 6
+                              },
+                              "minItems": 1,
+                              "description": "0 is Sunday."
+                            },
+                            "from": {
+                              "type": "string",
+                              "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                            },
+                            "to": {
+                              "type": "string",
+                              "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                            }
+                          },
+                          "required": [
+                            "days",
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "description": "Local times the rule is live. Empty means all day every day. A window whose `to` is before `from` runs past midnight."
+                      },
+                      "home_mode": {
+                        "type": "string",
+                        "enum": [
+                          "any",
+                          "away",
+                          "home"
+                        ],
+                        "default": "any"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "min_confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.7
+                  },
+                  "cooldown": {
+                    "type": "object",
+                    "properties": {
+                      "seconds": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 86400
+                      },
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "camera",
+                          "rule",
+                          "object"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "seconds",
+                      "scope"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "recipients": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1,
+                    "description": "Adult person ids an admin named. Never a child or teen; Home checks the band when it sends."
+                  },
+                  "channels": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "in_app",
+                        "telegram",
+                        "bark",
+                        "robot"
+                      ]
+                    },
+                    "minItems": 1,
+                    "description": "Outside channels (telegram, bark) carry only I19 lines: carrier, vehicle, plate label or package, never a face or a name."
+                  },
+                  "wording": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,40}$",
+                    "default": "narration",
+                    "description": "The fixed template id. `narration` uses the result's template line."
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "enabled",
+                  "cameras",
+                  "match",
+                  "zones",
+                  "when",
+                  "cooldown",
+                  "recipients",
+                  "channels"
+                ],
+                "additionalProperties": false,
+                "description": "One admin-made camera alert rule (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^alert-rule-[a-z0-9-]+$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^source-[a-z0-9-]+$"
+                      },
+                      "description": "Camera source ids. Empty means every camera an admin added."
+                    },
+                    "match": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "person",
+                            "known_person",
+                            "unknown_person",
+                            "vehicle",
+                            "known_plate",
+                            "unknown_plate",
+                            "package_left",
+                            "package_taken",
+                            "carrier",
+                            "animal"
+                          ]
+                        },
+                        "carriers": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9_]{2,40}$",
+                            "description": "A carrier or brand id: amazon, ups, fedex, usps, dhl, or a brand an admin taught (lower case, underscores)."
+                          },
+                          "description": "For kind carrier: which brands. Empty means any carrier."
+                        },
+                        "plates": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "description": "For kind known_plate: plate memory labels. Empty means any known plate."
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "zones": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "description": "Source zone names. Empty means any zone."
+                    },
+                    "when": {
+                      "type": "object",
+                      "properties": {
+                        "windows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "days": {
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 6
+                                },
+                                "minItems": 1,
+                                "description": "0 is Sunday."
+                              },
+                              "from": {
+                                "type": "string",
+                                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                              },
+                              "to": {
+                                "type": "string",
+                                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                              }
+                            },
+                            "required": [
+                              "days",
+                              "from",
+                              "to"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Local times the rule is live. Empty means all day every day. A window whose `to` is before `from` runs past midnight."
+                        },
+                        "home_mode": {
+                          "type": "string",
+                          "enum": [
+                            "any",
+                            "away",
+                            "home"
+                          ],
+                          "default": "any"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "min_confidence": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "default": 0.7
+                    },
+                    "cooldown": {
+                      "type": "object",
+                      "properties": {
+                        "seconds": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 86400
+                        },
+                        "scope": {
+                          "type": "string",
+                          "enum": [
+                            "camera",
+                            "rule",
+                            "object"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "seconds",
+                        "scope"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "recipients": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "minItems": 1,
+                      "description": "Adult person ids an admin named. Never a child or teen; Home checks the band when it sends."
+                    },
+                    "channels": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "in_app",
+                          "telegram",
+                          "bark",
+                          "robot"
+                        ]
+                      },
+                      "minItems": 1,
+                      "description": "Outside channels (telegram, bark) carry only I19 lines: carrier, vehicle, plate label or package, never a face or a name."
+                    },
+                    "wording": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]{1,40}$",
+                      "default": "narration",
+                      "description": "The fixed template id. `narration` uses the result's template line."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "enabled",
+                    "cameras",
+                    "match",
+                    "zones",
+                    "when",
+                    "cooldown",
+                    "recipients",
+                    "channels"
+                  ],
+                  "additionalProperties": false,
+                  "description": "One admin-made camera alert rule (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid rule or recipient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Camera alerts"
+        ],
+        "summary": "Delete a camera alert rule",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^alert-rule-[a-z0-9-]+$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Sign in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/camera-alert-rules/preview": {
+      "post": {
+        "tags": [
+          "Camera alerts"
+        ],
+        "summary": "Preview a rule against recent recognitions without sending notices",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rule": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^alert-rule-[a-z0-9-]+$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "cameras": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^source-[a-z0-9-]+$"
+                        },
+                        "description": "Camera source ids. Empty means every camera an admin added."
+                      },
+                      "match": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "person",
+                              "known_person",
+                              "unknown_person",
+                              "vehicle",
+                              "known_plate",
+                              "unknown_plate",
+                              "package_left",
+                              "package_taken",
+                              "carrier",
+                              "animal"
+                            ]
+                          },
+                          "carriers": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9_]{2,40}$",
+                              "description": "A carrier or brand id: amazon, ups, fedex, usps, dhl, or a brand an admin taught (lower case, underscores)."
+                            },
+                            "description": "For kind carrier: which brands. Empty means any carrier."
+                          },
+                          "plates": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "description": "For kind known_plate: plate memory labels. Empty means any known plate."
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "zones": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "description": "Source zone names. Empty means any zone."
+                      },
+                      "when": {
+                        "type": "object",
+                        "properties": {
+                          "windows": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "days": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 6
+                                  },
+                                  "minItems": 1,
+                                  "description": "0 is Sunday."
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                                },
+                                "to": {
+                                  "type": "string",
+                                  "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                                }
+                              },
+                              "required": [
+                                "days",
+                                "from",
+                                "to"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "Local times the rule is live. Empty means all day every day. A window whose `to` is before `from` runs past midnight."
+                          },
+                          "home_mode": {
+                            "type": "string",
+                            "enum": [
+                              "any",
+                              "away",
+                              "home"
+                            ],
+                            "default": "any"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "min_confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "default": 0.7
+                      },
+                      "cooldown": {
+                        "type": "object",
+                        "properties": {
+                          "seconds": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 86400
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "camera",
+                              "rule",
+                              "object"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "seconds",
+                          "scope"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "recipients": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "minItems": 1,
+                        "description": "Adult person ids an admin named. Never a child or teen; Home checks the band when it sends."
+                      },
+                      "channels": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "in_app",
+                            "telegram",
+                            "bark",
+                            "robot"
+                          ]
+                        },
+                        "minItems": 1,
+                        "description": "Outside channels (telegram, bark) carry only I19 lines: carrier, vehicle, plate label or package, never a face or a name."
+                      },
+                      "wording": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9_]{1,40}$",
+                        "default": "narration",
+                        "description": "The fixed template id. `narration` uses the result's template line."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "enabled",
+                      "cameras",
+                      "match",
+                      "zones",
+                      "when",
+                      "cooldown",
+                      "recipients",
+                      "channels"
+                    ],
+                    "additionalProperties": false,
+                    "description": "One admin-made camera alert rule (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
+                  }
+                },
+                "required": [
+                  "rule"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Preview verdicts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "result": {
+                        "type": "number"
+                      },
+                      "send": {
+                        "type": "boolean"
+                      },
+                      "reason": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "result",
+                      "send",
+                      "reason",
+                      "text"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/jobs": {
       "get": {
         "tags": [

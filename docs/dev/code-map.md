@@ -1410,7 +1410,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/pendingLogin.ts` | issuePendingLogin, consumePendingLogin, getPendingLoginPerson, __resetPendingLoginsForTests, __pendingLoginTtlForTests |
 | `backend/src/lib/peopleGate.ts` | GATE_DIRECTION_TOLERANCE_DEG, GATE_MAX_ALIGN_MS, GATE_MIN_FACE_PX, GATE_MAX_FACE_AGE_MS, sourceEvidenceSchema, sourceGateVerdict |
 | `backend/src/lib/perception/actionWindow.ts` | WINDOW_MS, createActionWindow |
+| `backend/src/lib/perception/alertRules.ts` | evaluate |
 | `backend/src/lib/perception/arrivals.ts` | noteFaces, markGreeted, __resetArrivalsForTests |
+| `backend/src/lib/perception/cameraAlertStore.ts` | listCameraAlertRules, getCameraAlertRule, saveCameraAlertRule, deleteCameraAlertRule |
 | `backend/src/lib/perception/cameraSource.ts` | __setCameraFetchForTests, cameraFetch, CAMERA_TIMEOUT_MS, requireAdultActor, lookCameraAllowed, requireCameraAdded |
 | `backend/src/lib/perception/careSensors.ts` | initialCareState, careRecipients, careNoticeText, observeSensor, careTick |
 | `backend/src/lib/perception/carrier.ts` | CARRIERS, checkCarriers |
@@ -1419,7 +1421,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/chatVideo.ts` | MAX_FRAMES, answerVideo |
 | `backend/src/lib/perception/companionPresence.ts` | presenceOf, companionPresenceFor, pictureInterestsNote |
 | `backend/src/lib/perception/frigateEvents.ts` | FRIGATE_NOTICE_TEXT, createFrigateNotices |
-| `backend/src/lib/perception/frigateMqtt.ts` | createFrigateIngest, startFrigateIngestFromSettings, recentFrigateRecognitions |
+| `backend/src/lib/perception/frigateMqtt.ts` | deliverRecognitionToCameraAlerts, createFrigateIngest, startFrigateIngestFromSettings, __setRecentFrigateRecognitionsForTests, recentFrigateRecognitions |
 | `backend/src/lib/perception/greetOnArrival.ts` | greetArrivals |
 | `backend/src/lib/perception/greetingLine.ts` | greetingLine |
 | `backend/src/lib/perception/heardFact.ts` | saysSomethingLasting, noteHeardFact |
