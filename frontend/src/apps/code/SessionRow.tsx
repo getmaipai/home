@@ -56,7 +56,7 @@ export function SessionRow({ session, currentId, actions, onOpen, mobile = false
   const archived = Boolean(session.archived_at);
   const unread = rowMarker(session, currentId) === "unread";
   // CODE-FIX-01: a failed row says why in one plain line and offers Retry; the red dot is off once it is opened or retried.
-  const failedLine = session.state === "failed" ? (session.failure ?? null) : null;
+  const failedLine = session.state === "failed" || session.state === "blocked" ? (session.failure ?? null) : null;
   // W2-H: a session waiting on you says why in one plain supporting line under its title.
   const waitingLine = session.state === "needs_you" ? (session.waiting_reason ?? null) : null;
   const where = whereWords(session.repo);

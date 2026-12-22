@@ -11,6 +11,7 @@ describe("rowMarker", () => {
     expect(rowMarker(row("a", { state: "needs_you", unread: true }), "a")).toBe("needs_you");
     for (const state of ["working", "starting", "queued"] as const) expect(rowMarker(row("a", { state }), "a")).toBe("working");
     expect(rowMarker(row("a", { state: "failed" }), undefined)).toBe("failed");
+    expect(rowMarker(row("a", { state: "blocked" }), undefined)).toBe("failed");
   });
   test("unread shows for a session that is not open and never for the open one", () => {
     expect(rowMarker(row("a", { unread: true }), "b")).toBe("unread");
@@ -25,6 +26,7 @@ describe("rowMarker", () => {
     // CODE-FIX-01: a failed session that is open is marked seen too, so its red dot goes.
     expect(needsSeenMark(row("a", { state: "failed" }), "a")).toBe(true);
     expect(needsSeenMark(row("a", { state: "failed" }), "b")).toBe(false);
+    expect(needsSeenMark(row("a", { state: "blocked" }), "a")).toBe(true);
   });
 });
 

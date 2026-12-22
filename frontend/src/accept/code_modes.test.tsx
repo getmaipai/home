@@ -14,7 +14,7 @@ const session: CodeSession = {
 };
 
 
-function Picker({ apply }: { apply: (mode: "plan" | "ask" | "auto_edit") => void }) {
+function Picker({ apply }: { apply: (mode: CodeSession["mode"]) => void }) {
   const confirm = useSelfEditConfirm(apply);
   return <><button type="button" onClick={() => confirm.pick("auto_edit")}>self</button><button type="button" onClick={() => confirm.pick("plan")}>plan</button>{confirm.dialog}</>;
 }

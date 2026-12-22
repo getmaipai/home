@@ -119,7 +119,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   useEffect(() => { if (!busyNow) return; setNow(Date.now()); const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, [busyNow]);
   const lastPart = list[list.length - 1]?.parts[list[list.length - 1]!.parts.length - 1];
   const stoppedCode = lastPart?.type === "stopped" ? lastPart.code : undefined;
-  const failed = state === "failed" || (!busyNow && lastPart?.type === "stopped" && lastPart.reason === "error");
+  const failed = state === "failed" || state === "blocked" || (!busyNow && lastPart?.type === "stopped" && lastPart.reason === "error");
   const { refetch: checkReady } = ready;
   // Warm the sandbox when the session opens: the first message then pays no sandbox start (best effort, nothing waits on it).
   useEffect(() => { void codeApi.warm(id); }, [id]);
@@ -216,6 +216,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
               onWhere: () => setPermissionsOpen(true), onNewSession: () => setNewOpen(true), ...(view.data.runs_on ? { runsOn: view.data.runs_on } : {}),
               onRetry: () => void run(() => codeApi.retry(id), i18n._({ id: "Could not retry. Try again.", message: "Could not retry. Try again." })),
               failure: failed ? `${session.failure ?? stopWords("error", stoppedCode)}${ready.data && !ready.data.ready && ready.data.first_missing ? ` ${ready.data.first_missing.say} ${i18n._({ id: "Who can fix this: {who}.", message: "Who can fix this: {who}.", values: { who: ready.data.first_missing.who } })}` : ""}` : null,
+              retryAllowed: session.state !== "blocked",
               onMode: confirmMode.pick,
               onAnswer: (rid, answer, scope) => void run(() => codeApi.answer(id, rid, answer, scope ?? "once"), i18n._({ id: "Could not send your answer. Try again.", message: "Could not send your answer. Try again." })),
               onCancelQueued: (qid) => void run(() => codeApi.cancelQueued(id, qid), i18n._({ id: "That message is not waiting any more.", message: "That message is not waiting any more." })),

@@ -18,7 +18,8 @@ import type { Database } from "bun:sqlite";
 // CODE-02: coding_sessions.tests
 // MEM-01: memory_records.evidence
 // CODE-12: mcp_connectors table with tool pins
-export const CURRENT_SCHEMA_VERSION = 208;
+// CODE-13: coding_sessions unattended cycle history
+export const CURRENT_SCHEMA_VERSION = 209;
 
 export class SchemaTooNewError extends Error {
   constructor(

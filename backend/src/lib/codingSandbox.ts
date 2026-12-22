@@ -21,6 +21,7 @@ import { codingSessions } from "@/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import type { CodingSandbox } from "@/lib/codingTurns";
 import { makeDirAsync } from "@/lib/classFolders";
+import { isPushCommand } from "@/lib/codingUnattended";
 
 export type SandboxFailure = "unavailable" | "lock_not_ready" | "bad_request" | "feature_missing" | "failed";
 export class SandboxClientError extends Error {
@@ -96,6 +97,10 @@ export function createStackSandbox(getClient: () => Pick<StackClient, "sandboxCa
     async stop(sessionId) { const res = await call("POST", `${base(sandboxIdOf(sessionId))}/stop`); if (res.status !== 200 && res.status !== 404) await refuse(res, "stop"); await res.body?.cancel().catch(() => undefined); },
     async destroy(sessionId) { const res = await call("DELETE", base(sandboxIdOf(sessionId))); if (res.status !== 200 && res.status !== 404) await refuse(res, "delete"); await res.body?.cancel().catch(() => undefined); },
     async *exec(input) {
+      const session = sessionRowById(input.sessionId);
+      if (session?.mode === "unattended" && isPushCommand(input.argv)) {
+        throw new SandboxClientError("bad_request", "Pushing is not allowed in an unattended run.");
+      }
       const res = await call("POST", `${base(sandboxIdOf(input.sessionId))}/exec`, { argv: input.argv, ...(input.cwd ? { cwd: input.cwd } : {}), ...(input.env ? { env: input.env } : {}) }, input.signal);
       if (res.status !== 200 || !res.body) return await refuse(res, "exec");
       const reader = res.body.getReader(); const decoder = new TextDecoder(); let buffer = ""; let exited = false;

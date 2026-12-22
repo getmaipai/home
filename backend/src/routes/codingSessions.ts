@@ -9,7 +9,6 @@ import { getCookie } from "hono/cookie";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { sessionKeyOf } from "@/lib/adultLock";
-import { CodingSession } from "@maipai/spec/gen/ts/coding-session.js";
 import { CodingEvent } from "@maipai/spec/gen/ts/coding-event.js";
 import {
   CodingSessionError, createCodingSession, offeredCodingTiers, CreateCodingSessionInput, getCodingSession, listCodingSessions, setSessionMode, setSessionTier, codingSessionRefusal,
@@ -88,7 +87,7 @@ const ViewSchema = z.object({
 const createR = createRoute({
   method: "post", path: "/", tags: ["Code"], summary: "Start a Code session (the tier is the person's stored choice)", middleware: [requireAuth] as const,
   request: { body: { content: { "application/json": { schema: CreateCodingSessionInput } } } },
-  responses: { 201: { content: { "application/json": { schema: CodingSession } }, description: "The new session." }, ...errorResponses(errors) },
+  responses: { 201: { content: { "application/json": { schema: CodingSessionListed } }, description: "The new session." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(createR, async (c) => {
   // CODE-FIX-02: a session is never started into a certain failure. The access rules answer first (their copy is the household's); then the readiness check, asked fresh.
@@ -146,7 +145,7 @@ codingSessionsRoutes.openapi(getR, async (c) => {
 const modeR = createRoute({
   method: "put", path: "/{id}/mode", tags: ["Code"], summary: "Switch the session's permission mode; it applies at the next message", middleware: [requireAuth] as const,
   request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ mode: z.enum(["plan", "ask", "auto_edit"]) }).strict() } } } },
-  responses: { 200: { content: { "application/json": { schema: CodingSession } }, description: "The session with its new mode." }, ...errorResponses(errors) },
+  responses: { 200: { content: { "application/json": { schema: CodingSessionListed } }, description: "The session with its new mode." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(modeR, (c) => {
   try { return c.json(setSessionMode(c.get("person"), c.req.valid("param").id, c.req.valid("json").mode), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
@@ -155,7 +154,7 @@ codingSessionsRoutes.openapi(modeR, (c) => {
 const tierR = createRoute({
   method: "put", path: "/{id}/tier", tags: ["Code"], summary: "Switch the session's stored tier; it applies at the next message", middleware: [requireAuth] as const,
   request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ tier: Tier }).strict() } } } },
-  responses: { 200: { content: { "application/json": { schema: CodingSession } }, description: "The session with its new tier." }, ...errorResponses(errors) },
+  responses: { 200: { content: { "application/json": { schema: CodingSessionListed } }, description: "The session with its new tier." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(tierR, (c) => {
   try { return c.json(setSessionTier(c.get("person"), c.req.valid("param").id, c.req.valid("json").tier), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }

@@ -27,6 +27,7 @@ import { trigger } from "@/lib/notifications";
 import { readChangeSummary } from "@/lib/codingChanges";
 import { revertInstallArtifacts } from "@/lib/codingAgentDefaults";
 import { testCommandFor, summarizeTestOutput } from "@/lib/codingTestStamp";
+import { nextAction } from "@/lib/codingUnattended";
 import type { ExecChunk } from "@/lib/codingSandbox";
 import { appendCodingMessage, hasUnansweredQuestion, lastErrorStopCode, lastUserText, listCodingMessages, listQuestionParts, replaceCodingMessageParts } from "@/lib/codingTranscript";
 import { recordCodingEvent } from "@/lib/codingEvents";
@@ -368,6 +369,15 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
     if (!computerOfEnvironment(environmentId)) {
       await recordChanges(rt, turn.sessionId, turn.personId);
       await recordTests(rt, turn.sessionId, turn.personId, wroteFile);
+      const afterTests = getSessionRow(turn.personId, turn.sessionId);
+      if (afterTests?.mode === "unattended" && wroteFile && afterTests.tests) {
+        const cycles = [...(afterTests.unattendedCycles ?? []), { passed: afterTests.tests.exit === 0 }].slice(-10);
+        const action = nextAction(cycles);
+        if (action.kind === "blocked") {
+          cycles[cycles.length - 1] = { passed: false, reason: action.reason };
+          updateSession(turn.sessionId, { unattendedCycles: cycles, state: "blocked", lastActivityAt: new Date().toISOString() });
+        } else updateSession(turn.sessionId, { unattendedCycles: cycles });
+      }
     }
     marks.push(`total=${Date.now() - t0}`); logStages();
     log("turn_done", turn, `in=${result.usage?.input_tokens ?? 0} out=${result.usage?.output_tokens ?? 0}`);
@@ -394,6 +404,7 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   if (refusal) throw new CodingSessionError("not_allowed", refusal);
   if (!runtime) throw new CodingSessionError("not_allowed", "Code sessions are not available on this home yet. Try again after the next update.");
   const session = getSessionRow(person.id, sessionId);
+  if (session?.state === "blocked") throw new CodingSessionError("busy", "This unattended run is blocked after repeated failing test cycles. Review the test results before starting another turn.");
   const notReady = runtimeFor(runtime, session?.environmentId ?? "").agent.ready?.(sessionId);
   if (notReady) throw new CodingSessionError("not_allowed", notReady);
   if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");

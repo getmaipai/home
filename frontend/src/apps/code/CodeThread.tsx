@@ -62,6 +62,7 @@ export interface CodeThreadState {
   failure: string | null;
   /** CODE-FIX-01: run the last message again (the failure card's Retry). */
   onRetry: () => void;
+  retryAllowed?: boolean;
   problem: string;
   notices: readonly string[];
   /** TIER-LEASE-04: the composer was used (the shared lease hook renews the lease; throttled there). */
@@ -257,7 +258,7 @@ const Queue = () => {
     {s.stage && waiting.length === 0 ? <ThinkingIndicator label={s.stage.label} elapsed={s.stage.elapsed} /> : null}
     {s.held.length > 0 ? <PendingActions actions={[...s.held]} /> : null}
     {s.queued.length > 0 ? <MessageQueue width="fill" cancelLabel={i18n._({ id: "Take back", message: "Take back" })} running={s.statusLine} queued={s.queued} onCancel={s.onCancelQueued} onSendNow={s.onSendNow} /> : null}
-    {s.failure ? <StatusCard kind="problem" title={i18n._({ id: "The agent stopped", message: "The agent stopped" })} line={s.failure} action={s.restarted && s.canResume ? { label: i18n._({ id: "Resume", message: "Resume" }), onSelect: s.onResume } : { label: i18n._({ id: "Retry", message: "Retry" }), onSelect: s.onRetry }} /> : null}
+    {s.failure ? <StatusCard kind="problem" title={i18n._({ id: "The agent stopped", message: "The agent stopped" })} line={s.failure} action={s.restarted && s.canResume ? { label: i18n._({ id: "Resume", message: "Resume" }), onSelect: s.onResume } : s.retryAllowed === false ? undefined : { label: i18n._({ id: "Retry", message: "Retry" }), onSelect: s.onRetry }} /> : null}
     {s.problem ? <ErrorState title={s.problem} retrying={false} layout="inline" /> : null}
     {draft ? <DraftRestore {...draft} /> : null}
   </>;

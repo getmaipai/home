@@ -2,7 +2,7 @@
 import { request } from "@/lib/api";
 
 export type CodeTier = "standard" | "boost" | "max";
-export type CodeState = "queued" | "starting" | "working" | "needs_you" | "idle" | "paused" | "done" | "failed" | "archived";
+export type CodeState = "queued" | "starting" | "working" | "needs_you" | "idle" | "paused" | "done" | "failed" | "blocked" | "archived";
 
 export interface CodeSession {
   id: string;
@@ -10,7 +10,7 @@ export interface CodeSession {
   environment_id?: string;
   title: string;
   repo: { kind: "github" | "gitea" | "hub_folder" | "none"; full_name?: string; path?: string; base_branch: string; work_branch: string };
-  mode: "plan" | "ask" | "auto_edit";
+  mode: "plan" | "ask" | "auto_edit" | "unattended";
   state: CodeState;
   tier?: CodeTier;
   changes: { files: number; additions: number; deletions: number };

@@ -26,6 +26,8 @@ import type { PersonRow } from "@/types";
 type Row = typeof codingSessions.$inferSelect;
 /** CODE-UX-01: the spec record plus the owner's own list state. These three are Home's, not shared fields, so they ride beside the spec shape (additive). */
 export const CodingSessionListed = CodingSession.extend({
+  mode: z.enum(["plan", "ask", "auto_edit", "unattended"]),
+  state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]),
   tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable(),
   /** When the owner pinned it, or null. Pinned sessions lead the list, newest pin first. */
   pinned_at: z.string().nullable(),
@@ -40,7 +42,7 @@ export const CodingSessionListed = CodingSession.extend({
   /** W2-I: how many reviews the agent asked for and the owner has not marked reviewed yet. It counts over the whole transcript, whatever state the session is in. */
   reviews_waiting: z.number(),
 });
-const CodingSessionHomeWire = CodingSession.extend({ tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable() });
+const CodingSessionHomeWire = CodingSession.extend({ mode: z.enum(["plan", "ask", "auto_edit", "unattended"]), state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]), tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable() });
 export type CodingSessionWire = z.infer<typeof CodingSessionListed>;
 export type CodingSessionState = Row["state"];
 
@@ -58,7 +60,7 @@ export const CreateCodingSessionInput = z.object({
   environment_id: z.string().regex(/^(cenv-[a-z0-9]{6,}|computer:pc[a-z0-9]{6,})$/),
   /** The folder name on a paired computer. Never a path. */
   folder: z.string().max(100).optional(),
-  mode: z.enum(["plan", "ask", "auto_edit"]).default("ask"),
+  mode: z.enum(["plan", "ask", "auto_edit", "unattended"]).default("ask"),
   /** Absent means the tier the person used last in Code (design 3.2), clamped to what they may run now. */
   tier: z.enum(["standard", "boost", "max"]).optional(),
   network: CodingSession.shape.network.default({ policy: "none", hosts: [] }),
@@ -119,7 +121,8 @@ function wire(row: Row): CodingSessionWire {
   // A later run (a retry that worked, or a new message) moves the activity time past the card, so a kept failure never outlives a good turn.
   const found = row.state === "failed" || row.state === "idle" ? lastErrorStopCode(row.personId, row.id) : null;
   const kept = found && (row.state === "failed" || row.lastActivityAt <= found.at) ? found : null;
-  return { ...spec, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: kept ? codingFailureLine(kept.code) : (row.state === "failed" ? codingFailureLine(null) : null), waiting_reason: waitingReason(row), reviews_waiting: countWaitingReviews(row.personId, row.id) };
+  const blockedReason = row.state === "blocked" ? row.unattendedCycles?.at(-1)?.reason ?? "Stopped after repeated failing test cycles." : null;
+  return { ...spec, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: blockedReason ?? (kept ? codingFailureLine(kept.code) : (row.state === "failed" ? codingFailureLine(null) : null)), waiting_reason: waitingReason(row), reviews_waiting: countWaitingReviews(row.personId, row.id) };
 }
 
 /** What an admin sees (rule 6a): ids, state and tier only. No title, repository or path. */
@@ -210,7 +213,7 @@ export function getCodingSession(person: Pick<PersonRow, "id">, id: string): Cod
 }
 
 /** The one writer of a session's state and counters; every change stamps the clock. */
-export function updateSession(id: string, patch: Partial<Pick<Row, "state" | "tier" | "mode" | "modelId" | "usage" | "lastActivityAt" | "changes" | "tests" | "title" | "pinnedAt" | "archivedAt" | "lastOpenedAt">>): void {
+export function updateSession(id: string, patch: Partial<Pick<Row, "state" | "tier" | "mode" | "modelId" | "usage" | "lastActivityAt" | "changes" | "tests" | "unattendedCycles" | "title" | "pinnedAt" | "archivedAt" | "lastOpenedAt">>): void {
   const at = new Date().toISOString();
   db.update(codingSessions).set({ ...patch, updatedAt: at, hlc: nextHlc() }).where(eq(codingSessions.id, id)).run();
 }

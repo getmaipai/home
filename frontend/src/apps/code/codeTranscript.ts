@@ -61,6 +61,7 @@ export const stateWord = (state: CodeState): string => ({
   paused: i18n._({ id: "Paused", message: "Paused" }),
   done: i18n._({ id: "Done", message: "Done" }),
   failed: i18n._({ id: "The agent stopped", message: "The agent stopped" }),
+  blocked: i18n._({ id: "Blocked", message: "Blocked" }),
   archived: i18n._({ id: "Archived", message: "Archived" }),
 })[state];
 

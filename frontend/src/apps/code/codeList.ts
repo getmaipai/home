@@ -14,12 +14,12 @@ export const waitsOnOwner = (session: Pick<CodeSession, "state" | "reviews_waiti
 export function rowMarker(session: Pick<CodeSession, "id" | "state" | "unread" | "reviews_waiting">, currentId: string | undefined): RowMarker {
   if (waitsOnOwner(session)) return "needs_you";
   if (session.state === "working" || session.state === "starting" || session.state === "queued") return "working";
-  if (session.state === "failed") return "failed";
+  if (session.state === "failed" || session.state === "blocked") return "failed";
   return session.unread === true && session.id !== currentId ? "unread" : null;
 }
 
 /** The open session, when the hub says it is unread or it is failed (opening a failed session turns its red dot off, CODE-FIX-01): the page tells the hub it was seen so the dot never lights for a session in view. */
-export const needsSeenMark = (session: Pick<CodeSession, "id" | "unread"> & { state?: CodeSession["state"] } | undefined, currentId: string | undefined): boolean => Boolean(session && session.id === currentId && (session.unread === true || session.state === "failed"));
+export const needsSeenMark = (session: Pick<CodeSession, "id" | "unread"> & { state?: CodeSession["state"] } | undefined, currentId: string | undefined): boolean => Boolean(session && session.id === currentId && (session.unread === true || session.state === "failed" || session.state === "blocked"));
 
 export interface SessionGroup { id: string; label: string; rows: CodeSession[] }
 export interface Arranged { groups: SessionGroup[]; archivedCount: number; needsYouCount: number; shown: CodeSession[] }
