@@ -1745,7 +1745,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/stack/browserNeedsYou.ts` | BROWSER_SCREEN_ID, applyBrowserNeedsPerson, startBrowserNeedsYouSync |
 | `backend/src/lib/stack/browserTool.ts` | BROWSER_TOOL_ID, BROWSER_ACTIONS, BROWSER_STEPS, safeBrowserAction, browserToolSpec, browserToolsFor |
 | `backend/src/lib/stack/caller.ts` | STACK_CALLER_HEADER, stackCaller, withStackCaller |
-| `backend/src/lib/stack/client.ts` | CONVERTED_SPEECH_TIMEOUT_MS, identityFromHeaders, createStackClient |
+| `backend/src/lib/stack/client.ts` | identityFromHeaders, createStackClient |
 | `backend/src/lib/stack/contract.ts` | STACK_CONTRACT_MIN, STACK_CONTRACT_MAX |
 | `backend/src/lib/stack/errors.ts` | StackError |
 | `backend/src/lib/stack/feature.ts` | STACK_FEATURE_HEADER, featureOfPath, currentStackFeature, withStackFeature, stackFeatureContext |
@@ -1825,6 +1825,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/tierKeyMigration.ts` | renameWork, migrateTierKeysToFeatureIds |
 | `backend/src/lib/tierSlotMigration.ts` | QUICK_MODEL_KEY, DETAILED_ENABLED_KEY, MODEL_OF_CHOICE, copyLegacyIntoSlot, migrateTierSlots |
 | `backend/src/lib/tiers.ts` | TIER_GRANT, tierGrantFor, isTier, slotKey, readSlot, writeSlotModel |
+| `backend/src/lib/timeouts.ts` | STACK_REQUEST_TIMEOUT_MS, CONVERTED_SPEECH_TIMEOUT_MS, STACK_CODING_TIMEOUT_MS, STACK_JOB_TIMEOUT_MS, STACK_PRIME_TIMEOUT_MS, BROWSER_RELAY_TIMEOUT_MS |
 | `backend/src/lib/timerStatus.ts` | timerStatusReply |
 | `backend/src/lib/timezones.ts` | resolveZone |
 | `backend/src/lib/tokenCount.ts` | countTokens, __clearTokenCountCacheForTests |
