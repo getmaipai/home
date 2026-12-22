@@ -202,7 +202,7 @@ describe("Add voice box: Download tab", () => {
   test("three tabs with Download first, plain names, search narrows, Clear all resets", async () => {
     const view = open();
     const dialog = await dialogOf(view);
-    expect(within(dialog).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Download", "Clone", "Inspired"]);
+    expect(within(dialog).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Download", "Clone", "Inspired", "Trained"]);
     expect(dialog.textContent).not.toMatch(/\.flac|\.wav|spk-/);
     fireEvent.change(within(dialog).getByLabelText("Search voices"), { target: { value: "united states" } });
     expect(within(dialog).queryByText("Calm, warm - UK woman")).toBeNull();

@@ -26,7 +26,24 @@ export type InspiredLevel = "much_lower" | "lower" | "different" | "very_differe
 export const INSPIRED_LEVELS: InspiredLevel[] = ["much_lower", "lower", "different", "very_different"];
 export const inspiredLevelLabel = (level: InspiredLevel): string => level === "much_lower" ? i18n._({ id: "Much lower", message: "Much lower" }) : level === "lower" ? i18n._({ id: "Lower", message: "Lower" }) : level === "different" ? i18n._({ id: "Different", message: "Different" }) : i18n._({ id: "Very different", message: "Very different" });
 
+/** MAKE-VOICE-01: what the Stack found in the recordings a person sent to make a converted voice. */
+export interface PreparedVoiceClips { dataset: string; pieces: number; reference_seconds: number; reference_text: string; clean_seconds: number; needed_seconds: number; more_seconds: number; enough: boolean; isolated: boolean; skipped: number }
+export interface VoiceTrainingStatus { job: string; state: string; phase: string; stage_label: string | null; progress: number; error: string | null; code: string | null; result: { epochs: number; checkpoints: { epoch: number }[]; bytes: number } | null }
+
 export const householdVoicesApi = {
+  /** Cleans and splits the recordings and counts the clean speech. */
+  prepareClips: (input: { clips: File[]; isolateVoice: boolean }) => {
+    const form = new FormData();
+    for (const clip of input.clips) form.append("file", clip, clip.name);
+    if (input.isolateVoice) form.append("isolate_voice", "1");
+    return requestJson<PreparedVoiceClips>("/api/voice/make/prepare", { method: "POST", body: form });
+  },
+  startTraining: (dataset: string) => requestJson<VoiceTrainingStatus>("/api/voice/make/train", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ dataset }) }),
+  trainingStatus: (job: string) => requestJson<VoiceTrainingStatus>(`/api/voice/make/train/${encodeURIComponent(job)}`),
+  stopTraining: (job: string) => requestJson<{ job: string; state: string }>(`/api/voice/make/train/${encodeURIComponent(job)}`, { method: "DELETE" }),
+  discardClips: (dataset: string) => requestJson<{ deleted: boolean }>(`/api/voice/make/prepare/${encodeURIComponent(dataset)}`, { method: "DELETE" }),
+  /** Saves the trained converter and the reference as one household voice. */
+  finishConverted: (input: { job: string; dataset: string; label: string }) => requestJson<HouseholdVoice>("/api/voice/make/finish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) }),
   list: () => requestJson<{ voices: HouseholdVoice[] }>("/api/voice/cloned"),
   /** `temperature` and `pitchSemitones` are sent only when given (a blank field means the default). */
   make: (input: { name: string; clip: File; extraClips?: File[]; whisperClip?: File; angerClip?: File; reduceNoise?: boolean; reduceEcho?: boolean; isolateVoice?: boolean; temperature?: number; pitchSemitones?: number; inspiredLevel?: InspiredLevel; baseVoiceId?: string }) => {

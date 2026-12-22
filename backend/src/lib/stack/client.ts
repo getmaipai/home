@@ -168,6 +168,8 @@ export interface StackClient {
   /** CODE-API-01: POST a coding wire request and hand back the engine's reply as the Stack sent it (status, headers, body stream), including a 4xx or 5xx, which the caller maps. Only a Stack that cannot be reached throws. Optional: an older client has no coding wires. */
   codingWire?(path: CodingWirePath, body: Record<string, unknown>, opts?: { signal?: AbortSignal; headers?: Record<string, string> }): Promise<{ status: number; headers: Headers; body: ReadableStream<Uint8Array> | null }>;
   /** CODE-SANDBOX-01: one call to /stack/v1/sandboxes[/...] with Home's token and caller header; hands back the Stack's reply as sent (status, headers, body stream), a 4xx or 5xx included, which lib/codingSandbox.ts maps. Only a Stack that serves the sandbox routes needs it. */
+  /** Making a voice: one call to the Stack's /v1/voice routes (prepare recordings, train a converter) with Home's token; hands back the Stack's reply as sent, a 4xx or 5xx included. A form body is sent as multipart. */
+  voiceMakeCall?(method: "GET" | "POST" | "DELETE", path: string, body?: FormData | Record<string, unknown>, opts?: { signal?: AbortSignal; timeoutMs?: number }): Promise<Response>;
   sandboxCall?(method: "GET" | "POST" | "DELETE", path: string, body?: unknown, opts?: { signal?: AbortSignal; timeoutMs?: number }): Promise<{ status: number; headers: Headers; body: ReadableStream<Uint8Array> | null }>;
   /** CODE-API-01: GET /v1/models?role=coding (the one served model, with its context length and thinking ceiling). */
   codingModels?(opts?: { signal?: AbortSignal }): Promise<StackCodingModels>;
@@ -509,6 +511,14 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
         wrapError(err);
       }
       return { status: res.status, headers: res.headers, body: res.body };
+    },
+    async voiceMakeCall(method, path, body, opts) {
+      if (!path.startsWith("/v1/voice/")) throw new StackError("unknown", "a voice-making call must go to /v1/voice/");
+      try {
+        return await wrapFetch(doFetch(base + path, { method, ...(body === undefined ? {} : body instanceof FormData ? { body } : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), signal: opts?.signal }), opts?.timeoutMs ?? 120_000);
+      } catch (err) {
+        wrapError(err);
+      }
     },
     async sandboxCall(method, path, body, opts) {
       if (path !== "/stack/v1/sandboxes" && !path.startsWith("/stack/v1/sandboxes/")) throw new StackError("unknown", "a sandbox call must go to /stack/v1/sandboxes");

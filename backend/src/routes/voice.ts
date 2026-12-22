@@ -6,6 +6,7 @@ import { existsSync } from "node:fs";
 // non-privileged reads.
 import { createRoute, z } from "@hono/zod-openapi";
 import { bodyLimit } from "hono/body-limit";
+import type { Context } from "hono";
 import { requireAuth } from "@/middleware/auth";
 import {
   WAKEWORD_ALL_ASSETS,
@@ -23,6 +24,7 @@ import { setPersonTtsVoiceUnchecked, resolveForResponse } from "@/lib/settings";
 import { getRegistryKey } from "@/lib/settingsRegistry";
 import { getStackUrl, getStackClient, stackFailureResult, isStackConfigured } from "@/lib/stackEngine";
 import { isOwnerOrAdmin, mayUseClipVoices } from "@/lib/access";
+import { finishConvertedVoice, stackMake } from "@/lib/voiceMake";
 import { requireRole } from "@/middleware/auth";
 import { storeVoiceTrace, VoiceTraceUploadSchema } from "@/lib/voiceTrace";
 import { ResolvedSettingSchema } from "@/routes/settings";
@@ -623,6 +625,42 @@ voiceRoutes.get("/cloned/:id/conversion/:kind", async (c) => {
   if (!isConversionTokenValid(id, kind, c.req.query("t"))) return c.json({ error: "This voice link has expired. Open the voice again to refresh it." }, 403);
   const path = getVoiceConversionFile(id, kind);
   return path ? new Response(Bun.file(path), { status: 200, headers: { "content-type": "application/octet-stream" } }) : c.json({ error: "not found" }, 404);
+});
+
+// MAKE-VOICE-01: make a converted voice from recordings. The Stack cleans the clips and trains the converter; Home passes the
+// request through, then saves the finished converter as a household voice (the same files the attach route above stores).
+const MAKE_CLIPS_MAX = 40, MAKE_CLIP_BYTES = 60 * 1024 * 1024;
+const makeGuard = (c: Context<AppEnv>) => mayUseClipVoices(c.get("person")) ? null : c.json({ error: "A guest cannot make a voice. Ask the person who manages Home to add you as a member first." }, 403);
+const makeReply = (c: Context<AppEnv>, result: Awaited<ReturnType<typeof stackMake>>) => {
+  if (!result.ok) return c.json({ error: result.error }, result.status);
+  const { status, json } = result.value;
+  return c.json(json ?? { error: "The Stack answered in a way Home cannot read. Try again." }, (status >= 200 && status < 600 ? status : 502) as 200);
+};
+voiceRoutes.post("/make/prepare", requireAuth, bodyLimit({ maxSize: MAKE_CLIPS_MAX * MAKE_CLIP_BYTES + 64 * 1024 }), async (c) => {
+  const guard = makeGuard(c); if (guard) return guard;
+  const body = await c.req.parseBody({ all: true }).catch(() => ({} as Record<string, unknown>));
+  const files = ([] as unknown[]).concat(body.file ?? []).filter((entry): entry is File => entry instanceof File);
+  if (!files.length) return c.json({ error: "Choose at least one recording." }, 400);
+  if (files.length > MAKE_CLIPS_MAX || files.some((file) => file.size > MAKE_CLIP_BYTES)) return c.json({ error: `Choose at most ${MAKE_CLIPS_MAX} recordings of 60 MB or less.` }, 400);
+  const form = new FormData();
+  for (const file of files) form.append("file", file, file.name);
+  form.append("isolate", body.isolate_voice === "1" ? "true" : "false");
+  return makeReply(c, await stackMake("POST", "/v1/voice/prepare", form, 30 * 60_000));
+});
+voiceRoutes.delete("/make/prepare/:id", requireAuth, async (c) => { const guard = makeGuard(c); return guard ?? makeReply(c, await stackMake("DELETE", `/v1/voice/prepare/${encodeURIComponent(c.req.param("id"))}`)); });
+voiceRoutes.post("/make/train", requireAuth, async (c) => {
+  const guard = makeGuard(c); if (guard) return guard;
+  const body = await c.req.json().catch(() => null) as { dataset?: unknown } | null;
+  if (typeof body?.dataset !== "string") return c.json({ error: "dataset is required" }, 400);
+  return makeReply(c, await stackMake("POST", "/v1/voice/train", { dataset: body.dataset }));
+});
+voiceRoutes.get("/make/train/:job", requireAuth, async (c) => { const guard = makeGuard(c); return guard ?? makeReply(c, await stackMake("GET", `/v1/voice/train/${encodeURIComponent(c.req.param("job"))}`)); });
+voiceRoutes.delete("/make/train/:job", requireAuth, async (c) => { const guard = makeGuard(c); return guard ?? makeReply(c, await stackMake("DELETE", `/v1/voice/train/${encodeURIComponent(c.req.param("job"))}`)); });
+voiceRoutes.post("/make/finish", requireAuth, async (c) => {
+  const body = await c.req.json().catch(() => null) as { job?: unknown; dataset?: unknown; label?: unknown } | null;
+  if (typeof body?.job !== "string" || typeof body.dataset !== "string" || typeof body.label !== "string") return c.json({ error: "job, dataset and label are required" }, 400);
+  const result = await finishConvertedVoice(c.get("person"), { job: body.job, dataset: body.dataset, label: body.label });
+  return result.ok ? c.json(result.value, 201) : c.json({ error: result.error }, result.status);
 });
 
 // bodyLimit rejects an oversized request as its bytes arrive (checking

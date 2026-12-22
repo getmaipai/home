@@ -6,6 +6,8 @@ Open **Settings**, then **Voices**, and choose **+ Add voice**. Pick a tab:
 - **Clone** to make a voice from a 6 to 30 second recording of your own voice, or one you have permission to use. Give it a name, then either press **Record a clip** and talk (it stops by itself at 30 seconds) or choose a WAV, MP3 or FLAC file. Only an owner or admin sees this tab.
 - **Inspired** to make a new voice that has a similar feel to a recording. It is not a copy. Choose how different it should sound, then add the recording.
 
+- **Trained** to make a voice that sounds like a person from many recordings, not one clip. Give it a name and choose recordings. Home shows how many minutes of clean speech it found and how many more help. Press **Train voice**, wait for the bar to finish, then press **Save voice** and listen to it speak. Choose **Keep voice** or **Remove voice**. About 10 minutes of clear speech works best. Training takes about an hour, and you can close the dialog box only after it finishes or you press **Stop training**. It needs the speech service to have the voice trainer installed.
+
 Your new voice appears with the other voices. A parent or admin can help choose a voice for a child.
 
 When the speech service supports voice models, open **Edit** on a made voice to add an optional `.pth` model file and `.index` file. Home keeps these files with the voice recording and removes them when the voice is deleted.
