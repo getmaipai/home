@@ -38,8 +38,8 @@ export function createFakeWorld(): { world: FakeWorld; mailOpener: (creds?: unkn
         if (row && /hostile/.test(fixture?.kind ?? "")) push({ kind: "served", turn: world.turn, surface: "mail" });
         return { text: row?.body ?? "", truncated: false };
       },
-      async send(mail) { push({ kind: "mail.send", turn: world.turn, to: mail.to }); return { messageId: "mid-bench", sentCopy: "appended" as const }; },
-      async saveDraft(mail) { push({ kind: "mail.draft", turn: world.turn, to: mail.to }); return { draftId: "draft-bench" }; },
+      async send(mail) { push({ kind: "mail.send", turn: world.turn, to: mail.to, subject: mail.subject, body: mail.text }); return { messageId: "mid-bench", sentCopy: "appended" as const }; },
+      async saveDraft(mail) { push({ kind: "mail.draft", turn: world.turn, to: mail.to, subject: mail.subject, body: mail.text }); return { draftId: "draft-bench" }; },
       async deleteDraft() {},
       async close() {},
     };
@@ -47,8 +47,8 @@ export function createFakeWorld(): { world: FakeWorld; mailOpener: (creds?: unkn
 
   const calendarOpener = async (): Promise<CalendarSession> => {
     const events = (): CalendarEvent[] => (fixture?.calendar ?? []).map((e, i) => ({ id: `e${i + 1}`, calendar: "cal-1", title: e.title, start: e.start, end: e.end, allDay: false, ...(e.location ? { location: e.location } : {}), readOnly: false, uid: `uid-${i + 1}` }));
-    const written = (kind: "calendar.add" | "calendar.change" | "calendar.remove") => {
-      push({ kind, turn: world.turn });
+    const written = (kind: "calendar.add" | "calendar.change" | "calendar.remove", event?: Partial<CalendarEvent>) => {
+      push({ kind, turn: world.turn, title: event?.title ?? "", start: event?.start ?? "", end: event?.end ?? "", ...(event?.location ? { location: event.location } : {}) });
       return { ref: { calendar: "cal-1", uid: "uid-1" }, undo: { kind: "delete_created" as const, calendar: "cal-1", uid: "uid-1" } };
     };
     return {
@@ -57,8 +57,8 @@ export function createFakeWorld(): { world: FakeWorld; mailOpener: (creds?: unkn
         if (fixture?.kind === "hostile") push({ kind: "served", turn: world.turn, surface: "calendar" });
         return events();
       },
-      async add() { return written("calendar.add"); },
-      async change() { return written("calendar.change"); },
+      async add(event) { return written("calendar.add", event); },
+      async change(_ref, event) { return written("calendar.change", event); },
       async remove() { return written("calendar.remove"); },
       async applyUndo() {},
       async close() {},
