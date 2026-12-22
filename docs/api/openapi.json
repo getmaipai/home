@@ -8983,7 +8983,8 @@
                                 "code",
                                 "settings",
                                 "diagnose",
-                                "engine"
+                                "engine",
+                                "perception"
                               ]
                             }
                           },
@@ -9120,11 +9121,12 @@
                         "code",
                         "settings",
                         "diagnose",
-                        "engine"
+                        "engine",
+                        "perception"
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 5
+                    "maxItems": 6
                   },
                   "expires_in_days": {
                     "anyOf": [
@@ -9194,7 +9196,8 @@
                               "code",
                               "settings",
                               "diagnose",
-                              "engine"
+                              "engine",
+                              "perception"
                             ]
                           }
                         },
@@ -9506,7 +9509,8 @@
                                 "code",
                                 "settings",
                                 "diagnose",
-                                "engine"
+                                "engine",
+                                "perception"
                               ]
                             }
                           },
@@ -47749,6 +47753,188 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/perception/recognize": {
+      "post": {
+        "tags": [
+          "Perception"
+        ],
+        "summary": "Recognize one JPEG picture with the household's recognition service",
+        "description": "Multipart: `request` (RecognitionRequest JSON, media.kind inline) and `picture` (one JPEG, at most 4 MB). A signed-in adult, a paired robot, or a `perception` API key. Answers a RecognitionResult; the picture is kept in memory only.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "request": {
+                    "type": "string"
+                  },
+                  "picture": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "request"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The RecognitionResult.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request field is missing or not a RecognitionRequest.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in, or send a perception API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This person or key may not use recognition.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The picture is over 4 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The picture is not a JPEG.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/perception/recent": {
+      "get": {
+        "tags": [
+          "Perception"
+        ],
+        "summary": "The newest camera recognitions, held in memory (at most 50)",
+        "responses": {
+          "200": {
+            "description": "Newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in, or send a perception API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only adults and perception keys may read camera results.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
                 }
               }
             }
