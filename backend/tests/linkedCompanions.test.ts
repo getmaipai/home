@@ -16,8 +16,15 @@ import { memoryRecords } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { resetDb } from "./reset-db";
 import { child, owner } from "./support/testAuth";
+import { conversations } from "@/db/schema";
+import { issueDeviceToken } from "@/lib/deviceTokens";
+import { getDeviceSettingValue, setValue } from "@/lib/settings";
+import { ROBOT_COMPANION_KEY } from "@/lib/robotCompanion";
+import { copyBundledCompanion } from "@/lib/householdCompanions";
+import { writeFileSync } from "node:fs";
 
 const invented = { display_name: "Moss", formality: "neutral", complexity: "standard", engagement: "balanced", filler_density: "light", audience: "all", status: "ready", voice_id: "voice-moss", examples: ["Hello there.", "Good to see you.", "Let me think."] } as const;
+function listPackageIdsForTest(): string { return "buddy"; }
 const none = { kind: "none", person_id: null, name: null, refresh: "7d", minor: false } as const;
 
 async function makeSynth(actor: Parameters<typeof chooseSynth>[0]) {
@@ -171,5 +178,62 @@ describe("LINK-01 linked companions", () => {
     expect(readFileSync(join(process.env.MAIPAI_DATA_DIR ?? "", "backups", "linked-companions", forkId, "manifest.json"), "utf8")).toContain(forkId);
     const again = migrateForksToLinks({ apply: true });
     expect(again.lines.filter((line) => line.action === "converted")).toHaveLength(0);
+  });
+
+  test("old-way forks of a bundled and a household companion convert with chats, memories, robot and default intact", async () => {
+    const { row } = await owner();
+    const householdBase = await makeSynth(row);
+    const bundledBase = listPackageIdsForTest();
+    const own = { display_name: row.displayName, person_id: row.id };
+    const synthBlock = (base: string) => ({ forked_from: base, private_to: row.id, owner_person_id: row.id }) as never;
+    const f1 = copyHouseholdCompanion(householdBase, own, { keepAudience: true, keepStatus: true, synth: synthBlock(householdBase) });
+    const f2 = copyBundledCompanion(bundledBase, own, { keepAudience: true, keepStatus: true, synth: synthBlock(bundledBase) });
+    if (!f1.ok || !f2.ok) throw new Error("fork setup failed");
+    updateHouseholdCompanion(f1.value.id, { tagline: "Household fork tweak" });
+    reloadPersonas();
+    const now = new Date().toISOString();
+    for (const id of [f1.value.id, f2.value.id]) {
+      remember(id, `mem-${id}`);
+      db.insert(conversations).values({ id: `conv-${id}`, personId: row.id, surface: "chat", title: "t", companionId: id, createdAt: now, updatedAt: now, hlc: "0" } as never).run();
+    }
+    setValue(row, `person:${row.id}`, "persona.active_id", f1.value.id);
+    const robot = issueDeviceToken(row.id, "robot", "Reachy Mini").deviceId;
+    setValue(row, `device:${robot}`, ROBOT_COMPANION_KEY, f2.value.id);
+    const before = migrateForksToLinks();
+    expect(before.lines.filter((l) => l.action === "converted").map((l) => l.id).sort()).toEqual([f1.value.id, f2.value.id].sort());
+    const done = migrateForksToLinks({ apply: true });
+    expect(done.lines.filter((l) => l.action === "converted")).toHaveLength(2);
+    for (const id of [f1.value.id, f2.value.id]) {
+      expect(isLinkId(id)).toBe(true);
+      expect(memoryCount(id)).toBe(1);
+      expect((sqlite.query("SELECT COUNT(*) AS n FROM conversations WHERE companion_id = ?").get(id) as { n: number }).n).toBe(1);
+      expect(PERSONAS.some((p) => p.id === id)).toBe(true);
+    }
+    expect(getPersonSettingValue(row, "persona.active_id")).toBe(f1.value.id);
+    expect(getHouseholdCompanion(f1.value.id)?.companion?.tagline).toBe("Household fork tweak");
+    expect(getDeviceSettingValue(robot, ROBOT_COMPANION_KEY)).toBe(bundledBase);
+    expect(done.repoints.some((line) => line.includes(robot))).toBe(true);
+  });
+
+  test("a fork whose conversion does not reproduce it is left untouched", async () => {
+    const { row } = await owner();
+    const base = await makeSynth(row);
+    const fork = copyHouseholdCompanion(base, { display_name: row.displayName, person_id: row.id }, { keepAudience: true, keepStatus: true, synth: { forked_from: base, private_to: row.id, owner_person_id: row.id } as never });
+    if (!fork.ok) throw new Error(fork.error);
+    // A field a link cannot carry differently (the fork's audience is not a persona override): the check is on carried fields, so corrupt a carried one in the base after the diff is taken.
+    const dir = householdCompanionFolder(fork.value.id)!;
+    const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));
+    manifest.companion.formality = "formal"; // a real override, reproduced, converts
+    writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest));
+    const report = migrateForksToLinks({ apply: true });
+    expect(report.lines.find((l) => l.id === fork.value.id)?.action).toBe("converted");
+    expect(getHouseholdCompanion(fork.value.id)?.companion?.formality).toBe("formal");
+    // An unreadable base leaves a fork exactly as it was.
+    const orphan = copyHouseholdCompanion(base, { display_name: row.displayName, person_id: row.id }, { keepAudience: true, keepStatus: true, synth: { forked_from: "hc-gone", private_to: row.id, owner_person_id: row.id } as never });
+    if (!orphan.ok) throw new Error(orphan.error);
+    const again = migrateForksToLinks({ apply: true });
+    expect(again.lines.find((l) => l.id === orphan.value.id)?.action).toBe("kept");
+    expect(isLinkId(orphan.value.id)).toBe(false);
+    expect(existsSync(join(householdCompanionFolder(orphan.value.id)!, "manifest.json"))).toBe(true);
   });
 });

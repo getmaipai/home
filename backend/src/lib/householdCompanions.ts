@@ -252,7 +252,7 @@ export function createHouseholdCompanion(input: Companion, author: CompanionAuth
     else clean[key] = raw;
   }
   const base = `hc-${slug(name).slice(0, 37).replace(/-+$/g, "")}`;
-  const occupied = new Set([...listPackageIds(), ...listHouseholdCompanionIds()]);
+  const occupied = new Set([...listPackageIds(), ...listHouseholdCompanionIds(), ...listLinkIds()]);
   let id = base, suffix = 2;
   while (occupied.has(id)) { const tail = `-${suffix++}`; id = `${base.slice(0, 40 - tail.length).replace(/-+$/g, "")}${tail}`; }
   const companion = Object.assign({ formality: "neutral", complexity: "standard", engagement: "balanced", filler_density: "light" }, clean, options.companion, { display_name: name, audience: startingAudience, status: options.companion?.status ?? "draft" });
