@@ -118092,6 +118092,52 @@
                   "backstory": {
                     "type": "string",
                     "maxLength": 400
+                  },
+                  "tagline": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "formality": {
+                    "type": "string",
+                    "enum": [
+                      "casual",
+                      "neutral",
+                      "formal"
+                    ]
+                  },
+                  "complexity": {
+                    "type": "string",
+                    "enum": [
+                      "simple",
+                      "standard",
+                      "advanced"
+                    ]
+                  },
+                  "engagement": {
+                    "type": "string",
+                    "enum": [
+                      "brief",
+                      "balanced",
+                      "curious"
+                    ]
+                  },
+                  "filler_density": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "light",
+                      "frequent"
+                    ]
+                  },
+                  "behavior": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "maxItems": 4
                   }
                 },
                 "required": [
@@ -121607,6 +121653,135 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/companions/describe": {
+      "post": {
+        "tags": [
+          "Companions"
+        ],
+        "summary": "Draft companion personality from a description",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "description"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Editable personality draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "draft": {
+                      "type": "object",
+                      "properties": {
+                        "display_name": {
+                          "type": "string"
+                        },
+                        "tagline": {
+                          "type": "string"
+                        },
+                        "formality": {
+                          "type": "string",
+                          "enum": [
+                            "casual",
+                            "neutral",
+                            "formal"
+                          ]
+                        },
+                        "complexity": {
+                          "type": "string",
+                          "enum": [
+                            "simple",
+                            "standard",
+                            "advanced"
+                          ]
+                        },
+                        "engagement": {
+                          "type": "string",
+                          "enum": [
+                            "brief",
+                            "balanced",
+                            "curious"
+                          ]
+                        },
+                        "filler_density": {
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "light",
+                            "frequent"
+                          ]
+                        },
+                        "behavior": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        }
+                      },
+                      "required": [
+                        "display_name",
+                        "tagline",
+                        "formality",
+                        "complexity",
+                        "engagement",
+                        "filler_density",
+                        "behavior"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "model",
+                        "default"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "draft",
+                    "source"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
                 }
               }
             }
