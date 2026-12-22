@@ -906,6 +906,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     assistantReplySignal,
     companionSpeaking,
     companionActivityLine: companionHeader.line,
+    companionBackgroundActivity: companionHeader.activity,
     onOpenCompanion: openCompanionPane,
     defaultCompanionId,
     companions: companionChoices,
