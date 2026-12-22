@@ -52,7 +52,7 @@ function connects(port: number): Promise<boolean> {
     socket.once("error", () => resolve(false));
   });
 }
-function hostJson(deviceId: string): { deviceId: string; label: string; personId: string; ports: { voice: number; avatar: number; vision: number }; secretHash?: string } {
+function hostJson(deviceId: string): { deviceId: string; label: string; personId: string; ports: Record<string, number>; secretHash?: string } {
   return JSON.parse(readFileSync(join(roots, deviceId, "host.json"), "utf8"));
 }
 const mode = (file: string): number => statSync(file).mode & 0o777;
@@ -107,7 +107,7 @@ describe("createRobotHost", () => {
     const side = listSidecars().find((s) => s.id === `robot-host:${deviceId}`);
     expect(side).toBeTruthy();
     expect(getSidecar(`robot-host:${deviceId}`)?.status).toBe("running");
-    expect(await connects(ports.voice)).toBe(true);
+    expect(await connects(ports.voice!)).toBe(true);
     expect(listRobotHostStatusApps().map((a) => a.name)).toEqual(["Robot brain for Rivet"]);
   });
 
@@ -159,7 +159,7 @@ describe("createRobotHost", () => {
     await startRobotHosts();
     expect(hostJson(deviceId).ports).toEqual(ports);
     expect(getSidecar(`robot-host:${deviceId}`)?.status).toBe("running");
-    expect(await connects(ports.voice)).toBe(true);
+    expect(await connects(ports.voice!)).toBe(true);
   });
 
   test("a host registered at boot starts even when the sidecar registry is empty and the data directory is missing", async () => {
@@ -236,14 +236,14 @@ describe("ports and failures", () => {
     await stopRobotHosts();
     __resetSidecarsForTests();
     __resetRobotHostsForTests();
-    const other = Bun.listen({ hostname: "127.0.0.1", port: ports.avatar, socket: { data() {} } });
+    const other = Bun.listen({ hostname: "127.0.0.1", port: ports.avatar!, socket: { data() {} } });
     listeners.push({ stop: (f) => other.stop(f) });
     await startRobotHosts();
     const items = robotIssues().filter((i) => !i.resolved_at);
     expect(items).toHaveLength(1);
     expect(items[0]!.title).toBe("Robot brain for Rivet can't start");
-    expect(items[0]!.detail).toContain(`Port ${ports.avatar}`);
-    expect(await connects(ports.avatar)).toBe(true);
+    expect(items[0]!.detail).toContain(`Port ${ports.avatar!}`);
+    expect(await connects(ports.avatar!)).toBe(true);
     expect(getSidecar(`robot-host:${deviceId}`)?.status).toBe("crashed");
     expect(items[0]!.fix?.label).toBe("Try again");
     // Try again once the other program is gone: the host starts and the item resolves.
@@ -296,9 +296,9 @@ describe("Robots switch and Forget", () => {
     const b = await createRobotHost({ label: "Bruno", personId: id });
     const put = (value: boolean) => client.put("/api/settings", { scope: "household", key: "home.robots.enabled", value });
     expect((await put(false)).status).toBe(200);
-    await waitUntil(async () => getSidecar(`robot-host:${a.deviceId}`)?.status === "stopped" && getSidecar(`robot-host:${b.deviceId}`)?.status === "stopped" && !(await connects(a.ports.voice)), 60_000, "both robot hosts to stop after Robots off");
+    await waitUntil(async () => getSidecar(`robot-host:${a.deviceId}`)?.status === "stopped" && getSidecar(`robot-host:${b.deviceId}`)?.status === "stopped" && !(await connects(a.ports.voice!)), 60_000, "both robot hosts to stop after Robots off");
     expect((await put(true)).status).toBe(200);
-    await waitUntil(async () => getSidecar(`robot-host:${a.deviceId}`)?.status === "running" && getSidecar(`robot-host:${b.deviceId}`)?.status === "running" && await connects(a.ports.voice), 60_000, "both robot hosts to start again after Robots on");
+    await waitUntil(async () => getSidecar(`robot-host:${a.deviceId}`)?.status === "running" && getSidecar(`robot-host:${b.deviceId}`)?.status === "running" && await connects(a.ports.voice!), 60_000, "both robot hosts to start again after Robots on");
     expect(listSidecars().filter((s) => s.id.startsWith("robot-host:"))).toHaveLength(2);
   }, 150_000);
 
@@ -310,7 +310,7 @@ describe("Robots switch and Forget", () => {
     expect(getSidecar(`robot-host:${a.deviceId}`)).toBeUndefined();
     expect(existsSync(join(roots, a.deviceId))).toBe(false);
     expect(existsSync(join(roots, b.deviceId, "host.json"))).toBe(true);
-    expect(await connects(a.ports.voice)).toBe(false);
+    expect(await connects(a.ports.voice!)).toBe(false);
     for (const bad of ["../x", "..", "device-1/../../x", "", "device-a/b"]) await expect(forgetRobotHost(bad)).rejects.toThrow();
     expect(readdirSync(roots)).toEqual([b.deviceId]);
   });
@@ -349,7 +349,7 @@ describe("POST /api/robots/hosts", () => {
     const { client } = await owner();
     const res = await client.post("/api/robots/hosts", { label: "Rivet" });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { device_id: string; ports: { voice: number; avatar: number; vision: number } };
+    const body = (await res.json()) as { device_id: string; ports: Record<string, number> };
     expect(body.device_id).toMatch(/^device-/);
     expect(new Set(Object.values(body.ports)).size).toBe(3);
     expect(hostJson(body.device_id).ports).toEqual(body.ports);
@@ -461,7 +461,7 @@ describe("review fixes", () => {
     __resetRobotHostsForTests();
     const stranger = Bun.spawn(["sleep", "30"]);
     writeFileSync(join(roots, deviceId, "host.pid"), String(stranger.pid));
-    const orphan = Bun.spawn([join(releases[0]!, "bot/bin/maipai-bot-host"), "run", "--data-dir", join(roots, deviceId), "--hub-url", "http://127.0.0.1:1", "--voice-port", String(ports.voice)]);
+    const orphan = Bun.spawn([join(releases[0]!, "bot/bin/maipai-bot-host"), "run", "--data-dir", join(roots, deviceId), "--hub-url", "http://127.0.0.1:1", "--voice-port", String(ports.voice!)]);
     await waitUntil(() => stranger.exitCode === null && orphan.exitCode === null);
     await sleep(500);
     // The stranger is the recorded pid: it must survive. The orphan is not recorded, but it holds this host's voice port and its
@@ -499,8 +499,8 @@ describe("review fixes", () => {
     rmSync(join(roots, deviceId, "host.pid"), { force: true });
     // What the live hub showed: python3 -m maipai_body.app from the robots/releases folder, parent 1, holding the voice port.
     const python = join(roots, "releases", "0.0.0-test-arm64", "bot", "python", "bin", "python3");
-    const orphan = Bun.spawn([process.execPath, "-e", `Bun.listen({hostname:'127.0.0.1',port:${ports.voice},socket:{data(){}}});setInterval(()=>{},1000)`, "--", python, "-m", "maipai_body.app"]);
-    await waitUntil(() => connects(ports.voice), 8000, "the stand-in to listen");
+    const orphan = Bun.spawn([process.execPath, "-e", `Bun.listen({hostname:'127.0.0.1',port:${ports.voice!},socket:{data(){}}});setInterval(()=>{},1000)`, "--", python, "-m", "maipai_body.app"]);
+    await waitUntil(() => connects(ports.voice!), 8000, "the stand-in to listen");
     await startRobotHosts();
     await orphan.exited;
     expect(orphan.signalCode).toBe("SIGTERM");

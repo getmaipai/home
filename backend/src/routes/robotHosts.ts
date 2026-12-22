@@ -70,7 +70,7 @@ const createRouteDef = createRoute({
   method: "post", path: "/hosts", tags: ["Robots"], summary: "Start a Bot app on Home for a StackChan",
   middleware: [requireRole("owner", "admin")] as const,
   request: { body: { content: { "application/json": { schema: z.object({ label: z.string().min(1).max(60) }) } } } },
-  responses: { 200: { content: { "application/json": { schema: z.object({ device_id: z.string(), ports: z.object({ voice: z.number(), avatar: z.number(), vision: z.number() }) }) } }, description: "Hosted robot created." }, ...errorResponses({ 403: "Robots are turned off or admin access is required", 500: "Robot host could not start" }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ device_id: z.string(), ports: z.record(z.string(), z.number()) }) } }, description: "Hosted robot created." }, ...errorResponses({ 403: "Robots are turned off or admin access is required", 500: "Robot host could not start" }) },
 });
 robotHostRoutes.openapi(createRouteDef, async (c) => {
   if (!robotsEnabled()) return c.json({ error: ROBOTS_OFF_MESSAGE }, 403);
