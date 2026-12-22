@@ -29,6 +29,7 @@ The whole delivery path (preview, land, watcher, ship, recovery) is documented i
 ## Benches
 
 - Write-claim check against a throwaway hub: `cd backend && bun run scripts/bench/writeClaimBench.ts --base http://127.0.0.1:<throwaway-hub-port>`
+- Real coding-agent run (on demand, outside the gate): `cd backend && bun run scripts/code-real-run.ts --base http://localhost:<port> --token-file <path>`. It makes a failing TypeScript project inside the signed-in person's admitted coding projects folder, drives a Code session, and records its report under `data-scratch/runs/`. The project folder is deleted at the end; pass `--keep` to retain it.
 
 ## Previewing a change (Jesse looks, and so do you)
 
