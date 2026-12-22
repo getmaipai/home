@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useSharedReads } from "@/lib/sharedReads";
-import { defaultPinnedRoutes } from "@/shell/appCatalog";
+import { defaultPinnedRoutes, effectivePinnedRoutes } from "@/shell/appCatalog";
 import { useAppRows } from "@/shell/useAppCatalog";
 
 // `ui.pinned_apps` (person scope, backend/src/settings/uiKeys.ts): a JSON
@@ -75,7 +75,9 @@ export function usePinnedApps(personId: string): {
   });
 
   const rows = useAppRows();
-  const pinned = useMemo(() => query.data ?? defaultPinnedRoutes(rows), [query.data, rows]);
+  const pinned = useMemo(() => query.data === null || query.data === undefined
+    ? defaultPinnedRoutes(rows)
+    : [...effectivePinnedRoutes(query.data, defaultPinnedRoutes(rows))], [query.data, rows]);
 
   function isPinned(navTo: string): boolean {
     return pinned.includes(navTo);

@@ -9307,7 +9307,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "No se pudo eliminar esta voz. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:617
+#: src/shell/Routes.tsx:619
 #, needs-review
 msgid "Could not discard Incognito chats. Try again."
 msgstr "No se pudieron descartar los chats Incógnito. Inténtalo de nuevo."
@@ -10659,7 +10659,7 @@ msgstr "Carátula"
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/MusicWorkspacePage.tsx:111
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:633
+#: src/shell/Routes.tsx:635
 #, needs-review
 msgid "Create"
 msgstr "Crear"
@@ -15640,8 +15640,8 @@ msgstr "Guarda lo que algunos descargados piden antes de comenzar."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:631
-#: src/shell/Routes.tsx:692
+#: src/shell/Routes.tsx:633
+#: src/shell/Routes.tsx:694
 #, needs-review
 msgid "Home"
 msgstr "Home"
@@ -19615,7 +19615,7 @@ msgstr "Nivel: {toFixed} por ciento"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:634
+#: src/shell/Routes.tsx:636
 #, needs-review
 msgid "Library"
 msgstr "Biblioteca"
@@ -22137,8 +22137,8 @@ msgstr ""
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:632
-#: src/shell/Routes.tsx:692
+#: src/shell/Routes.tsx:634
+#: src/shell/Routes.tsx:694
 #, needs-review
 msgid "Media"
 msgstr "Medios"
@@ -32668,7 +32668,7 @@ msgstr "Configurando tu IA"
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:47
-#: src/shell/Routes.tsx:692
+#: src/shell/Routes.tsx:694
 #, needs-review
 msgid "Settings"
 msgstr "Ajustes"
@@ -32997,7 +32997,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:593
+#: src/shell/Routes.tsx:595
 #, needs-review
 msgid "Show me around"
 msgstr "Muéstrame por dónde"
@@ -40421,7 +40421,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:199
-#: src/shell/Routes.tsx:692
+#: src/shell/Routes.tsx:694
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""

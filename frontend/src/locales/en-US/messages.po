@@ -8422,7 +8422,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "Could not delete this voice. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:617
+#: src/shell/Routes.tsx:619
 msgid "Could not discard Incognito chats. Try again."
 msgstr "Could not discard Incognito chats. Try again."
 
@@ -9642,7 +9642,7 @@ msgstr "Cover art"
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/MusicWorkspacePage.tsx:111
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:633
+#: src/shell/Routes.tsx:635
 msgid "Create"
 msgstr "Create"
 
@@ -14154,8 +14154,8 @@ msgstr "Holds what some downloads ask for before they start."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:631
-#: src/shell/Routes.tsx:692
+#: src/shell/Routes.tsx:633
+#: src/shell/Routes.tsx:694
 msgid "Home"
 msgstr "Home"
 
@@ -17710,7 +17710,7 @@ msgstr "Level: {toFixed} percent"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:634
+#: src/shell/Routes.tsx:636
 msgid "Library"
 msgstr "Library"
 
@@ -20010,8 +20010,8 @@ msgstr "Mealie API token"
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:632
-#: src/shell/Routes.tsx:692
+#: src/shell/Routes.tsx:634
+#: src/shell/Routes.tsx:694
 msgid "Media"
 msgstr "Media"
 
@@ -29590,7 +29590,7 @@ msgstr "Setting up your AI"
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:47
-#: src/shell/Routes.tsx:692
+#: src/shell/Routes.tsx:694
 msgid "Settings"
 msgstr "Settings"
 
@@ -29883,7 +29883,7 @@ msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:593
+#: src/shell/Routes.tsx:595
 msgid "Show me around"
 msgstr "Show me around"
 
@@ -36635,7 +36635,7 @@ msgstr "Update all ({count})"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:199
-#: src/shell/Routes.tsx:692
+#: src/shell/Routes.tsx:694
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr "Update available"

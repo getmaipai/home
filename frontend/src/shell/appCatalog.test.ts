@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { APP_CATALOG, defaultPinnedRoutes, favoriteApps, filterApps, mergeAppCatalog, railApps } from "./appCatalog";
+import { APP_CATALOG, defaultPinnedRoutes, effectivePinnedRoutes, favoriteApps, filterApps, mergeAppCatalog, railApps } from "./appCatalog";
 
 test("app search matches intent and multiple words", () => {
   expect(filterApps(APP_CATALOG, "saved").map((app) => app.to)).toEqual(["/memory"]);
@@ -45,6 +45,13 @@ test("default pins are the apps that ask for one, lowest pin_order first, then b
   expect(defaultPinnedRoutes([notesApp, weatherApp, clockApp])).toEqual(["/activity", "/apps/clock", "/apps/weather"]);
   expect(defaultPinnedRoutes([notesApp])).toEqual(["/activity"]);
   expect(defaultPinnedRoutes(undefined)).toEqual(["/activity"]);
+});
+test("the untouched legacy rail defaults behave like current defaults without changing saved pins", () => {
+  const legacy = ["/activity", "/apps/wikipedia", "/apps/browser", "/apps/books", "/apps/news", "/apps/podcasts", "/apps/shows", "/apps/weather", "/apps/audio", "/apps/image", "/apps/video"];
+  expect(effectivePinnedRoutes(legacy)).toEqual(["/activity"]);
+  expect(effectivePinnedRoutes(legacy, ["/activity", "/apps/new-default"])).toEqual(["/activity", "/apps/new-default"]);
+  expect(legacy).toHaveLength(11);
+  expect(effectivePinnedRoutes(["/apps/wikipedia", "/activity"])).toEqual(["/apps/wikipedia", "/activity"]);
 });
 test("the rail lists package apps and the starrable built-ins, pinned first in pin order, then the rest by name; a pinned fixed route is not repeated", () => {
   const apps = mergeAppCatalog([weatherApp, notesApp, clockApp], false);

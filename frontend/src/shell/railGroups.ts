@@ -18,9 +18,9 @@ export const RAIL_GROUP_BY_APP_ID: Readonly<Record<string, string>> = {
 
 export const RAIL_GROUPS: ReadonlyArray<{ id: string; label?: string }> = [
   { id: "main" },
-  { id: "personal", label: "Personal" },
-  { id: "household", label: "Household" },
-  { id: "tools", label: "Tools" },
+  { id: "personal" },
+  { id: "household" },
+  { id: "tools", label: "Pinned" },
 ] as const;
 
 // Path matching is centralized so newly available package apps are grouped
@@ -44,9 +44,15 @@ export function railItemsForCatalog(apps: readonly AppEntry[], pinned: readonly 
   ];
   const coreRoutes = new Set(["/chat", "/media", "/files", "/people"]);
   const pinnedSet = new Set(pinned);
+  const extraRoutes = new Set(extra.map((item) => item.href));
   // Fixed shell destinations stay in the grouped list. Every app appears
   // there only when selected; defaults are supplied by usePinnedApps.
-  return [...extra, ...core, ...apps.filter((app) => !coreRoutes.has(app.to) && pinnedSet.has(app.to)).map((app) => ({ id: app.to, label: app.label, icon: app.icon, href: app.to, group: railGroupForApp(app.to) }))];
+  const pinnedApps = apps.filter((app) => !coreRoutes.has(app.to) && !extraRoutes.has(app.to) && pinnedSet.has(app.to)).slice(0, 6);
+  return [...extra, ...core, ...pinnedApps.map((app) => ({ id: app.to, label: app.label, icon: app.icon, href: app.to, group: "tools" }))];
+}
+
+export function railPinnedRoutes(items: ReturnType<typeof railItemsForCatalog>): string[] {
+  return items.filter((item) => item.group === "tools" && item.href.startsWith("/apps/")).map((item) => item.href);
 }
 
 export const AUTO_COLLAPSE_PREFIXES = ["/chat", "/settings", "/files", "/apps/audio", "/apps/video", "/apps/podcasts", "/apps/image", "/apps/elements", "/apps/code"] as const;

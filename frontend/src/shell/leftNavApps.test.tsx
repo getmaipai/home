@@ -14,6 +14,7 @@ import type { AppRow } from "@/lib/api";
 
 const base: AppRow = { package: "weather", page: "index", label: "Weather", icon: "cloud-sun", description: "Forecasts.", category: "Utilities", keywords: [], sections: [], to: "/apps/weather", incognito: "unaffected", pinned_by_default: true, pin_order: 10 };
 const notes: AppRow = { ...base, package: "notes", label: "Notes", icon: "calendar", to: "/apps/notes", pinned_by_default: undefined, pin_order: undefined };
+const legacyPackages: AppRow[] = ["wikipedia", "browser", "books", "news", "podcasts", "shows", "weather", "audio", "image", "video"].map((pkg, i) => ({ ...base, package: pkg, page: "index", label: pkg[0]!.toUpperCase() + pkg.slice(1), icon: "app", to: `/apps/${pkg}`, pinned_by_default: undefined, pin_order: i }));
 
 const originalMatchMedia = window.matchMedia;
 const originalWidth = window.innerWidth;
@@ -128,6 +129,37 @@ describe("the rail's apps", () => {
     expect(await view.findByText("Reminders")).toBeTruthy();
     expect(view.getByText("Clock")).toBeTruthy();
     expect(rail(view).queryByRole("link", { name: "Wikipedia" })).toBeNull();
+  });
+
+  test("treats the legacy default snapshot as current defaults and keeps wide and narrow labels identical", async () => {
+    rows = legacyPackages;
+    const oldDefaults = ["/activity", ...legacyPackages.map((app) => app.to)];
+    start(oldDefaults);
+    const wide = open("/", 1440);
+    await rail(wide).findByRole("link", { name: "All apps" });
+    const wideLabels = Array.from(rail(wide).getAllByRole("link")).map((link) => link.getAttribute("aria-label") ?? link.textContent?.trim()).filter(Boolean);
+    expect(wideLabels).toEqual(["Chat", "Media", "Library", "Family", "Activity", "All apps"]);
+    expect(wide.queryByText("Tools", { selector: "*" })).toBeNull();
+    cleanup();
+    const narrow = open("/", 744);
+    await rail(narrow).findByRole("link", { name: "All apps" });
+    const narrowLabels = Array.from(rail(narrow).getAllByRole("link")).map((link) => link.getAttribute("aria-label") ?? link.textContent?.trim()).filter(Boolean);
+    expect(narrowLabels).toEqual(wideLabels);
+    expect(home.puts.some((put) => put.key === "ui.pinned_apps")).toBe(false);
+  });
+
+  test("caps eight genuine pins in the rail while All apps pin actions save the complete list", async () => {
+    rows = Array.from({ length: 8 }, (_, i) => ({ ...notes, package: `custom${i}`, label: `Custom ${i}`, to: `/apps/custom${i}` }));
+    start(["/activity"]);
+    const view = open();
+    await rail(view).findByRole("link", { name: "All apps" });
+    fireEvent.click(rail(view).getByRole("link", { name: "All apps" }));
+    for (let i = 0; i < 8; i++) {
+      await act(async () => { fireEvent.click(await view.findByRole("button", { name: `Add Custom ${i} to favorites` })); });
+    }
+    await waitFor(() => expect(JSON.parse(String(home.puts.at(-1)?.value))).toHaveLength(9));
+    expect(rail(view).getAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("/apps/")).length).toBe(5);
+    expect(JSON.parse(String(home.puts.at(-1)?.value))).toEqual(["/activity", ...rows.map((row) => row.to)]);
   });
 
   test("at 744 the rail still shows the pinned app and the All apps link", async () => {

@@ -45,6 +45,20 @@ describe("rail group mapping", () => {
     for (const app of APP_CATALOG) expect(railGroupForApp(app.to)).toBeTruthy();
     expect(items.every((item) => Boolean(item.group))).toBe(true);
   });
+
+  test("keeps the wide sidebar short, caps pins without changing the saved list, and reinterprets the old defaults", () => {
+    const legacyRoutes = ["/apps/wikipedia", "/apps/browser", "/apps/books", "/apps/news", "/apps/podcasts", "/apps/shows", "/apps/weather", "/apps/audio", "/apps/image", "/apps/video"];
+    const code = { to: "/apps/code", label: "Code", icon: "code", description: "" };
+    const legacyApps = legacyRoutes.map((to) => ({ to, label: to.slice(6), icon: "app", description: "" }));
+    const legacyItems = railItemsForCatalog([code, ...legacyApps] as never, ["/activity", ...legacyRoutes], [{ id: "activity", label: "Activity", icon: "activity", href: "/activity", group: "tools" }]);
+    expect(legacyItems.map((item) => item.label)).toEqual(["Activity", "Chat", "Media", "Library", "Family", "wikipedia", "browser", "books", "news", "podcasts", "shows"]);
+    expect(RAIL_GROUPS.some((group) => group.label === "Tools")).toBe(false);
+
+    const pins = Array.from({ length: 8 }, (_, i) => ({ to: `/apps/custom${i}`, label: `Custom ${i}`, icon: "app", description: "" }));
+    const saved = ["/activity", ...pins.map((app) => app.to)];
+    expect(railItemsForCatalog(pins as never, saved).filter((item) => item.href.startsWith("/apps/")).map((item) => item.href)).toEqual(pins.slice(0, 6).map((app) => app.to));
+    expect(saved).toHaveLength(9);
+  });
 });
 
 describe("the person's click wins on pages that fold the menu", () => {

@@ -74,6 +74,19 @@ export function defaultPinnedRoutes(rows: readonly AppRow[] | undefined): string
     .map((row) => row.to)];
 }
 
+/** An older release defaulted these apps onto the rail. Treat that untouched saved snapshot like a first visit. */
+export const LEGACY_DEFAULT_PIN_ROUTES: readonly string[] = [
+  "/apps/wikipedia", "/apps/browser", "/apps/books", "/apps/news", "/apps/podcasts",
+  "/apps/shows", "/apps/weather", "/apps/audio", "/apps/image", "/apps/video",
+];
+
+export function effectivePinnedRoutes(saved: readonly string[], defaults: readonly string[] = DEFAULT_BUILTIN_PINS): readonly string[] {
+  const normalized = (routes: readonly string[]) => [...new Set(routes)].sort();
+  return JSON.stringify(normalized(saved)) === JSON.stringify(normalized(["/activity", ...LEGACY_DEFAULT_PIN_ROUTES]))
+    ? defaults
+    : saved;
+}
+
 /** The rail's fixed places are Home, Search, Chat, Media, Library and Family (Jesse, 2026-10-30). Every other app is the person's to
  * star, built-in or package: these built-ins are pinnable, and only Activity starts pinned (the menu is kept short; Reminders and Clock are under All apps) until the person chooses. */
 export const PINNABLE_BUILTIN_ROUTES: readonly string[] = ["/reminders", "/clock", "/wikipedia", "/activity", "/scheduled", "/browser"];
