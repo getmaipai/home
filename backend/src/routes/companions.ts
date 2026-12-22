@@ -1305,6 +1305,15 @@ companionsRoutes.openapi(myLinksRoute, (c) => {
     return { id: link.id, synth_id: link.synth_id, synth_name: synthName, name: resolved?.companion?.display_name ?? synthName ?? link.id, overridden: [...Object.keys(o.persona ?? {}), ...(o.voice ? ["voice"] : []), ...(o.look?.own ? ["look"] : []), ...(o.speech ? ["speech"] : [])] };
   }) }, 200);
 });
+const linkMigrationRoute = createRoute({ method: "get", path: "/my/link-migration", tags: ["Companions"], summary: "What the last boot did with old copied synths (owner and admins)", middleware: [requireAuth] as const,
+  responses: { 200: { content: { "application/json": { schema: z.object({ ran: z.boolean(), at: z.string().nullable(), converted: z.array(z.string()), merged: z.array(z.string()), left_untouched: z.array(z.object({ id: z.string(), why: z.string() })), repoints: z.array(z.string()) }) } }, description: "Empty when no copy was found or the hub has not run the check yet." }, ...errorResponses({ 401: "Not signed in", 403: "Only the owner and admins can read this" }) } });
+companionsRoutes.openapi(linkMigrationRoute, async (c) => {
+  const actor = c.get("person");
+  if (actor.role !== "owner" && actor.role !== "admin") return c.json({ error: "Only the owner and admins can read this." }, 403);
+  const last = (await import("@/lib/linkedCompanionsMigration")).readLastMigration();
+  const ids = (action: string) => (last?.lines ?? []).filter((l) => l.action === action).map((l) => l.id);
+  return c.json({ ran: !!last, at: last?.at ?? null, converted: ids("converted"), merged: ids("merged"), left_untouched: (last?.lines ?? []).filter((l) => l.action === "kept" || l.action === "skipped").map((l) => ({ id: l.id, why: l.note ?? l.action })), repoints: last?.repoints ?? [] }, 200);
+});
 const resetOverrideRoute = createRoute({ method: "delete", path: "/{id}/link/overrides/{key}", tags: ["Companions"], summary: "Reset one of your companion's overrides to follow the synth again", middleware: [requireAuth] as const,
   request: { params: z.object({ id: z.string().min(1).max(80).openapi({ param: { name: "id", in: "path" } }), key: z.string().min(1).max(40).openapi({ param: { name: "key", in: "path" } }) }) }, responses: { 200: { content: { "application/json": { schema: z.object({ id: z.string() }) } }, description: "The override is gone; the field follows the synth." }, ...errorResponses({ 400: "Not an override you can reset", 403: "Not your companion", 404: "No such companion" }) } });
 companionsRoutes.openapi(resetOverrideRoute, (c) => {

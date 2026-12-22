@@ -2,7 +2,7 @@
 // A fork's id becomes the link's id, so memories, chats, tasks, settings keys and `persona.active_id` stay valid with no rewrite and no row can be lost.
 // Two forks of one synth by one person merge into one link only when their overrides are equal; the second's `companion_id` rows move to the first.
 // Dry run by default. Idempotent: a folder that already has link.json is skipped. A backup of every touched manifest goes under data/backups/linked-companions/.
-import { copyFileSync, cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { and, eq, isNull } from "drizzle-orm";
 import { db, sqlite } from "@/db";
@@ -18,6 +18,14 @@ import type { PersonRow } from "@/types";
 
 export type MigrationLine = { id: string; action: "converted" | "merged" | "kept" | "skipped"; synth_id?: string; person_id?: string; overrides?: string[]; moved_rows?: number; note?: string };
 export type MigrationReport = { applied: boolean; lines: MigrationLine[]; repoints: string[] };
+
+/** The last boot run's result, kept where an admin can read it (GET /api/companions/my/link-migration) when the hub log is closed. */
+export function recordLastMigration(report: MigrationReport): void {
+  try { makeDir(backupRoot(), { recursive: true }); writeFileSync(join(backupRoot(), "last-run.json"), JSON.stringify({ at: new Date().toISOString(), ...report }, null, 2)); } catch { /* the record is advisory */ }
+}
+export function readLastMigration(): (MigrationReport & { at: string }) | null {
+  try { return JSON.parse(readFileSync(join(backupRoot(), "last-run.json"), "utf8")); } catch { return null; }
+}
 
 const SPEC_PERSON_ID = /^person-[a-z0-9]{6,}$/;
 function backupRoot(): string { return join(process.env.MAIPAI_DATA_DIR || dataDir, "backups", "linked-companions"); }

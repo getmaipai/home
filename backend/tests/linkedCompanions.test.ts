@@ -6,7 +6,7 @@ import { db, sqlite } from "@/db";
 import { people } from "@/db/schema";
 import { chooseSynth, listSynths, removeLink, synthById, updateSynth } from "@/lib/synths";
 import { copyHouseholdCompanion, createHouseholdCompanion, getHouseholdCompanion, householdCompanionFolder, isLinkId, listHouseholdCompanionIds, listLinksFor, readLink, resetLinkOverride, updateHouseholdCompanion } from "@/lib/householdCompanions";
-import { migrateForksToLinks } from "@/lib/linkedCompanionsMigration";
+import { migrateForksToLinks, readLastMigration, recordLastMigration } from "@/lib/linkedCompanionsMigration";
 import { PERSONAS, reloadPersonas } from "@/lib/persona";
 import { companionsForControls } from "@/lib/robotCompanion";
 import { listCompanionCards } from "@/lib/companionsApp";
@@ -235,5 +235,17 @@ describe("LINK-01 linked companions", () => {
     expect(again.lines.find((l) => l.id === orphan.value.id)?.action).toBe("kept");
     expect(isLinkId(orphan.value.id)).toBe(false);
     expect(existsSync(join(householdCompanionFolder(orphan.value.id)!, "manifest.json"))).toBe(true);
+  });
+});
+
+describe("LINK-01 last migration record", () => {
+  test("the boot result is kept where an admin can read it", () => {
+    resetDb();
+    const report = migrateForksToLinks({ apply: true });
+    recordLastMigration(report);
+    const last = readLastMigration();
+    expect(last?.applied).toBe(true);
+    expect(typeof last?.at).toBe("string");
+    expect(last?.lines).toEqual(report.lines);
   });
 });
