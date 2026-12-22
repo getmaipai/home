@@ -38,11 +38,13 @@ export async function sessionContext(person: PersonRow, sessionId: string): Prom
   if (refusal) throw new CodingSessionError("not_allowed", refusal);
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   const messages = listCodingMessages(person.id, sessionId);
-  let used: SessionContext | null = null; let bytes = 0;
+  let used: SessionContext | null = null; let bytes = 0; let compacted: { text: string; keep_from_seq: number } | null = null;
+  for (const m of messages) for (const part of m.parts) if (part.type === "compaction") compacted = { text: part.text, keep_from_seq: part.keep_from_seq };
   for (const m of messages) for (const part of m.parts) {
     if (part.type === "usage") used = { used_tokens: part.input + part.output, window_tokens: null, source: "engine", model_name: null };
-    else if (part.type === "text") bytes += Buffer.byteLength(part.text);
-    else if (part.type === "tool") bytes += Buffer.byteLength(part.summary) + Buffer.byteLength(part.output ?? "");
+    else if (part.type === "text") { if (!compacted || m.seq >= compacted.keep_from_seq) bytes += Buffer.byteLength(part.text); }
+    else if (part.type === "compaction") bytes += Buffer.byteLength(part.text);
+    else if (part.type === "tool" && (!compacted || m.seq >= compacted.keep_from_seq)) bytes += Buffer.byteLength(part.summary) + Buffer.byteLength(part.output ?? "");
   }
   const role = await codingRole();
   return { ...(used ?? { used_tokens: Math.ceil(bytes / 4), source: "estimate" as const, model_name: null }), window_tokens: role.value, model_name: role.name };

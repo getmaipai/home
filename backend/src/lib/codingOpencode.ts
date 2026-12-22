@@ -203,7 +203,11 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
       if (signal.aborted) return {};
       const key = await deps.sessionKey({ personId: row.personId, sessionId: row.id, tier: input.tier });
       if (!key) throw new Error("no_session_key");
-      const hadEarlier = listCodingMessages(row.personId, row.id).filter((m) => m.role === "user").length > 1;
+      const transcript = listCodingMessages(row.personId, row.id);
+      const hadEarlier = transcript.filter((m) => m.role === "user").length > 1;
+      const compaction = transcript.findLast((m) => m.parts.some((p) => p.type === "compaction"));
+      const marker = compaction?.parts.find((p) => p.type === "compaction");
+      const compacted = marker?.type === "compaction";
       // AV7: a new session of a project that already has a saved note starts with that note ahead of the first message.
       const projectKey = projectKeyOf(row.repo as { kind?: string; path?: string | null; url?: string | null } | null | undefined);
       const carriedNote = !hadEarlier && projectKey ? noteForNewSession(row.personId, projectKey) : null;
@@ -211,8 +215,10 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
       let lastKind: string | null = null; let closing = false; let allowed: BlockedAction[] = [];
       for (let round = 0; round < MAX_ROUNDS + (closing ? 1 : 0); round++) {
         const blocked: BlockedAction[] = [];
-        const continued = hadEarlier || round > 0;
-        const message = round === 0 ? (carriedNote ? `${carriedNote}\n\n${guardPrompt(input.message)}` : guardPrompt(input.message)) : closing ? CLOSING_MESSAGE : continueMessage(allowed);
+        const continued = compacted ? round > 0 : hadEarlier || round > 0;
+        const kept = compacted ? transcript.filter((m) => m.seq >= marker.keep_from_seq && m.seq < compaction!.seq).map((m) => `${m.role}: ${m.parts.map((p) => p.type === "text" ? p.text : p.type === "tool" ? `[${p.tool}: ${p.summary}]` : "").filter(Boolean).join(" ")}`).join("\n\n") : "";
+        const seed = compacted && round === 0 ? `${marker.text}\n\n${kept}\n\n` : "";
+        const message = round === 0 ? `${seed}${carriedNote ? `${carriedNote}\n\n` : ""}${guardPrompt(input.message)}` : closing ? CLOSING_MESSAGE : continueMessage(allowed);
         const window = await codingWindow().catch(() => null);
         const config = openCodeConfig({ gatewayUrl: gateway, key, tier: input.tier, allowEdit: granted.edit, allowBash: granted.bash, readOnly: row.mode === "plan", contextTokens: agentContextTokens(window), voice: voiceFor(row.personId) });
         const feed = (line: string) => {
@@ -259,6 +265,18 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
         closing = true;
       }
       return { usage: { input_tokens: tokensIn, output_tokens: tokensOut } };
+    },
+    async compact(input): Promise<string> {
+      const row = sessionById(input.sessionId); if (!row) throw new Error("session_missing");
+      const gateway = deps.gatewayUrl(input.sessionId); if (!gateway) throw new Error("gateway_missing");
+      const key = await deps.sessionKey({ personId: row.personId, sessionId: row.id, tier: row.tier as Tier }); if (!key) throw new Error("no_session_key");
+      const prompt = `Summarize the earlier part of this coding session so work can continue. Keep decisions, goals, completed steps, failures, and unresolved questions. Do not claim actions that did not happen. Return only the summary.\n\n${input.thread}`;
+      const config = openCodeConfig({ gatewayUrl: gateway, key, tier: row.tier as Tier, allowEdit: false, allowBash: false, readOnly: true, contextTokens: agentContextTokens(await codingWindow()) });
+      let output = "";
+      const onLine = (line: string) => { try { const event = mapOpenCodeEvent(JSON.parse(line)); output += event.events.filter((e) => e.kind === "text").map((e) => e.text).join(""); } catch { /* unknown output is ignored */ } };
+      const result = await deps.runRound?.({ sessionId: row.id, message: prompt, continued: false, config, signal: input.signal, onLine, permit: async () => "deny" });
+      if (!deps.runRound || result?.exit !== 0 || !output.trim()) throw new Error("compaction_failed");
+      return output.trim();
     },
   };
 }

@@ -27,6 +27,7 @@ export type CodingPart =
   /** Engine-reported token numbers for one turn (a system message; the app never draws it). The context ring reads the latest. */
   | { type: "usage"; input: number; output: number }
   | { type: "notice"; text: string }
+  | { type: "compaction"; label: "Thread compacted"; text: string; keep_from_seq: number }
   /** The files a finished turn changed, read inside the sandbox after the turn (W1-E). `total` is every file the count saw; `files` holds at most the first 20. */
   | { type: "changes"; files: { path: string; additions: number; deletions: number }[]; total: number };
 export interface CodingMessageWire { id: string; session_id: string; seq: number; role: "user" | "agent" | "system"; parts: CodingPart[]; created_at: string }

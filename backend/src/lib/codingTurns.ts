@@ -41,6 +41,7 @@ export interface CodingAgent {
   ready?(sessionId?: string): string | null;
   /** `host` is how the agent reports events and asks to act (lib/codingBridge.ts); an agent that needs nothing from it may ignore it. */
   runTurn(input: { sessionId: string; turnId: string; tier: Tier; message: string; signal: AbortSignal; host: CodingHost }): Promise<CodingTurnResult>;
+  compact?(input: { sessionId: string; thread: string; signal: AbortSignal }): Promise<string>;
 }
 /** The sandbox the agent works in (CODE-SANDBOX-01: the Stack's /stack/v1/sandboxes, pinned). Only the seam exists now. */
 export interface CodingSandbox {
@@ -371,7 +372,11 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
         turn.abort.abort();
       }
     } };
-    const result = await rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: turn.message, signal: turn.abort.signal, host });
+    const transcript = listCodingMessages(turn.personId, turn.sessionId);
+    const compaction = transcript.findLast((m) => m.parts.some((p) => p.type === "compaction"));
+    const marker = compaction?.parts.find((p) => p.type === "compaction");
+    const context = marker?.type === "compaction" ? `${marker.text}\n\n${transcript.filter((m) => m.seq >= marker.keep_from_seq && m.seq < compaction!.seq).map((m) => `${m.role}: ${m.parts.map((p) => p.type === "text" ? p.text : p.type === "tool" ? `[${p.tool}: ${p.summary}]` : "").filter(Boolean).join(" ")}`).join("\n\n")}\n\n` : "";
+    const result = await rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${context}${turn.message}`, signal: turn.abort.signal, host });
     if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
     if (row) {
@@ -598,6 +603,27 @@ export function queuedMessages(person: Pick<PersonRow, "id">, sessionId: string)
 
 /** The id of the session's queued or running turn, if any. */
 export function activeTurnOf(sessionId: string): string | null { return [...turns.values()].find((t) => t.sessionId === sessionId && (t.state === "queued" || t.state === "running"))?.id ?? null; }
+export async function compactCodingSession(person: PersonRow, sessionId: string, keepLast = 6): Promise<{ message: string }> {
+  const refusal = codingSessionRefusal(person); if (refusal) throw new CodingSessionError("not_allowed", refusal);
+  const row = getSessionRow(person.id, sessionId); if (!row || row.deletedAt) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
+  if (activeTurnOf(sessionId)) throw new CodingSessionError("busy", "Wait for the current step to finish, then compact.");
+  const messages = listCodingMessages(person.id, sessionId);
+  const keep = Math.max(1, Math.min(20, Math.floor(keepLast)));
+  const earlier = messages.slice(0, -keep);
+  if (earlier.length < 2) return { message: "There is too little thread to compact yet." };
+  const agent = runtimeFor(runtime!, row.environmentId).agent;
+  if (!agent.compact) throw new CodingSessionError("bad_input", "This engine cannot compact yet.");
+  const thread = earlier.map((m) => `${m.role}: ${m.parts.map((p) => p.type === "text" ? p.text : p.type === "tool" ? `[${p.tool}: ${p.summary}]` : "").filter(Boolean).join(" ")}`).join("\n\n");
+  const trimNote = "[Oldest content trimmed.]\n\n";
+  const safeThread = thread.length > 40_000 ? `${trimNote}${thread.slice(-(40_000 - trimNote.length))}` : thread;
+  let summary: string;
+  try { summary = (await agent.compact({ sessionId, thread: safeThread, signal: new AbortController().signal })).trim(); }
+  catch { throw new CodingSessionError("bad_input", "The thread could not be compacted. Check the coding engine, then try again."); }
+  if (activeTurnOf(sessionId)) throw new CodingSessionError("busy", "Wait for the current step to finish, then compact.");
+  if (!summary) throw new CodingSessionError("bad_input", "The thread could not be compacted. Check the coding engine, then try again.");
+  appendCodingMessage({ sessionId, personId: person.id, role: "system", parts: [{ type: "compaction", label: "Thread compacted", text: summary, keep_from_seq: messages.at(-keep)!.seq }] });
+  return { message: "Thread compacted." };
+}
 
 /** Resolves when the turn has finished, failed or been cancelled. */
 export function turnFinished(turnId: string): Promise<void> { return turns.get(turnId)?.done ?? Promise.resolve(); }

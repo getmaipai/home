@@ -17,7 +17,7 @@ import {
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { projectKeyOf } from "@/lib/codingProjectKey";
 import { getProjectNote, removeProjectNote, undoProjectNote } from "@/lib/codingProjectNotes";
-import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion } from "@/lib/codingTurns";
+import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion, compactCodingSession } from "@/lib/codingTurns";
 import { ApplyRefusal } from "@/lib/codingApply";
 import { applyFor, applyPlanFor, undoFor } from "@/lib/codingApplySession";
 import { answerHostRequest, assertReviewWaiting, dropAllowancesFor, listAllowances, markReviewDone, pendingRequestsFor, removeAllowance } from "@/lib/codingBridge";
@@ -371,6 +371,15 @@ const contextR = createRoute({
 });
 codingSessionsRoutes.openapi(contextR, async (c) => {
   try { return c.json(await sessionContext(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+const compactR = createRoute({
+  method: "post", path: "/{id}/compact", tags: ["Code"], summary: "Compact the earlier part of this thread, keeping the latest messages", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ keep_last: z.number().int().min(1).max(20).optional() }) } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ message: z.string() }) } }, description: "Compaction result." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(compactR, async (c) => {
+  try { return c.json(await compactCodingSession(c.get("person"), c.req.valid("param").id, c.req.valid("json")?.keep_last), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const uploadR = createRoute({
