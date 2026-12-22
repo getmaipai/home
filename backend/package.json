@@ -15,7 +15,9 @@
     "gen:api-docs": "bun run scripts/gen-api-docs.ts",
     "smoke:chat": "bun run scripts/smoke/chat.ts",
     "lint": "tsc --noEmit",
-    "test:filter-suite": "bun test tests/filterSuite"
+    "test:filter-suite": "bun test tests/filterSuite",
+    "bench:recognize-latency": "bun scripts/bench/recognize-bench.ts --mode latency",
+    "bench:carriers": "bun scripts/bench/recognize-bench.ts --mode carriers"
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",
