@@ -16,6 +16,7 @@ import { personIsGranted } from "@/lib/grants";
 import { getDeviceById, type DeviceKind } from "@/lib/devices";
 import { robotsEnabled, ROBOTS_OFF_MESSAGE } from "@/lib/robots";
 import { Person } from "@maipai/spec/gen/ts/person.js";
+import { ROBOT_ROUTES } from "@maipai/spec/records/robot.ts";
 import type { AppEnv, PersonRow } from "@/types";
 
 // Adapted from the legacy hub's middleware/auth.ts (principle 8): the
@@ -200,47 +201,17 @@ export type Role = (typeof ROLE_LADDER)[number];
 // everything else, including any route added later, is 403. Method plus
 // exact path, no prefix match, so a new sibling route is never admitted by
 // accident. Other device kinds are not scoped here.
-const ROBOT_SESSION_ROUTES: ReadonlyArray<readonly [string, RegExp]> = [
-  ["POST", /^\/api\/turn\/?$/],
-  ["POST", /^\/api\/turn\/stream\/?$/],
-  ["POST", /^\/api\/turn\/[^/]+\/cancel\/?$/],
-  ["POST", /^\/api\/stt\/transcribe\/?$/],
-  ["GET", /^\/api\/devices\/me\/media-words\/?$/],
-  ["POST", /^\/api\/devices\/me\/media-words\/?$/],
-  ["POST", /^\/api\/music\/identify\/?$/],
-  ["GET", /^\/api\/stt\/stream\/?$/],
-  // DUPLEX-01: full-duplex voice. The turn runs on the robot surface with no speaker evidence, so it gets the
-  // unknown-speaker result (child band, none of the pairing adult's memories).
-  ["GET", /^\/api\/voice\/duplex\/?$/],
-  ["GET", /^\/api\/devices\/me\/events\/?$/],
-  ["GET", /^\/api\/devices\/me\/firmware-update(?:\/app\.bin)?\/?$/],
-  ["POST", /^\/api\/tts\/?$/],
-  ["PUT", /^\/api\/devices\/me\/state\/?$/],
-  ["PUT", /^\/api\/devices\/me\/checkin\/?$/],
-  ["POST", /^\/api\/devices\/me\/handling\/?$/],
-  ["GET", /^\/api\/devices\/me\/assets\/?$/],
-  ["GET", /^\/api\/devices\/me\/assets\/[^/]+\/?$/],
-  ["GET", /^\/api\/devices\/me\/hub-endpoints\/?$/],
-  // FOLLOWUP-01: the roster (age band and follow-up switch) the robot's follow-up window decides from.
-  ["GET", /^\/api\/devices\/me\/people\/?$/],
-  ["GET", /^\/api\/biometric-prints\/sync\/?$/],
-  // LIVE-VIEW-01: the robot posts JPEG frames of an open live view.
-  ["POST", /^\/api\/devices\/me\/stream\/[^/]+\/?$/],
-  // ROBOT-VISION-01: the robot posts one JPEG camera picture for its short-lived scene description (lib/robotVision.ts).
-  ["POST", /^\/api\/devices\/me\/vision\/?$/],
-  // HUM-95: one JPEG in, hand landmarks out; no image is retained.
-  ["POST", /^\/api\/devices\/me\/hands\/?$/],
-  ["POST", /^\/api\/devices\/me\/survey\/[A-Za-z0-9_-]{1,64}\/(frame|finish)\/?$/],
-  // ATTENTIVE-01: a robot listening without a wake word asks whether it may answer (lib/attentiveListening.ts).
-  ["POST", /^\/api\/devices\/me\/attention\/?$/],
-  ["POST", /^\/api\/devices\/me\/notices\/?$/],
-  ["POST", /^\/api\/devices\/me\/notices\/resolve\/?$/],
-  // ROBOT-TEST-01: the robot returns one part self-test result to the waiting admin request.
-  ["POST", /^\/api\/devices\/me\/self-test\/[^/]+\/?$/],
-];
+function robotRoutePattern(routePath: string): RegExp {
+  const source = routePath.replace(/:([A-Za-z][A-Za-z0-9_]*)|\[([A-Za-z0-9_-]+)\]\{([0-9,]+)\}/g, (_match, param: string | undefined, chars: string | undefined, bounds: string | undefined) => {
+    if (param) return "[^/]+";
+    return `[${chars}]${bounds ? `{${bounds}}` : ""}`;
+  });
+  return new RegExp(`^${source}$`);
+}
 
-export function robotSessionMayReach(method: string, path: string): boolean {
-  return ROBOT_SESSION_ROUTES.some(([m, pattern]) => m === method && pattern.test(path));
+export function robotSessionMayReach(method: string, path: string, capabilities: readonly string[] = []): boolean {
+  return ROBOT_ROUTES.some((route) => route.method === method && robotRoutePattern(route.path).test(path)
+    && (route.grant === "control" || capabilities.includes(route.grant)));
 }
 
 // With Robots off, only the two robot socket upgrades pass, so those routes can close with 4403 robots_off,
@@ -267,7 +238,7 @@ function authenticate(c: Context<AppEnv>): PersonRow | Response {
   // unscoped person session if it ever does.
   if (deviceId && !device) return c.json({ error: "Unauthorized" }, 401);
   if (device?.kind === "robot" && !robotsEnabled() && !robotSocketUpgrade(c)) return c.json({ error: ROBOTS_OFF_MESSAGE }, 403);
-  if (device?.kind === "robot" && !robotSessionMayReach(c.req.method, c.req.path)) {
+  if (device?.kind === "robot" && !robotSessionMayReach(c.req.method, c.req.path, device.capabilities)) {
     return c.json({ error: "Forbidden" }, 403);
   }
   c.set("sessionId", hashSessionToken(token));

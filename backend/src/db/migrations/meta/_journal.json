@@ -1870,6 +1870,13 @@
       "when": 1799000000006,
       "tag": "0267_device_state_mood",
       "breakpoints": true
+    },
+    {
+      "idx": 267,
+      "version": "6",
+      "when": 1799000000007,
+      "tag": "0268_robot_capability_scope",
+      "breakpoints": true
     }
   ]
 }

@@ -17,6 +17,7 @@ import { matchHostedRobotSecret, consumeHostedRobotSecret } from "@/lib/robotHos
 import { getClientIp } from "@/lib/secretThrottle";
 import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
 import { getPersonSettingValue } from "@/lib/settings";
+import { ROBOT_CAPABILITIES } from "@maipai/spec/records/robot.ts";
 
 export const quickConnectRoutes = apiRouter();
 
@@ -68,7 +69,10 @@ quickConnectRoutes.openapi(createRouteDef, (c) => {
     return c.json({ error: ROBOTS_OFF_MESSAGE }, 403);
   }
   const matched = matchHostedRobotSecret({ kind, pairingSecret: pairing_secret });
-  const req = createQuickConnect(getClientIp(c), label, kind, capabilities, matched?.existingDeviceId, matched?.personId);
+  if (!matched && kind === "robot" && capabilities.some((capability) => !(ROBOT_CAPABILITIES as readonly string[]).includes(capability))) {
+    return c.json({ error: "This robot announced an unsupported capability. Check its software and try pairing again." }, 400);
+  }
+  const req = createQuickConnect(getClientIp(c), label, kind, matched ? [] : capabilities, matched?.existingDeviceId, matched?.personId);
   if (!req) return c.json({ error: "Too many Quick Connect requests right now. Wait a moment and try again." }, 429);
   if (matched) consumeHostedRobotSecret(matched.existingDeviceId);
   return c.json({ code: req.code, poll_token: req.pollToken }, 200);
