@@ -123090,6 +123090,96 @@
         }
       }
     },
+    "/api/companions/my/bundled-migration": {
+      "get": {
+        "tags": [
+          "Companions"
+        ],
+        "summary": "What the last boot did with the shipped synths (owner and admins; synth ids and counts only)",
+        "responses": {
+          "200": {
+            "description": "Empty when the boot has not run it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ran": {
+                      "type": "boolean"
+                    },
+                    "at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "seeded": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "refreshed": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "kept": {
+                      "type": "number"
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "why": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "why"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "ran",
+                    "at",
+                    "seeded",
+                    "refreshed",
+                    "kept",
+                    "skipped"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/companions/{id}/link/overrides/{key}": {
       "delete": {
         "tags": [

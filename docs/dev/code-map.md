@@ -693,6 +693,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/browserRelay.ts` | MAX_FRAME_BYTES, MAX_STATE_BYTES, MAX_INPUT_BYTES, MAX_INPUT_PER_SECOND, BACKPRESSURE_BYTES, IDLE_MS |
 | `backend/src/lib/browserTelemetry.ts` | sanitizeTelemetry, BrowserTelemetryLog, RelayCounters, kindOfFrame |
 | `backend/src/lib/bundledPackages.ts` | hashPackageDir, isDirectory |
+| `backend/src/lib/bundledSynthsMigration.ts` | recordLastBundledRun, readLastBundledRun, seedBundledSynths |
 | `backend/src/lib/calendar/ics.ts` | CALENDAR_READ_DEFAULT_ENABLED, CALENDAR_TAINT_MARKER, parseIcs, eventsInRange, readCalendar |
 | `backend/src/lib/canary/checks.ts` | SEARCH_PHRASES, LOOPBACK_PHRASE, WEATHER_PHRASE, GPU_CAUSE, GPU_FIX, wordMatch |
 | `backend/src/lib/canary/identity.ts` | HEALTH_ACTOR_ID, healthActor |
@@ -1015,7 +1016,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/household/testSupport.ts` | conversationToolStub |
 | `backend/src/lib/household/undo.ts` | householdRunnersFor |
 | `backend/src/lib/householdCa.ts` | onLeafRenewed, __notifyLeafRenewedForTests, __clearLeafRenewedListenersForTests, ensureHouseholdCa, registerRenewFixHandler, ensureHouseholdLeaf |
-| `backend/src/lib/householdCompanions.ts` | householdCompanionFolder, readLink, isLinkId, linkBaseId, getHouseholdCompanion, householdCompanionAuthorId |
+| `backend/src/lib/householdCompanions.ts` | bundledSynthIds, isBundledSynthId, householdCompanionFolder, readLink, isLinkId, linkBaseId |
 | `backend/src/lib/householdPrivateDetails.ts` | householdPrivateDetails |
 | `backend/src/lib/householdVoiceCheck.ts` | HOUSEHOLD_PREVIEW_SENTENCE, renderHouseholdVoice, cacheHouseholdPreview, dropHouseholdPreview, householdPreviewAudio |
 | `backend/src/lib/httpCachePolicy.ts` | backoffSeconds, parseRetryAfter, maxAgeSeconds, effectiveTtlSeconds |
@@ -1623,6 +1624,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotHoldingLine.ts` | HOLDING_LINE_MS, HOLDING_LINE_MODEL_MS, FIXED_HOLDING_LINES, fixedHoldingLine, acceptableHoldingLine, holdingLineFor |
 | `backend/src/lib/robotHost.ts` | __setRobotHostReleaseForTests, robotHostRelease, robotHostRunningVersion, __resetRobotHostsForTests, getRobotHostRecord, updateRobotHostRecord |
 | `backend/src/lib/robotLineFloor.ts` | floorReason, clipTextPassesFloor |
+| `backend/src/lib/robotLinkChoices.ts` | robotLinkChoices, robotLinkProblem |
 | `backend/src/lib/robotLook.ts` | ROBOT_LOOK_TO_WAKE_KEY, robotLookToWake |
 | `backend/src/lib/robotNoticeBattery.ts` | __resetRobotNoticeBatteryForTests, noteRobotPower |
 | `backend/src/lib/robotNoticeQueue.ts` | __setNoticeWriterForTests, raiseNotice, resolveNotice, noticeHold, dispatchRobotNotices, dispatchRobotNoticesInBackground |
