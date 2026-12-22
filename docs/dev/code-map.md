@@ -1412,11 +1412,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/arrivals.ts` | noteFaces, markGreeted, __resetArrivalsForTests |
 | `backend/src/lib/perception/cameraSource.ts` | __setCameraFetchForTests, cameraFetch, CAMERA_TIMEOUT_MS, requireAdultActor, lookCameraAllowed, requireCameraAdded |
 | `backend/src/lib/perception/careSensors.ts` | initialCareState, careRecipients, careNoticeText, observeSensor, careTick |
+| `backend/src/lib/perception/carrier.ts` | CARRIERS, checkCarriers |
 | `backend/src/lib/perception/castSource.ts` | castOf, fetchCommonsFile, headshot |
 | `backend/src/lib/perception/chatUpload.ts` | answerUpload |
 | `backend/src/lib/perception/chatVideo.ts` | MAX_FRAMES, answerVideo |
 | `backend/src/lib/perception/companionPresence.ts` | presenceOf, companionPresenceFor, pictureInterestsNote |
 | `backend/src/lib/perception/frigateEvents.ts` | FRIGATE_NOTICE_TEXT, createFrigateNotices |
+| `backend/src/lib/perception/frigateMqtt.ts` | createFrigateIngest, startFrigateIngestFromSettings, recentFrigateRecognitions |
 | `backend/src/lib/perception/greetOnArrival.ts` | greetArrivals |
 | `backend/src/lib/perception/greetingLine.ts` | greetingLine |
 | `backend/src/lib/perception/heardFact.ts` | saysSomethingLasting, noteHeardFact |
@@ -1433,6 +1435,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/meetVoice.ts` | MET_VOICE_MODEL_ID, LEARN_AT_HOME_KEY, metVoiceStore, hearForMeeting |
 | `backend/src/lib/perception/metAtHome.ts` | MET_EXPIRY_MS, createMetAtHome |
 | `backend/src/lib/perception/naming.ts` | parseNaming, createNaming |
+| `backend/src/lib/perception/narrate.ts` | narrate |
 | `backend/src/lib/perception/noticeOffer.ts` | NOTICE_OFFER_PROVENANCE, noticeOffer |
 | `backend/src/lib/perception/outboundWords.ts` | buildOutboundQuery |
 | `backend/src/lib/perception/performer.ts` | PERFORMER_THRESHOLD, PERFORMER_MARGIN, identifyPerformer |
@@ -1442,6 +1445,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/privateScreen.ts` | lookAtScreen, screenEvidence |
 | `backend/src/lib/perception/ptzAim.ts` | aimCamera |
 | `backend/src/lib/perception/reactionListening.ts` | MAX_REACTION_CLIP_BYTES, __setReactionClassifierForTests, __setReactionTranscriberForTests, reactionFollowingOn, takeReactionClip |
+| `backend/src/lib/perception/recognize.ts` | SAME_PICTURE_MS, __clearRecognizeCacheForTests, readLookObjects, recognize |
 | `backend/src/lib/perception/robotRemarks.ts` | ROBOT_JOB_KEY, remarkOnScene, __resetRemarksForTests |
 | `backend/src/lib/perception/robotVoiceName.ts` | VOICE_NAME_MIN_SCORE, VOICE_NAME_MARGIN, voicePrintAllowed, nameVoice, scoreVoice |
 | `backend/src/lib/perception/scenarios.ts` | SCENARIOS, BUILT_RULES, offeredScenarios, scenarioFor |
