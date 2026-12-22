@@ -18,7 +18,7 @@ test("an errored list refetches when the browser comes back online", async () =>
   window.dispatchEvent(new Event("online"));
   await settle();
   expect(q.calls()).toBe(2);
-  expect(client.getQueryData(["list", "shopping"])).toEqual(["milk"]);
+  expect(client.getQueryData<string[]>(["list", "shopping"])).toEqual(["milk"]);
 });
 
 test("an errored list refetches when the health read starts succeeding again", async () => {
@@ -28,7 +28,7 @@ test("an errored list refetches when the health read starts succeeding again", a
   client.setQueryData(["health"], { ok: true });
   await settle();
   expect(q.calls()).toBe(2);
-  expect(client.getQueryData(["list", "chores"])).toEqual(["milk"]);
+  expect(client.getQueryData<string[]>(["list", "chores"])).toEqual(["milk"]);
 });
 
 test("a list that is not in error is left alone when Home comes back", async () => {
