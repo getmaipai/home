@@ -87,9 +87,10 @@ function StartingIdeas() {
   </>;
 }
 
-export function NewSession() {
+export function NewSession({ conversationId, onStarted }: { conversationId?: string; onStarted?: (sessionId: string) => void } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
+  const chatWorkspace = conversationId ?? new URLSearchParams(location.search).get("conversation");
   const queryClient = useQueryClient();
   const readiness = useCodeReadiness();
   const tiers = useQuery({ queryKey: CODE_TIERS_KEY, queryFn: codeApi.tiers, retry: false });
@@ -147,9 +148,17 @@ export function NewSession() {
     if (!repoOk) { setProblem(i18n._({ id: "Type the repository as owner/name, for example willow/thermostat, then send again.", message: "Type the repository as owner/name, for example willow/thermostat, then send again." })); return false; }
     setProblem("");
     try {
+      const repoChoice = computerFolders ? undefined : folder ? { kind: "hub_folder" as const, path: `projects/${folder}`, baseBranch: baseBranch.trim() || "main" }
+          : chosen ? { kind: chosen.kind, connectionId: chosen.id, fullName: fullName.trim(), baseBranch: baseBranch.trim() || "main" } : undefined;
+      if (chatWorkspace) {
+        const created = await codeApi.createForConversation(chatWorkspace, { title: message.split("\n")[0]!.slice(0, 100), tier: value, repo: repoChoice, mode, firstTask: message });
+        await queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY });
+        if (onStarted) onStarted(created.coding_session_id);
+        else window.dispatchEvent(new CustomEvent("maipai:chat-workspace-created", { detail: { conversationId: chatWorkspace, sessionId: created.coding_session_id } }));
+        return true;
+      }
       const session = await codeApi.create(message.split("\n")[0]!.slice(0, 100), value,
-        computerFolders ? undefined : folder ? { kind: "hub_folder", path: `projects/${folder}`, baseBranch: baseBranch.trim() || "main" }
-          : chosen ? { kind: chosen.kind, connectionId: chosen.id, fullName: fullName.trim(), baseBranch: baseBranch.trim() || "main" } : undefined,
+        repoChoice,
         environment, computerFolders ? computerFolder : undefined);
       if (mode !== "ask") await codeApi.setMode(session.id, mode);
       await codeApi.send(session.id, message);

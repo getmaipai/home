@@ -392,6 +392,14 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const location = useLocation();
   // WAKEUX-02: ChatPage listens for the word itself (it owns the call); on every other page this does, and Chat opens with the call running.
   const navigate = useNavigate();
+  useEffect(() => {
+    const listener = (event: Event) => {
+      const conversationId = (event as CustomEvent<{ conversationId: string }>).detail?.conversationId;
+      if (conversationId) navigate(`/apps/code?conversation=${encodeURIComponent(conversationId)}`);
+    };
+    window.addEventListener("maipai:open-code-new-session", listener);
+    return () => window.removeEventListener("maipai:open-code-new-session", listener);
+  }, [navigate]);
   const chatMatch = useMatch("/chat");
   const projectChatMatch = useMatch("/chat/projects/:id");
   const onChatPage = chatMatch !== null || projectChatMatch !== null;

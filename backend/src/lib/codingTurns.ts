@@ -513,6 +513,11 @@ function pushToQueue(sessionId: string, personId: string, text: string): { id: s
   db.insert(codingQueuedMessages).values({ id, sessionId, personId, position, text, createdAt: new Date().toISOString() }).run();
   return { id, position };
 }
+/** Persist the new session's first instruction without starting work until its owning conversation is attached. */
+export function queueFirstCodingMessage(personId: string, sessionId: string, text: string): void {
+  if (!text.trim() || text.length > 200_000) throw new CodingSessionError("bad_input", "Write a first task and keep it under 200,000 characters.");
+  pushToQueue(sessionId, personId, text);
+}
 function removeFromQueue(sessionId: string, messageId: string): boolean {
   if (!listQueue(sessionId).some((m) => m.id === messageId)) return false;
   db.delete(codingQueuedMessages).where(and(eq(codingQueuedMessages.sessionId, sessionId), eq(codingQueuedMessages.id, messageId))).run();

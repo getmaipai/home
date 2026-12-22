@@ -39,6 +39,7 @@ export interface ChatHeaderData {
   codingSessionId?: string | null;
   codingSessions?: Array<{ id: string; title: string }>;
   onWorkspaceChange?: (sessionId: string | null) => Promise<void>;
+  onStartWorkspace?: () => void;
   companionName?: string;
   assistantReplySignal?: string | number;
   companionSpeaking?: boolean;

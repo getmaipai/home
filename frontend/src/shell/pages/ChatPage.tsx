@@ -883,6 +883,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
       queryClient.invalidateQueries({ queryKey: ["conversations"] }),
     ]);
   }, [conversationId, person.age_band, queryClient]);
+  const onStartWorkspace = useCallback(() => { if (conversationId) window.dispatchEvent(new CustomEvent("maipai:open-code-new-session", { detail: { conversationId } })); }, [conversationId]);
   const companionMutation = useHubMutation({ verb: "change this chat's companion", mutationFn: async (perform: () => Promise<void>) => perform() });
   // Memoized: the header data hook re-sends on a changed reference, and a fresh array per render would loop.
   const companionChoices = useMemo(() => companionList.data?.companions?.map(({ id, name, tagline, portrait }) => ({ id, name, tagline, portrait })) ?? [], [companionList.data]);
@@ -967,6 +968,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     codingSessionId: conversation.data?.coding_session_id ?? null,
     codingSessions: Array.isArray(codingSessions.data) ? codingSessions.data : EMPTY_CODING_SESSIONS,
     onWorkspaceChange,
+    onStartWorkspace,
     // ASSIST-NAME-01: the person's own name for their assistant stands for their default companion only.
     companionName: assistantName && (!conversation.data?.companion_id || conversation.data.companion_id === defaultCompanionId) ? assistantName : answeredByName,
     assistantReplySignal,

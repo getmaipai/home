@@ -55,6 +55,10 @@ import { apiError } from "@/lib/apiErrorCopy";
 import { audienceBand } from "@/lib/audience";
 import { isNull } from "drizzle-orm";
 import { ensureWorkspaceConversationsFor } from "@/lib/codeWorkspaceConversations";
+import { CreateCodingSessionInput, CodingSessionError, createCodingSession } from "@/lib/codingSessions";
+import { queueFirstCodingMessage } from "@/lib/codingTurns";
+import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
+import { isOwnerOrAdmin } from "@/lib/access";
 
 export const conversationsRoutes = apiRouter();
 
@@ -576,6 +580,38 @@ conversationsRoutes.openapi(workspaceRoute, (c) => {
   }
   db.update(conversations).set({ codingSessionId: sessionId, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(conversations.id, id)).run();
   return c.json({ coding_session_id: sessionId }, 200);
+});
+
+const createWorkspaceRoute = createRoute({ method: "post", path: "/{id}/workspace/create", tags: ["Conversations"], summary: "Start a workspace in this conversation", middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "conv-example123"), body: { required: true, content: { "application/json": { schema: z.object({ session: CreateCodingSessionInput, first_task: z.string().trim().min(1).max(200_000) }).strict() } } } },
+  responses: { 201: { content: { "application/json": { schema: z.object({ coding_session_id: z.string() }) } }, description: "The workspace created and attached to this conversation." }, ...errorResponses({ 400: "Invalid or temporary conversation", 401: "Sign in first", 403: "Coding is not available to this person", 404: "Conversation not found", 409: "Coding is not ready or this conversation already has a workspace" }) },
+});
+conversationsRoutes.openapi(createWorkspaceRoute, async (c) => {
+  const actor = c.get("person");
+  if (audienceBand(actor) !== "adult") return c.json({ error: "Children and teens cannot start a workspace." }, 403);
+  if (actor.role !== "owner") return c.json({ error: "Only the owner can start a workspace from chat." }, 403);
+  const { id } = c.req.valid("param");
+  if (isTemporaryConversation(id)) return c.json({ error: "Workspaces are not available in temporary chats." }, 400);
+  const conversation = db.select().from(conversations).where(eq(conversations.id, id)).get();
+  if (!conversation || conversation.personId !== actor.id || conversation.status === "deleted") return c.json({ error: "Conversation not found." }, 404);
+  if (conversation.codingSessionId) return c.json({ error: "This conversation already has a workspace." }, 409);
+  const { session: sessionInput, first_task } = c.req.valid("json");
+  const readiness = await codingReadiness({ fresh: true });
+  if (!readiness.ready) return c.json({ error: readinessLineFor(readiness, isOwnerOrAdmin(actor)) }, 409);
+  try {
+    const result = db.transaction(() => {
+      const current = db.select().from(conversations).where(eq(conversations.id, id)).get();
+      if (!current || current.personId !== actor.id || current.status === "deleted" || current.codingSessionId) throw new CodingSessionError("busy", "This conversation changed while starting the workspace. Try again.");
+      const session = createCodingSession(actor, sessionInput);
+      queueFirstCodingMessage(actor.id, session.id, first_task);
+      db.update(conversations).set({ codingSessionId: session.id, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(conversations.id, id)).run();
+      return session.id;
+    });
+    return c.json({ coding_session_id: result }, 201);
+  } catch (e) {
+    if (e instanceof CodingSessionError) return c.json({ error: e.message }, e.code === "not_allowed" ? 403 : e.code === "not_found" ? 404 : e.code === "busy" ? 409 : 400);
+    throw e;
+  }
 });
 
 // PROJECTS-01a: converted to @hono/zod-openapi when touched; one field

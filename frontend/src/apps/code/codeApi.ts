@@ -146,6 +146,10 @@ export const codeApi = {
     repo: !repo ? { kind: "none", base_branch: "main", work_branch: workBranchFor(title) }
       : repo.kind === "hub_folder" ? { kind: repo.kind, path: repo.path, base_branch: repo.baseBranch ?? "main", work_branch: workBranchFor(title) }
         : { kind: repo.kind, connection_id: repo.connectionId, full_name: repo.fullName, base_branch: repo.baseBranch, work_branch: workBranchFor(title) } })),
+  createForConversation: (conversationId: string, input: { title: string; tier: CodeTier; repo?: RepoChoice & { kind: "github" | "gitea" } | HubFolderChoice; environmentId?: string; folder?: string; mode: CodeSession["mode"]; firstTask: string }) => request<{ coding_session_id: string }>(`/api/conversations/${conversationId}/workspace/create`, json({ session: { title: input.title, tier: input.tier, environment_id: input.environmentId ?? DEFAULT_ENVIRONMENT_ID, ...(input.folder ? { folder: input.folder } : {}), mode: input.mode,
+    repo: !input.repo ? { kind: "none", base_branch: "main", work_branch: workBranchFor(input.title) }
+      : input.repo.kind === "hub_folder" ? { kind: input.repo.kind, path: input.repo.path, base_branch: input.repo.baseBranch ?? "main", work_branch: workBranchFor(input.title) }
+        : { kind: input.repo.kind, connection_id: input.repo.connectionId, full_name: input.repo.fullName, base_branch: input.repo.baseBranch, work_branch: workBranchFor(input.title) } }, first_task: input.firstTask })),
   handoff: (id: string) => request<{ transcript: string; patch: string; left_out: string[] }>(`${base}/${id}/handoff`),
   changes: (id: string) => request<CodeChanges>(`${base}/${id}/changes`),
   tree: (id: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files`),

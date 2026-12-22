@@ -69,6 +69,8 @@ import { i18n } from "@lingui/core";
 // this comment a second time, see git history for the original.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useIsPhoneLayout } from "@maipai/ui/src/dashboard/layouts/full/FullLayout";
+import { useCodeReadiness } from "@/apps/code/useCodeReadiness";
+import { NewSession } from "@/apps/code/NewSession";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
 import {
@@ -173,6 +175,14 @@ function WithCompanion({ companionId, fallbackName, portrait, speaking, activity
 
 type ShellsProps = { shells?: boolean; onMenu?: (() => void) | undefined; menuExpanded?: boolean; menuControls?: string; onHistory?: (() => void) | undefined; onCall?: (() => void) | undefined };
 
+function WorkspaceMenuItems({ data, onAttach, onDetach, onStart }: { data: NonNullable<ReturnType<typeof useChatHeaderData>>; onAttach: () => void; onDetach: () => void; onStart: () => void }) {
+  const readiness = useCodeReadiness();
+  return <>
+    <DropdownMenuSeparator />
+    {data.codingSessionId ? <><DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Change workspace", message: "Change workspace" })}</DropdownMenuItem><DropdownMenuItem onSelect={onDetach}>{i18n._({ id: "Detach workspace", message: "Detach workspace" })}</DropdownMenuItem></> : <>{data.codingSessions?.length ? <DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Attach a workspace", message: "Attach a workspace" })}</DropdownMenuItem> : null}{readiness.ready ? <DropdownMenuItem onSelect={onStart}>{i18n._({ id: "Start a workspace", message: "Start a workspace" })}</DropdownMenuItem> : null}</>}
+  </>;
+}
+
 export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMenu, menuExpanded, menuControls, onHistory, onCall }: { phoneRow?: boolean; trailing?: ReactNode } & ShellsProps = {}) {
   const ambient = useAmbientHeader();
   const onPhone = useIsPhoneLayout();
@@ -180,6 +190,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const [renaming, setRenaming] = useState(false);
   const [open, setOpen] = useState(false);
   const [workspacePickerOpen, setWorkspacePickerOpen] = useState(false);
+  const [startWorkspaceOpen, setStartWorkspaceOpen] = useState(false);
 
   // Non-chat pages never call useSetChatHeaderData at all (they don't
   // import this file), so this is only ever null for one real reason:
@@ -200,20 +211,14 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   // companion-shells bar run edge to edge, so they leave room for it; the desktop header already reserves it (pe-28).
   const reserveEnd = !onPhone && !inBar && (shells || phoneRow);
   if (inBar) phoneRow = true;
-  const workspaceAllowed = data.person?.age_band === "adult" && data.conversationExists === true && Boolean(data.conversationId) && Boolean(data.codingSessions?.length) && Boolean(data.onWorkspaceChange);
+  const workspaceAllowed = data.person?.age_band === "adult" && data.conversationExists === true && Boolean(data.conversationId) && Boolean(data.onWorkspaceChange);
   const selectWorkspace = async (sessionId: string | null) => {
     try {
       await data.onWorkspaceChange?.(sessionId);
       setWorkspacePickerOpen(false);
     } catch { /* The bridge reports failed saves through the app's mutation path. */ }
   };
-  const workspaceItems = workspaceAllowed ? <>
-    <DropdownMenuSeparator />
-    {data.codingSessionId ? <>
-      <DropdownMenuItem onSelect={() => setWorkspacePickerOpen(true)}>{i18n._({ id: "Change workspace", message: "Change workspace" })}</DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => void selectWorkspace(null)}>{i18n._({ id: "Detach workspace", message: "Detach workspace" })}</DropdownMenuItem>
-    </> : <DropdownMenuItem onSelect={() => setWorkspacePickerOpen(true)}>{i18n._({ id: "Attach a workspace", message: "Attach a workspace" })}</DropdownMenuItem>}
-  </> : null;
+  const workspaceItems = workspaceAllowed ? <WorkspaceMenuItems data={data} onAttach={() => setWorkspacePickerOpen(true)} onDetach={() => void selectWorkspace(null)} onStart={() => setStartWorkspaceOpen(true)} /> : null;
   const workspacePicker = (
     <Dialog open={workspacePickerOpen} onOpenChange={setWorkspacePickerOpen}>
       <DialogContent>
@@ -246,6 +251,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
         </DropdownMenuContent>
       </DropdownMenu>
       {workspacePicker}
+      <Dialog open={startWorkspaceOpen} onOpenChange={setStartWorkspaceOpen}><DialogContent size="lg"><DialogHeader><DialogTitle>{i18n._({ id: "New session", message: "New session" })}</DialogTitle></DialogHeader><NewSession conversationId={data.conversationId} onStarted={() => setStartWorkspaceOpen(false)} /></DialogContent></Dialog>
     </>
   );
   const companionId = data.conversationExists ? data.companionId : data.companionId ?? data.defaultCompanionId ?? null;
@@ -261,6 +267,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
           </DialogContent>
         </Dialog>
         {workspacePicker}
+        <Dialog open={startWorkspaceOpen} onOpenChange={setStartWorkspaceOpen}><DialogContent size="lg"><DialogHeader><DialogTitle>{i18n._({ id: "New session", message: "New session" })}</DialogTitle></DialogHeader><NewSession conversationId={data.conversationId} onStarted={() => setStartWorkspaceOpen(false)} /></DialogContent></Dialog>
       </>
     );
   }
@@ -336,6 +343,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
         </>
       )}
       {workspacePicker}
+      <Dialog open={startWorkspaceOpen} onOpenChange={setStartWorkspaceOpen}><DialogContent size="lg"><DialogHeader><DialogTitle>{i18n._({ id: "New session", message: "New session" })}</DialogTitle></DialogHeader><NewSession conversationId={data.conversationId} onStarted={() => setStartWorkspaceOpen(false)} /></DialogContent></Dialog>
     </div>
   );
 }
