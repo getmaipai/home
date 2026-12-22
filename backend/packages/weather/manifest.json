@@ -1,6 +1,6 @@
 {
   "id": "weather",
-  "version": "0.3.9",
+  "version": "0.3.10",
   "kind": "plugin",
   "category": "Utilities",
   "display": "Weather",
@@ -184,8 +184,6 @@
         "nav": true,
         "kind": "schema",
         "module": "index",
-        "pinned_by_default": true,
-        "pin_order": 10,
         "keywords": [
           "forecast",
           "rain",

@@ -115,13 +115,15 @@ describe("GET /api/apps", () => {
   });
 
   // LEFTNAV-APPS-01: the manifest's default pin reaches the shell for everyone the app is visible to.
-  test("the bundled Weather app is pinned by default for an owner, a teen and a child", async () => {
+  test("the bundled Weather app is not pinned by default for an owner, a teen or a child", async () => {
     const { client: ownerClient } = await owner();
     const teenClient = await teen(ownerClient);
     const { client: childClient } = await child(ownerClient);
     for (const client of [ownerClient, teenClient, childClient]) {
       const rows = (await (await client.get("/api/apps")).json()) as Array<{ package: string; pinned_by_default?: boolean; pin_order?: number }>;
-      expect(rows.find((row) => row.package === "weather")).toMatchObject({ pinned_by_default: true, pin_order: 10 });
+      const weather = rows.find((row) => row.package === "weather")!;
+      expect(weather).toBeTruthy();
+      expect("pinned_by_default" in weather).toBe(false);
     }
   });
 

@@ -2,6 +2,12 @@
 
 All notable changes to the Weather package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.3.10] - 2026-12-22
+
+### Changed
+
+- Weather no longer asks to be pinned in the left menu for everyone; the menu starts short and Weather is under All apps until a person pins it.
+
 ## [0.3.9] - 2026-10-29
 
 ### Fixed
