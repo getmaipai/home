@@ -1,6 +1,6 @@
 // Making a converted voice from Home: the household's recordings go to the Stack to be cleaned and learned, and the finished
 // converter is saved as a household voice. Home keeps no voice-specific logic: the Stack names the steps, Home stores the result.
-import type { PersonRow } from "@/db/schema";
+import type { PersonRow } from "@/types";
 import { getStackClient } from "@/lib/stackEngine";
 import type { ClonedVoiceInfo } from "@/wire";
 import { saveClonedVoice, saveVoiceConversion, deleteClonedVoice } from "@/lib/clonedVoices";
