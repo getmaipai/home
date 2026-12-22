@@ -1900,6 +1900,7 @@ export const api = {
   addCompanion: (id: string) => request<{ companions: string[] }>(`/api/companions/${encodeURIComponent(id)}/add`, { method: "POST" }),
   removeCompanion: (id: string) => request<{ companions: string[] }>(`/api/companions/${encodeURIComponent(id)}/remove`, { method: "POST" }),
   createCompanion: (fields: CompanionCreateFields) => request<{ id: string; researching?: boolean }>("/api/companions", { method: "POST", body: JSON.stringify(fields) }),
+  describeCompanion: (description: string) => request<{ draft: { display_name: string; tagline: string; formality: CompanionEditable["formality"]; complexity: CompanionEditable["complexity"]; engagement: CompanionEditable["engagement"]; filler_density: CompanionEditable["filler_density"]; behavior: string[] }; source: "model" | "default" }>("/api/companions/describe", { method: "POST", body: JSON.stringify({ description }) }),
   copyCompanion: (id: string) => request<{ id: string }>(`/api/companions/${encodeURIComponent(id)}/copy`, { method: "POST", body: "{}" }),
   forkCompanion: (id: string) => request<{ id: string }>(`/api/companions/${encodeURIComponent(id)}/fork`, { method: "POST", body: "{}" }),
   shareCompanion: (id: string) => request<{ id: string }>(`/api/companions/${encodeURIComponent(id)}/share`, { method: "POST", body: "{}" }),
@@ -1948,7 +1949,7 @@ export const api = {
   /** COMPANION-3S-01 screen 3: one suggested backstory sentence from the local chat model. `hint` is the personality notes, if any. */
   generateCompanionBackstory: (id: string, body: { hint?: string } = {}) => request<{ text: string }>(`/api/companions/${encodeURIComponent(id)}/backstory/generate`, { method: "POST", body: JSON.stringify(body) }),
   /** COMPANION-3S-01 screen 3: save voice, personality and backstory, and publish the approved appearance. A 409 or 422 carries `go_back_to`. */
-  saveCompanion: (id: string, body: { voice_id: string; personality: CompanionPersonality; style_notes?: string; backstory?: string }) => request<{ id: string; status: "ready"; published: boolean }>(`/api/companions/${encodeURIComponent(id)}/save`, { method: "POST", body: JSON.stringify(body) }),
+  saveCompanion: (id: string, body: { voice_id: string; personality: CompanionPersonality; style_notes?: string; backstory?: string; tagline?: string; formality?: CompanionEditable["formality"]; complexity?: CompanionEditable["complexity"]; engagement?: CompanionEditable["engagement"]; filler_density?: CompanionEditable["filler_density"]; behavior?: string[] }) => request<{ id: string; status: "ready"; published: boolean }>(`/api/companions/${encodeURIComponent(id)}/save`, { method: "POST", body: JSON.stringify(body) }),
   setCompanionAudience: (id: string, body: { audience: "adult" | "teen" | "all"; confirmed?: boolean }) => request<{ id: string }>(`/api/companions/${encodeURIComponent(id)}/audience`, { method: "PUT", body: JSON.stringify(body) }),
   createCompanionDraft: (name: string) => request<{ id: string }>("/api/companions/draft", { method: "POST", body: JSON.stringify({ name }) }),
   restyleCompanionLook: (id: string, body: { version_id: string; style: string; custom_style?: string }) => request<{ job: string }>(`/api/companions/${encodeURIComponent(id)}/look/restyle`, { method: "POST", body: JSON.stringify(body) }),

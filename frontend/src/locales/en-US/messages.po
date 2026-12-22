@@ -829,7 +829,7 @@ msgid "{length}, {ads} of ads"
 msgstr "{length}, {ads} of ads"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:240
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:264
 msgid "{made} is ready. Pick it from the list and press Preview to hear it."
 msgstr "{made} is ready. Pick it from the list and press Preview to hear it."
 
@@ -1219,7 +1219,7 @@ msgid "{name}, preview"
 msgstr "{name}, preview"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:219
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:243
 msgid "{name}, synth preview"
 msgstr "{name}, synth preview"
 
@@ -2199,6 +2199,11 @@ msgid "setting.generation.video_tier.option.boost"
 msgstr "A sharper picture, a little slower."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:193
+msgid "A short description"
+msgstr "A short description"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:99
 msgid "setting.brief.morning.enabled.help"
 msgstr "A short note about your mail and calendar, once a day. It can only read, and it waits until your household's AI model supports working on its own."
@@ -2633,7 +2638,7 @@ msgid "Add a title."
 msgstr "Add a title."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:237
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:261
 msgid "Add a voice"
 msgstr "Add a voice"
 
@@ -3373,7 +3378,7 @@ msgid "All good"
 msgstr "All good"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:232
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:256
 msgid "All settings can be changed later."
 msgstr "All settings can be changed later."
 
@@ -4487,7 +4492,7 @@ msgstr "Azelma"
 #: src/shell/ImmersivePlayerBack.tsx:35
 #: src/shell/pageHeaderTitle.tsx:149
 #: src/shell/pages/companionFlow/AnimateStep.tsx:155
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:231
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:255
 #: src/shell/pages/packageAppHeaderBar.tsx:158
 #: src/shell/pages/PackageAppPage.tsx:326
 #: src/shell/pages/settings/settingsBackLink.ts:51
@@ -4605,8 +4610,8 @@ msgid "Backing up…"
 msgstr "Backing up…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:212
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:213
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:236
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:237
 msgid "Backstory"
 msgstr "Backstory"
 
@@ -6720,7 +6725,7 @@ msgid "Choose up to six videos, in the order you pick them."
 msgstr "Choose up to six videos, in the order you pick them."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:160
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:177
 msgid "Choose Voice"
 msgstr "Choose Voice"
 
@@ -7195,7 +7200,7 @@ msgid "Clock sections"
 msgstr "Clock sections"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:109
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:115
 msgid "Clock style"
 msgstr "Clock style"
 
@@ -7576,7 +7581,7 @@ msgid "Completed"
 msgstr "Completed"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:106
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:112
 msgid "Complexity"
 msgstr "Complexity"
 
@@ -9499,7 +9504,7 @@ msgid "Create"
 msgstr "Create"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:161
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:178
 msgid "Create / Clone"
 msgstr "Create / Clone"
 
@@ -10343,10 +10348,20 @@ msgid "Describe the character you want to create..."
 msgstr "Describe the character you want to create..."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:191
+msgid "Describe the companion you have in mind"
+msgstr "Describe the companion you have in mind"
+
+#. js-lingui-explicit-id
 #: src/apps/chat/MusicCardView.tsx:109
 #: src/apps/chat/MusicCardView.tsx:109
 msgid "Describe the new cover"
 msgstr "Describe the new cover"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:191
+msgid "Describe the personality"
+msgstr "Describe the personality"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicComposerMode.ts:74
@@ -10503,7 +10518,7 @@ msgid "Diagnostics key. "
 msgstr "Diagnostics key. "
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:188
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:212
 msgid "Dials"
 msgstr "Dials"
 
@@ -10936,6 +10951,11 @@ msgid "setting.storage.critical_free_gb.help"
 msgstr "A Repairs item is raised once free space on the hub's own disk drops below this."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:192
+msgid "Draft"
+msgstr "Draft"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:169
 #: src/shell/pages/CompanionsPage.tsx:178
 #: src/shell/pages/CompanionsPage.tsx:248
@@ -10951,6 +10971,11 @@ msgstr "Draft a reply"
 #: src/shell/pages/ActivityPage.tsx:193
 msgid "Draft a reply: {item}"
 msgstr "Draft a reply: {item}"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:192
+msgid "Drafting"
+msgstr "Drafting"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:309
@@ -11277,7 +11302,7 @@ msgid "Ends"
 msgstr "Ends"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:107
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:113
 msgid "Engagement"
 msgstr "Engagement"
 
@@ -11795,7 +11820,7 @@ msgid "Everything, with pictures"
 msgstr "Everything, with pictures"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:193
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:217
 msgid "Examples"
 msgstr "Examples"
 
@@ -12107,7 +12132,7 @@ msgid "Filler"
 msgstr "Filler"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:108
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:114
 msgid "Filler density"
 msgstr "Filler density"
 
@@ -12710,7 +12735,7 @@ msgid "Forgetting…"
 msgstr "Forgetting…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:105
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:111
 msgid "Formality"
 msgstr "Formality"
 
@@ -13093,7 +13118,7 @@ msgid "area.General"
 msgstr "General"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:212
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:236
 msgid "Generate"
 msgstr "Generate"
 
@@ -13103,7 +13128,7 @@ msgid "Generate a picture"
 msgstr "Generate a picture"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:214
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:238
 msgid "Generate a suggested backstory or write your own. You can edit it anytime."
 msgstr "Generate a suggested backstory or write your own. You can edit it anytime."
 
@@ -13469,12 +13494,12 @@ msgid "Go to {verificationUri} and enter {userCode}."
 msgstr "Go to {verificationUri} and enter {userCode}."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:226
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:250
 msgid "Go to Animate Character"
 msgstr "Go to Animate Character"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:226
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:250
 msgid "Go to Create Character"
 msgstr "Go to Create Character"
 
@@ -13679,7 +13704,7 @@ msgid "setting.engines.wakeword.choice.help"
 msgstr "Choose the model for the Wakeword role. Auto follows the selected setup plan. Only an admin can change this."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:110
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:116
 msgid "Hedging"
 msgstr "Hedging"
 
@@ -15228,7 +15253,7 @@ msgid "How much to keep"
 msgstr "How much to keep"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:204
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:228
 msgid "How often"
 msgstr "How often"
 
@@ -15359,7 +15384,7 @@ msgid "How should it change? For example: heavy metal"
 msgstr "How should it change? For example: heavy metal"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:180
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:204
 msgid "How should your synth behave, speak, and interact? (Optional)"
 msgstr "How should your synth behave, speak, and interact? (Optional)"
 
@@ -15410,7 +15435,7 @@ msgid "Hugging Face token (for voice cloning)"
 msgstr "Hugging Face token (for voice cloning)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:111
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:117
 msgid "Humor"
 msgstr "Humor"
 
@@ -15914,7 +15939,7 @@ msgid "Inheriting household hours"
 msgstr "Inheriting household hours"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:113
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:119
 msgid "Initiative"
 msgstr "Initiative"
 
@@ -18359,9 +18384,9 @@ msgstr "Loading voice samples"
 #: src/apps/settings/VoiceBrowserSection.tsx:95
 #: src/apps/settings/VoiceLibraryBrowser.tsx:183
 #: src/apps/settings/VoiceManagerSection.tsx:104
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:164
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:183
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:183
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:181
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:207
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:207
 msgid "Loading voices"
 msgstr "Loading voices"
 
@@ -19183,7 +19208,7 @@ msgstr "Make a voice from a WAV, MP3 or FLAC recording of 6 to 30 seconds. A par
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceBrowserSection.tsx:112
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:238
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:262
 msgid "Make a voice from a WAV, MP3 or FLAC recording of 6 to 30 seconds. Everyone in the home can pick it, and so can a robot."
 msgstr "Make a voice from a WAV, MP3 or FLAC recording of 6 to 30 seconds. Everyone in the home can pick it, and so can a robot."
 
@@ -24375,9 +24400,9 @@ msgid "setting.person.quiet_hours.from.label"
 msgstr "Personal quiet hours start"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:173
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:174
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:179
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:190
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:198
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:203
 msgid "Personality"
 msgstr "Personality"
 
@@ -24392,7 +24417,7 @@ msgid "area.Personality"
 msgstr "Personality"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:178
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:202
 msgid "Personality notes"
 msgstr "Personality notes"
 
@@ -24943,12 +24968,12 @@ msgid "Pin a feature to a level and it stays there until you release it. A featu
 msgstr "Pin a feature to a level and it stays there until you release it. A feature offers only the levels it really has. A feature without a pin is automatic."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:191
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:215
 msgid "Pin dial: {dial}"
 msgstr "Pin dial: {dial}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:196
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:220
 msgid "Pin example: {phrase}"
 msgstr "Pin example: {phrase}"
 
@@ -25434,7 +25459,7 @@ msgstr "Pretend the next Tailscale step is done"
 #: src/apps/settings/AddVoiceForm.tsx:123
 #: src/shell/library/TranscriptFindReplace.tsx:107
 #: src/shell/pages/companionFlow/AnimateStep.tsx:115
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:165
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:182
 #: src/shell/pages/settings/ClockCardRenderer.tsx:20
 msgid "Preview"
 msgstr "Preview"
@@ -27874,7 +27899,7 @@ msgid "Save password"
 msgstr "Save password"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:222
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:246
 msgid "Save Synth"
 msgstr "Save Synth"
 
@@ -28024,7 +28049,7 @@ msgstr "Saves the StackChan's whole memory, then installs. About 6 minutes longe
 #: src/apps/setup/SetupReviewPage.tsx:66
 #: src/apps/setup/SetupWizard.tsx:478
 #: src/shell/pages/CompanionAudienceDialog.tsx:65
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:222
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:246
 msgid "Saving"
 msgstr "Saving"
 
@@ -30311,7 +30336,7 @@ msgid "setting.coding.person.sandbox_size.help"
 msgstr "Small gives 2 CPUs, 2 GB of memory and 5 GB of storage. Standard gives 4 CPUs and 4 GB within the home storage cap."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:203
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:227
 msgid "Small sounds like \"um\" or \"no way\" added when this synth speaks aloud. The written chat never shows them, and children and teens never hear them."
 msgstr "Small sounds like \"um\" or \"no way\" added when this synth speaks aloud. The written chat never shows them, and children and teens never hear them."
 
@@ -30719,7 +30744,7 @@ msgid "Sounds {count}"
 msgstr "Sounds {count}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:207
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:231
 msgid "Sounds it may say"
 msgstr "Sounds it may say"
 
@@ -30890,7 +30915,7 @@ msgid "Speech recording"
 msgstr "Speech recording"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:202
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:226
 msgid "Speech sounds"
 msgstr "Speech sounds"
 
@@ -31523,7 +31548,7 @@ msgstr "Stone"
 #: src/shell/pages/companionFlow/AnimateStep.tsx:139
 #: src/shell/pages/companionFlow/AnimateStep.tsx:148
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:310
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:165
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:182
 #: src/shell/pages/companionFlow/PackSection.tsx:80
 #: src/shell/pages/CompanionsPage.tsx:432
 #: src/shell/pages/EnginesPage.tsx:192
@@ -31857,7 +31882,7 @@ msgstr "Studio"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/MusicCardView.tsx:106
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:186
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:210
 #: src/shell/pages/musicComposerMode.ts:21
 #: src/shell/pages/MusicRemix.tsx:50
 msgid "Style"
@@ -31972,7 +31997,7 @@ msgid "area.Synth controls"
 msgstr "Synth controls"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:217
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:241
 msgid "Synth Preview"
 msgstr "Synth Preview"
 
@@ -32018,6 +32043,11 @@ msgstr "System"
 #: src/apps/clock/AlarmEditor.tsx:90
 msgid "Tag"
 msgstr "Tag"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:193
+msgid "Tagline"
+msgstr "Tagline"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:108
@@ -32428,7 +32458,7 @@ msgid "Test connection"
 msgstr "Test connection"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:221
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:245
 msgid "Test Conversation"
 msgstr "Test Conversation"
 
@@ -32645,10 +32675,10 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:271
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:290
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:317
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:167
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:170
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:199
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:225
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:184
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:187
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:223
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:249
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:95
 #: src/shell/pages/companionFlow/PackSection.tsx:70
 #: src/shell/pages/EnginesPage.tsx:112
@@ -34765,7 +34795,7 @@ msgid "This episode is ready. Press Play to listen without ads."
 msgstr "This episode is ready. Press Play to listen without ads."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:197
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:221
 msgid "This example is too long to pin. Shorten it to 60 characters or fewer."
 msgstr "This example is too long to pin. Shorten it to 60 characters or fewer."
 
@@ -35091,7 +35121,7 @@ msgid "this voice"
 msgstr "this voice"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:169
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:186
 msgid "This voice engine has one built-in voice. To give this synth another voice, choose Create / Clone and add one from a short recording."
 msgstr "This voice engine has one built-in voice. To give this synth another voice, choose Create / Clone and add one from a short recording."
 
@@ -37052,9 +37082,9 @@ msgstr "Vocals, drums, bass and the rest. This takes a minute or two. The rows a
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:106
 #: src/shell/AmbientCompanionPane.tsx:199
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:158
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:182
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:182
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:175
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:206
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:206
 #: src/shell/pages/CompanionsPage.tsx:374
 #: src/shell/pages/musicComposerMode.ts:136
 #: src/shell/pages/settings/settingsViews.tsx:192
@@ -37184,7 +37214,7 @@ msgid "Voice sample saved."
 msgstr "Voice sample saved."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:159
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:176
 msgid "Voice source"
 msgstr "Voice source"
 
@@ -37430,7 +37460,7 @@ msgid "Warm: watching less often"
 msgstr "Warm: watching less often"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:112
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:118
 msgid "Warmth"
 msgstr "Warmth"
 
@@ -38362,7 +38392,7 @@ msgid "Who is {name} for?"
 msgstr "Who is {name} for?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:213
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:237
 msgid "Who is your synth? Describe their history, experiences, interests, occupation, relationships, and personal story..."
 msgstr "Who is your synth? Describe their history, experiences, interests, occupation, relationships, and personal story..."
 
@@ -38600,7 +38630,7 @@ msgid "Write a note first."
 msgstr "Write a note first."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:181
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:205
 msgid "Write backstory"
 msgstr "Write backstory"
 
@@ -38636,8 +38666,8 @@ msgstr "Writes the newest MaiPai firmware, about 1 to 2 minutes. The StackChan k
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:20
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:181
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:212
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:205
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:236
 msgid "Writing"
 msgstr "Writing"
 
@@ -39408,12 +39438,12 @@ msgid "setting.person.overseerr.api_key.help"
 msgstr "Your own API key from your Overseerr profile. Requests Home makes with it are yours, and a household admin still approves them in Overseerr."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:210
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:234
 msgid "Your own filler word"
 msgstr "Your own filler word"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:210
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:234
 msgid "Your own filler, like \"so yeah,\" (optional)"
 msgstr "Your own filler, like \"so yeah,\" (optional)"
 
@@ -39635,13 +39665,13 @@ msgid "Your storage is almost full. Delete some files, or raise the limit in Set
 msgstr "Your storage is almost full. Delete some files, or raise the limit in Settings, Storage."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:218
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:219
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:242
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:243
 msgid "Your synth"
 msgstr "Your synth"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:219
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:243
 msgid "Your synth will appear here"
 msgstr "Your synth will appear here"
 

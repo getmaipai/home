@@ -58,9 +58,14 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
   const look = useQuery({ queryKey: lookKey(companionId), queryFn: () => api.companionLook(companionId), retry: false });
   const voices = useQuery({ queryKey: ["stack-voices"], queryFn: api.stackVoices, retry: false });
   const [voiceId, setVoiceId] = useState("default");
+  const [previewName, setPreviewName] = useState(name);
   const [personality, setPersonality] = useState<CompanionPersonality>("friendly");
   const [notes, setNotes] = useState("");
   const [backstory, setBackstory] = useState("");
+  const [tagline, setTagline] = useState("");
+  const [describe, setDescribe] = useState("");
+  const [describeBusy, setDescribeBusy] = useState(false);
+  const [draftDials, setDraftDials] = useState<{ formality: CompanionEditable["formality"]; complexity: CompanionEditable["complexity"]; engagement: CompanionEditable["engagement"]; filler_density: CompanionEditable["filler_density"] } | null>(null);
   const [pins, setPins] = useState<{ dials: string[]; examples: string[] }>({ dials: [], examples: [] });
   const [pinError, setPinError] = useState("");
   // SPEECH-STYLE-03: the spoken sounds (rate, master-list picks, one household-written filler). Adults only; a minor's form never shows them.
@@ -87,6 +92,7 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
     setPersonality(data.status === "draft" && behavior.length === 0 && !text ? "friendly" : guessPersonality(data));
     setNotes(behavior.join(" ").slice(0, NOTES_MAX));
     setBackstory(text.slice(0, BACKSTORY_MAX));
+    setTagline(data.tagline ?? "");
     setPins(data.synth?.pins ?? { dials: [], examples: [] });
     setSpeechRate(data.speech_style?.rate ?? "");
     setSpeechSounds((data.speech_style?.sounds ?? []).map((sound) => sound.id));
@@ -138,11 +144,22 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
       setBackstory(result.text.slice(0, BACKSTORY_MAX));
     } catch (e) { setError({ text: flowErrorText(e), back: null }); } finally { setGenerating(false); }
   }
+  async function draftPersonality() {
+    setDescribeBusy(true); setError({ text: "", back: null });
+    try {
+      const { draft } = await api.describeCompanion(describe.trim());
+      setTagline(draft.tagline);
+      setNotes(draft.behavior.join(" ").slice(0, NOTES_MAX));
+      setDraftDials({ formality: draft.formality, complexity: draft.complexity, engagement: draft.engagement, filler_density: draft.filler_density });
+      setPersonality("custom");
+      setPreviewName(draft.display_name);
+    } catch (e) { setError({ text: flowErrorText(e), back: null }); } finally { setDescribeBusy(false); }
+  }
   async function save() {
     setError({ text: "", back: null }); setSaving(true);
     try {
       if (saved.data?.speech_style_editable) await api.updateCompanion(companionId, { speech_style: speechStyleOf(speechRate, speechSounds, customSound, saved.data.speech_style) });
-      await api.saveCompanion(companionId, { voice_id: selectedValue, personality, ...(notes.trim() ? { style_notes: notes.trim() } : {}), ...(backstory.trim() ? { backstory: backstory.trim() } : {}) });
+      await api.saveCompanion(companionId, { voice_id: selectedValue, personality, ...(notes.trim() ? { style_notes: notes.trim() } : {}), ...(backstory.trim() ? { backstory: backstory.trim() } : {}), ...(personality === "custom" && tagline.trim() ? { tagline: tagline.trim() } : {}), ...(personality === "custom" && draftDials ? { ...draftDials, behavior: notes.split(/\s*\n\s*/).filter(Boolean).slice(0, 4) } : {}) });
       await Promise.all([client.invalidateQueries({ queryKey: ["companions"] }), client.invalidateQueries({ queryKey: ["companions", companionId, "edit"] })]);
       navigate("/companions");
     } catch (e) {
@@ -171,6 +188,13 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
           {notice ? <p role="status" className="text-sm text-muted-foreground">{notice}</p> : null}
         </DialogSection>
         <DialogSection title={i18n._({ id: "Personality", message: "Personality" })} icon={<Heart aria-hidden="true" />}>
+          <Textarea aria-label={i18n._({ id: "Describe the personality", message: "Describe the personality" })} shape="rounded" maxLength={500} value={describe} onChange={(event) => setDescribe(event.target.value)} placeholder={i18n._({ id: "Describe the companion you have in mind", message: "Describe the companion you have in mind" })} />
+          <Button variant="secondary" shape="pill" disabled={!describe.trim() || describeBusy || loading} onClick={() => void draftPersonality()}>{describeBusy ? i18n._({ id: "Drafting", message: "Drafting" }) : i18n._({ id: "Draft", message: "Draft" })}</Button>
+          <Input aria-label={i18n._({ id: "Tagline", message: "Tagline" })} maxLength={80} value={tagline} onChange={(event) => setTagline(event.target.value)} placeholder={i18n._({ id: "A short description", message: "A short description" })} />
+          {draftDials ? <div className="flex flex-col gap-3">{(["formality", "complexity", "engagement", "filler_density"] as const).map((key) => {
+            const options = key === "formality" ? ["casual", "neutral", "formal"] : key === "complexity" ? ["simple", "standard", "advanced"] : key === "engagement" ? ["brief", "balanced", "curious"] : ["none", "light", "frequent"];
+            return <div key={key} className="flex items-center justify-between gap-3 text-body"><span>{key.replaceAll("_", " ")}</span><ToggleGroup type="single" variant="chip" value={draftDials[key]} onValueChange={(value) => { if (value) setDraftDials((current) => current ? { ...current, [key]: value } : current); }} aria-label={key.replaceAll("_", " ")}>{options.map((option) => <ToggleGroupItem key={option} value={option}>{option}</ToggleGroupItem>)}</ToggleGroup></div>;
+          })}</div> : null}
           <ToggleGroup type="single" variant="chip" wrap value={personality} onValueChange={(next) => { if (next) setPersonality(next as CompanionPersonality); }} aria-label={i18n._({ id: "Personality", message: "Personality" })}>
             {PERSONALITIES().map((item) => <ToggleGroupItem key={item.id} value={item.id}>{item.label}</ToggleGroupItem>)}
           </ToggleGroup>
@@ -214,8 +238,8 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
           <p className="text-sm text-muted-foreground">{i18n._({ id: "Generate a suggested backstory or write your own. You can edit it anytime.", message: "Generate a suggested backstory or write your own. You can edit it anytime." })}</p>
         </DialogSection>
       </div>
-      <DialogSection title={i18n._({ id: "Synth Preview", message: "Synth Preview" })} aside={name}>
-        <CompanionStage surface="panel" frame="strong" transparency="checker" name={name || i18n._({ id: "Your synth", message: "Your synth" })} mode="idle" showHeader={false} talk={null}
+      <DialogSection title={i18n._({ id: "Synth Preview", message: "Synth Preview" })} aside={previewName}>
+        <CompanionStage surface="panel" frame="strong" transparency="checker" name={previewName || i18n._({ id: "Your synth", message: "Your synth" })} mode="idle" showHeader={false} talk={null}
           character={portrait ? <img src={portrait} alt={i18n._({ id: "{name}, synth preview", message: "{name}, synth preview", values: { name: name || i18n._({ id: "Your synth", message: "Your synth" }) } })} draggable={false} className="aspect-square max-h-96 w-full object-contain" /> : <p className="p-6 text-center text-muted-foreground">{i18n._({ id: "Your synth will appear here", message: "Your synth will appear here" })}</p>}
           actions={[
             { id: "test", label: i18n._({ id: "Test Conversation", message: "Test Conversation" }), onSelect: () => { window.open(`/chat?try=${encodeURIComponent(companionId)}`, "_blank", "noopener"); } },

@@ -7,7 +7,7 @@ import { CompanionShellViewer } from "@/lib/companionShells";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { CompanionFlowPage } from "@/shell/pages/companionFlow/CompanionFlowPage";
 
-const methods = ["settingsValues", "people", "companions", "editCompanion", "createCompanion", "createCompanionDraft", "companionLook", "generateCompanionLook", "companionLookJob", "uploadCompanionLook", "restyleCompanionLook", "prepareCompanionLook", "approveCompanionLook", "deleteCompanion", "updateCompanion", "cancelCompanionLookJob", "completeCompanionLook", "companionStates", "getCompanionLookStyles"] as const;
+const methods = ["settingsValues", "people", "companions", "editCompanion", "createCompanion", "describeCompanion", "saveCompanion", "createCompanionDraft", "companionLook", "generateCompanionLook", "companionLookJob", "uploadCompanionLook", "restyleCompanionLook", "prepareCompanionLook", "approveCompanionLook", "deleteCompanion", "updateCompanion", "cancelCompanionLookJob", "completeCompanionLook", "companionStates", "getCompanionLookStyles"] as const;
 const originals = Object.fromEntries(methods.map((key) => [key, api[key]]));
 afterEach(() => { cleanup(); Object.assign(api, originals); });
 
@@ -24,6 +24,8 @@ function open(options: { path?: string; canCreate?: boolean; lookData?: Companio
   api.editCompanion = async () => ({ id: "hc-one", name: "Marlow" }) as never;
   api.createCompanionDraft = async () => { calls.draft++; return { id: "hc-one" }; };
   api.createCompanion = async (body) => { calls.created.push(body); return { id: "hc-one" }; };
+  api.describeCompanion = async () => ({ draft: { display_name: "Mira", tagline: "A curious guide", formality: "formal", complexity: "advanced", engagement: "curious", filler_density: "none", behavior: ["Asks thoughtful questions."] }, source: "model" });
+  api.saveCompanion = async () => ({ id: "hc-one", status: "ready", published: false });
   api.people = async () => [];
   api.getCompanionLookStyles = async () => ({ styles: options.styles ?? adultStyles, keep: { id: "keep" as const, label: "Keep as is" } });
   api.companionLook = async () => options.lookData ?? look();
@@ -39,6 +41,16 @@ function open(options: { path?: string; canCreate?: boolean; lookData?: Companio
   </Routes></MemoryRouter></CompanionShellViewer.Provider></WakeWordPersonContext.Provider></QueryClientProvider>);
   return { view, calls };
 }
+
+test("describing a personality fills editable name and tagline controls", async () => {
+  const { view } = open({ path: "/companions/hc-one/create?step=3" });
+  const description = await view.findByLabelText("Describe the personality");
+  fireEvent.change(description, { target: { value: "A curious, thoughtful guide" } });
+  fireEvent.click(view.getByRole("button", { name: "Draft" }));
+  await waitFor(() => expect((view.getByLabelText("Tagline") as HTMLInputElement).value).toBe("A curious guide"));
+  expect((view.getByLabelText("formality") as HTMLElement).textContent).toContain("formal");
+  expect(view.getAllByText("Mira").length).toBeGreaterThan(0);
+});
 
 test("Based on posts a real person at top level for an adult, and hides the option for a teen", async () => {
   const { view, calls } = open({ role: "adult" });

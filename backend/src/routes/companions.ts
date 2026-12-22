@@ -65,7 +65,7 @@ import { restyleInstruction, FACE_AND_BODY } from "@/lib/imaging/instructions";
 import type { Frame } from "@/lib/imaging/crop";
 import { imagingTargets } from "@/lib/imaging/targets";
 import { prepareEditSource } from "@/lib/pictures/editSources";
-import { complete } from "@/lib/llm";
+import { complete, completeBackground } from "@/lib/llm";
 import { topicMessages } from "@/lib/topicPrompt";
 import { COMPANION_PERSONALITIES, cleanStyleNotes, backstoryTagline } from "@/lib/companionPersonality";
 import { evaluateSafety, forOutput, carriesCrisisSignal } from "@/lib/safety";
@@ -1075,7 +1075,7 @@ companionsRoutes.openapi(backstoryRoute, async (c) => {
   return c.json({ text }, 200);
 });
 
-const saveBody = z.object({ voice_id: z.string().min(1).max(120), personality: z.enum(["friendly", "funny", "calm", "professional", "playful", "custom"]), style_notes: z.string().max(300).optional(), backstory: z.string().max(400).optional() });
+const saveBody = z.object({ voice_id: z.string().min(1).max(120), personality: z.enum(["friendly", "funny", "calm", "professional", "playful", "custom"]), style_notes: z.string().max(300).optional(), backstory: z.string().max(400).optional(), tagline: z.string().trim().min(1).max(80).optional(), formality: z.enum(["casual", "neutral", "formal"]).optional(), complexity: z.enum(["simple", "standard", "advanced"]).optional(), engagement: z.enum(["brief", "balanced", "curious"]).optional(), filler_density: z.enum(["none", "light", "frequent"]).optional(), behavior: z.array(z.string().trim().min(1).max(120)).max(4).optional() });
 const saveRoute = createRoute({ method: "post", path: "/{id}/save", tags: ["Companions"], summary: "Save companion personality and publish its approved appearance", middleware: [requireAuth] as const, request: { params: lookIdParam, body: { content: { "application/json": { schema: saveBody } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ id: z.string(), status: z.literal("ready"), published: z.boolean() }) } }, description: "Companion saved and appearance published." }, 409: { content: { "application/json": { schema: z.object({ error: z.string(), go_back_to: z.enum(["look", "animations"]) }) } }, description: "Complete the named screen and save again." }, 422: { content: { "application/json": { schema: z.object({ error: z.string(), go_back_to: z.enum(["look", "animations"]) }) } }, description: "The appearance check blocked publishing." }, ...errorResponses({ 400: "Companion fields are invalid", 403: "Only the author or an admin can save this companion", 404: "No household companion" }) } });
 companionsRoutes.openapi(saveRoute, async (c) => {
   const { id } = c.req.valid("param"), actor = c.get("person"), body = c.req.valid("json"), denied = statesAccess(actor, id);
@@ -1096,8 +1096,10 @@ companionsRoutes.openapi(saveRoute, async (c) => {
   const fallback = preset?.examples;
   const value = {
     ...(preset ? { formality: preset.dials.formality, complexity: preset.dials.complexity, engagement: preset.dials.engagement, filler_density: preset.dials.filler_density, clock_style: preset.dials.clock_style, hedging: preset.dials.hedging, social: { humor: preset.dials.humor, warmth: preset.dials.warmth, initiative: preset.dials.initiative } } : {}), voice_id: body.voice_id, behavior: cleanStyleNotes(body.style_notes),
+    ...(body.personality === "custom" ? { formality: body.formality ?? original.formality, complexity: body.complexity ?? original.complexity, engagement: body.engagement ?? original.engagement, filler_density: body.filler_density ?? original.filler_density } : {}),
     ...(body.backstory !== undefined ? { backstory: body.backstory.trim() } : {}),
-    ...(preset ? { tagline: preset.tagline.replaceAll("{name}", original.display_name).slice(0, 80), examples: general.length >= 3 ? general : checkedLines(fallback!.general, band), examples_child: child.length >= 2 ? child : checkedLines(fallback!.child, "child"), examples_teen: teen.length >= 2 ? teen : checkedLines(fallback!.teen, "teen"), examples_adult: adult.length >= 2 ? adult : checkedLines(fallback!.adult, "adult") } : body.personality === "custom" && body.backstory ? { tagline: backstoryTagline(body.backstory) } : {}),
+    ...(body.behavior ? { behavior: body.behavior } : {}),
+    ...(body.tagline ? { tagline: body.tagline } : preset ? { tagline: preset.tagline.replaceAll("{name}", original.display_name).slice(0, 80), examples: general.length >= 3 ? general : checkedLines(fallback!.general, band), examples_child: child.length >= 2 ? child : checkedLines(fallback!.child, "child"), examples_teen: teen.length >= 2 ? teen : checkedLines(fallback!.teen, "teen"), examples_adult: adult.length >= 2 ? adult : checkedLines(fallback!.adult, "adult") } : body.personality === "custom" && body.backstory ? { tagline: backstoryTagline(body.backstory) } : {}),
   };
   // Preserve identity fields through the narrow existing writer.
   const priorBackstory = body.backstory === undefined ? original.backstory : undefined;
@@ -1226,6 +1228,42 @@ companionsRoutes.openapi(createCompanionRoute, async (c) => {
   const result = createHouseholdCompanion(normalizedFields(input) as never, { display_name: actor.displayName, person_id: actor.id }, band === "teen" ? "teen" : "adult");
   if (!result.ok) return c.json({ error: result.error, ...(result.fields ? { fields: result.fields } : {}) }, 400);
   return c.json({ id: result.value.id }, 201);
+});
+
+const companionDescriptionDraftSchema = {
+  name: "companion_description_draft",
+  schema: { type: "object", additionalProperties: false, properties: {
+    display_name: { type: "string" }, tagline: { type: "string" },
+    formality: { type: "string", enum: ["casual", "neutral", "formal"] },
+    complexity: { type: "string", enum: ["simple", "standard", "advanced"] },
+    engagement: { type: "string", enum: ["brief", "balanced", "curious"] },
+    filler_density: { type: "string", enum: ["none", "light", "frequent"] },
+    behavior: { type: "array", maxItems: 4, items: { type: "string" } },
+  }, required: ["display_name", "tagline", "formality", "complexity", "engagement", "filler_density", "behavior"] },
+} as const;
+const describeBody = z.object({ description: z.string().trim().min(1).max(500) });
+const describeRoute = createRoute({ method: "post", path: "/describe", tags: ["Companions"], summary: "Draft companion personality from a description", middleware: [requireAuth] as const,
+  request: { body: { content: { "application/json": { schema: describeBody } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ draft: z.object({ display_name: z.string(), tagline: z.string(), formality: z.enum(["casual", "neutral", "formal"]), complexity: z.enum(["simple", "standard", "advanced"]), engagement: z.enum(["brief", "balanced", "curious"]), filler_density: z.enum(["none", "light", "frequent"]), behavior: z.array(z.string()).max(4) }), source: z.enum(["model", "default"]) }) } }, description: "Editable personality draft." }, 403: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Not available" } } });
+const draftLengthHint = /\b(?:words?|sentences?|paragraphs?|syllables?|length|short|shorter|brief|briefly|concise|long|longer|one-liners?)\b/i;
+const draftPlainText = (value: unknown, max: number, allowEmpty = false): value is string => typeof value === "string" && value.length <= max && (allowEmpty || value.trim().length > 0) && !/[\u0000-\u001f<>]/.test(value) && !/https?:\/\/|www\.|\b[\w.-]+\.[a-z]{2,}\b/i.test(value);
+const firstCapitalizedWord = (description: string) => description.match(/\b[A-Z][\p{L}\p{N}'’-]*/u)?.[0]?.slice(0, 40) ?? "New companion";
+companionsRoutes.openapi(describeRoute, async (c) => {
+  if (!canMakeCompanion(c.get("person"))) return c.json({ error: COMPANION_BAND_LINE }, 403);
+  const description = c.req.valid("json").description;
+  const fallback = { display_name: firstCapitalizedWord(description), tagline: "A thoughtful companion", formality: "neutral" as const, complexity: "standard" as const, engagement: "balanced" as const, filler_density: "light" as const, behavior: [] as string[] };
+  try {
+    const result = await completeBackground([{ role: "system", content: "Draft a companion personality from the creator's description. Return only the required JSON object. Keep the name and tagline plain text. Behavior lines are positive style guidance, never length or word-count instructions. Do not include URLs." }, { role: "user", content: description }], { temperature: 0.4, max_tokens: 300, thinking: false, dropReasoning: true, timeoutMs: 8000, response_format: { type: "json_schema", json_schema: companionDescriptionDraftSchema } });
+    if (!result.ok) return c.json({ draft: fallback, source: "default" as const }, 200);
+    const raw = JSON.parse(result.text) as Record<string, unknown>;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return c.json({ draft: fallback, source: "default" as const }, 200);
+    const enumValues = <T extends string>(v: unknown, values: readonly T[], defaultValue: T): T => typeof v === "string" && values.includes(v as T) ? v as T : defaultValue;
+    const name = draftPlainText(raw.display_name, 40) ? raw.display_name.trim() : fallback.display_name;
+    const tagline = draftPlainText(raw.tagline, 80) ? raw.tagline.trim() : fallback.tagline;
+    const behavior = Array.isArray(raw.behavior) ? raw.behavior.slice(0, 4).filter((line): line is string => draftPlainText(line, 120) && !draftLengthHint.test(line)) : [];
+    const draft = { display_name: name, tagline, formality: enumValues(raw.formality, ["casual", "neutral", "formal"] as const, fallback.formality), complexity: enumValues(raw.complexity, ["simple", "standard", "advanced"] as const, fallback.complexity), engagement: enumValues(raw.engagement, ["brief", "balanced", "curious"] as const, fallback.engagement), filler_density: enumValues(raw.filler_density, ["none", "light", "frequent"] as const, fallback.filler_density), behavior };
+    return c.json({ draft, source: "model" as const }, 200);
+  } catch { return c.json({ draft: fallback, source: "default" as const }, 200); }
 });
 
 const draftRoute = createRoute({ method: "post", path: "/draft", tags: ["Companions"], summary: "Create a name-only companion draft", middleware: [requireAuth] as const, request: { body: { content: { "application/json": { schema: z.object({ name: z.string().trim().min(1).max(40) }) } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ id: z.string() }) } }, description: "Existing draft returned." }, 201: { content: { "application/json": { schema: z.object({ id: z.string() }) } }, description: "Draft created." }, ...errorResponses({ 400: "Invalid name", 403: "Not available" }) } });
