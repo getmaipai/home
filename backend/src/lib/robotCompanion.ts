@@ -7,7 +7,7 @@ import type { AgeBand } from "@/lib/ageBand";
 export { stricterBand } from "@/lib/audience";
 import { getDeviceSettingValue } from "@/lib/settings";
 import { listPackageIds, loadManifestOnly } from "@/lib/plugins";
-import { getHouseholdCompanion } from "@/lib/householdCompanions";
+import { getHouseholdCompanion, listHouseholdCompanionIds } from "@/lib/householdCompanions";
 
 export const ROBOT_CONTROLS_KEY = "robot.controls";
 export const ROBOT_COMPANION_KEY = "robot.companion.id";
@@ -51,9 +51,16 @@ export function companionFits(controls: AgeBand, floor: AgeBand): boolean {
   return RANK[floor] <= RANK[controls];
 }
 
-/** The companions a robot at this level may choose, in catalog order. */
+/** The household's own companions that are ready (a draft is never offered), after the bundled ones. */
+function readyHouseholdCompanions(): CompanionInfo[] {
+  return listHouseholdCompanionIds().filter((id) => getHouseholdCompanion(id)?.companion?.status === "ready").flatMap((id) => companionInfo(id) ?? []);
+}
+
+/** The companions a robot at this level may choose: bundled ones in catalog order, then the household's ready ones. */
 export function companionsForControls(controls: AgeBand): CompanionInfo[] {
-  return allCompanions().filter((persona) => companionFits(controls, persona.floor));
+  const bundled = allCompanions();
+  const seen = new Set(bundled.map((persona) => persona.id));
+  return [...bundled, ...readyHouseholdCompanions().filter((persona) => !seen.has(persona.id))].filter((persona) => companionFits(controls, persona.floor));
 }
 
 export function robotControlsOf(deviceId: string): AgeBand {
