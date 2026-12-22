@@ -7,7 +7,7 @@ import type { PersonRow } from "@/types";
 import { listPackageIds, loadManifestOnly } from "@/lib/plugins";
 import { getHouseholdCompanion, householdCompanionAuthorId, listHouseholdCompanionIds, createHouseholdCompanion, updateHouseholdCompanionSynth, createLink, isLinkId, readLink, listLinkIds, deleteHouseholdCompanion } from "@/lib/householdCompanions";
 import { personaFromManifest, reloadPersonas, type Persona } from "@/lib/persona";
-import { companionFloor, registerGuiseVisibility, registerSpeakerVisibility } from "@/lib/robotCompanion";
+import { companionFloor, registerGuiseVisibility } from "@/lib/robotCompanion";
 import { mayUseCompanion, pickRefusal } from "@/lib/companionsApp";
 import { getPersonSettingValue, getSettingValueForPerson, setValue } from "@/lib/settings";
 import { passFor } from "@/lib/filter/pass";
@@ -259,5 +259,4 @@ export function isCompanionFork(id: string): boolean {
 registerCastSynthGate((actor, synthId, subjectId) => { const synth = synthById(synthId); return !!synth && maySeeSynth(actor, synth) && synth.subject_id === subjectId; });
 
 // A robot may take only a synth that is visible to the speaker and not private to one person (IMPRESSION-01).
-registerSpeakerVisibility((actor, id) => { const synth = synthById(id); return !!synth && maySeeSynth(actor, synth); });
 registerGuiseVisibility((actor, synthId) => { const synth = synthById(synthId); return !!synth && synth.private_to === null && maySeeSynth(actor, synth); });

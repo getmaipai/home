@@ -72,6 +72,7 @@ import type { TurnSignal } from "@maipai/spec/gen/ts/turn-signal.js";
 import type { SignalClause } from "@/lib/turnSignal";
 import { turnSignalOf, speakerEvidenceOf } from "@/lib/conversationHistory";
 import { speakerIsAnonymous } from "@/lib/turnMachine/speaker";
+import { robotCompanionIsPlainSynth } from "@/lib/robotCompanion";
 import type { Surface } from "@/lib/turnShared";
 import { detectCredential } from "@/lib/memoryContentPolicy";
 import { tokenize } from "@/lib/text";
@@ -1752,6 +1753,11 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     : undefined;
   const turnSurface = turn.conversationId ? db.select({ surface: conversations.surface }).from(conversations).where(eq(conversations.id, turn.conversationId)).get()?.surface : null;
   const robotDeviceId = turnSurface === "robot" ? conversation?.deviceId ?? null : null;
+  // BOT-COMPANION-01: a robot set to a plain synth has no memories, so nothing a turn on it says is written.
+  if (robotDeviceId && robotCompanionIsPlainSynth(robotDeviceId)) {
+    markSkipped(turn.id);
+    return { ok: true, factsWritten: 0 };
+  }
   const extraction = await extractFacts(speakerName, turn, opts);
   if (extraction.facts === null) {
     // A transport failure (the Stack unreachable, offline for a restart or

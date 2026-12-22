@@ -1012,12 +1012,6 @@ export function getHouseholdSettingSource(key: string): string | undefined {
  * assertCanAccessScope()). Taking the actor itself instead of an id
  * closes that off at the type level: there is no parameter a caller
  * could mis-supply to read anyone but themselves. */
-/** Whether this person has chosen a value for the key, as opposed to reading its default (the robot uses their companion only when they picked one). */
-export function personSettingIsSet(actor: PersonRow, key: string): boolean {
-  const keyDef = getRegistryKey(key);
-  if (!keyDef || keyDef.scope !== "person") return false;
-  return !!db.select({ value: settingsValues.value }).from(settingsValues).where(and(eq(settingsValues.scope, `person:${actor.id}`), eq(settingsValues.key, key))).get();
-}
 export function getPersonSettingValue(actor: PersonRow, key: string): unknown {
   const keyDef = getRegistryKey(key);
   if (!keyDef || keyDef.scope !== "person") return undefined;

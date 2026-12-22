@@ -23,7 +23,7 @@ import { FORGET_COMMAND_ID, forgetFromConversation, parseForgetCommand } from "@
 import { runPlugin } from "@/lib/plugins";
 import { mayUse } from "@/lib/filter/pass";
 import { outcomeOf } from "@/lib/turnContext";
-import { speakerIsAnonymous, touchesMemory } from "../speaker";
+import { robotMemoryOff, speakerIsAnonymous, touchesMemory } from "../speaker";
 import { usableReply } from "@/lib/composer";
 import { answerWhoTurn } from "@/lib/askNames";
 import { classifyTurnSignal } from "@/lib/turnSignal";
@@ -199,7 +199,7 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
     if (state.temporary && manifest.permissions?.includes("memory:write")) continue;
     // THIN-0D: a package that reads memory reads the signed-in person's,
     // so an unidentified robot speaker never reaches it by an opener.
-    if (speakerIsAnonymous(state) && touchesMemory(manifest)) continue;
+    if ((speakerIsAnonymous(state) || robotMemoryOff(state)) && touchesMemory(manifest)) continue;
     for (const pattern of manifest.routing?.patterns ?? []) {
       const captured = matchPattern(input.utterance, pattern);
       if (captured === null) continue;

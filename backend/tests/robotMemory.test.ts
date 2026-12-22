@@ -17,7 +17,8 @@ import { resolveOrCreateConversation, logTurn } from "@/lib/conversationHistory"
 import { judgeTurn } from "@/lib/memoryJudge";
 import { __setStackClientForTests, __resetStackEngineForTests } from "@/lib/stackEngine";
 import { startStackFixture, useDefaultScriptedStack } from "./stackFixture";
-import { setHouseholdSettingValue } from "@/lib/settings";
+import { setHouseholdSettingValue, setValue } from "@/lib/settings";
+import { chooseSynth } from "@/lib/synths";
 import type { ChatCompletionRequest } from "@maipai/spec/llm/ts/types.js";
 import type { PersonRow } from "@/types";
 import type { TurnValue } from "@/wire";
@@ -185,6 +186,18 @@ describe("the memory judge on a robot conversation", () => {
     expect(rows[0]!.scope).toBe("person");
     expect(rows[0]!.person).toBe(pippa.id);
     expect(rows[0]!.deviceId).toBe(rover);
+  });
+
+  test("BOT-COMPANION-01: a robot set to a plain synth writes no memory; set to a person's companion it does", async () => {
+    const { pippa, rover } = await household();
+    expect(setValue(pippa, `device:${rover}`, "robot.companion.id", "tessa").ok).toBe(true);
+    const none = await judgeOnce(pippa, "robot", rover, "Rover and I always tell the walrus joke at bedtime", { ...base, text: "Pippa and Rover always tell the walrus joke at bedtime", scope: "person", robot_memory: "rapport" });
+    expect(none.length).toBe(0);
+    const made = chooseSynth(pippa, "rivet");
+    if (!made.ok) throw new Error(made.error);
+    expect(setValue(pippa, `device:${rover}`, "robot.companion.id", made.value.id).ok).toBe(true);
+    const some = await judgeOnce(pippa, "robot", rover, "Rover and I always tell the owl joke at breakfast", { ...base, text: "Pippa and Rover always tell the owl joke at breakfast", scope: "person", robot_memory: "rapport" });
+    expect(some.length).toBe(1);
   });
 
   test("own writes household scope with the device_id and the deterministic child_disclosure default", async () => {

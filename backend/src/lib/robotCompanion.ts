@@ -6,9 +6,9 @@
 import type { AgeBand } from "@/lib/ageBand";
 import { stricterBand } from "@/lib/audience";
 export { stricterBand };
-import { getDeviceSettingValue, getPersonSettingValue, personSettingIsSet } from "@/lib/settings";
+import { getDeviceSettingValue } from "@/lib/settings";
 import { listPackageIds, loadManifestOnly } from "@/lib/plugins";
-import { getHouseholdCompanion, isLinkId, linkOf, listHouseholdCompanionIds } from "@/lib/householdCompanions";
+import { getHouseholdCompanion, isLinkId, listHouseholdCompanionIds } from "@/lib/householdCompanions";
 
 export const ROBOT_CONTROLS_KEY = "robot.controls";
 export const ROBOT_COMPANION_KEY = "robot.companion.id";
@@ -82,13 +82,6 @@ export function robotCompanionOf(deviceId: string): CompanionInfo | null {
 const RECENT_TURN_BAND_MS = 5 * 60_000;
 const recentTurnBand = new Map<string, { band: AgeBand; at: number }>();
 export function noteRobotTurnBand(deviceId: string, band: AgeBand, now = Date.now()): void { recentTurnBand.set(deviceId, { band, at: now }); }
-const recentTurnSpeaker = new Map<string, { person: string | null; at: number }>();
-/** Who the robot's latest turn was with, when that speaker was recognized (null otherwise), so a speech request without evidence speaks in the same companion's voice. */
-export function noteRobotTurnSpeaker(deviceId: string, person: string | null, now = Date.now()): void { recentTurnSpeaker.set(deviceId, { person, at: now }); }
-export function recentRobotTurnSpeaker(deviceId: string, now = Date.now()): string | null {
-  const found = recentTurnSpeaker.get(deviceId);
-  return found && now - found.at < RECENT_TURN_BAND_MS ? found.person : null;
-}
 export function recentRobotTurnBand(deviceId: string, now = Date.now()): AgeBand | null {
   const found = recentTurnBand.get(deviceId);
   return found && now - found.at < RECENT_TURN_BAND_MS ? found.band : null;
@@ -98,37 +91,12 @@ export function recentRobotTurnBand(deviceId: string, now = Date.now()): AgeBand
 let guiseVisible: ((actor: import("@/types").PersonRow, synthId: string) => boolean) | null = null;
 export function registerGuiseVisibility(fn: (actor: import("@/types").PersonRow, synthId: string) => boolean): void { guiseVisible = fn; }
 
-// synths.ts registers the one gate (maySeeSynth) for a speaker, so a person's own link and a shared synth are both checked there.
-let speakerMaySee: ((actor: import("@/types").PersonRow, id: string) => boolean) | null = null;
-export function registerSpeakerVisibility(fn: (actor: import("@/types").PersonRow, id: string) => boolean): void { speakerMaySee = fn; }
-
-/** BOT-SPEAKER-01 (docs/design/bundled-synths-and-bots-2026-12-22.md): a speaker is recognized for companion purposes when the body holds confirmed evidence for them
- * (signed in, or a confirmed voice match): the same evidence that opens their memory on a robot. A face alone or a name alone is not enough. */
-export function speakerRecognized(evidence: { person: string | null; level: string } | null | undefined, actor: import("@/types").PersonRow): boolean {
-  return !!evidence && evidence.person === actor.id && evidence.level === "confirmed" && actor.role !== "guest";
-}
-
-/**
- * The companion a robot speaks as for this speaker, in order: (1) the speaker's own link to the robot's default synth, (2) the speaker's own chosen
- * companion (a link or a synth), (3) the robot's default synth, which is also all a guest or an unrecognized speaker gets. A candidate must be ready,
- * visible to the speaker, and fit the stricter of the speaker's band and the robot's controls. A link is only ever read for its own person.
- */
-export function companionForSpeaker(deviceId: string, actor: import("@/types").PersonRow, band: AgeBand, recognized: boolean): CompanionInfo | null {
-  const robot = robotCompanionOf(deviceId);
-  if (robot && isLinkId(robot.id)) return robot; // the admin's explicit choice of a person's companion wins for everyone; memories open only for that person (getSynth)
-  if (!recognized || actor.role === "guest" || !speakerMaySee) return robot;
-  const ceiling = stricterBand(band, robotControlsOf(deviceId));
-  const usable = (id: unknown): CompanionInfo | null => {
-    if (typeof id !== "string" || !id) return null;
-    const info = companionInfo(id);
-    if (!info || !companionFits(ceiling, info.floor)) return null;
-    const status = getHouseholdCompanion(id)?.companion?.status;
-    if (status && status !== "ready") return null;
-    return speakerMaySee!(actor, id) ? info : null;
-  };
-  if (robot) { const link = linkOf(actor.id, robot.id); const own = link ? usable(link.id) : null; if (own) return own; }
-  const picked = personSettingIsSet(actor, "persona.active_id") ? usable(getPersonSettingValue(actor, "persona.active_id")) : null;
-  return picked ?? robot;
+/** BOT-COMPANION-01 (docs/design/bundled-synths-and-bots-2026-12-22.md section 2): a robot set to a plain synth has no memories at all; a robot set to
+ * a person's companion (a link) uses that link's memory. A robot with no companion is unchanged. */
+export function robotCompanionIsPlainSynth(deviceId: string | undefined): boolean {
+  if (!deviceId) return false;
+  const companion = robotCompanionOf(deviceId);
+  return !!companion && !isLinkId(companion.id);
 }
 
 export interface CompanionLayers { customization: CompanionInfo | null; memory: "speaker-and-household"; synth: CompanionInfo | null; guise: boolean }
@@ -136,8 +104,8 @@ export interface CompanionLayers { customization: CompanionInfo | null; memory: 
  * Companion turns compose three layers: customization (assigned companion settings), memory (the speaker and household),
  * and synth (the selected synth's persona and life). A guise temporarily turns customization off while memory stays on.
  */
-export function companionLayersOf(deviceId: string, actor: import("@/types").PersonRow, band: AgeBand, recognized = false): CompanionLayers {
-  const assigned = companionForSpeaker(deviceId, actor, band, recognized);
+export function companionLayersOf(deviceId: string, actor: import("@/types").PersonRow, band: AgeBand): CompanionLayers {
+  const assigned = robotCompanionOf(deviceId);
   const id = getDeviceSettingValue(deviceId, ROBOT_GUISE_KEY);
   const synth = typeof id === "string" && id ? companionInfo(id) : null;
   const valid = !!synth && !!guiseVisible && guiseVisible(actor, synth.id) && companionFits(band, synth.floor) && companionFits(robotControlsOf(deviceId), synth.floor);

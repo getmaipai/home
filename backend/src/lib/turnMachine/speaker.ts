@@ -5,12 +5,18 @@
 // would otherwise reach the signed-in person's memories: context
 // (recall and the profile), commands and policy (the recall package).
 import { effectiveBand } from "@/lib/turnContext";
+import { robotCompanionIsPlainSynth } from "@/lib/robotCompanion";
 import type { AgeBand } from "@/lib/ageBand";
 import type { TurnState } from "./contract";
 
 export function speakerIsAnonymous(state: Pick<TurnState, "surface" | "actor" | "speakerEvidence">): boolean {
   if (state.surface !== "robot") return false;
   return effectiveBand(state.surface, state.actor, state.speakerEvidence, new Date()).basis === "unknown_speaker_default";
+}
+
+/** BOT-COMPANION-01: a robot set to a plain synth has no memories: nothing is read from or written to any memory on its turns (a recognized speaker's tools still work). */
+export function robotMemoryOff(state: { surface: string; deviceId?: string | null }): boolean {
+  return state.surface === "robot" && robotCompanionIsPlainSynth(state.deviceId ?? undefined);
 }
 
 /** THIN-0N (rules 0 and 12): the band every moderation and shaping read

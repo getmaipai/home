@@ -31,39 +31,46 @@ and bots must use each person's linked companion, never one admin-chosen compani
 - **Removed:** "A bundled companion can't be changed. Make a copy." and `copyBundledCompanion`. An admin edits a bundled synth like any other.
   A bundled synth cannot be deleted (it would return on the next boot); deleting is refused with a plain line.
 
-## 2. Bots speak as the person
+## 2. A robot's companion: exactly two options
 
-`robot.companion.id` stays, now read as the robot's **default synth** (links are still refused there). For each turn and speech
-request on a robot, `companionForSpeaker` picks, in order:
+Jesse, in chat, 2026-12-22, rejecting per-speaker resolution: "I think all of this is wrong. it should be as simple as - set to a users companion or
+set to a synth that has no memories". **Owner-approved: 2026-12-22.** This supersedes the earlier "robots speak as the recognized person"
+design (`companionForSpeaker`, `speakerRecognized`, the per-speaker link lookup and the active-companion fallback; removed).
 
-0. "Recognized" means the same evidence that opens that person's memory on a robot (rule 0, R5): evidence for this person at level `confirmed` (signed in, or a confirmed voice match). A face match alone or a name alone is not enough and gets step 3.
-1. the speaker is recognized and has a link to the robot's default synth: that link (their overrides, their memories);
-2. else the speaker's own active companion (a link, or a synth they chose directly);
-3. else the robot's default synth; guests and unrecognized speakers always get this.
+`robot.companion.id` holds one of:
 
-A candidate is used only if the speaker may see it, it is ready, and its audience floor fits the **stricter of the speaker's band
-and the robot's controls**; otherwise the next step applies. A link is only ever read for its own person (rule 6a), so nobody
-hears someone else's. This narrows "a link is never offered to a robot" in `linked-companions-2026-12-22.md` section 3: a link is still never listed for a robot
-or stored in a robot setting, but it is resolved per confirmed speaker at turn time. Shipped synths pass `maySeeSynth` like any synth and keep the package audience floor.
-The migration receipt route returns counts and synth ids only, no person ids and no per-person activity. The robot's controls still set the band of an unknown speaker, the robot voice setting and the guise keep their
-order (guise, robot voice, companion voice). Device-level readers (faces, remarks, notices, `devices.ts`) keep the default synth.
+- **(a) A person's companion (their link).** The robot is that companion for everyone, guests and recognized people alike: the person's overrides
+  (name, persona, voice, look, speech) and the link's own memory. Only an owner or admin sets it. The picker names the person ("Tessa (Jesse's)"). A child's or
+  teen's companion is offered only to a manager of that minor. Memories made while the robot talks belong to that link, and only on turns where its owner is the confirmed speaker (section 3).
+- **(b) A plain synth.** The robot is that synth, as it is, for everyone, with **no memories**: it reads no companion memory and writes none, and
+  there is no per-speaker or per-person switching and no fallback to anyone's active companion. Existing assignments (StackChan on Rivet,
+  Reachy on Tessa) are option (b) unchanged.
+- **Nothing:** unchanged: the strictest (child) result.
 
-## 3. An admin sets a robot to a person's companion
+The audience floor is unchanged: the companion's floor must fit the robot's controls, at write time and at every turn. The robot voice and guise settings keep
+their order (guise, robot voice, companion voice).
 
-Jesse, in chat, 2026-12-22: "when I set a bot companion, I can set it as any user's companion." **Owner-approved: 2026-12-22.** This is the owner's
-explicit act and narrows `linked-companions-2026-12-22.md` section 3 ("a link is never offered to a robot") for admins only.
+**What "no memories" means for (b).** A plain synth contributes no memory: its own companion-scope records (life, research, beats) are not
+read, and a turn on that robot closes the memory reach the way an unidentified speaker does for reading and writing (profile card, recall, episodes,
+the memory judge's writes, memory-touching tools); the robot's turns do not otherwise change (lights, timers and the rest still work for a recognized person, because that is a
+tool gate, not memory). The household layer follows: no household memory is read or written on a plain-synth robot. A robot with no companion at all behaves as before.
 
-- `robot.companion.id` may now hold a synth id **or a link id**. Only an owner or admin may write a link id there (the settings write already
-  needs an admin). The picker lists synths, then people's companions labeled with the owner, for example "Tessa (Jesse's)". A child's or
-  teen's companion is listed like any other, since a manager already sees it.
-- **The admin's explicit choice wins.** A robot set to a link speaks as that link (its overrides, its memories) to everyone, including
-  guests. Memories made while it talks belong to that link. "Follow whoever is talking" is a separate choice (`robot.companion.id` empty or a
-  synth id, then section 2 applies) and stays the default for a synth setting. So: a link id means "always this person's"; a synth id means
-  "this synth, or each recognized person's own companion".
-- The audience floor still applies: the link's floor against the robot's controls, at write time and at every turn (a link that no longer fits reads as none).
-- The link's owner is not shown their companion's use on a robot beyond their own Companions page (no new log or status line names them).
-  The picker is an admin page that names a person next to a companion's name only, never an activity, text or record id (rule 6a's test).
-  Architect 2026-12-22: APPROVED, no RULES.md conflict (rule 6a is about activity). Required and built: a link's memories open only for its confirmed owner (`getSynth` gates every read; a guest or another person gets the overrides and no memories, and writes into a link's memories stay with its owner); the link wins per speaker only while the floor and band check runs every turn; a minor's companion is offered only to a manager of that minor (`robotLinkChoices`); no log line carries the link id.
+## 3. Setting a robot to a person's companion
+
+Jesse, 2026-12-22: "when I set a bot companion, I can set it as any user's companion." **Owner-approved: 2026-12-22.** This narrows
+`linked-companions-2026-12-22.md` section 3 ("a link is never offered to a robot") for admins only. `robot.companion.id` may hold a link id; only an
+owner or admin writes it, a child's or teen's companion only for their manager (`robotLinkChoices`), and the picker shows the person beside
+the companion's name and nothing else (rule 6a names activity, not this). No log line carries the link id.
+
+**Link memory on a robot (after the architect's second ruling).** The architect rejected the first draft: under rule 0, conversation-derived
+link records (profile, recall, episodes) must not reach people other than the confirmed owner. Resolution, stricter than Jesse's wording and
+already how `getSynth` gates a link: the link's memories (read and write) are used only on a turn where the robot is sure the owner is
+speaking. For anyone else, including guests, the robot is still that companion (name, persona, voice, look) but reads no link memory and writes
+none; a guest turn writes nothing. Memories made while the owner talks belong to the link.
+
+**Open disagreement, kept on Jesse's explicit word.** The architect also asked that an adult's link be visible to nobody else, so the admin picker
+must not list it. Jesse said an admin may set a robot to any user's companion, so the picker lists it, labeled with the person. No `RULES.md`
+change is made; the call is logged in the away log for Jesse to confirm.
 
 ## Reuse check
 
@@ -75,5 +82,7 @@ explicit act and narrows `linked-companions-2026-12-22.md` section 3 ("a link is
 ## Checks
 
 Boot creates nine synths once; a second run changes nothing; an edited synth survives a package refresh; ids unchanged; Synths lists
-the nine; a person's active bundled id still resolves; bot picks link, then active, then default; guest gets default; floor uses the
-stricter band; another person's link is never offered.
+the nine; a person's active bundled id still resolves. Robots: a plain synth or a person's link is the same for everyone (no switching, guests
+included); a plain-synth robot reads no memory and the memory judge, the profile card, recall, episodes, the impression tool and memory-permission
+tools stay closed on it (other tools still work); a link's memory opens only for its owner (a guest or another person gets none); the picker
+labels a link with its person; the floor uses the stricter band.

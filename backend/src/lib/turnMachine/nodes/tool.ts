@@ -58,7 +58,7 @@ import { withMentionedCast } from "@/lib/mentionedCastArgs";
 import { MAKE_REFERENCE_VIDEO_TOOL_ID, runMakeReferenceVideoTurn } from "@/lib/videos/referenceVideo";
 import { FRAME_TO_PICTURE_TOOL_ID, frameToPictureFailed, runFrameToPicture } from "@/lib/videos/frameToPicture";
 import { isProductionCall, runMakeProduction } from "@/lib/longform/tool";
-import { speakerIsAnonymous, turnAgeBand } from "../speaker";
+import { robotMemoryOff, speakerIsAnonymous, turnAgeBand } from "../speaker";
 import type { Node, ActionProposal, ToolExecutionOutcome } from "../contract";
 import { TOOL_RESULT_SITES_MAX, type TurnStreamEvent as ToolStreamEvent } from "@maipai/spec/stack/ts/turn-stream-event.js";
 
@@ -595,7 +595,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       try {
         // Loaded on first use: a static import pulls robotClips and synths into this node's start-up and creates an import cycle.
         const { runImpressionTool } = await import("@/lib/impressionTool");
-        text = await runImpressionTool({ actor: state.actor, args, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), identified: !speakerIsAnonymous(state), conversationId: state.conversationId, utterance: state.utterance, ...(state.surface === "robot" && state.deviceId ? { deviceId: state.deviceId } : {}) });
+        text = await runImpressionTool({ actor: state.actor, args, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), identified: !speakerIsAnonymous(state) && !robotMemoryOff(state), conversationId: state.conversationId, utterance: state.utterance, ...(state.surface === "robot" && state.deviceId ? { deviceId: state.deviceId } : {}) });
       } catch {
         // RULES.md rule 6: a failed tool is recorded as failed (the model is told only the kind, an admin sees the indicator) and never fails the answer.
         text = "That impression could not be changed.";

@@ -49,7 +49,7 @@ import { isAdultBand } from "@/lib/audience";
 import { recallEpisodes, formatEpisodesForPrompt, episodeQueryEligible, asksWhatHubSaid, earliestDroppedTurn, contentTerms, PROMPT_BLOCK_MAX_LINES, EARLIER_HEADER, ASKS_ABOUT_START_RE, type EpisodeMatch } from "@/lib/episodes";
 import { isBareSocialTurn } from "@/lib/guards";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
-import { speakerIsAnonymous, turnAgeBand } from "../speaker";
+import { robotMemoryOff, speakerIsAnonymous, turnAgeBand } from "../speaker";
 import { shapeOf } from "@/lib/turnSignal";
 import { conversationOpening, lastTurnBefore, readOpeningRecords, recordThreadOffer, renderConversationOpening } from "@/lib/conversationOpening";
 import { PICK_UP_THREADS_KEY } from "@/settings/chatKeys";
@@ -81,7 +81,7 @@ import { heardSongFor, heardSongContextLine } from "@/lib/music/heardSong";
 import { getRobotSoftware } from "@/lib/robotSoftware";
 import { voiceToneLine } from "@/lib/voiceToneHeard";
 import { recentGreetingsNote } from "@/lib/recentGreetings";
-import { companionLayersOf, speakerRecognized } from "@/lib/robotCompanion";
+import { companionLayersOf } from "@/lib/robotCompanion";
 import { pictureInterestsNote } from "@/lib/perception/companionPresence";
 import { LOOK_QUESTION_NOTE } from "@/lib/perception/lookQuestion";
 import { composerHintItem } from "@/lib/composerHint";
@@ -481,6 +481,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     const sceneGate = sensitiveAllowed(state.surface, state.speakerEvidence, state.present, state.actor.id, currentScene, state.voiceMatchDisagreed === true);
   const withholdSensitive = state.surface === "robot" || ageBand === "child" || ageBand === "teen" || !sceneGate || state.voiceMatchDisagreed === true;
     const anonymous = speakerIsAnonymous(state);
+    const memoryOff = robotMemoryOff(state); // BOT-COMPANION-01: a plain-synth robot reads no memory at all
     const embedStart = Date.now();
     const queryVector = await embedQueryForRecall(input.utterance);
     stageMs.embed_ms = elapsed(embedStart);
@@ -579,7 +580,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // turn withholds sensitive lines the way recall above does. Built here,
     // ahead of the slice below, because a card line outranks the same
     // record recalled as a fact: one copy of a fact in the prompt, never two.
-    const card = anonymous ? null : buildProfileCard(state.actor, now, { withholdSensitive, viewerCompanionId: conversation.companion_id ?? null });
+    const card = anonymous || memoryOff ? null : buildProfileCard(state.actor, now, { withholdSensitive, viewerCompanionId: conversation.companion_id ?? null });
     const cardLineIds = new Set((card?.lines ?? []).map((line) => line.id));
     const matches = companionScoped
       .filter((m) => m.forceInclude || m.score >= MEMORY_CONTEXT_MIN_SCORE)
@@ -587,7 +588,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       // the child band, so the household records it may see are the
       // child_ok ones (recall() itself filters by the signed-in person's
       // band, which is not the speaker's).
-      .filter((m) => !anonymous || m.record.child_disclosure === "child_ok")
+      .filter((m) => !memoryOff && (!anonymous || m.record.child_disclosure === "child_ok"))
       // A fact already on the card is never injected again as a memory line.
       .filter((m) => !cardLineIds.has(m.record.id))
       .slice(0, MAX_MEMORY_SNIPPETS);
@@ -620,9 +621,9 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
         items.push({ id: `profile-${line.id}`, ...profileItemFor(line), source: "profile", subjects: [], disclosure: line.disclosure });
       }
     }
-    const layers = state.surface === "robot" && state.deviceId ? companionLayersOf(state.deviceId, state.actor, turnAgeBand(state.surface, state.actor, state.speakerEvidence, now, state.deviceId), speakerRecognized(state.speakerEvidence, state.actor)) : null;
+    const layers = state.surface === "robot" && state.deviceId ? companionLayersOf(state.deviceId, state.actor, turnAgeBand(state.surface, state.actor, state.speakerEvidence, now, state.deviceId)) : null;
     const requestedSynthId = layers?.synth?.id ?? state.persona.id;
-    const candidateSynth = !anonymous && !temporary ? getSynth(state.actor, requestedSynthId) : null;
+    const candidateSynth = !anonymous && !memoryOff && !temporary ? getSynth(state.actor, requestedSynthId) : null;
     const validRobotSynth = state.surface !== "robot" || !layers?.guise || (!!candidateSynth && candidateSynth.id === state.persona.id);
     const resolvedSynth = validRobotSynth ? candidateSynth : null;
     const companionTrace: { id: string; score?: number; source: "companion" }[] = [];
@@ -669,7 +670,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // Earlier conversations: this conversation is excluded whole, its turns
     // are the window's job. The person's own side only, unless the question
     // asks what the hub said (then the hub's side comes as a reported note).
-    const episodeMatches = episodeQueryEligible(input.utterance)
+    const episodeMatches = !memoryOff && episodeQueryEligible(input.utterance)
       ? recallEpisodes(state.actor, input.utterance, queryVector, { now, excludeConversationId: conversation.id, excludeWholeConversation: true, viewerCompanionId: conversation.companion_id ?? null, limit: PROMPT_BLOCK_MAX_LINES, withholdSensitive, anonymous, ...(asksWhatHubSaid(input.utterance) ? { sides: "both" as const, preferHubSide: true } : { sides: "user" as const }) })
       : [];
     recallEarlier = async (window: ConversationWindow) => {
@@ -678,7 +679,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       // turn when the question is about how the chat began.
       const earlierMatches: EpisodeMatch[] = [];
       if (window.droppedOlder) {
-        const byFloors = contentTerms(input.utterance).length >= 2 && !isBareSocialTurn(input.utterance)
+        const byFloors = !memoryOff && contentTerms(input.utterance).length >= 2 && !isBareSocialTurn(input.utterance)
           ? recallEpisodes(state.actor, input.utterance, queryVector, { now, withinConversationId: conversation.id, viewerCompanionId: conversation.companion_id ?? null, excludeTurnIds: state.supersedes ? [...window.turnIds, state.supersedes] : window.turnIds, sides: "user", limit: 2, withholdSensitive, anonymous })
           : [];
         earlierMatches.push(...byFloors.map((m) => ({ ...m, earlierInThisConversation: true })));
