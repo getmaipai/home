@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T22:24:27.834Z",
+  "generatedAt": "2026-12-22T23:31:37.143Z",
   "kitTag": "ui-v0.5.996",
   "items": [
     {
@@ -2381,7 +2381,7 @@
       "group": "errors/states",
       "verdict": "no-fit",
       "verdictReason": "No current Home feature needs this Element’s specific data and interaction; the audit records the current scope decision.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "ui/avatar.tsx",
