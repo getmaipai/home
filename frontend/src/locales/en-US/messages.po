@@ -2749,9 +2749,14 @@ msgid "Add quick timer"
 msgstr "Add quick timer"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:186
+#: src/apps/settings/AddRobotSection.tsx:187
 msgid "Add robot"
 msgstr "Add robot"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:48
+msgid "Add rule"
+msgstr "Add rule"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:192
@@ -3347,8 +3352,8 @@ msgid "setting.mail.reply_delivery.does"
 msgstr "Alert as replies arrive, or keep them until 8 in the morning."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:170
-#: src/shell/pages/settings/SettingsSectionContent.tsx:170
+#: src/shell/pages/settings/SettingsSectionContent.tsx:171
+#: src/shell/pages/settings/SettingsSectionContent.tsx:171
 msgid "Alert me when MaiPai is closed"
 msgstr "Alert me when MaiPai is closed"
 
@@ -3794,7 +3799,7 @@ msgid "Announce"
 msgstr "Announce"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:264
+#: src/apps/settings/AddRobotSection.tsx:265
 msgid "Announced capabilities"
 msgstr "Announced capabilities"
 
@@ -3834,7 +3839,7 @@ msgid "Another program is using the port the coding gateway needs (3100 unless c
 msgstr "Another program is using the port the coding gateway needs (3100 unless changed). Ask an admin to close it or change the gateway port in Settings, Coding, then send your message again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:178
+#: src/apps/settings/AddRobotSection.tsx:179
 msgid "Another robot"
 msgstr "Another robot"
 
@@ -3926,6 +3931,7 @@ msgid "ANTHROPIC_BASE_URL={codingHome}/code/v1 ANTHROPIC_API_KEY=maipai_key_...{
 msgstr "ANTHROPIC_BASE_URL={codingHome}/code/v1 ANTHROPIC_API_KEY=maipai_key_...{hint} claude"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:59
 #: src/apps/settings/VoiceLibraryBrowser.tsx:199
 msgid "Any"
 msgstr "Any"
@@ -4107,12 +4113,12 @@ msgid "Approved"
 msgstr "Approved"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:280
+#: src/apps/settings/AddRobotSection.tsx:281
 msgid "Approved and paired. It still has the vendor's published default password - rotate it now to finish adding it."
 msgstr "Approved and paired. It still has the vendor's published default password - rotate it now to finish adding it."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:268
+#: src/apps/settings/AddRobotSection.tsx:269
 msgid "Approved and paired. No vendor password to change. It's ready to use."
 msgstr "Approved and paired. No vendor password to change. It's ready to use."
 
@@ -4122,12 +4128,12 @@ msgid "setting.media.allowlist_only.label"
 msgstr "Approved media only"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:287
+#: src/apps/settings/AddRobotSection.tsx:288
 msgid "Approved, but checking whether it finished pairing failed. It may still be paired - check the robot list below, or try again."
 msgstr "Approved, but checking whether it finished pairing failed. It may still be paired - check the robot list below, or try again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:293
+#: src/apps/settings/AddRobotSection.tsx:294
 msgid "Approved. Waiting for the robot to finish pairing on its own end…"
 msgstr "Approved. Waiting for the robot to finish pairing on its own end…"
 
@@ -4529,6 +4535,7 @@ msgid "Available once the song is loaded."
 msgstr "Available once the song is loaded."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:59
 #: src/apps/settings/CodingSettings.tsx:134
 msgid "Away"
 msgstr "Away"
@@ -5313,7 +5320,7 @@ msgid "Browser permission was denied. Allow notifications for this site in brows
 msgstr "Browser permission was denied. Allow notifications for this site in browser settings, then try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:44
+#: src/shell/pages/settings/SettingsSectionContent.tsx:45
 msgid "Browser permission was not granted, so alerts are off."
 msgstr "Browser permission was not granted, so alerts are off."
 
@@ -5461,6 +5468,21 @@ msgid "Camera access is off"
 msgstr "Camera access is off"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:50
+msgid "Camera alert rule"
+msgstr "Camera alert rule"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:48
+msgid "Camera alert rules"
+msgstr "Camera alert rules"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:47
+msgid "Camera alerts"
+msgstr "Camera alerts"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/IntegrationReadiness.tsx:19
 msgid "Camera events"
 msgstr "Camera events"
@@ -5469,6 +5491,11 @@ msgstr "Camera events"
 #: src/lib/settingCopy.generated.ts:1845
 msgid "setting.robot.vision.option_label.none"
 msgstr "Camera off"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:53
+msgid "Cameras (source ids, comma separated)"
+msgstr "Cameras (source ids, comma separated)"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1357
@@ -5510,11 +5537,12 @@ msgstr "Can use it now"
 #: src/apps/people/ProfileForm.tsx:200
 #: src/apps/reminders/ErrandsView.tsx:52
 #: src/apps/reminders/RemindersPage.tsx:198
-#: src/apps/settings/AddRobotSection.tsx:300
+#: src/apps/settings/AddRobotSection.tsx:301
 #: src/apps/settings/AddVoiceForm.tsx:154
 #: src/apps/settings/AiLevelAccess.tsx:67
 #: src/apps/settings/AssistantKeysSettings.tsx:98
 #: src/apps/settings/AutoLocksSection.tsx:83
+#: src/apps/settings/CameraAlertsSettings.tsx:67
 #: src/apps/settings/CodingComputers.tsx:37
 #: src/apps/settings/CodingSettings.tsx:87
 #: src/apps/settings/CodingSettings.tsx:141
@@ -5714,6 +5742,11 @@ msgstr "Care notices from sensors"
 #: src/lib/settingCopy.generated.ts:2319
 msgid "setting.tts.voice_id.option_label.caro_davy"
 msgstr "Caro Davy"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:55
+msgid "Carriers"
+msgstr "Carriers"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:944
@@ -5942,6 +5975,11 @@ msgstr "Changing the voice…"
 #: src/apps/settings/WithoutAsking.tsx:61
 msgid "changing things"
 msgstr "changing things"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:63
+msgid "Channels"
+msgstr "Channels"
 
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:48
@@ -6209,7 +6247,7 @@ msgid "Check"
 msgstr "Check"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:287
+#: src/apps/settings/AddRobotSection.tsx:288
 #: src/apps/setup/PlanStep.tsx:117
 #: src/apps/setup/PlanStep.tsx:144
 msgid "Check again"
@@ -6840,6 +6878,11 @@ msgstr "Choose what each person can use. A feature someone cannot use is simply 
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:130
 msgid "Choose what happens to each kind of break in this show. Use default follows your own choice, then the household's."
 msgstr "Choose what happens to each kind of break in this show. Use default follows your own choice, then the household's."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:50
+msgid "Choose what the camera should match and who gets the notice."
+msgstr "Choose what the camera should match and who gets the notice."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1455
@@ -8069,7 +8112,17 @@ msgid "Conversations"
 msgstr "Conversations"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:189
+#: src/apps/settings/CameraAlertsSettings.tsx:61
+msgid "Cooldown minutes"
+msgstr "Cooldown minutes"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:61
+msgid "Cooldown scope"
+msgstr "Cooldown scope"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AddRobotSection.tsx:190
 #: src/apps/settings/CodingSettings.tsx:142
 #: src/apps/settings/EngineLinkCredentialSection.tsx:75
 #: src/apps/setup/SetupWizard.tsx:480
@@ -8092,7 +8145,7 @@ msgid "Copies in this browser"
 msgstr "Copies in this browser"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:189
+#: src/apps/settings/AddRobotSection.tsx:190
 #: src/apps/settings/CodingSettings.tsx:142
 #: src/apps/settings/CodingSettings.tsx:142
 #: src/apps/settings/EngineLinkCredentialSection.tsx:75
@@ -8112,7 +8165,7 @@ msgid "Copy is not available in this browser. Select the key and copy it."
 msgstr "Copy is not available in this browser. Select the key and copy it."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:85
+#: src/apps/settings/AddRobotSection.tsx:86
 #: src/apps/settings/CodingSettings.tsx:124
 msgid "Copy is not available in this browser. Select the text and copy it."
 msgstr "Copy is not available in this browser. Select the text and copy it."
@@ -8163,7 +8216,7 @@ msgid "Could not add this life beat. Check your connection and try again."
 msgstr "Could not add this life beat. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:80
+#: src/apps/settings/AddRobotSection.tsx:81
 msgid "Could not add this robot. Check its name and try again."
 msgstr "Could not add this robot. Check its name and try again."
 
@@ -8183,7 +8236,7 @@ msgid "Could not answer that errand."
 msgstr "Could not answer that errand."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:167
+#: src/apps/settings/AddRobotSection.tsx:168
 msgid "Could not approve that code."
 msgstr "Could not approve that code."
 
@@ -9407,7 +9460,7 @@ msgid "Could not search right now."
 msgstr "Could not search right now."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:202
+#: src/apps/settings/AddRobotSection.tsx:203
 msgid "Could not search your network for a robot."
 msgstr "Could not search your network for a robot."
 
@@ -9985,6 +10038,12 @@ msgid "date unavailable"
 msgstr "date unavailable"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:57
+#: src/apps/settings/CameraAlertsSettings.tsx:57
+msgid "Days"
+msgstr "Days"
+
+#. js-lingui-explicit-id
 #: src/apps/reminders/TaskSchedulesView.tsx:64
 msgid "Days (none means every day)"
 msgstr "Days (none means every day)"
@@ -10282,6 +10341,7 @@ msgstr "Degrees Fahrenheit, like 72 F."
 #: src/apps/scheduled/ScheduledPage.tsx:45
 #: src/apps/scheduled/ScheduledPage.tsx:46
 #: src/apps/scheduled/ScheduledPage.tsx:48
+#: src/apps/settings/CameraAlertsSettings.tsx:48
 #: src/apps/settings/CommandsSection.tsx:203
 #: src/apps/settings/VoiceManagerSection.tsx:127
 #: src/shell/library/LibraryItems.tsx:57
@@ -10673,7 +10733,7 @@ msgid "setting.network.lan_exposure.option.lan"
 msgstr "Devices on your home network can connect."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:53
+#: src/shell/pages/settings/SettingsSectionContent.tsx:54
 msgid "Devices on your home network will be able to reach Home."
 msgstr "Devices on your home network will be able to reach Home."
 
@@ -10917,9 +10977,9 @@ msgstr "Don't notify me about shares from"
 #: src/apps/reminders/ComingUpRow.tsx:58
 #: src/apps/reminders/ErrandsView.tsx:18
 #: src/apps/reminders/TaskSchedulesView.tsx:87
-#: src/apps/settings/AddRobotSection.tsx:190
-#: src/apps/settings/AddRobotSection.tsx:254
-#: src/apps/settings/AddRobotSection.tsx:271
+#: src/apps/settings/AddRobotSection.tsx:191
+#: src/apps/settings/AddRobotSection.tsx:255
+#: src/apps/settings/AddRobotSection.tsx:272
 #: src/apps/settings/CodingSettings.tsx:142
 #: src/apps/settings/EngineLinkCredentialSection.tsx:23
 #: src/apps/settings/StackChanInstallDialog.tsx:151
@@ -11304,6 +11364,7 @@ msgstr "Echo"
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:121
+#: src/apps/settings/CameraAlertsSettings.tsx:48
 #: src/apps/settings/VoiceManagerSection.tsx:125
 #: src/shell/library/LibraryViewer.tsx:114
 #: src/shell/library/TranscriptPanel.tsx:288
@@ -13107,6 +13168,7 @@ msgid "setting.care.person_sensors.help"
 msgstr "Frigate person-occupancy binary sensor entity ids in Home Assistant, separated by commas. While the away watch is on, one of them turning on says a person is at home."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:58
 #: src/shell/library/TranscriptPanel.tsx:417
 msgid "From"
 msgstr "From"
@@ -13489,6 +13551,11 @@ msgstr "Gesture"
 #: src/shell/pages/settings/TelegramLink.tsx:20
 msgid "Get a code"
 msgstr "Get a code"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:47
+msgid "Get a notice when a camera sees a delivery, a vehicle or a package. Off until you add a rule."
+msgstr "Get a notice when a camera sees a delivery, a vehicle or a package. Off until you add a rule."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:258
@@ -14189,6 +14256,7 @@ msgstr "Holds what some downloads ask for before they start."
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:72
+#: src/apps/settings/CameraAlertsSettings.tsx:59
 #: src/shell/activityRows.tsx:35
 #: src/shell/activityRows.tsx:36
 #: src/shell/coreLabels.ts:7
@@ -14918,6 +14986,11 @@ msgid "Home may quit these when a big job needs room and nothing else is left to
 msgstr "Home may quit these when a big job needs room and nothing else is left to try."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:59
+msgid "Home mode"
+msgstr "Home mode"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:134
 msgid "Home network"
 msgstr "Home network"
@@ -15004,12 +15077,12 @@ msgid "settings.attention.install.running.line"
 msgstr "Home will finish setting up when it can."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:54
+#: src/shell/pages/settings/SettingsSectionContent.tsx:55
 msgid "Home will restart after this is saved. {reach} Continue?"
 msgstr "Home will restart after this is saved. {reach} Continue?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:48
+#: src/shell/pages/settings/SettingsSectionContent.tsx:49
 msgid "Home will restart after this is saved. Devices will use maipai.local:{port}. Continue?"
 msgstr "Home will restart after this is saved. Devices will use maipai.local:{port}. Continue?"
 
@@ -15982,6 +16055,11 @@ msgid "In a band's sound (optional)"
 msgstr "In a band's sound (optional)"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:63
+msgid "In app is always on."
+msgstr "In app is always on."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBoard.tsx:26
 msgid "In maintenance"
 msgstr "In maintenance"
@@ -16041,7 +16119,7 @@ msgid "Incognito can't turn on partway through a chat. Start a new chat to go in
 msgstr "Incognito can't turn on partway through a chat. Start a new chat to go incognito."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:169
+#: src/shell/pages/settings/SettingsSectionContent.tsx:170
 msgid "Incognito is on, so places cannot be added or renamed until you turn it off."
 msgstr "Incognito is on, so places cannot be added or renamed until you turn it off."
 
@@ -19931,6 +20009,11 @@ msgid "setting.tts.voice_id.option_label.mary"
 msgstr "Mary"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:54
+msgid "Match"
+msgstr "Match"
+
+#. js-lingui-explicit-id
 #: src/shell/library/TranscriptFindReplace.tsx:100
 msgid "Match case"
 msgstr "Match case"
@@ -19964,6 +20047,11 @@ msgstr "Matched a plugin"
 #: src/apps/settings/RoutingStatsSection.tsx:60
 msgid "Matched a plugin but failed to run"
 msgstr "Matched a plugin but failed to run"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:48
+msgid "Matches {match}"
+msgstr "Matches {match}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusComponents.tsx:28
@@ -20197,7 +20285,7 @@ msgid "Memories for {name}"
 msgstr "Memories for {name}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:173
+#: src/shell/pages/settings/SettingsSectionContent.tsx:174
 #: src/shell/pages/status/StatusComponents.tsx:29
 #: src/shell/pages/status/StatusComponents.tsx:146
 msgid "Memory"
@@ -20403,6 +20491,11 @@ msgstr "Minimize to the mini player"
 #: src/shell/media/MinimizeButton.tsx:17
 msgid "Minimize: keep playing in the mini player"
 msgstr "Minimize: keep playing in the mini player"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:60
+msgid "Minimum confidence (0 to 1)"
+msgstr "Minimum confidence (0 to 1)"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1741
@@ -20990,6 +21083,7 @@ msgstr "My styles"
 #: src/apps/reminders/ListMenu.tsx:45
 #: src/apps/settings/AddVoiceForm.tsx:113
 #: src/apps/settings/AssistantKeysSettings.tsx:83
+#: src/apps/settings/CameraAlertsSettings.tsx:52
 #: src/apps/settings/CodingSettings.tsx:134
 #: src/apps/settings/CodingSettings.tsx:141
 #: src/apps/settings/CodingSettings.tsx:143
@@ -21170,9 +21264,9 @@ msgid "needs a look"
 msgstr "needs a look"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:252
-#: src/apps/settings/AddRobotSection.tsx:287
-#: src/apps/settings/AddRobotSection.tsx:289
+#: src/apps/settings/AddRobotSection.tsx:253
+#: src/apps/settings/AddRobotSection.tsx:288
+#: src/apps/settings/AddRobotSection.tsx:290
 #: src/apps/settings/RobotBody.tsx:242
 #: src/apps/settings/RobotBody.tsx:253
 #: src/apps/settings/RobotPasswordSection.tsx:104
@@ -21774,6 +21868,16 @@ msgid "No breaks were found in this episode."
 msgstr "No breaks were found in this episode."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:48
+msgid "No camera alert rules yet."
+msgstr "No camera alert rules yet."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:65
+msgid "No camera events yet"
+msgstr "No camera events yet"
+
+#. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:679
 msgid "No camera found"
 msgstr "No camera found"
@@ -21784,8 +21888,8 @@ msgid "No cap set"
 msgstr "No cap set"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:50
-#: src/shell/pages/settings/SettingsSectionContent.tsx:56
+#: src/shell/pages/settings/SettingsSectionContent.tsx:51
+#: src/shell/pages/settings/SettingsSectionContent.tsx:57
 msgid "No change was made."
 msgstr "No change was made."
 
@@ -22125,7 +22229,7 @@ msgid "No results found."
 msgstr "No results found."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:209
+#: src/apps/settings/AddRobotSection.tsx:210
 msgid "No robot found on your network yet."
 msgstr "No robot found on your network yet."
 
@@ -23800,7 +23904,7 @@ msgid "setting.network.lan_exposure.option.loopback"
 msgstr "Only this computer can connect."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:53
+#: src/shell/pages/settings/SettingsSectionContent.tsx:54
 msgid "Only this computer will be able to reach Home."
 msgstr "Only this computer will be able to reach Home."
 
@@ -24349,7 +24453,7 @@ msgid "Page not found"
 msgstr "Page not found"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:258
+#: src/apps/settings/AddRobotSection.tsx:259
 msgid "Pair"
 msgstr "Pair"
 
@@ -24364,7 +24468,7 @@ msgid "Pair a robot with this home."
 msgstr "Pair a robot with this home."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:273
+#: src/apps/settings/AddRobotSection.tsx:274
 msgid "Pair another robot"
 msgstr "Pair another robot"
 
@@ -24386,7 +24490,7 @@ msgid "Paired"
 msgstr "Paired"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:254
+#: src/apps/settings/AddRobotSection.tsx:255
 msgid "Paired and its password is rotated - it's ready to use."
 msgstr "Paired and its password is rotated - it's ready to use."
 
@@ -24411,7 +24515,7 @@ msgid "Pairing is for a second computer. Choose Another computer to continue, or
 msgstr "Pairing is for a second computer. Choose Another computer to continue, or close this window to keep the engine on this computer."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:258
+#: src/apps/settings/AddRobotSection.tsx:259
 msgid "Pairing…"
 msgstr "Pairing…"
 
@@ -24491,7 +24595,7 @@ msgid "Paste the new value"
 msgstr "Paste the new value"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:188
+#: src/apps/settings/AddRobotSection.tsx:189
 msgid "Paste these into the robot's setup page. The code works once."
 msgstr "Paste these into the robot's setup page. The code works once."
 
@@ -24596,6 +24700,21 @@ msgstr "People with access can use Coding again."
 #: src/shell/pages/CompanionsPage.tsx:385
 msgid "People: {list}."
 msgstr "People: {list}."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:61
+msgid "Per camera"
+msgstr "Per camera"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:61
+msgid "Per event"
+msgstr "Per event"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:61
+msgid "Per rule"
+msgstr "Per rule"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1467
@@ -26446,6 +26565,11 @@ msgid "setting.videos.library_sort.option_label.recents"
 msgstr "Recents"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:62
+msgid "Recipients"
+msgstr "Recipients"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:88
 msgid "Recognize pictures and read camera events"
 msgstr "Recognize pictures and read camera events"
@@ -27760,12 +27884,12 @@ msgid "setting.person.robot.follow_up.label"
 msgstr "Robot may listen for a follow-up"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:181
+#: src/apps/settings/AddRobotSection.tsx:182
 msgid "Robot name"
 msgstr "Robot name"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:177
+#: src/apps/settings/AddRobotSection.tsx:178
 msgid "Robot nearby"
 msgstr "Robot nearby"
 
@@ -27862,7 +27986,7 @@ msgid "Robots"
 msgstr "Robots"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:217
+#: src/apps/settings/AddRobotSection.tsx:218
 msgid "Robots found on your network"
 msgstr "Robots found on your network"
 
@@ -28254,6 +28378,11 @@ msgstr "Save outcome"
 #: src/apps/settings/ConnectedAccounts.tsx:196
 msgid "Save password"
 msgstr "Save password"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:67
+msgid "Save rule"
+msgstr "Save rule"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:246
@@ -28714,7 +28843,7 @@ msgid "Search {name}"
 msgstr "Search {name}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:210
+#: src/apps/settings/AddRobotSection.tsx:211
 msgid "Search again"
 msgstr "Search again"
 
@@ -28931,7 +29060,7 @@ msgid "Searching Media"
 msgstr "Searching Media"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:203
+#: src/apps/settings/AddRobotSection.tsx:204
 msgid "Searching your network"
 msgstr "Searching your network"
 
@@ -29259,7 +29388,7 @@ msgid "Sending…"
 msgstr "Sending…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:170
+#: src/shell/pages/settings/SettingsSectionContent.tsx:171
 msgid "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text."
 msgstr "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text."
 
@@ -29453,7 +29582,7 @@ msgstr "Set the household default for sponsor segments in podcast episodes."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:69
-#: src/shell/pages/settings/SettingsSectionContent.tsx:111
+#: src/shell/pages/settings/SettingsSectionContent.tsx:112
 msgid "Set up away access"
 msgstr "Set up away access"
 
@@ -30422,7 +30551,7 @@ msgid "setting.search.hosts.adult.deny.help"
 msgstr "Sites that web search never shows to an adult, separated by commas, like example.com, on top of the household list. A site you list here also blocks its subpages. It always wins over the allowed lists. Only an admin can change this."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:235
+#: src/apps/settings/AddRobotSection.tsx:236
 msgid "Six-digit code"
 msgstr "Six-digit code"
 
@@ -31611,9 +31740,9 @@ msgid "Start now"
 msgstr "Start now"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:287
-#: src/apps/settings/AddRobotSection.tsx:289
-#: src/apps/settings/AddRobotSection.tsx:296
+#: src/apps/settings/AddRobotSection.tsx:288
+#: src/apps/settings/AddRobotSection.tsx:290
+#: src/apps/settings/AddRobotSection.tsx:297
 #: src/apps/settings/StackChanInstallDialog.tsx:145
 #: src/shell/pages/MakeSongPage.tsx:105
 msgid "Start over"
@@ -32610,7 +32739,7 @@ msgid "Teens and adults"
 msgstr "Teens and adults"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:33
+#: src/shell/pages/settings/SettingsSectionContent.tsx:34
 msgid "Teens and children"
 msgstr "Teens and children"
 
@@ -32618,6 +32747,11 @@ msgstr "Teens and children"
 #: src/lib/settingCopy.generated.ts:2570
 msgid "area.Telegram"
 msgstr "Telegram"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:63
+msgid "Telegram and Bark get the one line only, never a picture, and never a name."
+msgstr "Telegram and Bark get the one line only, never a picture, and never a name."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1343
@@ -32856,6 +32990,11 @@ msgstr "Test"
 #: src/shell/pages/settings/WebSearchSettings.tsx:104
 msgid "Test again"
 msgstr "Test again"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:65
+msgid "Test against recent events"
+msgstr "Test against recent events"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:203
@@ -34512,7 +34651,7 @@ msgid "The robot did not reach Home. Check it joined the same Wi-Fi as this hub,
 msgstr "The robot did not reach Home. Check it joined the same Wi-Fi as this hub, then press Retry."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:289
+#: src/apps/settings/AddRobotSection.tsx:290
 msgid "The robot hasn't finished pairing and the code has likely expired. Turn the robot's Wi-Fi setup back on so it speaks a fresh code, then try again."
 msgstr "The robot hasn't finished pairing and the code has likely expired. Turn the robot's Wi-Fi setup back on so it speaks a fresh code, then try again."
 
@@ -35111,7 +35250,7 @@ msgid "This browser cannot run the Equalizer because Web Audio is unavailable. U
 msgstr "This browser cannot run the Equalizer because Web Audio is unavailable. Use a browser with Web Audio support."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:43
+#: src/shell/pages/settings/SettingsSectionContent.tsx:44
 msgid "This browser cannot show system alerts."
 msgstr "This browser cannot show system alerts."
 
@@ -35702,6 +35841,7 @@ msgid "Title (optional)"
 msgstr "Title (optional)"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:58
 #: src/shell/library/TranscriptPanel.tsx:418
 msgid "To"
 msgstr "To"
@@ -36215,7 +36355,7 @@ msgid "Turn on Tailscale's secure DNS addresses, then connect this Home to your 
 msgstr "Turn on Tailscale's secure DNS addresses, then connect this Home to your tailnet."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:194
+#: src/apps/settings/AddRobotSection.tsx:195
 msgid "Turn on the robot near your Wi-Fi. It will speak a six-digit code (or show it on its own settings page) - type that code below to pair it."
 msgstr "Turn on the robot near your Wi-Fi. It will speak a six-digit code (or show it on its own settings page) - type that code below to pair it."
 
@@ -38021,7 +38161,7 @@ msgid "settings.attention.search.ready"
 msgstr "Web search ready"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:104
+#: src/shell/pages/settings/SettingsSectionContent.tsx:105
 msgid "Web search rules"
 msgstr "Web search rules"
 
@@ -38120,7 +38260,7 @@ msgid "area.What connects to the internet"
 msgstr "What connects to the internet"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:182
+#: src/apps/settings/AddRobotSection.tsx:183
 msgid "What does the robot have?"
 msgstr "What does the robot have?"
 
@@ -39102,6 +39242,16 @@ msgid "Worth knowing"
 msgstr "Worth knowing"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:65
+msgid "Would not send: {reason}"
+msgstr "Would not send: {reason}"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:65
+msgid "Would send: {text}"
+msgstr "Would send: {text}"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/musicCreateForm.ts:237
 msgid "Write a list of sound words, not a request."
 msgstr "Write a list of sound words, not a request."
@@ -39784,7 +39934,7 @@ msgid "Your correction was sent to Stack."
 msgstr "Your correction was sent to Stack."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:244
+#: src/apps/settings/AddRobotSection.tsx:245
 msgid "Your current 2FA code"
 msgstr "Your current 2FA code"
 
@@ -40214,3 +40364,8 @@ msgstr "Zero hits this window, retire-eligible: {rules}"
 #: src/lib/settingCopy.generated.ts:2359
 msgid "setting.ui.look.option_label.zinc"
 msgstr "Zinc"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CameraAlertsSettings.tsx:56
+msgid "Zones (comma separated)"
+msgstr "Zones (comma separated)"
