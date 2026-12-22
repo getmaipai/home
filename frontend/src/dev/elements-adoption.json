@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T05:49:21.963Z",
+  "generatedAt": "2026-12-22T14:11:12.318Z",
   "kitTag": "ui-v0.5.985",
   "items": [
     {
@@ -902,7 +902,7 @@
       "group": "composer",
       "verdict": "later",
       "verdictReason": "Vendored by ELT-T1-K01a; wired by an ELEMENTS-ADOPT-01 batch, not yet.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "composer-trigger-popover.aui.tsx",
@@ -910,7 +910,7 @@
       "group": "composer",
       "verdict": "later",
       "verdictReason": "Vendored by ELT-T1-K01a; wired by an ELEMENTS-ADOPT-01 batch, not yet.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "composer-voice.aui.tsx",
