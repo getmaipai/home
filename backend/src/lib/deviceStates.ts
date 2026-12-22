@@ -80,6 +80,8 @@ export function upsertDeviceState(deviceId: string, frame: RobotStateFrame): voi
     motorsRebootAnswered: answered,
     thermal: parsed.thermal ?? null,
     reportedAt: now,
+    // A frame with no mood keeps the stored one: a robot reports its mood only when it changes.
+    ...(parsed.mood ? { mood: parsed.mood } : {}),
   };
   db.insert(deviceStates).values(values).onConflictDoUpdate({
     target: deviceStates.deviceId,
@@ -99,8 +101,26 @@ export function upsertDeviceState(deviceId: string, frame: RobotStateFrame): voi
       motorsRebootAnswered: values.motorsRebootAnswered,
       thermal: values.thermal,
       reportedAt: values.reportedAt,
+      ...(parsed.mood ? { mood: parsed.mood } : {}),
     },
   }).run();
+}
+
+type RobotMood = NonNullable<RobotStateFrame["mood"]>;
+
+/** MOOD-01: store a robot's reported care mood by itself. A robot that reports through its check-in (no state frames)
+ * uses this; the row's other fields and its report time are left alone, so it never looks more alive than it is. */
+export function recordRobotMood(deviceId: string, mood: unknown): RobotMood | null {
+  const parsed = RobotState.shape.mood.safeParse(mood);
+  if (!parsed.success || !parsed.data) return null;
+  db.insert(deviceStates).values({ deviceId, mood: parsed.data, reportedAt: new Date().toISOString() })
+    .onConflictDoUpdate({ target: deviceStates.deviceId, set: { mood: parsed.data } }).run();
+  return parsed.data;
+}
+
+/** The care mood a robot last reported, however it reported it. */
+export function getRobotMood(deviceId: string): RobotMood | null {
+  return db.select({ mood: deviceStates.mood }).from(deviceStates).where(eq(deviceStates.deviceId, deviceId)).get()?.mood ?? null;
 }
 
 /** A mute/unmute ack carries the resulting mute bit so the household card
@@ -189,6 +209,7 @@ export function getDeviceState(deviceId: string): DeviceState | null {
     motors_stuck: row.motorsStuck ?? undefined,
     motors_reboot_offer: pending.length > 0 ? pending : undefined,
     thermal: row.thermal ?? undefined,
+    mood: row.mood ?? undefined,
     reachable,
     unreachableSince: reachable ? null : row.reportedAt,
     reportedAt: row.reportedAt,

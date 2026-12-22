@@ -1660,6 +1660,8 @@ export const deviceStates = sqliteTable("device_states", {
   motorsRebootOffer: text("motors_reboot_offer", { mode: "json" }).$type<string[]>(),
   motorsRebootAnswered: text("motors_reboot_answered", { mode: "json" }).$type<string[]>(),
   thermal: text("thermal", { mode: "json" }).$type<NonNullable<RobotStateFrame["thermal"]>>(),
+  // MOOD-01 (spec-v0.1.589): the care mood the robot last reported, kept until it reports another.
+  mood: text("mood", { mode: "json" }).$type<NonNullable<RobotStateFrame["mood"]>>(),
   reportedAt: text("reported_at").notNull(),
 });
 

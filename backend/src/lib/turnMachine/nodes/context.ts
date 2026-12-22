@@ -76,6 +76,7 @@ import { resolvePageContext } from "@/lib/pageContext";
 import { getDeviceById } from "@/lib/devices";
 import { getRobotCheckin } from "@/lib/robotCheckin";
 import { getDeviceState } from "@/lib/deviceStates";
+import { robotMoodItems } from "@/lib/robotMood";
 import { heardSongFor, heardSongContextLine } from "@/lib/music/heardSong";
 import { getRobotSoftware } from "@/lib/robotSoftware";
 import { voiceToneLine } from "@/lib/voiceToneHeard";
@@ -379,6 +380,8 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       items.push({ id: "robot-status", text: lines.join("\n"), source: "page", subjects: [], disclosure: "child_ok" });
     }
   }
+  // MOOD-01: the care mood a robot reported and its reason (no_care_days and the rest), for "why are you sad".
+  if (!state.bare) items.push(...robotMoodItems(state.surface, state.deviceId));
   // UPLOAD-IMG-02: pictures sent with this message. Not for a bare turn
   // (the route refuses pictures there). VISION-02c: when the chat model
   // reads pictures and this person may send them, they go to the model as

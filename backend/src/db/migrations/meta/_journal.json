@@ -1863,6 +1863,13 @@
       "when": 1799000000005,
       "tag": "0266_conversation_coding_workspace",
       "breakpoints": true
+    },
+    {
+      "idx": 266,
+      "version": "6",
+      "when": 1799000000006,
+      "tag": "0267_device_state_mood",
+      "breakpoints": true
     }
   ]
 }

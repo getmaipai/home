@@ -856,7 +856,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/deviceId.ts` | getDeviceId6 |
 | `backend/src/lib/deviceStates.ts` | ROBOT_STATE_STALE_MS, recordRobotSocketAddress, getRobotSocketAddress, forgetRobotSocketAddress, resolveRequestDevice, latchedRebootOffer |
 | `backend/src/lib/deviceTokens.ts` | hashDeviceToken, issueDeviceToken, deviceHasToken, redeemDeviceToken, pruneExpiredDeviceTokens, hasRedeemedDeviceToken |
-| `backend/src/lib/devices.ts` | createDevice, touchDevice, listDevicesForPerson, getDeviceById, createHostedRobot, updateDevice |
+| `backend/src/lib/devices.ts` | createDevice, touchDevice, listDevicesForPerson, getDeviceById, addDeviceCapability, createHostedRobot |
 | `backend/src/lib/diagnostics.ts` | generateDiagnostics |
 | `backend/src/lib/dirtyBoot.ts` | osBootTimeMs, windowsEventIndicatesUncleanBoot, macosPanicReportsIndicateUncleanBoot, linuxPreviousBootLogIndicatesUncleanShutdown, bootFollowedUncleanShutdown, initCrashBootHold |
 | `backend/src/lib/diskPlan.ts` | shippedDiskPlan, machineTier, shippedPlanForLevel, recordedLevel, nearestExisting, freeBytesAt |
@@ -1626,6 +1626,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotLineFloor.ts` | floorReason, clipTextPassesFloor |
 | `backend/src/lib/robotLinkChoices.ts` | robotLinkChoices, robotLinkProblem |
 | `backend/src/lib/robotLook.ts` | ROBOT_LOOK_TO_WAKE_KEY, robotLookToWake |
+| `backend/src/lib/robotMood.ts` | robotMoodText, robotMoodItems |
 | `backend/src/lib/robotNoticeBattery.ts` | __resetRobotNoticeBatteryForTests, noteRobotPower |
 | `backend/src/lib/robotNoticeQueue.ts` | __setNoticeWriterForTests, raiseNotice, resolveNotice, noticeHold, dispatchRobotNotices, dispatchRobotNoticesInBackground |
 | `backend/src/lib/robotNotices.ts` | queueRobotNotice, takeRobotNotice |

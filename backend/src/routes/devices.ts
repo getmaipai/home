@@ -21,8 +21,8 @@ import "@/lib/robotFaces";
 import { LIVE_VIEW_CONTENT_TYPE, getLiveView, liveViewAdmits, liveViewStream, pushLiveFrame, startLiveView, stopLiveView } from "@/lib/liveView";
 import { requireAuth, requireRole, requireDeviceSession, resolveHumanSession } from "@/middleware/auth";
 import { mediaBandOf } from "@/lib/media/band";
-import { mayHoldMediaOffline, listDevicesForPerson, listDevicesByKind, deleteDevice, getDeviceById, setDeviceOfflineScope, updateDevice } from "@/lib/devices";
-import { forgetRobotSocketAddress, getDeviceState, getPendingMotorRebootOffer, getRobotSocketAddress, markMotorRebootAnswered, recordRobotSocketAddress, resolveRequestDevice, stateForViewer, upsertDeviceState } from "@/lib/deviceStates";
+import { mayHoldMediaOffline, listDevicesForPerson, listDevicesByKind, deleteDevice, getDeviceById, setDeviceOfflineScope, updateDevice, addDeviceCapability } from "@/lib/devices";
+import { forgetRobotSocketAddress, getDeviceState, getPendingMotorRebootOffer, getRobotSocketAddress, markMotorRebootAnswered, recordRobotMood, recordRobotSocketAddress, resolveRequestDevice, stateForViewer, upsertDeviceState } from "@/lib/deviceStates";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { countsPerDay, resetTuning, tunedOffsetMs } from "@/lib/robotAddressedLog";
 import { ROBOT_SELF_TUNE_KEY } from "@/settings/robotAddressedKeys";
@@ -324,6 +324,8 @@ devicesRoutes.openapi(robotCheckinRoute, (c) => {
   if (!device) return c.json({ error: "Not signed in" }, 401);
   // body.device_id is the unit's MAC; the signed-in robot session decides which device this report belongs to.
   recordRobotCheckin(device.id, body, device.personId);
+  // MOOD-01: a body that reports through its check-in sends its care mood here; reporting one is how it says it has one.
+  if (recordRobotMood(device.id, (c.req.valid("json") as Record<string, unknown>).mood)) addDeviceCapability(device.id, "care_mood");
   ensureBoardClips(device.id);
   noteRobotActivity(device.id, body.activity);
   return c.body(null, 204);

@@ -30,6 +30,10 @@ import { errorLine } from "@/lib/hubReachability";
 import { formatDate, formatTime } from "@/lib/format";
 
 
+// MOOD-01: the mood rows show only for a robot that says it has a care mood (spec capability care_mood).
+const CARE_MOOD = "care_mood";
+const MOOD_KEYS = ["robot.mood."] as const;
+
 function statusText(device: DeviceInfo): string {
   if (device.lastSeenAt === null && device.state == null) return i18n._({ id: "Waiting for first report", message: "Waiting for first report" });
   if (device.state && !device.state.reachable) return i18n._({ id: "Not responding", message: "Not responding" });
@@ -211,7 +215,7 @@ function RobotDetail({ device, tab, role, onClose }: { device: DeviceInfo; tab?:
         </> : null}
         {activeTab === "behaviour" ? <>
         <RobotCompanionChoices deviceId={device.id} />
-        {cards.map((card) => <SettingsRenderer key={`${card.scope}:${card.group}`} scope="device" scopeValue={`device:${device.id}`} only={[card.group]} titleOverrides={{ [card.group]: card.label }} optionsFrom={{ "voices.tts": voiceOptions }} />)}
+        {cards.map((card) => <SettingsRenderer key={`${card.scope}:${card.group}`} scope="device" scopeValue={`device:${device.id}`} only={[card.group]} titleOverrides={{ [card.group]: card.label }} optionsFrom={{ "voices.tts": voiceOptions }} excludeKeyPrefixes={device.capabilities.includes(CARE_MOOD) ? undefined : MOOD_KEYS} />)}
         </> : null}
         {activeTab === "access" ? <>
         <Section heading={i18n._({ id: "Access", message: "Access" })}><div className="flex flex-col gap-3"><Label htmlFor={`robot-name-${device.id}`}>{i18n._({ id: "Name", message: "Name" })}</Label><Input id={`robot-name-${device.id}`} value={name} maxLength={60} aria-invalid={saveError !== null} onChange={(event) => setName(event.target.value)} /><FieldError errors={saveError ? [{ message: saveError }] : []} /><Label htmlFor={`robot-area-${device.id}`}>{i18n._({ id: "Area", message: "Area" })}</Label><Input id={`robot-area-${device.id}`} value={area} maxLength={60} onChange={(event) => setArea(event.target.value)} /><Button disabled={saveBusy || !name.trim()} onClick={() => void saveIdentity()}>{saveBusy ? i18n._({ id: "Saving…", message: "Saving…" }) : i18n._({ id: "Save name and area", message: "Save name and area" })}</Button></div></Section>

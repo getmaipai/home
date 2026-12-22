@@ -99,3 +99,35 @@ describe("robot software details", () => {
     expect(view.getAllByText("Offline").length).toBeGreaterThan(0);
   });
 });
+
+describe("MOOD-01: the care mood rows", () => {
+  const moodKey = { key: "robot.mood.sad_after_days", scope: "device", selector: "number", range: { min: 1, max: 60 }, default: 7, label: "Sad face after", help: "How many days with no pat on the head before this robot rests with a sad face. The first pat clears it.", level: "basic", secret: false, lives_in: "robot.hello", honoured_by: ["home", "bot"] };
+  const sleepKey = { key: "robot.sleep.auto", scope: "device", selector: "boolean", default: true, label: "Sleep when dark and quiet", help: "Naps when the room is dark.", level: "basic", secret: false, lives_in: "robot.hello", honoured_by: ["home", "bot"] };
+  function renderBehaviour(capabilities: string[]) {
+    const robot = { id: "device-test", kind: "robot", name: "Rivet", area: "Kitchen", lastSeenAt: null, createdAt: "2026-10-20T00:00:00.000Z", capabilities };
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/devices/robots")) return Response.json([robot]);
+      if (url.includes("/api/settings/registry")) return Response.json([moodKey, sleepKey]);
+      if (url.includes("/api/settings/values") || url.includes("/api/settings?")) return Response.json([{ key: moodKey.key, value: 7, source: "default" }, { key: sleepKey.key, value: true, source: "default" }]);
+      if (url.includes("/install-status")) return Response.json({ hosted: false, enrollment_pending: false });
+      if (url.includes("/api/voice/voices")) return Response.json({ voices: [] });
+      if (url.includes("/companion")) return Response.json({ controls: "child", companion_id: "", companions: [], home_location_set: true, speaking: { voice_id: "default", source: "home" } });
+      return Response.json([]);
+    }) as typeof fetch;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/"]}><Routes><Route path="/" element={<HouseholdRobotsSection detailId="device-test" tab="behaviour" />} /></Routes></MemoryRouter></QueryClientProvider>);
+  }
+
+  test("show for a robot that has a care mood", async () => {
+    const view = renderBehaviour(["care_mood"]);
+    await waitFor(() => expect(view.getByText("Sleep when dark and quiet")).toBeTruthy());
+    expect(view.getByText("Sad face after")).toBeTruthy();
+  });
+
+  test("stay hidden for a robot without one, while its other rows show", async () => {
+    const view = renderBehaviour([]);
+    await waitFor(() => expect(view.getByText("Sleep when dark and quiet")).toBeTruthy());
+    expect(view.queryByText("Sad face after")).toBeNull();
+  });
+});

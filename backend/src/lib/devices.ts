@@ -96,6 +96,13 @@ export function getDeviceById(id: string): Device | null {
   return row ? toDevice(row) : null;
 }
 
+/** A robot that starts reporting a new ability gains its capability name (MOOD-01: `care_mood`). Never removes one. */
+export function addDeviceCapability(id: string, capability: string): void {
+  const device = getDeviceById(id);
+  if (!device || device.capabilities.includes(capability)) return;
+  db.update(devices).set({ capabilities: JSON.stringify([...device.capabilities, capability]) }).where(eq(devices.id, id)).run();
+}
+
 /** Create a device record before its first token is issued (hosted robots). */
 export function createHostedRobot(name: string, personId: string): Device {
   return createDevice("robot", name, personId, ["no_vendor_login"]);
