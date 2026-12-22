@@ -848,6 +848,8 @@ function ChatTitleCatchUp({ incognito }: { incognito: boolean }) {
  * pushes it into the data context. Same side-effect-mount shape as
  * ArtifactCacheInvalidator/ChatDocumentTitle above, just carrying data
  * instead of a DOM/browser-API side effect. */
+const EMPTY_CODING_SESSIONS: Array<{ id: string; title: string }> = [];
+
 function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailable, pinnable, trying, person, conversationId, sheetOpen, onToggleSheet, inShellBar }: {
   autoReadReplies: boolean;
   setAutoReadReplies: (enabled: boolean) => void;
@@ -866,7 +868,15 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
   const companionList = useQuery({ queryKey: ["companions"], queryFn: api.companions });
   const personSettings = useQuery({ queryKey: ["settings-values", `person:${person.id}`], queryFn: () => api.settingsValues(`person:${person.id}`) });
   const conversation = useQuery({ queryKey: ["conversation", conversationId], queryFn: () => api.conversation(conversationId!), enabled: Boolean(conversationId) });
-  const codingSessions = useQuery({ queryKey: ["code-sessions"], queryFn: codeApi.list, enabled: person.age_band === "adult" && Boolean(conversationId) && !trying });
+  const codingSessions = useQuery({ queryKey: ["chat-workspace-sessions"], queryFn: codeApi.list, enabled: person.age_band === "adult" && Boolean(conversationId) && !trying });
+  const onWorkspaceChange = useCallback(async (sessionId: string | null) => {
+    if (!conversationId || person.age_band !== "adult") return;
+    await api.setConversationWorkspace(conversationId, sessionId);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["conversation", conversationId] }),
+      queryClient.invalidateQueries({ queryKey: ["conversations"] }),
+    ]);
+  }, [conversationId, person.age_band, queryClient]);
   const companionMutation = useHubMutation({ verb: "change this chat's companion", mutationFn: async (perform: () => Promise<void>) => perform() });
   // Memoized: the header data hook re-sends on a changed reference, and a fresh array per render would loop.
   const companionChoices = useMemo(() => companionList.data?.companions?.map(({ id, name, tagline, portrait }) => ({ id, name, tagline, portrait })) ?? [], [companionList.data]);
@@ -906,15 +916,8 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     person,
     conversationId,
     codingSessionId: conversation.data?.coding_session_id ?? null,
-    codingSessions: codingSessions.data ?? [],
-    onWorkspaceChange: async (sessionId: string | null) => {
-      if (!conversationId || person.age_band !== "adult") return;
-      await api.setConversationWorkspace(conversationId, sessionId);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["conversation", conversationId] }),
-        queryClient.invalidateQueries({ queryKey: ["conversations"] }),
-      ]);
-    },
+    codingSessions: Array.isArray(codingSessions.data) ? codingSessions.data : EMPTY_CODING_SESSIONS,
+    onWorkspaceChange,
     // ASSIST-NAME-01: the person's own name for their assistant stands for their default companion only.
     companionName: assistantName && (!conversation.data?.companion_id || conversation.data.companion_id === defaultCompanionId) ? assistantName : answeredByName,
     assistantReplySignal,

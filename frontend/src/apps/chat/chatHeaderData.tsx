@@ -109,7 +109,7 @@ export function useSetChatHeaderData(data: ChatHeaderData | null): void {
   const person = data?.person;
   const conversationId = data?.conversationId;
   const codingSessionId = data?.codingSessionId;
-  const codingSessions = data?.codingSessions?.map(({ id, title }) => `${id}\u0000${title}`).join("\u0001");
+  const codingSessions = Array.isArray(data?.codingSessions) ? data.codingSessions.map(({ id, title }) => `${id}\u0000${title}`).join("\u0001") : undefined;
   const onWorkspaceChange = data?.onWorkspaceChange;
   const defaultCompanionId = data?.defaultCompanionId;
   const companions = data?.companions?.map(({ id, name, tagline, portrait }) => `${id}\u0000${name}\u0000${tagline ?? ""}\u0000${portrait ?? ""}`).join("\u0001");
