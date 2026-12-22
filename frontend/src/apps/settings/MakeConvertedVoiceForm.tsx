@@ -9,11 +9,12 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { voicePreviewPlayer } from "@/lib/voice/voicePreviewPlayer";
 import { householdVoicesApi, type HouseholdVoice, type PreparedVoiceClips, type VoiceTrainingStatus } from "@/lib/householdVoicesApi";
 import { errorLine } from "@/lib/hubReachability";
+import { formatNumber } from "@/lib/format";
 
 const FIELD = "flex flex-col gap-1";
 const HELP = "text-caption text-muted-foreground";
 const POLL_MS = 3000;
-const minutes = (seconds: number): string => (Math.round(seconds / 6) / 10).toLocaleString(i18n.locale, { maximumFractionDigits: 1 });
+const minutes = (seconds: number): string => formatNumber(Math.round(seconds / 6) / 10, { maximumFractionDigits: 1 });
 
 /** MAKE-VOICE-01: make a voice that is trained on a person's recordings. Steps: send recordings, see how much clean speech they hold and how much
  * more is needed, train with progress, listen to a sentence, keep or remove it. The dialog is the kit's, rendered by the caller (design rule 9). */
