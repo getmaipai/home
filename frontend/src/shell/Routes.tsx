@@ -105,6 +105,7 @@ import { useActionCommands, runActionCommand } from "@/shell/commands/useActionC
 import { SheetCoordinator } from "@/shell/sheetCoordinator";
 export { FRONTEND_ROUTE_PATTERNS } from "@/shell/routePatterns";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the pane tab shape belongs to the shell session; typed there later
 export function musicHostedPaneProps<T extends { tabs?: any[]; overflowTabs?: string[] }>(ambientPaneProps: T, musicTabs: any[], workspaceTabs: any[]) {
   return {
     ...ambientPaneProps,
