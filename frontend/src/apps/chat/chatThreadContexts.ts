@@ -74,6 +74,8 @@ export const AdminContext = createContext(false);
  * to a child). The default is the strictest band, so a mount without the
  * chat page's provider never shows an adult-only control. */
 export const ChatAgeBandContext = createContext<"child" | "teen" | "adult">("child");
+/** The active thread is owned by this viewer unless a shared surface says otherwise. */
+export const ChatViewerOwnershipContext = createContext(true);
 export type CompareTarget = { turnId: string; conversationId: string; ourText: string };
 export const CompareOpenContext = createContext<(target: CompareTarget) => void>(() => {});
 

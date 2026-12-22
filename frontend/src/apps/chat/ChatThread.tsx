@@ -13,7 +13,7 @@ import { ChatThreadExtras } from "@/apps/chat/ChatThreadExtras";
 import { ChatAvailabilityContext, engineDownReason } from "@/apps/chat/useChatAvailability";
 import { useComposerFocus } from "@/apps/chat/useComposerFocus";
 import { ChatColumnControlContext } from "@/apps/chat/chatColumnControl";
-import { AdminContext, ChatAgeBandContext } from "@/apps/chat/chatThreadContexts";
+import { AdminContext, ChatAgeBandContext, ChatViewerOwnershipContext } from "@/apps/chat/chatThreadContexts";
 import { messageForTurn } from "./chatTurnDeepLinkModel";
 import { useReplyFace } from "@/apps/chat/useReplyFace";
 import { ASK_MODE, pickedComposerMode, setComposerPick, subscribeComposerMode } from "@/apps/chat/chatComposerHint";
@@ -72,7 +72,7 @@ const OPENING_HOLD_MS = 15_000;
 
 let lastWrittenWarmAt = 0;
 
-export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisible = false, canUseIncognito = false, onOpenSettings, openingConversationId, originConversationId, originTurnId, originMessageRole = "assistant", pageSlots, projectFolderId, focusKey }: {
+export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisible = false, canUseIncognito = false, onOpenSettings, openingConversationId, originConversationId, originTurnId, originMessageRole = "assistant", pageSlots, projectFolderId, focusKey, viewerIsOwner = true }: {
   /** Who is typing: keeps a half-written message per person and chat. */
   personId?: string | undefined;
   /** Incognito: the kit's temporary-thread styling. */
@@ -98,6 +98,8 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   projectFolderId?: string;
   /** Changes each time the person arrives on Chat (the rail's Chat, New chat); the composer takes focus on each. */
   focusKey?: string;
+  /** False for a shared or read-only thread opened by someone other than its owner. */
+  viewerIsOwner?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const ageBand = useContext(ChatAgeBandContext);
@@ -304,6 +306,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
         {originMissing ? <p role="status" className="px-4 py-2 text-sm text-muted-foreground">{i18n._({ id: "That message is no longer available. This chat is open at the end.", message: "That message is no longer available. This chat is open at the end." })}</p> : null}
         {originHighlight ? <div data-origin-highlight aria-hidden="true" className="pointer-events-none z-50 rounded-lg border-2 border-primary bg-primary/10 motion-reduce:transition-none" style={{ "--origin-left": originHighlight["--origin-left"], "--origin-top": originHighlight["--origin-top"], "--origin-width": originHighlight["--origin-width"], "--origin-height": originHighlight["--origin-height"] } as CSSProperties} /> : null}
         <ReadAloudBar />
+        <ChatViewerOwnershipContext.Provider value={viewerIsOwner}>
         <Thread
           tourId="chat.thread"
           composerTourId="chat.composer"
@@ -346,6 +349,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
             ...(roomyComposer ? { composerDensity: undefined } : {}),
           }}
         />
+        </ChatViewerOwnershipContext.Provider>
       </ChatExtrasContext.Provider>
     </div>
   );

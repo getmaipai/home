@@ -208,7 +208,7 @@ msgid "{checksErrorMessage} Refresh this page and try again."
 msgstr "{checksErrorMessage} Recarga esta página e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:220
+#: src/apps/chat/chatThreadSlots.tsx:222
 #: src/apps/settings/ComputersAdmin.tsx:92
 msgid "{count, plural, =0 {No session running} one {# session running} other {# sessions running}}"
 msgstr "{count, plural, =0 {Ninguna sesión en marcha} one {# sesión en marcha} other {# sesiones en marcha}}"
@@ -1736,7 +1736,7 @@ msgid "{title}: {size} to {to}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:860
+#: src/apps/chat/chatThreadSlots.tsx:868
 #, needs-review
 msgid "{tokens} tokens"
 msgstr "{tokens} tokens"
@@ -3853,7 +3853,7 @@ msgid "setting.robot.initiative.allowed_here.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:238
+#: src/apps/chat/chatThreadSlots.tsx:240
 msgid "Allow once"
 msgstr "Permitir una vez"
 
@@ -4188,7 +4188,7 @@ msgid "Animate Character"
 msgstr "Animar personaje"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:551
+#: src/apps/chat/chatThreadSlots.tsx:553
 #, needs-review
 msgid "Animate this picture"
 msgstr "Anima esta imagen"
@@ -4838,6 +4838,11 @@ msgid "Assistant access"
 msgstr "Acceso del asistente"
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatThreadSlots.tsx:637
+msgid "Assistant is typing"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:105
 #, needs-review
 msgid "Assistant key"
@@ -5278,7 +5283,7 @@ msgid "Bare mode is on"
 msgstr "Modo base activado"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:904
+#: src/apps/chat/chatThreadSlots.tsx:912
 #: src/shell/pages/ChatPage.tsx:1739
 #, needs-review
 msgid "Bare model"
@@ -6114,7 +6119,7 @@ msgid "Can use it now"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:226
+#: src/apps/chat/chatThreadSlots.tsx:228
 #: src/apps/code/ApplyBar.tsx:77
 #: src/apps/code/ProjectFolder.tsx:33
 #: src/apps/code/SessionTabs.tsx:34
@@ -10568,7 +10573,7 @@ msgstr "No se pudo detener {name}."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatActivity.ts:82
-#: src/apps/chat/chatThreadSlots.tsx:217
+#: src/apps/chat/chatThreadSlots.tsx:219
 #, needs-review
 msgid "Could not stop that. Try again."
 msgstr "No se pudo detener eso. Inténtalo de nuevo."
@@ -11629,7 +11634,7 @@ msgid "Denied"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:239
+#: src/apps/chat/chatThreadSlots.tsx:241
 #: src/shell/pages/HouseholdApprovals.tsx:51
 msgid "Deny"
 msgstr "Denegar"
@@ -11784,7 +11789,7 @@ msgid "setting.generation.picture_detailed.enabled.label"
 msgstr "Imágenes detalladas"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:391
+#: src/apps/chat/chatThreadSlots.tsx:393
 #: src/shell/components/SearchTestResultBody.tsx:23
 #: src/shell/InstallStrip.tsx:122
 #: src/shell/pages/dashboard/TodaySection.tsx:198
@@ -12012,7 +12017,7 @@ msgid "Disk space"
 msgstr "Espacio en disco"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:255
+#: src/apps/chat/chatThreadSlots.tsx:257
 #: src/shell/library/LibraryUploads.tsx:75
 #: src/shell/library/LibraryUploads.tsx:76
 #: src/shell/pages/RepairsPage.tsx:160
@@ -21548,7 +21553,7 @@ msgid "Make a talking character"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:510
+#: src/apps/chat/chatThreadSlots.tsx:512
 #, needs-review
 msgid "Make a variation"
 msgstr "Crea una variación"
@@ -28154,7 +28159,7 @@ msgstr "Páginas de salud y medicina en lenguaje claro de la Biblioteca Nacional
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:56
-#: src/apps/chat/ChatThread.tsx:325
+#: src/apps/chat/ChatThread.tsx:328
 #: src/apps/code/SessionTabs.tsx:106
 #: src/apps/code/useCodingPanel.tsx:34
 #: src/apps/reminders/ErrandTaskPage.tsx:31
@@ -28895,8 +28900,8 @@ msgid "Queue"
 msgstr "Cola"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:114
-#: src/apps/chat/chatThreadSlots.tsx:114
+#: src/apps/chat/chatThreadSlots.tsx:116
+#: src/apps/chat/chatThreadSlots.tsx:116
 #, needs-review
 msgid "Queue message"
 msgstr "Coloca el mensaje en cola"
@@ -30484,7 +30489,7 @@ msgid "failure.advice.engine_computer.next_step"
 msgstr "Inténtalo de nuevo cuando vuelva la conexión. Si sigue caído, revisa Reparaciones."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:587
+#: src/apps/chat/chatThreadSlots.tsx:589
 #, needs-review
 msgid "Retry with current companion"
 msgstr "Reintenta con la compañía actual"
@@ -35209,7 +35214,7 @@ msgid "failure.composer.starting.teen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:651
+#: src/apps/chat/chatThreadSlots.tsx:659
 #, needs-review
 msgid "Starting your AI…"
 msgstr "Iniciando tu IA..."
@@ -35412,7 +35417,7 @@ msgid "Stop after this one"
 msgstr "Detener después de esta"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:214
+#: src/apps/chat/chatThreadSlots.tsx:216
 #: src/apps/settings/ComputersAdmin.tsx:96
 #: src/apps/settings/ComputersAdmin.tsx:123
 msgid "Stop all"
@@ -35438,7 +35443,7 @@ msgid "Stop all coding now?"
 msgstr "¿Detener todo el código ahora?"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:221
+#: src/apps/chat/chatThreadSlots.tsx:223
 #: src/apps/settings/ComputersAdmin.tsx:96
 msgid "Stop all on {computer}"
 msgstr "Detener todo en {computer}"
@@ -35450,7 +35455,7 @@ msgid "setting.storage.critical_free_gb.label"
 msgstr "Avisar si el espacio libre baja de (GB)"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:224
+#: src/apps/chat/chatThreadSlots.tsx:226
 #: src/apps/settings/ComputersAdmin.tsx:120
 msgid "Stop every session on {computer}?"
 msgstr "¿Detener todas las sesiones en {computer}?"
@@ -36024,8 +36029,8 @@ msgid "Task"
 msgstr "Tarea"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:323
-#: src/apps/chat/ChatThread.tsx:324
+#: src/apps/chat/ChatThread.tsx:326
+#: src/apps/chat/ChatThread.tsx:327
 #: src/apps/code/CodeThread.tsx:420
 #: src/apps/code/CodeThread.tsx:421
 msgid "Task list"
@@ -36582,8 +36587,8 @@ msgid "That did not send. Try again."
 msgstr "No se envió. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:217
-#: src/apps/chat/chatThreadSlots.tsx:274
+#: src/apps/chat/chatThreadSlots.tsx:219
+#: src/apps/chat/chatThreadSlots.tsx:276
 #: src/apps/chat/chatToolUis.tsx:340
 #: src/apps/chat/chatToolUis.tsx:357
 #: src/apps/clock/AlarmsTab.tsx:71
@@ -36815,7 +36820,7 @@ msgid "failure.prompt_limit.too_big.adult"
 msgstr "Ese mensaje es más grande de lo que puedo leer de una vez en este ordenador, así que no pude responderlo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:304
+#: src/apps/chat/ChatThread.tsx:306
 #, needs-review
 msgid "That message is no longer available. This chat is open at the end."
 msgstr "Ese mensaje ya no está disponible. Este chat se abre al final."
@@ -37128,7 +37133,7 @@ msgid "The agent stopped because of a problem on this computer. Send your messag
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:225
+#: src/apps/chat/chatThreadSlots.tsx:227
 #: src/apps/settings/ComputersAdmin.tsx:121
 msgid "The agent stops at once for everyone working there. What it already changed stays."
 msgstr "El agente se detiene de inmediato para todos los que trabajan ahí. Lo que ya cambió se queda."
@@ -38791,7 +38796,7 @@ msgid "Things made"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:320
+#: src/apps/chat/chatThreadSlots.tsx:322
 #: src/apps/code/codeTranscript.ts:153
 #: src/apps/settings/RobotBody.tsx:21
 msgid "Thinking"
@@ -38912,7 +38917,7 @@ msgid "This chat made {media}. Delete them too, or keep them in your Library? De
 msgstr "Este chat creó {media}. ¿Los eliminas también o los conservas en tu Biblioteca? Los archivos eliminados esperan en la Papelera durante 30 días."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:666
+#: src/apps/chat/chatThreadSlots.tsx:674
 #, needs-review
 msgid "This chat won't be saved to your history."
 msgstr "Este chat no se guardará en tu historial."
@@ -40135,7 +40140,7 @@ msgid "Turn this feature off?"
 msgstr "¿Apagar esta función?"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:442
+#: src/apps/chat/chatThreadSlots.tsx:444
 #: src/shell/Routes.tsx:330
 #, needs-review
 msgid "Turn trace"
@@ -43248,7 +43253,7 @@ msgid "Working…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:115
+#: src/apps/chat/ChatThread.tsx:117
 msgid "Workspace status is unavailable."
 msgstr ""
 

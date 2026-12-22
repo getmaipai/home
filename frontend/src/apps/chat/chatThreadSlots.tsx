@@ -25,7 +25,9 @@ import { thoughtForLabel } from "@maipai/ui/src/elements/reasoning";
 import { useThinkingWord } from "@/apps/chat/useThinkingWord";
 import { DONE_THINKING_ANNOUNCEMENT, STATIC_THINKING_WORD } from "@/apps/chat/thinkingWords";
 import { Sources as SourcesCard } from "@maipai/ui/src/elements/sources";
+import { TypingIndicator } from "@maipai/ui/src/elements/typing-indicator";
 import { ThinkingIndicator } from "@maipai/ui/src/elements/thinking-indicator";
+import { pickThinkingIcon } from "@/apps/chat/thinkingTopic";
 import { EmptyState, EmptyStateGreeting, EmptyStateSuggestion, EmptyStateSuggestions } from "@maipai/ui/src/elements/empty-state";
 import { STARTER_SUGGESTIONS } from "@/apps/chat/chatStarterSuggestions";
 import { suggestionsFor } from "@/shell/composer/modeSuggestions";
@@ -62,12 +64,12 @@ import { Link } from "react-router-dom";
 import { sourcesFromMessage } from "@/apps/chat/chatSources";
 import { messageText } from "@/apps/chat/chatMessageText";
 import { useStoppedRun } from "@/apps/chat/chatStoppedRun";
-import { useTurnActivity } from "@/apps/chat/chatTurnActivity";
 import { BranchInNewChatMenuItem } from "@/apps/chat/branchInNewChatMenuItem";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { useChatActivity } from "@/apps/chat/chatActivity";
+import { useTurnActivity } from "@/apps/chat/chatTurnActivity";
 import { ComposerVoiceControls } from "@/apps/chat/composerVoiceControls";
-import { AdminContext, ChatAgeBandContext, ChatComposerNoticeContext, CompareOpenContext, SourcesOpenContext, DetailsOpenContext, ThinkingModeContext, ThinkingModeCapabilityContext, BareModeContext, TemporaryChatContext, WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
+import { AdminContext, ChatAgeBandContext, ChatViewerOwnershipContext, ChatComposerNoticeContext, CompareOpenContext, SourcesOpenContext, DetailsOpenContext, ThinkingModeContext, ThinkingModeCapabilityContext, BareModeContext, TemporaryChatContext, WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { ANSWER_STYLE_LINES, ANSWER_STYLE_WORDS, answerStyleOf } from "@/apps/chat/answerStyleLabel";
 import { MODE_CHOICES, type ModeChoiceId } from "@/apps/chat/composerModeLines";
 import { AnswerStyleSelect } from "@maipai/ui/src/elements/answer-style-select";
@@ -602,7 +604,11 @@ export function RetryWithCurrentCompanionMenuItem() {
 // elapsed value.
 export function ChatThinkingIndicator() {
   const band = useContext(ChatAgeBandContext);
+  const viewerIsOwner = useContext(ChatViewerOwnershipContext);
   const running = useAuiState((s) => s.message.status?.type === "running");
+  const parts = useAuiState((s) => s.message.content);
+  const messages = useAuiState((s) => s.thread.messages);
+  const turnId = useAuiState((s) => s.message.metadata?.custom?.turnId as string | undefined);
   const createdAt = useAuiState((s) => s.message.createdAt);
   const activity = useTurnActivity();
   const [slow, setSlow] = useState(false);
@@ -619,16 +625,18 @@ export function ChatThinkingIndicator() {
     const timer = setInterval(() => setNow(Date.now()), 1_000);
     return () => clearInterval(timer);
   }, [band, createdAt, running]);
-  if (!running || band !== "adult") return null;
+  const lastTextIndex = parts.reduce((index, part, current) => part.type === "text" && part.text.trim() ? current : index, -1);
+  const pending = running && (lastTextIndex < 0 || parts.slice(lastTextIndex + 1).some((part) => part.type === "tool-call" && part.result === undefined));
+  if (!pending) return null;
+  const lastUserTexts = messages.filter((message) => message.role === "user").slice(-4).map((message) => message.content.filter((part) => part.type === "text").map((part) => part.text).join(" "));
+  const runningTool = [...parts].reverse().find((part) => part.type === "tool-call" && part.result === undefined);
+  const safetyFlagged = Boolean((turnId && messages.find((message) => message.role === "assistant" && message.metadata?.custom?.turnId === turnId)?.metadata?.custom?.safetyFlagged));
+  const icon = pickThinkingIcon({ tool: runningTool?.type === "tool-call" ? runningTool.toolName : undefined, turns: lastUserTexts, safetyFlagged, band, viewerIsOwner }) ?? undefined;
   const elapsedSeconds = createdAt ? Math.max(0, Math.floor((now - createdAt.getTime()) / 1_000)) : undefined;
-  return (
-    <ThinkingIndicator
-      role="status"
-      aria-live="polite"
-      label={slow ? "Still working. This is taking longer than usual." : (activity ?? "Thinking…")}
-      elapsed={elapsedSeconds === undefined ? undefined : formatUnit(elapsedSeconds, "second", { unitDisplay: "narrow" })}
-    />
-  );
+  return <>
+    <TypingIndicator icon={icon} label={i18n._({ id: "Assistant is typing", message: "Assistant is typing" })} />
+    {band === "adult" ? <ThinkingIndicator role="status" aria-live="polite" label={slow ? "Still working. This is taking longer than usual." : (activity ?? "Thinking…")} elapsed={elapsedSeconds === undefined ? undefined : formatUnit(elapsedSeconds, "second", { unitDisplay: "narrow" })} /> : null}
+  </>;
 }
 
 // Startup belongs in the empty thread's Welcome slot. The timer exists only
