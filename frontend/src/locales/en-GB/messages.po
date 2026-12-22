@@ -10345,11 +10345,6 @@ msgid "Describe the character you want to create..."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:191
-msgid "Describe the companion you have in mind"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/apps/chat/MusicCardView.tsx:109
 #: src/apps/chat/MusicCardView.tsx:109
 msgid "Describe the new cover"
@@ -10383,6 +10378,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/musicComposerMode.ts:69
 msgid "Describe the sound you want, like a door creaking or rain on a tin roof."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:191
+msgid "Describe the synth you have in mind"
 msgstr ""
 
 #. js-lingui-explicit-id

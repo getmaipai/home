@@ -188,7 +188,7 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
           {notice ? <p role="status" className="text-sm text-muted-foreground">{notice}</p> : null}
         </DialogSection>
         <DialogSection title={i18n._({ id: "Personality", message: "Personality" })} icon={<Heart aria-hidden="true" />}>
-          <Textarea aria-label={i18n._({ id: "Describe the personality", message: "Describe the personality" })} shape="rounded" maxLength={500} value={describe} onChange={(event) => setDescribe(event.target.value)} placeholder={i18n._({ id: "Describe the companion you have in mind", message: "Describe the companion you have in mind" })} />
+          <Textarea aria-label={i18n._({ id: "Describe the personality", message: "Describe the personality" })} shape="rounded" maxLength={500} value={describe} onChange={(event) => setDescribe(event.target.value)} placeholder={i18n._({ id: "Describe the synth you have in mind", message: "Describe the synth you have in mind" })} />
           <Button variant="secondary" shape="pill" disabled={!describe.trim() || describeBusy || loading} onClick={() => void draftPersonality()}>{describeBusy ? i18n._({ id: "Drafting", message: "Drafting" }) : i18n._({ id: "Draft", message: "Draft" })}</Button>
           <Input aria-label={i18n._({ id: "Tagline", message: "Tagline" })} maxLength={80} value={tagline} onChange={(event) => setTagline(event.target.value)} placeholder={i18n._({ id: "A short description", message: "A short description" })} />
           {draftDials ? <div className="flex flex-col gap-3">{(["formality", "complexity", "engagement", "filler_density"] as const).map((key) => {
