@@ -240,7 +240,7 @@ function register(host: HostRecord, releaseDir: string): void {
       await holdHostPorts(host);
       // A Forget while this start waited must not recreate the robot's directory.
       if (!configs.has(host.deviceId)) throw new Error("robot host forgotten");
-      if (!deviceHasToken(host.deviceId)) writeSecret(host);
+      if (host.serve !== "gateway" && !deviceHasToken(host.deviceId)) writeSecret(host);
     },
     onSpawn: (pid) => { try { writeFileSync(pidFile(host.deviceId), String(pid), { mode: 0o600 }); } catch { /* the pid file is a convenience for the next boot */ } },
     // "port-in-use:N" (found before start) and exit 75 (the Bot app's own code) are one Repairs item, not a crash item.
@@ -276,7 +276,20 @@ async function setupOnce(host: HostRecord): Promise<void> {
   await startSidecar(id);
 }
 
-export async function createRobotHost({ label, personId, serve = "translating", capabilities }: { label: string; personId: string; serve?: "gateway" | "translating"; capabilities?: string[] }): Promise<{ deviceId: string; ports: HostPorts }> {
+function mintHostedRobotSecret(host: HostRecord): string {
+  const secret = randomBytes(32).toString("hex");
+  host.secretHash = sha256(secret).toString("hex");
+  writeHost(host);
+  configs.set(host.deviceId, host);
+  return secret;
+}
+export function replaceHostedRobotSecret(deviceId: string): string | null {
+  const host = readHost(deviceId);
+  if (!host || host.serve !== "gateway" || deviceHasToken(deviceId)) return null;
+  return mintHostedRobotSecret(host);
+}
+
+export async function createRobotHost({ label, personId, serve = "translating", capabilities }: { label: string; personId: string; serve?: "gateway" | "translating"; capabilities?: string[] }): Promise<{ deviceId: string; ports: HostPorts; enrollmentCode?: string }> {
   if (!robotsEnabled()) throw new Error("Robots are turned off on this home.");
   const cleanLabel = label.trim().slice(0, 60) || "StackChan";
   if (serve === "translating") await robotHostRelease();
@@ -288,10 +301,11 @@ export async function createRobotHost({ label, personId, serve = "translating", 
     const ports: HostPorts = {};
     for (const role of roles) { const port = await choosePort(reserved); reserved.add(port); ports[role] = port; }
     const host: HostRecord = { deviceId: device.id, label: device.name, personId, ports, serve, createdAt: new Date().toISOString() };
+    const enrollmentCode = serve === "gateway" ? mintHostedRobotSecret(host) : undefined;
     writeHost(host);
     configs.set(host.deviceId, host);
     await setup(host);
-    return { deviceId: device.id, ports };
+    return { deviceId: device.id, ports, ...(enrollmentCode ? { enrollmentCode } : {}) };
   } catch (error) {
     const allocated = configs.get(device.id)?.ports ?? {};
     for (const port of Object.values(allocated)) await releasePort(port);

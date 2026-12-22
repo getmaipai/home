@@ -6,6 +6,7 @@ import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { List } from "@maipai/ui/src/primitives/List";
 import { Input } from "@maipai/ui/src/ui/input";
 import { Button } from "@maipai/ui/src/ui/button";
+import { Checkbox } from "@maipai/ui/src/ui/checkbox";
 import { api, ApiError, type DeviceInfo, type DiscoveredRobotInfo } from "@/lib/api";
 import { RobotPasswordRow } from "./RobotPasswordSection";
 import { NO_VENDOR_LOGIN, robotCapabilityLabel } from "./capabilityLabels";
@@ -63,6 +64,26 @@ export function AddRobotSection({ onClose }: { onClose?: () => void } = {}) {
   const [rotationDone, setRotationDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [announcedCapabilities, setAnnouncedCapabilities] = useState<string[]>([]);
+  const [path, setPath] = useState<"nearby" | "gateway">("nearby");
+  const [hostLabel, setHostLabel] = useState("");
+  const [hostCapabilities, setHostCapabilities] = useState<string[]>([]);
+  const [enrollment, setEnrollment] = useState<{ address: string; control_port: number; code: string } | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+
+  async function addGateway(e: FormEvent) {
+    e.preventDefault(); setError(null); setSubmitting(true);
+    try {
+      const result = await api.createHostedRobot({ label: hostLabel.trim(), serve: "gateway", capabilities: hostCapabilities });
+      if (!result.enrollment) throw new Error("Home did not return the robot setup code. Try again.");
+      setEnrollment(result.enrollment);
+      await queryClient.invalidateQueries({ queryKey: ["robot-devices"] });
+    } catch (err) { setError(errorLine(err, i18n._({ id: "Could not add this robot. Check its name and try again.", message: "Could not add this robot. Check its name and try again." }))); }
+    finally { setSubmitting(false); }
+  }
+  async function copyValue(name: string, value: string) {
+    try { await navigator.clipboard.writeText(value); setCopied(name); setTimeout(() => setCopied(null), 1800); }
+    catch { setError(i18n._({ id: "Copy is not available in this browser. Select the text and copy it.", message: "Copy is not available in this browser. Select the text and copy it." })); }
+  }
 
   const awaitingRobot = priorRobotIds !== null && !rotationDone;
   const robotsQuery = useQuery<DeviceInfo[]>({
@@ -152,6 +173,23 @@ export function AddRobotSection({ onClose }: { onClose?: () => void } = {}) {
 
   return (
     <div>
+      {!enrollment ? <div className="flex gap-2">
+        <Button variant={path === "nearby" ? "default" : "outline"} onClick={() => setPath("nearby")}>{i18n._({ id: "Robot nearby", message: "Robot nearby" })}</Button>
+        <Button variant={path === "gateway" ? "default" : "outline"} onClick={() => setPath("gateway")}>{i18n._({ id: "Another robot", message: "Another robot" })}</Button>
+      </div> : null}
+      {path === "gateway" && !enrollment ? <form className="flex flex-col gap-3" onSubmit={(e) => void addGateway(e)}>
+        <label>{i18n._({ id: "Robot name", message: "Robot name" })}<Input value={hostLabel} onChange={(e) => setHostLabel(e.target.value)} required maxLength={60} /></label>
+        <fieldset><legend>{i18n._({ id: "What does the robot have?", message: "What does the robot have?" })}</legend>
+          {[["mic", "Microphone"], ["speaker", "Speaker"], ["screen", "Screen"], ["camera", "Camera"]].map(([value, label]) => <label key={value} className="flex items-center gap-2"><Checkbox checked={hostCapabilities.includes(value!)} onCheckedChange={(checked) => setHostCapabilities((old) => checked ? [...old, value!] : old.filter((item) => item !== value))} />{label}</label>)}
+        </fieldset>
+        {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+        <Button type="submit" disabled={submitting}>{submitting ? i18n._({ id: "Adding…", message: "Adding…" }) : i18n._({ id: "Add robot", message: "Add robot" })}</Button>
+      </form> : enrollment ? <div className="flex flex-col gap-3">
+        <p>{i18n._({ id: "Paste these into the robot's setup page. The code works once.", message: "Paste these into the robot's setup page. The code works once." })}</p>
+        {([["Address", enrollment.address], ["Port", String(enrollment.control_port)], ["Code", enrollment.code]] as const).map(([name, value]) => <div key={name} className="flex flex-col gap-1"><span>{i18n._({ id: name, message: name })}</span><div className="flex items-center gap-2"><code>{value}</code><Button variant="outline" onClick={() => void copyValue(name, value)}>{copied === name ? i18n._({ id: "Copied", message: "Copied" }) : i18n._({ id: "Copy", message: "Copy" })}</Button></div></div>)}
+        {onClose ? <Button onClick={onClose}>{i18n._({ id: "Done", message: "Done" })}</Button> : null}
+      </div> : null}
+      {path === "nearby" ? <>
       <p className="text-base text-muted-foreground">
         {i18n._({ id: "Turn on the robot near your Wi-Fi. It will speak a six-digit code (or show it on its own settings page) - type that code below to pair it.", message: "Turn on the robot near your Wi-Fi. It will speak a six-digit code (or show it on its own settings page) - type that code below to pair it." })}
       </p>
@@ -260,6 +298,7 @@ export function AddRobotSection({ onClose }: { onClose?: () => void } = {}) {
         </div>
       )}
       {onClose ? <div className="flex justify-end"><Button variant="outline" onClick={onClose} disabled={submitting}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button></div> : null}
+      </> : null}
     </div>
   );
 }

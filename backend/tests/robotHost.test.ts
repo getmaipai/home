@@ -16,6 +16,8 @@ import { __resetSidecarsForTests, __setSidecarTimingForTestsOnly, getSidecar, ge
 import { needStates } from "@/lib/statusApps";
 import { __resetFixHandlersForTests, listIssues, fixIssue } from "@/lib/issues";
 import { createRobotHost, forgetRobotHost, startRobotHosts, stopRobotHosts, listRobotHostStatusApps, __resetRobotHostsForTests, __setRobotHostReleaseForTests } from "@/lib/robotHost";
+import { matchHostedRobotSecret } from "@/lib/robotHost";
+import { addManagedEndpoint } from "@/lib/hubEndpoints";
 
 const roots = join(dataDir, "robots");
 const releases: string[] = [];
@@ -134,6 +136,19 @@ describe("createRobotHost", () => {
       "--spec-dir", dirname(require.resolve("@maipai/spec/package.json")),
       "--home-port", String(Number(command.at(-1))),
     ]);
+    delete process.env.MAIPAI_BOT_HOST_COMMAND;
+  });
+
+  test("gateway host returns a one-use code and never writes a pairing-secret file", async () => {
+    const { id } = await owner();
+    process.env.MAIPAI_BOT_HOST_COMMAND = "/usr/local/bin/maipai-bot-host";
+    const result = await createRobotHost({ label: "Gateway", personId: id, serve: "gateway", capabilities: ["mic"] });
+    expect(result.enrollmentCode).toMatch(/^[0-9a-f]{64}$/);
+    expect(existsSync(join(roots, result.deviceId, "pairing-secret"))).toBe(false);
+    expect(matchHostedRobotSecret({ kind: "robot", pairingSecret: result.enrollmentCode })).toEqual({ personId: id, existingDeviceId: result.deviceId });
+    const { consumeHostedRobotSecret } = await import("@/lib/robotHost");
+    consumeHostedRobotSecret(result.deviceId);
+    expect(matchHostedRobotSecret({ kind: "robot", pairingSecret: result.enrollmentCode })).toBeNull();
     delete process.env.MAIPAI_BOT_HOST_COMMAND;
   });
 
@@ -353,6 +368,25 @@ describe("POST /api/robots/hosts", () => {
     expect(body.device_id).toMatch(/^device-/);
     expect(new Set(Object.values(body.ports)).size).toBe(3);
     expect(hostJson(body.device_id).ports).toEqual(body.ports);
+  });
+  test("gateway creation returns address, control port and single-use code; later lists omit secrets", async () => {
+    const { client, id } = await owner();
+    addManagedEndpoint("Home tailnet", "http://100.64.0.8:3000", "overlay");
+    process.env.MAIPAI_BOT_HOST_COMMAND = "/usr/local/bin/maipai-bot-host";
+    const res = await client.post("/api/robots/hosts", { label: "Gateway", serve: "gateway", capabilities: ["mic", "speaker"] });
+    expect(res.status).toBe(200);
+    const body = await res.json() as { device_id: string; ports: Record<string, number>; enrollment: { address: string; control_port: number; code: string } };
+    expect(body.enrollment.address).toBe("100.64.0.8");
+    expect(body.enrollment.control_port).toBe(body.ports.control!);
+    expect(matchHostedRobotSecret({ kind: "robot", pairingSecret: body.enrollment.code })?.existingDeviceId).toBe(body.device_id);
+    const hash = hostJson(body.device_id).secretHash!;
+    const list = await (await client.get("/api/devices/robots")).text();
+    const detail = await (await client.get(`/api/devices/${body.device_id}`)).text();
+    expect(list).not.toContain(body.enrollment.code); expect(list).not.toContain(hash);
+    expect(detail).not.toContain(body.enrollment.code); expect(detail).not.toContain(hash);
+    const bad = await client.post("/api/robots/hosts", { label: "Bad", serve: "gateway", capabilities: ["unicorn"] });
+    expect(bad.status).toBe(400);
+    delete process.env.MAIPAI_BOT_HOST_COMMAND;
   });
 });
 function readdirSyncSafe(): string[] { return existsSync(roots) ? readdirSync(roots) : []; }

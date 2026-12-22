@@ -49135,7 +49135,7 @@
         "tags": [
           "Robots"
         ],
-        "summary": "Start a Bot app on Home for a StackChan",
+        "summary": "Start a robot app on Home",
         "requestBody": {
           "content": {
             "application/json": {
@@ -49146,6 +49146,20 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 60
+                  },
+                  "serve": {
+                    "type": "string",
+                    "enum": [
+                      "gateway",
+                      "translating"
+                    ],
+                    "default": "translating"
+                  },
+                  "capabilities": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   }
                 },
                 "required": [
@@ -49157,7 +49171,7 @@
         },
         "responses": {
           "200": {
-            "description": "Hosted robot created.",
+            "description": "Hosted robot created; a gateway enrollment code is returned once.",
             "content": {
               "application/json": {
                 "schema": {
@@ -49171,12 +49185,41 @@
                       "additionalProperties": {
                         "type": "number"
                       }
+                    },
+                    "enrollment": {
+                      "type": "object",
+                      "properties": {
+                        "address": {
+                          "type": "string"
+                        },
+                        "control_port": {
+                          "type": "number"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "address",
+                        "control_port",
+                        "code"
+                      ]
                     }
                   },
                   "required": [
                     "device_id",
                     "ports"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A capability is not supported",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -49191,8 +49234,86 @@
               }
             }
           },
+          "409": {
+            "description": "Add the hub tailnet address in Settings > Network",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Robot host could not start",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/robots/hosts/{deviceId}/enrollment-code": {
+      "post": {
+        "tags": [
+          "Robots"
+        ],
+        "summary": "Replace an unpaired gateway robot enrollment code",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "deviceId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Replacement code, returned once.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin access is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Gateway robot not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Robot already paired",
             "content": {
               "application/json": {
                 "schema": {

@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, respond } from "@/lib/openapi";
 import { requireRole } from "@/middleware/auth";
-import { createRobotHost, forgetRobotHost, getRobotHostRecord } from "@/lib/robotHost";
+import { createRobotHost, forgetRobotHost, getRobotHostRecord, replaceHostedRobotSecret } from "@/lib/robotHost";
 import { getDeviceById, deleteDevice } from "@/lib/devices";
 import { FirmwareFlashManifest } from "@maipai/spec/gen/ts/firmware-flash-manifest.js";
 import { makeEnrollImage, revokeEnrollment, saveEncryptedFlashBackup, verifiedFlashPart, verifiedStackChanManifest } from "@/lib/stackchanInstall";
@@ -10,6 +10,8 @@ import { getRobotSoftware } from "@/lib/robotSoftware";
 import { botReleaseVersion } from "@/lib/botRelease";
 import { setRobotFirmwareInstalled } from "@/lib/settings";
 import { getRobotCheckin } from "@/lib/robotCheckin";
+import { listHubEndpoints } from "@/lib/hubEndpoints";
+import { ROBOT_CAPABILITIES } from "@maipai/spec/records/robot.js";
 
 export const robotHostRoutes = apiRouter();
 const softwareShape = z.object({
@@ -67,15 +69,45 @@ robotHostRoutes.openapi(firmwareInstalledRoute, (c) => {
 });
 
 const createRouteDef = createRoute({
-  method: "post", path: "/hosts", tags: ["Robots"], summary: "Start a Bot app on Home for a StackChan",
+  method: "post", path: "/hosts", tags: ["Robots"], summary: "Start a robot app on Home",
   middleware: [requireRole("owner", "admin")] as const,
-  request: { body: { content: { "application/json": { schema: z.object({ label: z.string().min(1).max(60) }) } } } },
-  responses: { 200: { content: { "application/json": { schema: z.object({ device_id: z.string(), ports: z.record(z.string(), z.number()) }) } }, description: "Hosted robot created." }, ...errorResponses({ 403: "Robots are turned off or admin access is required", 500: "Robot host could not start" }) },
+  request: { body: { content: { "application/json": { schema: z.object({ label: z.string().min(1).max(60), serve: z.enum(["gateway", "translating"]).default("translating"), capabilities: z.array(z.string()).optional() }) } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ device_id: z.string(), ports: z.record(z.string(), z.number()), enrollment: z.object({ address: z.string(), control_port: z.number(), code: z.string() }).optional() }) } }, description: "Hosted robot created; a gateway enrollment code is returned once." }, ...errorResponses({ 400: "A capability is not supported", 403: "Robots are turned off or admin access is required", 409: "Add the hub tailnet address in Settings > Network", 500: "Robot host could not start" }) },
 });
 robotHostRoutes.openapi(createRouteDef, async (c) => {
   if (!robotsEnabled()) return c.json({ error: ROBOTS_OFF_MESSAGE }, 403);
-  try { const result = await createRobotHost({ label: c.req.valid("json").label, personId: c.get("person").id }); return c.json({ device_id: result.deviceId, ports: result.ports }, 200); }
+  try {
+    const input = c.req.valid("json");
+    const capabilities = input.capabilities ?? ["mic", "speaker", "screen", "camera"];
+    const unsupported = capabilities.find((capability) => !(ROBOT_CAPABILITIES as readonly string[]).includes(capability));
+    if (unsupported) return c.json({ error: `The capability ${unsupported} is not supported. Choose a listed capability and try again.` }, 400);
+    const result = await createRobotHost({ label: input.label, personId: c.get("person").id, serve: input.serve, capabilities });
+    if (input.serve === "gateway") {
+      const address = (await listHubEndpoints()).find((endpoint) => endpoint.kind === "overlay" && endpoint.enabled)?.url;
+      if (!address) { await forgetRobotHost(result.deviceId); deleteDevice(result.deviceId, c.get("person").id); return c.json({ error: "Home has no tailnet address. Add the hub's Tailscale address in Settings > Network, then try again." }, 409); }
+      const parsed = new URL(address);
+      return c.json({ device_id: result.deviceId, ports: result.ports, enrollment: { address: parsed.hostname, control_port: result.ports.control!, code: result.enrollmentCode! } }, 200);
+    }
+    return c.json({ device_id: result.deviceId, ports: result.ports }, 200);
+  }
   catch (error) { return c.json({ error: `Could not start this robot host: ${(error as Error).message}. Check Repairs and try again.` }, 500); }
+});
+
+const enrollmentCodeRoute = createRoute({
+  method: "post", path: "/hosts/{deviceId}/enrollment-code", tags: ["Robots"], summary: "Replace an unpaired gateway robot enrollment code",
+  middleware: [requireRole("owner", "admin")] as const,
+  request: { params: z.object({ deviceId: z.string() }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ code: z.string() }) } }, description: "Replacement code, returned once." }, ...errorResponses({ 403: "Admin access is required", 404: "Gateway robot not found", 409: "Robot already paired" }) },
+});
+robotHostRoutes.openapi(enrollmentCodeRoute, (c) => {
+  if (!robotsEnabled()) return c.json({ error: ROBOTS_OFF_MESSAGE }, 403);
+  const code = replaceHostedRobotSecret(c.req.valid("param").deviceId);
+  if (!code) {
+    const host = getRobotHostRecord(c.req.valid("param").deviceId);
+    if (!host || host.serve !== "gateway" || getDeviceById(host.deviceId)?.kind !== "robot") return c.json({ error: "That gateway robot could not be found. Check the robot list and try again." }, 404);
+    return c.json({ error: "This robot has already paired. Remove and add the robot again to get a new code." }, 409);
+  }
+  return c.json({ code }, 200);
 });
 
 const manifestRoute = createRoute({

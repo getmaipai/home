@@ -1407,6 +1407,7 @@ export const api = {
   // device under whichever admin approved the pairing, so a different
   // admin still needs to find it here to rotate its password.
   robotDevices: () => request<DeviceInfo[]>("/api/devices/robots"),
+  createHostedRobot: (input: { label: string; serve: "gateway" | "translating"; capabilities: string[] }) => request<{ device_id: string; ports: Record<string, number>; enrollment?: { address: string; control_port: number; code: string } }>("/api/robots/hosts", { method: "POST", body: JSON.stringify(input) }),
   mcpConnectors: () => request<{ connectors: McpConnectorView[] }>("/api/settings/connectors"),
   addMcpConnector: (input: { name: string; enabled?: boolean; toolAllowlist: string[]; transport: McpConnectorView["transport"] }) => request<McpConnectorView>("/api/settings/connectors", { method: "POST", body: JSON.stringify(input) }),
   approveMcpConnector: (id: string) => request<{ tools: McpConnectorView["tools"] }>(`/api/settings/connectors/${encodeURIComponent(id)}/approve`, { method: "POST" }),
