@@ -30,6 +30,7 @@ import { isolateQueueProvidersForTests } from "@/lib/jobs/householdQueue";
 import { dropMusicStatusCache } from "@/lib/music/ready";
 import {
   people,
+  plates,
   unattendedUsage,
   linkedAccounts,
   mailLocalRules,
@@ -201,6 +202,7 @@ export function resetDb(): void {
   __resetDeviceCommandsForTests();
   __resetRobotSelfTestsForTests();
   __resetServiceHealthForTests();
+  db.delete(plates).run();
   db.delete(approvals).run();
   db.delete(setupState).run();
   db.delete(toolAudit).run();

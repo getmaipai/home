@@ -1,0 +1,17 @@
+import { createRoute, z } from "@hono/zod-openapi";
+import { PlateRecord } from "@maipai/spec/gen/ts/plate-record.js";
+import { apiRouter, errorResponses } from "@/lib/openapi";
+import { requireAuth } from "@/middleware/auth";
+import { isOwnerOrAdmin } from "@/lib/access";
+import { db } from "@/db";
+import { people } from "@/db/schema";
+import { eq, isNull } from "drizzle-orm";
+import { listPlates, labelPlate, forgetPlate } from "@/lib/perception/plateMemory";
+export const platesRoutes = apiRouter();
+const Id = z.object({ id: z.string().regex(/^plate-[a-z0-9]{6,}$/) });
+const Body = z.object({ label: z.string().min(1).max(60).nullable(), kind: z.enum(["household", "visitor", "service", "unknown"]), owner_id: z.string().regex(/^person-[a-z0-9-]+$/).nullable() }).strict();
+const denied = (c: any) => c.json({ error: "Only an admin can see plates." }, 403);
+const admin = (c: any) => isOwnerOrAdmin(c.get("person"));
+platesRoutes.openapi(createRoute({ method:"get",path:"/",tags:["Perception"],summary:"List remembered plates",middleware:[requireAuth] as const,responses:{200:{content:{"application/json":{schema:z.array(PlateRecord)}},description:"Plates"},...errorResponses({401:"Sign in",403:"Admin only"})}}),(c)=>admin(c)?c.json(listPlates(),200):denied(c));
+platesRoutes.openapi(createRoute({ method:"patch",path:"/{id}",tags:["Perception"],summary:"Label a remembered plate",middleware:[requireAuth] as const,request:{params:Id,body:{content:{"application/json":{schema:Body}}}},responses:{200:{content:{"application/json":{schema:PlateRecord}},description:"Plate"},...errorResponses({401:"Sign in",403:"Admin only",404:"Missing plate",400:"Invalid owner"})}}),(c)=>{if(!admin(c))return denied(c);const {id}=c.req.valid("param"),v=c.req.valid("json");if(v.owner_id&&!db.select().from(people).where(eq(people.id,v.owner_id)).get())return c.json({error:"The owner must be an existing person."},400);const result=labelPlate(id,v);return result?c.json(result,200):c.json({error:"Plate not found."},404);});
+platesRoutes.openapi(createRoute({ method:"delete",path:"/{id}",tags:["Perception"],summary:"Forget a plate",middleware:[requireAuth] as const,request:{params:Id},responses:{204:{description:"Forgotten"},...errorResponses({401:"Sign in",403:"Admin only",404:"Missing plate"})}}),(c)=>{if(!admin(c))return denied(c);return forgetPlate(c.req.valid("param").id)?c.body(null,204):c.json({error:"Plate not found."},404);});

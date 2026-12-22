@@ -48,6 +48,14 @@ export const people = sqliteTable("people", {
   memorializedAt: text("memorialized_at"),
 });
 
+export const plates = sqliteTable("plates", {
+  id: text("id").primaryKey(), textHash: text("text_hash").notNull().unique(), textEncrypted: text("text_encrypted").notNull(),
+  label: text("label"), ownerId: text("owner_id").references(() => people.id, { onDelete: "set null" }),
+  kind: text("kind").notNull().default("unknown"), firstSeen: text("first_seen").notNull(), lastSeen: text("last_seen").notNull(),
+  visits: integer("visits").notNull().default(1), provenance: text("provenance").notNull(), createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(), deletedAt: text("deleted_at"), hlc: text("hlc").notNull(),
+}, (t) => [uniqueIndex("plates_text_hash_unique").on(t.textHash)]);
+
 export const cameraAlertRules = sqliteTable("camera_alert_rules", {
   id: text("id").primaryKey(),
   rule: text("rule", { mode: "json" }).notNull(),

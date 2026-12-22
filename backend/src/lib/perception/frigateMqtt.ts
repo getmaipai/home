@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { RecognitionResult } from "@maipai/spec/gen/ts/recognition-result.js";
 import type { RecognitionRequest } from "@maipai/spec/gen/ts/recognition-request.js";
 import { recognize as realRecognize } from "@/lib/perception/recognize";
+import { recordPlateVisit, lookupPlate, pruneUnlabeledPlates } from "@/lib/perception/plateMemory";
 import { addressLanFetch } from "@/lib/connectors/instances";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { FRIGATE_MQTT_LOGIN_KEY, FRIGATE_MQTT_URL_KEY, FRIGATE_URL_KEY } from "@/settings/householdServiceKeys";
@@ -62,13 +63,15 @@ export function createFrigateIngest(deps: IngestDeps = {}) {
     try { const r = await conn.lanFetch(`/api/events?after=${Math.max(0, Math.floor(seconds))}&limit=50`, { headers: { accept: "application/json" } }); if (!r.ok || r.status < 200 || r.status >= 300 || r.truncated) return []; const x = JSON.parse(r.text); return Array.isArray(x) ? x : []; } catch { return []; }
   });
   const recognize = deps.recognize ?? realRecognize;
-  let client: MqttClient | null = null; let stopped = false; let connectedOnce = false; let lastStartTimeSeen = 0; let lastFailure = "";
+  let client: MqttClient | null = null; let pruneTimer: ReturnType<typeof setInterval> | null = null; let stopped = false; let connectedOnce = false; let lastStartTimeSeen = 0; let lastFailure = "";
   const warn = (kind: string) => { if (lastFailure !== kind) { lastFailure = kind; console.warn(`[frigate-mqtt] ${kind}`); } };
   const parsePayload = (payload: Buffer) => { try { return JSON.parse(payload.toString("utf8")) as unknown; } catch { return null; } };
   const prune = () => { for (const [id, s] of states) if (s.ended && now() - s.endedAt >= 300_000) { if (s.timer) clearTimeout(s.timer); states.delete(id); } };
   const runRecognition = async (id: string, s: EventState, picture: boolean) => {
     const sourceId = `source-frigate-${s.camera.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
-    const request = { source_id: sourceId, media: { kind: "frigate_event", event_id: id }, context: { surface: "camera", learn: false, deadline_ms: 2500 }, hints: { ...(s.label ? { label: s.label } : {}), zones: [...s.zones], sub_label: s.subLabel, score: s.topScore, ...(s.plate ? { plate: { text: s.plate, score: s.plateScore } } : {}) } } as unknown as RecognitionRequest;
+    if (s.plate) recordPlateVisit(s.plate, sourceId, id, now());
+    const known = s.plate ? lookupPlate(s.plate)?.label ?? null : null;
+    const request = { source_id: sourceId, media: { kind: "frigate_event", event_id: id }, context: { surface: "camera", learn: false, deadline_ms: 2500 }, hints: { ...(s.label ? { label: s.label } : {}), zones: [...s.zones], sub_label: s.subLabel, score: s.topScore, ...(s.plate ? { plate: { text: s.plate, score: s.plateScore, known } } : {}) } } as unknown as RecognitionRequest;
     let jpeg: Uint8Array = new Uint8Array(); if (picture) { try { jpeg = await getPicture(s.camera) ?? new Uint8Array(); } catch { jpeg = new Uint8Array(); } }
     try { const result = await recognize(request, jpeg); const seen = { ...result, source_id: result.source_id ?? sourceId, zones: [...s.zones] } as RecognitionResult; ring.push(seen); if (ring.length > 50) ring.shift(); deps.onResult?.(seen, id); } catch { warn("recognize_failed"); } finally { jpeg = new Uint8Array(); }
   };
@@ -97,8 +100,8 @@ export function createFrigateIngest(deps: IngestDeps = {}) {
   const onMessage = (_topic: string, payload: Buffer) => { const raw = parsePayload(payload); if (raw === null) return; if (_topic === "frigate/events") feedEvent(raw); else { const p = lprSchema.safeParse(raw); if (!p.success) return; const s = states.get(p.data.id); if (!s || s.ended || s.plate) return; s.plate = p.data.plate; s.plateScore = p.data.score ?? 0; trigger(p.data.id, s, true); } };
   const catchup = async () => { try { const rows = await getEvents(lastStartTimeSeen); for (const row of rows) feedEvent({ type: "new", before: {}, after: row }, true); } catch { warn("catchup_failed"); } };
   return {
-    start() { if (client || stopped) return; const cfg = readSettings(); if (!cfg.mqttUrl || !cfg.url) return; const options: IClientOptions = { reconnectPeriod: 1000, ...(cfg.login ? { username: cfg.login.split(":", 1)[0], password: cfg.login.slice(cfg.login.indexOf(":") + 1) } : {}) }; client = (deps.connect ?? mqtt.connect)(cfg.mqttUrl, options); client.on("connect", () => { lastFailure = ""; client?.subscribe(["frigate/events", "frigate/tracked_object_update"]); if (connectedOnce) void catchup(); else connectedOnce = true; }); client.on("message", onMessage); client.on("error", () => warn("connection_failed")); client.on("close", () => { if (!stopped) warn("connection_closed"); }); },
-    async stop() { stopped = true; for (const s of states.values()) if (s.timer) clearTimeout(s.timer); if (client) await new Promise<void>(resolve => client!.end(true, {}, () => resolve())); client = null; },
+    start() { if (client || stopped) return; pruneTimer = setInterval(() => { pruneUnlabeledPlates(now()); }, 86400000); pruneTimer.unref?.(); const cfg = readSettings(); if (!cfg.mqttUrl || !cfg.url) return; const options: IClientOptions = { reconnectPeriod: 1000, ...(cfg.login ? { username: cfg.login.split(":", 1)[0], password: cfg.login.slice(cfg.login.indexOf(":") + 1) } : {}) }; client = (deps.connect ?? mqtt.connect)(cfg.mqttUrl, options); client.on("connect", () => { lastFailure = ""; client?.subscribe(["frigate/events", "frigate/tracked_object_update"]); if (connectedOnce) void catchup(); else connectedOnce = true; }); client.on("message", onMessage); client.on("error", () => warn("connection_failed")); client.on("close", () => { if (!stopped) warn("connection_closed"); }); },
+    async stop() { stopped = true; if (pruneTimer) clearInterval(pruneTimer); pruneTimer = null; for (const s of states.values()) if (s.timer) clearTimeout(s.timer); if (client) await new Promise<void>(resolve => client!.end(true, {}, () => resolve())); client = null; },
     recent() { return [...ring]; },
   };
 }
