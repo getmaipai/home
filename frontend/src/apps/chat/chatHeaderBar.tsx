@@ -167,7 +167,7 @@ function WithCompanion({ companionId, fallbackName, portrait, speaking, activity
   const ring = background.needsYou ? "needs-you" : background.working ? "working" : background.done ? "done" : null;
   const imageUrl = companionImageUrl(portrait, companionId ? stills[companionId] : undefined);
   const media = avatar && clips
-    ? <CompanionAvatar name={avatar.name} clips={clips} state={speaking ? "speaking" : "idle"} ring={ring} size="sm" />
+    ? <CompanionAvatar name={avatar.name} clips={clips} state={speaking ? "speaking" : "idle"} ring={ring} size="header" />
     : imageUrl ? <Avatar><AvatarImage src={imageUrl} alt="" /></Avatar> : <SeededAvatar name={name} seed={companionId ?? "default"} />;
   return children(name, media);
 }

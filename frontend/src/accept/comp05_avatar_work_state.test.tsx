@@ -28,4 +28,7 @@ test("real chat header avatar exposes working, needs you, and done background st
   await waitFor(() => expect(view.container.querySelector('[role="img"][data-ring="needs-you"]')).toBeTruthy());
   const avatar = view.container.querySelector('[role="img"][data-ring]');
   expect(avatar?.getAttribute("data-ring")).toBe("needs-you");
+  // The header band is about 48 px tall: the kit's header size (size-10) fits it, the 64 px "sm" size spilled over the top edge.
+  expect(avatar?.className).toContain("size-10");
+  expect(avatar?.className).not.toContain("size-16");
 });
