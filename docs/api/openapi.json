@@ -14266,6 +14266,463 @@
         }
       }
     },
+    "/api/perception/plates": {
+      "get": {
+        "tags": [
+          "Perception"
+        ],
+        "summary": "List remembered plates",
+        "responses": {
+          "200": {
+            "description": "Plates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^plate-[a-z0-9]{6,}$",
+                        "description": "Stable id, never reused, even after deleted_at is set."
+                      },
+                      "text": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{2,10}$",
+                        "description": "The plate as read, normalized: capital letters and digits only, no spaces or dashes."
+                      },
+                      "label": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 60,
+                            "description": "What an admin calls this vehicle, such as Grandpa's truck. Null until someone labels it."
+                          },
+                          {
+                            "nullable": true,
+                            "description": "What an admin calls this vehicle, such as Grandpa's truck. Null until someone labels it."
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "description": "What an admin calls this vehicle, such as Grandpa's truck. Null until someone labels it."
+                      },
+                      "owner_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^person-[a-z0-9-]+$",
+                            "description": "The household person this vehicle belongs to, when an admin says so."
+                          },
+                          {
+                            "nullable": true,
+                            "description": "The household person this vehicle belongs to, when an admin says so."
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "description": "The household person this vehicle belongs to, when an admin says so."
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "household",
+                          "visitor",
+                          "service",
+                          "unknown"
+                        ],
+                        "description": "household: one of the household's own vehicles. visitor: a known guest. service: a delivery or trade vehicle. unknown: not yet labeled."
+                      },
+                      "first_seen": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "last_seen": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "visits": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Separate arrivals counted, not frames: one camera event is one visit."
+                      },
+                      "provenance": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "A PerceptionSource id, such as a Frigate camera's source, or an admin's manual entry."
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "at"
+                        ],
+                        "additionalProperties": false,
+                        "description": "Where this record came from: the source that first read it and when."
+                      },
+                      "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "deleted_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ]
+                      },
+                      "hlc": {
+                        "type": "string",
+                        "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "text",
+                      "kind",
+                      "first_seen",
+                      "last_seen",
+                      "visits",
+                      "provenance",
+                      "created_at",
+                      "updated_at",
+                      "hlc"
+                    ],
+                    "additionalProperties": false,
+                    "description": "RECOG-06: one license plate the household's cameras have read, with its label and visit count (Home rule I20). The text is stored encrypted by the hub and never logged; an admin can see and forget every record; a child or teen never sees one. A plate with no label is kept at most 30 days after it was last seen. No picture, crop or face field lives on this record."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/perception/plates/{id}": {
+      "patch": {
+        "tags": [
+          "Perception"
+        ],
+        "summary": "Label a remembered plate",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^plate-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "household",
+                      "visitor",
+                      "service",
+                      "unknown"
+                    ]
+                  },
+                  "owner_id": {
+                    "type": "string",
+                    "nullable": true,
+                    "pattern": "^person-[a-z0-9-]+$"
+                  }
+                },
+                "required": [
+                  "label",
+                  "kind",
+                  "owner_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^plate-[a-z0-9]{6,}$",
+                      "description": "Stable id, never reused, even after deleted_at is set."
+                    },
+                    "text": {
+                      "type": "string",
+                      "pattern": "^[A-Z0-9]{2,10}$",
+                      "description": "The plate as read, normalized: capital letters and digits only, no spaces or dashes."
+                    },
+                    "label": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60,
+                          "description": "What an admin calls this vehicle, such as Grandpa's truck. Null until someone labels it."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "What an admin calls this vehicle, such as Grandpa's truck. Null until someone labels it."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "What an admin calls this vehicle, such as Grandpa's truck. Null until someone labels it."
+                    },
+                    "owner_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^person-[a-z0-9-]+$",
+                          "description": "The household person this vehicle belongs to, when an admin says so."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "The household person this vehicle belongs to, when an admin says so."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "The household person this vehicle belongs to, when an admin says so."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "household",
+                        "visitor",
+                        "service",
+                        "unknown"
+                      ],
+                      "description": "household: one of the household's own vehicles. visitor: a known guest. service: a delivery or trade vehicle. unknown: not yet labeled."
+                    },
+                    "first_seen": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "last_seen": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "visits": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "Separate arrivals counted, not frames: one camera event is one visit."
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "A PerceptionSource id, such as a Frigate camera's source, or an admin's manual entry."
+                        },
+                        "at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "at"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Where this record came from: the source that first read it and when."
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "deleted_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
+                    },
+                    "hlc": {
+                      "type": "string",
+                      "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text",
+                    "kind",
+                    "first_seen",
+                    "last_seen",
+                    "visits",
+                    "provenance",
+                    "created_at",
+                    "updated_at",
+                    "hlc"
+                  ],
+                  "additionalProperties": false,
+                  "description": "RECOG-06: one license plate the household's cameras have read, with its label and visit count (Home rule I20). The text is stored encrypted by the hub and never logged; an admin can see and forget every record; a child or teen never sees one. A plate with no label is kept at most 30 days after it was last seen. No picture, crop or face field lives on this record."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing plate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Perception"
+        ],
+        "summary": "Forget a plate",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^plate-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Forgotten"
+          },
+          "401": {
+            "description": "Sign in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing plate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/jobs": {
       "get": {
         "tags": [

@@ -1444,6 +1444,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/performer.ts` | PERFORMER_THRESHOLD, PERFORMER_MARGIN, identifyPerformer |
 | `backend/src/lib/perception/personAttributes.ts` | WINDOW_MS, GENDER_FLOOR, RACE_FLOOR, EXPRESSION_MIN, noteAttributes, attributesFor |
 | `backend/src/lib/perception/personMemory.ts` | MIN_SPEAKER_CONFIDENCE, rememberForSpeaker |
+| `backend/src/lib/perception/plateMemory.ts` | normalizePlate, recordPlateVisit, lookupPlate, listPlates, getPlate, labelPlate |
 | `backend/src/lib/perception/posture.ts` | STILL_MS, ANSWER_WAIT_MS, createPostureCare |
 | `backend/src/lib/perception/privateScreen.ts` | lookAtScreen, screenEvidence |
 | `backend/src/lib/perception/ptzAim.ts` | aimCamera |
