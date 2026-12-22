@@ -26,6 +26,7 @@ import type { PersonRow } from "@/types";
 type Row = typeof codingSessions.$inferSelect;
 /** CODE-UX-01: the spec record plus the owner's own list state. These three are Home's, not shared fields, so they ride beside the spec shape (additive). */
 export const CodingSessionListed = CodingSession.extend({
+  tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable(),
   /** When the owner pinned it, or null. Pinned sessions lead the list, newest pin first. */
   pinned_at: z.string().nullable(),
   /** When the owner archived it, or null. Archived sessions stay out of the default list. */
@@ -39,6 +40,7 @@ export const CodingSessionListed = CodingSession.extend({
   /** W2-I: how many reviews the agent asked for and the owner has not marked reviewed yet. It counts over the whole transcript, whatever state the session is in. */
   reviews_waiting: z.number(),
 });
+const CodingSessionHomeWire = CodingSession.extend({ tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable() });
 export type CodingSessionWire = z.infer<typeof CodingSessionListed>;
 export type CodingSessionState = Row["state"];
 
@@ -107,9 +109,9 @@ function waitingReason(row: Row): string | null {
 }
 
 function wire(row: Row): CodingSessionWire {
-  const spec = CodingSession.parse({
+  const spec = CodingSessionHomeWire.parse({
     id: row.id, person_id: row.personId, title: row.title, repo: row.repo, environment_id: row.environmentId, mode: row.mode, state: row.state, tier: row.tier,
-    network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints } : {}), ...(row.pullRequest ? { pull_request: row.pullRequest } : {}), usage: row.usage, changes: row.changes,
+    network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints } : {}), ...(row.pullRequest ? { pull_request: row.pullRequest } : {}), usage: row.usage, changes: row.changes, tests: row.tests ?? null,
     created_at: row.createdAt, last_activity_at: row.lastActivityAt, ...(row.deletedAt ? { deleted_at: row.deletedAt, trash_until: row.trashUntil } : {}),
     provenance: row.provenance, hlc: row.hlc,
   });
@@ -208,7 +210,7 @@ export function getCodingSession(person: Pick<PersonRow, "id">, id: string): Cod
 }
 
 /** The one writer of a session's state and counters; every change stamps the clock. */
-export function updateSession(id: string, patch: Partial<Pick<Row, "state" | "tier" | "mode" | "modelId" | "usage" | "lastActivityAt" | "changes" | "title" | "pinnedAt" | "archivedAt" | "lastOpenedAt">>): void {
+export function updateSession(id: string, patch: Partial<Pick<Row, "state" | "tier" | "mode" | "modelId" | "usage" | "lastActivityAt" | "changes" | "tests" | "title" | "pinnedAt" | "archivedAt" | "lastOpenedAt">>): void {
   const at = new Date().toISOString();
   db.update(codingSessions).set({ ...patch, updatedAt: at, hlc: nextHlc() }).where(eq(codingSessions.id, id)).run();
 }

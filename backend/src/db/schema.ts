@@ -290,6 +290,7 @@ export const codingSessions = sqliteTable("coding_sessions", {
   checkpoints: text("checkpoints", { mode: "json" }).$type<{ id: string; at: string; label: string; files: number }[]>(),
   usage: text("usage", { mode: "json" }).$type<{ input_tokens: number; output_tokens: number }>().notNull(),
   changes: text("changes", { mode: "json" }).$type<{ files: number; additions: number; deletions: number }>().notNull(),
+  tests: text("tests", { mode: "json" }).$type<{ exit: number; summary: string; command: string } | null>(),
   createdAt: text("created_at").notNull(),
   lastActivityAt: text("last_activity_at").notNull(),
   deletedAt: text("deleted_at"),

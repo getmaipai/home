@@ -4,7 +4,10 @@
 // The agent and the sandbox are interfaces: the real OpenCode bridge and the Stack's /stack/v1/sandboxes come later and plug in through
 // `setCodingRuntime`. Rule 6a: a queue job and every log line here carry ids, counts and reason codes only. The message text stays in this
 // process for the agent and is never put in a job, a log or an error.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { agentInTerminal, AGENT_IN_TERMINAL } from "@/lib/codingDriver";
+import { codingWorkspace } from "@/lib/codingShare";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { codingQueuedMessages, codingSessions, people } from "@/db/schema";
@@ -23,6 +26,8 @@ import { sandboxListenerFailure } from "@/lib/codingSandboxListener";
 import { trigger } from "@/lib/notifications";
 import { readChangeSummary } from "@/lib/codingChanges";
 import { revertInstallArtifacts } from "@/lib/codingAgentDefaults";
+import { testCommandFor, summarizeTestOutput } from "@/lib/codingTestStamp";
+import type { ExecChunk } from "@/lib/codingSandbox";
 import { appendCodingMessage, hasUnansweredQuestion, lastErrorStopCode, lastUserText, listCodingMessages, listQuestionParts, replaceCodingMessageParts } from "@/lib/codingTranscript";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { PersonRow } from "@/types";
@@ -244,6 +249,28 @@ async function recordChanges(rt: CodingRuntime, sessionId: string, personId: str
   appendCodingMessage({ sessionId, personId, role: "agent", parts: [{ type: "changes", files: next, total: counts.files }] });
 }
 
+async function recordTests(rt: CodingRuntime, sessionId: string, personId: string, wroteFile: boolean): Promise<void> {
+  if (!wroteFile) return;
+  const exec = (rt.sandbox as { exec?: (input: { sessionId: string; argv: string[]; cwd?: string; signal: AbortSignal }) => AsyncIterable<ExecChunk> }).exec?.bind(rt.sandbox);
+  if (!exec) return;
+  try {
+    let raw = "";
+    try { raw = readFileSync(join(codingWorkspace(personId, sessionId), "package.json"), "utf8"); } catch { raw = ""; }
+    const argv = testCommandFor({ "package.json": raw });
+    if (!argv) return;
+    let output = ""; let exit = -1;
+    for await (const chunk of exec({ sessionId, argv, cwd: "/workspace", signal: new AbortController().signal })) {
+      if ("exit" in chunk) exit = chunk.exit; else output += chunk.text;
+    }
+    // Keep every count line (passes and fails together) so the stamp shows the full result, not just the last line.
+    const countLines = output.split("\n").map((line) => line.trim()).filter((line) => /\d+\s*(pass|passed|fail|failed)/i.test(line));
+    const summary = countLines.length > 0 ? summarizeTestOutput(countLines.join(" | ")) : summarizeTestOutput(output);
+    updateSession(sessionId, { tests: { exit, summary, command: argv.join(" ") } });
+  } catch (error) {
+    updateSession(sessionId, { tests: { exit: -1, summary: error instanceof Error ? error.message : String(error), command: "bun run test" } });
+  }
+}
+
 /** The stopped-run card and trail line for a turn ended because the person's access, or Coding itself, ended. */
 function noteDenied(turn: Pick<Turn, "id" | "sessionId" | "personId">): void {
   appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "stopped", reason: "denied" }] });
@@ -317,8 +344,10 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
     if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle" }); stopped(); settle(turn, "cancelled"); endOfTurn(); return; }
     updateSession(turn.sessionId, { state: "working" });
     const inner = timedHost(createTurnHost({ sessionId: turn.sessionId, personId: turn.personId, signal: turn.abort.signal }), (kind) => { mark(kind, at); });
+    let wroteFile = false;
     // W2-F: the tool-step boundary. The event is written first (the step ends), then the turn is stopped; the promoted message runs next.
     const host: CodingHost = { ...inner, emit(event) {
+      if (event.kind === "file_write") wroteFile = true;
       inner.emit(event);
       if (turn.sendNowPending && (event.kind === "command" || event.kind === "file_write" || event.kind === "external_read")) {
         turn.sendNowPending = false;
@@ -336,7 +365,10 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
         usage: { input_tokens: row.usage.input_tokens + (result.usage?.input_tokens ?? 0), output_tokens: row.usage.output_tokens + (result.usage?.output_tokens ?? 0) } });
     }
     if (result.usage && (result.usage.input_tokens > 0 || result.usage.output_tokens > 0)) appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "system", parts: [{ type: "usage", input: result.usage.input_tokens, output: result.usage.output_tokens }] });
-    if (!computerOfEnvironment(environmentId)) await recordChanges(rt, turn.sessionId, turn.personId);
+    if (!computerOfEnvironment(environmentId)) {
+      await recordChanges(rt, turn.sessionId, turn.personId);
+      await recordTests(rt, turn.sessionId, turn.personId, wroteFile);
+    }
     marks.push(`total=${Date.now() - t0}`); logStages();
     log("turn_done", turn, `in=${result.usage?.input_tokens ?? 0} out=${result.usage?.output_tokens ?? 0}`);
     settle(turn, "done");

@@ -1828,6 +1828,13 @@
       "when": 1799000000000,
       "tag": "0261_memory_judge_forgets",
       "breakpoints": true
+    },
+    {
+      "idx": 261,
+      "version": "6",
+      "when": 1799000000001,
+      "tag": "0262_coding_session_tests",
+      "breakpoints": true
     }
   ]
 }
