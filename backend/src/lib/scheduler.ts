@@ -364,7 +364,7 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
     console.log(`memory.maintenance archived=${result.archived} wrongly_archived_durable=${wronglyArchivedDurables}`);
   },
   "talent.life.tick": async () => {
-    const [{ listHouseholdCompanionIds }, { allCompanions }, { isCompanionFork, ownerActor, synthById }, { isOnAir, tickLife }] = await Promise.all([
+    const [{ listHouseholdCompanionIds }, { allCompanions }, { isCompanionFork, isChosenSynth, ownerActor, synthById }, { isOnAir, tickLife }] = await Promise.all([
       import("@/lib/householdCompanions"), import("@/lib/robotCompanion"), import("@/lib/synths"), import("@/lib/talent/life"),
     ]);
     const started = Date.now();
@@ -373,7 +373,7 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
     const today = localDayKey(new Date(), hubTimeZone());
     for (const id of ids) {
       const synth = synthById(id);
-      if (!synth?.life.enabled || (!isOnAir(id) && !isCompanionFork(id))) continue;
+      if (!synth?.life.enabled || (!isOnAir(id) && !isCompanionFork(id) && !isChosenSynth(id))) continue;
       const actor = ownerActor(synth);
       if (!actor) continue;
       synths++;

@@ -5,7 +5,7 @@ import { list, registerCompanionReadGate, remember } from "@/lib/memory";
 import { resetDb } from "./reset-db";
 import { PROFILE_CARD_MAX_CHARS, PROFILE_CARD_MAX_LINES } from "@/lib/memoryProfile";
 import { child, owner } from "./support/testAuth";
-import { createSynth, forkSynth, isCompanionFork, synthPersona, updateSynth, type SynthRecord } from "@/lib/synths";
+import { createSynth, chooseSynth, isCompanionFork, synthPersona, updateSynth, type SynthRecord } from "@/lib/synths";
 import { activeBeats, isOnAir, rememberBeat, synthCard, tickLife, __setTalentLifeCompleterForTests } from "@/lib/talent/life";
 import { localDayKey, hubTimeZone } from "@/lib/news/dayParts";
 import { useDefaultScriptedStack } from "./stackFixture";
@@ -118,7 +118,7 @@ describe("synth life memory scope", () => {
     const base = { ...synth, life: { enabled: true, seed: "" } };
     const baseResult = updateSynth(actor, synth.id, { life: base.life });
     if (!baseResult.ok) throw new Error("The test synth could not be enabled. Check the synth fixture.");
-    const fork = forkSynth(actor, synth.id);
+    const fork = chooseSynth(actor, synth.id);
     if (!fork.ok) throw new Error(JSON.stringify(fork));
     expect(isOnAir(base.id)).toBe(false);
     expect(isCompanionFork(base.id)).toBe(false);

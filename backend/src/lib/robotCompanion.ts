@@ -7,7 +7,7 @@ import type { AgeBand } from "@/lib/ageBand";
 export { stricterBand } from "@/lib/audience";
 import { getDeviceSettingValue } from "@/lib/settings";
 import { listPackageIds, loadManifestOnly } from "@/lib/plugins";
-import { getHouseholdCompanion, listHouseholdCompanionIds } from "@/lib/householdCompanions";
+import { getHouseholdCompanion, isLinkId, listHouseholdCompanionIds } from "@/lib/householdCompanions";
 
 export const ROBOT_CONTROLS_KEY = "robot.controls";
 export const ROBOT_COMPANION_KEY = "robot.companion.id";
@@ -71,7 +71,7 @@ export function robotControlsOf(deviceId: string): AgeBand {
 /** The robot's assigned companion, or null when none is assigned, the id is unknown, or its audience floor is above the robot's controls. */
 export function robotCompanionOf(deviceId: string): CompanionInfo | null {
   const id = getDeviceSettingValue(deviceId, ROBOT_COMPANION_KEY);
-  if (typeof id !== "string" || !id) return null;
+  if (typeof id !== "string" || !id || isLinkId(id)) return null; // LINK-01: a robot never takes a person's link
   const persona = companionInfo(id);
   return persona && companionFits(robotControlsOf(deviceId), persona.floor) ? persona : null;
 }

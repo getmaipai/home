@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { memoryRecords, people, talentResearchRuns } from "@/db/schema";
-import { createSynth, forkSynth, updateSynth, type SynthRecord } from "@/lib/synths";
+import { createSynth, chooseSynth, updateSynth, type SynthRecord } from "@/lib/synths";
 import { activeBeats, rememberBeat } from "@/lib/talent/life";
 import { forgetByIds } from "@/lib/memory";
 import { RESEARCH_PROMPT, researchSynth, isResearchingSynth, __setResearchSearchForTests, __setResearchReferenceForTests } from "@/lib/talent/researcher";
@@ -121,7 +121,7 @@ describe("TALENT-14 researcher", () => {
     const { client, row: actor } = await owner();
     const made = await createSynth(actor, { persona, based_on: basedOn, life: { enabled: false, seed: "" } });
     if (!made.ok) throw new Error("The research synth fixture could not be created. Check its persona and base figure.");
-    const fork = forkSynth(actor, made.value.id);
+    const fork = chooseSynth(actor, made.value.id);
     if (!fork.ok) throw new Error("The private research fork fixture could not be created. Check the base synth.");
     expect(await researchSynth(fork.value.synth, actor, { since: null })).toMatchObject({ skipped: "forks are not researched" });
     const { row: childRow } = await child(client);
@@ -131,7 +131,7 @@ describe("TALENT-14 researcher", () => {
     setValue(actor, `person:${childRow.id}`, "synths.real_people", "ask");
     setValue(actor, `person:${childRow.id}`, "synths.real_people_allowed", [made.value.id]);
     expect((await import("@/lib/synths")).getSynth(childRow, made.value.id)?.id).toBe(made.value.id);
-    expect(forkSynth(childRow, made.value.id).ok).toBe(true);
+    expect(chooseSynth(childRow, made.value.id).ok).toBe(true);
     await teen(client);
     const teenRow = db.select().from(people).where(eq(people.role, "teen")).get()!;
     setValue(actor, `person:${teenRow.id}`, "synths.real_people", "all");
@@ -144,7 +144,7 @@ describe("TALENT-14 researcher", () => {
 
   test("a birth date showing the person is under 18 marks the base synth and its fork", async () => {
     const { actor, synth } = await setup();
-    const fork = forkSynth(actor, synth.id);
+    const fork = chooseSynth(actor, synth.id);
     if (!fork.ok) throw new Error("The minor real-person fork fixture could not be created. Check the base synth.");
     __setResearchCompleterForTests(async () => ({ ok: true, text: JSON.stringify(payload({ facts: [{ date: "2015-03-04", text: "Ada was born on 2015-03-04.", source: "https://example.org/birth", confidence: 0.9 }], style: null, views: [] })) }));
     await researchSynth(synth, actor, { since: null });

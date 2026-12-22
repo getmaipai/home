@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { listPackageIds } from "@/lib/plugins";
-import { createSynth, forkSynth, getSynth, isCompanionFork, listSynths, maySeeSynth, shareFork } from "@/lib/synths";
+import { createSynth, chooseSynth, getSynth, isCompanionFork, listSynths, maySeeSynth, shareFork } from "@/lib/synths";
 import { list } from "@/lib/memory";
 import { __setTalentLifeCompleterForTests } from "@/lib/talent/life";
 import { setValue } from "@/lib/settings";
@@ -88,13 +88,13 @@ describe("TALENT-01 synth store", () => {
     expect(teenClient).toBeDefined();
   });
 
-  test("a fork is private to its maker and can be seen by a parent managing a child", async () => {
+  test("a companion link is private to its maker and can be seen by a parent managing a child", async () => {
     const { client: ownerClient, row: ownerRow } = await owner();
     const { row: childRow } = await child(ownerClient);
     const base = await createSynth(ownerRow, { persona: invented, based_on: none, life: { enabled: true, seed: "" } });
     expect(base.ok).toBe(true);
     if (!base.ok) return;
-    const fork = forkSynth(childRow, base.value.id);
+    const fork = chooseSynth(childRow, base.value.id);
     expect(fork.ok).toBe(true);
     if (!fork.ok) return;
     expect(fork.value.synth).toMatchObject({ forked_from: base.value.id, private_to: childRow.id, owner_person_id: childRow.id });
@@ -107,7 +107,8 @@ describe("TALENT-01 synth store", () => {
     expect(listSynths(teenRow).some((synth) => synth.id === fork.value.id)).toBe(false);
     expect(getSynth(teenRow, fork.value.id)).toBeNull();
     const shared = shareFork(ownerRow, fork.value.id);
-    expect(shared).toMatchObject({ ok: true, value: { synth: { private_to: null } } });
+    // LINK-01: a companion is a link to the synth, so it cannot be shared; the synth is already shared.
+    expect(shared).toMatchObject({ ok: false, status: 400 });
   });
 
   test("migrates owner.json into the manifest and removes the old file", async () => {

@@ -14,7 +14,7 @@ import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings"
 import { companionVoiceKey } from "@/settings/companionVoiceKeys";
 import { companionSettingKey } from "@maipai/spec/voice/ts/speechSounds.js";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
-import { getHouseholdCompanion, householdCompanionAuthorId, listHouseholdCompanionIds } from "@/lib/householdCompanions";
+import { getHouseholdCompanion, householdCompanionAuthorId, listHouseholdCompanionIds, listLinksFor, readLink } from "@/lib/householdCompanions";
 import type { PersonRow } from "@/types";
 import { readLook } from "@/lib/companionLook";
 import { getDeviceSettingValue } from "@/lib/settings";
@@ -130,6 +130,9 @@ function voiceLabel(value: string, own: boolean): string {
   return "The voice you chose in Settings";
 }
 
+/** A synth is anyone's; a link only its own person's. */
+function ownLinkOrSynth(person: PersonRow, id: string): boolean { const link = readLink(id); return !link || link.person_id === person.id; }
+
 export function cardOf(person: PersonRow, persona: Persona): CompanionCard {
   const manifest = manifestOf(persona.id);
   const household = Boolean(getHouseholdCompanion(persona.id));
@@ -158,12 +161,14 @@ export function cardOf(person: PersonRow, persona: Persona): CompanionCard {
 
 export function listCompanionCards(person: PersonRow, admin = false): CompanionCard[] {
   if (!companionAreaOn(person)) return [];
-  const usable = PERSONAS.filter((persona) => mayUseCompanion(person, persona));
+  // LINK-01: a link is its person's own; nobody else's companions are listed (rule 6a), and the person's own always are.
+  const usable = PERSONAS.filter((persona) => mayUseCompanion(person, persona) && ownLinkOrSynth(person, persona.id));
   const stored = getPersonSettingValue(person, "companions.enabled");
   const held = Array.isArray(stored) && stored.every((id) => typeof id === "string") ? new Set(stored) : new Set(usable.map((persona) => persona.id));
   const defaultId = currentCompanionId(person);
   held.add(defaultId);
   held.add("default");
+  for (const link of listLinksFor(person.id)) held.add(link.id);
   for (const id of listHouseholdCompanionIds()) {
     const household = getHouseholdCompanion(id);
     if (household?.companion && householdCompanionAuthorId(id) === person.id) held.add(id);
@@ -194,7 +199,7 @@ export function heldCompanionIds(person: PersonRow): string[] {
 export function discoverCompanionCards(person: PersonRow): CompanionCard[] {
   if (speakerAgeBand(person, new Date()) === "child" || !companionAreaOn(person)) return [];
   const held = new Set(heldCompanionIds(person));
-  const cards = PERSONAS.filter((persona) => mayUseCompanion(person, persona) && !held.has(persona.id)).map((persona) => cardOf(person, persona));
+  const cards = PERSONAS.filter((persona) => mayUseCompanion(person, persona) && ownLinkOrSynth(person, persona.id) && !held.has(persona.id)).map((persona) => cardOf(person, persona));
   for (const id of listHouseholdCompanionIds()) {
     if (held.has(id)) continue;
     const manifest = getHouseholdCompanion(id)?.companion;
@@ -276,5 +281,7 @@ export function personaWriteRefusal(scope: string, value: unknown): string | nul
   const persona = PERSONAS.find((candidate) => candidate.id === value);
   const target = db.select().from(people).where(eq(people.id, match[1]!)).get() as PersonRow | undefined;
   if (!persona || !target) return null;
+  const link = readLink(value);
+  if (link && link.person_id !== target.id) return "That companion belongs to someone else. Choose one from your list.";
   return companionFits(speakerAgeBand(target, new Date()), persona.floor) ? null : pickRefusal(target, persona);
 }

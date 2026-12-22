@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { companionsRoutes } from "@/routes/companions";
-import { createSynth, forkSynth, updateSynth } from "@/lib/synths";
+import { createSynth, chooseSynth, updateSynth } from "@/lib/synths";
 import { createMediaSubject } from "@/lib/mediaSubjects";
 import { createMediaProduction } from "@/lib/mediaProductions";
 import { resetDb } from "./reset-db";
@@ -22,7 +22,7 @@ test("companion synth cards show origin, ownership, and shows", async () => {
   const baseList = await (await client.get("/api/companions")).json() as any;
   expect(baseList.companions.find((card: any) => card.id === base.value.id).synth).toMatchObject({ based_on: { kind: "none", name: null }, forked_from: null, yours: false });
 
-  const fork = forkSynth(row, base.value.id);
+  const fork = chooseSynth(row, base.value.id);
   expect(fork.ok).toBe(true);
   if (!fork.ok) return;
   const forkList = await (await client.get("/api/companions")).json() as any;

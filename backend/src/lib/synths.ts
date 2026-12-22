@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { listPackageIds, loadManifestOnly } from "@/lib/plugins";
-import { getHouseholdCompanion, householdCompanionAuthorId, listHouseholdCompanionIds, copyBundledCompanion, copyHouseholdCompanion, createHouseholdCompanion, updateHouseholdCompanionSynth } from "@/lib/householdCompanions";
+import { getHouseholdCompanion, householdCompanionAuthorId, listHouseholdCompanionIds, createHouseholdCompanion, updateHouseholdCompanionSynth, createLink, isLinkId, readLink, listLinkIds, deleteHouseholdCompanion } from "@/lib/householdCompanions";
 import { personaFromManifest, reloadPersonas, type Persona } from "@/lib/persona";
 import { companionFloor, registerGuiseVisibility } from "@/lib/robotCompanion";
 import { mayUseCompanion, pickRefusal } from "@/lib/companionsApp";
@@ -204,31 +204,50 @@ export async function ensureSubject(synth: SynthRecord): Promise<string> {
   return subjectId;
 }
 registerSynthFactDeriver((id) => { const synth = synthById(id); return synth ? { real: synth.based_on.kind !== "none", minor: synth.based_on.minor === true, personId: synth.based_on.kind === "household_member" ? synth.based_on.person_id ?? null : null } : null; });
-export function forkSynth(actor: PersonRow, baseId: string): SynthWriteResult {
+/**
+ * LINK-01 (docs/design/linked-companions-2026-12-22.md): "Choose as my companion". Creates the person's one link to this synth, or returns the
+ * one they already have, and points `persona.active_id` at it. Nothing is copied: the link follows the synth live except for the person's own
+ * overrides, and its memories are its own.
+ */
+export function chooseSynth(actor: PersonRow, baseId: string): SynthWriteResult {
   const base = synthById(baseId);
-  if (!base || !maySeeSynth(actor, base)) return { ok: false, status: 404, error: base ? deniedUse(actor, base) : "That synth could not be found. Check its ID and try again." };
-  const author = { display_name: actor.displayName, person_id: actor.id };
-  const forked = getHouseholdCompanion(baseId) ? copyHouseholdCompanion(baseId, author, { keepAudience: true, keepStatus: true, copyLook: true, synth: { ...synthBlock(base), forked_from: baseId, private_to: actor.id, owner_person_id: actor.id, based_on: base.based_on, life: base.life, pins: base.pins, subject_id: null } }) : copyBundledCompanion(baseId, author, { keepAudience: true, keepStatus: true, copyLook: true, synth: { ...synthBlock(base), forked_from: baseId, private_to: actor.id, owner_person_id: actor.id, based_on: base.based_on, life: base.life, pins: base.pins, subject_id: null } });
-  if (!forked.ok) return { ok: false, status: 400, error: forked.error };
-  if (!forked.value.companion) return { ok: false, status: 400, error: "The synth copy has no companion profile. Check the source and try again." };
-  const synth = synthFor(forked.value, forked.value.id);
-  if (!synth) return { ok: false, status: 400, error: "The synth copy could not be read. Try again." };
-  synthCache.set(synth.id, { signature: JSON.stringify(forked.value), value: synth });
+  if (!base || isLinkId(baseId) || (base.private_to && base.private_to !== actor.id) || !maySeeSynth(actor, base)) return { ok: false, status: 404, error: base && !isLinkId(baseId) ? deniedUse(actor, base) : "That synth could not be found. Check its ID and try again." };
+  if (base.persona.status && base.persona.status !== "ready") return { ok: false, status: 400, error: "That synth is not ready yet. Choose another, or ask its maker to finish it." };
+  const made = createLink(actor.id, baseId);
+  if (!made.ok) return { ok: false, status: 400, error: made.error };
   reloadPersonas();
-  const picked = setValue(actor, `person:${actor.id}`, "persona.active_id", synth.id);
-  if (!picked.ok) return { ok: false, status: 400, error: `The synth was forked, but could not be selected. ${picked.error} Choose it again from your companions.` };
-  return { ok: true, value: { id: synth.id, manifest: forked.value, companion: forked.value.companion, synth } };
+  const manifest = getHouseholdCompanion(made.value.id), synth = synthById(made.value.id);
+  if (!manifest?.companion || !synth) return { ok: false, status: 400, error: "The companion could not be read. Try again." };
+  const picked = setValue(actor, `person:${actor.id}`, "persona.active_id", made.value.id);
+  if (!picked.ok) return { ok: false, status: 400, error: `The companion was made, but could not be selected. ${picked.error} Choose it again from your companions.` };
+  return { ok: true, value: { id: made.value.id, manifest, companion: manifest.companion, synth } };
+}
+/** Removes the person's own companion: its memories are tombstoned and `persona.active_id` goes back to the default when it pointed here. The synth is untouched. */
+export function removeLink(actor: PersonRow, id: string): { ok: true } | { ok: false; status: 403 | 404; error: string } {
+  const link = readLink(id);
+  if (!link) return { ok: false, status: 404, error: "That companion could not be found." };
+  const owner = personById(link.person_id);
+  if (link.person_id !== actor.id && !(owner && canManage(actor, owner) && speakerAgeBand(owner, new Date()) !== "adult")) return { ok: false, status: 403, error: "Only the companion's owner can remove it." };
+  if (owner && getPersonSettingValue(owner, "persona.active_id") === id) setValue(actor, `person:${owner.id}`, "persona.active_id", "default");
+  if (!deleteHouseholdCompanion(id)) return { ok: false, status: 404, error: "The companion could not be removed. Check the household data folder and try again." };
+  synthCache.delete(id); reloadPersonas();
+  return { ok: true };
 }
 export function shareFork(actor: PersonRow, id: string): SynthWriteResult {
   const current = synthById(id), manifest = manifestOf(id);
   if (!current || !manifest?.companion) return { ok: false, status: 404, error: "That synth could not be found. Check its ID and try again." };
   if (!maySeeSynth(actor, current)) return { ok: false, status: 404, error: "That synth could not be found. Check its ID and try again." };
-  if (!current.forked_from) return { ok: false, status: 400, error: "Only a private fork can be shared. Fork a synth first." };
+  if (isLinkId(id)) return { ok: false, status: 400, error: "A companion is your own view of a synth and cannot be shared. Make a new synth to share a character." };
+  if (!current.forked_from) return { ok: false, status: 400, error: "Only a private fork can be shared." };
   const target = personById(current.owner_person_id);
   if (actor.id !== current.owner_person_id && !(target && canManage(actor, target) && speakerAgeBand(target, new Date()) !== "adult")) return { ok: false, status: 403, error: "Only the fork's owner or a manager of its minor owner can share it." };
   const next = stampSynth(id, current.persona, { ...current, private_to: null }, current.owner_person_id, current.provenance);
   const result = updateHouseholdCompanionSynth(id, synthBlock(next));
   return result.ok && result.value.companion ? { ok: true, value: { id, manifest: result.value, companion: result.value.companion, synth: next } } : { ok: false, status: 400, error: result.ok ? "The synth could not be saved. Check its fields and try again." : result.error };
+}
+/** LINK-01: a synth someone currently has as their companion (through a link) keeps living, like a fork did. */
+export function isChosenSynth(id: string): boolean {
+  return listLinkIds().some((linkId) => { const link = readLink(linkId); if (!link || link.synth_id !== id) return false; const person = personById(link.person_id); return !!person && getPersonSettingValue(person, "persona.active_id") === linkId; });
 }
 export function isCompanionFork(id: string): boolean {
   const synth = synthById(id);

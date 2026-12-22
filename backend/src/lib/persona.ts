@@ -54,7 +54,7 @@
 import { tastesNote } from "@/lib/companionPersonality";
 import { listPackageIds, loadManifestOnly } from "@/lib/plugins";
 import { LIVE_PERSONA_IDS } from "@/lib/personaIds";
-import { listHouseholdCompanionIds, getHouseholdCompanion } from "@/lib/householdCompanions";
+import { listHouseholdCompanionIds, listLinkIds, getHouseholdCompanion } from "@/lib/householdCompanions";
 import { companionAudienceOf, companionFloor, type CompanionAudience } from "@/lib/robotCompanion";
 import type { AgeBand } from "@/lib/ageBand";
 import type { SurfaceClass } from "@/lib/surfaceClass";

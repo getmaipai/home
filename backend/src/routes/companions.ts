@@ -26,7 +26,7 @@ import { companionFits, companionFloor, robotControlsOf, ROBOT_COMPANION_KEY } f
 import { PERSONAS, reloadPersonas, resolvePersona } from "@/lib/persona";
 import { loadManifestOnly } from "@/lib/plugins";
 import { resolvePackageDir } from "@/lib/packageResolve";
-import { createHouseholdCompanion, copyBundledCompanion, copyHouseholdCompanion, getHouseholdCompanion, updateHouseholdCompanion, saveHouseholdCompanionPersonality, deleteHouseholdCompanion, setHouseholdCompanionAudience, setHouseholdCompanionStatus, householdCompanionAuthorId } from "@/lib/householdCompanions";
+import { createHouseholdCompanion, copyBundledCompanion, copyHouseholdCompanion, getHouseholdCompanion, updateHouseholdCompanion, saveHouseholdCompanionPersonality, deleteHouseholdCompanion, setHouseholdCompanionAudience, setHouseholdCompanionStatus, householdCompanionAuthorId, readLink, isLinkId, listLinksFor, resetLinkOverride } from "@/lib/householdCompanions";
 import { addVersion, approveSheet, deleteVersion, readLook, setRest, setSheetCard, setSheetKey, unapproveSheet, updateSheet, versionOriginalPath, versionPath, normalizePicture, uploadLabel, TalkRecordSchema } from "@/lib/companionLook";
 import { LOOK_STYLE_IDS, stylesForBand, capOfStyle, type LookStyleId } from "@/lib/companionLookStyles";
 import { LOOK_EDIT_PROMPT_LINE, LOOK_JOB_BUSY_LINE, LOOK_PROMPT_REQUIRED_LINE, activeLookJob, canGenerateLook, cancelLookJob, activeLookInfo, pollLookJob, runningSheetJob, startLookEdit, startLookGeneration, startLookSheet } from "@/lib/companionLookJobs";
@@ -46,7 +46,7 @@ import { clipPromptPack, picturePromptPack } from "@/lib/companionPromptPack";
 import { packPreviewFile, PACK_PREVIEW_NOT_WAITING_LINE, approvePackStage, cancelPackJob, publicPackJob, readPackJobReconciled, startPackJob } from "@/lib/companionPackMaker";
 import { portraitPath, readRetainedPortrait, retainCompanionPortrait } from "@/lib/companionPortrait";
 import { checkFinishedAssets, type FinishedAsset } from "@/lib/pictures/finishedCheck";
-import { createSynth, forkSynth, getSynth, shareFork, synthById, maySeeSynth, updateSynth } from "@/lib/synths";
+import { createSynth, chooseSynth, removeLink, getSynth, shareFork, synthById, maySeeSynth, updateSynth } from "@/lib/synths";
 import { activeBeats, rememberBeat } from "@/lib/talent/life";
 import { isResearchingSynth, researchSince, researchSynth } from "@/lib/talent/researcher";
 import { forgetByIds, list as listMemory } from "@/lib/memory";
@@ -92,7 +92,7 @@ function companionPublishBlocked(actor: import("@/types").PersonRow): boolean {
 }
 
 const Type = z.enum(["child", "teen", "adult"]);
-const SynthSummary = z.object({ based_on: z.object({ kind: z.enum(["none", "household_member", "real_person"]), name: z.string().nullable() }), forked_from: z.string().nullable(), forked_from_name: z.string().nullable(), yours: z.boolean(), shows: z.array(z.object({ production_id: z.string(), title: z.string(), part: z.string() })) });
+const SynthSummary = z.object({ based_on: z.object({ kind: z.enum(["none", "household_member", "real_person"]), name: z.string().nullable() }), forked_from: z.string().nullable(), forked_from_name: z.string().nullable(), yours: z.boolean(), is_link: z.boolean(), shows: z.array(z.object({ production_id: z.string(), title: z.string(), part: z.string() })) });
 const Card = z.object({
   id: z.string(), name: z.string(), type: Type, type_label: z.string(), tagline: z.string(), who_can_use: z.string(),
   dials: z.array(z.object({ label: z.string(), value: z.string() })), voice: z.string(), is_default: z.boolean(), is_household: z.boolean(), portrait: z.string().nullable(), status: z.string(), chats: z.number(), can_edit: z.boolean(), can_copy: z.boolean(), task_count: z.number(), chat_count: z.number(), working_count: z.number(), waiting_count: z.number(), latest_activity: z.string().nullable(), latest_activity_at: z.string().nullable().describe("The ISO time of the latest task or chat on this companion; latest_activity is its title."), synth: SynthSummary.nullable().optional(),
@@ -136,7 +136,7 @@ function synthSummary(person: PersonRow, id: string) {
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
     .slice(0, 5)
     .map((production) => ({ production_id: production.id, title: production.title, part: production.cast.find((entry) => entry.synth_id === id)?.part ?? "" }));
-  return { based_on: { kind: synth.based_on.kind, name: basedName ?? null }, forked_from: synth.forked_from, forked_from_name: base?.persona.display_name ?? null, yours: synth.private_to === person.id, shows };
+  return { based_on: { kind: synth.based_on.kind, name: basedName ?? null }, forked_from: synth.forked_from, forked_from_name: base?.persona.display_name ?? null, yours: synth.private_to === person.id, is_link: isLinkId(id), shows };
 }
 
 const listRoute = createRoute({
@@ -692,7 +692,14 @@ const synthCreateFields = fields.extend({
   life: z.object({ enabled: z.boolean().default(true), seed: z.string().max(500).default("") }).optional(),
 });
 const companionValidationError = { content: { "application/json": { schema: z.object({ error: z.string(), fields: z.record(z.string(), z.string()).optional() }) } }, description: "Companion fields are invalid." };
-function mayEdit(actor: import("@/types").PersonRow, id: string): boolean { return isOwnerOrAdmin(actor) || householdCompanionAuthorId(id) === actor.id; }
+/** LINK-01: a link is private to its person, admins included (rule 6a); a real synth is its maker's or an admin's. */
+function mayEdit(actor: import("@/types").PersonRow, id: string): boolean { const link = readLink(id); if (link) return link.person_id === actor.id; return isOwnerOrAdmin(actor) || householdCompanionAuthorId(id) === actor.id; }
+// LINK-01: what a link inherits from its synth (animated states, packs, audience, status, life) is changed on the synth, never through a link.
+const SYNTH_ONLY = /^\/[^/]+\/(states|pack-job|appearance|audience|status|life|research)(\/|$)/;
+companionsRoutes.use("/:id/*", async (c, next) => {
+  if (c.req.method !== "GET" && SYNTH_ONLY.test(new URL(c.req.url).pathname.replace(/^.*?\/api\/companions/, "")) && isLinkId(c.req.param("id") ?? "")) return c.json({ error: "That is part of the synth, so it is not changed from your companion. Change your companion's name, voice, look or personality instead." }, 403);
+  await next();
+});
 const bundledLookLine = "A bundled companion can't be changed. Make a copy to edit it.";
 function lookAccess(actor: import("@/types").PersonRow, id: string): { status: 403 | 404; error: string } | null {
   if (!getHouseholdCompanion(id)) {
@@ -1280,12 +1287,42 @@ companionsRoutes.openapi(copyRoute, (c) => {
   reloadPersonas(); return c.json({ id: result.value.id }, 201);
 });
 
-const forkSynthRoute = createRoute({ method: "post", path: "/{id}/fork", tags: ["Companions"], summary: "Make a synth your private companion", middleware: [requireAuth] as const,
-  request: { params: idPath }, responses: { 201: { content: { "application/json": { schema: z.object({ id: z.string() }) } }, description: "Private companion fork created." }, ...errorResponses({ 400: "The synth copy could not be created", 403: "This companion cannot be used", 404: "No synth you can use" }) } });
-companionsRoutes.openapi(forkSynthRoute, (c) => {
-  const result = forkSynth(c.get("person"), c.req.valid("param").id);
+const linkSynthRoute = createRoute({ method: "post", path: "/{id}/link", tags: ["Companions"], summary: "Choose a synth as your companion", middleware: [requireAuth] as const,
+  request: { params: idPath }, responses: { 201: { content: { "application/json": { schema: z.object({ id: z.string() }) } }, description: "Your companion, linked to the synth (an existing one is returned, never a second copy)." }, ...errorResponses({ 400: "The companion could not be created", 403: "This companion cannot be used", 404: "No synth you can use" }) } });
+companionsRoutes.openapi(linkSynthRoute, (c) => {
+  const result = chooseSynth(c.get("person"), c.req.valid("param").id);
   if (!result.ok) return c.json({ error: result.error }, result.status ?? 400);
   reloadPersonas(); return c.json({ id: result.value.id }, 201);
+});
+const myLinksRoute = createRoute({ method: "get", path: "/links", tags: ["Companions"], summary: "Your companions: each a link to a synth", middleware: [requireAuth] as const,
+  responses: { 200: { content: { "application/json": { schema: z.object({ links: z.array(z.object({ id: z.string(), synth_id: z.string(), synth_name: z.string().nullable(), name: z.string(), overridden: z.array(z.string()) })) }) } }, description: "Only the signed-in person's own links." }, ...errorResponses({ 401: "Not signed in" }) } });
+companionsRoutes.openapi(myLinksRoute, (c) => {
+  const actor = c.get("person");
+  return c.json({ links: listLinksFor(actor.id).map((link) => {
+    const resolved = getHouseholdCompanion(link.id), base = getHouseholdCompanion(link.synth_id)?.companion?.display_name ?? loadManifestOnly(link.synth_id);
+    const synthName = typeof base === "string" ? base : base && "ok" in base && base.ok ? base.value.companion?.display_name ?? null : null;
+    const o = link.overrides ?? {};
+    return { id: link.id, synth_id: link.synth_id, synth_name: synthName, name: resolved?.companion?.display_name ?? synthName ?? link.id, overridden: [...Object.keys(o.persona ?? {}), ...(o.voice ? ["voice"] : []), ...(o.look?.own ? ["look"] : []), ...(o.speech ? ["speech"] : [])] };
+  }) }, 200);
+});
+const resetOverrideRoute = createRoute({ method: "delete", path: "/{id}/link/overrides/{key}", tags: ["Companions"], summary: "Reset one of your companion's overrides to follow the synth again", middleware: [requireAuth] as const,
+  request: { params: z.object({ id: z.string().min(1).max(80).openapi({ param: { name: "id", in: "path" } }), key: z.string().min(1).max(40).openapi({ param: { name: "key", in: "path" } }) }) }, responses: { 200: { content: { "application/json": { schema: z.object({ id: z.string() }) } }, description: "The override is gone; the field follows the synth." }, ...errorResponses({ 400: "Not an override you can reset", 403: "Not your companion", 404: "No such companion" }) } });
+companionsRoutes.openapi(resetOverrideRoute, (c) => {
+  const actor = c.get("person"), { id, key } = c.req.valid("param"), link = readLink(id);
+  if (!link) return c.json({ error: "That companion could not be found." }, 404);
+  if (!mayEdit(actor, id)) return c.json({ error: "Only the companion's owner can change it." }, 403);
+  const group = key === "voice" || key === "look" || key === "speech" ? key : "persona";
+  if (group === "persona" && !(key in (link.overrides?.persona ?? {}))) return c.json({ error: "That field already follows the synth." }, 400);
+  const result = resetLinkOverride(id, group, group === "persona" ? key : undefined);
+  if (!result.ok) return c.json({ error: result.error }, 400);
+  reloadPersonas(); return c.json({ id }, 200);
+});
+const removeLinkRoute = createRoute({ method: "delete", path: "/{id}/link", tags: ["Companions"], summary: "Remove your companion (the synth stays)", middleware: [requireAuth] as const,
+  request: { params: idPath }, responses: { 204: { description: "Removed." }, ...errorResponses({ 403: "Not your companion", 404: "No such companion" }) } });
+companionsRoutes.openapi(removeLinkRoute, (c) => {
+  const result = removeLink(c.get("person"), c.req.valid("param").id);
+  if (!result.ok) return c.json({ error: result.error }, result.status);
+  return c.body(null, 204);
 });
 
 const shareForkRoute = createRoute({ method: "post", path: "/{id}/share", tags: ["Companions"], summary: "Share a private synth fork with the household", middleware: [requireAuth] as const,
