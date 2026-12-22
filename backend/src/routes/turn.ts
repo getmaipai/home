@@ -13,6 +13,7 @@ import { quickReaction, type QuickCue } from "@/lib/quickReaction";
 import { getTtsTags } from "@/lib/ttsCapabilities";
 import { voiceForSpeech, companionOwnVoice } from "@/lib/voiceForSpeech";
 import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js";
+import { parseSourceDirection, parseTurnExtras } from "@/lib/turnRequest";
 import { StreamSafetyRefusal, StreamUnavailable, DocumentAttachmentError, BareModeForbidden, crisisSupportFor, conversationInCrisis, type Surface, type TurnOpResult, type TurnStreamResult } from "@/lib/turnShared";
 import { answeredByFor, runTurnNext, runTurnNextStream } from "@/lib/turnMachine/turnNext";
 import { isOwnerOrAdmin, canHaveTemporaryChat } from "@/lib/access";
@@ -454,15 +455,13 @@ const streamTurnBodyLimit: MiddlewareHandler = async (c, next) => {
   c.req.raw = new Request(request, { body: bytes, duplex: "half" });
   return next();
 };
-const evidence = z.object({ person: z.string().regex(/^person-[a-z0-9]{6,}$/).nullable(), basis: z.enum(["signed_in", "voice", "face", "voice_and_face", "claimed", "unknown"]), level: z.enum(["confirmed", "tentative", "unknown"]) }).strict();
-const present = z.array(evidence).nullable();
 // APPROVE-CARD-01: a tapped approve/deny card on a parked confirm.
 // `turn_id` is matched against the pending ask's own PendingAsk.turnId
 // (turnMachine/turnNext.ts's resumesAsk()) - a mismatch (a second ask
 // parked since the card was shown) never resumes, same as an unrelated
-// new statement. Validated here, the same way evidence/present already
-// are, since this field genuinely drives a package call when approved.
-const askAnswer = z.union([z.object({ turn_id: z.string(), approved: z.boolean(), edit: z.record(z.string(), z.union([z.string(), z.number()])).optional() }).strict(), z.object({ turn_id: z.string(), values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])) }).strict(), z.object({ offer_id: z.string().min(1).max(128), approved: z.boolean() }).strict()]);
+// new statement. Validated by lib/turnRequest.ts, the same way the speaker
+// evidence and room list are, since this field genuinely drives a package
+// call when approved.
 
 // VOICE-QUICK-02: a short reaction to what the person has said so far, for a pause in the middle of their turn. The small model may say nothing (null).
 const lastReactAt = new Map<string, number>();
@@ -526,11 +525,11 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async
     composer?: unknown;
   };
   // A robot that cannot tell who is speaking sends speaker_evidence: null (the hosted StackChan always did); that means "no evidence", the same as leaving it out.
-  const parsedEvidence = z.object({ speaker_evidence: evidence.nullish(), present: present.optional(), ask_answer: askAnswer.optional() }).safeParse(body);
-  if (!parsedEvidence.success) return c.json({ error: "Invalid turn request", code: "invalid_input" }, 400);
+  const parsedEvidence = parseTurnExtras(body);
+  if (!parsedEvidence.ok) return c.json({ error: "Invalid turn request", code: "invalid_input" }, 400);
   const surface = (body.surface ?? "chat") as Surface;
   const deviceId = c.get("deviceId");
-  const sourceDirection = typeof body.source_direction_rad === "number" && Number.isFinite(body.source_direction_rad) && body.source_direction_rad >= 0 && body.source_direction_rad <= 2 * Math.PI ? body.source_direction_rad : undefined;
+  const sourceDirection = parseSourceDirection(body);
   if (surface === "robot" && deviceId && (body.text ?? "")) {
     const decision = await automaticTvDirectionDropForTurn({ sourceEvidence: (body as { source_evidence?: unknown }).source_evidence, deviceId, sourceDirectionRad: sourceDirection, text: body.text ?? "", speakerEvidence: body.speaker_evidence, actor, robotTalking: body.robot_speaking === true, conversationId: typeof body.conversation_id === "string" ? body.conversation_id : undefined });
     if (decision.calibration) {
@@ -572,7 +571,7 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async
   // runTurnNext() always resolves "immediate" (its own header note); the
   // explicit kind check is TypeScript's, not a real branch.
   const next = await runTurnNext(actor, surface, body.text ?? "", { conversationId: body.conversation_id, voiceMatchSessionId: c.get("sessionId"), pageContext: body.page_context, composer: body.composer, mentionCompanionId: typeof body.mention_companion_id === "string" ? body.mention_companion_id : undefined,
-      castMentions: (await import("@/lib/cast")).castMentionIds(actor, body.mentions, { surface, spoken: body.spoken === true, temporary: body.temporary === true }), tryCompanionId: typeof body.try_companion_id === "string" ? body.try_companion_id : undefined, temporary: body.temporary, supersedes: body.supersedes, spoken: body.spoken === true, thinking: dropReasoning ? false : body.thinking, model: modelSelection.model, ask_answer: parsedEvidence.data.ask_answer, ...(robotName ? { robotName } : {}), ...(surface === "robot" && deviceId ? { deviceId } : {}), ...(surface === "robot" ? { speakerEvidence: parsedEvidence.data.speaker_evidence ?? null, present: parsedEvidence.data.present ?? null } : {}) }); // Evidence is only honored on the robot surface.
+      castMentions: (await import("@/lib/cast")).castMentionIds(actor, body.mentions, { surface, spoken: body.spoken === true, temporary: body.temporary === true }), tryCompanionId: typeof body.try_companion_id === "string" ? body.try_companion_id : undefined, temporary: body.temporary, supersedes: body.supersedes, spoken: body.spoken === true, thinking: dropReasoning ? false : body.thinking, model: modelSelection.model, ask_answer: parsedEvidence.value.ask_answer, ...(robotName ? { robotName } : {}), ...(surface === "robot" && deviceId ? { deviceId } : {}), ...(surface === "robot" ? { speakerEvidence: parsedEvidence.value.speaker_evidence ?? null, present: parsedEvidence.value.present ?? null } : {}) }); // Evidence is only honored on the robot surface.
   const result: TurnOpResult = next.ok && next.kind === "immediate" ? { ok: true, value: next.value } : next.ok ? { ok: false, status: 503, code: "unavailable", error: "the turn machine returned a stream result unexpectedly" } : next;
   if (!result.ok) {
     return c.json({ error: result.error, code: result.code }, result.status);
@@ -1242,11 +1241,11 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
       if ((row.name ?? "") !== part.name) return c.json({ error: "Audio metadata did not match its stored copy." }, 400);
     }
   }
-  const parsedEvidence = z.object({ speaker_evidence: evidence.nullish(), present: present.optional(), ask_answer: askAnswer.optional() }).safeParse(body);
-  if (!parsedEvidence.success) return c.json({ error: "Invalid turn request", code: "invalid_input" }, 400);
+  const parsedEvidence = parseTurnExtras(body);
+  if (!parsedEvidence.ok) return c.json({ error: "Invalid turn request", code: "invalid_input" }, 400);
   const surface = (body.surface ?? "chat") as Surface;
   const robotDeviceId = c.get("deviceId");
-  const sourceDirection = typeof body.source_direction_rad === "number" && Number.isFinite(body.source_direction_rad) && body.source_direction_rad >= 0 && body.source_direction_rad <= 2 * Math.PI ? body.source_direction_rad : undefined;
+  const sourceDirection = parseSourceDirection(body);
   if (surface === "robot" && robotDeviceId && (body.text ?? "")) {
     const decision = await automaticTvDirectionDropForTurn({ sourceEvidence: (body as { source_evidence?: unknown }).source_evidence, deviceId: robotDeviceId, sourceDirectionRad: sourceDirection, text: body.text ?? "", speakerEvidence: body.speaker_evidence, actor, robotTalking: body.robot_speaking === true, conversationId: typeof body.conversation_id === "string" ? body.conversation_id : undefined });
     if (decision.calibration) {
@@ -1353,7 +1352,7 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
       ...(surface === "robot" && deviceId ? { deviceId } : {}),
       signal: abortController.signal,
       ...(hold ? { speculation: { confirmed: hold.promise } } : {}),
-      ask_answer: parsedEvidence.data.ask_answer,
+      ask_answer: parsedEvidence.value.ask_answer,
       supersedes: body.supersedes,
       continuation: body.continuation_text === undefined ? undefined : { fromTurnId: body.continuation_of, assistantText: body.continuation_text },
       // A widget's own fixed-utterance query (Home's weather card), never a
@@ -1364,7 +1363,7 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
       documentAttachments: documentAttachments.map((item) => ({ name: item.name, mediaType: item.media_type, data: item.data })),
       ...(imageParts.length ? { turnId: body.turn_id, images: imageParts } : {}),
       ...(audioParts.length ? { turnId: body.turn_id, audio: audioParts } : {}),
-      ...(surface === "robot" && !bare ? { speakerEvidence: parsedEvidence.data.speaker_evidence ?? null, present: parsedEvidence.data.present ?? null } : {}), // Evidence is only honored on the robot surface.
+      ...(surface === "robot" && !bare ? { speakerEvidence: parsedEvidence.value.speaker_evidence ?? null, present: parsedEvidence.value.present ?? null } : {}), // Evidence is only honored on the robot surface.
     });
   } catch (err) {
     if (err instanceof BareModeForbidden) return c.json({ error: err.message }, 403);
