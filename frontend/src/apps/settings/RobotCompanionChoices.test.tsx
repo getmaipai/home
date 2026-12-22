@@ -54,7 +54,7 @@ describe("RobotCompanionPicker", () => {
     await view.findByText(/Speaking in/);
     const input = view.getByLabelText("Companion") as HTMLInputElement;
     input.focus(); fireEvent.keyDown(input, { key: "ArrowDown" }); fireEvent.change(input, { target: { value: "" } });
-    await view.findByText("Synths");
+    await view.findByText("All synths");
     expect(view.getAllByText("Jesse").length).toBeGreaterThan(0);
     expect(view.getAllByText("Pippa").length).toBeGreaterThan(0);
     fireEvent.change(input, { target: { value: "pippa" } });

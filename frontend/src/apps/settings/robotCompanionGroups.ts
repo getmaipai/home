@@ -12,7 +12,7 @@ const synthLabel = (companion: RobotCompanionInfo["companions"][number]): string
 /** PEOPLE-LINK-01: "No companion", then "Synths", then each person's own companions under their name, a row reading "Jesse: BMO". A person with none shows nothing. */
 export function companionGroups(companions: RobotCompanionInfo["companions"]): CompanionGroup[] {
   const none: CompanionGroup = { value: i18n._({ id: "No companion", message: "No companion" }), items: [{ id: NONE_COMPANION, label: i18n._({ id: "None (child controls)", message: "None (child controls)" }) }] };
-  const synths: CompanionGroup = { value: i18n._({ id: "Synths", message: "Synths" }), items: companions.filter((c) => c.kind !== "person").map((c) => ({ id: c.id, label: synthLabel(c) })) };
+  const synths: CompanionGroup = { value: i18n._({ id: "All synths", message: "All synths" }), items: companions.filter((c) => c.kind !== "person").map((c) => ({ id: c.id, label: synthLabel(c) })) };
   const byPerson = new Map<string, CompanionGroup>();
   for (const c of companions.filter((entry) => entry.kind === "person")) {
     const key = c.person_id ?? c.person ?? c.id;
