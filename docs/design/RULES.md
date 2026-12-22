@@ -522,6 +522,16 @@ S2. **Each app area emulates its native app.** Everything to the right of
     title and buttons in this row instead of drawing a second one. Hover or keyboard focus opens
     a compact preview with a quick ask; a click opens the standard right pane;
     pin keeps it open, behaving like the chat column without a toggle button.
+    Chat's pill (Owner-approved 2026-12-22, Jesse: "yes, add the companion pill
+    at the top center - but see how we have that SORT OF in our chat. youd need
+    to replace"): in Chat the top-center name pill is the companion's one
+    control. Its avatar (32 to 36 px, at one fixed spot, no count, dot or
+    badge) carries the listening, thinking and speaking states and the
+    listening ring, a click opens the standard right pane on the companion
+    tab beside any other open tabs, and Chat draws no top-right avatar. The
+    companion is changed only in the pane's companion-tab header (a search
+    list with the "Earlier messages keep their original speaker" notice and
+    an "Add companion" footer); the pane carries Turn off for the wake word.
     The companion's tab is a stage, not a copy of Chat (Owner-approved
     2026-10-27; his words: "its an area that you talk with a friend. it should
     feel familiar to chat but not replica of it"): the character large on the
