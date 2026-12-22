@@ -2,7 +2,7 @@
 
 All notable changes to the Weather package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
-## [0.3.10] - 2026-12-22
+## [0.3.11] - 2026-12-22
 
 ### Changed
 
