@@ -40,7 +40,7 @@
     "catalog_path": "plugins/fun/trivia"
   },
   "weather": {
-    "sha256": "b5fb70aa031dde26529bb38c48f483475701dcfb808d5d8411100d1876410fb9",
+    "sha256": "2b79c4c79a7c854bf443bc33ed9789ff8f942ba1e9f5a08f261ba0a73cb0e3a2",
     "source_commit": "d8f0e48f471ac15386aa2c9383ea6aaa85181916",
     "catalog_path": "plugins/utilities/weather"
   }
