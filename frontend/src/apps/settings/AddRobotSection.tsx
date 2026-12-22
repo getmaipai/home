@@ -7,6 +7,7 @@ import { List } from "@maipai/ui/src/primitives/List";
 import { Input } from "@maipai/ui/src/ui/input";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Checkbox } from "@maipai/ui/src/ui/checkbox";
+import { FieldError } from "@maipai/ui/src/dashboard/components/ui/field";
 import { api, ApiError, type DeviceInfo, type DiscoveredRobotInfo } from "@/lib/api";
 import { RobotPasswordRow } from "./RobotPasswordSection";
 import { NO_VENDOR_LOGIN, robotCapabilityLabel } from "./capabilityLabels";
@@ -182,7 +183,7 @@ export function AddRobotSection({ onClose }: { onClose?: () => void } = {}) {
         <fieldset><legend>{i18n._({ id: "What does the robot have?", message: "What does the robot have?" })}</legend>
           {[["mic", "Microphone"], ["speaker", "Speaker"], ["screen", "Screen"], ["camera", "Camera"]].map(([value, label]) => <label key={value} className="flex items-center gap-2"><Checkbox checked={hostCapabilities.includes(value!)} onCheckedChange={(checked) => setHostCapabilities((old) => checked ? [...old, value!] : old.filter((item) => item !== value))} />{label}</label>)}
         </fieldset>
-        {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+        {error ? <FieldError>{error}</FieldError> : null}
         <Button type="submit" disabled={submitting}>{i18n._({ id: "Add robot", message: "Add robot" })}</Button>
       </form> : enrollment ? <div className="flex flex-col gap-3">
         <p>{i18n._({ id: "Paste these into the robot's setup page. The code works once.", message: "Paste these into the robot's setup page. The code works once." })}</p>
