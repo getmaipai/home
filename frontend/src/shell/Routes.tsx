@@ -43,6 +43,7 @@ import { musicPaneTabs } from "@/shell/music/MusicQueuePane";
 import { isMusicTab, musicPane, useMusicPane } from "@/shell/music/musicPane";
 import { useChatWorkspace, mergeWorkspaceTabs } from "@/shell/chatWorkspacePane";
 import { ChatWorkspaceTabs } from "@/shell/ChatWorkspaceTabs";
+import { ChatWorkspaceControls } from "@/shell/ChatWorkspaceControls";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { IncognitoProvider, INCOGNITO_DISCARDED_EVENT, useIncognitoContext } from "@/shell/incognitoContext";
 import { MemoriesRedirect, LegacyProfileMemoriesRedirect } from "@/shell/MemoriesRedirect";
@@ -659,7 +660,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
       {shellWake.indicator && !ambient ? <LauncherBubble docked open={false} unread={0} greeting="" prompts={[]} {...shellWake.indicator} /> : null}
       <ShellInstallStrip person={person} />
       <GlobalMiniPlayer />
-      {chatWorkspace.sessionId ? <ChatWorkspaceTabs key={chatWorkspace.sessionId} sessionId={chatWorkspace.sessionId} /> : null}
+      {chatWorkspace.sessionId ? <><ChatWorkspaceTabs key={chatWorkspace.sessionId} sessionId={chatWorkspace.sessionId} /><ChatWorkspaceControls /></> : null}
       <ImmersivePlayerBack />
       <AdDetailsHost />
       {/* A fault inside the song bar must never blank the page: it fails quietly (the song stops, the page stays). */}

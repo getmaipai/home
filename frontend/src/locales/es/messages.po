@@ -4658,6 +4658,7 @@ msgid "Articles picked at random from the Wikipedia on this computer."
 msgstr "Artículos elegidos al azar de la Wikipedia en este equipo."
 
 #. js-lingui-explicit-id
+#: src/shell/ChatWorkspaceControls.tsx:42
 #: src/shell/pages/dashboard/AskBox.tsx:94
 #, needs-review
 msgid "Ask"
@@ -5209,7 +5210,7 @@ msgstr "Límite de almacenamiento de copias de seguridad (GB)"
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:282
+#: src/shell/Routes.tsx:283
 #, needs-review
 msgid "Backups"
 msgstr "Copias de seguridad"
@@ -6867,7 +6868,7 @@ msgstr "Configuración del chat"
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:285
+#: src/shell/Routes.tsx:286
 #, needs-review
 msgid "Chat showcase"
 msgstr "Demo de chat"
@@ -8443,7 +8444,7 @@ msgstr "Comando"
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:283
+#: src/shell/Routes.tsx:284
 #, needs-review
 msgid "Commands"
 msgstr "Comandos"
@@ -9381,7 +9382,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "No se pudo eliminar esta voz. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:636
+#: src/shell/Routes.tsx:637
 #, needs-review
 msgid "Could not discard Incognito chats. Try again."
 msgstr "No se pudieron descartar los chats Incógnito. Inténtalo de nuevo."
@@ -10055,7 +10056,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:348
-#: src/shell/Routes.tsx:506
+#: src/shell/Routes.tsx:507
 #, needs-review
 msgid "Could not reach {name}. Try again."
 msgstr "No se pudo contactar a {name}. Inténtalo de nuevo."
@@ -10731,7 +10732,7 @@ msgstr "Carátula"
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/MusicWorkspacePage.tsx:111
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:652
+#: src/shell/Routes.tsx:653
 #, needs-review
 msgid "Create"
 msgstr "Crear"
@@ -12632,6 +12633,7 @@ msgstr "Editar perfil"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:16
+#: src/shell/ChatWorkspaceControls.tsx:42
 #, needs-review
 msgid "Edits by itself"
 msgstr "Edita por su cuenta"
@@ -13781,7 +13783,7 @@ msgstr "Encuentra todo en tu hogar."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:297
-#: src/shell/Routes.tsx:506
+#: src/shell/Routes.tsx:507
 #, needs-review
 msgid "Find me"
 msgstr "Encuéntrame"
@@ -15746,8 +15748,8 @@ msgstr "Guarda lo que algunos descargados piden antes de comenzar."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:650
-#: src/shell/Routes.tsx:711
+#: src/shell/Routes.tsx:651
+#: src/shell/Routes.tsx:712
 #, needs-review
 msgid "Home"
 msgstr "Home"
@@ -19701,6 +19703,7 @@ msgstr "Permite que tu clave se conecte a través de tu Tailscale cuando estás 
 #: src/apps/code/CodeThread.tsx:330
 #: src/apps/code/SessionView.tsx:198
 #: src/apps/settings/ComputersAdmin.tsx:143
+#: src/shell/ChatWorkspaceControls.tsx:40
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
 msgstr "Nivel"
@@ -19735,7 +19738,7 @@ msgstr "Nivel: {toFixed} por ciento"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:653
+#: src/shell/Routes.tsx:654
 #, needs-review
 msgid "Library"
 msgstr "Biblioteca"
@@ -22203,6 +22206,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:199
+#: src/shell/ChatWorkspaceControls.tsx:41
 msgid "Max from the next message"
 msgstr ""
 
@@ -22272,8 +22276,8 @@ msgstr ""
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:651
-#: src/shell/Routes.tsx:711
+#: src/shell/Routes.tsx:652
+#: src/shell/Routes.tsx:712
 #, needs-review
 msgid "Media"
 msgstr "Medios"
@@ -22738,6 +22742,11 @@ msgstr "Mezcla"
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:128
 msgid "Mixes the new voice with a voice already made at home."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/ChatWorkspaceControls.tsx:42
+msgid "Mode"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -23711,7 +23720,7 @@ msgstr "Nueva alarma"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1601
-#: src/shell/Routes.tsx:543
+#: src/shell/Routes.tsx:544
 #, needs-review
 msgid "New chat"
 msgstr "Chat nuevo"
@@ -26434,8 +26443,8 @@ msgid "Open {title}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:547
 #: src/shell/Routes.tsx:548
+#: src/shell/Routes.tsx:549
 msgid "Open a clip in the Studio first"
 msgstr ""
 
@@ -26451,7 +26460,7 @@ msgid "Open a song from your list, then choose Studio."
 msgstr "Abre una canción de tu lista y luego elige Estudio."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:545
+#: src/shell/Routes.tsx:546
 msgid "Open Activity"
 msgstr ""
 
@@ -26547,7 +26556,7 @@ msgid "Open in Studio"
 msgstr "Abrir en Estudio"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:544
+#: src/shell/Routes.tsx:545
 msgid "Open Library"
 msgstr ""
 
@@ -26609,7 +26618,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/HousePage.tsx:46
-#: src/shell/Routes.tsx:546
+#: src/shell/Routes.tsx:547
 #, needs-review
 msgid "Open Settings"
 msgstr "Abrir Ajustes"
@@ -27330,7 +27339,7 @@ msgstr "Porcentaje del tamaño de texto normal. \"Predeterminado\" sigue tu elec
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:278
+#: src/shell/Routes.tsx:279
 #, needs-review
 msgid "Performance"
 msgstr "Rendimiento"
@@ -28134,6 +28143,7 @@ msgstr "Páginas de salud y medicina en lenguaje claro de la Biblioteca Nacional
 #: src/apps/code/SessionTabs.tsx:106
 #: src/apps/code/useCodingPanel.tsx:34
 #: src/apps/reminders/ErrandTaskPage.tsx:31
+#: src/shell/ChatWorkspaceControls.tsx:42
 msgid "Plan"
 msgstr "Plan"
 
@@ -29381,7 +29391,7 @@ msgstr "Rojo"
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
 #: src/shell/pages/MusicStudioView.tsx:201
-#: src/shell/Routes.tsx:548
+#: src/shell/Routes.tsx:549
 #, needs-review
 msgid "Redo"
 msgstr "Rehacer"
@@ -29914,6 +29924,11 @@ msgid "Rename session"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/ChatWorkspaceControls.tsx:37
+msgid "Rename workspace"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:486
 #, needs-review
 msgid "Renamed."
@@ -29948,7 +29963,7 @@ msgstr "Problemas de reparación"
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:280
+#: src/shell/Routes.tsx:281
 #, needs-review
 msgid "Repairs"
 msgstr "Reparaciones"
@@ -32935,7 +32950,7 @@ msgstr "Configurando tu IA"
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:47
-#: src/shell/Routes.tsx:711
+#: src/shell/Routes.tsx:712
 #, needs-review
 msgid "Settings"
 msgstr "Ajustes"
@@ -33258,7 +33273,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:612
+#: src/shell/Routes.tsx:613
 #, needs-review
 msgid "Show me around"
 msgstr "Muéstrame por dónde"
@@ -35219,7 +35234,7 @@ msgstr ""
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
-#: src/shell/Routes.tsx:281
+#: src/shell/Routes.tsx:282
 #, needs-review
 msgid "Status"
 msgstr "Estado"
@@ -35351,6 +35366,7 @@ msgstr "Piedra"
 #: src/apps/settings/VoiceBrowserSection.tsx:99
 #: src/apps/settings/VoiceLibraryBrowser.tsx:251
 #: src/apps/settings/VoiceManagerSection.tsx:123
+#: src/shell/ChatWorkspaceControls.tsx:39
 #: src/shell/InstallDock.tsx:293
 #: src/shell/pages/ActivityPage.tsx:27
 #: src/shell/pages/ActivityPage.tsx:222
@@ -35553,7 +35569,7 @@ msgstr "Cronómetro en marcha"
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:277
+#: src/shell/Routes.tsx:278
 #, needs-review
 msgid "Storage"
 msgstr "Almacenamiento"
@@ -36663,7 +36679,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/shell/pages/UpdatesPage.tsx:256
 #: src/shell/pages/UpdatesPage.tsx:287
 #: src/shell/pages/UpdatesPage.tsx:290
-#: src/shell/Routes.tsx:506
+#: src/shell/Routes.tsx:507
 #: src/shell/sessionLockContext.tsx:124
 #, needs-review
 msgid "That did not work"
@@ -40105,7 +40121,7 @@ msgstr "¿Apagar esta función?"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:442
-#: src/shell/Routes.tsx:329
+#: src/shell/Routes.tsx:330
 #, needs-review
 msgid "Turn trace"
 msgstr "Trazado de turnos"
@@ -40421,7 +40437,7 @@ msgstr "Entendió la solicitud"
 #: src/shell/pages/MusicLibrary.tsx:189
 #: src/shell/pages/MusicStudioView.tsx:148
 #: src/shell/pages/MusicStudioView.tsx:200
-#: src/shell/Routes.tsx:547
+#: src/shell/Routes.tsx:548
 #: src/shell/skip/SkipControls.tsx:22
 #, needs-review
 msgid "Undo"
@@ -40731,7 +40747,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:203
-#: src/shell/Routes.tsx:711
+#: src/shell/Routes.tsx:712
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""
@@ -40780,7 +40796,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:85
-#: src/shell/Routes.tsx:279
+#: src/shell/Routes.tsx:280
 #, needs-review
 msgid "Updates"
 msgstr "Actualizaciones"
@@ -41195,7 +41211,7 @@ msgstr "Usado en el chat"
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:284
+#: src/shell/Routes.tsx:285
 #, needs-review
 msgid "Users"
 msgstr "Usuarios"
@@ -43219,6 +43235,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/ChatThread.tsx:115
 msgid "Workspace status is unavailable."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/ChatWorkspaceControls.tsx:37
+msgid "Workspace title"
 msgstr ""
 
 #. js-lingui-explicit-id
