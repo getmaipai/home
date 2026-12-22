@@ -336,6 +336,7 @@ export interface TurnState {
   calendarAllowed?: boolean;
   /** PC-CHATCODE-01: the `code` tool is offered this turn. */
   codeAllowed?: boolean;
+  codeAttachedSessionId?: string | null;
   /** INTEGRATION-READY-03: mail or calendar is not set up or needs a reconnect for this person, so the reply guard
    * also runs on turns that offered neither tool. */
   accountGap?: boolean;

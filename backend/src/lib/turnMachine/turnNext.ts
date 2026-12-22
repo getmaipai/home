@@ -9,7 +9,7 @@ import { hasVideoInChat } from "@/lib/identifyThing";
 import { getConversationTaint } from "@/lib/accounts/taintConversation";
 import { invalidateSentUserMessages } from "../sentUserMessages";
 import { db } from "@/db";
-import { conversationTurns } from "@/db/schema";
+import { conversationTurns, conversations } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { answerStyleFor, budgetForStyle, releaseDeepRun } from "./research";
 import { SPOKEN_IDLE_NEW_CONVERSATION_MS } from "@/lib/conversationHistory";
@@ -840,8 +840,10 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // ANSWER-IMG-02 (rules 0 and 8): `show_images` is offered only when the
   // model's own record offers it AND this turn may show pictures; the
   // record keeps it out until ANSWER-IMG-05's bench passes.
+  const attachedCodeSessionId = db.select({ codingSessionId: conversations.codingSessionId }).from(conversations).where(eq(conversations.id, conversation.id)).get()?.codingSessionId ?? null;
   const gated = await budgetWithTurnToolGates({
     conversationId: conversation.id,
+    attachedCodeSessionId,
     deviceId: surface === "robot" ? opts.deviceId : undefined,
     budget: thinkingBudget,
     actor,
@@ -931,6 +933,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     ...(assistantOk ? { assistantAllowed: true } : {}),
     ...(calendarOk ? { calendarAllowed: true } : {}),
     ...(codeOk ? { codeAllowed: true } : {}),
+    ...(codeOk && attachedCodeSessionId ? { codeAttachedSessionId: attachedCodeSessionId } : {}),
     ...(householdIds.length > 0 ? { householdAllowed: householdIds } : {}),
     ...(musicBandOk ? { musicBandAllowed: true } : {}),
     ...(musicObject ? { musicObject: { kind: musicObject, ...(musicObjectRef ? { id: musicObjectRef.id } : {}) } } : {}),

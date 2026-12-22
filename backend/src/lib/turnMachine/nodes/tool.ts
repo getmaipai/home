@@ -745,7 +745,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
 
     // PC-CHATCODE-01: the one coding tool. The tool re-checks admission and, for a start or a tainted send, that the card's tap is in hand.
     if (tool === CODE_TOOL_ID) {
-      const outcome = await runCodeTool({ actor: state.actor, args: args as Record<string, unknown>, callId, allowed: state.codeAllowed === true, approved: callId.startsWith("resumed:"), tainted: runTaint(state.context, state.conversationTaint).untrusted });
+      const outcome = await runCodeTool({ actor: state.actor, args: args as Record<string, unknown>, callId, allowed: state.codeAllowed === true, approved: callId.startsWith("resumed:"), tainted: runTaint(state.context, state.conversationTaint).untrusted, attachedSessionId: state.codeAttachedSessionId });
       // A read of session text marks the chat for good (ACCT-TAINT-02), so later sends and starts are cards and the chat stays on Stack engines.
       if (state.conversationId) {
         stampAccountRead(state.conversationId, outcome);

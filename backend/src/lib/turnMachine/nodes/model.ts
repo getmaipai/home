@@ -205,7 +205,7 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   if (id === UPTIME_TOOL_ID) return state?.uptimeAllowed ? uptimeToolSpec(visibleUptimeInstances()) : null;
   if (id === PAPERLESS_TOOL_ID) return state?.paperlessAllowed ? paperlessToolSpec() : null;
   if (id === MEALIE_TOOL_ID) return state?.mealieAllowed ? mealieToolSpec() : null;
-  if (id === CODE_TOOL_ID) return state?.codeAllowed ? codeToolSpec() : null;
+  if (id === CODE_TOOL_ID) return state?.codeAllowed ? codeToolSpec(!!state.codeAttachedSessionId) : null;
   if (id === ASSISTANT_TOOL_ID && !state?.assistantAllowed) return null;
   if (id === BROWSER_TOOL_ID) return state?.browserAllowed ? browserToolSpec() : null;
   // MAIL-SEND-01b: draft and send join the schema only when this person has an

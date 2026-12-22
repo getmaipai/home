@@ -38,19 +38,31 @@ const ARGS_SCHEMA = {
 const validate = new Ajv2020({ strict: false }).compile(ARGS_SCHEMA);
 export const validCodeArgs = (args: unknown): boolean => validate(args);
 
-export function codeToolSpec(): ToolSpec {
+export function codeToolSpec(attached = false): ToolSpec {
+  const actions = attached ? CODE_ACTIONS.filter((action) => action !== "places") : CODE_ACTIONS;
+  const schema = attached ? { type: "object", required: ["action"], properties: {
+    action: { type: "string", enum: [...actions] },
+    session_id: { type: "string", description: "Ignored in this attached workspace chat; actions use the attached session." },
+    task: ARGS_SCHEMA.properties.task,
+    mode: ARGS_SCHEMA.properties.mode,
+  }, additionalProperties: false } : ARGS_SCHEMA;
   return {
     id: CODE_TOOL_ID,
-    description: "Coding agents. places: where one can run. start: start a coding session on a task (the person confirms on a card). status: how sessions are doing. read: the agent's last reply and plan. send: pass the person's next instruction. stop: stop a session. You cannot approve, answer or apply: those are buttons the person presses.",
-    args: ARGS_SCHEMA,
+    description: "Work in this chat's attached coding workspace. start: request starting work (the person confirms on a card). status: session status. read: the agent's last reply and plan. send: pass the person's next instruction. stop: stop the session. You cannot approve, answer or apply: those are buttons the person presses.",
+    args: schema,
   };
 }
 
-export interface CodeOfferInput { actor: PersonRow; band: AgeBand; surface: string; surfaceClass: string; spoken: boolean; bare: boolean; temporary: boolean }
+export interface CodeOfferInput { actor: PersonRow; band: AgeBand; surface: string; surfaceClass: string; spoken: boolean; bare: boolean; temporary: boolean; attachedSessionId?: string | null }
 
 /** Whether this turn may offer `code` at all: written chat of a person Code admits (a minor also needs the adult who allowed it). The hub is always a place. */
 export function codeAllowed(input: CodeOfferInput): boolean {
   if (input.surface !== "chat" || input.surfaceClass !== "written" || input.spoken || input.bare || input.temporary) return false;
+  if (input.attachedSessionId) {
+    if (input.actor.role !== "adult" || !isAdultBand(input.band) || !isAdultBand(audienceBand(input.actor))) return false;
+    if (!getCodingSession(input.actor, input.attachedSessionId)) return false;
+    return true;
+  }
   if (codingSessionRefusal(input.actor) !== null) return false;
   if ((!isAdultBand(input.band) || !isAdultBand(audienceBand(input.actor))) && !adultWhoAllowed(input.actor)) return false;
   return true;
@@ -109,7 +121,7 @@ function readText(actor: PersonRow, id: string): string {
   return `${FENCE}\n<<<\n${body.replace(/<<<|>>>/g, "")}\n>>>`;
 }
 
-export interface CodeToolInput { actor: PersonRow; args: Record<string, unknown>; callId: string; allowed: boolean; approved: boolean; tainted: boolean }
+export interface CodeToolInput { actor: PersonRow; args: Record<string, unknown>; callId: string; allowed: boolean; approved: boolean; tainted: boolean; attachedSessionId?: string | null }
 
 export async function runCodeTool(input: CodeToolInput): Promise<ToolExecutionOutcome> {
   const { actor, callId } = input;
@@ -117,8 +129,9 @@ export async function runCodeTool(input: CodeToolInput): Promise<ToolExecutionOu
   const fail = (userMessage: string) => outcomeOf({ ...base, status: "failed", errorCode: "code_tool", userMessage });
   const ok = (text: string, data: Record<string, unknown> = {}) => outcomeOf({ ...base, status: "succeeded", result: { reply: { text }, data, actions: [] } });
   if (!input.allowed || codingSessionRefusal(actor)) return fail(codingSessionRefusal(actor) ?? "Coding is not available here.");
-  if (!validCodeArgs(input.args)) return fail("That is not something the coding tool can do.");
+  if (!validCodeArgs(input.args) || (input.attachedSessionId && (input.args as { action?: unknown }).action === "places")) return fail("That is not something the coding tool can do.");
   const args = input.args as Args;
+  if (input.attachedSessionId) args.session_id = input.attachedSessionId;
   const owned = args.session_id ? getCodingSession(actor, args.session_id) : null;
   if (args.session_id && !owned) return fail("That session was not found. It may have been deleted.");
   try {
@@ -145,6 +158,7 @@ export async function runCodeTool(input: CodeToolInput): Promise<ToolExecutionOu
       }
       case "start": {
         if (!input.approved) return fail("Starting a session needs your tap on the card.");
+        if (input.attachedSessionId) return fail("This chat is attached to a workspace. Start work in that session with send.");
         if (!args.task?.trim()) return fail("Say what the coding agent should do.");
         const place = placeFor(actor, args);
         if ("error" in place) return fail(place.error!);

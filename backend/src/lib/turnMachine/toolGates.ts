@@ -47,6 +47,7 @@ import { isAdultRole, isChildBand, isTeenBand, isAdultBand } from "@/lib/audienc
 
 export interface TurnToolGateInput {
   conversationId?: string;
+  attachedCodeSessionId?: string | null;
   deviceId?: string;
   /** How many pictures came with this message. */
   imageCount?: number;
@@ -247,7 +248,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const mailOk = safeGate(() => mailAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }, { roleAllowed: mailRoleOverride }));
   const browserOk = safeGate(() => browserAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }, { minorsAllowed: browserMinorsOverride }));
   const calendarOk = safeGate(() => calendarAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }, { roleAllowed: calendarRoleOverride }));
-  const codeOk = safeGate(() => codeAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare, temporary: input.temporary || input.ephemeral === true }));
+  const codeOk = safeGate(() => codeAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare, temporary: input.temporary || input.ephemeral === true, attachedSessionId: input.attachedCodeSessionId }));
   const householdIds = allowedHouseholdIds({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare });
   // TOOL-OFFER-VOICEOVER-01: `voiceover` is offered by structure alone (an adult, written, non-guest turn with the voice engine ready); the
   // person's wording is never read (rule 1). budget.ts keeps it past the sixteen-tool cap.
