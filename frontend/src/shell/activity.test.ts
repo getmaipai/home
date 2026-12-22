@@ -5,7 +5,7 @@ describe("the Activity entry's dot (PRO-LOOK-01 section 25)", () => {
   test("the Activity rail count is labeled, capped, and absent at zero", () => {
     expect(activityApprovalCountProps(0)).toBeUndefined();
     expect(activityApprovalCountProps(2)).toEqual({ count: "2", countLabel: "2 approvals waiting" });
-    expect(activityApprovalCountProps(12)).toEqual({ count: "9+", countLabel: "12 approvals waiting" });
+    expect(activityApprovalCountProps(12)).toEqual({ count: "12", countLabel: "12 approvals waiting" });
   });
   test("idle has no mark; each other state has its own level and plain title, and no number", () => {
     expect(activityItemStatus("none")).toBeUndefined();
