@@ -3,7 +3,10 @@ import { ChatFolder } from "@maipai/spec/gen/ts/chat-folder.js";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
-import { sqlite } from "@/db";
+import { db, sqlite } from "@/db";
+import { codingSessions, conversations } from "@/db/schema";
+import { Conversation } from "@maipai/spec/gen/ts/conversation.js";
+import { eq } from "drizzle-orm";
 
 // PROJECTS-01a (CHAT-PROJECT-01): a person's projects in the chat column,
 // stored as chat folders. These hold the age-band rules (CHAT-UI-SPEC
@@ -127,6 +130,27 @@ describe("making and listing projects", () => {
 });
 
 describe("chats in projects", () => {
+  test("rename and pin responses validate for chats with and without a coding workspace", async () => {
+    const owner = await ownerClient();
+    for (const workspace of [false, true]) {
+      const chat = await newChat(owner);
+      if (workspace) {
+        const ownerId = ((await (await owner.get("/api/auth/me")).json()) as { id: string }).id;
+        const now = new Date().toISOString();
+        db.insert(codingSessions).values({ id: "workspace-linked", personId: ownerId, title: "Workspace", repo: {}, environmentId: "local", mode: "ask", state: "idle", tier: "standard", network: { policy: "none", hosts: [] }, mounts: [], usage: { input_tokens: 0, output_tokens: 0 }, changes: { files: 0, additions: 0, deletions: 0 }, createdAt: now, lastActivityAt: now, provenance: "test", hlc: "1:0:test", updatedAt: now }).run();
+        db.update(conversations).set({ codingSessionId: "workspace-linked" }).where(eq(conversations.id, chat.id)).run();
+      }
+      const renamed = await owner.request(`/api/conversations/${chat.id}`, { method: "PATCH", body: { title: "Locking up" } });
+      expect(renamed.status).toBe(200);
+      const renamedBody = await renamed.json();
+      expect(Conversation.parse(renamedBody).title).toBe("Locking up");
+      expect(renamedBody).not.toHaveProperty("coding_session_id");
+      const pinned = await owner.request(`/api/conversations/${chat.id}`, { method: "PATCH", body: { pinned: true } });
+      expect(pinned.status).toBe(200);
+      expect(Conversation.parse(await pinned.json()).pinned).toBe(true);
+    }
+  });
+
   test("a chat moves into a project and out again, and the list carries folder_id", async () => {
     const owner = await ownerClient();
     const folder = await makeFolder(owner, "Garden");

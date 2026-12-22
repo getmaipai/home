@@ -57,6 +57,14 @@ import { isNull } from "drizzle-orm";
 
 export const conversationsRoutes = apiRouter();
 
+// coding_session_id belongs to the Home conversation payload, while the
+// pinned Conversation schema is intentionally strict and shared externally.
+function withoutWorkspaceKey(conversation: Conversation & { coding_session_id?: string | null }): Conversation {
+  const record = { ...conversation } as Record<string, unknown>;
+  delete record.coding_session_id;
+  return record as unknown as Conversation;
+}
+
 // list() enforces the real visibility rule (self, or owner/admin for a
 // child) internally and returns an empty result rather than an error for
 // anyone else's target: a household member asking for someone they can't
@@ -201,7 +209,7 @@ conversationsRoutes.openapi(createConversationRoute, (c) => {
   // PROJECTS-01a: folder_id starts the chat inside one of the person's projects.
   const result = createConversation(actor, { surface: body.surface, placement: body.placement, companionId: body.companion_id, mode: mode?.data, carryFrom: (body.carry_from as string | null | undefined) ?? null, folderId: (body.folder_id as string | null | undefined) ?? null, deviceId: body.device_id ?? null });
   if (!result.ok) return respond(c, result);
-  return c.json(result.value, 201);
+  return c.json(withoutWorkspaceKey(result.value), 201);
 });
 
 // The two static routes above (/turns, /export) are registered before
@@ -598,7 +606,7 @@ conversationsRoutes.openapi(patchConversationRoute, (c) => {
     throw error;
   }
   if (!result?.ok) return c.json({ error: "Conversation could not be updated." }, 400);
-  return c.json(result.value, 200);
+  return c.json(withoutWorkspaceKey(result.value), 200);
 });
 
 conversationsRoutes.delete("/:id", requireAuth, async (c) => {
@@ -632,5 +640,5 @@ const resumeRoute = createRoute({
 conversationsRoutes.openapi(resumeRoute, (c) => {
   const result = resumeConversation(c.get("person"), c.req.valid("param").id);
   if (!result.ok) return c.json({ error: result.error }, 404);
-  return c.json(result.value, 200);
+  return c.json(withoutWorkspaceKey(result.value), 200);
 });

@@ -2012,6 +2012,12 @@ export function getConversation(actor: PersonRow, id: string): ConversationOpRes
   return { ok: true, value: { ...toConversationRecord(row), coding_session_id: row.codingSessionId ?? null } as Conversation & { coding_session_id: string | null } };
 }
 
+/** Remove Home-only fields before validating a shared Conversation record. */
+function conversationRecordOf(value: Conversation & { coding_session_id?: string | null }): Conversation {
+  const { coding_session_id: _codingSessionId, ...record } = value;
+  return record;
+}
+
 /** Every memory record whose provenance (memoryJudge.ts's and the
  * `remember` package's own `source: turn.id`) names one of `turnIds`,
  * batched in one query rather than one per turn - shared by
@@ -2253,7 +2259,7 @@ export function updateConversationTitle(actor: PersonRow, id: string, title: str
   if (typeof nextPinned !== "boolean") {
     return { ok: false, status: 400, error: "pinned must be a boolean" };
   }
-  const parsed = Conversation.safeParse({ ...found.value, title: nextTitle, pinned: nextPinned, updated_at: now, hlc: newHlc });
+  const parsed = Conversation.safeParse({ ...conversationRecordOf(found.value), title: nextTitle, pinned: nextPinned, updated_at: now, hlc: newHlc });
   if (!parsed.success) {
     return { ok: false, status: 400, error: parsed.error.issues.map((i) => i.message).join("; ") };
   }
@@ -2321,7 +2327,7 @@ export function updateConversationFolder(actor: PersonRow, id: string, folderId:
   if (!folder.ok) return { ok: false, status: 400, error: folder.error };
   const hlc = nextHlc();
   db.update(conversations).set({ folderId: folder.value, hlc }).where(eq(conversations.id, id)).run();
-  return { ok: true, value: { ...found.value, folder_id: folder.value, hlc } };
+  return { ok: true, value: { ...conversationRecordOf(found.value), folder_id: folder.value, hlc } };
 }
 
 /** COMP-02: switch only the presentation mode of an owned conversation.
@@ -2336,7 +2342,7 @@ export function updateConversationMode(actor: PersonRow, id: string, mode: Conve
   }
   const now = new Date().toISOString();
   const newHlc = nextHlc();
-  const parsed = Conversation.safeParse({ ...found.value, mode, updated_at: now, hlc: newHlc });
+  const parsed = Conversation.safeParse({ ...conversationRecordOf(found.value), mode, updated_at: now, hlc: newHlc });
   if (!parsed.success) return { ok: false, status: 400, error: parsed.error.issues.map((i) => i.message).join("; ") };
   db.update(conversations).set({ mode, updatedAt: now, hlc: newHlc }).where(eq(conversations.id, id)).run();
   return { ok: true, value: parsed.data };
@@ -2349,7 +2355,7 @@ export function updateConversationCompanion(actor: PersonRow, id: string, compan
   if (!found.ok) return found;
   const now = new Date().toISOString();
   const newHlc = nextHlc();
-  const parsed = Conversation.safeParse({ ...found.value, companion_id: companionId, updated_at: now, hlc: newHlc });
+  const parsed = Conversation.safeParse({ ...conversationRecordOf(found.value), companion_id: companionId, updated_at: now, hlc: newHlc });
   if (!parsed.success) return { ok: false, status: 400, error: parsed.error.issues.map((i) => i.message).join("; ") };
   db.update(conversations).set({ companionId, updatedAt: now, hlc: newHlc }).where(eq(conversations.id, id)).run();
   return { ok: true, value: parsed.data };
@@ -2381,7 +2387,7 @@ export function updateConversationSettings(actor: PersonRow, id: string, patch: 
 
   const now = new Date().toISOString();
   const parsed = Conversation.safeParse({
-    ...found.value,
+    ...conversationRecordOf(found.value),
     settings: settings.data,
     updated_at: now,
     hlc: nextHlc(),
