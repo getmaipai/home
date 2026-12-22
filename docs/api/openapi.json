@@ -44168,6 +44168,12 @@
                       },
                       "instanceId": {
                         "type": "string"
+                      },
+                      "ports": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "number"
+                        }
                       }
                     },
                     "required": [
@@ -47061,22 +47067,9 @@
                     },
                     "ports": {
                       "type": "object",
-                      "properties": {
-                        "voice": {
-                          "type": "number"
-                        },
-                        "avatar": {
-                          "type": "number"
-                        },
-                        "vision": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "voice",
-                        "avatar",
-                        "vision"
-                      ]
+                      "additionalProperties": {
+                        "type": "number"
+                      }
                     }
                   },
                   "required": [
