@@ -11,7 +11,6 @@ export const ROBOT_ON_BY_DEFAULT: Readonly<Record<string, unknown>> = {
   "robot.gaze_interest": true,
   "robot.hand_gestures": true,
   "robot.initiative.allowed_here": true,
-  "robot.perception.attributes": true,
   "robot.follow_reactions": true,
   "device.ambient": "continual",
 };

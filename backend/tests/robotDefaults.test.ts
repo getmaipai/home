@@ -21,7 +21,8 @@ function store(deviceId: string, key: string, value: unknown): void {
 const robot = (role: "adult" | "child" | "teen" | "guest") => createHostedRobot(`r-${role}-${Math.random()}`, person(role)).id;
 const keys = Object.keys(ROBOT_ON_BY_DEFAULT);
 const read = (id: string) => keys.map((key) => getDeviceSettingValue(id, key));
-const off = [false, false, false, false, false, false, "none"];
+// Appearance guesses (robot.perception.attributes) are off for everyone by default (HUM-54), so they are not in this list.
+const off = [false, false, false, false, false, "none"];
 
 afterEach(() => { db.delete(settingsValues).where(and(eq(settingsValues.source, "user"))).run(); __resetSettingsCacheForTests(); });
 

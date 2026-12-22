@@ -709,6 +709,8 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
       caption = await describeWithVisionRole(input.bytes);
     }
     const faceSignature = `${signature}|${input.people ?? "unknown"}`;
+    // Appearance guesses are an independent opt-in to face detection. Without an enrolled print,
+    // detection may run only when unnamed-face memory or appearance guesses were explicitly enabled.
     const facesWorthRunning = (eligible.length > 0 || faceHooks?.remembers(input.deviceId) === true || faceHooks?.describes?.(input.deviceId) === true) && (input.purpose === "ask" || !rememberedFaces || rememberedFaces.signature !== faceSignature || now - rememberedFaces.at >= FACE_RECOGNITION_STALE_MS);
     // PLACE-06: a face in a picture or on a screen is never someone here, so those are painted black first. A picture that cannot be
     // checked is not matched: the names already kept stand.
