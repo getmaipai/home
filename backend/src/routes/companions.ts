@@ -26,7 +26,7 @@ import { companionFits, companionFloor, robotControlsOf, ROBOT_COMPANION_KEY } f
 import { PERSONAS, reloadPersonas, resolvePersona } from "@/lib/persona";
 import { loadManifestOnly } from "@/lib/plugins";
 import { resolvePackageDir } from "@/lib/packageResolve";
-import { createHouseholdCompanion, copyBundledCompanion, copyHouseholdCompanion, getHouseholdCompanion, updateHouseholdCompanion, saveHouseholdCompanionPersonality, deleteHouseholdCompanion, setHouseholdCompanionAudience, setHouseholdCompanionStatus, householdCompanionAuthorId, readLink, isLinkId, listLinksFor, resetLinkOverride } from "@/lib/householdCompanions";
+import { createHouseholdCompanion, copyHouseholdCompanion, getHouseholdCompanion, updateHouseholdCompanion, saveHouseholdCompanionPersonality, deleteHouseholdCompanion, setHouseholdCompanionAudience, setHouseholdCompanionStatus, householdCompanionAuthorId, readLink, isLinkId, listLinksFor, resetLinkOverride } from "@/lib/householdCompanions";
 import { addVersion, approveSheet, deleteVersion, readLook, setRest, setSheetCard, setSheetKey, unapproveSheet, updateSheet, versionOriginalPath, versionPath, normalizePicture, uploadLabel, TalkRecordSchema } from "@/lib/companionLook";
 import { LOOK_STYLE_IDS, stylesForBand, capOfStyle, type LookStyleId } from "@/lib/companionLookStyles";
 import { LOOK_EDIT_PROMPT_LINE, LOOK_JOB_BUSY_LINE, LOOK_PROMPT_REQUIRED_LINE, activeLookJob, canGenerateLook, cancelLookJob, activeLookInfo, pollLookJob, runningSheetJob, startLookEdit, startLookGeneration, startLookSheet } from "@/lib/companionLookJobs";
@@ -700,12 +700,8 @@ companionsRoutes.use("/:id/*", async (c, next) => {
   if (c.req.method !== "GET" && SYNTH_ONLY.test(new URL(c.req.url).pathname.replace(/^.*?\/api\/companions/, "")) && isLinkId(c.req.param("id") ?? "")) return c.json({ error: "That is part of the synth, so it is not changed from your companion. Change your companion's name, voice, look or personality instead." }, 403);
   await next();
 });
-const bundledLookLine = "A bundled companion can't be changed. Make a copy to edit it.";
 function lookAccess(actor: import("@/types").PersonRow, id: string): { status: 403 | 404; error: string } | null {
-  if (!getHouseholdCompanion(id)) {
-    if (PERSONAS.some((persona) => persona.id === id)) return { status: 403, error: bundledLookLine };
-    return { status: 404, error: "That household companion could not be found." };
-  }
+  if (!getHouseholdCompanion(id)) return { status: 404, error: "That synth could not be found." };
   if (!mayEdit(actor, id)) return { status: 403, error: "Only the author or an admin can change this companion's pictures." };
   return null;
 }
@@ -1282,7 +1278,7 @@ companionsRoutes.openapi(copyRoute, (c) => {
   const actor = c.get("person"); if (!canMakeCompanion(actor)) return c.json({ error: COMPANION_BAND_LINE }, 403);
   const id = c.req.valid("param").id;
   const author = { display_name: actor.displayName, person_id: actor.id };
-  const result = getHouseholdCompanion(id) ? copyHouseholdCompanion(id, author) : copyBundledCompanion(id, author);
+  const result = copyHouseholdCompanion(id, author);
   if (!result.ok) return c.json({ error: result.error }, 404);
   reloadPersonas(); return c.json({ id: result.value.id }, 201);
 });
@@ -1313,6 +1309,15 @@ companionsRoutes.openapi(linkMigrationRoute, async (c) => {
   const last = (await import("@/lib/linkedCompanionsMigration")).readLastMigration();
   const ids = (action: string) => (last?.lines ?? []).filter((l) => l.action === action).map((l) => l.id);
   return c.json({ ran: !!last, at: last?.at ?? null, converted: ids("converted"), merged: ids("merged"), left_untouched: (last?.lines ?? []).filter((l) => l.action === "kept" || l.action === "skipped").map((l) => ({ id: l.id, why: l.note ?? l.action })), repoints: last?.repoints ?? [] }, 200);
+});
+const bundledMigrationRoute = createRoute({ method: "get", path: "/my/bundled-migration", tags: ["Companions"], summary: "What the last boot did with the shipped synths (owner and admins; synth ids and counts only)", middleware: [requireAuth] as const,
+  responses: { 200: { content: { "application/json": { schema: z.object({ ran: z.boolean(), at: z.string().nullable(), seeded: z.array(z.string()), refreshed: z.array(z.string()), kept: z.number(), skipped: z.array(z.object({ id: z.string(), why: z.string() })) }) } }, description: "Empty when the boot has not run it." }, ...errorResponses({ 401: "Not signed in", 403: "Not an admin" }) } });
+companionsRoutes.openapi(bundledMigrationRoute, async (c) => {
+  const actor = c.get("person");
+  if (actor.role !== "owner" && actor.role !== "admin") return c.json({ error: "Only the owner and admins can read this." }, 403);
+  const last = (await import("@/lib/bundledSynthsMigration")).readLastBundledRun();
+  const ids = (action: string) => (last?.lines ?? []).filter((l) => l.action === action).map((l) => l.id);
+  return c.json({ ran: !!last, at: last?.at ?? null, seeded: ids("seeded"), refreshed: ids("refreshed"), kept: ids("kept").length, skipped: (last?.lines ?? []).filter((l) => l.action === "skipped").map((l) => ({ id: l.id, why: l.note ?? "skipped" })) }, 200);
 });
 const resetOverrideRoute = createRoute({ method: "delete", path: "/{id}/link/overrides/{key}", tags: ["Companions"], summary: "Reset one of your companion's overrides to follow the synth again", middleware: [requireAuth] as const,
   request: { params: z.object({ id: z.string().min(1).max(80).openapi({ param: { name: "id", in: "path" } }), key: z.string().min(1).max(40).openapi({ param: { name: "key", in: "path" } }) }) }, responses: { 200: { content: { "application/json": { schema: z.object({ id: z.string() }) } }, description: "The override is gone; the field follows the synth." }, ...errorResponses({ 400: "Not an override you can reset", 403: "Not your companion", 404: "No such companion" }) } });
@@ -1357,7 +1362,6 @@ const updateRoute = createRoute({ method: "put", path: "/{id}", tags: ["Companio
   request: { params: idPath, body: { content: { "application/json": { schema: updateFields } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ id: z.string() }) } }, description: "Saved." }, 400: companionValidationError, ...errorResponses({ 401: "Not signed in", 403: "Not allowed to edit this companion", 404: "No such companion" }) } });
 companionsRoutes.openapi(updateRoute, (c) => {
   const actor = c.get("person"), id = c.req.valid("param").id;
-  if (PERSONAS.some((p) => p.id === id) && !getHouseholdCompanion(id)) return c.json({ error: "A bundled companion can't be changed. Make a copy to edit it." }, 403);
   if (!getHouseholdCompanion(id)) return c.json({ error: "That household companion could not be found." }, 404);
   if (!mayEdit(actor, id)) return c.json({ error: "Only the author or an admin can edit this companion." }, 403);
   const body = c.req.valid("json");

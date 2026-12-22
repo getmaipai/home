@@ -80,7 +80,7 @@ import { heardSongFor, heardSongContextLine } from "@/lib/music/heardSong";
 import { getRobotSoftware } from "@/lib/robotSoftware";
 import { voiceToneLine } from "@/lib/voiceToneHeard";
 import { recentGreetingsNote } from "@/lib/recentGreetings";
-import { companionLayersOf } from "@/lib/robotCompanion";
+import { companionLayersOf, speakerRecognized } from "@/lib/robotCompanion";
 import { pictureInterestsNote } from "@/lib/perception/companionPresence";
 import { LOOK_QUESTION_NOTE } from "@/lib/perception/lookQuestion";
 import { composerHintItem } from "@/lib/composerHint";
@@ -617,7 +617,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
         items.push({ id: `profile-${line.id}`, ...profileItemFor(line), source: "profile", subjects: [], disclosure: line.disclosure });
       }
     }
-    const layers = state.surface === "robot" && state.deviceId ? companionLayersOf(state.deviceId, state.actor, turnAgeBand(state.surface, state.actor, state.speakerEvidence, now, state.deviceId)) : null;
+    const layers = state.surface === "robot" && state.deviceId ? companionLayersOf(state.deviceId, state.actor, turnAgeBand(state.surface, state.actor, state.speakerEvidence, now, state.deviceId), speakerRecognized(state.speakerEvidence, state.actor)) : null;
     const requestedSynthId = layers?.synth?.id ?? state.persona.id;
     const candidateSynth = !anonymous && !temporary ? getSynth(state.actor, requestedSynthId) : null;
     const validRobotSynth = state.surface !== "robot" || !layers?.guise || (!!candidateSynth && candidateSynth.id === state.persona.id);

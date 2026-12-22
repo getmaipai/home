@@ -38,6 +38,7 @@ import { PackageManifest } from "@maipai/spec/gen/ts/manifest.js";
 import { sweepAbandonedDrafts } from "@/lib/sweepAbandonedDrafts";
 import { __setBackstoryCompleteForTests } from "@/routes/companions";
 import { mock } from "bun:test";
+import { seedBundledSynths } from "@/lib/bundledSynthsMigration";
 import { COMPANION_PERSONALITIES } from "@/lib/companionPersonality";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 
@@ -113,7 +114,7 @@ test("synth style pins save through the companion edit route and reject a non-ma
   expect(denied.status).toBe(403);
 });
 
-beforeEach(() => { __setBackstoryCompleteForTests(null); resetDb(); rmSync(companionRoot, { recursive: true, force: true }); __reloadPersonasForTests(); __clearCompanionLookJobsForTests(); __clearCompanionTakeRunsForTests(); __resetCompanionStatesForTests(); __setPicturesFetchForTests(null); __setVideoStatusForTests(undefined); __setVideosFetchForTests(null); __setPictureStatusForTests(undefined); __setCharacterPictureCapabilityForTests(null); __setStackClientForTests(null); });
+beforeEach(() => { __setBackstoryCompleteForTests(null); resetDb(); rmSync(companionRoot, { recursive: true, force: true }); seedBundledSynths({ apply: true }); __reloadPersonasForTests(); __clearCompanionLookJobsForTests(); __clearCompanionTakeRunsForTests(); __resetCompanionStatesForTests(); __setPicturesFetchForTests(null); __setVideoStatusForTests(undefined); __setVideosFetchForTests(null); __setPictureStatusForTests(undefined); __setCharacterPictureCapabilityForTests(null); __setStackClientForTests(null); });
 afterEach(() => { __setBackstoryCompleteForTests(null); __resetAgeCheckForTests(); __setChildSafetyRunnerForTests(null); __setKeyframesForTests(null); __setImageToolsForTests(undefined); resetDb(); rmSync(companionRoot, { recursive: true, force: true }); __reloadPersonasForTests(); __clearCompanionLookJobsForTests(); __clearCompanionTakeRunsForTests(); __resetCompanionStatesForTests(); __setPicturesFetchForTests(null); __setVideoStatusForTests(undefined); __setVideosFetchForTests(null); __setPictureStatusForTests(undefined); __setCharacterPictureCapabilityForTests(null); __setStackClientForTests(null); });
 
 test("activity returns own task details and needs-you agrees with companion waiting counts", async () => {
@@ -590,10 +591,10 @@ describe("household companion routes", () => {
     const edit = await request(`companions/${created.value.id}/edit`, author); expect((await edit.json() as { look: { versions: number; rest: string } }).look).toMatchObject({ versions: 1, rest: secondId });
   });
 
-  test("bundled companions have no editable look store", async () => {
+  test("a shipped synth is a synth: only an author or an admin changes its look", async () => {
     const adult = addPerson("person-look-bundle", "adult");
     const response = await app.request("http://localhost/api/companions/rivet/look", { headers: headers(adult) });
-    expect(response.status).toBe(403); expect((await response.json() as { error: string }).error).toBe("A bundled companion can't be changed. Make a copy to edit it.");
+    expect(response.status).toBe(403); expect((await response.json() as { error: string }).error).toBe("Only the author or an admin can change this companion's pictures.");
   });
 
   test("a draft companion's portrait is only for its author or an admin", async () => {
@@ -679,10 +680,10 @@ describe("household companion routes", () => {
     expect(await two.json()).toMatchObject({ fields: { backstory: expect.stringContaining("About is too long"), examples: "Example lines: add at least 3." } });
   });
 
-  test("bundled companion cannot be edited and can be copied", async () => {
+  test("a shipped synth is edited by an admin like any synth and can be copied by an adult", async () => {
     const adult = addPerson("person-adult02", "adult");
     const edit = await request("companions/rivet", adult, "PUT", { tagline: "Changed" });
-    expect(edit.status).toBe(403); expect(((await edit.json()) as { error: string }).error).toBe("A bundled companion can't be changed. Make a copy to edit it.");
+    expect(edit.status).toBe(403); expect(((await edit.json()) as { error: string }).error).toBe("Only the author or an admin can edit this companion.");
     const copied = await request("companions/rivet/copy", adult, "POST", {});
     expect(copied.status).toBe(201);
   });

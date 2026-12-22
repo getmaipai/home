@@ -3,7 +3,6 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadManifestOnly } from "@/lib/plugins";
 import {
-  copyBundledCompanion,
   createHouseholdCompanion,
   deleteHouseholdCompanion,
   getHouseholdCompanion,
@@ -87,17 +86,6 @@ describe("household companion store", () => {
       expect(deleteHouseholdCompanion(id)).toBe(false);
       expect(setHouseholdCompanionAudience(id, "adult").ok).toBe(false);
       expect(setHouseholdCompanionStatus(id, "ready").ok).toBe(false);
-      expect(copyBundledCompanion(id, author).ok).toBe(false);
-    }
-  });
-
-  test("copying rivet creates an adult draft named Rivet (copy)", () => {
-    const result = copyBundledCompanion("rivet", author);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.companion?.display_name).toBe("Rivet (copy)");
-      expect(result.value.companion?.audience).toBe("adult");
-      expect(result.value.companion?.status).toBe("draft");
     }
   });
 

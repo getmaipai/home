@@ -138,8 +138,9 @@ export function personaFromManifest(id: string, manifest: import("@maipai/spec/g
 function loadPersonaCatalog(): Persona[] {
   const out: Persona[] = [];
   for (const id of [...listPackageIds()].sort()) {
-    const loaded = loadManifestOnly(id);
-    if (loaded.ok) { const persona = personaFromManifest(id, loaded.value); if (persona) out.push(persona); }
+    // A shipped synth's household folder (the boot seeds one) wins over the package it came from.
+    const loaded = loadManifestOnly(id), manifest = getHouseholdCompanion(id) ?? (loaded.ok ? loaded.value : null);
+    if (manifest) { const persona = personaFromManifest(id, manifest); if (persona) out.push(persona); }
   }
   const bundledIds = new Set(listPackageIds());
   for (const id of listHouseholdCompanionIds()) if (!bundledIds.has(id)) { const manifest = getHouseholdCompanion(id); if (manifest) { const persona = personaFromManifest(id, manifest); if (persona) out.push(persona); } }

@@ -220,7 +220,7 @@ test("the household detail shows settings icon and copy actions", async () => {
   
   expect(saved).toEqual([]);
   expect(view.getByRole("button", { name: "Chat with Sprout" })).toBeTruthy();
-  expect(view.getByText("Household synth")).toBeTruthy();
+  expect(view.getByText("Synth")).toBeTruthy();
   expect(view.getAllByText("Anyone in the family, including kids.").length).toBeGreaterThan(0);
   expect(view.getByRole("tab", { name: "Activity" })).toBeTruthy();
   expect(view.getByRole("tab", { name: "About" })).toBeTruthy();
@@ -272,16 +272,6 @@ test("synth page hides Credits and Life when both are empty", async () => {
   await view.findByRole("heading", { name: "About" });
   expect(view.queryByRole("heading", { name: "Credits" })).toBeNull();
   expect(view.queryByRole("heading", { name: "Life" })).toBeNull();
-});
-
-test("a bundled companion makes editing through a copy clear", async () => {
-  api.companion = async () => detail({ is_household: false, can_edit: false, can_copy: true });
-  const view = open("/companions/lively-child");
-  await waitFor(() => expect(view.getByRole("tab", { name: "Activity" })).toBeTruthy());
-  fireEvent.mouseDown(view.getByRole("tab", { name: "About" }), { button: 0 });
-  expect(view.getByRole("button", { name: "Customize a copy" })).toBeTruthy();
-  expect(view.getByText("This synth comes with Home, so it can't be changed. Make a copy and edit that.")).toBeTruthy();
-  expect(view.queryByRole("link", { name: "Synth settings" })).toBeNull();
 });
 
 test("a refused save shows the sentence from the hub", async () => {

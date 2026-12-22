@@ -20,7 +20,7 @@ import { conversations } from "@/db/schema";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { getDeviceSettingValue, setValue } from "@/lib/settings";
 import { ROBOT_COMPANION_KEY } from "@/lib/robotCompanion";
-import { copyBundledCompanion } from "@/lib/householdCompanions";
+import { seedBundledSynths } from "@/lib/bundledSynthsMigration";
 import { writeFileSync } from "node:fs";
 
 const invented = { display_name: "Moss", formality: "neutral", complexity: "standard", engagement: "balanced", filler_density: "light", audience: "all", status: "ready", voice_id: "voice-moss", examples: ["Hello there.", "Good to see you.", "Let me think."] } as const;
@@ -187,7 +187,8 @@ describe("LINK-01 linked companions", () => {
     const own = { display_name: row.displayName, person_id: row.id };
     const synthBlock = (base: string) => ({ forked_from: base, private_to: row.id, owner_person_id: row.id }) as never;
     const f1 = copyHouseholdCompanion(householdBase, own, { keepAudience: true, keepStatus: true, synth: synthBlock(householdBase) });
-    const f2 = copyBundledCompanion(bundledBase, own, { keepAudience: true, keepStatus: true, synth: synthBlock(bundledBase) });
+    seedBundledSynths({ apply: true });
+    const f2 = copyHouseholdCompanion(bundledBase, own, { keepAudience: true, keepStatus: true, synth: synthBlock(bundledBase) });
     if (!f1.ok || !f2.ok) throw new Error("fork setup failed");
     updateHouseholdCompanion(f1.value.id, { tagline: "Household fork tweak" });
     reloadPersonas();

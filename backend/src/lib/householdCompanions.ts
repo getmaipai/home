@@ -20,9 +20,16 @@ export type CompanionCopyOptions = { keepAudience?: boolean; keepStatus?: boolea
 const ID_PATTERN = /^hc-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** spec/schemas/synth.schema.json owner_person_id (the shape lib/id.ts makes). */
 const SPEC_PERSON_ID = /^person-[a-z0-9]{6,}$/;
-function validId(id: string): boolean { return ID_PATTERN.test(id) && id.length <= 40; }
+/** The ids of the companion packages Home ships (Buddy, MaiPai, Nova, ...). They are ordinary synths now (docs/design/bundled-synths-and-bots-2026-12-22.md): each keeps its package id as its synth id, so every key that names it stays valid. */
+let bundledIdCache: ReadonlySet<string> | null = null;
+export function bundledSynthIds(): ReadonlySet<string> {
+  if (!bundledIdCache) bundledIdCache = new Set([...listPackageIds()].sort().filter((id) => { const loaded = loadManifestOnly(id); return loaded.ok && loaded.value.kind === "companion" && !!loaded.value.companion; }));
+  return bundledIdCache;
+}
+export function isBundledSynthId(id: string): boolean { return bundledSynthIds().has(id); }
+function validId(id: string): boolean { return (ID_PATTERN.test(id) && id.length <= 40) || isBundledSynthId(id); }
 function folder(id: string): string | null { return validId(id) ? join(root(), id) : null; }
-/** The on-disk directory for a valid household companion. Bundled companions have no such directory. */
+/** The on-disk directory for a valid household synth or link (a shipped synth has one once the boot has seeded it). */
 export function householdCompanionFolder(id: string): string | null { return folder(id); }
 /** A real synth's own manifest.json; never a link. */
 function readReal(id: string): Manifest | null {
@@ -286,7 +293,7 @@ export function saveHouseholdCompanionPersonality(id: string, patch: Partial<Com
   return write({ ...current, companion: { ...current.companion, ...fields } });
 }
 export function deleteHouseholdCompanion(id: string): boolean {
-  const dir = folder(id); if (!dir || !read(id)) return false;
+  const dir = folder(id); if (!dir || !read(id) || isBundledSynthId(id)) return false; // a shipped synth would only be seeded again at the next boot
   try {
     const remove = sqlite.transaction(() => {
       const rows = sqlite.query("SELECT id FROM memory_records WHERE scope = 'companion' AND companion_id = ? AND deleted_at IS NULL").all(id) as Array<{ id: string }>;
@@ -298,12 +305,9 @@ export function deleteHouseholdCompanion(id: string): boolean {
     return true;
   } catch { return false; }
 }
-export function copyBundledCompanion(bundledId: string, author: CompanionAuthor, options: CompanionCopyOptions = {}): { ok: true; value: Manifest } | { ok: false; error: string } {
-  const loaded = loadManifestOnly(bundledId);
-  if (!loaded.ok || loaded.value.kind !== "companion" || !loaded.value.companion) return { ok: false, error: "That bundled companion could not be found." };
-  const source = loaded.value.companion;
-  return copyCompanion(source, author, options);
-}
+/** Boot seeding of a shipped synth (bundledSynthsMigration.ts only): writes `companions/<id>/manifest.json` when the id is a shipped one. */
+export function seedBundledSynth(manifest: Manifest): WriteResult { return isBundledSynthId(manifest.id) ? write(manifest) : { ok: false, error: "That is not a shipped synth." }; }
+export function readSeededBundledSynth(id: string): Manifest | null { return isBundledSynthId(id) ? readReal(id) : null; }
 export function copyHouseholdCompanion(sourceId: string, author: CompanionAuthor, options: CompanionCopyOptions = {}): { ok: true; value: Manifest } | { ok: false; error: string } {
   const manifest = read(sourceId);
   if (!manifest?.companion) return { ok: false, error: "That household companion could not be found." };

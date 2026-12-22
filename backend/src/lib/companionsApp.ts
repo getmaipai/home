@@ -14,7 +14,7 @@ import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings"
 import { companionVoiceKey } from "@/settings/companionVoiceKeys";
 import { companionSettingKey } from "@maipai/spec/voice/ts/speechSounds.js";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
-import { getHouseholdCompanion, householdCompanionAuthorId, listHouseholdCompanionIds, listLinksFor, readLink } from "@/lib/householdCompanions";
+import { isBundledSynthId, getHouseholdCompanion, householdCompanionAuthorId, listHouseholdCompanionIds, listLinksFor, readLink } from "@/lib/householdCompanions";
 import type { PersonRow } from "@/types";
 import { readLook } from "@/lib/companionLook";
 import { getDeviceSettingValue } from "@/lib/settings";
@@ -91,8 +91,10 @@ function dialsOf(persona: Persona): Dial[] {
 }
 
 function manifestOf(id: string) {
+  const household = getHouseholdCompanion(id);
+  if (household) return household; // a shipped synth's household copy wins over its package
   const loaded = loadManifestOnly(id);
-  return loaded.ok && loaded.value.kind === "companion" ? loaded.value : getHouseholdCompanion(id);
+  return loaded.ok && loaded.value.kind === "companion" ? loaded.value : null;
 }
 
 /** The person's chosen companion id. A choice the person's type no longer allows reads as the plain default, like the turn does. */
@@ -171,7 +173,7 @@ export function listCompanionCards(person: PersonRow, admin = false): CompanionC
   for (const link of listLinksFor(person.id)) held.add(link.id);
   for (const id of listHouseholdCompanionIds()) {
     const household = getHouseholdCompanion(id);
-    if (household?.companion && householdCompanionAuthorId(id) === person.id) held.add(id);
+    if (household?.companion && !isBundledSynthId(id) && householdCompanionAuthorId(id) === person.id) held.add(id);
   }
   const cards = usable.filter((persona) => held.has(persona.id)).map((persona) => cardOf(person, persona));
   const seen = new Set(cards.map((card) => card.id));
