@@ -19,7 +19,8 @@ import type { Database } from "bun:sqlite";
 // MEM-01: memory_records.evidence
 // CODE-12: mcp_connectors table with tool pins
 // CODE-13: coding_sessions unattended cycle history
-export const CURRENT_SCHEMA_VERSION = 209;
+// CODE-07: conversations.coding_session_id (one attached coding workspace per chat)
+export const CURRENT_SCHEMA_VERSION = 210;
 
 export class SchemaTooNewError extends Error {
   constructor(

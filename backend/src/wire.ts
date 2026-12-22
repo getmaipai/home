@@ -561,6 +561,7 @@ export type ConversationRow = typeof conversations.$inferSelect;
  * conversation_turns, not stored on the row itself. */
 export interface ConversationSummary {
   id: string;
+  coding_session_id: string | null;
   surface: string;
   placement: "chat" | "side";
   companion_id: string | null;

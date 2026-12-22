@@ -8,7 +8,7 @@ import { ReplyFeedback } from "@maipai/spec/gen/ts/reply-feedback.js";
 import { TurnArtifact } from "@maipai/spec/gen/ts/turn-artifact.js";
 import { requireAuth } from "@/middleware/auth";
 import { db, sqlite } from "@/db";
-import { conversationTurns, replyFeedback } from "@/db/schema";
+import { conversationTurns, replyFeedback, conversations, codingSessions } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { canAccessPerson } from "@/lib/access";
 import { projectDocument } from "@/lib/composer";
@@ -52,6 +52,8 @@ import { resolvePersona as resolvePersonaRecord } from "@/lib/persona";
 import type { AppEnv, PersonRow } from "@/types";
 import type { Surface } from "@/lib/turnShared";
 import { apiError } from "@/lib/apiErrorCopy";
+import { audienceBand } from "@/lib/audience";
+import { isNull } from "drizzle-orm";
 
 export const conversationsRoutes = apiRouter();
 
@@ -510,6 +512,28 @@ conversationsRoutes.get("/:id/turns", requireAuth, async (c) => {
   const result = listConversationTurns(actor, c.req.param("id"), { since });
   if (!result.ok) return refuseWith(c, result);
   return c.json(result.value);
+});
+
+const workspaceRoute = createRoute({
+  method: "put", path: "/{id}/workspace", tags: ["Conversations"], summary: "Attach a coding workspace to a conversation",
+  middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "conv-example123"), body: { required: true, content: { "application/json": { schema: z.object({ session_id: z.string().nullable() }).strict() } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ coding_session_id: z.string().nullable() }) } }, description: "The conversation workspace attachment." }, ...errorResponses({ 400: "Temporary conversation or invalid request", 401: "Sign in first", 403: "Children and teens cannot attach workspaces", 404: "Conversation or owned coding session not found" }) },
+});
+conversationsRoutes.openapi(workspaceRoute, (c) => {
+  const actor = c.get("person");
+  if (audienceBand(actor) !== "adult") return c.json({ error: "Children and teens cannot attach a workspace. Ask an adult to use Code in a regular chat." }, 403);
+  const { id } = c.req.valid("param");
+  if (isTemporaryConversation(id)) return c.json({ error: "Workspaces are not available in temporary chats. Start a regular chat to attach one." }, 400);
+  const conversation = db.select().from(conversations).where(eq(conversations.id, id)).get();
+  if (!conversation || conversation.personId !== actor.id || conversation.status === "deleted") return c.json({ error: "Conversation not found." }, 404);
+  const sessionId = c.req.valid("json").session_id;
+  if (sessionId !== null) {
+    const session = db.select({ id: codingSessions.id }).from(codingSessions).where(and(eq(codingSessions.id, sessionId), eq(codingSessions.personId, actor.id), isNull(codingSessions.deletedAt))).get();
+    if (!session) return c.json({ error: "Coding session not found." }, 404);
+  }
+  db.update(conversations).set({ codingSessionId: sessionId, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(conversations.id, id)).run();
+  return c.json({ coding_session_id: sessionId }, 200);
 });
 
 // PROJECTS-01a: converted to @hono/zod-openapi when touched; one field

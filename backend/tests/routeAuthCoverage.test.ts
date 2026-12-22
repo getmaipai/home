@@ -19,6 +19,7 @@ const WRITE_ROUTE_ALLOWLIST: Array<{ method: string; path: string; reason: strin
   { method: "POST", path: "/api/auth/totp/challenge", reason: "TOTP challenge completes a pending primary-factor sign-in" },
   { method: "POST", path: "/api/code/computers/pair", reason: "a computer redeems a one-time pairing code that a signed-in person made; home network only" },
   { method: "POST", path: "/api/client-errors", reason: "client error reporting is a bounded anonymous diagnostic intake" },
+  { method: "PUT", path: "/api/conversations/:id/workspace", reason: "conversation workspace attachment requires the owning signed-in adult" },
 ];
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);

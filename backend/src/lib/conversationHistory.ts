@@ -882,6 +882,7 @@ export function listTemporaryConversations(actor: PersonRow, personId?: string, 
     .filter(({ conversation }) => conversation.person === target && (placement === "all" || conversation.placement === placement))
     .map(({ conversation, turns }) => ({
       id: conversation.id,
+      coding_session_id: null,
       surface: conversation.surface,
       placement: conversation.placement,
       companion_id: conversation.companion_id,
@@ -1800,6 +1801,7 @@ export const resumeConversation = sqlite.transaction((actor: PersonRow, id: stri
 function toConversationSummary(row: ConversationRow, turnCount: number, lastTurnAt: string | null): ConversationSummary {
   return {
     id: row.id,
+    coding_session_id: row.codingSessionId ?? null,
     surface: row.surface,
     placement: row.placement as ConversationSummary["placement"],
     companion_id: row.companionId,
@@ -2007,7 +2009,7 @@ export function getConversation(actor: PersonRow, id: string): ConversationOpRes
   if (!row || row.status === "deleted" || !canAccessPerson(actor, row.personId)) {
     return { ok: false, status: 404, error: "conversation not found" };
   }
-  return { ok: true, value: toConversationRecord(row) };
+  return { ok: true, value: { ...toConversationRecord(row), coding_session_id: row.codingSessionId ?? null } as Conversation & { coding_session_id: string | null } };
 }
 
 /** Every memory record whose provenance (memoryJudge.ts's and the

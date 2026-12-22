@@ -660,6 +660,8 @@ export const conversations = sqliteTable(
     surface: text("surface").notNull(),
     placement: text("placement").notNull().default("chat"),
     mode: text("mode").notNull().default("chat"), // chat|research
+    // CODE-07: one owner-managed coding workspace attached to this chat.
+    codingSessionId: text("coding_session_id").references(() => codingSessions.id, { onDelete: "set null" }),
     companionId: text("companion_id"),
     title: text("title"),
     pinned: integer("pinned", { mode: "boolean" }).notNull().default(false),
