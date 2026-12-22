@@ -1,4 +1,5 @@
 import { computeVoiceVerdict } from "@/lib/voiceMatch";
+import { armHoldingLine } from "@/lib/robotHoldingLine";
 import { noteVoiceActivity } from "@/lib/familyActivity";
 // Bridges the duplex socket session onto Home's turn pipeline so a full-
 // duplex conversation runs through the same safety, child gates and
@@ -408,11 +409,17 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     let wake: () => void = () => {};
     const slow = new Promise<void>((resolve) => { wake = resolve; });
     const stopListening = robotDeviceId ? onSlowLook(robotDeviceId, (line) => { filler = line; wake(); }) : () => {};
+    // HOLDING-LINE-01: the big model is slow with its first words; the small one says a short holding line so the person knows they were heard.
+    let started = false;
+    const stopHolding = robotDeviceId && process.env.MAIPAI_ROBOT_HOLDING_LINE !== "off"
+      ? armHoldingLine({ text, silent: () => !started, onLine: (line) => { if (filler === null) { filler = line; wake(); } } })
+      : () => {};
     async function* orFiller<T>(pending: Promise<T>): AsyncGenerator<string, T> {
       await Promise.race([pending.then(() => {}, () => {}), slow]);
       if (filler !== null) {
         const line = filler;
         filler = null;
+        started = true;
         yield line;
       }
       return pending;
@@ -422,12 +429,14 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
       if (!result.ok) {
         spoken = "I could not answer that. Please try again.";
+        started = true;
         yield spoken;
         return;
       }
       if (result.kind === "immediate") {
         conversationId = result.value.conversation_id;
         spoken = result.value.reply.text;
+        started = true;
         yield spoken;
         return;
       }
@@ -457,15 +466,18 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
           }
           passCues();
           fullText += step.value;
+          started = true;
           yield step.value;
         }
       } catch (err) {
         if (err instanceof StreamSafetyRefusal) {
           finalizeOnce(fullText.trim(), err.safety);
+          started = true;
           yield safetyRefusalLine(speakerAgeBand(actor, new Date()), err.safety.categories);
         } else {
           const released = fullText.trim();
           if (released !== "") finalizeOnce(released);
+          started = true;
           yield "I could not finish that answer. Please try again.";
         }
       } finally {
@@ -475,6 +487,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       }
     } finally {
       stopListening();
+      stopHolding();
       if (addressed) addressed.robotReplied(spoken);
     }
   }
