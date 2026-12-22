@@ -13,6 +13,7 @@ const network = JSON.parse(readFileSync(join(import.meta.dir, "../node_modules/@
   routes: Array<{ method: string; path: string; grant: string }>;
 };
 const migration = readFileSync(join(import.meta.dir, "../src/db/migrations/0268_robot_capability_scope.sql"), "utf8");
+const backfill = readFileSync(join(import.meta.dir, "../src/db/migrations/0270_robot_capability_backfill.sql"), "utf8");
 
 beforeEach(resetDb);
 
@@ -46,5 +47,23 @@ describe("robot capability scope", () => {
     for (const sql of statements) db.run(sql);
     expect(db.select({ id: devices.id, capabilities: devices.capabilities }).from(devices).all()).toEqual(once);
     expect(once.find((row) => row.id === "legacy")?.capabilities).toBe('["no_vendor_login","mic","speaker","screen","camera"]');
+  });
+
+  test("migration 0270 gives every already-paired robot with no capabilities the grants its routes need, once", () => {
+    const personId = newPersonId();
+    const now = new Date().toISOString();
+    db.insert(people).values({ id: personId, displayName: "Sage", role: "owner", avatarSeed: personId, source: "hub", createdAt: now, updatedAt: now, hlc: nextHlc() }).run();
+    db.insert(devices).values([
+      { id: "reachy", personId, kind: "robot", name: "Reachy", capabilities: "[]", createdAt: now, updatedAt: now, hlc: nextHlc() },
+      { id: "scoped", personId, kind: "robot", name: "Scoped", capabilities: '["camera"]', createdAt: now, updatedAt: now, hlc: nextHlc() },
+      { id: "tv", personId, kind: "tv", name: "TV", capabilities: "[]", createdAt: now, updatedAt: now, hlc: nextHlc() },
+    ]).run();
+    for (const sql of backfill.split("--> statement-breakpoint").map((part) => part.trim()).filter(Boolean)) db.run(sql);
+    const once = db.select({ id: devices.id, capabilities: devices.capabilities }).from(devices).all();
+    for (const sql of backfill.split("--> statement-breakpoint").map((part) => part.trim()).filter(Boolean)) db.run(sql);
+    expect(db.select({ id: devices.id, capabilities: devices.capabilities }).from(devices).all()).toEqual(once);
+    expect(once.find((row) => row.id === "reachy")?.capabilities).toBe('["mic","speaker","screen","camera"]');
+    expect(once.find((row) => row.id === "scoped")?.capabilities).toBe('["camera"]');
+    expect(once.find((row) => row.id === "tv")?.capabilities).toBe("[]");
   });
 });

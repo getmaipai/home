@@ -1884,6 +1884,13 @@
       "when": 1799000000008,
       "tag": "0269_coding_measure_first_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 269,
+      "version": "6",
+      "when": 1799000000009,
+      "tag": "0270_robot_capability_backfill",
+      "breakpoints": true
     }
   ]
 }
