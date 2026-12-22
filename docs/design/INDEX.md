@@ -33,6 +33,7 @@ and a proposed design; otherwise the household IP gets blocked.
 | [perception-rule-drafts-2026-12-17.md](perception-rule-drafts-2026-12-17.md) | approved drafts are RULES.md I9 to I17; D7 narrowed to I18, D8 turned down | none |
 | [grounded-answers-2026-12-09.md](grounded-answers-2026-12-09.md) | current; the quote-backed support verdict after a search | GROUNDED-ANSWERS-01 |
 | [attentive-listening-2026-12-08.md](attentive-listening-2026-12-08.md) | current; the no-wake-word speak gate | ATTENTIVE-01 |
+| [notes-2026-12-22.md](notes-2026-12-22.md) | current; markdown vaults, memory vs notes, tools and doors | HOME-08 |
 | [hear-over-media-2026-12-15.md](hear-over-media-2026-12-15.md) | proposed; hearing a person over a video or TV, offline bench | ATTENTIVE-01 |
 | [robot-attend-and-scan-2026-12-15.md](robot-attend-and-scan-2026-12-15.md) | sounds and scan decided (RULES.md A5), not built; natural attention and modes proposed, movement allowed by I9; reviewed and restructured 2026-12-17 | ATTENTIVE-01, -03, -04; PERCEPT-39 to -42 proposed in the delivery plan |
 | [voice-v1-v2-build-2026-11-05.md](voice-v1-v2-build-2026-11-05.md) | current; how V1 Voiceover and V2 Change voice are built | AUDIO-PARITY-01 (V1, V2) |
