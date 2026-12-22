@@ -67,6 +67,8 @@ async function defaultLook(jpeg: Uint8Array, sourceId: string): Promise<LookObje
   const form = new FormData();
   form.append("image", new Blob([new Uint8Array(jpeg)], { type: "image/jpeg" }), "frame.jpg");
   form.append("source", sourceId);
+  // Every detector class, so a door camera names cars, trucks and buses; a Stack without the option ignores it.
+  form.append("vocabulary", "all");
   try { return readLookObjects(await getStackClient().look(form, { signal: AbortSignal.timeout(5_000) })); } catch { return []; }
 }
 
