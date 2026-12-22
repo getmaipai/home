@@ -2,6 +2,7 @@
 // (docs/design/recognition-service-2026-12-22.md section 1). Pictures stay in memory; nothing here is stored or logged.
 import { createRoute, z } from "@hono/zod-openapi";
 import { createMiddleware } from "hono/factory";
+import { bodyLimit } from "hono/body-limit";
 import { getCookie } from "hono/cookie";
 import type { Context } from "hono";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -29,6 +30,8 @@ const recent = () => (deps.recent ?? recentFrigateRecognitions)().slice(-50).rev
 export const MAX_PICTURE_BYTES = 4 * 1024 * 1024;
 const WANT = ["objects", "people", "vehicles", "plates", "packages", "carriers"] as const;
 const isAdult = (person: PersonRow) => person.role !== "guest" && isAdultRole(person.role) && audienceBand(person) === "adult";
+/** Refuses an oversized body before it is buffered: the picture limit plus room for the form and the request JSON. */
+const capBody = bodyLimit({ maxSize: MAX_PICTURE_BYTES + 256 * 1024, onError: (c) => c.json({ error: "The picture is over 4 MB. Send a smaller JPEG." }, 413) });
 const isJpeg = (b: Uint8Array) => b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 
 type Caller = { surface: "chat" | "robot" | "agent"; person: PersonRow; deviceId?: string };
@@ -67,7 +70,7 @@ const fail = (description: string) => ({ content: { "application/json": { schema
 perceptionRoutes.openapi(createRoute({
   method: "post", path: "/recognize", tags: ["Perception"], summary: "Recognize one JPEG picture with the household's recognition service",
   description: "Multipart: `request` (RecognitionRequest JSON, media.kind inline) and `picture` (one JPEG, at most 4 MB). A signed-in adult, a paired robot, or a `perception` API key. Answers a RecognitionResult; the picture is kept in memory only.",
-  middleware: [door] as const,
+  middleware: [capBody, door] as const,
   request: { body: { required: true, content: { "multipart/form-data": { schema: z.object({ request: z.string(), picture: z.any().openapi({ type: "string", format: "binary" }) }) } } } },
   responses: { 200: { content: { "application/json": { schema: z.record(z.string(), z.unknown()) } }, description: "The RecognitionResult." }, 400: fail("The request field is missing or not a RecognitionRequest."), 403: fail("This person or key may not use recognition."), 413: fail("The picture is over 4 MB."), 415: fail("The picture is not a JPEG."), ...errorResponses({ 401: "Sign in, or send a perception API key." }) },
 }), async (c) => {
@@ -101,12 +104,13 @@ function mcpServerFor(caller: Caller): McpServer {
   const server = new McpServer({ name: "maipai-home-perception", version: "1.0.0" });
   server.registerTool("recognize", {
     description: "Recognize one JPEG picture: people (never named for an agent), vehicles and plates, packages, delivery carriers, and a one-line narration.",
-    inputSchema: { image_base64: z.string().min(4), want: z.array(z.enum(WANT)).optional(), zone: z.string().max(80).optional() },
+    inputSchema: { image_base64: z.string().min(4).max(Math.ceil(MAX_PICTURE_BYTES / 3) * 4 + 4), want: z.array(z.enum(WANT)).optional(), zone: z.string().max(80).optional() },
   }, async ({ image_base64, want, zone }) => {
     const bytes = new Uint8Array(Buffer.from(image_base64, "base64"));
     if (bytes.length > MAX_PICTURE_BYTES || !isJpeg(bytes)) return { isError: true, content: [{ type: "text", text: "Send one JPEG picture of at most 4 MB, base64 encoded." }] };
-    const parsed = RecognitionRequest.parse({ source_id: "source-agent", media: { kind: "inline" }, context: { surface: "agent", asker_id: null, learn: false, ...(want ? { want } : {}) }, ...(zone ? { hints: { zones: [zone] } } : {}) });
-    return { content: [{ type: "text", text: JSON.stringify(await recognizeFor(caller, parsed, bytes)) }] };
+    const parsed = RecognitionRequest.safeParse({ source_id: "source-agent", media: { kind: "inline" }, context: { surface: "agent", asker_id: null, learn: false, ...(want ? { want } : {}) }, ...(zone ? { hints: { zones: [zone] } } : {}) });
+    if (!parsed.success) return { isError: true, content: [{ type: "text", text: "The want list or zone is not valid. Use the listed want values and a short zone name." }] };
+    return { content: [{ type: "text", text: JSON.stringify(await recognizeFor(caller, parsed.data, bytes)) }] };
   });
   server.registerTool("recent_camera_events", { description: "The newest camera recognitions held in memory, newest first (at most 50)." },
     async () => ({ content: [{ type: "text", text: JSON.stringify(recent()) }] }));
@@ -114,7 +118,7 @@ function mcpServerFor(caller: Caller): McpServer {
 }
 
 export const perceptionMcpRoutes = apiRouter();
-perceptionMcpRoutes.all("/", requireApiKey("perception"), async (c) => {
+perceptionMcpRoutes.all("/", bodyLimit({ maxSize: 8 * 1024 * 1024, onError: (c) => c.json({ error: "The request is over 8 MB. Send a picture of at most 4 MB." }, 413) }), requireApiKey("perception"), async (c) => {
   if (keyOriginOf(getClientIp(c))?.place !== "home_network") return c.json({ error: "The MCP door answers on the home network only. Connect from inside the home." }, 403);
   const caller = callerOf(c);
   if ("refuse" in caller) return c.json({ error: caller.refuse }, 403);
