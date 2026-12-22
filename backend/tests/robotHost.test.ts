@@ -1,7 +1,7 @@
 import { describe, expect, test, beforeEach, afterEach } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createConnection } from "node:net";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -12,7 +12,7 @@ import { resetDb } from "./reset-db";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { __resetQuickConnectForTests } from "@/lib/quickConnect";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
-import { __resetSidecarsForTests, __setSidecarTimingForTestsOnly, getSidecar, listSidecars, registerSidecar, unregisterSidecar, stopSidecar } from "@/lib/sidecars";
+import { __resetSidecarsForTests, __setSidecarTimingForTestsOnly, getSidecar, getSidecarCommand, listSidecars, registerSidecar, unregisterSidecar, stopSidecar } from "@/lib/sidecars";
 import { needStates } from "@/lib/statusApps";
 import { __resetFixHandlersForTests, listIssues, fixIssue } from "@/lib/issues";
 import { createRobotHost, forgetRobotHost, startRobotHosts, stopRobotHosts, listRobotHostStatusApps, __resetRobotHostsForTests, __setRobotHostReleaseForTests } from "@/lib/robotHost";
@@ -119,6 +119,22 @@ describe("createRobotHost", () => {
     expect(new Set(all).size).toBe(all.length);
     expect(all.every((port) => port >= 62900 && port <= 62999)).toBe(true);
     expect(Object.keys(a.ports).sort()).toEqual(["avatar", "vision", "voice"]);
+  });
+
+  test("gateway hosts include control and use the exact pinned-spec gateway CLI", async () => {
+    const { id } = await owner();
+    process.env.MAIPAI_BOT_HOST_COMMAND = "/usr/local/bin/maipai-bot-host";
+    const { deviceId, ports } = await createRobotHost({ label: "Gateway", personId: id, serve: "gateway" });
+    expect(Object.keys(ports)).toContain("control");
+    const command = getSidecarCommand(`robot-host:${deviceId}`)!;
+    expect(command.slice(1, 4)).toEqual(["run", "--gateway", "--device-id"]);
+    expect(command).toEqual([
+      command[0]!, "run", "--gateway", "--device-id", deviceId,
+      "--roles", "control", "--ports", `control:${ports.control}`,
+      "--spec-dir", dirname(require.resolve("@maipai/spec/package.json")),
+      "--home-port", String(Number(command.at(-1))),
+    ]);
+    delete process.env.MAIPAI_BOT_HOST_COMMAND;
   });
 
   test("refuses while Robots is off", async () => {

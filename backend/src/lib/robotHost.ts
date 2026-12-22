@@ -5,6 +5,7 @@ import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { createServer, createConnection, type Server } from "node:net";
 import { readFileSync, writeFileSync, readdirSync, existsSync, rmSync, chmodSync, renameSync } from "node:fs";
 import { join } from "node:path";
+import { dirname } from "node:path";
 import { dataDir } from "@/lib/paths";
 import { createHostedRobot, deleteDevice, getDeviceById, listDevicesByKind } from "@/lib/devices";
 import { deviceHasToken } from "@/lib/deviceTokens";
@@ -24,6 +25,7 @@ const roots = join(dataDir, "robots");
 const configs = new Map<string, HostRecord>();
 const sidecarId = (deviceId: string): string => `robot-host:${deviceId}`;
 const sha256 = (value: string): Buffer => createHash("sha256").update(value).digest();
+const specDir = dirname(require.resolve("@maipai/spec/package.json"));
 
 let releaseForTests: (() => Promise<{ dir: string }>) | null = null;
 /** Test-only: replaces the Bot app release lookup with a stand-in directory. */
@@ -97,12 +99,17 @@ async function releasePort(port: number): Promise<void> {
   await new Promise<void>((resolve) => server.close(() => resolve()));
 }
 async function holdHostPorts(host: HostRecord): Promise<void> {
+  for (const port of Object.values(host.ports)) await releasePort(port);
+  // A listener on another address (a stranger on 127.0.0.1) does not stop a 0.0.0.0 trial bind on every platform,
+  // so look for a live listener first, as before; our own old child gets a moment to let go.
+  await waitForOwnPortsToClear(host, 3000);
+  const taken = await firstPortInUse(host);
+  if (taken !== null) throw new Error(`port-in-use:${taken}`);
   for (const port of Object.values(host.ports)) {
-    if (leases.has(port)) continue;
     const server = createServer();
     try {
       await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(port, "0.0.0.0", resolve); });
-      leases.set(port, server);
+      await new Promise<void>((resolve) => server.close(() => resolve()));
     } catch {
       server.close();
       throw new Error(`port-in-use:${port}`);
@@ -210,7 +217,7 @@ function register(host: HostRecord, releaseDir: string): void {
   const gateway = host.serve === "gateway";
   const roles = rolesFor(host.deviceId, gateway ? "gateway" : "translating");
   const portArgs = gateway
-    ? ["--gateway", "--device-id", host.deviceId, "--roles", roles.join(","), "--ports", Object.entries(host.ports).map(([role, port]) => `${role}:${port}`).join(","), "--spec-dir", join(process.cwd(), "node_modules/@maipai/spec"), "--home-port", String(homePort())]
+    ? ["--gateway", "--device-id", host.deviceId, "--roles", roles.join(","), "--ports", Object.entries(host.ports).map(([role, port]) => `${role}:${port}`).join(","), "--spec-dir", specDir, "--home-port", String(homePort())]
     : ["--data-dir", join(roots, host.deviceId), "--hub-url", `http://127.0.0.1:${homePort()}`, "--voice-port", String(host.ports.voice), "--avatar-port", String(host.ports.avatar), "--vision-port", String(host.ports.vision), "--label", host.label];
   const executable = gateway ? process.env.MAIPAI_BOT_HOST_COMMAND : join(releaseDir, "bot/bin/maipai-bot-host");
   if (gateway && !executable) throw new Error("The robot gateway command is not configured. Set MAIPAI_BOT_HOST_COMMAND to the installed maipai-bot-host executable.");
@@ -228,7 +235,8 @@ function register(host: HostRecord, releaseDir: string): void {
     beforeStart: async () => {
       await migratePorts(host);
       await reapStaleBotApp(host);
-      for (const port of Object.values(host.ports)) await releasePort(port);
+      // Home leases are released, then each port is trial-bound and immediately released
+      // so the child can claim it. Never retain a lease while the child runs.
       await holdHostPorts(host);
       // A Forget while this start waited must not recreate the robot's directory.
       if (!configs.has(host.deviceId)) throw new Error("robot host forgotten");
@@ -263,6 +271,8 @@ async function setupOnce(host: HostRecord): Promise<void> {
   // The release download can take a while; Robots may have been turned off (or the robot forgotten) meanwhile.
   if (!robotsEnabled() || !getDeviceById(host.deviceId) || !configs.has(host.deviceId)) return;
   register(host, release.dir);
+  // Keep reserved ports for other hosts, but the ports for this process are
+  // released by beforeStart before its trial bind and child spawn.
   await startSidecar(id);
 }
 
@@ -272,7 +282,8 @@ export async function createRobotHost({ label, personId, serve = "translating", 
   if (serve === "translating") await robotHostRelease();
   const device = createHostedRobot(cleanLabel, personId, capabilities ?? (serve === "translating" ? ["no_vendor_login", "mic", "speaker", "screen", "camera"] : ["no_vendor_login"]));
   try {
-    const reserved = new Set<number>();
+    // Every known host's ports stay off the table even while its child (not Home) holds them.
+    const reserved = new Set<number>([...configs.values()].flatMap((h) => Object.values(h.ports)));
     const roles = rolesFor(device.id, serve);
     const ports: HostPorts = {};
     for (const role of roles) { const port = await choosePort(reserved); reserved.add(port); ports[role] = port; }
