@@ -46420,6 +46420,16 @@
               }
             }
           },
+          "400": {
+            "description": "A robot announced a capability the spec does not define",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Robots are turned off on this home",
             "content": {
