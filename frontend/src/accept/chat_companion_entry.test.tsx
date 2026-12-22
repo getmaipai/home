@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { TooltipProvider } from "@maipai/ui/src/ui/tooltip";
 import { ChatPage } from "@/shell/pages/ChatPage";
-import { ChatHeaderBar } from "@/apps/chat/chatHeaderBar";
 import { ChatHeaderDataProvider } from "@/apps/chat/chatHeaderData";
 import { IncognitoProvider } from "@/shell/incognitoContext";
 import { AmbientRingProvider } from "@/shell/ambientRing";
@@ -80,10 +79,12 @@ test("chat entry shows the companion name and status, and a click asks the shell
   api.settingsValues = async () => [{ key: "persona.active_id", value: "tessa" }] as never;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   try {
-    const view = render(<QueryClientProvider client={client}><IncognitoProvider><AmbientRingProvider><TooltipProvider><ChatHeaderDataProvider><MemoryRouter initialEntries={["/chat"]}><ChatPage person={makePerson()} /><ChatHeaderBar /></MemoryRouter></ChatHeaderDataProvider></TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>);
-    await waitFor(() => expect(view.getAllByText("Working on: Plan a garden").length).toBeGreaterThan(0));
-    expect(view.getAllByText("Tessa").length).toBeGreaterThan(0);
-    const identity = view.getAllByRole("button", { name: "Open Tessa" })[0]!;
+    const view = render(<QueryClientProvider client={client}><IncognitoProvider><AmbientRingProvider><TooltipProvider><ChatHeaderDataProvider><MemoryRouter initialEntries={["/chat"]}><ChatPage person={makePerson()} /></MemoryRouter></ChatHeaderDataProvider></TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>);
+    const identities = await view.findAllByRole("button", { name: "Companion settings" });
+    const identity = identities.find((button) => button.closest("header"))!;
+    expect(identity).toHaveTextContent("Tessa");
+    expect(view.getAllByText("Working on: Plan a garden").length).toBeGreaterThan(0);
+    expect(view.queryByRole("menu")).toBeNull();
     // The shell (Routes.tsx) listens for this event and opens the companion panel; the shell-level tabs are covered by large_text_chrome.test.tsx.
     let opened = 0;
     const onOpen = () => { opened += 1; };

@@ -4581,8 +4581,8 @@ msgid "setting.resources.close_apps.no_reopen.label"
 msgstr "Apps que dejar cerradas"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:262
-#: src/apps/chat/chatHeaderBar.tsx:354
+#: src/apps/chat/chatHeaderBar.tsx:243
+#: src/apps/chat/chatHeaderBar.tsx:320
 #: src/apps/code/SessionRow.tsx:123
 #, needs-review
 msgid "Archive"
@@ -4845,7 +4845,7 @@ msgid "At your price"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:234
+#: src/apps/chat/chatHeaderBar.tsx:215
 msgid "Attach a workspace"
 msgstr ""
 
@@ -6442,7 +6442,7 @@ msgid "Change voice"
 msgstr "Cambiar voz"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:232
+#: src/apps/chat/chatHeaderBar.tsx:213
 msgid "Change workspace"
 msgstr ""
 
@@ -6689,7 +6689,7 @@ msgid "setting.resources.preset.option_label.chat_first"
 msgstr "Chat primero"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:258
+#: src/apps/chat/chatHeaderBar.tsx:239
 #, needs-review
 msgid "Chat history"
 msgstr "Historial del chat"
@@ -7330,7 +7330,7 @@ msgid "Choose a voice."
 msgstr "Elige una voz."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:240
+#: src/apps/chat/chatHeaderBar.tsx:221
 msgid "Choose a workspace"
 msgstr ""
 
@@ -7466,7 +7466,7 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr "Elige un ordenador o añade uno mayor para la IA."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:241
+#: src/apps/chat/chatHeaderBar.tsx:222
 msgid "Choose one of your coding sessions to attach to this chat."
 msgstr ""
 
@@ -8849,8 +8849,8 @@ msgid "Conversation"
 msgstr "Conversación"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:255
-#: src/apps/chat/chatHeaderBar.tsx:331
+#: src/apps/chat/chatHeaderBar.tsx:236
+#: src/apps/chat/chatHeaderBar.tsx:297
 #, needs-review
 msgid "Conversation actions"
 msgstr "Acciones de la conversación"
@@ -10669,12 +10669,6 @@ msgid "area.Create a command"
 msgstr "Crear un comando"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:179
-#, needs-review
-msgid "Create a companion"
-msgstr "Crear una compañía"
-
-#. js-lingui-explicit-id
 #: src/apps/reminders/CreateListSheet.tsx:31
 #, needs-review
 msgid "Create a list"
@@ -11321,8 +11315,8 @@ msgid "setting.weather.unit.option.fahrenheit"
 msgstr "Grados Fahrenheit, como 72 F."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:263
-#: src/apps/chat/chatHeaderBar.tsx:357
+#: src/apps/chat/chatHeaderBar.tsx:244
+#: src/apps/chat/chatHeaderBar.tsx:323
 #: src/apps/clock/AlarmEditor.tsx:115
 #: src/apps/clock/TimersTab.tsx:165
 #: src/apps/code/SessionRow.tsx:125
@@ -11667,7 +11661,7 @@ msgid "Desktop"
 msgstr "Escritorio"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:233
+#: src/apps/chat/chatHeaderBar.tsx:214
 msgid "Detach workspace"
 msgstr ""
 
@@ -21839,12 +21833,6 @@ msgid "Manage"
 msgstr "Administrar"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:179
-#, needs-review
-msgid "Manage companions"
-msgstr "Gestionar compañías"
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1116
 #, needs-review
 msgid "setting.maps.default_place.label"
@@ -28919,8 +28907,8 @@ msgid "Read mail"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:264
-#: src/apps/chat/chatHeaderBar.tsx:365
+#: src/apps/chat/chatHeaderBar.tsx:245
+#: src/apps/chat/chatHeaderBar.tsx:331
 #: src/shell/AmbientCompanionPane.tsx:377
 #: src/shell/AmbientCompanionPane.tsx:377
 #, needs-review
@@ -29600,9 +29588,9 @@ msgid "Removing…"
 msgstr "Eliminando…"
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatHeaderBar.tsx:240
 #: src/apps/chat/chatHeaderBar.tsx:259
-#: src/apps/chat/chatHeaderBar.tsx:293
-#: src/apps/chat/chatHeaderBar.tsx:344
+#: src/apps/chat/chatHeaderBar.tsx:310
 #: src/apps/clock/TimersTab.tsx:164
 #: src/apps/code/SessionRow.tsx:118
 #: src/apps/reminders/ListMenu.tsx:36
@@ -29630,7 +29618,7 @@ msgid "Rename {value}"
 msgstr "Cambiar nombre de {value}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:137
+#: src/apps/chat/chatHeaderBar.tsx:136
 #, needs-review
 msgid "Rename conversation"
 msgstr "Renombrar conversación"

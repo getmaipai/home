@@ -3,8 +3,7 @@ import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@maipai/ui/src/ui/tooltip";
 import { Button } from "@maipai/ui/src/ui/button";
-import { MemoryRouter, useLocation } from "react-router-dom";
-import { useState } from "react";
+import { MemoryRouter } from "react-router-dom";
 import * as avatarHookReal from "@/apps/chat/useCompanionAvatar";
 const avatarHookSnapshot = { ...avatarHookReal };
 // mock.module outlives this file; put the real modules back for the files that run after it.
@@ -21,10 +20,6 @@ afterEach(cleanup);
 function TestBridge({ data }: { data: ChatHeaderData | null }) {
   useSetChatHeaderData(data);
   return null;
-}
-
-function RouteProbe() {
-  return <output data-testid="route-path">{useLocation().pathname}</output>;
 }
 
 // chatMemoryChip.test.tsx's own established fix: Radix's DropdownMenu
@@ -101,7 +96,7 @@ describe("ChatHeaderBar", () => {
     expect(view.container.querySelector('img[src="/sprout.png"]')).toBeNull();
   });
 
-  test("the companion header reserves the large media slot and shows companion activity", async () => {
+  test("the companion pill shows companion activity without reserving a large media slot", async () => {
     const view = renderBar(baseData({
       companionId: "tessa",
       companions: [{ id: "tessa", name: "Tessa" }],
@@ -109,7 +104,7 @@ describe("ChatHeaderBar", () => {
     }));
     expect(await view.findByText("Tessa")).toBeVisible();
     expect(await view.findByText("Working on: library errand")).toBeVisible();
-    expect(view.container.querySelector(".size-16")).not.toBeNull();
+    expect(view.container.querySelector(".size-16")).toBeNull();
     expect(view.container.querySelector(".size-40")).toBeNull();
   });
 
@@ -310,15 +305,15 @@ describe("ChatHeaderBar", () => {
       );
     }
 
-    test("an unpictured companion gets a seeded face in the picker, not a letter", async () => {
+    test("the companion pill shows the selected name and opens the pane without a menu", async () => {
       const view = renderShells(baseData({ companionId: "unpictured", companions: [
         { id: "portrait", name: "Portrait", portrait: "hc-one/v3" },
         { id: "unpictured", name: "Unpictured" },
       ] }));
-      const picker = await view.findByRole("button", { name: "Change companion" });
-      act(() => { fireEvent.pointerDown(picker, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(picker); });
-      // The menu draws in a portal and a loaded image is swapped in by the browser, so assert the seeded face (the kit's fallback) is there for a companion with no picture; the portrait choice itself is tested in companionImage.test.ts.
-      expect(document.body.querySelector('[role="menuitemradio"] [data-slot="avatar"]')).toBeTruthy();
+      const pill = await view.findByRole("button", { name: "Companion settings" });
+      expect(pill).toHaveTextContent("Unpictured");
+      fireEvent.click(pill);
+      expect(view.queryByRole("menu")).toBeNull();
     });
 
     test("shows the companion's name over its character, not the conversation title row", async () => {
@@ -348,17 +343,13 @@ describe("ChatHeaderBar", () => {
       expect(await view.findByText("Working on: kettle errand")).toBeVisible();
     });
 
-    test("opens identity details from the name and keeps the chevron for switching", async () => {
-      const onOpenCompanion = mock(() => {});
-      const onCompanionChange = mock(async (_id: string | null) => {});
-      const view = renderShells(baseData({ companionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }, { id: "rivet", name: "Rivet" }], onOpenCompanion, onCompanionChange }));
-      fireEvent.click(await view.findByRole("button", { name: "Open Sprout" }));
-      expect(onOpenCompanion).toHaveBeenCalledTimes(1);
-      expect(view.queryByRole("menuitemradio", { name: "Sprout" })).toBeNull();
-      const picker = view.getByRole("button", { name: "Change companion" });
-      act(() => { fireEvent.pointerDown(picker, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(picker); });
-      expect(await view.findByRole("menuitemradio", { name: "Sprout" })).toBeVisible();
-      expect(onOpenCompanion).toHaveBeenCalledTimes(1);
+    test("the companion pill is one button that opens the pane and has no picker menu", async () => {
+      const view = renderShells(baseData({ companionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }, { id: "rivet", name: "Rivet" }] }));
+      const pill = await view.findByRole("button", { name: "Companion settings" });
+      expect(pill).toHaveTextContent("Sprout");
+      fireEvent.click(pill);
+      expect(view.queryByRole("menu")).toBeNull();
+      expect(view.queryByRole("menuitemradio", { name: "Rivet" })).toBeNull();
     });
 
     test("the menu button calls onMenu, and Call shows only when onCall is given", async () => {
@@ -383,75 +374,11 @@ describe("ChatHeaderBar", () => {
       expect(onHistory).toHaveBeenCalledTimes(1);
     });
 
-    test("the stored chat offers companion radio choices and saves a selection", async () => {
-      const onCompanionChange = mock(async (_id: string | null) => {});
-      const view = renderShells(baseData({ companionId: "lively-child", companions: [{ id: "lively-child", name: "Sprout" }, { id: "lively-adult", name: "Rivet" }], onCompanionChange }));
-      const picker = await view.findByRole("button", { name: "Change companion" });
-      act(() => {
-        fireEvent.pointerDown(picker, { button: 0, ctrlKey: false, pointerId: 1 });
-        fireEvent.click(picker);
-      });
-      expect((await view.findByRole("menuitemradio", { name: "Sprout" })).getAttribute("aria-checked")).toBe("true");
-      fireEvent.click(view.getByRole("menuitemradio", { name: "Rivet" }));
-      await waitFor(() => expect(onCompanionChange).toHaveBeenCalledWith("lively-adult"));
-    });
-
-    test("includes MaiPai once, the companion tagline descriptions, intro, and search label", async () => {
-      const view = renderShells(baseData({ companions: [{ id: "sprout", name: "Sprout", tagline: "A gentle guide." }, { id: "default", name: "Old Default", tagline: "No character" }, { id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }, { id: "d", name: "D" }] }));
-      act(() => { fireEvent.pointerDown(view.getByRole("button", { name: "Change companion" }), { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(view.getByRole("button", { name: "Change companion" })); });
-      expect(await view.findAllByRole("menuitemradio", { name: /MaiPai/ })).toHaveLength(1);
-      expect(view.getByText("A gentle guide.")).toBeVisible();
-      expect(view.getByText("Earlier messages keep their original speaker.")).toBeVisible();
-      expect(view.getByRole("textbox", { name: "Search companions" })).toBeVisible();
-    });
-
-    test("keeps a stored null companion unselected instead of implying the person's current default", async () => {
-      const view = renderShells(baseData({ conversationExists: true, companionId: null, defaultCompanionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }] }));
-      act(() => { fireEvent.pointerDown(view.getByRole("button", { name: "Change companion" }), { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(view.getByRole("button", { name: "Change companion" })); });
-      expect(await view.findByRole("menuitemradio", { name: /MaiPai/ })).toHaveAttribute("aria-checked", "false");
-      expect(view.getByRole("menuitemradio", { name: "Sprout" })).toHaveAttribute("aria-checked", "false");
-    });
-
-    test("shows a switch notice, keeps it through the existing reply, then clears on a new reply", async () => {
-      const onCompanionChange = mock(async () => {});
-      const data = baseData({ companionId: "lively-child", assistantReplySignal: undefined, companions: [{ id: "lively-child", name: "Sprout" }, { id: "lively-adult", name: "Rivet" }], onCompanionChange });
-      const view = renderShells(data);
-      act(() => { fireEvent.pointerDown(view.getByRole("button", { name: "Change companion" }), { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(view.getByRole("button", { name: "Change companion" })); });
-      fireEvent.click(await view.findByRole("menuitemradio", { name: "Rivet" }));
-      expect(await view.findByRole("status")).toHaveTextContent("Rivet will answer next.");
-      view.rerender(<QueryClientProvider client={new QueryClient()}><TooltipProvider><MemoryRouter><ChatHeaderDataProvider><TestBridge data={baseData({ companionId: "lively-adult", assistantReplySignal: "reply-2", companions: [{ id: "lively-child", name: "Sprout" }, { id: "lively-adult", name: "Rivet" }], onCompanionChange })} /><ChatHeaderBar shells /></ChatHeaderDataProvider></MemoryRouter></TooltipProvider></QueryClientProvider>);
-      await waitFor(() => expect(view.queryByRole("status")).toBeNull());
-    });
-
-    test("provides management and create links and preserves a composer draft across the switch callback", async () => {
-      let updateSelected: (id: string) => void = () => {};
-      const onCompanionChange = mock(async (id: string | null) => { if (id) updateSelected(id); });
-      function Harness() {
-        const [draft, setDraft] = useState("unsent note");
-        const [selected, setSelected] = useState("lively-child");
-        updateSelected = setSelected;
-        return <><RouteProbe /><textarea aria-label="Message" value={draft} onChange={(event) => setDraft(event.currentTarget.value)} /><TestBridge data={baseData({ companionId: selected, companions: [{ id: "lively-child", name: "Sprout" }, { id: "lively-adult", name: "Rivet" }], onCompanionChange })} /><ChatHeaderBar shells /></>;
-      }
-      const client = new QueryClient();
-      const view = render(<QueryClientProvider client={client}><TooltipProvider><MemoryRouter><ChatHeaderDataProvider><Harness /></ChatHeaderDataProvider></MemoryRouter></TooltipProvider></QueryClientProvider>);
-      act(() => { fireEvent.pointerDown(view.getByRole("button", { name: "Change companion" }), { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(view.getByRole("button", { name: "Change companion" })); });
-      expect(await view.findByText("Manage companions")).toBeVisible();
-      expect(view.getByText("Create a companion")).toBeVisible();
-      fireEvent.click(view.getByRole("menuitem", { name: "Manage companions" }));
-      await waitFor(() => expect(view.getByTestId("route-path")).toHaveTextContent("/companions"));
-      act(() => { fireEvent.pointerDown(view.getByRole("button", { name: "Change companion" }), { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(view.getByRole("button", { name: "Change companion" })); });
-      fireEvent.click(await view.findByRole("menuitem", { name: "Create a companion" }));
-      await waitFor(() => expect(view.getByTestId("route-path")).toHaveTextContent("/companions/create"));
-      act(() => { fireEvent.pointerDown(view.getByRole("button", { name: "Change companion" }), { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(view.getByRole("button", { name: "Change companion" })); });
-      fireEvent.click(await view.findByRole("menuitemradio", { name: "Rivet" }));
-      await waitFor(() => expect(onCompanionChange).toHaveBeenCalled());
-      expect(view.getByRole("textbox", { name: "Message" })).toHaveValue("unsent note");
-    });
-
-    test("temporary chats hide the companion choice", async () => {
+    test("temporary chats keep the same single companion pill and no picker", async () => {
       const view = renderShells(baseData({ pinnable: false, companions: [{ id: "lively-child", name: "Sprout" }] }));
-      expect(view.queryByRole("button", { name: "Change companion" })).toBeNull();
-      expect(view.queryByRole("menuitemradio", { name: "Sprout" })).toBeNull();
+      const pill = await view.findByRole("button", { name: "Companion settings" });
+      expect(pill).toHaveTextContent("MaiPai");
+      expect(view.queryByRole("menu")).toBeNull();
     });
 
     test("Rename opens a dialog that saves on Enter and closes on Escape; the other actions stay in the menu", async () => {

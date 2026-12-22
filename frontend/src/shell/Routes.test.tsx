@@ -323,7 +323,7 @@ describe("Routes appearance", () => {
 });
 
 describe("ambient companion shell slot", () => {
-  test("shows the avatar in the top right and touch opens the companion pane", async () => {
+  test("keeps the ambient avatar on non-Chat routes and leaves /chat to its companion pill", async () => {
     const originalFetch = globalThis.fetch;
     const originalMatchMedia = window.matchMedia;
     window.matchMedia = mock((query: string) => ({ matches: query === "(pointer: coarse)", addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
@@ -361,12 +361,10 @@ describe("ambient companion shell slot", () => {
       expect(view.getAllByRole("button", { name: "New conversation" })).toHaveLength(1);
       fireEvent.click(view.getByRole("button", { name: "Close pane" }));
       fireEvent.click(view.getByRole("button", { name: "Open /chat" }));
-      await waitFor(() => expect(document.querySelector('[data-slot="rail-workspace"] [data-slot="hover-card-trigger"]')).toBeTruthy());
-      // Chat draws one top bar (its own header): the avatar floats at the top right instead of in a second title bar, and shows once.
-      const chatAvatar = document.querySelector('[data-slot="rail-workspace"] [data-slot="hover-card-trigger"]');
-      expect(chatAvatar?.closest('[data-slot="rail-top-right"]')).toBeTruthy();
+      await waitFor(() => expect(document.querySelector('[data-slot="rail-workspace"] [data-slot="hover-card-trigger"]')).toBeNull());
+      expect(view.getAllByRole("button", { name: "Companion settings" }).length).toBeGreaterThan(0);
       expect(document.querySelector('[data-slot="rail-page-header"]')).toBeNull();
-      expect(document.querySelectorAll('[data-slot="rail-workspace"] [data-slot="hover-card-trigger"]')).toHaveLength(1);
+      expect(document.querySelector('[data-slot="rail-top-right"] [aria-label="Companion"]')).toBeNull();
     } finally {
       globalThis.fetch = originalFetch;
       window.matchMedia = originalMatchMedia;
