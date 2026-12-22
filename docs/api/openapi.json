@@ -44034,13 +44034,27 @@
                           },
                           "tagline": {
                             "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "synth",
+                              "person"
+                            ]
+                          },
+                          "person_id": {
+                            "type": "string"
+                          },
+                          "person": {
+                            "type": "string"
                           }
                         },
                         "required": [
                           "id",
                           "name",
                           "type",
-                          "audience"
+                          "audience",
+                          "kind"
                         ]
                       }
                     },
@@ -123226,6 +123240,86 @@
           },
           "403": {
             "description": "Not an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/companions/my/pointer-migration": {
+      "get": {
+        "tags": [
+          "Companions"
+        ],
+        "summary": "What the last boot did with chosen companions that pointed straight at a synth (owner and admins; ids and counts only)",
+        "responses": {
+          "200": {
+            "description": "The last run.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ran": {
+                      "type": "boolean"
+                    },
+                    "at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "converted": {
+                      "type": "number"
+                    },
+                    "kept": {
+                      "type": "number"
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "person_id": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "person_id",
+                          "note"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "ran",
+                    "at",
+                    "converted",
+                    "kept",
+                    "skipped"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner or admin",
             "content": {
               "application/json": {
                 "schema": {
