@@ -32,6 +32,8 @@ export interface HubEndpoint {
   priority: number;
   enabled: boolean;
   source: EndpointSource;
+  instanceId?: string;
+  ports?: Record<string, number>;
 }
 
 const port = () => configuredHubPort();

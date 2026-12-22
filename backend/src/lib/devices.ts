@@ -104,8 +104,8 @@ export function addDeviceCapability(id: string, capability: string): void {
 }
 
 /** Create a device record before its first token is issued (hosted robots). */
-export function createHostedRobot(name: string, personId: string): Device {
-  return createDevice("robot", name, personId, ["no_vendor_login"]);
+export function createHostedRobot(name: string, personId: string, capabilities: string[] = ["no_vendor_login", "mic", "speaker", "screen", "camera"]): Device {
+  return createDevice("robot", name, personId, capabilities ?? ["no_vendor_login", "mic", "speaker", "screen", "camera"]);
 }
 
 /** Update only the admin-editable display fields; undefined leaves a field unchanged. */

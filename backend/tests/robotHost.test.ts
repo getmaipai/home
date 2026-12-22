@@ -111,6 +111,16 @@ describe("createRobotHost", () => {
     expect(listRobotHostStatusApps().map((a) => a.name)).toEqual(["Robot brain for Rivet"]);
   });
 
+  test("leases unique fixed-range ports across two hosts and keeps the ports map by role", async () => {
+    const { id } = await owner();
+    const a = await createRobotHost({ label: "Rivet", personId: id });
+    const b = await createRobotHost({ label: "Bruno", personId: id });
+    const all = [...Object.values(a.ports), ...Object.values(b.ports)];
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.every((port) => port >= 62900 && port <= 62999)).toBe(true);
+    expect(Object.keys(a.ports).sort()).toEqual(["avatar", "vision", "voice"]);
+  });
+
   test("refuses while Robots is off", async () => {
     const { id } = await owner();
     setHouseholdSettingValue("home.robots.enabled", false);

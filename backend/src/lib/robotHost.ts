@@ -2,7 +2,7 @@
 // The data directory is <data dir>/robots/<deviceId>/ with host.json (0600): ports leased once and kept forever,
 // plus a single-use pairing secret (only its sha256 is stored) that lets the Bot app pair without a code.
 import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
-import { createServer, createConnection } from "node:net";
+import { createServer, createConnection, type Server } from "node:net";
 import { readFileSync, writeFileSync, readdirSync, existsSync, rmSync, chmodSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { dataDir } from "@/lib/paths";
@@ -15,9 +15,10 @@ import { homePort } from "@/lib/ports";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
 import type { StatusApp } from "@/lib/statusApps";
 import { makeDir } from "@/lib/classFolders";
+import { ROBOT_CAPABILITY_ROLES, ROBOT_PORT_MIN, ROBOT_PORT_MAX } from "@maipai/spec/records/robot.js";
 
-export type HostPorts = { voice: number; avatar: number; vision: number };
-export type HostRecord = { deviceId: string; label: string; personId: string; ports: HostPorts; secretHash?: string; enrollCodeId?: string; createdAt: string };
+export type HostPorts = Record<string, number>;
+export type HostRecord = { deviceId: string; label: string; personId: string; ports: HostPorts; serve?: "gateway" | "translating"; secretHash?: string; enrollCodeId?: string; createdAt: string };
 
 const roots = join(dataDir, "robots");
 const configs = new Map<string, HostRecord>();
@@ -38,7 +39,7 @@ export function robotHostRunningVersion(deviceId: string): string | null {
   return match?.[1] ?? null;
 }
 /** Test-only: forgets the in-memory host map, as a fresh process would. */
-export function __resetRobotHostsForTests(): void { configs.clear(); }
+export function __resetRobotHostsForTests(): void { configs.clear(); for (const [port, server] of leases) { leases.delete(port); server.close(); } }
 
 function validId(id: string): boolean { return /^device-[a-z0-9]+$/.test(id); }
 function hostPath(id: string): string {
@@ -76,12 +77,44 @@ function writeSecret(host: HostRecord): void {
   writeFileSync(file, secret, { mode: 0o600 });
   chmodSync(file, 0o600);
 }
-async function choosePort(): Promise<number> {
-  const server = createServer();
-  await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(0, "0.0.0.0", resolve); });
-  const port = (server.address() as { port: number }).port;
+const leases = new Map<number, Server>();
+async function choosePort(exclude: ReadonlySet<number> = new Set()): Promise<number> {
+  for (let port = ROBOT_PORT_MIN; port <= ROBOT_PORT_MAX; port++) {
+    if (exclude.has(port) || leases.has(port)) continue;
+    const server = createServer();
+    try {
+      await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(port, "0.0.0.0", resolve); });
+      leases.set(port, server);
+      return port;
+    } catch { server.close(); }
+  }
+  throw new Error(`No robot port is available in ${ROBOT_PORT_MIN}-${ROBOT_PORT_MAX}.`);
+}
+async function releasePort(port: number): Promise<void> {
+  const server = leases.get(port);
+  if (!server) return;
+  leases.delete(port);
   await new Promise<void>((resolve) => server.close(() => resolve()));
-  return port;
+}
+async function holdHostPorts(host: HostRecord): Promise<void> {
+  for (const port of Object.values(host.ports)) {
+    if (leases.has(port)) continue;
+    const server = createServer();
+    try {
+      await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(port, "0.0.0.0", resolve); });
+      leases.set(port, server);
+    } catch {
+      server.close();
+      throw new Error(`port-in-use:${port}`);
+    }
+  }
+}
+function rolesFor(deviceId: string, serve: "gateway" | "translating"): string[] {
+  const device = getDeviceById(deviceId);
+  const roles = new Set((device?.capabilities ?? []).flatMap((capability) => (ROBOT_CAPABILITY_ROLES as Record<string, readonly string[]>)[capability] ?? []));
+  if (serve === "translating") for (const role of ["voice", "avatar", "vision"]) roles.add(role);
+  if (serve === "gateway") roles.add("control");
+  return [...roles].sort();
 }
 function tcpConnects(port: number): Promise<boolean> {
   return new Promise((resolve) => {
@@ -112,6 +145,18 @@ async function waitForOwnPortsToClear(host: HostRecord, ms: number): Promise<voi
 async function firstPortInUse(host: HostRecord): Promise<number | null> {
   for (const port of Object.values(host.ports)) if (await tcpConnects(port)) return port;
   return null;
+}
+
+async function migratePorts(host: HostRecord): Promise<void> {
+  let changed = false;
+  for (const [role, port] of Object.entries(host.ports)) {
+    if (port >= ROBOT_PORT_MIN && port <= ROBOT_PORT_MAX) continue;
+    const replacement = await choosePort(new Set(Object.values(host.ports)));
+    await releasePort(port);
+    host.ports[role] = replacement;
+    changed = true;
+  }
+  if (changed) writeHost(host);
 }
 
 const pidFile = (deviceId: string): string => join(roots, deviceId, "host.pid");
@@ -162,28 +207,29 @@ function register(host: HostRecord, releaseDir: string): void {
   const id = sidecarId(host.deviceId);
   // Registering again would drop the entry that tracks a running process, so an existing declaration is reused.
   if (getSidecar(id)) return;
+  const gateway = host.serve === "gateway";
+  const roles = rolesFor(host.deviceId, gateway ? "gateway" : "translating");
+  const portArgs = gateway
+    ? ["--gateway", "--device-id", host.deviceId, "--roles", roles.join(","), "--ports", Object.entries(host.ports).map(([role, port]) => `${role}:${port}`).join(","), "--spec-dir", join(process.cwd(), "node_modules/@maipai/spec"), "--home-port", String(homePort())]
+    : ["--data-dir", join(roots, host.deviceId), "--hub-url", `http://127.0.0.1:${homePort()}`, "--voice-port", String(host.ports.voice), "--avatar-port", String(host.ports.avatar), "--vision-port", String(host.ports.vision), "--label", host.label];
+  const executable = gateway ? process.env.MAIPAI_BOT_HOST_COMMAND : join(releaseDir, "bot/bin/maipai-bot-host");
+  if (gateway && !executable) throw new Error("The robot gateway command is not configured. Set MAIPAI_BOT_HOST_COMMAND to the installed maipai-bot-host executable.");
   registerSidecar({
     id,
     label: `Robot brain for ${host.label}`,
     backupMode: "include",
-    command: [
-      join(releaseDir, "bot/bin/maipai-bot-host"), "run",
-      "--data-dir", join(roots, host.deviceId),
-      "--hub-url", `http://127.0.0.1:${homePort()}`,
-      "--voice-port", String(host.ports.voice), "--avatar-port", String(host.ports.avatar), "--vision-port", String(host.ports.vision),
-      "--label", host.label,
-    ],
+    command: [executable ?? join(releaseDir, "bot/bin/maipai-bot-host"), "run", ...portArgs],
     // Healthy means the voice port accepts a connection. No port is given to the sidecar: it never frees a port by killing its holder.
-    healthCheck: () => tcpConnects(host.ports.voice),
+    healthCheck: () => tcpConnects(host.ports.voice ?? Object.values(host.ports)[0]!),
     // Robots off refuses every start, the timer restart and the Repairs Restart button included.
     canStart: () => robotsEnabled() && !!getDeviceById(host.deviceId),
     // Every start (first, crash restart, Try again): stop a leftover Bot app of ours, make sure the ports are free, and give an
     // unpaired robot a fresh single-use secret.
     beforeStart: async () => {
+      await migratePorts(host);
       await reapStaleBotApp(host);
-      await waitForOwnPortsToClear(host, 3000);
-      const taken = await firstPortInUse(host);
-      if (taken !== null) throw new Error(`port-in-use:${taken}`);
+      for (const port of Object.values(host.ports)) await releasePort(port);
+      await holdHostPorts(host);
       // A Forget while this start waited must not recreate the robot's directory.
       if (!configs.has(host.deviceId)) throw new Error("robot host forgotten");
       if (!deviceHasToken(host.deviceId)) writeSecret(host);
@@ -213,30 +259,32 @@ async function setupOnce(host: HostRecord): Promise<void> {
   const id = sidecarId(host.deviceId);
   const state = getSidecar(id)?.status;
   if (state === "running" || state === "starting") return;
-  const release = await robotHostRelease();
+  const release = host.serve === "gateway" ? { dir: "" } : await robotHostRelease();
   // The release download can take a while; Robots may have been turned off (or the robot forgotten) meanwhile.
   if (!robotsEnabled() || !getDeviceById(host.deviceId) || !configs.has(host.deviceId)) return;
   register(host, release.dir);
   await startSidecar(id);
 }
 
-export async function createRobotHost({ label, personId }: { label: string; personId: string }): Promise<{ deviceId: string; ports: HostPorts }> {
+export async function createRobotHost({ label, personId, serve = "translating", capabilities }: { label: string; personId: string; serve?: "gateway" | "translating"; capabilities?: string[] }): Promise<{ deviceId: string; ports: HostPorts }> {
   if (!robotsEnabled()) throw new Error("Robots are turned off on this home.");
   const cleanLabel = label.trim().slice(0, 60) || "StackChan";
-  // The release comes first so a failed download leaves no half-made robot behind.
-  await robotHostRelease();
-  const device = createHostedRobot(cleanLabel, personId);
+  if (serve === "translating") await robotHostRelease();
+  const device = createHostedRobot(cleanLabel, personId, capabilities ?? (serve === "translating" ? ["no_vendor_login", "mic", "speaker", "screen", "camera"] : ["no_vendor_login"]));
   try {
     const reserved = new Set<number>();
-    const lease = async (): Promise<number> => { let port: number; do { port = await choosePort(); } while (reserved.has(port)); reserved.add(port); return port; };
-    const ports = { voice: await lease(), avatar: await lease(), vision: await lease() };
-    const host: HostRecord = { deviceId: device.id, label: device.name, personId, ports, createdAt: new Date().toISOString() };
+    const roles = rolesFor(device.id, serve);
+    const ports: HostPorts = {};
+    for (const role of roles) { const port = await choosePort(reserved); reserved.add(port); ports[role] = port; }
+    const host: HostRecord = { deviceId: device.id, label: device.name, personId, ports, serve, createdAt: new Date().toISOString() };
     writeHost(host);
     configs.set(host.deviceId, host);
     await setup(host);
     return { deviceId: device.id, ports };
   } catch (error) {
-    await forgetRobotHost(device.id);
+    const allocated = configs.get(device.id)?.ports ?? {};
+    for (const port of Object.values(allocated)) await releasePort(port);
+    if (configs.has(device.id) || existsSync(join(roots, device.id))) await forgetRobotHost(device.id);
     deleteDevice(device.id, personId);
     throw error;
   }
@@ -266,6 +314,7 @@ export async function stopRobotHosts(): Promise<void> {
   await Promise.all([...configs].map(async ([id, host]) => {
     await stopSidecar(sidecarId(id));
     await waitForOwnPortsToClear(host, 3000);
+    for (const port of Object.values(host.ports)) await releasePort(port);
     rmSync(pidFile(id), { force: true });
     // Robots off: no stale "stopped" or "can't start" item (its Restart button would be refused anyway).
     resolveIssue(sidecarId(id), "port-in-use");
@@ -279,6 +328,7 @@ export async function forgetRobotHost(deviceId: string): Promise<void> {
   await stopSidecar(id);
   if (host) await waitForOwnPortsToClear(host, 3000);
   unregisterSidecar(id);
+  for (const port of Object.values(host?.ports ?? {})) await releasePort(port);
   configs.delete(deviceId);
   resolveIssue(id, "port-in-use");
   resolveIssue(`sidecar:${id}`, "crashed");

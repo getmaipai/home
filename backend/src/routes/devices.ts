@@ -60,6 +60,7 @@ import { noteRobotPower } from "@/lib/robotNoticeBattery";
 import { noteRobotHealth } from "@/lib/robotHealth";
 import { getStackClient } from "@/lib/stackEngine";
 import { StackError } from "@/lib/stack/errors";
+import { getRobotHostRecord } from "@/lib/robotHost";
 
 import { createHash } from "node:crypto";
 import { botReleaseVersion, ensureStackChanFirmware } from "@/lib/botRelease";
@@ -452,7 +453,7 @@ devicesRoutes.openapi(robotCompanionRoute, (c) => {
 
 const HubEndpointsSchema = z.array(z.object({
   id: z.string(), name: z.string(), url: z.string(), kind: z.enum(["lan", "overlay", "public"]),
-  priority: z.number(), enabled: z.boolean(), source: z.enum(["detected", "managed"]), instanceId: z.string(),
+  priority: z.number(), enabled: z.boolean(), source: z.enum(["detected", "managed"]), instanceId: z.string(), ports: z.record(z.string(), z.number()).optional(),
 }));
 const hubEndpointsRoute = createRoute({
   method: "get",
@@ -470,10 +471,10 @@ devicesRoutes.openapi(hubEndpointsRoute, async (c) => {
   if (device) recordRobotSocketAddress(c, device.id);
   const includeOverlay = getHouseholdSettingValue("robot.offlan.tailnet") === true;
   const instanceId = getHubInstanceId();
+  const host = device ? getRobotHostRecord(device.id) : null;
   const endpoints = await listHubEndpoints();
-  return c.json(endpoints
-    .filter((endpoint) => endpoint.kind !== "overlay" || includeOverlay)
-    .map((endpoint) => ({ ...endpoint, instanceId })), 200);
+  const rows = endpoints.filter((endpoint) => endpoint.kind !== "overlay" || includeOverlay || Object.keys(host?.ports ?? {}).length > 0);
+  return c.json(rows.map((endpoint) => ({ ...endpoint, instanceId, ...(host ? { ports: host.ports } : {}) })), 200);
 });
 
 const RobotPeopleSchema = z.object({
