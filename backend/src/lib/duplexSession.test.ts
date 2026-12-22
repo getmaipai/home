@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { createDuplexSession } from "@/lib/duplexSession";
+import { createDuplexSession, NO_FIRST_WORDS_LINE } from "@/lib/duplexSession";
 
 type TranscriptEvent =
   | { type: "speechStart" }
@@ -257,6 +257,41 @@ describe("duplex session", () => {
     // And it must actually have paced out a meaningful amount of audio.
     expect(sentMs).toBeGreaterThan(400);
     session.close();
+  });
+
+  test("a model that gives no first words in time is given up on: the robot says so and listens again", async () => {
+    // Live hub, 2026-12-22: three robot turns started an answer and the model gave no words for up to 74 s, with no failure recorded.
+    const fakes = makeFakes({ transcriptScript: [[{ type: "final", text: "what time is it" }]] });
+    const spoken: string[] = [];
+    const stages: string[] = [];
+    let closedReply = false;
+    const synthesize = fakes.deps.synthesize;
+    const deps = {
+      ...fakes.deps,
+      firstWordsMs: 20,
+      reply: () => ({
+        [Symbol.asyncIterator]: () => ({
+          next: () => new Promise<IteratorResult<string>>(() => undefined),
+          return: async () => { closedReply = true; return { done: true as const, value: undefined }; },
+        }),
+      }),
+      synthesize: (sentence: string) => { spoken.push(sentence); return synthesize(sentence); },
+      trace: { begin: () => "tr-test", note: (_id: string, stage: string, extra?: { reason?: string }) => { stages.push(extra?.reason ? `${stage}:${extra.reason}` : stage); } },
+    } as unknown as import("@/lib/duplexSession").DuplexDeps;
+    const session = createDuplexSession(deps, (msg) => fakes.sent.push(msg));
+    fakes.advance(FRAME_MS / 1000);
+    session.audio(micFrame());
+    session.tick();
+    await settle();
+    expect(spoken).toEqual([]);
+    await new Promise<void>((resolve) => setTimeout(resolve, 60));
+    for (let i = 0; i < 40; i += 1) { fakes.advance(FRAME_MS / 1000); session.tick(); await settle(); }
+    expect(spoken).toEqual([NO_FIRST_WORDS_LINE]);
+    expect(closedReply).toBe(true);
+    expect(audioBytes(fakes.sent).length).toBeGreaterThan(0);
+    const states = fakes.sent.filter((m): m is { type: "state"; value: string } => !(m instanceof Uint8Array) && (m as { type: string }).type === "state").map((m) => m.value);
+    expect(states.at(-1)).toBe("listening");
+    expect(stages).toContain("reply_failed:no_first_words");
   });
 
   test("a stop word flushes and discards the rest", async () => {

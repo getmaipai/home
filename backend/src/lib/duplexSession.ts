@@ -129,6 +129,10 @@ export type DuplexMessage =
   | { type: "trace"; on: boolean; id?: string; words?: boolean };
 
 const SLEEP_GOODBYE = "Goodbye. Going to sleep now.";
+/** How long a robot waits for the model's first words before it gives up on the answer. Measured first words on the hub: 5 ms to 2.5 s; a model still loading was silent for 74 s (2026-12-22). Long enough for a turn that looks something up first. */
+export const FIRST_WORDS_MS = 20000;
+/** What the robot says when the model gave no first words in time: what went wrong, then what to do. */
+export const NO_FIRST_WORDS_LINE = "I could not get an answer just now. Give me a moment, then ask me again.";
 
 /** Asking the robot to face the speaker: a short remark with one of these in it, and no "don't" or "stop". */
 const LOOK_REQUEST = /\b(turn (to|toward|towards) (me|us)|turn (around|this way|over here)|look (at (me|us)|over here|here|this way))\b|^(hey |reachy )*over here( reachy)?$/;
@@ -238,6 +242,8 @@ export type DuplexDeps = {
   stareWoke?(): void;
   /** FEEL-1: the line for sound with no words, or null when this listener should hear nothing. */
   unheardLine?(): string | null;
+  /** How long to wait for the model's first words before giving up on the answer; FIRST_WORDS_MS when not set. */
+  firstWordsMs?: number;
   /** PERCEPT-61: a robot that woke for an offer opens by saying the offer's plain line; the next words the person says answer that offer. */
   openingOffer?(): { offerId: string; line: string } | null;
   /** A plain-text notice Home sent this robot (the notify command): said once at the start, ahead of nothing else. */
@@ -292,6 +298,19 @@ type SentenceSpan = { text: string; startMs: number; endMs: number };
 /** Reads one step from an async iterator so callers can tell done from value. */
 async function nextStep<T>(iterator: AsyncIterator<T>): Promise<IteratorResult<T>> {
   return await iterator.next();
+}
+
+/** The first step of a reply, or null when it has not come within the deadline. The late step, if it ever comes, is dropped. */
+async function firstStep<T>(iterator: AsyncIterator<T>, deadlineMs: number): Promise<IteratorResult<T> | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), deadlineMs); });
+  const step = iterator.next();
+  step.catch(() => undefined);
+  try {
+    return await Promise.race([step, late]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Anything a synthesizer may hand back for one sentence. */
@@ -629,7 +648,18 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           })[Symbol.asyncIterator]();
           replyIterator = iterator;
           for (;;) {
-            const step = await nextStep(iterator);
+            // The first words have a deadline: a model that is still loading or stuck would otherwise leave the robot silent with no failure recorded.
+            const step = firstPieceAt === null ? await firstStep(iterator, deps.firstWordsMs ?? FIRST_WORDS_MS) : await nextStep(iterator);
+            if (step === null) {
+              if (closed || generation !== gen || replyEnded) break;
+              console.warn("[duplex] reply gave no first words in time");
+              note(replyTrace, "reply_failed", { reason: "no_first_words" });
+              void closeIterator(iterator).then(() => undefined);
+              if (replyIterator === iterator) replyIterator = null;
+              firstPieceAt = deps.now();
+              await speak(NO_FIRST_WORDS_LINE);
+              break;
+            }
             if (step.done) break;
             if (closed || generation !== gen || replyEnded) break;
             if (firstPieceAt === null) { firstPieceAt = deps.now(); note(replyTrace, "model_first_text"); }
