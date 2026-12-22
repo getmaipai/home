@@ -17,14 +17,14 @@ import type { PersonRow } from "@/types";
 import { isOwnerOrAdmin } from "@/lib/access";
 
 /** `helper` (owner-approved 2026-12-16) opens only the computer helper channel; it is made by pairing (createHelperKey), never in Settings. */
-export type ApiKeyScope = "turn" | "code" | "settings" | "diagnose" | "engine" | "helper";
+export type ApiKeyScope = "turn" | "code" | "settings" | "diagnose" | "engine" | "perception" | "helper";
 export type KeyOrigin = { place: "home_network" | "away"; address: string };
 type KeyRow = typeof apiKeys.$inferSelect;
 const DAY = 86_400_000;
 export const API_KEY_REFUSAL = "This key is not valid or its access has changed. Check its expiry and permissions in Settings, or make a new key.";
 export const CreateApiKeyInput = z.object({
   name: z.string().trim().min(1).max(60),
-  scopes: z.array(z.enum(["turn", "code", "settings", "diagnose", "engine"])).min(1).max(5).refine(s => new Set(s).size === s.length)
+  scopes: z.array(z.enum(["turn", "code", "settings", "diagnose", "engine", "perception"])).min(1).max(6).refine(s => new Set(s).size === s.length)
     // OPS-KEY-01, DIAG-KEY-01, SPLASH-KEY-01: a settings, diagnose or engine key does one thing, so it never shares a key with another scope.
     .refine(s => !(s.includes("settings") || s.includes("diagnose") || s.includes("engine")) || s.length === 1),
   expires_in_days: z.union([z.literal(7), z.literal(30), z.literal(90), z.literal(365)]).default(90),
@@ -110,6 +110,7 @@ function mayHoldKey(person: PersonRow, scope: ApiKeyScope): boolean {
   if (scope === "diagnose") return mayHoldDiagnoseKey(person);
   if (scope === "engine") return mayHoldEngineKey(person);
   if (scope === "helper") return mayHoldHelperKey(person);
+  if (scope === "perception") return person.role !== "guest" && audienceBand(person) === "adult";
   if (scope === "turn") return true; // Preserve the interim voice token's admission rules.
   return codeAdmission(person) === "ok";
 }
@@ -170,6 +171,7 @@ export function createApiKey(person: PersonRow, input: z.input<typeof CreateApiK
     if (!mayHoldEngineKey(person)) throw new Error("Only an owner or admin can make a chat engine key. Sign in as an owner or admin and try again.");
     if (days > ENGINE_KEY_MAX_DAYS) throw new Error("A chat engine key lasts at most 30 days. Choose 7 or 30 days.");
   }
+  if (scopes.includes("perception") && (person.role === "guest" || audienceBand(person) !== "adult")) throw new Error("Only an adult can make a picture recognition key. Ask an adult in the household to make it.");
   if (!scopes.every(s => mayHoldKey(person, s))) throw new Error("Keys are not allowed with your current access. Ask an admin to check your Coding access in Settings.");
   // Design 3.7 rule 9: the minor limits (30 days, 3 keys) are coding limits. A voice (turn) key keeps the ordinary rules.
   const minor = person.role === "child" || person.role === "teen";

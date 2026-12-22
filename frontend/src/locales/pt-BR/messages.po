@@ -25106,6 +25106,11 @@ msgid "setting.generation.picture_quality.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AssistantKeysSettings.tsx:66
+msgid "Picture recognition key. "
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AutoLocksSection.tsx:13
 #: src/shell/pages/PersonProfilePage.tsx:220
 msgid "pictures"
@@ -26398,6 +26403,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2392
 msgid "setting.videos.library_sort.option_label.recents"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AssistantKeysSettings.tsx:88
+msgid "Recognize pictures and read camera events"
 msgstr ""
 
 #. js-lingui-explicit-id

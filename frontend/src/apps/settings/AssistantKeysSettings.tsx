@@ -21,15 +21,15 @@ import { formatDate } from "@/lib/format";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 
 const KEYS = ["settings-api-keys"] as const;
-type Kind = "settings" | "diagnose" | "engine";
-const kindOf = (key: PersonalApiKey): Kind => key.scopes.includes("engine") ? "engine" : key.scopes.includes("diagnose") ? "diagnose" : "settings";
+type Kind = "settings" | "diagnose" | "engine" | "perception";
+const kindOf = (key: PersonalApiKey): Kind => key.scopes.includes("perception") ? "perception" : key.scopes.includes("engine") ? "engine" : key.scopes.includes("diagnose") ? "diagnose" : "settings";
 const dateText = (date: string | null) => date ? formatDate(date) : i18n._({ id: "Never", message: "Never" });
 const messageOf = (error: unknown, fallback: string) => errorLine(error, fallback);
 
 export function AssistantKeysSettings() {
   const client = useQueryClient();
   const query = useQuery({ queryKey: KEYS, queryFn: () => api.apiKeys() });
-  const keys = (query.data?.keys ?? []).filter((key) => (key.scopes.includes("settings") || key.scopes.includes("diagnose") || key.scopes.includes("engine")) && key.status !== "revoked" && key.status !== "expired");
+  const keys = (query.data?.keys ?? []).filter((key) => (key.scopes.includes("settings") || key.scopes.includes("diagnose") || key.scopes.includes("engine") || key.scopes.includes("perception")) && key.status !== "revoked" && key.status !== "expired");
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [kind, setKind] = useState<Kind>("settings");
@@ -63,7 +63,7 @@ export function AssistantKeysSettings() {
               <Item key={key.id}>
                 <ItemContent>
                   <ItemTitle>{key.name} <Badge variant="secondary">{key.status === "active" ? i18n._({ id: "Active", message: "Active" }) : i18n._({ id: "Paused", message: "Paused" })}</Badge></ItemTitle>
-                  <ItemDescription clamp={false}>{i18n._({ id: "{value}Ends {dateText}. Last used {dateText2}. Ends in …{hint}", message: "{value}Ends {dateText}. Last used {dateText2}. Ends in …{hint}", values: { value: kindOf(key) === "engine" ? i18n._({ id: "Chat engine key. ", message: "Chat engine key. " }) : kindOf(key) === "diagnose" ? i18n._({ id: "Diagnostics key. ", message: "Diagnostics key. " }) : i18n._({ id: "Settings key. ", message: "Settings key. " }), dateText: dateText(key.expires_at), dateText2: dateText(key.last_used_at), hint: key.hint } })}</ItemDescription>
+                  <ItemDescription clamp={false}>{i18n._({ id: "{value}Ends {dateText}. Last used {dateText2}. Ends in …{hint}", message: "{value}Ends {dateText}. Last used {dateText2}. Ends in …{hint}", values: { value: kindOf(key) === "perception" ? i18n._({ id: "Picture recognition key. ", message: "Picture recognition key. " }) : kindOf(key) === "engine" ? i18n._({ id: "Chat engine key. ", message: "Chat engine key. " }) : kindOf(key) === "diagnose" ? i18n._({ id: "Diagnostics key. ", message: "Diagnostics key. " }) : i18n._({ id: "Settings key. ", message: "Settings key. " }), dateText: dateText(key.expires_at), dateText2: dateText(key.last_used_at), hint: key.hint } })}</ItemDescription>
                 </ItemContent>
                 <ItemActions><Button type="button" size="sm" variant="outline" onClick={() => setRevoke(key)}>{i18n._({ id: "Revoke", message: "Revoke" })}</Button></ItemActions>
               </Item>
@@ -85,7 +85,7 @@ export function AssistantKeysSettings() {
             <Label htmlFor="assistant-key-kind">{i18n._({ id: "What it can do", message: "What it can do" })}</Label>
             <Select value={kind} onValueChange={(value) => { setKind(value as Kind); if (value !== "settings" && days === 90) setDays(30); }}>
               <SelectTrigger id="assistant-key-kind"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="settings">{i18n._({ id: "Change a few settings", message: "Change a few settings" })}</SelectItem><SelectItem value="diagnose">{i18n._({ id: "Read diagnostics only", message: "Read diagnostics only" })}</SelectItem><SelectItem value="engine">{i18n._({ id: "Switch the chat engine only", message: "Switch the chat engine only" })}</SelectItem></SelectContent>
+              <SelectContent><SelectItem value="settings">{i18n._({ id: "Change a few settings", message: "Change a few settings" })}</SelectItem><SelectItem value="diagnose">{i18n._({ id: "Read diagnostics only", message: "Read diagnostics only" })}</SelectItem><SelectItem value="engine">{i18n._({ id: "Switch the chat engine only", message: "Switch the chat engine only" })}</SelectItem><SelectItem value="perception">{i18n._({ id: "Recognize pictures and read camera events", message: "Recognize pictures and read camera events" })}</SelectItem></SelectContent>
             </Select>
           </div>
           <div className="flex flex-col gap-2">
