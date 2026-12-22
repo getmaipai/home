@@ -1294,7 +1294,7 @@ companionsRoutes.openapi(linkSynthRoute, (c) => {
   if (!result.ok) return c.json({ error: result.error }, result.status ?? 400);
   reloadPersonas(); return c.json({ id: result.value.id }, 201);
 });
-const myLinksRoute = createRoute({ method: "get", path: "/links", tags: ["Companions"], summary: "Your companions: each a link to a synth", middleware: [requireAuth] as const,
+const myLinksRoute = createRoute({ method: "get", path: "/my/links", tags: ["Companions"], summary: "Your companions: each a link to a synth", middleware: [requireAuth] as const,
   responses: { 200: { content: { "application/json": { schema: z.object({ links: z.array(z.object({ id: z.string(), synth_id: z.string(), synth_name: z.string().nullable(), name: z.string(), overridden: z.array(z.string()) })) }) } }, description: "Only the signed-in person's own links." }, ...errorResponses({ 401: "Not signed in" }) } });
 companionsRoutes.openapi(myLinksRoute, (c) => {
   const actor = c.get("person");

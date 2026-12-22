@@ -112,6 +112,7 @@ function CompanionsDirectory() {
   const { on: incognito } = useIncognitoContext();
   const navigate = useNavigate();
   const query = useQuery<CompanionList>({ queryKey: listKey, queryFn: api.companions, retry: false });
+  const [tab, setTab] = useState<string | null>(null);
   const [discoverFilter, setDiscoverFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
@@ -157,7 +158,7 @@ function CompanionsDirectory() {
             ) : data.companions.length === 0 ? (
               <EmptyState icon="user" text={i18n._({ id: "No synths are installed yet.", message: "No synths are installed yet." })} />
             ) : (
-              <Tabs defaultValue={data.companions.some((card) => card.synth?.is_link) ? "Mine" : "Yours"}>
+              <Tabs value={tab ?? (data.companions.some((card) => card.synth?.is_link) ? "Mine" : "Yours")} onValueChange={setTab}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <TabsList>
                     <TabsTrigger value="Mine">{i18n._({ id: "My companions", message: "My companions" })}</TabsTrigger>

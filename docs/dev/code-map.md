@@ -1015,7 +1015,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/household/testSupport.ts` | conversationToolStub |
 | `backend/src/lib/household/undo.ts` | householdRunnersFor |
 | `backend/src/lib/householdCa.ts` | onLeafRenewed, __notifyLeafRenewedForTests, __clearLeafRenewedListenersForTests, ensureHouseholdCa, registerRenewFixHandler, ensureHouseholdLeaf |
-| `backend/src/lib/householdCompanions.ts` | householdCompanionFolder, getHouseholdCompanion, householdCompanionAuthorId, migrateOwnerJsonAll, listHouseholdCompanionIds, createHouseholdCompanion |
+| `backend/src/lib/householdCompanions.ts` | householdCompanionFolder, readLink, isLinkId, linkBaseId, getHouseholdCompanion, householdCompanionAuthorId |
 | `backend/src/lib/householdPrivateDetails.ts` | householdPrivateDetails |
 | `backend/src/lib/householdVoiceCheck.ts` | HOUSEHOLD_PREVIEW_SENTENCE, renderHouseholdVoice, cacheHouseholdPreview, dropHouseholdPreview, householdPreviewAudio |
 | `backend/src/lib/httpCachePolicy.ts` | backoffSeconds, parseRetryAfter, maxAgeSeconds, effectiveTtlSeconds |
@@ -1103,6 +1103,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/libraryTrash.ts` | trashDays, companionsOf, parentOf, canDeleteInherited, trashFile, listTrashedFiles |
 | `backend/src/lib/libraryUpload.ts` | MAX_LIBRARY_UPLOAD_BYTES |
 | `backend/src/lib/libraryUploadStream.ts` | LIBRARY_CHUNK_BYTES, UploadError, __setLibraryUploadCapForTests, assertLibraryUploadAllowed, beginLibraryUpload, appendLibraryUpload |
+| `backend/src/lib/linkedCompanionsMigration.ts` | migrateForksToLinks |
 | `backend/src/lib/listActionNames.ts` | LIST_ACTIONS |
 | `backend/src/lib/listActions.ts` | PARENT_CAN_DO_THAT, runListAction |
 | `backend/src/lib/listContext.ts` | lastListContextFor |
