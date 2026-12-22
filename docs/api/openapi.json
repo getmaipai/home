@@ -18235,6 +18235,65 @@
         }
       }
     },
+    "/api/conversations/by-workspace/{sessionId}": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Find my conversation holding a coding workspace",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "csess-example123"
+            },
+            "required": true,
+            "name": "sessionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The conversation that holds this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "conversation_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "conversation_id"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No conversation for this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/conversations/{id}/workspace": {
       "put": {
         "tags": [

@@ -9,7 +9,7 @@ import { TurnArtifact } from "@maipai/spec/gen/ts/turn-artifact.js";
 import { requireAuth } from "@/middleware/auth";
 import { db, sqlite } from "@/db";
 import { conversationTurns, replyFeedback, conversations, codingSessions } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { canAccessPerson } from "@/lib/access";
 import { projectDocument } from "@/lib/composer";
 import { speakerAgeBand } from "@/lib/ageBand";
@@ -506,6 +506,34 @@ conversationsRoutes.openapi(searchRoute, async (c) => {
     })),
     200,
   );
+});
+
+// Registered before the "/:id" family on purpose: Hono matches in
+// registration order, and "by-workspace" would otherwise be read as an id.
+const byWorkspaceRoute = createRoute({
+  method: "get",
+  path: "/by-workspace/{sessionId}",
+  tags: ["Conversations"],
+  summary: "Find my conversation holding a coding workspace",
+  middleware: [requireAuth] as const,
+  request: { params: idParamSchema("sessionId", "csess-example123") },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ conversation_id: z.string() }) } }, description: "The conversation that holds this workspace." },
+    ...errorResponses({ 401: "Sign in first", 404: "No conversation for this workspace" }),
+  },
+});
+conversationsRoutes.openapi(byWorkspaceRoute, (c) => {
+  const actor = c.get("person");
+  const sessionId = c.req.valid("param").sessionId;
+  const row = db
+    .select({ id: conversations.id })
+    .from(conversations)
+    .where(and(eq(conversations.codingSessionId, sessionId), eq(conversations.personId, actor.id), ne(conversations.status, "deleted")))
+    .get();
+  // Unknown session, someone else's session, soft-deleted or archived-away:
+  // every miss is the same 404 so ids cannot be probed.
+  if (!row || isTemporaryConversation(row.id)) return c.json({ error: "No conversation for this workspace." }, 404);
+  return c.json({ conversation_id: row.id }, 200);
 });
 
 conversationsRoutes.get("/:id", requireAuth, async (c) => {
