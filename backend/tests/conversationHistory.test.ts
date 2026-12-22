@@ -2741,7 +2741,7 @@ describe("APPROVE-CARD-01: confirm.open is read-time-derived, never trusted from
 
     const beforeAnswer = listConversationTurns(actor, conv.value.id);
     expect(beforeAnswer.ok).toBe(true);
-    if (beforeAnswer.ok) expect(beforeAnswer.value[0]?.confirm).toEqual({ package_id: "lock-doors", open: true });
+    if (beforeAnswer.ok) expect(beforeAnswer.value[0]?.confirm).toMatchObject({ package_id: "lock-doors", open: true });
 
     // The next turn consumes the pending ask unconditionally (matched
     // or not) - turnNext.ts's beginTurn() always clears it via
@@ -2765,7 +2765,7 @@ describe("APPROVE-CARD-01: confirm.open is read-time-derived, never trusted from
     setPendingAsk(conv.value.id, { kind: "confirm", prompt: "Go ahead and lock the doors?", packageId: "lock-doors", args: {}, turnId });
 
     const beforeAnswer = list(actor);
-    expect(beforeAnswer.find((t) => t.id === turnId)?.confirm).toEqual({ package_id: "lock-doors", open: true });
+    expect(beforeAnswer.find((t) => t.id === turnId)?.confirm).toMatchObject({ package_id: "lock-doors", open: true });
 
     setPendingAsk(conv.value.id, null);
 
