@@ -67901,6 +67901,26 @@
                         "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                         "description": "Hybrid logical clock: wall_ms:counter:node."
                       },
+                      "tests": {
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                          "exit": {
+                            "type": "integer"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "command": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "exit",
+                          "summary",
+                          "command"
+                        ]
+                      },
                       "pinned_at": {
                         "type": "string",
                         "nullable": true
@@ -67939,6 +67959,7 @@
                       "last_activity_at",
                       "provenance",
                       "hlc",
+                      "tests",
                       "pinned_at",
                       "archived_at",
                       "unread",
@@ -68436,6 +68457,26 @@
                           "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                           "description": "Hybrid logical clock: wall_ms:counter:node."
                         },
+                        "tests": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "exit": {
+                              "type": "integer"
+                            },
+                            "summary": {
+                              "type": "string"
+                            },
+                            "command": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "exit",
+                            "summary",
+                            "command"
+                          ]
+                        },
                         "pinned_at": {
                           "type": "string",
                           "nullable": true
@@ -68474,6 +68515,7 @@
                         "last_activity_at",
                         "provenance",
                         "hlc",
+                        "tests",
                         "pinned_at",
                         "archived_at",
                         "unread",
@@ -69880,6 +69922,26 @@
                       "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                       "description": "Hybrid logical clock: wall_ms:counter:node."
                     },
+                    "tests": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "exit": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "summary",
+                        "command"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -69918,6 +69980,7 @@
                     "last_activity_at",
                     "provenance",
                     "hlc",
+                    "tests",
                     "pinned_at",
                     "archived_at",
                     "unread",
@@ -70306,6 +70369,26 @@
                       "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                       "description": "Hybrid logical clock: wall_ms:counter:node."
                     },
+                    "tests": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "exit": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "summary",
+                        "command"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -70344,6 +70427,7 @@
                     "last_activity_at",
                     "provenance",
                     "hlc",
+                    "tests",
                     "pinned_at",
                     "archived_at",
                     "unread",
@@ -70732,6 +70816,26 @@
                       "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                       "description": "Hybrid logical clock: wall_ms:counter:node."
                     },
+                    "tests": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "exit": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "summary",
+                        "command"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -70770,6 +70874,7 @@
                     "last_activity_at",
                     "provenance",
                     "hlc",
+                    "tests",
                     "pinned_at",
                     "archived_at",
                     "unread",
@@ -71140,6 +71245,26 @@
                       "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                       "description": "Hybrid logical clock: wall_ms:counter:node."
                     },
+                    "tests": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "exit": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "summary",
+                        "command"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -71178,6 +71303,7 @@
                     "last_activity_at",
                     "provenance",
                     "hlc",
+                    "tests",
                     "pinned_at",
                     "archived_at",
                     "unread",
