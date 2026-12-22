@@ -3218,7 +3218,6 @@ msgstr "Agregando tu canción…"
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:154
-#: src/apps/settings/AddRobotSection.tsx:186
 #, needs-review
 msgid "Adding…"
 msgstr "Añadiendo…"

@@ -183,7 +183,7 @@ export function AddRobotSection({ onClose }: { onClose?: () => void } = {}) {
           {[["mic", "Microphone"], ["speaker", "Speaker"], ["screen", "Screen"], ["camera", "Camera"]].map(([value, label]) => <label key={value} className="flex items-center gap-2"><Checkbox checked={hostCapabilities.includes(value!)} onCheckedChange={(checked) => setHostCapabilities((old) => checked ? [...old, value!] : old.filter((item) => item !== value))} />{label}</label>)}
         </fieldset>
         {error ? <p role="alert" className="text-destructive">{error}</p> : null}
-        <Button type="submit" disabled={submitting}>{submitting ? i18n._({ id: "Adding…", message: "Adding…" }) : i18n._({ id: "Add robot", message: "Add robot" })}</Button>
+        <Button type="submit" disabled={submitting}>{i18n._({ id: "Add robot", message: "Add robot" })}</Button>
       </form> : enrollment ? <div className="flex flex-col gap-3">
         <p>{i18n._({ id: "Paste these into the robot's setup page. The code works once.", message: "Paste these into the robot's setup page. The code works once." })}</p>
         {([["Address", enrollment.address], ["Port", String(enrollment.control_port)], ["Code", enrollment.code]] as const).map(([name, value]) => <div key={name} className="flex flex-col gap-1"><span>{i18n._({ id: name, message: name })}</span><div className="flex items-center gap-2"><code>{value}</code><Button variant="outline" onClick={() => void copyValue(name, value)}>{copied === name ? i18n._({ id: "Copied", message: "Copied" }) : i18n._({ id: "Copy", message: "Copy" })}</Button></div></div>)}
