@@ -105,6 +105,14 @@ import { useActionCommands, runActionCommand } from "@/shell/commands/useActionC
 import { SheetCoordinator } from "@/shell/sheetCoordinator";
 export { FRONTEND_ROUTE_PATTERNS } from "@/shell/routePatterns";
 
+export function musicHostedPaneProps<T extends { tabs?: any[]; overflowTabs?: string[] }>(ambientPaneProps: T, musicTabs: any[], workspaceTabs: any[]) {
+  return {
+    ...ambientPaneProps,
+    tabs: mergeWorkspaceTabs(mergeWorkspaceTabs(ambientPaneProps.tabs ?? [], musicTabs), workspaceTabs),
+    overflowTabs: [...(ambientPaneProps.overflowTabs ?? []), ...musicTabs.map((tab) => tab.id), ...workspaceTabs.map((tab) => tab.id)],
+  };
+}
+
 // BUNDLE-SPLIT-01 (2026-10-17): every page but the two a person lands on (Home and Chat) loads on first visit, not
 // with the shell. The shell chunk had grown to 3.84 MB against the 4 MiB PWA precache ceiling; the pages below hold
 // charts, the media player, the settings libraries and the profile editors, which most visits never open.
@@ -472,7 +480,6 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   // eslint-disable-next-line shadcn/no-arbitrary-values -- the status ink tokens have no Tailwind color names yet; a ring on the header avatar needs them
   const stillRingClass = stillRing === "needs-you" ? "rounded-full ring-2 ring-[var(--status-attention-ink)]" : stillRing === "working" ? "rounded-full ring-2 ring-muted-foreground/70" : stillRing === "done" ? "rounded-full ring-2 ring-[var(--status-done-ink)]" : "";
   const ambientTrigger = ambient ? <button type="button" className={`flex size-12 items-center justify-center ${botRingClass} ${stillRingClass}`} data-ring={stillRing} aria-label={wakeIndicator?.listening.startsWith("Listening for") ? `${ambientName}, listening` : ambientName} onClick={() => {
-    if (coarse && wakeIndicator) { setPreviewOpen((value) => !value); return; }
     updatePaneState({ ...paneState, open: true });
   }}>
     {ambient.kind === "bot" ? <RobotFace size="header" color={ambient.face.color as never} night={ambient.face.night} expression={ambient.presence === "sleeping" ? "sleeping" : ambient.presence === "offline" ? "offline" : "idle"} name={ambient.name} /> : ambient.clips ? <CompanionAvatar name={ambient.companion.name} clips={ambient.portrait ? { idle: { still: ambient.portrait, loop: true } } as never : ambient.clips} size="header" animated={false} ring={effectiveRing ?? "idle"} /> : ambient.still ? <Avatar><AvatarImage src={ambient.still} alt="" /></Avatar> : <SeededAvatar name={ambient.companion.name} seed={ambient.companion.id} />}
@@ -492,6 +499,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     onTurnOff={wakeIndicator?.onTurnOff}
     open={lastLine ? previewOpen : coarse ? (wakeIndicator ? true : previewOpen) : undefined}
     onOpenChange={setPreviewOpen}
+    hoverCard="intent"
   /> : undefined;
   const ambientAvatar = ambient ? <button type="button" className={`flex size-12 items-center justify-center ${botRingClass} ${stillRingClass}`} data-ring={stillRing} aria-label={ambientName} onClick={() => { updatePaneState({ ...paneState, open: true }); }}>
     {ambient.kind === "bot" ? <RobotFace size="header" color={ambient.face.color as never} night={ambient.face.night} expression={ambient.presence === "sleeping" ? "sleeping" : ambient.presence === "offline" ? "offline" : "idle"} name={ambient.name} /> : ambient.clips ? <CompanionAvatar name={ambient.companion.name} clips={ambient.portrait ? { idle: { still: ambient.portrait, loop: true } } as never : ambient.clips} size="header" animated={false} ring={effectiveRing ?? "idle"} /> : ambient.still ? <Avatar><AvatarImage src={ambient.still} alt="" /></Avatar> : <SeededAvatar name={ambient.companion.name} seed={ambient.companion.id} />}
@@ -571,7 +579,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const ambientRightPane = ambient ? <RightPane
     {...ambientPaneProps}
     {...(musicHosted ? {
-      tabs: mergeWorkspaceTabs(mergeWorkspaceTabs(ambientPaneProps.tabs, musicPaneTabs()), chatWorkspace.tabs) as never,
+      ...musicHostedPaneProps(ambientPaneProps, musicPaneTabs(), chatWorkspace.tabs),
       activeTab: (musicState.tab ?? ambientPaneProps.activeTab) as never,
       onActiveTabChange: ((id: string) => { if (isMusicTab(id)) musicPane.select(id); else { musicPane.release(); ambientPaneProps.onActiveTabChange(id as never); } }) as never,
       onOpenChange: (open: boolean) => { if (!open) musicPane.release(); ambientPaneProps.onOpenChange(open); },

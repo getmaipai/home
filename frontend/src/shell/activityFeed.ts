@@ -6,7 +6,7 @@ import { NOTIFICATIONS_HISTORY_QUERY_KEY, notificationLine } from "@/shell/Notif
 // ACTIVITY-MERGE-01: Activity and Notifications are one list. A notification becomes a feed row shaped like a job row so the kit
 // popover (and later the Activity page) can render one merged, time-sorted feed instead of two surfaces saying the same thing.
 
-export type FeedItem = Omit<ActivityItemView, "source"> & { source: ActivityItemView["source"] | "notice"; notificationId?: string; sender?: { name: string; companion_id: string } | null; replyOffers?: string[]; reminderOffers?: string[]; canMuteSender?: boolean; canMuteThread?: boolean };
+export type FeedItem = Omit<ActivityItemView, "source"> & { source: ActivityItemView["source"] | "notice"; typeId?: string; notificationId?: string; sender?: { name: string; companion_id: string } | null; replyOffers?: string[]; reminderOffers?: string[]; canMuteSender?: boolean; canMuteThread?: boolean };
 
 /** Apply a companion's still to sender rows, preserving an existing thumbnail if no still is available. */
 export function withSenderStills<T extends { sender?: { name: string; companion_id: string } | null; thumbnailUrl?: string | null }>(rows: readonly T[], stills: Record<string, string | undefined>): T[] {
@@ -37,6 +37,7 @@ export function noticeToFeedItem(n: NotificationDeliveryView): FeedItem {
   return {
     id: `notice:${n.id}`,
     source: "notice",
+    typeId: n.typeId,
     // A step held for the person is not finished work, so it asks to be reviewed.
     state: n.level === "immediate" || n.typeId.endsWith(".needs_you") ? "attention" : "done",
     title: notificationLine(n),
