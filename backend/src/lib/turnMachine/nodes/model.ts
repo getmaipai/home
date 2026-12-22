@@ -194,6 +194,7 @@ export type ModelOutput =
   | { kind: "model_failed"; reasoning?: string; failure?: FailureKind };
 
 import { TOOL_GUIDANCE } from "../toolGuidance";
+import { approvedConnectorTools } from "@/lib/mcp/registry";
 
 export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState): ToolSpec | null {
   if ((id === VOICEOVER_TOOL_ID || id === CHANGE_VOICE_TOOL_ID) && !state?.voiceoverAllowed) return null;
@@ -1331,6 +1332,8 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     tools = stableToolOrder(state.budget.tools_offered)
       .map((id) => toolSpecFor(id, laneOfPerson(state.actor), state))
       .filter((t): t is ToolSpec => t !== null);
+    const connectorTools = await approvedConnectorTools(state.planBasis.band === "adult" && state.surface === "chat");
+    tools.push(...connectorTools.specs);
     tool_choice = "auto";
   }
 

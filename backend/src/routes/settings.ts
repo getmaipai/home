@@ -52,8 +52,30 @@ import { getSettingsAreas } from "@/lib/settingsAreas";
 import { formatMessage, type MessageDescriptor } from "@/lib/failureCopy";
 import { issueStillTrue } from "@/lib/issueStillTrue";
 import { barkConfigured, sendBarkMessage } from "@/lib/barkChannel";
+import { addConnector, approveConnector, listConnectorRows, reviewConnector } from "@/lib/mcp/registry";
 
 export const settingsRoutes = apiRouter();
+
+const ConnectorInput = z.object({
+  name: z.string().trim().min(1).max(100), enabled: z.boolean().optional(), toolAllowlist: z.array(z.string().min(1).max(200)).max(100),
+  transport: z.discriminatedUnion("kind", [z.object({ kind: z.literal("http"), url: z.string().url() }), z.object({ kind: z.literal("stdio"), command: z.string().min(1).max(500), args: z.array(z.string().max(1000)).max(100), env: z.record(z.string(), z.string()).optional() })]),
+  callTimeoutMs: z.number().int().min(100).max(120000).optional(), maxResultBytes: z.number().int().min(256).max(1048576).optional(),
+});
+const ConnectorView = z.object({ id: z.string(), name: z.string(), enabled: z.boolean(), transport: z.unknown(), pins: z.record(z.string(), z.unknown()), tools: z.array(z.object({ name: z.string(), description: z.string(), changed: z.boolean(), approved: z.boolean(), read_only: z.boolean() })).optional() });
+settingsRoutes.openapi(createRoute({ method: "get", path: "/connectors", tags: ["Settings"], summary: "List MCP connectors", middleware: [requireRole("owner", "admin")] as const, responses: { 200: { content: { "application/json": { schema: z.object({ connectors: z.array(ConnectorView) }) } }, description: "Configured connectors." }, ...errorResponses({ 403: "Admin only" }) } }), async (c) => {
+  const connectors = listConnectorRows().map((row) => ({ id: row.id, name: row.name, enabled: row.enabled, transport: (row.config as { transport: unknown }).transport, pins: row.pins, tools: [] }));
+  return c.json({ connectors }, 200);
+});
+settingsRoutes.openapi(createRoute({ method: "post", path: "/connectors", tags: ["Settings"], summary: "Add MCP connector", middleware: [requireRole("owner", "admin")] as const, request: { body: { content: { "application/json": { schema: ConnectorInput } } } }, responses: { 201: { content: { "application/json": { schema: ConnectorView } }, description: "Connector added." }, ...errorResponses({ 400: "Invalid connector" }) } }), async (c) => {
+  const body = c.req.valid("json"); const row = addConnector(body);
+  return c.json({ id: row.id, name: row.name, enabled: row.enabled, transport: body.transport, pins: row.pins, tools: [] }, 201);
+});
+settingsRoutes.openapi(createRoute({ method: "get", path: "/connectors/{id}/review", tags: ["Settings"], summary: "Review MCP tools", middleware: [requireRole("owner", "admin")] as const, request: { params: z.object({ id: z.string() }) }, responses: { 200: { content: { "application/json": { schema: z.object({ tools: ConnectorView.shape.tools }) } }, description: "Current tool definitions." }, ...errorResponses({ 404: "Connector not found" }) } }), async (c) => {
+  const tools = await reviewConnector(c.req.valid("param").id); return tools ? c.json({ tools }, 200) : c.json({ error: "Connector not found" }, 404);
+});
+settingsRoutes.openapi(createRoute({ method: "post", path: "/connectors/{id}/approve", tags: ["Settings"], summary: "Approve MCP tool definitions", middleware: [requireRole("owner", "admin")] as const, request: { params: z.object({ id: z.string() }), body: { content: { "application/json": { schema: z.object({ read_only: z.record(z.string(), z.boolean()).optional() }).optional() } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ tools: ConnectorView.shape.tools }) } }, description: "Tool definitions pinned." }, ...errorResponses({ 404: "Connector not found" }) } }), async (c) => {
+  const tools = await approveConnector(c.req.valid("param").id, c.req.valid("json")?.read_only); return tools ? c.json({ tools }, 200) : c.json({ error: "Connector not found" }, 404);
+});
 
 settingsRoutes.openapi(createRoute({
   method: "post", path: "/bark/test", tags: ["Settings"], summary: "Send an encrypted Bark test to the signed-in person",

@@ -1842,6 +1842,13 @@
       "when": 1799000000002,
       "tag": "0263_memory_record_evidence",
       "breakpoints": true
+    },
+    {
+      "idx": 263,
+      "version": "6",
+      "when": 1799000000003,
+      "tag": "0264_connector_tool_pins",
+      "breakpoints": true
     }
   ]
 }

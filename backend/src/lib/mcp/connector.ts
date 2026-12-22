@@ -75,7 +75,7 @@ export function createConnector(config: ConnectorConfig, deps: ConnectorDeps = {
       const { tools } = await client!.listTools(undefined, { cacheMode: "bypass" });
       const listed: ListedTool[] = [];
       for (const tool of tools) {
-        if (!allowed.has(tool.name)) continue;
+        if (allowed.size > 0 && !allowed.has(tool.name)) continue;
         const schema = sanitiseSchema(tool.inputSchema);
         const hash = createHash("sha256").update(canonical({ name: tool.name, description: (tool.description ?? "").slice(0, 1000), inputSchema: schema, outputSchema: tool.outputSchema, annotations: tool.annotations })).digest("hex");
         const changed = config.pins?.[tool.name] !== undefined && config.pins[tool.name] !== hash;
@@ -87,7 +87,7 @@ export function createConnector(config: ConnectorConfig, deps: ConnectorDeps = {
   }
   async function callTool(wireName: string, args: Record<string, unknown>, options: { signal?: AbortSignal } = {}): Promise<CallResult> {
     const target = names.fromWire(wireName);
-    if (!target || target.server !== config.id || !allowed.has(target.tool) || disabled.has(target.tool)) return { ok: false, kind: "refused" };
+    if (!target || target.server !== config.id || (allowed.size > 0 && !allowed.has(target.tool)) || disabled.has(target.tool)) return { ok: false, kind: "refused" };
     try {
       if (!client) await connect();
       const c = client!;
@@ -112,5 +112,5 @@ export function createConnector(config: ConnectorConfig, deps: ConnectorDeps = {
     } catch (error) { const kind = errorKind(error); status = { status: "failed", kind }; client = undefined; return { ok: false, kind }; }
   }
   async function close(): Promise<void> { const c = client; client = undefined; if (c) await c.close().catch(() => undefined); }
-  return { connect, close, state: () => ({ ...status }), listTools, callTool };
+  return { connect, close, state: () => ({ ...status }), listTools, callTool, rawName: (wire: string) => names.fromWire(wire)?.tool };
 }

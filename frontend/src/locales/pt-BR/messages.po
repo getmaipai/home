@@ -17,12 +17,12 @@ msgid " · {size} free"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:101
+#: ../backend/src/routes/settings.ts:123
 msgid "settings.attention.backups.key_missing"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:100
+#: ../backend/src/routes/settings.ts:122
 msgid "settings.attention.backups.key_saved"
 msgstr ""
 
@@ -47,7 +47,7 @@ msgid " A reply being written right now will be cut off."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:109
+#: ../backend/src/routes/settings.ts:131
 msgid "settings.attention.robots.connected"
 msgstr ""
 
@@ -57,7 +57,7 @@ msgid " Plan for about {needGb} GB free there."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:110
+#: ../backend/src/routes/settings.ts:132
 msgid "settings.attention.robots.waiting"
 msgstr ""
 
@@ -429,7 +429,7 @@ msgid "{count} alarms"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:99
+#: ../backend/src/routes/settings.ts:121
 msgid "settings.attention.backups.many"
 msgstr ""
 
@@ -475,12 +475,12 @@ msgid "{count} of {total} could not be forgotten: {reason}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:78
+#: ../backend/src/routes/settings.ts:100
 msgid "settings.attention.repairs.many"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:108
+#: ../backend/src/routes/settings.ts:130
 msgid "settings.attention.robots.many"
 msgstr ""
 
@@ -1627,7 +1627,7 @@ msgid "0.1 to 2. Higher is livelier and also raises the pitch."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:98
+#: ../backend/src/routes/settings.ts:120
 msgid "settings.attention.backups.one"
 msgstr ""
 
@@ -1654,12 +1654,12 @@ msgid "1 hour"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:77
+#: ../backend/src/routes/settings.ts:99
 msgid "settings.attention.repairs.one"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:107
+#: ../backend/src/routes/settings.ts:129
 msgid "settings.attention.robots.one"
 msgstr ""
 
@@ -2586,7 +2586,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:86
-#: src/shell/pages/settings/settingsViews.tsx:129
+#: src/shell/pages/settings/settingsViews.tsx:130
 msgid "Add a robot"
 msgstr ""
 
@@ -2680,6 +2680,11 @@ msgstr ""
 #: src/apps/reminders/ListMain.tsx:76
 #: src/apps/reminders/ListMain.tsx:76
 msgid "Add an item"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/McpConnectorsSection.tsx:38
+msgid "Add connector"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -3226,17 +3231,17 @@ msgid "area.AI settings"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:91
+#: ../backend/src/routes/settings.ts:113
 msgid "settings.attention.ai.setup"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:86
+#: ../backend/src/routes/settings.ts:108
 msgid "settings.attention.install.running.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:84
+#: ../backend/src/routes/settings.ts:106
 msgid "settings.attention.install.title"
 msgstr ""
 
@@ -4023,6 +4028,7 @@ msgid "Applying…"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/McpConnectorsSection.tsx:44
 #: src/shell/pages/HouseholdApprovals.tsx:50
 msgid "Approve"
 msgstr ""
@@ -5785,6 +5791,11 @@ msgid "Changed voice"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/McpConnectorsSection.tsx:32
+msgid "Changed: review"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/setup/HostTuneStep.tsx:124
 msgid "Changed. Now: {proposed}."
 msgstr ""
@@ -5996,7 +6007,7 @@ msgid "Chat is down"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:92
+#: ../backend/src/routes/settings.ts:114
 msgid "settings.attention.health.title"
 msgstr ""
 
@@ -7667,6 +7678,11 @@ msgid "Connect Microsoft"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/McpConnectorsSection.tsx:34
+msgid "Connect tools to chat. Review and approve each tool definition before it can be used."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/BarkSettings.tsx:31
 msgid "Connect your Bark app to your self-hosted Bark server. Registration needs your home network; pushes are delivered through Apple wherever your phone is."
 msgstr ""
@@ -7737,6 +7753,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2468
 msgid "area.Connections"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/McpConnectorsSection.tsx:36
+#: src/apps/settings/McpConnectorsSection.tsx:36
+msgid "Connector name"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -8024,6 +8046,11 @@ msgid "Could not add that person. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/McpConnectorsSection.tsx:21
+msgid "Could not add this connector."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:288
 msgid "Could not add this life beat. Check your connection and try again."
 msgstr ""
@@ -8046,6 +8073,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:143
 msgid "Could not approve that code."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/McpConnectorsSection.tsx:30
+msgid "Could not approve these tools."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9030,6 +9062,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:217
 msgid "Could not retry. Try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/McpConnectorsSection.tsx:26
+msgid "Could not review this connector."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -12287,7 +12324,7 @@ msgid "Finish"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:83
+#: ../backend/src/routes/settings.ts:105
 msgid "settings.attention.setup.todo"
 msgstr ""
 
@@ -14155,7 +14192,7 @@ msgid "Home cannot reach the AI engine that holds the sandbox. Check the Status 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:113
+#: ../backend/src/routes/settings.ts:135
 msgid "settings.attention.search.line"
 msgstr ""
 
@@ -14787,7 +14824,7 @@ msgid "Home will delete the saved password or token now. To also remove Home's a
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:87
+#: ../backend/src/routes/settings.ts:109
 msgid "settings.attention.install.running.line"
 msgstr ""
 
@@ -15690,7 +15727,7 @@ msgid "Idle"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:80
+#: ../backend/src/routes/settings.ts:102
 msgid "settings.attention.backup_key.line"
 msgstr ""
 
@@ -15705,7 +15742,7 @@ msgid "If this computer breaks, this key restores your Home on a new one."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:96
+#: ../backend/src/routes/settings.ts:118
 msgid "settings.attention.backups.empty.line"
 msgstr ""
 
@@ -16510,7 +16547,7 @@ msgid "Keep things as they are"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:176
+#: src/shell/pages/settings/settingsViews.tsx:177
 msgid "Keep this app in the sidebar so it is one tap away."
 msgstr ""
 
@@ -16819,7 +16856,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:106
-#: src/shell/pages/settings/settingsViews.tsx:78
+#: src/shell/pages/settings/settingsViews.tsx:79
 msgid "Language"
 msgstr ""
 
@@ -19798,6 +19835,17 @@ msgid "May read Home's data"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/McpConnectorsSection.tsx:33
+#: src/apps/settings/McpConnectorsSection.tsx:41
+msgid "MCP connectors"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/McpConnectorsSection.tsx:37
+msgid "MCP server URL"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2060
 msgid "setting.services.mealie.token.label"
 msgstr ""
@@ -21464,17 +21512,17 @@ msgid "No backup files are listed yet. Choose a file to upload."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:79
+#: ../backend/src/routes/settings.ts:101
 msgid "settings.attention.backup_key.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:102
+#: ../backend/src/routes/settings.ts:124
 msgid "settings.attention.backups.empty.summary"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:95
+#: ../backend/src/routes/settings.ts:117
 msgid "settings.attention.backups.empty.title"
 msgstr ""
 
@@ -21642,7 +21690,7 @@ msgid "No files yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:90
+#: ../backend/src/routes/settings.ts:112
 msgid "settings.attention.ai.no_install"
 msgstr ""
 
@@ -21845,12 +21893,12 @@ msgid "No robot found on your network yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:103
+#: ../backend/src/routes/settings.ts:125
 msgid "settings.attention.robots.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:111
+#: ../backend/src/routes/settings.ts:133
 msgid "settings.attention.robots.empty"
 msgstr ""
 
@@ -22299,6 +22347,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/StatusPage.tsx:26
 msgid "Not reachable"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/McpConnectorsSection.tsx:42
+msgid "Not reachable or no tools found"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -23578,12 +23631,12 @@ msgid "Open again"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:88
+#: ../backend/src/routes/settings.ts:110
 msgid "settings.attention.ai.open"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:105
+#: ../backend/src/routes/settings.ts:127
 msgid "settings.attention.apps.open"
 msgstr ""
 
@@ -23685,7 +23738,7 @@ msgid "Open pull request"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:94
+#: ../backend/src/routes/settings.ts:116
 msgid "settings.attention.repairs.open"
 msgstr ""
 
@@ -24060,7 +24113,7 @@ msgid "Pair a computer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:129
+#: src/shell/pages/settings/settingsViews.tsx:130
 msgid "Pair a robot with this home."
 msgstr ""
 
@@ -24963,7 +25016,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:134
-#: src/shell/pages/settings/settingsViews.tsx:82
+#: src/shell/pages/settings/settingsViews.tsx:83
 #: src/shell/sessionLockContext.tsx:99
 msgid "PIN or password"
 msgstr ""
@@ -25526,7 +25579,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:223
-#: src/shell/pages/settings/settingsViews.tsx:68
+#: src/shell/pages/settings/settingsViews.tsx:69
 msgid "Profile"
 msgstr ""
 
@@ -26019,7 +26072,7 @@ msgid "Reads and proposes a plan. Changes nothing."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:89
+#: ../backend/src/routes/settings.ts:111
 msgid "settings.attention.ai.ready"
 msgstr ""
 
@@ -27201,6 +27254,11 @@ msgid "Review the steps Home will complete."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/McpConnectorsSection.tsx:44
+msgid "Review tools"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/setup/SetupReviewPage.tsx:61
 msgid "Review your computers, files, checks, and plan."
 msgstr ""
@@ -27499,7 +27557,7 @@ msgid "Robots found on your network"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:106
+#: ../backend/src/routes/settings.ts:128
 msgid "settings.attention.robots.off"
 msgstr ""
 
@@ -27837,7 +27895,7 @@ msgid "Save audience"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:81
+#: ../backend/src/routes/settings.ts:103
 msgid "settings.attention.backup_key.action"
 msgstr ""
 
@@ -28898,6 +28956,11 @@ msgid "Sent the announcement to {name}."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/McpConnectorsSection.tsx:37
+msgid "Server address, for example https://example.com/mcp"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:169
 msgid "Service, e.g. turn_off"
 msgstr ""
@@ -29057,7 +29120,7 @@ msgid "Set up away access"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:97
+#: ../backend/src/routes/settings.ts:119
 msgid "settings.attention.backups.open"
 msgstr ""
 
@@ -29097,12 +29160,12 @@ msgid "Set up standard coding"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:114
+#: ../backend/src/routes/settings.ts:136
 msgid "settings.attention.search.open"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:116
+#: ../backend/src/routes/settings.ts:138
 msgid "settings.attention.search.setup"
 msgstr ""
 
@@ -29352,7 +29415,7 @@ msgid "setting.setup.checklist_dismissed.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:82
+#: ../backend/src/routes/settings.ts:104
 msgid "settings.attention.setup.complete"
 msgstr ""
 
@@ -29609,8 +29672,8 @@ msgid "Show in Library"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:175
-#: src/shell/pages/settings/settingsViews.tsx:178
+#: src/shell/pages/settings/settingsViews.tsx:176
+#: src/shell/pages/settings/settingsViews.tsx:179
 msgid "Show in the sidebar"
 msgstr ""
 
@@ -29849,7 +29912,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/packageAreas.ts:17
-#: src/shell/pages/settings/settingsViews.tsx:171
+#: src/shell/pages/settings/settingsViews.tsx:172
 msgid "Sidebar"
 msgstr ""
 
@@ -33161,12 +33224,12 @@ msgid "The AI restarted while I was answering. Try again in a minute."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:93
+#: ../backend/src/routes/settings.ts:115
 msgid "settings.attention.health.line"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:85
+#: ../backend/src/routes/settings.ts:107
 msgid "settings.attention.install.failed"
 msgstr ""
 
@@ -35901,7 +35964,7 @@ msgid "notification.calendar.clash"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:85
+#: src/shell/pages/settings/settingsViews.tsx:86
 msgid "Two-step sign-in"
 msgstr ""
 
@@ -37071,7 +37134,7 @@ msgstr ""
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:206
 #: src/shell/pages/CompanionsPage.tsx:374
 #: src/shell/pages/musicComposerMode.ts:136
-#: src/shell/pages/settings/settingsViews.tsx:192
+#: src/shell/pages/settings/settingsViews.tsx:193
 #: src/shell/pages/status/StatusComponents.tsx:30
 msgid "Voice"
 msgstr ""
@@ -37216,7 +37279,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:105
 #: src/shell/pages/MusicSpeechPage.tsx:82
-#: src/shell/pages/settings/settingsViews.tsx:107
+#: src/shell/pages/settings/settingsViews.tsx:108
 #: src/shell/pages/VoicesPage.tsx:14
 #: src/shell/pages/VoicesPage.tsx:18
 msgid "Voices"
@@ -37520,17 +37583,17 @@ msgid "area.Web search and memory settings"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:112
+#: ../backend/src/routes/settings.ts:134
 msgid "settings.attention.search.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:115
+#: ../backend/src/routes/settings.ts:137
 msgid "settings.attention.search.off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:117
+#: ../backend/src/routes/settings.ts:139
 msgid "settings.attention.search.ready"
 msgstr ""
 
@@ -39145,7 +39208,7 @@ msgid "Your apps"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:74
+#: src/shell/pages/settings/settingsViews.tsx:75
 msgid "Your assistant"
 msgstr ""
 
@@ -39537,7 +39600,7 @@ msgid "Your reply {n} back"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:104
+#: ../backend/src/routes/settings.ts:126
 msgid "settings.attention.robots.line"
 msgstr ""
 
@@ -39552,7 +39615,7 @@ msgid "Your sessions will show up here. Start one with New session."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:76
+#: ../backend/src/routes/settings.ts:98
 msgid "settings.attention.personal.summary"
 msgstr ""
 

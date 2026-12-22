@@ -15,6 +15,7 @@ import { MAKE_SOUND_TOOL_ID } from "@/lib/music/soundMaker";
 // WHETHER to ask, never reads a "yes" itself (turnNext.ts's own
 // continuation handling does, before `safety`, per the state record).
 import { loadManifestOnly } from "@/lib/plugins";
+import { approvedConnectorTools } from "@/lib/mcp/registry";
 import { speakerNamedAny } from "@/lib/subjects";
 import { tokenize, wordsOf, isBarePronoun } from "@/lib/text";
 import { READ_ITEM_TOOL_ID, itemRefsIn } from "@/lib/items/tool";
@@ -386,6 +387,18 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
   const plainRules: PlainRule[] = (() => { try { const rows = JSON.parse(String(getPersonSettingValue(state.actor, "approvals.plain_rules") ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
 
   for (const call of input.calls) {
+    const connectorTool = call.tool.includes("__") ? (await approvedConnectorTools(turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) === "adult")).byWire.get(call.tool) : undefined;
+    if (connectorTool) {
+      const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
+      const proposal: ActionProposal = { kind: connectorTool.readOnly ? "read_only" : "side_effecting", request: { tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, callId: call.id ?? call.tool } };
+      const gate = decide({ who: { personId: state.actor.id, role: state.actor.role as Role, band, anonymous: speakerIsAnonymous(state) }, what: { capabilities: [], consequential: !connectorTool.readOnly, minRole: "adult" }, context: { crisis: state.crisis, temporary: state.temporary } });
+      const isPreConfirmed = input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(call.args ?? {});
+      if (band !== "adult" || state.surface !== "chat" || gate.kind === "deny") {
+        noteRefusal("not_available"); entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
+      } else if (connectorTool.readOnly || isPreConfirmed) entries.push({ proposal, decision: { allow: true } });
+      else { const args = proposal.request.args; if (denyMemoHit(proposal, call)) continue; parkDenyMemo(call, args); entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `Allow this connector tool: ${call.tool}?`, capabilities: [], consequential: true } } }); }
+      continue;
+    }
     // ACT-POLICY-ALLOWLIST-01: an unattended turn is closed by default. The grant is read on this call, not once per turn; the band and
     // taint are the same ones the brake below uses. Checked before any tool-specific branch so a new tool cannot slip past it.
     if (state.inbound) {

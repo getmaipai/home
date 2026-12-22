@@ -17,7 +17,8 @@ import type { Database } from "bun:sqlite";
 // MEM-05: memory_judge_forgets table
 // CODE-02: coding_sessions.tests
 // MEM-01: memory_records.evidence
-export const CURRENT_SCHEMA_VERSION = 207;
+// CODE-12: mcp_connectors table with tool pins
+export const CURRENT_SCHEMA_VERSION = 208;
 
 export class SchemaTooNewError extends Error {
   constructor(

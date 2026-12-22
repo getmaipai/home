@@ -3224,6 +3224,17 @@ export const replyAlertCursors = sqliteTable("reply_alert_cursors", {
   lastUid: integer("last_uid").notNull(),
 });
 
+// CODE-12: configured MCP servers and administrator-reviewed tool pins.
+export const mcpConnectors = sqliteTable("mcp_connectors", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  config: text("config", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+  enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+  pins: text("pins", { mode: "json" }).$type<Record<string, string | { hash: string; read_only: boolean }>>().notNull().default({}),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
 /** MN1: the last local day a person's morning note was written, so a restart never writes it twice. */
 export const morningNoteRuns = sqliteTable("morning_note_runs", {
   personId: text("person_id").primaryKey().references(() => people.id, { onDelete: "cascade" }),

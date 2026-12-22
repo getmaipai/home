@@ -28,6 +28,7 @@ import type { List as ListRecord } from "@maipai/spec/gen/ts/list.js";
 import type { Alarm } from "@maipai/spec/gen/ts/alarm.js";
 
 export type HouseScheduleItem = { id: string; what: string; when: string; state: "active" | "paused"; note: string | null };
+export type McpConnectorView = { id: string; name: string; enabled: boolean; transport: { kind: "http"; url: string } | { kind: "stdio"; command: string; args: string[] }; pins: Record<string, string>; tools: { name: string; description: string; changed: boolean; approved: boolean }[] };
 export type TurnSchedule = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id?: string | null; companion_id?: string | null };
 export type TurnSchedules = { tasks: TurnSchedule[]; can_run: boolean };
 export type Errand = { id: string; goal: string; status: "working" | "waiting" | "paused" | "done" | "stopped" | "failed"; step: "look" | "compare" | "ask" | "finish"; plan: string[] | null; plan_progress: number | null; result: string | null; question: string | null; choices: { title: string; detail?: string; url: string }[]; sources: { title: string; url: string }[]; link: string | null; error: string | null; call_sheet: { phone: string | null; tel: string | null; hours: string; script: string; outcome: string | null } | null; created_at: string; companion_id?: string | null };
@@ -1405,6 +1406,10 @@ export const api = {
   // device under whichever admin approved the pairing, so a different
   // admin still needs to find it here to rotate its password.
   robotDevices: () => request<DeviceInfo[]>("/api/devices/robots"),
+  mcpConnectors: () => request<{ connectors: McpConnectorView[] }>("/api/settings/connectors"),
+  addMcpConnector: (input: { name: string; enabled?: boolean; toolAllowlist: string[]; transport: McpConnectorView["transport"] }) => request<McpConnectorView>("/api/settings/connectors", { method: "POST", body: JSON.stringify(input) }),
+  approveMcpConnector: (id: string) => request<{ tools: McpConnectorView["tools"] }>(`/api/settings/connectors/${encodeURIComponent(id)}/approve`, { method: "POST" }),
+  reviewMcpConnector: (id: string) => request<{ tools: McpConnectorView["tools"] }>(`/api/settings/connectors/${encodeURIComponent(id)}/review`),
   robotCompanion: (id: string) => request<RobotCompanionInfo>(`/api/devices/${encodeURIComponent(id)}/companion`),
   robotInstallStatus: (deviceId: string) => request<{ hosted: true; enrollment_pending: boolean }>(`/api/robots/hosts/${encodeURIComponent(deviceId)}/install-status`),
   robotSoftware: (deviceId: string) => request<{ firmware: { installed: { version: string; at: string } | null; available: string; status: "up_to_date" | "update_available" | "unknown" }; bot: { running: string | null; available: string; status: "up_to_date" | "restart_needed" | "unknown" }; checkin: { online: boolean; lastSeen: string; ip: string | null; rssi: number | null; signal: "strong" | "medium" | "weak" | null; battery: { level: number | null; charging: boolean | null }; activity?: "asleep" | "awake" | null; boot_reason: number | null; crash_resets: number | null; timers_active?: number | null; self_restarts?: number | null; heal_hold?: boolean | null; mic_level?: number | null; updating?: boolean | null; update_progress?: number | null; wifi_saved?: string[] | null; link_encrypted?: boolean | null; link_path?: "home" | "away" | "other" | null; link_state?: string | null; link_attempt?: number | null; heap: { internal: number | null; minimum: number | null; psram: number | null } } | null; lastSeenAt: string | null }>(`/api/robots/hosts/${encodeURIComponent(deviceId)}/software`),

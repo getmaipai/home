@@ -34,6 +34,7 @@ import { PlacesSection } from "@/apps/settings/PlacesSection";
 import { AddRobotSection } from "@/apps/settings/AddRobotSection";
 import { StackChanInstallDialog } from "@/apps/settings/StackChanInstallDialog";
 import { RobotPasswordSection } from "@/apps/settings/RobotPasswordSection";
+import { McpConnectorsSection } from "@/apps/settings/McpConnectorsSection";
 import { RoutingStatsSection } from "@/apps/settings/RoutingStatsSection";
 import { ReferenceLibrarySettings } from "@/apps/settings/ReferenceLibrarySettings";
 import { MediaKidsView, MediaMusicView, MediaPicturesView, MediaStylesView, MediaVideosView } from "@/shell/pages/settings/MediaCardViews";
@@ -126,7 +127,7 @@ function HomeDevicesAdminSettings({ person, detailId, tab }: SettingsViewProps) 
   const [params, setParams] = useSearchParams();
   const addOpen = params.get("addRobot") === "1";
   const setAddOpen = (open: boolean) => setParams((previous) => { const next = new URLSearchParams(previous); if (open) next.set("addRobot", "1"); else next.delete("addRobot"); return next; });
-  return tab === "integrations" ? null : capabilities.includes("robots.enabled") ? <>{detailId ? <HouseholdRobotsSection detailId={detailId} tab={tab} role={person.role} /> : <><HouseholdRobotsSection role={person.role} />{(person.role === "owner" || person.role === "admin") ? <PlacesSection /> : null}<Dialog open={addOpen} onOpenChange={setAddOpen}><DialogContent scroll="viewport"><DialogHeader><DialogTitle>{i18n._({ id: "Add a robot", message: "Add a robot" })}</DialogTitle><DialogDescription>{i18n._({ id: "Pair a robot with this home.", message: "Pair a robot with this home." })}</DialogDescription></DialogHeader><AddRobotSection onClose={() => setAddOpen(false)} /><StackChanInstallDialog /></DialogContent></Dialog><RobotPasswordSection /></>}</> : null;
+  return tab === "integrations" ? null : capabilities.includes("robots.enabled") ? <>{detailId ? <HouseholdRobotsSection detailId={detailId} tab={tab} role={person.role} /> : <><HouseholdRobotsSection role={person.role} />{(person.role === "owner" || person.role === "admin") ? <><PlacesSection /><McpConnectorsSection /></> : null}<Dialog open={addOpen} onOpenChange={setAddOpen}><DialogContent scroll="viewport"><DialogHeader><DialogTitle>{i18n._({ id: "Add a robot", message: "Add a robot" })}</DialogTitle><DialogDescription>{i18n._({ id: "Pair a robot with this home.", message: "Pair a robot with this home." })}</DialogDescription></DialogHeader><AddRobotSection onClose={() => setAddOpen(false)} /><StackChanInstallDialog /></DialogContent></Dialog><RobotPasswordSection /></>}</> : null;
 }
 function HomeRoutingStatsSettings() { return <RoutingStatsSection />; }
 
