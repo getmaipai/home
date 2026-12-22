@@ -17,7 +17,7 @@ import { matchHostedRobotSecret, consumeHostedRobotSecret } from "@/lib/robotHos
 import { getClientIp } from "@/lib/secretThrottle";
 import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
 import { getPersonSettingValue } from "@/lib/settings";
-import { ROBOT_CAPABILITIES } from "@maipai/spec/records/robot.ts";
+import { ROBOT_CAPABILITIES } from "@maipai/spec/records/robot.js";
 
 export const quickConnectRoutes = apiRouter();
 
@@ -60,7 +60,7 @@ const createRouteDef = createRoute({
       },
       description: "A pending Quick Connect request, good for 5 minutes.",
     },
-    ...errorResponses({ 403: "Robots are turned off on this home", 429: "Too many Quick Connect requests right now" }),
+    ...errorResponses({ 400: "A robot announced a capability the spec does not define", 403: "Robots are turned off on this home", 429: "Too many Quick Connect requests right now" }),
   },
 });
 quickConnectRoutes.openapi(createRouteDef, (c) => {

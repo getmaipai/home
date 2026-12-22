@@ -16,7 +16,7 @@ import { personIsGranted } from "@/lib/grants";
 import { getDeviceById, type DeviceKind } from "@/lib/devices";
 import { robotsEnabled, ROBOTS_OFF_MESSAGE } from "@/lib/robots";
 import { Person } from "@maipai/spec/gen/ts/person.js";
-import { matchRobotRoute } from "@maipai/spec/records/robot.ts";
+import { matchRobotRoute } from "@maipai/spec/records/robot.js";
 import type { AppEnv, PersonRow } from "@/types";
 
 // Adapted from the legacy hub's middleware/auth.ts (principle 8): the
