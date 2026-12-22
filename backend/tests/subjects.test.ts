@@ -101,9 +101,15 @@ async function withScriptedJudge<T>(reply: (schemaName: string | undefined, requ
 
 type Fact = Record<string, unknown>;
 async function judgeWith(actor: PersonRow, userText: string, facts: Fact[]) {
+  const quotedFacts = facts.map((fact) => {
+    if (typeof fact.quote === "string" && userText.includes(fact.quote)) return fact;
+    const words = String(fact.text ?? "").split(/\s+/).filter(Boolean);
+    const quote = words.find((word) => userText.toLowerCase().includes(word.toLowerCase())) ?? userText;
+    return { ...fact, quote };
+  });
   const turn = makeTurn(actor, userText, "Got it.");
   const result = await withScriptedJudge(
-    (name) => (name === "extraction" || name?.includes("extract") ? { facts } : { facts, action: "ADD" }),
+    (name) => (name === "extraction" || name?.includes("extract") ? { facts: quotedFacts } : { facts: quotedFacts, action: "ADD" }),
     () => judgeTurn(turn),
   );
   return { turn, result };
@@ -306,7 +312,7 @@ describe("the review's cases", () => {
     const turn = makeTurn(child, "Raven is not our dentist anymore", "Okay.");
     await withScriptedJudge(
       (name) => {
-        if (name === "memory_extraction") return { facts: [{ text: "Raven is no longer the dentist", category: "fact", scope: "household", importance: 0.6, subject: { name: "Raven", kind: "person" } }] };
+        if (name === "memory_extraction") return { facts: [{ text: "Raven is no longer the dentist", quote: "Raven is not our dentist anymore", category: "fact", scope: "household", importance: 0.6, subject: { name: "Raven", kind: "person" } }] };
         if (name === "memory_dedupe") return { action: "SUPERSEDE", id: pinned.value.id, merged_text: "Raven is no longer the dentist" };
         return undefined;
       },

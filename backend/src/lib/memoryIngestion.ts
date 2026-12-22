@@ -219,6 +219,8 @@ export type IngestInput = {
   fact_confidence?: number | null;
   confidence_evidence?: Array<{ source: string; at: string; kind: string }>;
   skipDedupe?: boolean;
+  /** MEM-01: the verbatim words from the person that the fact rests on. */
+  evidence?: string | null;
   pinned?: boolean;
   sensitive?: boolean;
   offerWithheld?: boolean | null;
@@ -337,6 +339,7 @@ export function ingestMemory(input: IngestInput): IngestResult {
     source: parsed.data.source,
     factConfidence: parsed.data.fact_confidence,
     confidenceEvidence: JSON.stringify(input.confidence_evidence ?? []),
+    evidence: input.evidence ?? null,
     conflictsWith: JSON.stringify(parsed.data.conflicts_with ?? []),
     importance: parsed.data.importance,
     pinned: parsed.data.pinned,
@@ -398,6 +401,7 @@ export type SupersedeInput = {
   importance: number;
   factConfidence?: number | null;
   confidenceEvidence?: Array<{ source: string; at: string; kind: string }>;
+  evidence?: string | null;
   pinned?: boolean;
   sensitive?: boolean;
   offerWithheld?: boolean | null;
@@ -468,6 +472,7 @@ export function supersedeMemory(input: SupersedeInput): SupersedeResult {
     source: input.source,
     factConfidence: input.factConfidence ?? null,
     confidenceEvidence: JSON.stringify(input.confidenceEvidence ?? []),
+    evidence: input.evidence ?? input.oldRecord.evidence ?? null,
     conflictsWith: JSON.stringify([]),
     importance: input.importance,
     pinned: input.pinned ?? input.oldRecord.pinned,

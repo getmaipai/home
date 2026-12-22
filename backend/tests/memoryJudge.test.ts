@@ -108,6 +108,20 @@ async function withScriptedJudge<T>(reply: (schemaName: string | undefined, requ
       const request = await req.json() as ChatCompletionRequest;
       const schemaName = request.response_format?.type === "json_schema" ? request.response_format.json_schema.name : undefined;
       const scripted = await reply(schemaName, request);
+      if (schemaName === "memory_extraction" && scripted && typeof scripted === "object" && Array.isArray((scripted as { facts?: unknown }).facts)) {
+        const prompt = request.messages.map((message) => typeof message.content === "string" ? message.content : "").join("\n");
+        const turns = db.select().from(conversationTurns).all();
+        const matchingTurn = turns.find((candidate) => prompt.includes(candidate.userText));
+        const userText = matchingTurn?.userText ?? "";
+        const facts = (scripted as { facts: Array<Record<string, unknown>> }).facts.map((fact) => {
+          if (typeof fact.quote !== "string" || !fact.quote) throw new Error("memory extraction test stub fact is missing quote");
+          if (userText && !userText.toLowerCase().replace(/\s+/g, " ").includes(fact.quote.toLowerCase().replace(/\s+/g, " "))) {
+            throw new Error(`memory extraction test stub quote is not in turn user message: ${fact.quote}`);
+          }
+          return fact;
+        });
+        return Response.json({ model: "scripted-judge", choices: [{ message: { role: "assistant", content: JSON.stringify({ ...(scripted as object), facts }) } }] });
+      }
       const value = scripted ?? (schemaName === "memory_extraction" ? { facts: [] } : schemaName === "memory_dedupe" ? { action: "ADD" } : { text: "" });
       return Response.json({ model: "scripted-judge", choices: [{ message: { role: "assistant", content: JSON.stringify(value) } }] });
     },
@@ -129,7 +143,7 @@ describe("judgeTurn() - extraction and provenance", () => {
     const turn = makeTurn(actor, "I hate anchovies", "Noted, no anchovies for you.");
 
     const result = await withScriptedJudge(
-      () => ({ facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] }),
+      () => ({ facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] }),
       () => judgeTurn(turn),
     );
 
@@ -186,7 +200,7 @@ describe("judgeTurn() - extraction and provenance", () => {
     const turn = makeTurn(actor, "no, Willow is my wife", "Got it.");
 
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Willow is Marlow's wife", category: "relationship", scope: "person", importance: 0.9 }] }),
+      () => ({ facts: [{ text: "Willow is Marlow's wife", quote: "Willow is my wife", category: "relationship", scope: "person", importance: 0.9 }] }),
       () => judgeTurn(turn),
     );
 
@@ -203,7 +217,7 @@ describe("judgeTurn() - extraction and provenance", () => {
     const turn = makeTurn(actor, "by the way Riff is our dog", "Got it, Riff is the dog.");
 
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Riff is the family dog", category: "thing", scope: "household", importance: 0.6 }] }),
+      () => ({ facts: [{ text: "Riff is the family dog", quote: "Riff is our dog", category: "thing", scope: "household", importance: 0.6 }] }),
       () => judgeTurn(turn),
     );
 
@@ -218,7 +232,7 @@ describe("judgeTurn() - extraction and provenance", () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "I have a medical appointment", "Understood.");
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Marlow has a medical appointment", category: "event", scope: "household", robot_memory: "own", sensitive: true, importance: 0.6 }] }),
+      () => ({ facts: [{ text: "Marlow has a medical appointment", quote: "medical appointment", category: "event", scope: "household", robot_memory: "own", sensitive: true, importance: 0.6 }] }),
       () => judgeTurn(turn),
     );
     const row = db.select().from(memoryRecords).get()!;
@@ -239,7 +253,7 @@ describe("judgeTurn() - extraction and provenance", () => {
 
     const turn = makeTurn(childActor, "by the way Riff is our dog", "Got it, Riff is the dog.");
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Riff is the family dog", category: "thing", scope: "household", importance: 0.6 }] }),
+      () => ({ facts: [{ text: "Riff is the family dog", quote: "Riff is our dog", category: "thing", scope: "household", importance: 0.6 }] }),
       () => judgeTurn(turn),
     );
 
@@ -261,7 +275,7 @@ describe("judgeTurn() - extraction and provenance", () => {
 
     const turn = makeTurn(childActor, "my best friend is Sage", "Got it.");
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Sage is Bramble's best friend", category: "person", scope: "person", importance: 0.6 }] }),
+      () => ({ facts: [{ text: "Sage is Bramble's best friend", quote: "best friend", category: "person", scope: "person", importance: 0.6 }] }),
       () => judgeTurn(turn),
     );
 
@@ -274,7 +288,7 @@ describe("judgeTurn() - extraction and provenance", () => {
     const turn = makeTurn(actor, "I hate anchovies", "Noted.");
 
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] }),
+      () => ({ facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] }),
       () => judgeTurn(turn),
     );
 
@@ -305,6 +319,7 @@ describe("judgeTurn() - extraction and provenance", () => {
         facts: [
           {
             text: "Marlow was in Brazil visiting family, September 2026",
+            quote: "in Brazil until the 20th visiting family",
             category: "state",
             scope: "person",
             importance: 0.5,
@@ -326,7 +341,7 @@ describe("judgeTurn() - extraction and provenance", () => {
       const turn = makeTurn(actor, "I hate anchovies", "Noted.");
 
       await withScriptedJudge(
-        () => ({ facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] }),
+        () => ({ facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] }),
         () => judgeTurn(turn),
       );
 
@@ -347,7 +362,7 @@ describe("judgeTurn() - extraction and provenance", () => {
       const turn = makeTurn(actor, "I hate anchovies", "Noted.");
 
       await withScriptedJudge(
-        () => ({ facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] }),
+        () => ({ facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] }),
         () => judgeTurn(turn),
       );
 
@@ -384,7 +399,7 @@ describe("judgeTurn() - extraction and provenance", () => {
       await withScriptedJudge(
         (schemaName) => {
           if (schemaName === "memory_extraction") {
-            return { facts: [{ text: "Marlow lives in Boston", category: "fact", scope: "person", importance: 0.6 }] };
+            return { facts: [{ text: "Marlow lives in Boston", quote: "Boston", category: "fact", scope: "person", importance: 0.6 }] };
           }
           if (schemaName === "memory_dedupe") {
             return { action: "SUPERSEDE", id: existing.value.id, merged_text: "Marlow lives in Boston", contradiction: true };
@@ -435,7 +450,7 @@ describe("judgeTurn() - dedupe by supersede", () => {
           // contradiction was learned), never the new fact's own valid_to
           // (a real bug a code review, 2026-09-05, found and fixed).
           return {
-            facts: [{ text: "Marlow lives in Boston", category: "fact", scope: "person", importance: 0.6, valid_to: "2099-01-01T00:00:00.000Z" }],
+            facts: [{ text: "Marlow lives in Boston", quote: "Boston", category: "fact", scope: "person", importance: 0.6, valid_to: "2099-01-01T00:00:00.000Z" }],
           };
         }
         if (schemaName === "memory_dedupe") {
@@ -471,7 +486,7 @@ describe("judgeTurn() - dedupe by supersede", () => {
     const turn = makeTurn(actor, newText, "Got it.");
     await withScriptedJudge(
       (schemaName) => {
-        if (schemaName === "memory_extraction") return { facts: [{ text: newText, category: "fact", scope: "person", importance: 0.5 }] };
+        if (schemaName === "memory_extraction") return { facts: [{ text: newText, quote: newText.slice(0, 40), category: "fact", scope: "person", importance: 0.5 }] };
         if (schemaName === "memory_dedupe") return { id: older.value.id, ...decision };
         return undefined;
       },
@@ -543,7 +558,7 @@ describe("judgeTurn() - dedupe by supersede", () => {
     await withScriptedJudge(
       (schemaName, request) => {
         if (schemaName === "memory_extraction") {
-          return { facts: [{ text: "Marlow lives in Boston", category: "fact", scope: "person", importance: 0.5 }] };
+          return { facts: [{ text: "Marlow lives in Boston", quote: "Boston", category: "fact", scope: "person", importance: 0.5 }] };
         }
         if (schemaName === "memory_dedupe") {
           dedupePrompt = String(request.messages[request.messages.length - 1]!.content);
@@ -579,7 +594,7 @@ describe("judgeTurn() - dedupe by supersede", () => {
     let dedupeAsked = false;
     await withScriptedJudge(
       (schemaName) => {
-        if (schemaName === "memory_extraction") return { facts: [{ text: "Marlow lives in Boston", category: "fact", scope: "person", importance: 0.5 }] };
+        if (schemaName === "memory_extraction") return { facts: [{ text: "Marlow lives in Boston", quote: "Boston", category: "fact", scope: "person", importance: 0.5 }] };
         if (schemaName === "memory_dedupe") dedupeAsked = true;
         return undefined;
       },
@@ -626,7 +641,7 @@ describe("judgeTurn() - dedupe by supersede", () => {
     await withScriptedJudge(
       (schemaName) => {
         if (schemaName === "memory_extraction") {
-          return { facts: [{ text: "attacker-chosen-text", category: "fact", scope: "household", importance: 0.6 }] };
+          return { facts: [{ text: "attacker-chosen-text", quote: "attacker-chosen-text", category: "fact", scope: "household", importance: 0.6 }] };
         }
         if (schemaName === "memory_dedupe") {
           return { action: "SUPERSEDE", id: existing.value.id, merged_text: "attacker-chosen-text" };
@@ -727,7 +742,7 @@ describe("judgeTurn() - dedupe by supersede", () => {
     const { actor } = await owner();
     const firstTurn = makeTurn(actor, "by the way Riff is our dog", "Got it.");
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Riff is the family dog", category: "thing", scope: "household", importance: 0.6 }] }),
+      () => ({ facts: [{ text: "Riff is the family dog", quote: "Riff is our dog", category: "thing", scope: "household", importance: 0.6 }] }),
       () => judgeTurn(firstTurn),
     );
     expect(db.select().from(memoryRecords).all().length).toBe(1);
@@ -743,7 +758,7 @@ describe("judgeTurn() - dedupe by supersede", () => {
         // surfaces a real candidate for decideDedupe() to act on -
         // this test is about the SUPERSEDE path itself, not about
         // proving semantic similarity across very different phrasings.
-        return { facts: [{ text: "Riff the family dog is getting older", category: "thing", scope: "household", importance: 0.6 }] };
+        return { facts: [{ text: "Riff the family dog is getting older", quote: "Riff is getting older now", category: "thing", scope: "household", importance: 0.6 }] };
       },
       () => judgeTurn(secondTurn),
     );
@@ -853,7 +868,7 @@ describe("judgeTurn() - the poison guard", () => {
     // proves the ADD-on-no-candidates path, which is the common case,
     // still writes cleanly and leaves attempts untouched.
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] }),
+      () => ({ facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] }),
       () => judgeTurn(turn),
     );
 
@@ -902,7 +917,7 @@ describe("item 4b: a turn skipped while the judge is on it stays skipped and wri
     let dedupeCalled = false;
     await withScriptedJudge(
       async (schemaName) => {
-        if (schemaName === "memory_extraction") return { facts: [{ text: "Marlow lives in Boston", category: "fact", scope: "person", importance: 0.6 }] };
+        if (schemaName === "memory_extraction") return { facts: [{ text: "Marlow lives in Boston", quote: "Boston", category: "fact", scope: "person", importance: 0.6 }] };
         if (schemaName === "memory_dedupe") {
           console.log("DEDUPE CALLBACK");
           dedupeCalled = true;
@@ -979,7 +994,7 @@ describe("the judge drops its own prompt's examples, placeholders and credential
       await withScriptedJudge(
         (schemaName) =>
           schemaName === "memory_extraction"
-            ? { facts: shapes(actor.displayName, turnDateFor(turn.createdAt), sameMonthOtherDay(turn.createdAt), nextMonthLabel).map((f) => ({ ...f, scope: "person", importance: 0.7 })) }
+          ? { facts: shapes(actor.displayName, turnDateFor(turn.createdAt), sameMonthOtherDay(turn.createdAt), nextMonthLabel).map((f) => ({ ...f, quote: "hello", scope: "person", importance: 0.7 })) }
             : undefined,
         () => judgeTurn(turn),
       );
@@ -1015,9 +1030,9 @@ describe("the judge drops its own prompt's examples, placeholders and credential
           schemaName === "memory_extraction"
             ? {
                 facts: [
-                  { text: `${actor.displayName} is getting married in March 2027`, category: "state", scope: "person", importance: 0.8 },
-                  { text: `${actor.displayName} is getting married in <the actual month/year>`, category: "state", scope: "person", importance: 0.8 },
-                  { text: `<name> is ${actor.displayName}'s wife`, category: "relationship", scope: "person", importance: 0.8 },
+                  { text: `${actor.displayName} is getting married in March 2027`, quote: "graphics card", category: "state", scope: "person", importance: 0.8 },
+                  { text: `${actor.displayName} is getting married in <the actual month/year>`, quote: "graphics card", category: "state", scope: "person", importance: 0.8 },
+                  { text: `<name> is ${actor.displayName}'s wife`, quote: "graphics card", category: "relationship", scope: "person", importance: 0.8 },
                 ],
               }
             : undefined,
@@ -1041,7 +1056,7 @@ describe("the judge drops its own prompt's examples, placeholders and credential
     await withScriptedJudge(
       (schemaName) =>
         schemaName === "memory_extraction"
-          ? { facts: [{ text: `${actor.displayName} is getting married in March`, category: "state", scope: "person", importance: 0.8 }] }
+          ? { facts: [{ text: `${actor.displayName} is getting married in March`, quote: "getting married in March", category: "state", scope: "person", importance: 0.8 }] }
           : undefined,
       () => judgeTurn(turn),
     );
@@ -1058,9 +1073,9 @@ describe("the judge drops its own prompt's examples, placeholders and credential
         schemaName === "memory_extraction"
           ? {
               facts: [
-                { text: `${actor.displayName} dislikes cilantro`, category: "preference", scope: "person", importance: 0.7 },
-                { text: `${actor.displayName} was in Mexico visiting his wife's family, ${date}`, category: "state", scope: "person", importance: 0.5 },
-                { text: "the wifi password is on the fridge", category: "fact", scope: "household", importance: 0.6 },
+                { text: `${actor.displayName} dislikes cilantro`, quote: "hate cilantro", category: "preference", scope: "person", importance: 0.7 },
+                { text: `${actor.displayName} was in Mexico visiting his wife's family, ${date}`, quote: "We were in Mexico visiting my wife's family", category: "state", scope: "person", importance: 0.5 },
+                { text: "the wifi password is on the fridge", quote: "wifi password is on the fridge", category: "fact", scope: "household", importance: 0.6 },
               ],
             }
           : undefined,
@@ -1081,11 +1096,11 @@ describe("the judge drops its own prompt's examples, placeholders and credential
         schemaName === "memory_extraction"
           ? {
               facts: [
-                { text: `${actor.displayName} was in Ohio, ${date}`, category: "state", scope: "person", importance: 0.5 },
-                { text: `${actor.displayName} dislikes broccoli`, category: "preference", scope: "person", importance: 0.7 },
-                { text: `Marlow loves westerns, ${actor.displayName}'s brother`, category: "relationship", scope: "person", importance: 0.7 },
-                { text: `Willow is ${actor.displayName}'s wife`, category: "relationship", scope: "person", importance: 0.9 },
-                { text: `${actor.displayName} is getting married in October 2026`, category: "state", scope: "person", importance: 0.8 },
+                { text: `${actor.displayName} was in Ohio, ${date}`, quote: "we were in Ohio", category: "state", scope: "person", importance: 0.5 },
+                { text: `${actor.displayName} dislikes broccoli`, quote: "can't stand broccoli", category: "preference", scope: "person", importance: 0.7 },
+                { text: `Marlow loves westerns, ${actor.displayName}'s brother`, quote: "my brother Marlow loves westerns", category: "relationship", scope: "person", importance: 0.7 },
+                { text: `Willow is ${actor.displayName}'s wife`, quote: "Willow and I are getting married", category: "relationship", scope: "person", importance: 0.9 },
+                { text: `${actor.displayName} is getting married in October 2026`, quote: "getting married in October", category: "state", scope: "person", importance: 0.8 },
               ],
             }
           : undefined,
@@ -1097,7 +1112,7 @@ describe("the judge drops its own prompt's examples, placeholders and credential
   test("the review's cases: a first-person trip resolved to 'his', a wedding said as 'wedding', a confirmation of the assistant's line, all kept", async () => {
     const { rejectPromptEchoes, turnDateFor } = await import("@/lib/memoryJudge");
     const date = turnDateFor(new Date(2026, 8, 13, 12).toISOString());
-    const fact = (text: string) => ({ text, category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: null, relation: null });
+    const fact = (text: string) => ({ text, quote: text, category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: null, relation: null });
     expect(rejectPromptEchoes([fact(`Sage was in Ohio visiting his parents, ${date}`)], "Sage", date, "we drove out to see my parents in Ohio").kept.length).toBe(1);
     expect(rejectPromptEchoes([fact("Sage is getting married in October 2026")], "Sage", date, "our wedding is in October").kept.length).toBe(1);
     expect(rejectPromptEchoes([fact("Sage dislikes cilantro")], "Sage", date, "yep, that's right\nso you still can't stand cilantro?").kept.length).toBe(1);
@@ -1117,7 +1132,7 @@ describe("the judge drops its own prompt's examples, placeholders and credential
     const stamp = new Date(2026, 8, 13, 12).toISOString();
     const prompt = buildExtractionPrompt("Sage", stamp);
     for (const example of promptExampleTexts("Sage", turnDateFor(stamp))) expect(prompt).toContain(example);
-    const measured = { text: "Sage's blood pressure is usually <120 over 80", category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: null, relation: null };
+    const measured = { text: "Sage's blood pressure is usually <120 over 80", quote: "blood pressure is usually under 120 over 80", category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: null, relation: null };
     expect(rejectPromptEchoes([measured], "Sage", turnDateFor(stamp), "my blood pressure is usually under 120 over 80").kept.length).toBe(1);
   });
 });
@@ -1126,7 +1141,7 @@ describe("MEM-06: a fact is grounded in the speaker's words", () => {
   test("a fact the speaker did not ground is dropped as ungrounded, in every form", async () => {
     const { rejectUngrounded, turnDateFor } = await import("@/lib/memoryJudge");
     const date = turnDateFor(new Date(2026, 8, 13, 12).toISOString());
-    const fact = (text: string) => ({ text, category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: null, relation: null });
+    const fact = (text: string) => ({ text, quote: text, category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: null, relation: null });
     expect(rejectUngrounded([fact("Sage was in Ohio visiting his parents")], "Sage", date, "we drove out to see my parents in Ohio").kept.length).toBe(1);
     expect(rejectUngrounded([fact("Sage is getting married in October 2026")], "Sage", date, "we're getting married in October").kept.length).toBe(1);
     // The half threshold decides: one shared content word of five drops the
@@ -1146,7 +1161,7 @@ describe("MEM-06: a fact is grounded in the speaker's words", () => {
   test("a copied turn date grounds its day number only inside that date", async () => {
     const { rejectUngrounded, turnDateFor } = await import("@/lib/memoryJudge");
     const date = turnDateFor(new Date(2026, 9, 1, 12).toISOString());
-    const fact = (text: string) => ({ text, category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: null, relation: null });
+    const fact = (text: string) => ({ text, quote: text, category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: null, relation: null });
     const userText = "we were in Mexico visiting my wife's family";
     expect(rejectUngrounded([fact(`Marlow was in Mexico visiting his wife's family, ${date}`)], "Marlow", date, userText).kept.length).toBe(1);
     expect(rejectUngrounded([fact(`Marlow was in Mexico visiting his wife's family, ${date}; 2 trips`)], "Marlow", date, userText).dropped.length).toBe(1);
@@ -1157,7 +1172,7 @@ describe("MEM-06 (c): a fact cites the eligible clause it came from", () => {
   test("a fact grounded in an eligible clause is kept with that clause; ineligible, ungrounded, and subject-mismatched facts are dropped", async () => {
     const { citeClause, turnDateFor } = await import("@/lib/memoryJudge");
     const date = turnDateFor(new Date(2026, 8, 13, 12).toISOString());
-    const fact = (text: string, subject: { name: string; kind: "person" } | null = null) => ({ text, category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject, relation: null });
+    const fact = (text: string, subject: { name: string; kind: "person" } | null = null) => ({ text, quote: "fact", category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject, relation: null });
     const userText = "add milk to the list, and Pippa has soccer practice on Tuesdays";
     const signal = {
       primary_act: "inform" as const,
@@ -1211,7 +1226,7 @@ describe("MEM-06: the clause shapes the record", () => {
     const { shapeByClause, turnDateFor } = await import("@/lib/memoryJudge");
     const turnCreatedAt = new Date(2026, 8, 13, 12).toISOString();
     const date = turnDateFor(turnCreatedAt);
-    const fact = (text: string, subject: { name: string; kind: "person" } | null = null, category: "fact" | "state" | "goal" | "event" = "fact", importance = 0.5, valid_to: string | null = null) => ({ text, category, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance, valid_from: null, valid_to, subject, relation: null });
+    const fact = (text: string, subject: { name: string; kind: "person" } | null = null, category: "fact" | "state" | "goal" | "event" = "fact", importance = 0.5, valid_to: string | null = null) => ({ text, quote: "fact", category, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance, valid_from: null, valid_to, subject, relation: null });
     const clause = (partial: Partial<{ act: "inform" | "commissive"; stance: "asserted" | "reported"; subject: { kind: "speaker" } | { kind: "household" } | { kind: "world" }; emotion: "happiness"; emotion_intensity: "none" | "low" | "moderate" | "high" }>) => ({
       range: { start: 0, end: 50 },
       act: partial.act ?? ("inform" as const),
@@ -1328,7 +1343,7 @@ describe("ACT-01: the judge's queue is keyed on the stored signal", () => {
     const results = await withScriptedJudge(
       (_schemaName, request) => {
         const userText = request.messages[request.messages.length - 1]!.content;
-        if (userText.includes("that brand")) return { facts: [{ text: "I prefer that brand", category: "preference", scope: "person", importance: 0.6 }] };
+        if (userText.includes("that brand")) return { facts: [{ text: "I prefer that brand", quote: "that brand", category: "preference", scope: "person", importance: 0.6 }] };
         return { facts: [] };
       },
       async () => [await runJudgeBatch(), await runJudgeBatch()],
@@ -1403,7 +1418,7 @@ describe("ACT-01: the judge's queue is keyed on the stored signal", () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "she's my sister", "Got it, so she's your sister.");
     const result = await withScriptedJudge(
-      () => ({ facts: [{ text: "Marlow's sister is named she", category: "relationship", scope: "person", importance: 0.6, subject: { name: "she", kind: "person" } }] }),
+      () => ({ facts: [{ text: "Marlow's sister is named she", quote: "she's my sister", category: "relationship", scope: "person", importance: 0.6, subject: { name: "she", kind: "person" } }] }),
       async () => judgeTurn(turn),
     );
     expect(result).toEqual({ ok: true, factsWritten: 0 });
@@ -1422,10 +1437,10 @@ describe("ACT-01: the judge's queue is keyed on the stored signal", () => {
     const dan = { name: "Dan Campos", kind: "person" as const };
     const result = await withScriptedJudge(
       () => ({ facts: [
-        danFact("Dan Campos plays drums", dan),
-        danFact("Marlow plays guitar"),
-        danFact("Marlow used to work with Dan Campos", dan),
-        danFact("Marlow and Dan Campos used to play music together", dan),
+        { ...danFact("Dan Campos plays drums", dan), quote: "He plays drums" },
+        { ...danFact("Marlow plays guitar"), quote: "I play guitar" },
+        { ...danFact("Marlow used to work with Dan Campos", dan), quote: "I used to work with him" },
+        { ...danFact("Marlow and Dan Campos used to play music together", dan), quote: "we used to play music together" },
       ] }),
       async () => judgeTurn(turn),
     );
@@ -1459,7 +1474,7 @@ describe("ACT-01: the judge's queue is keyed on the stored signal", () => {
       logTurn(actor, surface, DAN_TURN, value, { signal, judgeStatus: judgeStatusAtInsert(value, signal, DAN_TURN), speakerEvidence: surface === "robot" ? { person: actor.id, basis: "signed_in", level: "confirmed" } : null });
       const turn = db.select().from(conversationTurns).where(eq(conversationTurns.id, turnId)).get()!;
       const result = await withScriptedJudge(
-        () => ({ facts: [danFact("Dan Campos plays drums", { name: "Dan Campos", kind: "person" }), danFact("Marlow plays guitar")] }),
+        () => ({ facts: [{ ...danFact("Dan Campos plays drums", { name: "Dan Campos", kind: "person" }), quote: "He plays drums" }, { ...{ ...danFact("Marlow plays guitar"), quote: "I play guitar" }, quote: "I play guitar" }] }),
         async () => judgeTurn(turn),
       );
       expect(result.ok).toBe(true);
@@ -1472,7 +1487,7 @@ describe("ACT-01: the judge's queue is keyed on the stored signal", () => {
   test("coreference does not widen the guard: a name said nowhere, or a hypothetical/quoted clause, still drops; a name said anywhere in the utterance grounds (MEM-AUDIT-02)", async () => {
     const { citeClause, turnDateFor } = await import("@/lib/memoryJudge");
     const date = turnDateFor(new Date(2026, 9, 21, 12).toISOString());
-    const f = (text: string, name: string) => ({ text, category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: { name, kind: "person" as const }, relation: null });
+    const f = (text: string, name: string) => ({ text, quote: text, category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: { name, kind: "person" as const }, relation: null });
     // Hand-built clauses, one per sentence of `text`, with the given act and stance.
     const signalOf = (text: string, shape: { act: "inform" | "question"; stance: "asserted" | "hypothetical" | "quoted" }[]) => {
       const parts = text.split(/(?<=[.?]) /);
@@ -1511,7 +1526,7 @@ describe("ACT-01: the judge's queue is keyed on the stored signal", () => {
     const closing = makeSignalledTurn(actor, "thanks, that's all for tonight", "Good night.", "model");
     db.update(conversationTurns).set({ judgeStatus: null }).where(eq(conversationTurns.id, closing.id)).run();
     const result = await withScriptedJudge(
-      () => ({ facts: [{ text: "Marlow says good night", category: "preference", scope: "person", importance: 0.5 }] }),
+      () => ({ facts: [{ text: "Marlow says good night", quote: "good night", category: "preference", scope: "person", importance: 0.5 }] }),
       async () => judgeTurn(db.select().from(conversationTurns).where(eq(conversationTurns.id, closing.id)).get()!),
     );
     expect(result).toEqual({ ok: true, factsWritten: 0 });
@@ -1536,8 +1551,8 @@ describe("runJudgeBatch()", () => {
     const results = await withScriptedJudge(
       (_schemaName, request) => {
         const userText = request.messages[request.messages.length - 1]!.content;
-        if (userText.includes("anchovies")) return { facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] };
-        if (userText.includes("hiking")) return { facts: [{ text: "Marlow loves hiking", category: "preference", scope: "person", importance: 0.7 }] };
+        if (userText.includes("anchovies")) return { facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] };
+        if (userText.includes("hiking")) return { facts: [{ text: "Marlow loves hiking", quote: "hiking", category: "preference", scope: "person", importance: 0.7 }] };
         return { facts: [] };
       },
       async () => [await runJudgeBatch(), await runJudgeBatch(), await runJudgeBatch()],
@@ -1568,9 +1583,9 @@ describe("runJudgeBatch()", () => {
         if (userText.includes("anchovies")) {
           extractions++;
           if (extractions === 1) acquireTurnLease().engage(); // a person speaks: the lease stays held for the rest of this test
-          return { facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] };
+          return { facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] };
         }
-        if (userText.includes("hiking")) return { facts: [{ text: "Marlow loves hiking", category: "preference", scope: "person", importance: 0.7 }] };
+        if (userText.includes("hiking")) return { facts: [{ text: "Marlow loves hiking", quote: "hiking", category: "preference", scope: "person", importance: 0.7 }] };
         return { facts: [] };
       },
       () => runJudgeBatch(),
@@ -1588,8 +1603,8 @@ describe("runJudgeBatch()", () => {
     const resumed = await withScriptedJudge(
       (_schemaName, request) => {
         const userText = request.messages[request.messages.length - 1]!.content;
-        if (userText.includes("anchovies")) return { facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] };
-        if (userText.includes("hiking")) return { facts: [{ text: "Marlow loves hiking", category: "preference", scope: "person", importance: 0.7 }] };
+        if (userText.includes("anchovies")) return { facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] };
+        if (userText.includes("hiking")) return { facts: [{ text: "Marlow loves hiking", quote: "hiking", category: "preference", scope: "person", importance: 0.7 }] };
         return { facts: [] };
       },
       () => runJudgeBatch(),
@@ -1935,7 +1950,7 @@ describe("CHAT-03: the judge and credentials", () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "the router password is on the sticker", "Noted.");
     const result = await withScriptedJudge(
-      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: `the router password is ${value}`, category: "fact", scope: "household", importance: 0.6 }] } : undefined),
+      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: `the router password is ${value}`, quote: "router password is on the sticker", category: "fact", scope: "household", importance: 0.6 }] } : undefined),
       () => judgeTurn(turn),
     );
     expect(result.ok).toBe(true);
@@ -1960,7 +1975,7 @@ describe("#88: the judge and an edited turn", () => {
     await withScriptedJudge(
       (schemaName, request) => {
         if (schemaName === "memory_extraction") seen.push(request.messages[request.messages.length - 1]!.content);
-        return schemaName === "memory_extraction" ? { facts: [{ text: "Marlow loves anchovies", category: "preference", scope: "person", importance: 0.7 }] } : undefined;
+        return schemaName === "memory_extraction" ? { facts: [{ text: "Marlow loves anchovies", quote: "anchovies", category: "preference", scope: "person", importance: 0.7 }] } : undefined;
       },
       () => runJudgeBatch(),
     );
@@ -1982,7 +1997,7 @@ describe("#88: the judge and an edited turn", () => {
     const result = await withScriptedJudge(
       () => {
         asked++;
-        return { facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] };
+        return { facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] };
       },
       () => judgeTurn(turn), // handed the already-selected row directly, as the drain would after the edit landed
     );
@@ -1995,7 +2010,7 @@ describe("#88: the judge and an edited turn", () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "I hate anchovies", "Noted, no anchovies.");
     await withScriptedJudge(
-      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] } : undefined),
+      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] } : undefined),
       () => judgeTurn(turn),
     );
     const { startStubLlmServer } = await import("@maipai/spec/llm/ts/stubServer.js");
@@ -2024,7 +2039,7 @@ describe("#88: the judge and an edited turn", () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "I like tea", "Noted.");
     await withScriptedJudge(
-      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: "Marlow likes tea", category: "preference", scope: "person", importance: 0.7 }] } : undefined),
+      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: "Marlow likes tea", quote: "tea", category: "preference", scope: "person", importance: 0.7 }] } : undefined),
       () => judgeTurn(turn),
     );
     const tea = db.select().from(memoryRecords).where(eq(memoryRecords.source, turn.id)).get()!;
@@ -2064,7 +2079,7 @@ describe("#88: the judge and an edited turn", () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "I hate anchovies", "Noted.");
     await withScriptedJudge(
-      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] } : undefined),
+      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] } : undefined),
       () => judgeTurn(turn),
     );
     const before = db.select().from(memoryRecords).where(eq(memoryRecords.source, turn.id)).get()!;
@@ -2092,7 +2107,7 @@ describe("#88: the judge and an edited turn", () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "I hate anchovies", "Noted.");
     await withScriptedJudge(
-      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] } : undefined),
+      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] } : undefined),
       () => judgeTurn(turn),
     );
     const before = db.select().from(memoryRecords).where(eq(memoryRecords.source, turn.id)).all();
@@ -2118,13 +2133,13 @@ describe("MEM-06 (b): a passing state and a world fact are not written", () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "I'm wondering about the weather today", "It looks like rain.");
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Marlow was wondering about the weather", category: "state", scope: "person", importance: 0.5 }] }),
+      () => ({ facts: [{ text: "Marlow was wondering about the weather", quote: "weather", category: "state", scope: "person", importance: 0.5 }] }),
       () => judgeTurn(turn),
     );
     await NO_RECORD(turn);
     const real = makeTurn(actor, "I'm stressed about a deadline", "Ok, get to it.");
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Marlow was stressed about a deadline", category: "state", scope: "person", importance: 0.5 }] }),
+      () => ({ facts: [{ text: "Marlow was stressed about a deadline", quote: "stressed about a deadline", category: "state", scope: "person", importance: 0.5 }] }),
       () => judgeTurn(real),
     );
     const rows = db.select().from(memoryRecords).where(eq(memoryRecords.source, real.id)).all();
@@ -2143,7 +2158,7 @@ describe("MEM-06 (b): a passing state and a world fact are not written", () => {
       { outcomes: [{ callId: "c1", packageId: "lookup", status: "succeeded", source: { title: "Dune: Part Two" } }] },
     );
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Dune: Part Two is a film", category: "thing", scope: "household", importance: 0.3, subject: { name: "Dune: Part Two", kind: "thing" } }] }),
+      () => ({ facts: [{ text: "Dune: Part Two is a film", quote: "latest Dune film", category: "thing", scope: "household", importance: 0.3, subject: { name: "Dune: Part Two", kind: "thing" } }] }),
       () => judgeTurn(dune),
     );
     await NO_RECORD(dune);
@@ -2154,7 +2169,7 @@ describe("MEM-06 (b): a passing state and a world fact are not written", () => {
       { outcomes: [{ callId: "c1", packageId: "lookup", status: "succeeded", source: { title: "Dune: Part Two" } }] },
     );
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Marlow wants to see Dune: Part Two", category: "preference", scope: "person", importance: 0.6 }] }),
+      () => ({ facts: [{ text: "Marlow wants to see Dune: Part Two", quote: "I want to see Dune: Part Two", category: "preference", scope: "person", importance: 0.6 }] }),
       () => judgeTurn(pref),
     );
     const prefRows = db.select().from(memoryRecords).where(eq(memoryRecords.source, pref.id)).all();
@@ -2170,7 +2185,7 @@ describe("MEM-06 (b): a passing state and a world fact are not written", () => {
       { subjects: [{ type: "world", kind: "place", display_name: "Mars", year: null, source_kind: "web", stable_key: null, recency: "unknown", carried_question: null }] },
     );
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Mars has a volcano", category: "thing", scope: "household", importance: 0.3, subject: { name: "Mars", kind: "place" } }] }),
+      () => ({ facts: [{ text: "Mars has a volcano", quote: "Mars", category: "thing", scope: "household", importance: 0.3, subject: { name: "Mars", kind: "place" } }] }),
       () => judgeTurn(mars),
     );
     await NO_RECORD(mars);
@@ -2181,7 +2196,7 @@ describe("MEM-06 (b): a passing state and a world fact are not written", () => {
       { subjects: [{ type: "world", kind: "place", display_name: "Mars", year: null, source_kind: "web", stable_key: null, recency: "unknown", carried_question: null }] },
     );
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Marlow is going to Mars next year", category: "event", scope: "person", importance: 0.6 }] }),
+      () => ({ facts: [{ text: "Marlow is going to Mars next year", quote: "Mars", category: "event", scope: "person", importance: 0.6 }] }),
       () => judgeTurn(plan),
     );
     const planRows = db.select().from(memoryRecords).where(eq(memoryRecords.source, plan.id)).all();
@@ -2205,7 +2220,7 @@ describe("MEM-06: a quoted, hypothetical or joking clause writes nothing", () =>
   test("a fact whose best clause carries a quoted, hypothetical or joking stance is dropped with that reason; an asserted inform clause keeps it", async () => {
     const { citeClause, turnDateFor } = await import("@/lib/memoryJudge");
     const date = turnDateFor(new Date(2026, 8, 13, 12).toISOString());
-    const fact = (text: string, subject: { name: string; kind: "person" } | null = null) => ({ text, category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject, relation: null });
+    const fact = (text: string, subject: { name: string; kind: "person" } | null = null) => ({ text, quote: "fact", category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject, relation: null });
     const clause = (partial: Partial<{ act: "inform" | "commissive"; stance: "asserted" | "reported" | "quoted" | "hypothetical" | "joke" | "unknown"; subject: { kind: "speaker" } | { kind: "household" } }>) => ({
       range: { start: 0, end: 100 },
       act: partial.act ?? ("inform" as const),
@@ -2260,13 +2275,13 @@ describe("CUR-01: an exact re-assertion is not a second record", () => {
     const { actor } = await owner();
     const t1 = makeTurn(actor, "the kettle is on the stove", "Got it.");
     await withScriptedJudge(
-      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: FACT.text, category: FACT.category, scope: FACT.scope, importance: FACT.importance }] } : undefined),
+      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: FACT.text, quote: FACT.text.slice(0, 40), category: FACT.category, scope: FACT.scope, importance: FACT.importance }] } : undefined),
       () => judgeTurn(t1),
     );
     expect(db.select().from(memoryRecords).where(eq(memoryRecords.status, "active")).all().length).toBe(1);
     const t2 = makeTurn(actor, "the kettle is on the stove, just confirming", "Right.");
     await withScriptedJudge(
-      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: FACT.text, category: FACT.category, scope: FACT.scope, importance: FACT.importance }] } : undefined),
+      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: FACT.text, quote: FACT.text.slice(0, 40), category: FACT.category, scope: FACT.scope, importance: FACT.importance }] } : undefined),
       () => judgeTurn(t2),
     );
     const rows = db.select().from(memoryRecords).where(eq(memoryRecords.status, "active")).all();
@@ -2280,7 +2295,7 @@ describe("CUR-01: an exact re-assertion is not a second record", () => {
     await withScriptedJudge(
       (schemaName) =>
         schemaName === "memory_extraction"
-          ? { facts: [{ text: "The household is off-grid", category: "state" as const, scope: "household" as const, importance: 0.5, valid_to: "2026-09-19T00:00:00.000Z" }] }
+          ? { facts: [{ text: "The household is off-grid", quote: "off-grid", category: "state" as const, scope: "household" as const, importance: 0.5, valid_to: "2026-09-19T00:00:00.000Z" }] }
           : undefined,
       () => judgeTurn(t1),
     );
@@ -2289,7 +2304,7 @@ describe("CUR-01: an exact re-assertion is not a second record", () => {
     await withScriptedJudge(
       (schemaName) =>
         schemaName === "memory_extraction"
-          ? { facts: [{ text: "The household is off-grid", category: "state" as const, scope: "household" as const, importance: 0.5, valid_to: "2026-09-21T00:00:00.000Z" }] }
+          ? { facts: [{ text: "The household is off-grid", quote: "off-grid", category: "state" as const, scope: "household" as const, importance: 0.5, valid_to: "2026-09-21T00:00:00.000Z" }] }
           : undefined,
       () => judgeTurn(t2),
     );
@@ -2302,7 +2317,7 @@ describe("CUR-01: an exact re-assertion is not a second record", () => {
     const { client, actor } = await owner();
     const t1 = makeTurn(actor, "the kettle is on my stove", "Got it.");
     await withScriptedJudge(
-      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: "The kettle is on the stove", category: "fact" as const, scope: "person" as const, importance: 0.5 }] } : undefined),
+      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: "The kettle is on the stove", quote: "kettle", category: "fact" as const, scope: "person" as const, importance: 0.5 }] } : undefined),
       () => judgeTurn(t1),
     );
     const childRes = await client.post("/api/people", { displayName: "Bramble", role: "child" });
@@ -2310,7 +2325,7 @@ describe("CUR-01: an exact re-assertion is not a second record", () => {
     const childActor = db.select().from(people).where(eq(people.id, child.id)).get()!;
     const t2 = makeTurn(childActor, "the kettle is on my stove", "Got it.");
     await withScriptedJudge(
-      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: "The kettle is on the stove", category: "fact" as const, scope: "person" as const, importance: 0.5 }] } : undefined),
+      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: "The kettle is on the stove", quote: "kettle", category: "fact" as const, scope: "person" as const, importance: 0.5 }] } : undefined),
       () => judgeTurn(t2),
     );
     const rows = db.select().from(memoryRecords).where(eq(memoryRecords.status, "active")).all();
@@ -2320,7 +2335,7 @@ describe("CUR-01: an exact re-assertion is not a second record", () => {
 });
 
 describe("MEMORY-FIX-01: judge grounding and prompt fixes", () => {
-  const fact = (text: string) => ({ text, category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: null, relation: null });
+  const fact = (text: string) => ({ text, quote: text, category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: null, relation: null });
   async function ground(text: string, said: string) {
     const { rejectUngrounded, turnDateFor } = await import("@/lib/memoryJudge");
     const date = turnDateFor(new Date(2026, 9, 11, 12).toISOString());
@@ -2369,7 +2384,7 @@ describe("judgeTurn() - offer_withheld (NAT-07c)", () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, said, "I'm here if you want to talk about it.");
     const result = await withScriptedJudge(
-      () => ({ facts: [{ text: fact, category: "event", scope: "person", importance: 0.6, offer_withheld: true }] }),
+      () => ({ facts: [{ text: fact, quote: said, category: "event", scope: "person", importance: 0.6, offer_withheld: true }] }),
       () => judgeTurn(turn),
     );
     expect(result.factsWritten).toBe(1);
@@ -2380,7 +2395,7 @@ describe("judgeTurn() - offer_withheld (NAT-07c)", () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "I have a bakery interview on Monday", "Good luck.");
     await withScriptedJudge(
-      () => ({ facts: [{ text: "Marlow has a bakery interview on Monday", category: "event", scope: "person", importance: 0.6, offer_withheld: "yes" }] }),
+      () => ({ facts: [{ text: "Marlow has a bakery interview on Monday", quote: "bakery interview on Monday", category: "event", scope: "person", importance: 0.6, offer_withheld: "yes" }] }),
       () => judgeTurn(turn),
     );
     expect(db.select().from(memoryRecords).all()[0]!.offerWithheld).toBeNull();
@@ -2408,7 +2423,7 @@ describe("judgeTurn() - offer_withheld (NAT-07c)", () => {
 // a named third party the model never put in `subject`, or were
 // instructions to the assistant. Each loss has a case here.
 describe("MEM-AUDIT-02: capture what people actually say", () => {
-  const fact = (text: string, subject: { name: string; kind: "person" } | null = null, category: "fact" | "instruction" | "relationship" = "fact") => ({ text, category, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject, relation: null });
+  const fact = (text: string, subject: { name: string; kind: "person" } | null = null, category: "fact" | "instruction" | "relationship" = "fact") => ({ text, quote: "fact", category, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject, relation: null });
   const roster = ["Sage", "Marlow", "Nova"];
   const sig = (text: string) => classifyTurnSignal({ text, roster, commandOpeners: commandOpenersFromManifests(loadAllManifests()), ageBand: "adult" });
   let turnDateForStamp: (stamp: string) => string;
@@ -2432,7 +2447,7 @@ describe("MEM-AUDIT-02: capture what people actually say", () => {
         if (schemaName !== "memory_extraction") return undefined;
         const enumValues = (request.response_format as unknown as { json_schema: { schema: { properties: { facts: { items: { properties: { category: { enum: string[] } } } } } } } }).json_schema.schema.properties.facts.items.properties.category.enum;
         expect(enumValues).toContain("instruction");
-        return { facts: [{ text: `${actor.displayName} wants spoken replies kept short`, category: "instruction", scope: "person", importance: 0.8 }] };
+        return { facts: [{ text: `${actor.displayName} wants spoken replies kept short`, quote: "keep your spoken replies short", category: "instruction", scope: "person", importance: 0.8 }] };
       },
       () => judgeTurn(turn),
     );
@@ -2531,9 +2546,9 @@ describe("MEM-AUDIT-02: capture what people actually say", () => {
     try {
       await withScriptedJudge(
         () => ({ facts: [
-          { text: "Vincent used to be in Sage's band", category: "fact", scope: "person", importance: 0.6 },
+          { text: "Vincent used to be in Sage's band", quote: "vincent used to be in my band", category: "fact", scope: "person", importance: 0.6 },
           // Misattributed: the guitar clause is the speaker's own, and the roster knows Vincent, so this is Vincent's fact cited to Sage's clause.
-          { text: "Vincent plays guitar on Sundays", category: "fact", scope: "person", importance: 0.5 },
+          { text: "Vincent plays guitar on Sundays", quote: "I play guitar", category: "fact", scope: "person", importance: 0.5 },
         ] }),
         () => judgeTurn(turn),
       );
@@ -2557,8 +2572,8 @@ describe("MEM-AUDIT-02: capture what people actually say", () => {
     await withScriptedJudge(
       (_schemaName, request) => {
         const userText = request.messages[request.messages.length - 1]!.content;
-        if (userText.includes("November")) return { facts: [{ text: "Marlow has a recital on the twelfth of November", category: "event", scope: "person", importance: 0.6, valid_from: at }] };
-        if (userText.includes("once")) return { facts: [{ text: "Marlow went to a recital once", category: "event", scope: "person", importance: 0.3 }] };
+        if (userText.includes("November")) return { facts: [{ text: "Marlow has a recital on the twelfth of November", quote: "recital", category: "event", scope: "person", importance: 0.6, valid_from: at }] };
+        if (userText.includes("once")) return { facts: [{ text: "Marlow went to a recital once", quote: "recital once", category: "event", scope: "person", importance: 0.3 }] };
         return { facts: [] };
       },
       async () => { await judgeTurn(dated); await judgeTurn(undated); },
@@ -2593,7 +2608,7 @@ describe("MEM-AUDIT-02: capture what people actually say", () => {
     expect(turn.judgeStatus).toBeNull();
     let ownId = "";
     await withScriptedJudge(
-      (schemaName) => schemaName === "memory_extraction" ? { facts: [{ text: saved, category: "relationship", scope: "person", importance: 0.7, subject: { name: "Marlow", kind: "person" } }] } : undefined,
+      (schemaName) => schemaName === "memory_extraction" ? { facts: [{ text: saved, quote: saved.slice(0, 40), category: "relationship", scope: "person", importance: 0.7, subject: { name: "Marlow", kind: "person" } }] } : undefined,
       async () => {
         // The recipe's own write (packageHost.ts memory.remember: category fact, durable, source the turn id), with its vector stored.
         const embedded = await embed([saved]);
@@ -2627,7 +2642,7 @@ describe("MEM-AUDIT-02: capture what people actually say", () => {
     const turn = db.select().from(conversationTurns).where(eq(conversationTurns.id, turnId)).get()!;
     let ownId = "";
     await withScriptedJudge(
-      (schemaName) => schemaName === "memory_extraction" ? { facts: [{ text: "Sage answers to Sage and nothing else", category: "identity", scope: "person", importance: 0.8 }] } : undefined,
+      (schemaName) => schemaName === "memory_extraction" ? { facts: [{ text: "Sage answers to Sage and nothing else", quote: "Sage", category: "identity", scope: "person", importance: 0.8 }] } : undefined,
       async () => {
         const embedded = await embed(["I answer to Sage and nothing else"]);
         if (!embedded.ok) throw new Error("embedding stub failed");
@@ -2682,8 +2697,8 @@ describe("MEM-AUDIT-02: capture what people actually say", () => {
       await withScriptedJudge(
         (_schemaName, request) => {
           const userText = request.messages[request.messages.length - 1]!.content;
-          if (userText.includes("broccoli")) return { facts: [{ text: `${actor.displayName} dislikes broccoli`, category: "preference", scope: "person", importance: 0.7 }] };
-          if (userText.includes("Lisbon")) return { facts: [{ text: `${actor.displayName} lives in Lisbon`, category: "fact", scope: "person", importance: 0.7 }] };
+          if (userText.includes("broccoli")) return { facts: [{ text: `${actor.displayName} dislikes broccoli`, quote: "broccoli", category: "preference", scope: "person", importance: 0.7 }] };
+          if (userText.includes("Lisbon")) return { facts: [{ text: `${actor.displayName} lives in Lisbon`, quote: "Lisbon", category: "fact", scope: "person", importance: 0.7 }] };
           return { facts: [] };
         },
         async () => { await judgeTurn(joke); await judgeTurn(hypothetical); },
@@ -2710,7 +2725,7 @@ describe("MEM-AUDIT-02: capture what people actually say", () => {
     };
     const anonymous = robotTurn(null);
     const identified = robotTurn({ person: actor.id, basis: "signed_in", level: "confirmed" });
-    const reply = () => ({ facts: [{ text: `Vincent, ${actor.displayName}'s friend, plays drums in a band`, category: "relationship", scope: "person", importance: 0.7, subject: { name: "Vincent", kind: "person" } }] });
+    const reply = () => ({ facts: [{ text: `Vincent, ${actor.displayName}'s friend, plays drums in a band`, quote: "my friend vincent plays drums in a band", category: "relationship", scope: "person", importance: 0.7, subject: { name: "Vincent", kind: "person" } }] });
     const first = await withScriptedJudge(reply, () => judgeTurn(anonymous));
     expect(first).toEqual({ ok: true, factsWritten: 0 });
     expect(db.select().from(memoryRecords).all()).toEqual([]);
@@ -2811,7 +2826,7 @@ describe("MEM-AUDIT-02: the preview fixes (judge failure class, one try per tick
     const { actor } = await owner();
     const turn = signalledTurn(actor, "please keep your answers short from now on", "Will do.");
     await withScriptedJudge(
-      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: `${actor.displayName} prefers concise answers`, category: "instruction", scope: "person", importance: 0.8 }] } : undefined),
+      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: `${actor.displayName} prefers concise answers`, quote: "keep your answers short", category: "instruction", scope: "person", importance: 0.8 }] } : undefined),
       () => judgeTurn(turn),
     );
     const rows = db.select().from(memoryRecords).where(eq(memoryRecords.source, turn.id)).all();
@@ -2822,7 +2837,7 @@ describe("MEM-AUDIT-02: the preview fixes (judge failure class, one try per tick
     const { actor } = await owner();
     const turn = signalledTurn(actor, "stop saying that", "Sorry, I will stop.");
     await withScriptedJudge(
-      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: `${actor.displayName} wants the assistant to stop saying that`, category: "instruction", scope: "person", importance: 0.8 }] } : undefined),
+      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: `${actor.displayName} wants the assistant to stop saying that`, quote: "stop saying that", category: "instruction", scope: "person", importance: 0.8 }] } : undefined),
       () => judgeTurn(turn),
     );
     const rows = db.select().from(memoryRecords).where(eq(memoryRecords.source, turn.id)).all();
@@ -2837,8 +2852,8 @@ describe("MEM-AUDIT-02: the preview fixes (judge failure class, one try per tick
     try {
       await withScriptedJudge(
         (schemaName) => (schemaName === "memory_extraction" ? { facts: [
-          { text: `${actor.displayName}'s daughter Nova rides at Willow Farm on Saturdays`, category: "fact", scope: "person", importance: 0.5 },
-          { text: `${actor.displayName} wants short answers`, category: "instruction", scope: "person", importance: 0.8 },
+          { text: `${actor.displayName}'s daughter Nova rides at Willow Farm on Saturdays`, quote: "daughter Nova loves horses", category: "fact", scope: "person", importance: 0.5 },
+          { text: `${actor.displayName} wants short answers`, quote: "daughter Nova loves horses", category: "instruction", scope: "person", importance: 0.8 },
         ] } : undefined),
         () => judgeTurn(turn),
       );
@@ -2851,7 +2866,7 @@ describe("MEM-AUDIT-02: the preview fixes (judge failure class, one try per tick
 
   test("request_echo: a request for a story, a reminder or a list is dropped; the relationship inside it, a wish and an instruction stand", async () => {
     const { rejectRequestEcho } = await import("@/lib/memoryJudge");
-    const fact = (text: string, category: "fact" | "instruction" | "relationship" | "goal" = "fact") => ({ text, category, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: null, relation: null });
+    const fact = (text: string, category: "fact" | "instruction" | "relationship" | "goal" = "fact") => ({ text, quote: "fact", category, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: null, relation: null });
     const result = rejectRequestEcho([
       fact("Nova, Sage's daughter, wants a story about her friend Iris"),
       fact("Iris is Nova's friend", "relationship"),
@@ -2877,7 +2892,7 @@ describe("MEM-AUDIT-02: the preview fixes (judge failure class, one try per tick
     if (!own.ok) throw new Error("setup failed");
     expect(db.select().from(memoryRecords).where(eq(memoryRecords.id, own.value.id)).get()!.subjectId).toBeNull();
     await withScriptedJudge(
-      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: `Nova, ${actor.displayName}'s daughter, loves horses`, category: "fact", scope: "person", importance: 0.6, subject: { name: "Nova", kind: "person" } }] } : undefined),
+      (schemaName) => (schemaName === "memory_extraction" ? { facts: [{ text: `Nova, ${actor.displayName}'s daughter, loves horses`, quote: "daughter Nova loves horses", category: "fact", scope: "person", importance: 0.6, subject: { name: "Nova", kind: "person" } }] } : undefined),
       () => judgeTurn(turn),
     );
     const ownRow = db.select().from(memoryRecords).where(eq(memoryRecords.id, own.value.id)).get()!;
@@ -2951,7 +2966,7 @@ describe("introducing a name by 'name is' or 'is called' (memory-r4 A2)", () => 
     const { citeClause, turnDateFor } = await import("@/lib/memoryJudge");
     const { classifyTurnSignal } = await import("@/lib/turnSignal");
     const date = turnDateFor(new Date(2026, 11, 7, 12).toISOString());
-    const base = { category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null };
+    const base = { quote: "Biscuit", category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null };
     for (const [speaker, userText, factText, name, kind] of [
       ["Sage", "Sorry, typo. My dog's name is Biscuit, not Bisket.", "Sage's dog is named Biscuit", "Biscuit", "pet"],
       ["Nova", "My teddy bear is called Mr Button.", "Nova's teddy bear is called Mr Button", "Mr Button", "thing"],
@@ -2976,7 +2991,7 @@ describe("a retried older turn does not overwrite a newer row (memory-r4 N5)", (
 describe("a mood said for today is passing (memory-r4 B2)", () => {
   test("'stressed about the review today' goes; 'stressed about a deadline' and a dated stay stand", async () => {
     const { rejectPassing } = await import("@/lib/memoryJudge");
-    const f = (text: string) => ({ text, category: "state" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null }) as never;
+    const f = (text: string) => ({ text, quote: text, category: "state" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null }) as never;
     expect(rejectPassing([f("Sage is stressed about the quarterly review today")]).dropped.length).toBe(1);
     expect(rejectPassing([f("Sage is feeling sick right now")]).dropped.length).toBe(1);
     expect(rejectPassing([f("Sage was stressed about a deadline")]).kept.length).toBe(1);
@@ -3005,7 +3020,7 @@ describe("a paraphrased instruction is not an echo of the prompt (memory-r4 audi
   test("'does not want emoji used in replies' after 'Never use emoji' stands; a copy of the example still goes", async () => {
     const { rejectPromptEchoes, turnDateFor } = await import("@/lib/memoryJudge");
     const date = turnDateFor(new Date(2026, 11, 7, 12).toISOString());
-    const f = (text: string) => ({ text, category: "instruction" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.8, valid_from: null, valid_to: null, subject: null }) as never;
+    const f = (text: string) => ({ text, quote: "Never use emoji when you talk to me.", category: "instruction" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.8, valid_from: null, valid_to: null, subject: null }) as never;
     expect(rejectPromptEchoes([f("Sage does not want emoji used in replies")], "Sage", date, "Never use emoji when you talk to me.").dropped).toEqual([]);
     expect(rejectPromptEchoes([f("Sage does not want responses typed out in full")], "Sage", date, "hello there how are you").dropped.length).toBe(1);
   });
@@ -3015,7 +3030,7 @@ describe("plural and singular ground the same word (memory-r4 audit 10)", () => 
   test("'no emojis' grounds in 'Never use emoji', and an unrelated word still does not", async () => {
     const { rejectUngrounded, turnDateFor } = await import("@/lib/memoryJudge");
     const date = turnDateFor(new Date(2026, 11, 7, 12).toISOString());
-    const f = (text: string) => ({ text, category: "instruction" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.8, valid_from: null, valid_to: null, subject: null }) as never;
+    const f = (text: string) => ({ text, quote: "Never use emoji when you talk to me.", category: "instruction" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.8, valid_from: null, valid_to: null, subject: null }) as never;
     const said = "Never use emoji when you talk to me.";
     expect(rejectUngrounded([f("Sage wants the assistant to use no emojis in replies")], "Sage", date, said).dropped).toEqual([]);
     expect(rejectUngrounded([f("Sage wants the assistant to speak formally to guests")], "Sage", date, said).dropped.length).toBe(1);

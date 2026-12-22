@@ -372,6 +372,7 @@ export const memoryRecords = sqliteTable("memory_records", {
   source: text("source").notNull(),
   factConfidence: real("fact_confidence"),
   confidenceEvidence: text("confidence_evidence").notNull().default("[]"),
+  evidence: text("evidence"),
   conflictsWith: text("conflicts_with").notNull().default("[]"),
   importance: real("importance").notNull(),
   pinned: integer("pinned", { mode: "boolean" }).notNull().default(false),

@@ -236,6 +236,7 @@ export const EXTRACTION_SCHEMA = {
           type: "object",
           properties: {
             text: { type: "string" },
+            quote: { type: "string", maxLength: 300 },
             category: { type: "string", enum: CATEGORY_VALUES as unknown as string[] },
             scope: { type: "string", enum: ["person", "household"] },
             sensitive: { type: "boolean" },
@@ -267,7 +268,7 @@ export const EXTRACTION_SCHEMA = {
               required: ["type", "name", "stated"],
             },
           },
-          required: ["text", "category", "scope", "importance", "robot_memory", "sensitive", "offer_withheld"],
+          required: ["text", "quote", "category", "scope", "importance", "robot_memory", "sensitive", "offer_withheld"],
         },
       },
     },
@@ -386,6 +387,7 @@ function buildExtractionPromptBase(speakerName: string, turnTimestamp: string): 
 SOURCE: extract only from ${speakerName}'s own words. The Assistant's lines are context, never a source: a guess or a lookup the Assistant made that ${speakerName} did not confirm is not a fact. Short or messy wording still counts ("im still programming the robot" is a project fact). Use ${speakerName}'s own words where you can; a fact in words ${speakerName} never said is thrown away.
 
 WHAT COUNTS:
+- For every fact give the exact words copied from the person's message that support it (no paraphrase; if none exists, do not return the fact).
 - A lasting fact about ${speakerName}: who they are, who they know, what they like, what they are working on or planning, where things are.
 - A fact inside a request. A request can carry facts about people and things ("write a song about my friend Rover who has a DDR arcade cabinet at home" gives "${requestExampleText(speakerName)}"). The request itself (write a song, set a timer, add milk) is never stored.
 - A health fact (a medication, allergy or condition): write the kind in the text so it can be found later, for example "${speakerName} takes lisinopril, a blood pressure medication, 20mg every morning" or "${speakerName} has a penicillin allergy".
@@ -432,6 +434,7 @@ Return only a JSON object: {"facts": [...]}. An empty list is a valid answer. At
 export type EntityKind = "person" | "pet" | "place" | "organization" | "thing";
 export interface ExtractedFact {
   text: string;
+  quote: string;
   category: Category;
   scope: "person" | "household";
   robot_memory: "shared" | "rapport" | "own";
@@ -486,6 +489,7 @@ function normalizeFact(raw: unknown): ExtractedFact | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.text !== "string" || !r.text.trim()) return null;
+  if (typeof r.quote !== "string" || !r.quote.trim() || r.quote.length > 300) return null;
   if (!isCategory(r.category)) return null;
   const scope = r.scope === "household" ? "household" : "person";
   let importance = typeof r.importance === "number" && Number.isFinite(r.importance) ? Math.min(1, Math.max(0, r.importance)) : 0.5;
@@ -504,6 +508,7 @@ function normalizeFact(raw: unknown): ExtractedFact | null {
   if (r.category === "event" && validFrom !== null && validTo === null) validTo = validFrom;
   return {
     text: r.text.trim().slice(0, 500),
+    quote: r.quote,
     category: r.category,
     scope,
     importance,
@@ -1305,6 +1310,10 @@ async function extractFacts(speakerName: string, turn: ConversationTurnRow, opts
   for (const raw of parsed.facts.slice(0, MAX_FACTS_PER_TURN)) {
     const fact = normalizeFact(raw);
     if (fact) facts.push(fact);
+    else if (raw && typeof raw === "object" && typeof (raw as Record<string, unknown>).text === "string") {
+      const source = raw as Record<string, unknown>;
+      facts.push({ ...normalizeFact({ ...source, quote: typeof source.quote === "string" ? source.quote : " " }), quote: typeof source.quote === "string" ? source.quote : "" } as ExtractedFact);
+    }
   }
   return { facts };
 }
@@ -1760,6 +1769,18 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     return { ok: false, factsWritten: 0 };
   }
   const extracted = extraction.facts;
+  const noQuoteDropped: { fact: ExtractedFact; reason: "no_quote" }[] = [];
+  const quotedFacts = extracted.filter((fact) => {
+    if (!fact.quote.trim() || fact.quote.length > 300) {
+      noQuoteDropped.push({ fact, reason: "no_quote" });
+      return false;
+    }
+    const normalizedMessage = turn.userText.toLocaleLowerCase().replace(/\s+/g, " ").trim();
+    const normalizedQuote = fact.quote.toLocaleLowerCase().replace(/\s+/g, " ").trim();
+    if (normalizedMessage.includes(normalizedQuote)) return true;
+    noQuoteDropped.push({ fact, reason: "no_quote" });
+    return false;
+  });
   // OPENLOOP-01: an adult's own written commitment is noted here, in the background job, never inside the turn. It never fails the job.
   await maybeRememberCommitment({ person: speaker, band: audienceBand(speaker), surface: turn.surface, temporary: false, spoken: turn.surface !== "chat", speakerConfirmed: spokenSpeakerConfirmed({ personId: speaker.id, evidence: speakerEvidenceOf(turn), presentJson: turn.present, voiceMatchOn: getSettingValueForPerson(speaker.id, "person.voice.match") === true }), text: turn.userText });
   // The output-side rejection: the prompt's own examples, an unfilled
@@ -1767,7 +1788,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
   // words (MEM-06 (a); the confirmed assistant line is passed by a later
   // chunk). Counted per drop, so a run's log says how often the model
   // echoed its instructions or wrote what the person never said.
-  const { kept: echoed, dropped: echoDropped } = rejectPromptEchoes(extracted, speakerName, turnDateFor(turn.createdAt), `${turn.userText}\n${turn.replyText}`);
+  const { kept: echoed, dropped: echoDropped } = rejectPromptEchoes(quotedFacts, speakerName, turnDateFor(turn.createdAt), `${turn.userText}\n${turn.replyText}`);
   const { kept: ungroundedKept, dropped: ungroundedDropped } = rejectUngrounded(echoed, speakerName, turnDateFor(turn.createdAt), groundingTextFor(turn.userText, previousUserText(turn)), null, signal);
   // MEM-06 (b): a passing state and a world-subject fact are not written -
   // a state whose verb is conversational is passing, a fact about the
@@ -1789,7 +1810,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
   // nothing else; a moderate or high emotion writes a bounded state,
   // none or low writes no state; an explicit valid_to always wins.
   const { kept: shaped, dropped: shapeDropped } = shapeByClause(cited, turn.createdAt);
-  const dropped = [...echoDropped, ...ungroundedDropped, ...worldDropped, ...passingDropped, ...requestDropped, ...citeDropped, ...shapeDropped];
+  const dropped = [...noQuoteDropped, ...echoDropped, ...ungroundedDropped, ...worldDropped, ...passingDropped, ...requestDropped, ...citeDropped, ...shapeDropped];
   if (dropped.length > 0) {
     const counts: Record<string, number> = {};
     for (const d of dropped) counts[d.reason] = (counts[d.reason] ?? 0) + 1;
@@ -2057,6 +2078,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
         created_by: speaker.id,
         person: fact.scope === "person" ? speaker.id : undefined,
         source: turn.id,
+        evidence: fact.quote,
         importance: fact.importance,
         sensitive: fact.sensitive,
         child_disclosure: defaultChildDisclosure(fact.text, { sensitive: fact.sensitive, scope: fact.scope }),

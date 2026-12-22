@@ -158,7 +158,8 @@ async function judgeOnce(actor: PersonRow, surface: "robot" | "chat", deviceId: 
     "POST /v1/chat/completions": async (req) => {
       const request = (await req.json()) as ChatCompletionRequest;
       const name = request.response_format?.type === "json_schema" ? request.response_format.json_schema.name : undefined;
-      const value = name === "memory_extraction" ? { facts: [fact] } : name === "memory_dedupe" ? { action: "ADD" } : { text: "" };
+      const quote = String(fact.text ?? "").split(/\s+/).find((word) => userText.toLowerCase().includes(word.toLowerCase())) ?? userText;
+      const value = name === "memory_extraction" ? { facts: [{ ...fact, quote }] } : name === "memory_dedupe" ? { action: "ADD" } : { text: "" };
       return Response.json({ model: "scripted-judge", choices: [{ message: { role: "assistant", content: JSON.stringify(value) } }] });
     },
     "POST /v1/embeddings": async (req) => fetch(`${embeddings.url}/v1/embeddings`, { method: "POST", headers: req.headers, body: await req.arrayBuffer() }),

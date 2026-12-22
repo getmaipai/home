@@ -229,6 +229,7 @@ export interface RememberInput {
   importance: number;
   fact_confidence?: number | null;
   confidence_evidence?: Array<{ source: string; at: string; kind: string }>;
+  evidence?: string | null;
   skip_dedupe?: boolean;
   pinned?: boolean;
   sensitive?: boolean;
@@ -273,6 +274,7 @@ export function remember(actor: PersonRow, input: RememberInput): MemoryOpResult
     importance: input.importance,
     fact_confidence: input.fact_confidence,
     confidence_evidence: input.confidence_evidence,
+    evidence: input.evidence,
     skipDedupe: input.skip_dedupe,
     pinned: input.pinned,
     sensitive: input.sensitive,

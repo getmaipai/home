@@ -16,7 +16,8 @@ import type { Database } from "bun:sqlite";
 // PERCEPT-62: thing_memory.companion_id and biometric_prints.companion_id
 // MEM-05: memory_judge_forgets table
 // CODE-02: coding_sessions.tests
-export const CURRENT_SCHEMA_VERSION = 206;
+// MEM-01: memory_records.evidence
+export const CURRENT_SCHEMA_VERSION = 207;
 
 export class SchemaTooNewError extends Error {
   constructor(

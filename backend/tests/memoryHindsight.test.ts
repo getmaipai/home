@@ -110,7 +110,7 @@ describe("runHindsightBatch", () => {
       if (schema !== "memory_extraction") return undefined;
       calls++;
       expect(request.model).toBe("chat");
-      return { facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] };
+      return { facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] };
     }, async () => {
       const result = await runHindsightBatch();
       expect(result).toEqual({ processed: 1, factsWritten: 1 });
@@ -133,7 +133,7 @@ describe("runHindsightBatch", () => {
     const turn = makeTurn(actor);
     const existing = remember(actor, { text: "Marlow dislikes anchovies", category: "preference", tier: "durable", scope: "person", person: actor.id, source: "manual", importance: 0.7 });
     expect(existing.ok).toBe(true);
-    await withScriptedChat((schema) => schema === "memory_extraction" ? { facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] } : { action: "ADD" }, async () => {
+    await withScriptedChat((schema) => schema === "memory_extraction" ? { facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] } : { action: "ADD" }, async () => {
       const result = await runHindsightBatch();
       expect(result.factsWritten).toBe(0);
       expect(db.select().from(memoryRecords).all()).toHaveLength(1);
@@ -185,7 +185,7 @@ describe("runHindsightBatch", () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "I hate anchovies", "robot");
     let calls = 0;
-    await withScriptedChat(() => { calls++; return { facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] }; }, async () => {
+    await withScriptedChat(() => { calls++; return { facts: [{ text: "Marlow dislikes anchovies", quote: "hate anchovies", category: "preference", scope: "person", importance: 0.7 }] }; }, async () => {
       const result = await runHindsightBatch();
       expect(result).toEqual({ processed: 1, factsWritten: 0 });
       expect(calls).toBe(0);
@@ -200,14 +200,14 @@ describe("hindsight keeps the first pass and the person's last word (memory-r2 D
     const { actor } = await owner();
     const turn = makeTurn(actor, "Marlow dislikes anchovies and Marlow plays the cello and Marlow wants short answers", "chat", true);
     const first = [
-      { text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 },
-      { text: "Marlow plays the cello", category: "fact", scope: "person", importance: 0.7 },
+      { text: "Marlow dislikes anchovies", quote: "dislikes anchovies", category: "preference", scope: "person", importance: 0.7 },
+      { text: "Marlow plays the cello", quote: "plays the cello", category: "fact", scope: "person", importance: 0.7 },
     ];
     await withScriptedChat((schema) => schema === "memory_extraction" ? { facts: first } : { action: "ADD" }, async () => {
       expect((await judgeTurn(turn)).factsWritten).toBe(2);
     });
     await withScriptedChat((schema) => schema === "memory_extraction"
-      ? { facts: [...first, { text: "Marlow wants short answers", category: "instruction", scope: "person", importance: 0.8 }] } : { action: "ADD" }, async () => {
+      ? { facts: [...first, { text: "Marlow wants short answers", quote: "wants short answers", category: "instruction", scope: "person", importance: 0.8 }] } : { action: "ADD" }, async () => {
       await runHindsightBatch();
     });
     const active = db.select().from(memoryRecords).where(eq(memoryRecords.status, "active")).all().map((r) => r.text).sort();
@@ -219,7 +219,7 @@ describe("hindsight keeps the first pass and the person's last word (memory-r2 D
   test("a fact the person forgot is not written again", async () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "My truck is a 2019 Rivian R1T", "chat", true);
-    const fact = { facts: [{ text: "My truck is a 2019 Rivian R1T", category: "fact", scope: "person", importance: 0.7 }] };
+    const fact = { facts: [{ text: "My truck is a 2019 Rivian R1T", quote: "My truck is a 2019 Rivian R1T", category: "fact", scope: "person", importance: 0.7 }] };
     await withScriptedChat((schema) => schema === "memory_extraction" ? fact : { action: "ADD" }, async () => { await judgeTurn(turn); });
     const row = db.select().from(memoryRecords).where(eq(memoryRecords.source, turn.id)).get()!;
     const { forgetByIds } = await import("@/lib/memory");
@@ -231,7 +231,7 @@ describe("hindsight keeps the first pass and the person's last word (memory-r2 D
   test("a fact the person archived is not written again", async () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "My truck is a 2019 Rivian R1T", "chat", true);
-    const fact = { facts: [{ text: "My truck is a 2019 Rivian R1T", category: "fact", scope: "person", importance: 0.7 }] };
+    const fact = { facts: [{ text: "My truck is a 2019 Rivian R1T", quote: "My truck is a 2019 Rivian R1T", category: "fact", scope: "person", importance: 0.7 }] };
     await withScriptedChat((schema) => schema === "memory_extraction" ? fact : { action: "ADD" }, async () => { await judgeTurn(turn); });
     const row = db.select().from(memoryRecords).where(eq(memoryRecords.source, turn.id)).get()!;
     const { archive } = await import("@/lib/memory");
@@ -243,7 +243,7 @@ describe("hindsight keeps the first pass and the person's last word (memory-r2 D
   test("a fact the person edited is not restored beside the edit", async () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "My truck is a 2019 Rivian R1T", "chat", true);
-    const fact = { facts: [{ text: "My truck is a 2019 Rivian R1T", category: "fact", scope: "person", importance: 0.7 }] };
+    const fact = { facts: [{ text: "My truck is a 2019 Rivian R1T", quote: "My truck is a 2019 Rivian R1T", category: "fact", scope: "person", importance: 0.7 }] };
     await withScriptedChat((schema) => schema === "memory_extraction" ? fact : { action: "ADD" }, async () => { await judgeTurn(turn); });
     const row = db.select().from(memoryRecords).where(eq(memoryRecords.source, turn.id)).get()!;
     const { supersede } = await import("@/lib/memory");
@@ -304,7 +304,7 @@ describe("hindsight pass shape (HINDSIGHT-LEARN-01)", () => {
       if (schema !== "memory_extraction") return undefined;
       lease = acquireTurnLease();
       lease.engage();
-      return { facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] };
+      return { facts: [{ text: "Marlow dislikes anchovies", quote: "dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] };
     }, async () => {
       await runHindsightBatch();
     });
@@ -319,7 +319,7 @@ describe("hindsight pass shape (HINDSIGHT-LEARN-01)", () => {
     const turn = makeTurn(actor, "Marlow dislikes anchovies");
     sqlite.query("UPDATE conversations SET untrusted = 1 WHERE id = ?").run(turn.conversationId);
     let calls = 0;
-    await withScriptedChat((schema) => { if (schema === "memory_extraction") calls++; return { facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] }; }, async () => {
+    await withScriptedChat((schema) => { if (schema === "memory_extraction") calls++; return { facts: [{ text: "Marlow dislikes anchovies", quote: "dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] }; }, async () => {
       await runHindsightBatch();
     });
     expect(calls).toBe(0);
@@ -333,9 +333,9 @@ describe("first pass keeps every fact of a multi-fact turn (memory-r4 A1)", () =
     const { actor } = await owner();
     const turn = makeTurn(actor, "Marlow plays the trumpet and Marlow loves dinosaurs and Marlow is 15", "chat", true);
     const facts = [
-      { text: "Marlow plays the trumpet", category: "preference", scope: "person", importance: 0.7 },
-      { text: "Marlow loves dinosaurs", category: "preference", scope: "person", importance: 0.7 },
-      { text: "Marlow is 15", category: "identity", scope: "person", importance: 0.9 },
+      { text: "Marlow plays the trumpet", quote: "plays the trumpet", category: "preference", scope: "person", importance: 0.7 },
+      { text: "Marlow loves dinosaurs", quote: "loves dinosaurs", category: "preference", scope: "person", importance: 0.7 },
+      { text: "Marlow is 15", quote: "Marlow is 15", category: "identity", scope: "person", importance: 0.9 },
     ];
     await withScriptedChat((schema) => schema === "memory_extraction" ? { facts } : { action: "ADD" }, async () => {
       expect((await judgeTurn(turn)).factsWritten).toBe(3);
@@ -364,7 +364,7 @@ describe("a turn the first pass lost (memory-r4 A3)", () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "Never use emoji when you talk to me");
     sqlite.query("UPDATE conversation_turns SET judge_status = 'failed', judge_attempts = 3 WHERE id = ?").run(turn.id);
-    await withScriptedChat((schema) => schema === "memory_extraction" ? { facts: [{ text: "Marlow wants no emoji in replies", category: "instruction", scope: "person", importance: 0.8 }] } : { action: "ADD" }, async () => {
+    await withScriptedChat((schema) => schema === "memory_extraction" ? { facts: [{ text: "Marlow wants no emoji in replies", quote: "Never use emoji when you talk to me", category: "instruction", scope: "person", importance: 0.8 }] } : { action: "ADD" }, async () => {
       expect((await runHindsightBatch()).factsWritten).toBe(1);
     });
     expect(db.select().from(memoryRecords).where(eq(memoryRecords.category, "instruction")).all()).toHaveLength(1);
@@ -391,11 +391,11 @@ describe("hindsight does not rewrite an identical fact (memory-r4 B5)", () => {
   test("the same fact with different punctuation or case leaves the one row alone", async () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "Marlow's birthday is March 9th", "chat", true);
-    const first = { facts: [{ text: "Marlow's birthday is March 9th", category: "identity", scope: "person", importance: 0.9 }] };
+    const first = { facts: [{ text: "Marlow's birthday is March 9th", quote: "Marlow's birthday is March 9th", category: "identity", scope: "person", importance: 0.9 }] };
     await withScriptedChat((schema) => schema === "memory_extraction" ? first : { action: "ADD" }, async () => { await judgeTurn(turn); });
     const before = db.select().from(memoryRecords).all();
     await withScriptedChat((schema) => {
-      if (schema === "memory_extraction") return { facts: [{ text: "Marlow's birthday is March 9th.", category: "identity", scope: "person", importance: 0.9 }] };
+      if (schema === "memory_extraction") return { facts: [{ text: "Marlow's birthday is March 9th.", quote: "Marlow's birthday is March 9th", category: "identity", scope: "person", importance: 0.9 }] };
       return { action: "SUPERSEDE", id: before[0]!.id, merged_text: "Marlow's birthday is March 9th.", contradiction: false };
     }, async () => { await runHindsightBatch(); });
     const all = db.select().from(memoryRecords).all();
