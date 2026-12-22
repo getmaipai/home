@@ -1905,6 +1905,13 @@
       "when": 1797972533388,
       "tag": "0272_mighty_warstar",
       "breakpoints": true
+    },
+    {
+      "idx": 273,
+      "version": "6",
+      "when": 1799000000010,
+      "tag": "0273_notes_vault_index",
+      "breakpoints": true
     }
   ]
 }

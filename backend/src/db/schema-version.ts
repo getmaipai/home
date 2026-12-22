@@ -22,7 +22,7 @@ import type { Database } from "bun:sqlite";
 // CODE-07: conversations.coding_session_id (one attached coding workspace per chat)
 // MOOD-01: device_states.mood (the care mood a robot last reported)
 // CODE-14: coding_sessions.ledger
-export const CURRENT_SCHEMA_VERSION = 215;
+export const CURRENT_SCHEMA_VERSION = 216;
 
 export class SchemaTooNewError extends Error {
   constructor(

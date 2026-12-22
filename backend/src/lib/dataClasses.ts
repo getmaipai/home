@@ -459,6 +459,25 @@ export const DATA_CLASSES: DataClass[] = [
     refetch: false,
     backup: "none",
   },
+  {
+    id: "notes",
+    title: "Notes",
+    help: "Markdown notes people chose to keep in their own and household vaults.",
+    level: "basic",
+    default: { base: "root", subpath: "notes" },
+    holds: "person and household markdown note vaults, including local git history",
+    size: "MB",
+    access: "small reads and writes",
+    durability: "irreplaceable",
+    rebuild: "none",
+    sensitive: "personal",
+    needs: [],
+    whenMissing: "hold",
+    degrades: [],
+    move: "offline",
+    refetch: false,
+    backup: "hot",
+  },
 ].map((c) => DataClass.parse({ product: "home", ...c }));
 
 export function dataClassById(id: string): DataClass {

@@ -44,8 +44,14 @@ function select(key: string, options: readonly string[], dflt: string, label: st
 const allKinds = { child: "default", teen: "default", adult: "default" };
 
 export const ACCESS_REPLY_ALERTS_KEY = "access.reply_alerts";
+export const ACCESS_NOTES_KEY = "access.notes";
 
 export const ACCESS_SETTINGS_KEYS: SettingsKey[] = [
+  SettingsKey.parse({
+    key: ACCESS_NOTES_KEY, selector: "boolean", default: true, label: "Notes access",
+    help: "Lets this person use personal and household notes.", copy: { does: "Lets this person use personal and household notes." },
+    ...base, layers: ["band", "household", "person"], band_default: { child: false, teen: false, adult: true },
+  }),
   SettingsKey.parse({
     key: ACCESS_REPLY_ALERTS_KEY, selector: "boolean", default: true, label: "Reply alerts allowed",
     help: "Lets this person ask to be told when someone answers mail they sent. Children and teens cannot until an admin allows it.", copy: { does: "Lets this person ask to hear about answers to their mail." },

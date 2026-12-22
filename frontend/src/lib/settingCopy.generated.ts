@@ -3,6 +3,9 @@ import { i18n } from "@lingui/core";
 
 /** Registry copy by id: `en` is the spec English (a translation is used only while the incoming text still equals it). */
 export const SETTING_COPY: Record<string, { en: string; t: () => string }> = {
+  "setting.access.notes.label": { en: "Notes access", t: () => i18n._({ id: "setting.access.notes.label", message: "Notes access" }) },
+  "setting.access.notes.help": { en: "Lets this person use personal and household notes.", t: () => i18n._({ id: "setting.access.notes.help", message: "Lets this person use personal and household notes." }) },
+  "setting.access.notes.does": { en: "Lets this person use personal and household notes.", t: () => i18n._({ id: "setting.access.notes.does", message: "Lets this person use personal and household notes." }) },
   "setting.access.reply_alerts.label": { en: "Reply alerts allowed", t: () => i18n._({ id: "setting.access.reply_alerts.label", message: "Reply alerts allowed" }) },
   "setting.access.reply_alerts.help": { en: "Lets this person ask to be told when someone answers mail they sent. Children and teens cannot until an admin allows it.", t: () => i18n._({ id: "setting.access.reply_alerts.help", message: "Lets this person ask to be told when someone answers mail they sent. Children and teens cannot until an admin allows it." }) },
   "setting.access.reply_alerts.does": { en: "Lets this person ask to hear about answers to their mail.", t: () => i18n._({ id: "setting.access.reply_alerts.does", message: "Lets this person ask to hear about answers to their mail." }) },

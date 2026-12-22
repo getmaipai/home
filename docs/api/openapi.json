@@ -81953,7 +81953,7 @@
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 23
+                    "maxItems": 24
                   }
                 },
                 "required": [
@@ -82118,7 +82118,7 @@
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 23
+                    "maxItems": 24
                   }
                 },
                 "required": [

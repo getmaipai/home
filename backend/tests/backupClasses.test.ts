@@ -17,7 +17,7 @@ import { deleteBlocker } from "@/lib/moveControl";
 import { getOrCreateHexKey } from "@/lib/keystore";
 import { __setClassDirForTests, backupDir } from "@/lib/paths";
 
-const COPIED = ["people-files", "cloned-voices", "projects"] as const;
+const COPIED = ["people-files", "cloned-voices", "projects", "notes"] as const;
 const OVERRIDDEN = [...COPIED, "previews", "reference"];
 
 let root: string;

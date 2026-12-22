@@ -3364,3 +3364,18 @@ export const errands = sqliteTable("errands", {
   planState: text("plan_state", { mode: "json" }).$type<{ steps: string[]; progress: number; result: string | null } | null>(),
   result: text("result"),
 });
+
+// HOME-08: files are the note truth; these tables are a rebuildable index except proposals.
+export const notes = sqliteTable("notes", {
+  id: text("id").primaryKey(), noteKey: text("note_key"), vaultScope: text("vault_scope").notNull(), ownerPersonId: text("owner_person_id"), path: text("path").notNull(), title: text("title").notNull(), contentHash: text("content_hash").notNull(), childDisclosure: text("child_disclosure").notNull().default("adult_only"), mtime: integer("mtime").notNull(), indexedAt: text("indexed_at").notNull(),
+}, (table) => [
+  uniqueIndex("notes_vault_path").on(table.vaultScope, sql`coalesce(${table.ownerPersonId}, '')`, table.path),
+  uniqueIndex("notes_vault_key").on(table.vaultScope, sql`coalesce(${table.ownerPersonId}, '')`, table.noteKey),
+]);
+export const noteChunks = sqliteTable("note_chunks", {
+  id: text("id").primaryKey(), noteId: text("note_id").notNull().references(() => notes.id, { onDelete: "cascade" }), ordinal: integer("ordinal").notNull(), heading: text("heading").notNull(), text: text("text").notNull(),
+}, (table) => [uniqueIndex("note_chunks_note_ordinal").on(table.noteId, table.ordinal)]);
+export const noteEmbeddings = sqliteTable("note_embeddings", { chunkId: text("chunk_id").primaryKey().references(() => noteChunks.id, { onDelete: "cascade" }), model: text("model").notNull(), vector: blob("vector", { mode: "buffer" }).notNull() });
+export const noteLinks = sqliteTable("note_links", { id: text("id").primaryKey(), fromNoteId: text("from_note_id").notNull().references(() => notes.id, { onDelete: "cascade" }), targetText: text("target_text").notNull(), resolvedNoteId: text("resolved_note_id").references(() => notes.id, { onDelete: "set null" }) });
+export const noteIndexQueue = sqliteTable("note_index_queue", { path: text("path").primaryKey(), vaultScope: text("vault_scope").notNull(), ownerPersonId: text("owner_person_id"), attempts: integer("attempts").notNull().default(0), queuedAt: text("queued_at").notNull(), lastError: text("last_error") });
+export const noteProposals = sqliteTable("note_proposals", { id: text("id").primaryKey(), noteId: text("note_id").references(() => notes.id, { onDelete: "set null" }), vaultScope: text("vault_scope").notNull(), ownerPersonId: text("owner_person_id"), authorPersonId: text("author_person_id").notNull().references(() => people.id), actedFor: text("acted_for").notNull().references(() => people.id), patch: text("patch").notNull(), baseHash: text("base_hash"), status: text("status").notNull(), createdAt: text("created_at").notNull() });
