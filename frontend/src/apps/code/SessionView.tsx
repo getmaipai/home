@@ -18,15 +18,14 @@ import { ApiError } from "@/lib/api";
 import { codeApi, type CodeTier } from "./codeApi";
 import { waitingWords } from "./codeWords";
 import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow } from "./transcriptWindow";
-import { stopWords, activityOf, canResume, changesTabTarget, elapsedWords, isBusy, queuedWords, stageOf, stateWord, tierWord } from "./codeTranscript";
+import { stopWords, canResume, elapsedWords, isBusy, queuedWords, stageOf, stateWord, tierWord } from "./codeTranscript";
 import { CODE_ENVIRONMENTS_KEY, CODE_SESSIONS_KEY, CODE_TIERS_KEY, tierOptions } from "./NewSession";
 import { PermissionSheet } from "./PermissionSheet";
 import { NewSessionChoices } from "./NewSessionChoices";
 import { Dialog, DialogContent } from "@maipai/ui/src/ui/dialog";
 import { TerminalPane } from "./TerminalPane";
 import { ToggleGroup, ToggleGroupItem } from "@maipai/ui/src/ui/toggle-group";
-import { ChangesTab, FilesTab, PlanTab, NotesTab } from "./SessionTabs";
-import { ActivityTab } from "./ActivityTab";
+import { useCodingPanel } from "./useCodingPanel";
 import { Stack } from "./layout";
 import { codeErrorLine, pollDelay } from "./codeShared";
 import { CodeThread } from "./CodeThread";
@@ -100,8 +99,6 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
     } finally { setLoadingEarlier(false); }
   }, [id, queryClient]);
   const tiers = useQuery({ queryKey: CODE_TIERS_KEY, queryFn: codeApi.tiers, retry: false });
-  const [problem, setProblem] = useState("");
-  const [busy, setBusy] = useState(false);
   const [notices, setNotices] = useState<{ text: string }[]>([]);
   const [maxNext, setMaxNext] = useState(false);
   // CODE-UI-04: the chat fills the page; the changes panel opens beside it from Changes or a changed file, and Close puts it away.
@@ -111,15 +108,16 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   const [permissionsOpen, setPermissionsOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   // W1-E: the file a row of the transcript's files-changed strip pointed at, kept so the Changes tab opens there.
-  const [changesPath, setChangesPath] = useState<string | null>(null);
+
   const [pinned, setPinned] = useState(true);
   const environments = useQuery({ queryKey: CODE_ENVIRONMENTS_KEY, queryFn: codeApi.environments, retry: false, enabled: view.data?.session.environment_id?.startsWith("cenv-pc") === true });
   const tree = useQuery({ queryKey: ["code-tree", id, view.data?.session.last_activity_at], queryFn: () => codeApi.tree(id), retry: false, enabled: view.data !== undefined });
   const [now, setNow] = useState(() => Date.now());
-  const context = useQuery({ queryKey: ["code-context", id], queryFn: () => codeApi.context(id), retry: false, refetchInterval: (q) => q.state.data && view.data && isBusy(view.data.session.state) ? 4000 : 20000 });
   const readiness = useCodeReadiness();
   const ready = useQuery({ queryKey: ["code-ready"], queryFn: codeApi.ready, retry: false, enabled: false });
   const list = (messages.data?.messages ?? []).filter((m) => !m.parts.every((p) => p.type === "usage"));
+  const panel = useCodingPanel(id, list);
+  const { tabs, openChanges } = panel;
   const session = view.data?.session;
   const state = session?.state;
   const busyNow = state ? isBusy(state) : false;
@@ -147,11 +145,13 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   // The last rows can land as the session stops working, so the newest page is read once more then.
   useEffect(() => { if (state && !isBusy(state)) void queryClient.invalidateQueries({ queryKey: ["code-messages", id] }); }, [state, id, queryClient]);
 
+  const [screenBusy, setScreenBusy] = useState(false);
+  const [problem, setProblem] = useState("");
   const refresh = async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["code-session", id] }), queryClient.invalidateQueries({ queryKey: ["code-messages", id] }), queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY })]); };
   const confirmMode = useSelfEditConfirm((mode) => void run(() => codeApi.setMode(id, mode), i18n._({ id: "Could not change that. Try again.", message: "Could not change that. Try again." })));
   const run = async (action: () => Promise<unknown>, fallback: string) => {
-    setProblem(""); setBusy(true);
-    try { await action(); await refresh(); } catch (error) { setProblem(codeErrorLine(error, fallback)); await refresh(); } finally { setBusy(false); }
+    setProblem(""); setScreenBusy(true);
+    try { await action(); await refresh(); } catch (error) { setProblem(codeErrorLine(error, fallback)); await refresh(); } finally { setScreenBusy(false); }
   };
 
   if (view.isError) {
@@ -159,7 +159,6 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
     return <EmptyState icon="terminal" text={gone ? i18n._({ id: "That session was not found. It may have been deleted.", message: "That session was not found. It may have been deleted." }) : codeErrorLine(view.error, i18n._({ id: "Could not open this session. Try again.", message: "Could not open this session. Try again." }))} actionLabel={i18n._({ id: "Back to sessions", message: "Back to sessions" })} onAction={() => navigate("/apps/code")} />;
   }
   if (!session || !view.data) return null;
-  const activity = activityOf(list);
   const tier: CodeTier = session.tier ?? "standard";
   const onComputer = session.environment_id?.startsWith("cenv-pc") === true;
   const working = isBusy(session.state);
@@ -178,13 +177,6 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
 
   const useStandard = waiting?.offers_standard ? [{ label: i18n._({ id: "Use Standard for this message", message: "Use Standard for this message" }), onSelect: () => void run(() => codeApi.useStandard(id, waiting.turn_id), i18n._({ id: "That message is not waiting for Max any more.", message: "That message is not waiting for Max any more." })) }] : [];
   const statusLine = waiting?.line ?? view.data.coding_notice ?? (session.state === "needs_you" && view.data.speaker ? waitingWords(view.data.speaker.name) : stateWord(session.state));
-  const tabs = [
-    { id: "changes", label: i18n._({ id: "Changes", message: "Changes" }), content: <ChangesTab session={session} context={context.data} activity={activity} busy={busy} selectedPath={changesPath} onUndo={(cid) => void run(() => codeApi.undo(id, cid), i18n._({ id: "Could not undo that. Try again.", message: "Could not undo that. Try again." }))} onPush={() => void run(() => codeApi.push(id), i18n._({ id: "Could not push. Try again.", message: "Could not push. Try again." }))} onPullRequest={() => void run(() => codeApi.pullRequest(id), i18n._({ id: "Could not open the pull request. Try again.", message: "Could not open the pull request. Try again." }))} /> },
-    { id: "files", label: i18n._({ id: "Files", message: "Files" }), content: <FilesTab session={session} activity={activity} /> },
-    { id: "activity", label: i18n._({ id: "Activity", message: "Activity" }), content: <ActivityTab session={session} activity={activity} busy={busy} onUndo={(cid) => void run(() => codeApi.undo(id, cid), i18n._({ id: "Could not undo that. Try again.", message: "Could not undo that. Try again." }))} /> },
-    { id: "plan", label: i18n._({ id: "Plan", message: "Plan" }), content: <PlanTab activity={activity} /> },
-    { id: "notes", label: i18n._({ id: "Notes", message: "Notes" }), content: <NotesTab sessionId={id} /> },
-  ];
   const [first, ...rest] = tabs;
   const pane = <RightPane open={paneOpen} onOpenChange={setPaneOpen} pinned={phone ? false : pinned} onPinnedChange={setPinned} companionTab={first!} tabs={rest} activeTab={paneTab} onActiveTabChange={setPaneTab} avatar={null} pinLabel={i18n._({ id: "Keep open", message: "Keep open" })} closeLabel={i18n._({ id: "Close", message: "Close" })} label={i18n._({ id: "Session details", message: "Session details" })} />;
 
@@ -217,7 +209,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
             earlier={{ hasEarlier: messages.data?.hasEarlier ?? false, loading: loadingEarlier, onLoad: () => void loadEarlier() }}
             onSend={(message) => run(() => codeApi.send(id, message), i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." }))}
             onStop={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}
-            state={{ session, context: context.data, statusLine, busy: busyNow, problem, notices: notices.map((n) => n.text), held: useStandard, speaker: view.data.speaker,
+            state={{ session, context: panel.context, statusLine, busy: busyNow || screenBusy, problem, notices: notices.map((n) => n.text), held: useStandard, speaker: view.data.speaker,
               stage: busyNow ? { label: stageOf(session.state, waiting?.line, list), elapsed: elapsedWords(now - Date.parse([...list].reverse().find((m) => m.role === "user")?.created_at ?? new Date(now).toISOString())) } : null,
               queued: (view.data.queued ?? queued.map((qid, index) => ({ id: qid, text: i18n._({ id: "Message {n} is waiting", message: "Message {n} is waiting", values: { n: index + 1 } }) }))).map((q) => ({ id: q.id, text: queuedWords(q.text) })),
               onWhere: () => setPermissionsOpen(true), onNewSession: () => setNewOpen(true), ...(view.data.runs_on ? { runsOn: view.data.runs_on } : {}),
@@ -231,7 +223,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
               canResume: canResume(session.state, list),
               restarted: stoppedCode === "restarted",
               onResume: () => void run(() => codeApi.resume(id), i18n._({ id: "Could not resume. Try again.", message: "Could not resume. Try again." })),
-              onOpenChanges: (path) => { const target = changesTabTarget(path); setChangesPath(target.path); setPaneTab(target.tab); setPaneOpen(true); } }} />
+              onOpenChanges: (path) => { setPaneTab(openChanges(path)); setPaneOpen(true); } }} />
           </ChatComposerNoticeContext.Provider>
         </div>
       </Stack>
