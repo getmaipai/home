@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T00:00:31.303Z",
+  "generatedAt": "2026-12-22T01:15:07.564Z",
   "kitTag": "ui-v0.5.983",
   "items": [
     {
@@ -1704,7 +1704,7 @@
       "group": "quick",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.983; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "quota-banner.tsx",
