@@ -860,7 +860,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/duplexDeps.ts` | splitSentences, partnerNameFor, makeDuplexDeps |
 | `backend/src/lib/duplexPartner.ts` | MATCH, BACKGROUND_HITS, similarity, newState, decide |
 | `backend/src/lib/duplexPolicy.ts` | initialState, step |
-| `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, FIRST_WORDS_MS, NO_FIRST_WORDS_LINE, isLookRequest, isSleepRequest, yawFromBearing |
+| `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, isLookRequest, isSleepRequest, yawFromBearing, createDuplexSession |
 | `backend/src/lib/duplexSpeech.ts` | DUPLEX_STT_CONFIG, makeTranscriber, makeSynthesizer |
 | `backend/src/lib/duplexUsage.ts` | noteDuplexConnection, duplexUsageReport |
 | `backend/src/lib/echo.ts` | ECHO_WINDOW_MS, subjectOf, fingerprintOf, repeatNotes, resetEchoRecords |
