@@ -4,6 +4,7 @@
 // request goes through the injected `http` seam, so tests record calls without a network; `stackBrowserHttp` is the
 // production seam on top of `stackFetch` (Home's token on writes). Session ids are Home's to mint, never the model's.
 import { randomBytes } from "node:crypto";
+import { BROWSER_RELAY_TIMEOUT_MS } from "../timeouts";
 
 /** The injected transport seam: one request to the Stack, answer read as JSON. Tests pass a fake that records every request. */
 export type BrowserHttp = (req: { method: "GET" | "POST" | "DELETE"; path: string; body?: unknown }) => Promise<{ status: number; body: unknown }>;
@@ -216,7 +217,7 @@ export function stackBrowserHttp(): BrowserHttp {
     const base = getStackUrl();
     if (!base) throw new BrowserAgentError("no_stack", errorMessage("no_stack"));
     const { stackFetch } = await import("./stackFetch");
-    const init: RequestInit = { method, signal: AbortSignal.timeout(20_000) };
+    const init: RequestInit = { method, signal: AbortSignal.timeout(BROWSER_RELAY_TIMEOUT_MS) };
     if (body !== undefined) {
       init.headers = { "content-type": "application/json" };
       init.body = JSON.stringify(body);

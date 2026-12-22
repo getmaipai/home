@@ -14,6 +14,7 @@ import { wikimediaGate } from "@/lib/retrieval/sourceMode";
 import { wikimediaApiJson } from "@/lib/packageHost";
 import { wikimediaLiveBaseUrl } from "@/lib/wikimediaLive";
 import type { Brief } from "./researchPipeline";
+import { TURN_ENTITY_LOOKUP_TIMEOUT_MS } from "@/lib/timeouts";
 
 export interface ArticleSection { heading: string; text: string }
 /** An article read whole: its lead (the text before the first heading) and its sections in order. */
@@ -135,7 +136,7 @@ async function libraryArticle(book: string, path: string, title: string): Promis
   if (!base) return null;
   try {
     const names = await installed(base);
-    const res = await libraryRequest(base, `/content/${encodeURIComponent(book)}/${path.split("/").map(encodeURIComponent).join("/")}`, { timeoutMs: 4000 });
+    const res = await libraryRequest(base, `/content/${encodeURIComponent(book)}/${path.split("/").map(encodeURIComponent).join("/")}`, { timeoutMs: TURN_ENTITY_LOOKUP_TIMEOUT_MS });
     if (!res.ok) return null;
     const full = extractFullArticle(await res.text(), { book, allowedBooks: new Set(names), allowLinks: false, allowImages: false });
     const article = { ...articleFromBlocks(full.title || title, full.blocks, "library"), book, path };

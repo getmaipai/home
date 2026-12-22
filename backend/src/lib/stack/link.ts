@@ -6,9 +6,10 @@ import { STACK_CONTRACT_MAX, STACK_CONTRACT_MIN } from "./contract";
 import { StackError } from "./errors";
 import { getLinkCredentialStatus, getLinkSshAskpassEnvironment, isCurrentHostKey, knownHostsName } from "./linkKeys";
 import { configuredHubPort } from "@/lib/networkSettings";
+import { STACK_HEALTH_PROBE_TIMEOUT_MS } from "@/lib/timeouts";
 
 export const LINK_PROBE_INTERVAL_MS = 10_000;
-export const LINK_PROBE_TIMEOUT_MS = 3_000;
+export const LINK_PROBE_TIMEOUT_MS = STACK_HEALTH_PROBE_TIMEOUT_MS;
 // STACK-LINK-PROBE-01: ssh needs one to two seconds after it is spawned to authenticate and open its -L listener. The FIRST probe
 // after a spawn therefore retries a refused connection every LINK_CONNECT_RETRY_MS until the tunnel answers, ssh exits, or
 // LINK_CONNECT_WINDOW_MS has passed; only then is the attempt a failure. LINK_PROBE_TIMEOUT_MS stays the per-request timeout.

@@ -15,6 +15,8 @@ import type { StackJobsCatalogRead } from "./jobsCatalogShape";
 import { hostLabel, type EngineIdentity } from "../engineIdentity";
 import { StackError, type StackErrorKind } from "./errors";
 import { defaultStackBaseUrl } from "../ports";
+import { STACK_REQUEST_TIMEOUT_MS, CONVERTED_SPEECH_TIMEOUT_MS, STACK_CODING_TIMEOUT_MS, STACK_JOB_TIMEOUT_MS, SEGMENT_SOURCE_TIMEOUT_MS } from "../timeouts";
+export { CONVERTED_SPEECH_TIMEOUT_MS } from "../timeouts";
 import { StackVoiceSchema, type StackSelfHeal } from "./types";
 import { StackWatchStatusSchema, StackWatchSchema, parseSseChunk, watchEventFrom, type StackWatch, type StackWatchEvent, type StackWatchRegistration, type StackWatchStatus } from "./watch";
 import { browserEventFrom, type BrowserNeedsPersonEvent } from "./browserEvents";
@@ -48,10 +50,8 @@ import type {
 } from "./types";
 
 
-const DEFAULT_TIMEOUT_MS = 30_000;
-/** Speech with a voice model: the Stack's converter loads on first use and after sitting idle, which with the speaking itself passes the default. */
-export const CONVERTED_SPEECH_TIMEOUT_MS = 120_000;
-const CODING_FIRST_BYTE_MS = 180_000;
+const DEFAULT_TIMEOUT_MS = STACK_REQUEST_TIMEOUT_MS;
+const CODING_FIRST_BYTE_MS = STACK_CODING_TIMEOUT_MS;
 
 const KIND_BY_STATUS: Record<number, StackErrorKind> = {
   400: "unknown",
@@ -515,7 +515,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
       let res: Response;
       try {
         // A machine start waits for its network lock, so the wait is longer than the default; an exec stream is bounded by its caller's signal, not by this timer once headers arrive.
-        res = await withTimeout(doFetch(base + path, { method, ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), signal: opts?.signal }), opts?.timeoutMs ?? 150_000, timeoutError);
+        res = await withTimeout(doFetch(base + path, { method, ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), signal: opts?.signal }), opts?.timeoutMs ?? STACK_JOB_TIMEOUT_MS, timeoutError);
       } catch (err) {
         wrapError(err);
       }
@@ -630,7 +630,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
     },
     checkWatch: (id, opts) => call(`/stack/v1/watches/${encodeURIComponent(id)}/check`, { method: "POST" }, async () => undefined, opts),
     retryWatchEpisode: (id, guid, opts) => call(`/stack/v1/watches/${encodeURIComponent(id)}/episodes/retry`, jsonInit({ guid, ...(opts?.enclosureUrl ? { enclosureUrl: opts.enclosureUrl } : {}), ...(opts?.title ? { title: opts.title } : {}) }), async () => undefined, { signal: opts?.signal }),
-    fetchSegmentSource: (sha256, opts) => call(`/stack/v1/segments/${encodeURIComponent(sha256)}/source`, { method: "GET" }, async (res) => res, { signal: opts?.signal, timeoutMs: opts?.timeoutMs ?? 120_000 }),
+    fetchSegmentSource: (sha256, opts) => call(`/stack/v1/segments/${encodeURIComponent(sha256)}/source`, { method: "GET" }, async (res) => res, { signal: opts?.signal, timeoutMs: opts?.timeoutMs ?? SEGMENT_SOURCE_TIMEOUT_MS }),
     segmentRecord: async (sha256, opts) => {
       try { return (await call(`/stack/v1/segments/${encodeURIComponent(sha256)}`, { method: "GET" }, async (res) => json<{ record?: unknown }>(res), opts)).record ?? null; }
       catch (error) { if (error instanceof StackError && error.status === 404) return null; throw error; }

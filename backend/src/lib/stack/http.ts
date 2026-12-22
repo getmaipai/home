@@ -4,6 +4,7 @@
 import { getStackUrl } from "@/lib/stackEngine";
 import { stackFetch } from "./stackFetch";
 import { sendWithView, StackViewError, VIEW_KEY_LINE, type FullView } from "./fullView";
+import { STACK_HTTP_TIMEOUT_MS } from "../timeouts";
 
 /** The base a test fetch is called with (no real Stack answers there). */
 export const STACK_TEST_BASE = "http://127.0.0.1:1";
@@ -41,7 +42,7 @@ export function createStackHttp<E extends Error>(config: StackHttpConfig<E>) {
   /** `view` (ADULT-LOCK-03) is the full-view grant of an adult job; without it the call is the plain one and carries no extra header. */
   async function request(path: string, init: RequestInit & { timeoutMs?: number } = {}, view?: FullView): Promise<Response> {
     const doFetch = fetchForTests ?? stackFetch;
-    const { timeoutMs = config.timeoutMs ?? 15_000, ...rest } = init;
+    const { timeoutMs = config.timeoutMs ?? STACK_HTTP_TIMEOUT_MS, ...rest } = init;
     const signal = rest.signal ? AbortSignal.any([rest.signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
     const base = baseUrl();
     try {

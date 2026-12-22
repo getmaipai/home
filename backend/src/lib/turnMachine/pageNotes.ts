@@ -4,6 +4,7 @@
 // whose quote is not in the page is dropped (the mechanical quote check), so the ledger the answer is built from only holds text the
 // pages really carry. The prompts name no subject and no kind of question.
 import { completeBackground } from "@/lib/llm";
+import { PAGE_NOTE_CALL_TIMEOUT_MS } from "@/lib/timeouts";
 
 export type PageKind = "primary" | "reputable" | "fan" | "unknown";
 
@@ -35,7 +36,7 @@ export const NOTES_WAIT_MS = 25_000;
 /** A research run starts no new note call this long after its first one: notes are written only while time allows. */
 export const NOTES_START_BUDGET_MS = 25_000;
 /** A note call that has not answered in this long is aborted (the Stack stops generating) and counts as a failed call. */
-export const NOTE_CALL_TIMEOUT_MS = 12_000;
+export const NOTE_CALL_TIMEOUT_MS = PAGE_NOTE_CALL_TIMEOUT_MS;
 
 let writerOverride: NoteWriter | undefined;
 /** Tests: replaces the note writer (the Stack's light model by default); undefined restores it. */
