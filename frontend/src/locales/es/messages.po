@@ -8916,7 +8916,6 @@ msgstr "Conversaciones"
 #: src/apps/settings/CodingSettings.tsx:142
 #: src/apps/settings/EngineLinkCredentialSection.tsx:75
 #: src/apps/setup/SetupWizard.tsx:480
-#, needs-review
 msgid "Copied"
 msgstr "Copiado"
 
@@ -8943,7 +8942,6 @@ msgstr "Copias en este navegador"
 #: src/apps/settings/CodingSettings.tsx:142
 #: src/apps/settings/EngineLinkCredentialSection.tsx:75
 #: src/apps/setup/SetupWizard.tsx:480
-#, needs-review
 msgid "Copy"
 msgstr "Copiar"
 
@@ -8963,7 +8961,6 @@ msgstr "Copiar no está disponible en este navegador. Selecciona la clave y cóp
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:85
 #: src/apps/settings/CodingSettings.tsx:124
-#, needs-review
 msgid "Copy is not available in this browser. Select the text and copy it."
 msgstr "Copiar no está disponible en este navegador. Selecciona el texto y cópialo."
 
