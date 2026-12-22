@@ -4196,6 +4196,11 @@ msgid "Announce"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AddRobotSection.tsx:226
+msgid "Announced capabilities"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1673
 msgid "setting.robot.announce.enabled.label"
 msgstr ""
@@ -4530,12 +4535,12 @@ msgid "Approved"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:238
+#: src/apps/settings/AddRobotSection.tsx:242
 msgid "Approved and paired. It still has the vendor's published default password - rotate it now to finish adding it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:226
+#: src/apps/settings/AddRobotSection.tsx:230
 msgid "Approved and paired. No vendor password to change. It's ready to use."
 msgstr ""
 
@@ -4546,12 +4551,12 @@ msgid "setting.media.allowlist_only.label"
 msgstr "Solo medios aprobados"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:245
+#: src/apps/settings/AddRobotSection.tsx:249
 msgid "Approved, but checking whether it finished pairing failed. It may still be paired - check the robot list below, or try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:251
+#: src/apps/settings/AddRobotSection.tsx:255
 msgid "Approved. Waiting for the robot to finish pairing on its own end…"
 msgstr ""
 
@@ -6080,7 +6085,7 @@ msgstr ""
 #: src/apps/people/ProfileForm.tsx:200
 #: src/apps/reminders/ErrandsView.tsx:52
 #: src/apps/reminders/RemindersPage.tsx:198
-#: src/apps/settings/AddRobotSection.tsx:258
+#: src/apps/settings/AddRobotSection.tsx:262
 #: src/apps/settings/AddVoiceForm.tsx:154
 #: src/apps/settings/AiLevelAccess.tsx:67
 #: src/apps/settings/AssistantKeysSettings.tsx:98
@@ -6854,7 +6859,7 @@ msgid "Check"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:245
+#: src/apps/settings/AddRobotSection.tsx:249
 #: src/apps/setup/PlanStep.tsx:117
 #: src/apps/setup/PlanStep.tsx:144
 msgid "Check again"
@@ -9015,7 +9020,7 @@ msgid "Could not answer that errand."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:143
+#: src/apps/settings/AddRobotSection.tsx:146
 msgid "Could not approve that code."
 msgstr ""
 
@@ -10374,7 +10379,7 @@ msgid "Could not search right now."
 msgstr "No se pudo buscar ahora."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:161
+#: src/apps/settings/AddRobotSection.tsx:164
 msgid "Could not search your network for a robot."
 msgstr ""
 
@@ -12047,8 +12052,8 @@ msgstr "No me notifiques sobre compartidos de"
 #: src/apps/reminders/ComingUpRow.tsx:58
 #: src/apps/reminders/ErrandsView.tsx:18
 #: src/apps/reminders/TaskSchedulesView.tsx:87
-#: src/apps/settings/AddRobotSection.tsx:213
-#: src/apps/settings/AddRobotSection.tsx:229
+#: src/apps/settings/AddRobotSection.tsx:216
+#: src/apps/settings/AddRobotSection.tsx:233
 #: src/apps/settings/CodingSettings.tsx:142
 #: src/apps/settings/EngineLinkCredentialSection.tsx:23
 #: src/apps/settings/StackChanInstallDialog.tsx:151
@@ -23355,9 +23360,9 @@ msgid "needs a look"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:211
-#: src/apps/settings/AddRobotSection.tsx:245
-#: src/apps/settings/AddRobotSection.tsx:247
+#: src/apps/settings/AddRobotSection.tsx:214
+#: src/apps/settings/AddRobotSection.tsx:249
+#: src/apps/settings/AddRobotSection.tsx:251
 #: src/apps/settings/RobotBody.tsx:242
 #: src/apps/settings/RobotBody.tsx:253
 #: src/apps/settings/RobotPasswordSection.tsx:104
@@ -24395,7 +24400,7 @@ msgid "No results found."
 msgstr "No se encontraron resultados."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:168
+#: src/apps/settings/AddRobotSection.tsx:171
 msgid "No robot found on your network yet."
 msgstr ""
 
@@ -26839,7 +26844,7 @@ msgid "Page not found"
 msgstr "Página no encontrada"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:217
+#: src/apps/settings/AddRobotSection.tsx:220
 msgid "Pair"
 msgstr ""
 
@@ -26855,7 +26860,7 @@ msgid "Pair a robot with this home."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:231
+#: src/apps/settings/AddRobotSection.tsx:235
 msgid "Pair another robot"
 msgstr ""
 
@@ -26879,7 +26884,7 @@ msgid "Paired"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:213
+#: src/apps/settings/AddRobotSection.tsx:216
 msgid "Paired and its password is rotated - it's ready to use."
 msgstr ""
 
@@ -26908,7 +26913,7 @@ msgid "Pairing is for a second computer. Choose Another computer to continue, or
 msgstr "El emparejamiento es para un segundo equipo. Elige Otro equipo para continuar o cierra esta ventana para mantener el motor en este equipo."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:217
+#: src/apps/settings/AddRobotSection.tsx:220
 msgid "Pairing…"
 msgstr ""
 
@@ -30667,7 +30672,7 @@ msgid "Robots"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:176
+#: src/apps/settings/AddRobotSection.tsx:179
 msgid "Robots found on your network"
 msgstr ""
 
@@ -31608,7 +31613,7 @@ msgid "Search {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:169
+#: src/apps/settings/AddRobotSection.tsx:172
 msgid "Search again"
 msgstr ""
 
@@ -31848,7 +31853,7 @@ msgid "Searching Media"
 msgstr "Buscando en Media"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:162
+#: src/apps/settings/AddRobotSection.tsx:165
 msgid "Searching your network"
 msgstr ""
 
@@ -33494,7 +33499,7 @@ msgid "setting.search.hosts.adult.deny.help"
 msgstr "Sitios que la búsqueda web nunca muestra a un adulto, separados por comas, como example.com, además de la lista del hogar. Un sitio listado aquí también bloquea sus subpáginas. Siempre gana sobre las listas permitidas. Solo un admin puede cambiar esto."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:194
+#: src/apps/settings/AddRobotSection.tsx:197
 msgid "Six-digit code"
 msgstr ""
 
@@ -34782,9 +34787,9 @@ msgid "Start now"
 msgstr "Comenzar ahora"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:245
-#: src/apps/settings/AddRobotSection.tsx:247
-#: src/apps/settings/AddRobotSection.tsx:254
+#: src/apps/settings/AddRobotSection.tsx:249
+#: src/apps/settings/AddRobotSection.tsx:251
+#: src/apps/settings/AddRobotSection.tsx:258
 #: src/apps/settings/StackChanInstallDialog.tsx:145
 #: src/shell/pages/MakeSongPage.tsx:105
 msgid "Start over"
@@ -37946,7 +37951,7 @@ msgid "The robot did not reach Home. Check it joined the same Wi-Fi as this hub,
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:247
+#: src/apps/settings/AddRobotSection.tsx:251
 msgid "The robot hasn't finished pairing and the code has likely expired. Turn the robot's Wi-Fi setup back on so it speaks a fresh code, then try again."
 msgstr ""
 
@@ -39828,7 +39833,7 @@ msgid "Turn on Tailscale's secure DNS addresses, then connect this Home to your 
 msgstr "Activa las direcciones seguras de DNS de Tailscale y luego conecta este Home a tu tailnet."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:153
+#: src/apps/settings/AddRobotSection.tsx:156
 msgid "Turn on the robot near your Wi-Fi. It will speak a six-digit code (or show it on its own settings page) - type that code below to pair it."
 msgstr ""
 
@@ -43746,7 +43751,7 @@ msgid "Your correction was sent to Stack."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddRobotSection.tsx:203
+#: src/apps/settings/AddRobotSection.tsx:206
 msgid "Your current 2FA code"
 msgstr ""
 

@@ -46567,7 +46567,7 @@
         },
         "responses": {
           "200": {
-            "description": "Approved.",
+            "description": "Approved, including the capabilities announced by the robot.",
             "content": {
               "application/json": {
                 "schema": {
@@ -46578,10 +46578,17 @@
                       "enum": [
                         true
                       ]
+                    },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
-                    "success"
+                    "success",
+                    "capabilities"
                   ]
                 }
               }
