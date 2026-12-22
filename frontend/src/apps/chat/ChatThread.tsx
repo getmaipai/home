@@ -1,5 +1,6 @@
 import { useChatDraft } from "./chatDrafts";
 import { i18n } from "@lingui/core";
+import { ChatWorkspaceCards } from "@/shell/ChatWorkspaceCards";
 import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
 import { api } from "@/lib/api";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
@@ -93,6 +94,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   focusKey?: string;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const ageBand = useContext(ChatAgeBandContext);
   const replyFace = useReplyFace();
   // A new or switched chat (also from a menu item, which closes after the click) is an arrival too.
   const mainThreadId = useAuiState((s) => s.threads.mainThreadId);
@@ -294,6 +296,10 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
             composerNoticeLayout: "wrap",
             // CHAT-COMPOSER-SLOT-01: the notice line is always there, empty or not.
             composerNoticeReserve: true,
+            BelowComposer: () => <>
+              {THREAD_SLOTS.BelowComposer?.()}
+              <ChatWorkspaceCards person={{ age_band: ageBand }} />
+            </>,
             onEditSend,
             sendHeld,
             engineDown,

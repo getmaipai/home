@@ -153,6 +153,7 @@ msgstr "{activeLabel}, {displayTime} remaining"
 
 #. js-lingui-explicit-id
 #: src/apps/code/ApplyBar.tsx:71
+#: src/shell/ChatWorkspaceCards.tsx:32
 msgid "{added} added, {modified} modified, {deleted} deleted"
 msgstr "{added} added, {modified} modified, {deleted} deleted"
 
@@ -458,6 +459,11 @@ msgstr "{count} episodes are ready. New ones are prepared as they come out; the 
 #: src/shell/pages/ActivityPage.tsx:176
 msgid "{count} failed"
 msgstr "{count} failed"
+
+#. js-lingui-explicit-id
+#: src/shell/ChatWorkspaceCards.tsx:32
+msgid "{count} files changed"
+msgstr "{count} files changed"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:227
@@ -3436,6 +3442,7 @@ msgstr "All voices"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:463
+#: src/shell/ChatWorkspaceCards.tsx:27
 msgid "Allow"
 msgstr "Allow"
 
@@ -4018,6 +4025,8 @@ msgstr "Applies to the whole song. Drag on the ruler to pick a part."
 #: src/apps/settings/HostTuneSettings.tsx:52
 #: src/apps/settings/ReferenceLibrarySettings.tsx:232
 #: src/apps/setup/HostTuneStep.tsx:128
+#: src/shell/ChatWorkspaceCards.tsx:32
+#: src/shell/ChatWorkspaceCards.tsx:32
 #: src/shell/library/TranscriptFindReplace.tsx:109
 #: src/shell/pages/UpdatesPage.tsx:202
 msgid "Apply"
@@ -5513,6 +5522,7 @@ msgstr "Can use it now"
 #: src/apps/setup/SetupReviewPage.tsx:67
 #: src/apps/setup/StorageStep.tsx:32
 #: src/apps/setup/StorageStep.tsx:190
+#: src/shell/ChatWorkspaceCards.tsx:32
 #: src/shell/components/DataTableRowActions.tsx:53
 #: src/shell/pages/ActivityPage.tsx:208
 #: src/shell/pages/ActivityPage.tsx:233
@@ -10857,6 +10867,11 @@ msgstr "Turns the extra questions and warnings about people in pictures and vide
 #: src/lib/settingCopy.generated.ts:2475
 msgid "area.Does the operating system need updates?"
 msgstr "Does the operating system need updates?"
+
+#. js-lingui-explicit-id
+#: src/shell/ChatWorkspaceCards.tsx:27
+msgid "Don't allow"
+msgstr "Don't allow"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2232
@@ -29009,6 +29024,7 @@ msgstr "Semitones, -12 to 12. A negative number lowers the voice."
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:37
+#: src/shell/ChatWorkspaceCards.tsx:28
 #: src/shell/library/LibraryViewer.tsx:210
 #: src/shell/library/LibraryViewer.tsx:210
 msgid "Send"
@@ -33054,7 +33070,7 @@ msgid "failure.prompt_limit.too_big.adult"
 msgstr "That message is more than I can read in one go on this computer, so I couldn't answer it."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:282
+#: src/apps/chat/ChatThread.tsx:284
 msgid "That message is no longer available. This chat is open at the end."
 msgstr "That message is no longer available. This chat is open at the end."
 
@@ -39430,6 +39446,7 @@ msgstr "Your AI"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:36
+#: src/shell/ChatWorkspaceCards.tsx:28
 msgid "Your answer"
 msgstr "Your answer"
 

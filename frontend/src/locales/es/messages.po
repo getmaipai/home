@@ -165,6 +165,7 @@ msgstr "{activeLabel}, quedan {displayTime}"
 
 #. js-lingui-explicit-id
 #: src/apps/code/ApplyBar.tsx:71
+#: src/shell/ChatWorkspaceCards.tsx:32
 #, needs-review
 msgid "{added} added, {modified} modified, {deleted} deleted"
 msgstr "{added} añadidos, {modified} modificados, {deleted} eliminados"
@@ -506,6 +507,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:176
 msgid "{count} failed"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/ChatWorkspaceCards.tsx:32
+msgid "{count} files changed"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -3816,6 +3822,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:463
+#: src/shell/ChatWorkspaceCards.tsx:27
 #, needs-review
 msgid "Allow"
 msgstr "Permitir"
@@ -4451,6 +4458,8 @@ msgstr ""
 #: src/apps/settings/HostTuneSettings.tsx:52
 #: src/apps/settings/ReferenceLibrarySettings.tsx:232
 #: src/apps/setup/HostTuneStep.tsx:128
+#: src/shell/ChatWorkspaceCards.tsx:32
+#: src/shell/ChatWorkspaceCards.tsx:32
 #: src/shell/library/TranscriptFindReplace.tsx:109
 #: src/shell/pages/UpdatesPage.tsx:202
 #, needs-review
@@ -6100,6 +6109,7 @@ msgstr ""
 #: src/apps/setup/SetupReviewPage.tsx:67
 #: src/apps/setup/StorageStep.tsx:32
 #: src/apps/setup/StorageStep.tsx:190
+#: src/shell/ChatWorkspaceCards.tsx:32
 #: src/shell/components/DataTableRowActions.tsx:53
 #: src/shell/pages/ActivityPage.tsx:208
 #: src/shell/pages/ActivityPage.tsx:233
@@ -12011,6 +12021,11 @@ msgstr "Ahora no hace nada y se conserva solo para que un valor guardado se siga
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2475
 msgid "area.Does the operating system need updates?"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/ChatWorkspaceCards.tsx:27
+msgid "Don't allow"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -32041,6 +32056,7 @@ msgstr "Semitonos, de -12 a 12. Un número negativo baja la voz."
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:37
+#: src/shell/ChatWorkspaceCards.tsx:28
 #: src/shell/library/LibraryViewer.tsx:210
 #: src/shell/library/LibraryViewer.tsx:210
 #, needs-review
@@ -36472,7 +36488,7 @@ msgid "failure.prompt_limit.too_big.adult"
 msgstr "Ese mensaje es más grande de lo que puedo leer de una vez en este ordenador, así que no pude responderlo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:282
+#: src/apps/chat/ChatThread.tsx:284
 #, needs-review
 msgid "That message is no longer available. This chat is open at the end."
 msgstr "Ese mensaje ya no está disponible. Este chat se abre al final."
@@ -43498,6 +43514,7 @@ msgstr "Tu IA"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:36
+#: src/shell/ChatWorkspaceCards.tsx:28
 msgid "Your answer"
 msgstr ""
 

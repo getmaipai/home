@@ -1,0 +1,33 @@
+import { useState } from "react";
+import { i18n } from "@lingui/core";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent } from "@maipai/ui/src/dashboard/components/ui/card";
+import { Button } from "@maipai/ui/src/ui/button";
+import { codeApi, type CodeMessage } from "@/apps/code/codeApi";
+import type { ApplyPlan } from "@/apps/code/codeApi";
+import { isBusy, approvalWords, questionChoices } from "@/apps/code/codeTranscript";
+import { useChatWorkspace } from "./chatWorkspacePane";
+
+type Person = { role?: string; age_band?: string; ageBand?: string };
+
+export function ChatWorkspaceCards({ person }: { person: Person }) {
+  const { sessionId } = useChatWorkspace();
+  const queryClient = useQueryClient();
+  const adult = person.age_band === "adult" || person.ageBand === "adult" || person.role === "adult";
+  const [draft, setDraft] = useState("");
+  const [applyPlan, setApplyPlan] = useState<ApplyPlan | null>(null);
+  const view = useQuery({ queryKey: ["code-session", sessionId], queryFn: () => codeApi.view(sessionId!), enabled: adult && !!sessionId, retry: false, refetchInterval: (q) => q.state.data && isBusy(q.state.data.session.state) ? 1000 : 6000 });
+  const transcript = useQuery({ queryKey: ["code-messages", sessionId], queryFn: async () => (await codeApi.messagePage(sessionId!, undefined, 50)).messages, enabled: adult && !!sessionId, retry: false, refetchInterval: 1000 });
+  if (!adult || !sessionId || !view.data) return null;
+  const messages: CodeMessage[] = transcript.data ?? [];
+  const waiting = messages.flatMap((message) => message.parts).reverse().find((part) => part.type === "approval" && part.status === "pending" || part.type === "question" && part.answered === undefined);
+  const refresh = async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }), queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }), queryClient.invalidateQueries({ queryKey: ["code-sessions"] })]); };
+  const requestCard = waiting?.type === "approval" ? (() => {
+    const words = approvalWords(waiting.effect);
+    return <Card key={waiting.request_id}><CardContent><p className="text-row">{words.title}</p><p className="text-supporting">{words.subtitle}</p><div className="flex gap-2"><Button size="sm" onClick={() => void codeApi.answer(sessionId, waiting.request_id, "allow", "once").then(refresh)}>{i18n._({ id: "Allow", message: "Allow" })}</Button><Button size="sm" variant="outline" onClick={() => void codeApi.answer(sessionId, waiting.request_id, "deny", "once").then(refresh)}>{i18n._({ id: "Don't allow", message: "Don't allow" })}</Button></div></CardContent></Card>;
+  })() : waiting?.type === "question" ? <Card key={waiting.request_id}><CardContent><form onSubmit={(event) => { event.preventDefault(); const answer = draft.trim(); if (!answer) return; void codeApi.answerQuestion(sessionId, waiting.request_id, answer).then(() => { setDraft(""); return refresh(); }); }}><p className="text-row">{waiting.question}</p>{waiting.options.length ? <div className="flex flex-wrap gap-2">{questionChoices(waiting.options).map((choice) => <Button key={choice.id} type="button" size="sm" variant="outline" onClick={() => { void codeApi.answerQuestion(sessionId, waiting.request_id, choice.label).then(refresh); }}>{choice.label}</Button>)}</div> : null}<input aria-label={i18n._({ id: "Your answer", message: "Your answer" })} value={draft} onChange={(event) => setDraft(event.target.value)} /><Button type="submit" size="sm" disabled={!draft.trim()}>{i18n._({ id: "Send", message: "Send" })}</Button></form></CardContent></Card> : null;
+  const files = view.data.session.changes.files;
+  const canApply = view.data.session.repo.kind === "hub_folder" && files > 0;
+  if (!requestCard && !canApply) return null;
+  return <div data-slot="chat-workspace-cards" className="flex flex-col gap-2">{requestCard}{canApply ? <Card><CardContent><p className="text-row">{i18n._({ id: "{count} files changed", message: "{count} files changed", values: { count: files } })}</p>{applyPlan ? <><p className="text-supporting">{i18n._({ id: "{added} added, {modified} modified, {deleted} deleted", message: "{added} added, {modified} modified, {deleted} deleted", values: { added: applyPlan.added.length, modified: applyPlan.modified.length, deleted: applyPlan.deleted.length } })}</p><Button size="sm" onClick={() => void codeApi.apply(sessionId).then(() => { setApplyPlan(null); return refresh(); })}>{i18n._({ id: "Apply", message: "Apply" })}</Button><Button size="sm" variant="ghost" onClick={() => setApplyPlan(null)}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button></> : <Button size="sm" onClick={() => void codeApi.applyPlan(sessionId).then(setApplyPlan)}>{i18n._({ id: "Apply", message: "Apply" })}</Button>}</CardContent></Card> : null}</div>;
+}
