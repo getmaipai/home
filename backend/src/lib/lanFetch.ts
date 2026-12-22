@@ -1,6 +1,6 @@
 // AUDIT-DUP-NET-01: this is a LAN-only fetch (private addresses are the point), so it is not the public-internet path in `lib/outbound.ts` (`guardedGet`).
 export type LanFetchFailure = { ok: false; kind: "unreachable" | "refused" | "timeout" };
-export type LanFetchSuccess = { ok: true; status: number; text: string; truncated: boolean; bytes?: Uint8Array };
+export type LanFetchSuccess = { ok: true; status: number; text: string; truncated: boolean; bytes?: Uint8Array; headers?: Record<string, string> };
 export type LanFetchResult = LanFetchSuccess | LanFetchFailure;
 
 export type LanFetchInit = {
@@ -10,7 +10,7 @@ export type LanFetchInit = {
 };
 
 /** `withBytes` adds the raw response bytes to a success (for a file download); off by default, so text callers see the same shape as before. */
-export type LanFetchOptions = { timeoutMs?: number; maxBytes?: number; withBytes?: boolean };
+export type LanFetchOptions = { timeoutMs?: number; maxBytes?: number; withBytes?: boolean; withHeaders?: boolean };
 export type LanFetchDeps = { fetch?: (input: string, init: RequestInit) => Promise<Response> } & LanFetchOptions;
 
 const BAD_ADDRESS = "This address is not on your home network. Use the device's local address, for example 192.0.2.10.";
@@ -64,7 +64,8 @@ export function createLanFetch(allowed: { host: string; port: number; allowDelet
         redirect: "manual", signal: controller.signal, proxy: "",
       } as RequestInit);
       if (REDIRECTS.has(response.status)) return { ok: false, kind: "refused" };
-      if (!response.body) return { ok: true, status: response.status, text: "", truncated: false };
+      const responseHeaders = deps.withHeaders ? Object.fromEntries([...response.headers.entries()].map(([k, v]) => [k.toLowerCase(), v])) : undefined;
+      if (!response.body) return { ok: true, status: response.status, text: "", truncated: false, ...(responseHeaders ? { headers: responseHeaders } : {}) };
       const reader = response.body.getReader();
       const chunks: Uint8Array[] = [];
       let size = 0;
@@ -86,7 +87,7 @@ export function createLanFetch(allowed: { host: string; port: number; allowDelet
       const bytes = new Uint8Array(size);
       let offset = 0;
       for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-      return { ok: true, status: response.status, text: new TextDecoder().decode(bytes), truncated, ...(deps.withBytes === true ? { bytes } : {}) };
+      return { ok: true, status: response.status, text: new TextDecoder().decode(bytes), truncated, ...(deps.withBytes === true ? { bytes } : {}), ...(responseHeaders ? { headers: responseHeaders } : {}) };
     } catch {
       return { ok: false, kind: timedOut ? "timeout" : "unreachable" };
     } finally {

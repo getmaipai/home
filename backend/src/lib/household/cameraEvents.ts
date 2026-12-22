@@ -8,7 +8,8 @@ import type { ToolSpec } from "@/lib/llm";
 import { recordToolAudit } from "@/lib/toolAudit";
 import { addressLanFetch } from "@/lib/connectors/instances";
 import { getHouseholdSettingValue } from "@/lib/settings";
-import { FRIGATE_URL_KEY } from "@/settings/householdServiceKeys";
+import { FRIGATE_LOGIN_KEY, FRIGATE_URL_KEY } from "@/settings/householdServiceKeys";
+import { createFrigateSession } from "@/lib/perception/frigateSession";
 import { runTaint } from "@/lib/accounts/taint";
 import { householdCell, householdFail, householdOk, householdSurfaceOk, spendHouseholdCall, type HouseholdGateInput, type HouseholdRun, type HouseholdRunInput, type HouseholdTool } from "./registry";
 import { isAdultBand } from "@/lib/audience";
@@ -83,11 +84,12 @@ export async function runCameraEventsTool(input: HouseholdRunInput): Promise<Hou
   if ((args.camera !== undefined && !NAME.test(args.camera)) || (args.label !== undefined && !NAME.test(args.label))) return refuse("I do not know that camera or label. Ask for the cameras first.", "bad_arguments");
   if (!spendHouseholdCall(input.run, CAMERA_TOOL_ID, CAMERA_QUERY_BUDGET)) return refuse("I have used my camera lookups for this question. Ask again to look further.", "unavailable", "failed");
 
+  const session = createFrigateSession({ url: () => String(address() ?? ""), login: () => String(getHouseholdSettingValue(FRIGATE_LOGIN_KEY) ?? ""), http: deps.fetch ? async (path, init) => { const conn = addressLanFetch("frigate", address(), { ...lanDeps(), withHeaders: true }); if (!conn.ok) return { ok: false, status: 0 }; const r = await conn.lanFetch(path, init); return r.ok ? { ...r, headers: r.headers } : r; } : undefined });
   const conn = addressLanFetch("frigate", address(), lanDeps());
   if (!conn.ok) return refuse("I could not reach the camera server. Check its address in Settings.", "unavailable", "failed");
   const down = () => refuse("I could not read the camera server.", "unavailable", "failed");
   const getJson = async (path: string): Promise<unknown | null> => {
-    const result = await conn.lanFetch(path, { headers: { accept: "application/json" } });
+    const result = await session.request(path, { headers: { accept: "application/json" } });
     if (!result.ok || result.status < 200 || result.status >= 300 || result.truncated) return null;
     try { return JSON.parse(result.text); } catch { return null; }
   };
