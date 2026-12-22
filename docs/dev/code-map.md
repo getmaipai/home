@@ -264,6 +264,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/HouseholdRobotsSection.tsx` | isTestFirmware, checkinFacts, HouseholdRobotsSection |
 | `frontend/src/apps/settings/HuggingFaceTokenSection.tsx` | HuggingFaceTokenSection |
 | `frontend/src/apps/settings/IntegrationReadiness.tsx` | IntegrationReadinessRows |
+| `frontend/src/apps/settings/McpConnectorsSection.tsx` | McpConnectorsSection |
 | `frontend/src/apps/settings/MicrophoneSection.tsx` | MicrophoneSection |
 | `frontend/src/apps/settings/PeopleAccess.tsx` | PeopleAccess |
 | `frontend/src/apps/settings/PerformanceCustomize.tsx` | PerformanceCustomize |
@@ -817,7 +818,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/computerAccess.ts` | LEVELS, rank, lower, isLevel, mayUseComputers, liveGrants |
 | `backend/src/lib/computerAudit.ts` | AUDIT_DAYS, recordComputerAudit, pruneComputerAudit, eraseComputerAudit, listOwnAudit, adminComputerView |
 | `backend/src/lib/computerMemory.ts` | describeComputerMemory |
-| `backend/src/lib/connectorPin.ts` | pinToolDefinitions, changedToolDefinitions |
 | `backend/src/lib/connectors/instances.ts` | DEFAULT_INSTANCE, listInstances, resolveInstance, instanceLanFetch, addressLanFetch |
 | `backend/src/lib/connectors/manage.ts` | ADDABLE_TYPE, MAX_INSTANCES, LABEL_MAX, listConnectors, addConnector, removeConnector |
 | `backend/src/lib/consentVocab.ts` | CONSENT_WORD, AFFIRMATIVE_RE, NEGATIVE_RE, SHORT_ANSWERS |
@@ -1136,6 +1136,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/manifestStat.ts` | MANIFEST_STAT_TTL_MS, cachedMtimeMs, invalidateManifestStats |
 | `backend/src/lib/mcp/connector.ts` | createConnector |
 | `backend/src/lib/mcp/nameMap.ts` | MAX_TOOL_NAME, createNameMap |
+| `backend/src/lib/mcp/registry.ts` | __setConnectorDepsForTests, listConnectorRows, addConnector, reviewConnector, approveConnector, approvedConnectorTools |
 | `backend/src/lib/mcp/schemaSanitiser.ts` | sanitiseSchema |
 | `backend/src/lib/mdns.ts` | mdnsHostLabel, advertiseMdns, stopMdnsAdvertisement, isMdnsAdvertising |
 | `backend/src/lib/mealie/ids.ts` | MEALIE_TOOL_ID |
