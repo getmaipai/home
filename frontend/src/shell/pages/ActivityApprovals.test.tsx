@@ -34,6 +34,6 @@ test("an adult sees a household ask on Activity and can approve it", async () =>
 
 test("a child is shown no household ask", async () => {
   const view = show("child");
-  await view.findByText("Nothing is waiting for you.");
+  await view.findByText("Nothing needs you right now.");
   expect(view.queryByRole("button", { name: "Approve" })).toBeNull();
 });

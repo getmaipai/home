@@ -87,9 +87,10 @@ describe("ActivityPage with notifications merged in", () => {
     }) as unknown as typeof fetch;
     try {
       const view = page();
-      await waitFor(() => expect(view.getByText("Nothing is waiting for you.")).toBeTruthy());
-      expect(view.getByText("Nothing is running.")).toBeTruthy();
-      expect(view.getByText("Nothing is finished yet.")).toBeTruthy();
+      await waitFor(() => expect(view.getByText("Nothing needs you right now.")).toBeTruthy());
+      expect(view.getAllByText("Nothing needs you right now.")).toHaveLength(1);
+      expect(view.queryByText("Nothing is running.")).toBeNull();
+      expect(view.queryByText("Nothing is finished yet.")).toBeNull();
       expect(view.queryByText("Older messages")).toBeNull();
     } finally { globalThis.fetch = original; }
   });

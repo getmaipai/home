@@ -55,8 +55,8 @@ describe("ActivityPage", () => {
       const text = document.body.textContent ?? "";
       for (const word of ["Making now", "Waiting", "Done", "Could not finish", "Needs a look"]) expect(text).toContain(word);
       expect(view.getByRole("region", { name: "Working" }).textContent).toContain("A paper lantern");
-      expect(view.getByRole("region", { name: "Done" }).textContent).toContain("A red fox");
-      expect(view.getByRole("region", { name: "Done" }).textContent).toContain("Rain on a tin roof");
+      expect(view.getByRole("region", { name: "Finished" }).textContent).toContain("A red fox");
+      expect(view.getByRole("region", { name: "Finished" }).textContent).toContain("Rain on a tin roof");
       expect(text).toContain("I couldn't make that video. Try again, or ask for something simpler.");
       expect(within(view.getByText("Rain on a tin roof").closest("section")!).getByRole("button", { name: "Try again" })).toBeTruthy();
       expect(view.getByRole("heading", { name: "Activity" }).parentElement?.parentElement).toBe(view.getByRole("button", { name: "Clear all" }).parentElement);
@@ -111,13 +111,14 @@ describe("ActivityPage", () => {
     } finally { api.restore(); }
   });
 
-  test("each empty list says so plainly, and there is no Older messages link", async () => {
+  test("an all-empty inbox shows one quiet line and no Older messages link", async () => {
     const api = mockActivity({ seenAt: null, dot: "none", items: [] });
     try {
       const view = page();
-      await waitFor(() => expect(view.getByText("Nothing is waiting for you.")).toBeTruthy(), { timeout: 3000 });
-      expect(view.getByText("Nothing is running.")).toBeTruthy();
-      expect(view.getByText("Nothing is finished yet.")).toBeTruthy();
+      await waitFor(() => expect(view.getByText("Nothing needs you right now.")).toBeTruthy(), { timeout: 3000 });
+      expect(view.getAllByText("Nothing needs you right now.")).toHaveLength(1);
+      expect(view.queryByText("Nothing is running.")).toBeNull();
+      expect(view.queryByText("Nothing is finished yet.")).toBeNull();
       expect(view.queryByRole("link", { name: "Older messages" })).toBeNull();
     } finally { api.restore(); }
   });
@@ -197,7 +198,7 @@ describe("ACTIVITY-CLEAR-01: clearing", () => {
       await waitFor(() => expect(view.getByText("A red fox")).toBeTruthy());
       fireEvent.click(view.getByRole("button", { name: "Clear all" }));
       fireEvent.click(within(await view.findByRole("alertdialog")).getByRole("button", { name: "Clear all" }));
-      await waitFor(() => expect(view.getByText("Nothing is finished yet.")).toBeTruthy(), { timeout: 3000 });
+      await waitFor(() => expect(view.getByText("Nothing needs you right now.")).toBeTruthy(), { timeout: 3000 });
       await waitFor(() => expect(view.queryByRole("button", { name: "Clear all" })).toBeNull(), { timeout: 3000 });
     } finally { done.restore(); }
   }, 20_000);

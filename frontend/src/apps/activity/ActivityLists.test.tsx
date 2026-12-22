@@ -6,7 +6,7 @@ import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
 afterEach(() => cleanup());
 
-test("shows waiting, working, and done as separate lists with plain empty copy", async () => {
+test("shows waiting, working, and finished feed items in the unified inbox", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = mock((input: RequestInfo | URL) => {
     const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
@@ -22,9 +22,9 @@ test("shows waiting, working, and done as separate lists with plain empty copy",
   try {
     const view = renderWithQueryClient(<MemoryRouter initialEntries={["/activity"]}><Routes><Route path="/activity" element={<ActivityPage />} /></Routes></MemoryRouter>);
     await waitFor(() => expect(view.getByText("Choose a time")).toBeTruthy());
-    expect(view.getByText("Waiting on you")).toBeTruthy();
-    expect(view.getByText("Working")).toBeTruthy();
-    expect(view.getByRole("region", { name: "Done" })).toBeTruthy();
+    expect(view.getByRole("region", { name: "Needs you" }).textContent).toContain("Choose a time");
+    expect(view.getByRole("region", { name: "Working" }).textContent).toContain("Find a plumber");
+    expect(view.getByRole("region", { name: "Finished" }).textContent).toContain("Dishwasher fixed");
     expect(view.getByText("Find a plumber")).toBeTruthy();
     expect(view.getByText("Dishwasher fixed")).toBeTruthy();
   } finally { globalThis.fetch = original; }

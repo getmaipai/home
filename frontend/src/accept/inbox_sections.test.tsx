@@ -26,7 +26,7 @@ async function show(role: Roster["role"], rows = [errand()]) {
 test("owner sees household approval actions under Needs you", async () => {
   const { restore } = await show("owner", []);
   try {
-    await waitFor(() => expect((document.querySelector("[data-testid='activity-page']")?.textContent ?? "").includes("Needs you")).toBe(true));
+    await waitFor(() => expect((document.querySelector("[data-testid='activity-page']")?.textContent ?? "").includes("Nothing needs you right now.")).toBe(true));
     expect(document.querySelector("[data-testid='activity-page']")?.textContent).toContain("Approve");
     expect(document.querySelector("[data-testid='activity-page']")?.textContent).toContain("Deny");
   } finally { restore(); }
@@ -35,7 +35,7 @@ test("owner sees household approval actions under Needs you", async () => {
 test("child does not see household approval cards", async () => {
   const { restore } = await show("child", []);
   try {
-    await waitFor(() => expect((document.querySelector("[data-testid='activity-page']")?.textContent ?? "").includes("Needs you")).toBe(true));
+    await waitFor(() => expect((document.querySelector("[data-testid='activity-page']")?.textContent ?? "").includes("Nothing needs you right now.")).toBe(true));
     expect(document.querySelector("[data-testid='activity-page']")?.textContent).not.toContain("Kai wants to use the browser");
     expect(document.querySelector("[data-testid='activity-page']")?.textContent).not.toContain("Approve");
   } finally { restore(); }
@@ -48,4 +48,47 @@ test("finished errand appears in Finished with Open", async () => {
     expect(document.querySelector("[data-testid='activity-page']")?.textContent).toContain("Find a quiet kettle");
     expect(document.querySelector("[data-testid='activity-page']")?.textContent).toContain("Open");
   } finally { restore(); }
+});
+
+test("one ordered set of inbox sections holds feed waiting and finished items", async () => {
+  const originals = { pendingApprovals: api.pendingApprovals, errands: api.errands, activity: api.activity, notificationHistory: api.notificationHistory, markActivitySeen: api.markActivitySeen };
+  api.pendingApprovals = async () => [];
+  api.errands = async () => [] as never;
+  api.activity = async () => ({ items: [
+    { id: "wait-1", source: "job", state: "waiting", title: "Waiting task", line: null, percent: null, typicalMinutes: null, href: null, at: "2026-12-22T12:00:00Z" },
+    { id: "done-1", source: "job", state: "done", title: "Finished task", line: null, percent: null, typicalMinutes: null, href: null, at: "2026-12-22T11:00:00Z" },
+  ], dot: "none" }) as never;
+  api.notificationHistory = async () => [];
+  api.markActivitySeen = async () => ({ ok: true }) as never;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(<QueryClientProvider client={client}><WakeWordPersonContext.Provider value={person("owner")}><MemoryRouter initialEntries={["/activity"]}><ActivityPage /></MemoryRouter></WakeWordPersonContext.Provider></QueryClientProvider>);
+  try {
+    await waitFor(() => expect(view.getByText("Waiting task")).toBeTruthy());
+    const headings = ["Needs you", "Working", "Answered", "Finished"];
+    expect(headings.map((heading) => view.getAllByRole("heading", { name: heading }).length)).toEqual([1, 1, 1, 1]);
+    const regions = headings.map((heading) => view.getByRole("region", { name: heading }));
+    expect(regions.map((region) => region.querySelector("h3, h2")?.textContent)).toEqual(headings);
+    expect(view.queryByRole("heading", { name: "Waiting on you" })).toBeNull();
+    expect(view.queryByRole("heading", { name: "Done" })).toBeNull();
+    expect(regions[0]?.textContent).toContain("Waiting task");
+    expect(regions[3]?.textContent).toContain("Finished task");
+  } finally { cleanup(); Object.assign(api, originals); client.clear(); }
+});
+
+test("all empty sections collapse to one Needs you line", async () => {
+  const originals = { pendingApprovals: api.pendingApprovals, errands: api.errands, activity: api.activity, notificationHistory: api.notificationHistory, markActivitySeen: api.markActivitySeen };
+  api.pendingApprovals = async () => [];
+  api.errands = async () => [] as never;
+  api.activity = async () => ({ items: [], dot: "none" }) as never;
+  api.notificationHistory = async () => [];
+  api.markActivitySeen = async () => ({ ok: true }) as never;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(<QueryClientProvider client={client}><WakeWordPersonContext.Provider value={person("owner")}><MemoryRouter initialEntries={["/activity"]}><ActivityPage /></MemoryRouter></WakeWordPersonContext.Provider></QueryClientProvider>);
+  try {
+    await waitFor(() => expect(view.getByText("Nothing needs you right now.")).toBeTruthy());
+    expect(view.getAllByText("Nothing needs you right now.")).toHaveLength(1);
+    expect(view.queryByText("Nothing answered in the last 7 days.")).toBeNull();
+    expect(view.queryByText("Nothing finished yet.")).toBeNull();
+    expect(view.queryByText("Nothing is running.")).toBeNull();
+  } finally { cleanup(); Object.assign(api, originals); client.clear(); }
 });

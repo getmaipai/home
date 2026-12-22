@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, type NavigateFunction } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { Button } from "@maipai/ui/src/ui/button";
@@ -20,6 +20,12 @@ import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 import { HouseholdApprovals } from "@/shell/pages/HouseholdApprovals";
 import { approvalBadge } from "@/apps/chat/approvalBadge";
+
+type FeedActions = { navigate: NavigateFunction; clear: (body: { keys?: string[]; all?: boolean } | null, ids?: string[]) => Promise<void>; setMuting: (item: FeedItem | null) => void; mute: (id: string) => Promise<void>; muteThread: (id: string) => Promise<void>; setStopping: (item: FeedItem | null) => void };
+
+function activityFeedCard({ item, navigate, clear, setMuting, mute, muteThread, setStopping }: FeedActions & { item: FeedItem }) {
+  return <div className="flex flex-col gap-2"><StatusCard kind={ACTIVITY_CARD_KIND[item.state]} tone={item.state === "done" || item.state === "waiting" ? "neutral" : undefined} stateWord={stateWord(item.state)} title={item.sender ? `${item.sender.name}: ${item.title}` : item.companion ? `${item.companion.name}: ${item.title}` : item.title} line={lineOf(item)} thumb={item.thumbnailUrl ?? undefined} icon={feedIcon(item)} progress={item.state === "making" && item.percent !== null ? item.percent : undefined} secondary={(item.canMuteThread || item.canMuteSender) && item.notificationId ? { label: item.canMuteThread && item.canMuteSender ? i18n._({ id: "Mute", message: "Mute" }) : item.canMuteThread ? i18n._({ id: "Mute this conversation", message: "Mute this conversation" }) : i18n._({ id: "Mute this sender", message: "Mute this sender" }), onSelect: () => { if (item.canMuteThread && item.canMuteSender) setMuting(item); else if (item.canMuteThread) void muteThread(item.notificationId!); else void mute(item.notificationId!); } } : isFinished(item) ? { label: i18n._({ id: "Clear this", message: "Clear this" }), onSelect: () => { void (item.source === "notice" && item.notificationId ? clear(null, [item.notificationId]) : clear({ keys: [item.id] })); } } : item.state === "making" && item.id.startsWith("job:") ? { label: i18n._({ id: "Stop", message: "Stop" }), onSelect: () => setStopping(item) } : undefined} action={item.href ? { label: item.kind === "chat_ask" ? i18n._({ id: "Open conversation", message: "Open conversation" }) : actionLabel(item), onSelect: () => navigate(item.href!), tone: item.state === "waiting" || item.state === "making" ? "quiet" : "primary" } : undefined} />{item.reminderOffers?.length ? <ul className="m-0 flex list-none flex-col gap-2 p-0">{item.reminderOffers.map((offer) => <li key={offer} className="flex flex-col items-start gap-1"><span className="min-w-0 break-words text-supporting text-muted-foreground">{offer}</span><Button type="button" size="sm" shape="pill" variant="outline" aria-label={i18n._({ id: "Set a reminder: {item}", message: "Set a reminder: {item}", values: { item: offer } })} onClick={() => navigate(`/chat?ask=${encodeURIComponent(reminderAskText(offer))}`)}>{i18n._({ id: "Set a reminder", message: "Set a reminder" })}</Button></li>)}</ul> : null}{item.replyOffers?.length ? <ul className="m-0 flex list-none flex-col gap-2 p-0">{item.replyOffers.map((offer) => <li key={offer} className="flex flex-col items-start gap-1"><span className="min-w-0 break-words text-supporting text-muted-foreground">{offer}</span><Button type="button" size="sm" shape="pill" variant="outline" aria-label={i18n._({ id: "Draft a reply: {item}", message: "Draft a reply: {item}", values: { item: offer } })} onClick={() => navigate(`/chat?ask=${encodeURIComponent(draftAskText(offer))}`)}>{i18n._({ id: "Draft a reply", message: "Draft a reply" })}</Button></li>)}</ul> : null}</div>;
+}
 
 // ACTIVITY-PAGE-01 (PRO-LOOK-01 sections 20 to 25; RULES.md S6, the Activity row) plus ACTIVITY-MERGE-01: the viewer's own jobs and
 // status messages in one list, newest first, grouped by day, each drawn as the kit StatusCard. The hub words every line
@@ -55,16 +61,15 @@ export function ActivityPage() {
   const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const answeredRows = (Array.isArray(decided.data) ? decided.data : []).filter((row) => row.personId === person?.id && row.decidedAt && Date.parse(row.decidedAt) >= cutoff);
   const reportRows = (reports.data?.items ?? []).slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-  const needsCount = approvalRows.length + waitingErrands.length;
   const marked = useRef(false);
   const senderIds = [...new Set(feed.items.flatMap((item) => [item.sender?.companion_id, item.companion?.companion_id].filter((id): id is string => !!id)))];
   const stills = useCompanionStills(senderIds);
   const rowsWithStills = useMemo(() => withSenderStills(feed.items, stills), [feed.items, stills]);
-  const lists = useMemo(() => [
-    { title: i18n._({ id: "Waiting on you", message: "Waiting on you" }), empty: i18n._({ id: "Nothing is waiting for you.", message: "Nothing is waiting for you." }), items: rowsWithStills.filter((item) => item.state === "waiting" || item.state === "attention") },
-    { title: i18n._({ id: "Working", message: "Working" }), empty: i18n._({ id: "Nothing is running.", message: "Nothing is running." }), items: rowsWithStills.filter((item) => item.state === "making") },
-    { title: i18n._({ id: "Done", message: "Done" }), empty: i18n._({ id: "Nothing is finished yet.", message: "Nothing is finished yet." }), items: rowsWithStills.filter((item) => item.state === "done" || item.state === "failed") },
-  ], [rowsWithStills]);
+  const needsCount = approvalRows.length + waitingErrands.length + rowsWithStills.filter((item) => item.state === "waiting" || item.state === "attention").length;
+  const waitingItems = rowsWithStills.filter((item) => item.state === "waiting" || item.state === "attention");
+  const workingItems = rowsWithStills.filter((item) => item.state === "making");
+  const finishedItems = rowsWithStills.filter((item) => item.state === "done" || item.state === "failed");
+  const hasInboxContent = approvalRows.length + waitingErrands.length + waitingItems.length + workingItems.length + answeredRows.length + finishedErrands.length + reportRows.length + finishedItems.length > 0;
 
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -136,11 +141,17 @@ export function ActivityPage() {
       </header>
       <section aria-label={i18n._({ id: "Inbox", message: "Inbox" })} className="flex flex-col gap-3">
         <h2 className="text-section font-semibold">{i18n._({ id: "Inbox", message: "Inbox" })}{needsCount ? ` ${approvalBadge(needsCount)}` : ""}</h2>
+        {!hasInboxContent ? <p className="text-muted-foreground">{i18n._({ id: "Nothing needs you right now.", message: "Nothing needs you right now." })}</p> : <>
         <section aria-label={i18n._({ id: "Needs you", message: "Needs you" })} className="flex flex-col gap-2">
           <h3 className="text-supporting font-semibold text-muted-foreground">{i18n._({ id: "Needs you", message: "Needs you" })}</h3>
-          {approvalRows.length === 0 && waitingErrands.length === 0 ? <p className="text-muted-foreground">{i18n._({ id: "Nothing needs you right now.", message: "Nothing needs you right now." })}</p> : null}
+          {approvalRows.length === 0 && waitingErrands.length === 0 && waitingItems.length === 0 ? <p className="text-muted-foreground">{i18n._({ id: "Nothing needs you right now.", message: "Nothing needs you right now." })}</p> : null}
           {person && ["owner", "admin", "adult"].includes(person.role) ? <HouseholdApprovals /> : null}
           {waitingErrands.map((row) => <StatusCard key={row.id} kind="waiting" stateWord={i18n._({ id: "Waiting", message: "Waiting" })} title={row.goal} line={row.question ?? undefined} icon={leadIcon("waiting")} action={{ label: i18n._({ id: "Open", message: "Open" }), onSelect: () => navigate(`/errands/${encodeURIComponent(row.id)}`) }} />)}
+          {waitingItems.map((item) => <Fragment key={item.id}>{activityFeedCard({ item, navigate, clear, setMuting, mute, muteThread, setStopping })}</Fragment>)}
+        </section>
+        <section aria-label={i18n._({ id: "Working", message: "Working" })} className="flex flex-col gap-2">
+          <h3 className="text-supporting font-semibold text-muted-foreground">{i18n._({ id: "Working", message: "Working" })}</h3>
+          {workingItems.length === 0 ? <p className="text-muted-foreground">{i18n._({ id: "Nothing is running.", message: "Nothing is running." })}</p> : workingItems.map((item) => <Fragment key={item.id}>{activityFeedCard({ item, navigate, clear, setMuting, mute, muteThread, setStopping })}</Fragment>)}
         </section>
         <section aria-label={i18n._({ id: "Answered", message: "Answered" })} className="flex flex-col gap-2">
           <h3 className="text-supporting font-semibold text-muted-foreground">{i18n._({ id: "Answered", message: "Answered" })}</h3>
@@ -148,8 +159,12 @@ export function ActivityPage() {
         </section>
         <section aria-label={i18n._({ id: "Finished", message: "Finished" })} className="flex flex-col gap-2">
           <h3 className="text-supporting font-semibold text-muted-foreground">{i18n._({ id: "Finished", message: "Finished" })}</h3>
-          {finishedErrands.length === 0 && reportRows.length === 0 ? <p className="text-muted-foreground">{i18n._({ id: "Nothing finished yet.", message: "Nothing finished yet." })}</p> : [...finishedErrands.map((row) => ({ at: row.created_at, id: `errand:${row.id}`, title: row.goal, line: row.result ?? row.error ?? undefined, failed: row.status === "failed", href: `/errands/${encodeURIComponent(row.id)}` })), ...reportRows.map((row) => ({ at: row.created_at, id: `report:${row.id}`, title: row.title, line: undefined, failed: false, href: "errand_id" in row.open ? `/errands/${encodeURIComponent(row.open.errand_id)}` : `/chat?conversation=${encodeURIComponent(row.open.conversation_id)}` }))].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).map((row) => <StatusCard key={row.id} kind={row.failed ? "problem" : "done"} stateWord={row.failed ? i18n._({ id: "Could not finish", message: "Could not finish" }) : i18n._({ id: "Done", message: "Done" })} title={row.title} line={row.line} icon={leadIcon(row.failed ? "failed" : "done")} action={{ label: i18n._({ id: "Open", message: "Open" }), onSelect: () => navigate(row.href) }} />)}
+          {finishedErrands.length === 0 && reportRows.length === 0 && finishedItems.length === 0 ? <p className="text-muted-foreground">{i18n._({ id: "Nothing finished yet.", message: "Nothing finished yet." })}</p> : <>
+          {[...finishedErrands.map((row) => ({ at: row.created_at, id: `errand:${row.id}`, title: row.goal, line: row.result ?? row.error ?? undefined, failed: row.status === "failed", href: `/errands/${encodeURIComponent(row.id)}` })), ...reportRows.map((row) => ({ at: row.created_at, id: `report:${row.id}`, title: row.title, line: undefined, failed: false, href: "errand_id" in row.open ? `/errands/${encodeURIComponent(row.open.errand_id)}` : `/chat?conversation=${encodeURIComponent(row.open.conversation_id)}` }))].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).map((row) => <StatusCard key={row.id} kind={row.failed ? "problem" : "done"} stateWord={row.failed ? i18n._({ id: "Could not finish", message: "Could not finish" }) : i18n._({ id: "Done", message: "Done" })} title={row.title} line={row.line} icon={leadIcon(row.failed ? "failed" : "done")} action={{ label: i18n._({ id: "Open", message: "Open" }), onSelect: () => navigate(row.href) }} />)}
+          {finishedItems.map((item) => <Fragment key={item.id}>{activityFeedCard({ item, navigate, clear, setMuting, mute, muteThread, setStopping })}</Fragment>)}
+          </>}
         </section>
+        </>}
       </section>
       {clearFailed ? (
         <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "Activity was not cleared", message: "Activity was not cleared" })} line={i18n._({ id: "Check that this computer is online, then try again.", message: "Check that this computer is online, then try again." })} icon={leadIcon("failed")} />
@@ -181,57 +196,7 @@ export function ActivityPage() {
         errorMessage={i18n._({ id: "Activity could not load. Check that this computer is online, then try again.", message: "Activity could not load. Check that this computer is online, then try again." })}
         loadingLabel={i18n._({ id: "Loading activity", message: "Loading activity" })}
       >
-        {() => (
-          <>
-            {lists.map((group) => (
-              <section key={group.title} aria-label={group.title} className="flex flex-col gap-2">
-                <h2 className="text-supporting font-semibold text-muted-foreground">{group.title}</h2>
-                {group.items.length === 0 ? <p className="text-muted-foreground">{group.empty}</p> : <ul className="flex flex-col gap-3">
-                  {group.items.map((item) => (
-                    <li key={item.id}>
-                      <StatusCard
-                        kind={ACTIVITY_CARD_KIND[item.state]}
-                        tone={item.state === "done" || item.state === "waiting" ? "neutral" : undefined}
-                        stateWord={stateWord(item.state)}
-                        title={item.sender ? `${item.sender.name}: ${item.title}` : item.companion ? `${item.companion.name}: ${item.title}` : item.title}
-                        line={lineOf(item)}
-                        thumb={item.thumbnailUrl ?? undefined}
-                        icon={feedIcon(item)}
-                        progress={item.state === "making" && item.percent !== null ? item.percent : undefined}
-                        secondary={(item.canMuteThread || item.canMuteSender) && item.notificationId ? { label: item.canMuteThread && item.canMuteSender ? i18n._({ id: "Mute", message: "Mute" }) : item.canMuteThread ? i18n._({ id: "Mute this conversation", message: "Mute this conversation" }) : i18n._({ id: "Mute this sender", message: "Mute this sender" }), onSelect: () => { if (item.canMuteThread && item.canMuteSender) setMuting(item); else if (item.canMuteThread) void muteThread(item.notificationId!); else void mute(item.notificationId!); } } : isFinished(item) ? { label: i18n._({ id: "Clear this", message: "Clear this" }), onSelect: () => { void (item.source === "notice" && item.notificationId ? clear(null, [item.notificationId]) : clear({ keys: [item.id] })); } } : item.state === "making" && item.id.startsWith("job:") ? { label: i18n._({ id: "Stop", message: "Stop" }), onSelect: () => setStopping(item) } : undefined}
-                        action={item.href ? { label: item.kind === "chat_ask" ? i18n._({ id: "Open conversation", message: "Open conversation" }) : actionLabel(item), onSelect: () => navigate(item.href!), tone: item.state === "waiting" || item.state === "making" ? "quiet" : "primary" } : undefined}
-                      />
-                      {item.reminderOffers && item.reminderOffers.length > 0 ? (
-                        <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
-                          {item.reminderOffers.map((offer) => (
-                            <li key={offer} className="flex flex-col items-start gap-1">
-                              <span className="min-w-0 break-words text-supporting text-muted-foreground">{offer}</span>
-                              <Button type="button" size="sm" shape="pill" variant="outline" aria-label={i18n._({ id: "Set a reminder: {item}", message: "Set a reminder: {item}", values: { item: offer } })} onClick={() => navigate(`/chat?ask=${encodeURIComponent(reminderAskText(offer))}`)}>
-                                {i18n._({ id: "Set a reminder", message: "Set a reminder" })}
-                              </Button>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                      {item.replyOffers && item.replyOffers.length > 0 ? (
-                        <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
-                          {item.replyOffers.map((offer) => (
-                            <li key={offer} className="flex flex-col items-start gap-1">
-                              <span className="min-w-0 break-words text-supporting text-muted-foreground">{offer}</span>
-                              <Button type="button" size="sm" shape="pill" variant="outline" aria-label={i18n._({ id: "Draft a reply: {item}", message: "Draft a reply: {item}", values: { item: offer } })} onClick={() => navigate(`/chat?ask=${encodeURIComponent(draftAskText(offer))}`)}>
-                                {i18n._({ id: "Draft a reply", message: "Draft a reply" })}
-                              </Button>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>}
-              </section>
-            ))}
-          </>
-        )}
+        {() => null}
       </AsyncState>
       <AlertDialog open={muting !== null} onOpenChange={(open) => { if (!open) setMuting(null); }}>
         <AlertDialogContent>
