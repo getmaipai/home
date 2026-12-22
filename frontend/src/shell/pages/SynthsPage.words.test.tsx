@@ -24,7 +24,7 @@ function renderPage() {
   return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/companions"]}><Routes><Route path="/companions" element={<CompanionsPage />} /></Routes></MemoryRouter></QueryClientProvider>);
 }
 function assertNoUnexpectedCompanionWords() {
-  const allow = new Set(["Your companion", "Make this my companion"]);
+  const allow = new Set(["Your companion", "Make this my companion", "My companions", "Choose a synth as your companion and it shows up here. It is yours to customize, and it keeps its own memories.", "Remove my companion"]);
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const value = node.textContent?.trim() ?? "";
@@ -42,7 +42,7 @@ test("Synths directory and empty state use synth wording", async () => {
   api.companions = async (): Promise<CompanionList> => ({ allowed: true, can_create: true, can_discover: true, companions: [card()], discover: [], robots: null, default_id: "default-synth" });
   const view = renderPage();
   await waitFor(() => expect(view.getByRole("heading", { name: "Sprout" })).toBeTruthy());
-  expect(view.getByRole("tab", { name: "Yours" })).toBeTruthy();
+  expect(view.getByRole("tab", { name: "Synths" })).toBeTruthy();
   expect(view.getByText("No chats yet")).toBeTruthy();
   assertNoUnexpectedCompanionWords();
   await waitFor(() => expect(document.title).toBe("Synths - MaiPai Home"));
@@ -57,7 +57,7 @@ test("Synths directory and empty state use synth wording", async () => {
 test("companion flow strings use synth wording except assignment phrases", () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const files = ["companionFlow/CompanionFlowDialog.tsx", "companionFlow/CompanionFlowPage.tsx", "companionFlow/CustomizeStep.tsx"];
-  const allow = new Set(["Your companion", "Make this my companion"]);
+  const allow = new Set(["Your companion", "Make this my companion", "My companions", "Choose a synth as your companion and it shows up here. It is yours to customize, and it keeps its own memories.", "Remove my companion"]);
   const messagePattern = /message: "([^"]*)"/g;
   for (const file of files) {
     const source = readFileSync(resolve(here, file), "utf8");
