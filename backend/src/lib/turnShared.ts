@@ -577,6 +577,7 @@ export type TurnStreamResult =
       conversationId: string;
       turnId: string;
       answerMetadata?: import("@/wire").AnsweredBy;
+      servedModel?: string;
       signal: TurnSignal;
       /** FAST-04: `Date.now()` at the top of runTurnStream(), before
        * the turn machine ran. streamTurnEvents() counts its 900 ms

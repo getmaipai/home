@@ -323,6 +323,8 @@ interface GenerationAttempt {
   hold?: "rescue" | "tool_call" | "text_kept";
   /** The rescue came from the budget running out, not from the round ending. */
   holdAtBudget?: boolean;
+  /** The Stack-reported id for the model that produced this generation. */
+  servedModel?: string;
   /** The round's text was held back for the media or lookup-claim check; the model node releases what stands. */
   heldBack?: boolean;
 }
@@ -596,9 +598,10 @@ async function runWatchedGeneration(state: TurnState, messages: LlmMessage[], to
     for (const span of flushThinkSplit(thinkSplit)) if (!span.reasoning) gate.push(span.text);
   }
   gate?.endReasoning();
+  if (started.modelId) state.servedModelId = started.modelId;
 
   if (rescued) {
-    state.generations.push({ reason, thinking, maxTokens, requestSentMs: requestSentMs - state.startedAt, firstDeltaMs, prefix, ...(prewarm ? { prewarm } : {}), stats: started.stats, toolCallRawArgs: null, envelopeParsed: false });
+    state.generations.push({ reason, thinking, maxTokens, requestSentMs: requestSentMs - state.startedAt, firstDeltaMs, prefix, ...(prewarm ? { prewarm } : {}), stats: started.stats, ...(started.modelId ? { servedModel: started.modelId } : {}), toolCallRawArgs: null, envelopeParsed: false });
     return { ok: true, text: "", reasoning: nativeReasoning || undefined, toolCalls: undefined, thinking, hold: "rescue", ...(rescuedAtBudget ? { holdAtBudget: true } : {}) };
   }
 
@@ -638,7 +641,7 @@ async function runWatchedGeneration(state: TurnState, messages: LlmMessage[], to
   // verify, since a parse failure or a literal "{}" is exactly what a
   // later read of the trace needs to tell apart from a real query.
   const websearchRawArgs = toolCalls?.find((c) => c.tool === "websearch")?.rawArgs ?? null;
-  state.generations.push({ reason, thinking, maxTokens, requestSentMs: requestSentMs - state.startedAt, firstDeltaMs, prefix, ...(prewarm ? { prewarm } : {}), stats: started.stats, toolCallRawArgs: websearchRawArgs, envelopeParsed });
+  state.generations.push({ reason, thinking, maxTokens, requestSentMs: requestSentMs - state.startedAt, firstDeltaMs, prefix, ...(prewarm ? { prewarm } : {}), stats: started.stats, ...(started.modelId ? { servedModel: started.modelId } : {}), toolCallRawArgs: websearchRawArgs, envelopeParsed });
   // ROUTER-BUILD-01e: how the hold ended. The model's own call always wins.
   let heldEnd: GenerationAttempt["hold"];
   if (hold) {
@@ -647,7 +650,7 @@ async function runWatchedGeneration(state: TurnState, messages: LlmMessage[], to
     else heldEnd = "text_kept";
   }
   const lengthEmpty = started.stats.stopReason === "length" && visible.trim().length === 0 && (!toolCalls || toolCalls.length === 0);
-  return { ok: true, text: visible, reasoning: nativeReasoning || extractReasoningText(raw), toolCalls, thinking, ...(lengthEmpty ? { lengthEmpty } : {}), ...(heldEnd ? { hold: heldEnd } : {}), ...(holdAll ? { heldBack: true } : {}) };
+  return { ok: true, text: visible, reasoning: nativeReasoning || extractReasoningText(raw), toolCalls, thinking, ...(lengthEmpty ? { lengthEmpty } : {}), ...(heldEnd ? { hold: heldEnd } : {}), ...(holdAll ? { heldBack: true } : {}), ...(started.modelId ? { servedModel: started.modelId } : {}) };
 }
 
 /** ENGINE-CONTRACT-02's builder row, shared by every path that reaches

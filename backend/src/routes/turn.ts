@@ -39,6 +39,7 @@ import { attachments, conversationTurns, conversations as conversationsTable } f
 import { db } from "@/db";
 import { readAttachment, getTemporaryChatImage } from "@/lib/attachments";
 import { getStackClient, isStackConfigured } from "@/lib/stackEngine";
+import { chatWindowContext } from "@/lib/roleHealth";
 import { createAssistantStreamSink } from "@/lib/assistantStreamWire";
 import { getDeviceById } from "@/lib/devices";
 import { attachTurnStats, beginVoiceTimingFor, markVoiceTiming, markVoiceTtsSteps, setVoiceOutcome, type VoiceTimingRecord } from "@/lib/voiceTiming";
@@ -135,6 +136,7 @@ interface ResumeSession {
   deviceId?: string;
   turnId: string;
   answerMetadata?: import("@/wire").AnsweredBy;
+  servedModel?: string;
   controller: AbortController;
   result: Extract<TurnStreamResult, { ok: true; kind: "stream" }>;
   events: StoredStreamEvent[];
@@ -566,6 +568,7 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async
   const isMinor = speakerAgeBand(actor, new Date()) !== "adult";
   const dropReasoning = isMinor || surface !== "chat" || body.spoken === true; // THIN-5B: a spoken turn has nowhere to show reasoning
   const modelSelection = await resolveTurnModel(body.model, surface, isMinor, false);
+  const servedModelId = modelSelection.model ?? (await chatWindowContext()).modelId;
   // runTurnNext() always resolves "immediate" (its own header note); the
   // explicit kind check is TypeScript's, not a real branch.
   const next = await runTurnNext(actor, surface, body.text ?? "", { conversationId: body.conversation_id, voiceMatchSessionId: c.get("sessionId"), pageContext: body.page_context, composer: body.composer, mentionCompanionId: typeof body.mention_companion_id === "string" ? body.mention_companion_id : undefined,
@@ -578,7 +581,8 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async
   // (unlike /stream's own hand-built events), so a minor's reasoning
   // field is stripped here rather than at a shared boundary - the same
   // dropReasoning gate the streaming route's own version uses.
-  return c.json(valueForViewer({ ...result.value, ...(dropReasoning && result.value.reasoning !== undefined ? { reasoning: undefined } : {}), ...(modelSelection.status ? { model_status: modelSelection.status } : {}) }, actor));
+  const value = valueForViewer({ ...result.value, ...(dropReasoning && result.value.reasoning !== undefined ? { reasoning: undefined } : {}), ...(modelSelection.status ? { model_status: modelSelection.status } : {}) }, actor);
+  return c.json(value, 200, value.source === "model" && servedModelId ? { "X-Served-Model": servedModelId } : undefined);
 });
 
 const encoder = new TextEncoder();
@@ -687,7 +691,9 @@ function streamResponse(session: ResumeSession, resumeFrom: number | null, wire:
     subscriber = { write: (event) => sink.write(event), close: () => sink.close(), resumeFrom: resumeFrom ?? -1 };
     session.subscribers.add(subscriber);
     replay(subscriber);
-    return new Response(sink.readable, { headers: sink.headers });
+    const headers = new Headers(sink.headers);
+    if (session.servedModel) headers.set("X-Served-Model", session.servedModel);
+    return new Response(sink.readable, { headers });
   }
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -701,7 +707,7 @@ function streamResponse(session: ResumeSession, resumeFrom: number | null, wire:
       // the shared generation, so a reconnect can keep using this token.
     },
   });
-  return new Response(stream, { headers: { "content-type": "application/x-ndjson" } });
+  return new Response(stream, { headers: { "content-type": "application/x-ndjson", ...(session.servedModel ? { "X-Served-Model": session.servedModel } : {}) } });
 }
 
 function startResumeSession(session: ResumeSession): void {
@@ -1429,6 +1435,7 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
     utterance: typeof body.text === "string" ? body.text : undefined,
     reactionTags: spokenTurn && speakerAgeBand(actor, new Date()) === "adult" ? await getTtsTags() : [],
     modelStatus: modelSelection.status,
+    servedModel: result.servedModel ?? (result.kind === "stream" ? modelSelection.model ?? (await chatWindowContext()).modelId : undefined),
     conversationId: result.conversationId,
     // A turn from a robot is that robot's own turn: its speech (the filler and the reply) follows the robot's voice chain, including an impression, whether or not the conversation is bound to the device.
     ...(surface === "robot" && deviceId ? { deviceId } : typeof body.conversation_id === "string" ? (() => { const conversation = getConversation(actor, body.conversation_id); return conversation.ok && conversation.value.device_id ? { deviceId: conversation.value.device_id } : {}; })() : {}),

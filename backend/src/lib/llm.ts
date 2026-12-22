@@ -716,7 +716,7 @@ export interface LlmStreamPiece {
 }
 
 export type LlmPiecesStartResult =
-  | { ok: true; pieces: AsyncGenerator<LlmStreamPiece, ToolCall[] | undefined, void>; stats: ChatCompletionStreamStats }
+  | { ok: true; pieces: AsyncGenerator<LlmStreamPiece, ToolCall[] | undefined, void>; stats: ChatCompletionStreamStats; modelId?: string }
   | { ok: false; status: 400 | 503; code: "unsupported_role" | "invalid_input" | "unavailable"; error: string; facts?: StackFailureFacts };
 
 /** CHAT-CALM-ERRORS-01b: a Stack chat stream that broke after it opened
@@ -938,7 +938,7 @@ async function openStackPieces(
       });
     }
   }
-  return { ok: true, pieces: pieces(), stats };
+  return { ok: true, pieces: pieces(), stats, ...(modelId ? { modelId } : {}) };
 }
 
 /** Folds the native pieces back into the single think-tagged text stream

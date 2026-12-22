@@ -397,6 +397,7 @@ export interface TurnValue {
   /** A per-request model choice the server could not honor and replaced
    * with the role's current model. Omitted when no override was sent. */
   model_status?: { requested: string; selected: string | null; fallback: boolean; message?: string };
+  served_model?: string;
   /** CHAT-STREAM: the persisted branch relationship, additive on the
    * completion response. Ephemeral turns may omit these fields because
    * they do not create a conversation row. */
