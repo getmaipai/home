@@ -75,7 +75,7 @@ export interface TurnToolGateInput {
   musicObjectInThread?: () => MusicObjectRef | null;
 }
 
-const NOTES_INTENT_RE = /\b(?:note|notes|write\s+down|jot|journal|checklist|to-do\s+list|brain\s+dump|my\s+vault|remember\s+this)\b/i;
+const NOTES_INTENT_RE = /\b(?:note|notes|write\s+down|jot|journal|checklist|to-do\s+list|brain\s+dump|save\s+it|gratitude|maintenance\s+log|my\s+vault|remember\s+this)\b/i;
 
 interface LatchedToolGates {
   pictureEngineReady: boolean;
