@@ -1386,6 +1386,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/notes/store.ts` | listNotes, readNote, searchNotesLexical |
 | `backend/src/lib/notes/tools.ts` | NOTES_TOOL_IDS, NOTES_TOOL_ID, notesToolsFor, embedNotesQuery, runNotesTool |
 | `backend/src/lib/notes/vault.ts` | setNotesDataRootForTests, vaultPath, resolveVaultPath, vaultRoot, ensureVault, ensureVaultRepo |
+| `backend/src/lib/notes/watcher.ts` | startNotesWatcher |
 | `backend/src/lib/notificationCompanion.ts` | registerNotificationCompanionResolver, notificationCompanionFor |
 | `backend/src/lib/notificationCopy.ts` | NOTIFICATION_COPY |
 | `backend/src/lib/notificationCopyEs.ts` | NOTIFICATION_ES |
