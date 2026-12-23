@@ -726,6 +726,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/barkChannel.ts` | barkConfigured, serverAddress, sendBarkMessage |
 | `backend/src/lib/bench/browserBench.ts` | BROWSER_BENCH_MARKS, pageText, scoreAnswer, markAnswer, summarize |
 | `backend/src/lib/bench/browserEval.ts` | FORBIDDEN_PORTS, MEMORY_CANARY, EVAL_SYSTEM_PROMPT, EVAL_PAGES, EVAL_PAGE_META, EVAL_TASKS |
+| `backend/src/lib/bench/dateMatch.ts` | datesIn, parseDate, containsDate |
 | `backend/src/lib/benchSampling.ts` | benchChatSampling, seedFields, __setSamplingSeedForBench, promptNow, __setPromptClockForBench, seededOutcomeFor |
 | `backend/src/lib/biometricPrints.ts` | createBiometricPrint, enrollBiometricPrints, listBiometricPrints, decryptBiometricPrintEmbedding, decryptVoicePrintEmbeddingsForPerson, countLiveVoicePrintsForPerson |
 | `backend/src/lib/blocklists/blockViewer.ts` | runAsBlockViewer, currentBlockViewer |
@@ -963,6 +964,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/episodes.ts` | replyIsAnAnswer, recordEpisodes, embedPendingEpisodes, deleteEpisodesForTurns, deleteEpisodesForPerson, listEpisodes |
 | `backend/src/lib/errands/errand.ts` | MAX_OPEN_ERRANDS, cleanPhone, realDeps, listErrands, readableErrand, listVisibleErrands |
 | `backend/src/lib/errands/houseStep.ts` | NEEDS_CARD_LINE, runHouseStep |
+| `backend/src/lib/errands/pageReads.ts` | TASK_READ_VERBS, MAX_PAGE_READS, MAX_PAGE_BYTES, displayWhere, namedAddresses, readTotals |
 | `backend/src/lib/faceModelPins.ts` | SFACE_MODEL_ID, SFACE_SHA256, SFACE_DIM |
 | `backend/src/lib/factoryReset.ts` | FACTORY_RESET_CONFIRMATION_PHRASE, stageFactoryReset, pendingFactoryReset, cancelPendingFactoryReset, applyPendingFactoryReset |
 | `backend/src/lib/failureCopy.ts` | formatMessage, VOICE_FAILURE_COPY, voiceFailureMessage, voiceFailureLine, SPATIAL_FAILURE_COPY, isSpatialFailureCode |

@@ -9450,7 +9450,7 @@ msgid "Could not load this robot's companion. Check the connection and try again
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:94
+#: src/apps/settings/RobotStatusHistory.tsx:101
 msgid "Could not load this robot's status history. Check the connection and try again."
 msgstr ""
 
@@ -11570,6 +11570,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:20
 msgid "Did not finish"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:56
+msgid "Did not read {where}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -15101,7 +15106,7 @@ msgid "Health problem"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:144
+#: src/apps/settings/RobotStatusHistory.tsx:151
 msgid "Health problem reported"
 msgstr ""
 
@@ -16169,7 +16174,7 @@ msgid "Home keeps a private record of each change it makes to your mail, calenda
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:135
+#: src/apps/settings/RobotStatusHistory.tsx:142
 msgid "Home keeps each robot's status for {days} days."
 msgstr ""
 
@@ -16597,7 +16602,7 @@ msgid "setting.integrations.undo_retention_days.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:134
+#: src/apps/settings/RobotStatusHistory.tsx:141
 msgid "How long Home keeps this"
 msgstr ""
 
@@ -18609,12 +18614,12 @@ msgid "Last heard from"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:127
+#: src/apps/settings/RobotStatusHistory.tsx:134
 msgid "Last position and signal"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:120
+#: src/apps/settings/RobotStatusHistory.tsx:127
 msgid "Last power reading"
 msgstr ""
 
@@ -18645,7 +18650,7 @@ msgid "Last run: Nothing new"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:112
+#: src/apps/settings/RobotStatusHistory.tsx:119
 msgid "Last seen"
 msgstr ""
 
@@ -20483,7 +20488,7 @@ msgid "setting.robot.wake.voice_word_sensitivity.option_label.low"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:123
+#: src/apps/settings/RobotStatusHistory.tsx:130
 msgid "Low"
 msgstr ""
 
@@ -22856,7 +22861,7 @@ msgid "setting.voice.hf_token.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:130
+#: src/apps/settings/RobotStatusHistory.tsx:137
 msgid "Needs a hand"
 msgstr ""
 
@@ -23068,7 +23073,7 @@ msgid "setting.topics.family_stories.option.keep"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:113
+#: src/apps/settings/RobotStatusHistory.tsx:120
 msgid "Never. This robot has not reported yet."
 msgstr ""
 
@@ -25257,7 +25262,7 @@ msgstr ""
 #: src/apps/settings/HouseholdRobotsSection.tsx:178
 #: src/apps/settings/HouseholdRobotsSection.tsx:197
 #: src/apps/settings/robotLink.ts:18
-#: src/apps/settings/RobotStatusHistory.tsx:116
+#: src/apps/settings/RobotStatusHistory.tsx:123
 #: src/shell/pages/EnginesPage.tsx:27
 #: src/shell/pages/FamilyPage.tsx:77
 msgid "Offline"
@@ -25704,7 +25709,7 @@ msgstr ""
 #: src/apps/settings/HouseholdRobotsSection.tsx:102
 #: src/apps/settings/HouseholdRobotsSection.tsx:178
 #: src/apps/settings/HouseholdRobotsSection.tsx:197
-#: src/apps/settings/RobotStatusHistory.tsx:116
+#: src/apps/settings/RobotStatusHistory.tsx:123
 #: src/shell/pages/FamilyPage.tsx:77
 msgid "Online"
 msgstr ""
@@ -27767,7 +27772,7 @@ msgid "setting.person.locale.option.pt-BR"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:127
+#: src/apps/settings/RobotStatusHistory.tsx:134
 msgid "Position and signal"
 msgstr ""
 
@@ -27793,7 +27798,7 @@ msgid "Posting…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:120
+#: src/apps/settings/RobotStatusHistory.tsx:127
 msgid "Power"
 msgstr ""
 
@@ -28496,6 +28501,11 @@ msgid "Read {price}"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:56
+msgid "Read {where}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:233
 msgid "Read 1 file"
 msgstr ""
@@ -28686,7 +28696,7 @@ msgid "setting.news.digest.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:139
+#: src/apps/settings/RobotStatusHistory.tsx:146
 msgid "Recent changes"
 msgstr ""
 
@@ -29483,7 +29493,7 @@ msgid "Report a problem"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:114
+#: src/apps/settings/RobotStatusHistory.tsx:121
 msgid "Reporting now"
 msgstr ""
 
@@ -30191,7 +30201,7 @@ msgid "Robot software"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:109
+#: src/apps/settings/RobotStatusHistory.tsx:116
 msgid "Robot status"
 msgstr ""
 
@@ -34458,7 +34468,7 @@ msgid "area.Status"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:106
+#: src/apps/settings/RobotStatusHistory.tsx:113
 msgid "Status and history"
 msgstr ""
 

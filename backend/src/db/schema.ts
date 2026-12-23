@@ -3491,7 +3491,7 @@ export const errands = sqliteTable("errands", {
   hlc: text("hlc").notNull(),
   companionId: text("companion_id"),
   /** TASK-07: `step_done_at` and `asked` are additive JSON keys (no migration): when each step finished and every question with its answer. */
-  planState: text("plan_state", { mode: "json" }).$type<{ steps: string[]; progress: number; result: string | null; step_done_at?: string[]; asked?: { question: string; asked_at: string; answer: string | null; answered_at: string | null }[]; acted?: { step: number; line: string; read_back: string }[] } | null>(),
+  planState: text("plan_state", { mode: "json" }).$type<{ steps: string[]; progress: number; result: string | null; step_done_at?: string[]; asked?: { question: string; asked_at: string; answer: string | null; answered_at: string | null }[]; acted?: { step: number; line: string; read_back: string }[]; reads?: { step: number; at: string; where: string; verb: string; bytes: number; refused?: string }[] } | null>(),
   result: text("result"),
   /** HOME-02: "private" (its owner only, the default), "adults" (every adult in the household) or "family" (adults, and children may read it). Set once, by the adult who starts it. */
   visibility: text("visibility", { enum: ["private", "adults", "family"] }).notNull().default("private"),

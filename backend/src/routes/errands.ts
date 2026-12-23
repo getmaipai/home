@@ -32,7 +32,7 @@ const rowSchema = z.object({
 });
 const questionSchema = z.object({ question: z.string(), asked_at: z.string(), answer: z.string().nullable(), answered_at: z.string().nullable() });
 // TASK-07: when each plan step finished (null while it has not) and every question the task asked, with its answer once given.
-const detailRowSchema = rowSchema.extend({ sources: z.array(z.object({ title: z.string(), url: z.string() })), step_times: z.array(z.string().nullable()), questions: z.array(questionSchema), step_actions: z.array(z.object({ step: z.number(), line: z.string(), read_back: z.string() })), updated_at: z.string() });
+const detailRowSchema = rowSchema.extend({ sources: z.array(z.object({ title: z.string(), url: z.string() })), step_times: z.array(z.string().nullable()), questions: z.array(questionSchema), step_actions: z.array(z.object({ step: z.number(), line: z.string(), read_back: z.string() })), page_reads: z.array(z.object({ step: z.number(), at: z.string(), where: z.string(), refused: z.string().nullable() })), updated_at: z.string() });
 const webSources = (row: ErrandRow) => row.found.filter((item) => item.url.startsWith("http://") || item.url.startsWith("https://")).map((item) => ({ title: item.title, url: item.url }));
 const view = (row: ErrandRow, viewerId: string) => ({ household: row.visibility, mine: row.personId === viewerId, can_control: row.personId === viewerId || canControlErrand(viewerId, row), id: row.id, goal: row.goal, status: row.status as "working", step: row.step, plan: row.planState?.steps ?? null, plan_progress: row.planState?.progress ?? null, result: row.result, question: row.question, choices: row.choices, link: row.link, error: row.error, call_sheet: row.callSheet ? { ...row.callSheet, tel: row.callSheet.phone ? `tel:${row.callSheet.phone}` : null } : null, created_at: row.createdAt, companion_id: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) && row.personId === viewerId ? row.companionId : null });
 const json = <T extends z.ZodTypeAny>(schema: T, description: string) => ({ content: { "application/json": { schema } }, description });
@@ -54,7 +54,7 @@ errandRoutes.openapi(createRoute({
 }), (context) => {
   const person = context.get("person");
   const row = readableErrand(person.id, context.req.valid("param").id);
-  return row ? context.json({ ...view(row, person.id), sources: webSources(row), step_times: (row.planState?.steps ?? []).map((_, index) => row.planState?.step_done_at?.[index] ?? null), questions: row.planState?.asked ?? [], step_actions: row.planState?.acted ?? [], updated_at: row.updatedAt }, 200) : context.json({ error: "No errand like that." }, 404);
+  return row ? context.json({ ...view(row, person.id), sources: webSources(row), step_times: (row.planState?.steps ?? []).map((_, index) => row.planState?.step_done_at?.[index] ?? null), questions: row.planState?.asked ?? [], step_actions: row.planState?.acted ?? [], page_reads: (row.planState?.reads ?? []).map((item) => ({ step: item.step, at: item.at, where: item.where, refused: item.refused ?? null })), updated_at: row.updatedAt }, 200) : context.json({ error: "No errand like that." }, 404);
 });
 
 errandRoutes.openapi(createRoute({

@@ -153,3 +153,13 @@ test("a step that acted on the house shows what the read-back found, beside that
     expect(line.closest("li")?.textContent).toContain("Compare prices");
   } finally { restore(); cleanup(); }
 });
+
+test("a page the task read is listed beside its step as Read with host and path only", async () => {
+  const { view, restore } = await open(detail({ page_reads: [{ step: 1, at: "2026-12-21T10:10:00Z", where: "example.com/guide", refused: null }, { step: 1, at: "2026-12-21T10:11:00Z", where: "other.example.org", refused: "no" }] }));
+  try {
+    const line = await view.findByText("Read example.com/guide");
+    expect(line.closest("li")?.textContent).toContain("Compare prices");
+    expect(view.getByText("Did not read other.example.org")).toBeTruthy();
+    expect(view.container.textContent).not.toContain("?");
+  } finally { restore(); cleanup(); }
+});

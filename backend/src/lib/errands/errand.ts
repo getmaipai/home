@@ -25,6 +25,7 @@ import { capReached, recordSpend, UNATTENDED_LIMIT_LINE } from "@/lib/unattended
 import { planSteps } from "@/lib/planSteps";
 import { researchReportText } from "@/lib/researchReportText";
 import type { HouseStepResult } from "@/lib/errands/houseStep";
+import { displayWhere, namedAddresses, type PageRead, type PageReadRequest, type PageReadResult } from "@/lib/errands/pageReads";
 import type { PersonRow } from "@/types";
 
 export const MAX_OPEN_ERRANDS = 10;
@@ -43,7 +44,9 @@ export type ErrandDeps = {
   /** Slice 10: only asked for a goal that ends in a phone call. Untrusted page text in, plain fields out. */
   callSheet?(goal: string, chosen: Choice, found: Found[], personId: string, companionId?: string | null): Promise<{ phone: string; hours: string; script: string }>;
   plan?(goal: string, personId: string, companionId?: string | null): Promise<string>;
-  runPlanStep?(goal: string, step: string, found: Found[], person: PersonRow, answer?: string | null, companionId?: string | null): Promise<{ result: string; search?: string; question?: string; house?: Record<string, unknown> }>;
+  runPlanStep?(goal: string, step: string, found: Found[], person: PersonRow, answer?: string | null, companionId?: string | null): Promise<{ result: string; search?: string; question?: string; house?: Record<string, unknown>; read?: PageReadRequest }>;
+  /** TASK-03: read one page through the hosted browser, read only, inside the per-task caps. */
+  readPage?(input: { person: PersonRow; taskId: string; step: number; goal: string; plan: readonly string[]; reads: readonly PageRead[]; request: PageReadRequest; now?: () => Date }): Promise<PageReadResult>;
   /** HOME-03: a step that asks to act on the house. Runs only inside a grant, reads the device back, and says what happened. */
   houseStep?(person: PersonRow, errandId: string, args: Record<string, unknown>): Promise<HouseStepResult>;
 };
@@ -126,6 +129,7 @@ export const realDeps: ErrandDeps = {
   },
   // Loaded when a step asks for it: the grant and house modules import half the app and would close an import cycle at start-up.
   houseStep: async (person, errandId, args) => (await import("@/lib/errands/houseStep")).runHouseStep({ person, taskId: errandId, args }),
+  readPage: async (input) => (await import("@/lib/errands/pageReads")).runTaskPageRead({ ...input, deps: input.now ? { now: input.now } : {} }),
   runPlanStep: async (goal, step, found, person, _answer, companionId) => {
     const context = await backgroundMemory(person.id, goal, companionId ?? null);
     const result = await completeBackground(await errandMessages(person.id, [
@@ -335,6 +339,18 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
           found = searched;
         }
         result = claimed.pendingAnswer ? `${work.result}\nOwner's answer: ${claimed.pendingAnswer}` : work.result;
+        if (deps.readPage) {
+          // The step's own request wins; otherwise an address written in the step (or, first step, the goal) is read once.
+          const seen = new Set((state.reads ?? []).map((item) => item.where));
+          const auto = namedAddresses(current, ...(state.progress === 0 ? [claimed.goal] : [])).find((url) => !seen.has(displayWhere(url) ?? ""));
+          const request = work.read ?? (auto ? { verb: "read", url: auto } : null);
+          if (request) {
+            const page = await deps.readPage({ person, taskId: claimed.id, step: state.progress, goal: claimed.goal, plan: state.steps, reads: state.reads ?? [], request, ...(deps.now ? { now: deps.now } : {}) });
+            state.reads = [...(state.reads ?? []), page.read];
+            if (page.found) found = [...found, page.found];
+            else result = `${result}\n${page.line}`;
+          }
+        }
         if (work.house && deps.houseStep) {
           const acted = await deps.houseStep(person, claimed.id, work.house);
           const record = { step: state.progress, line: acted.line, read_back: acted.read_back };

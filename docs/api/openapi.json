@@ -71594,6 +71594,33 @@
                         ]
                       }
                     },
+                    "page_reads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "step": {
+                            "type": "number"
+                          },
+                          "at": {
+                            "type": "string"
+                          },
+                          "where": {
+                            "type": "string"
+                          },
+                          "refused": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "step",
+                          "at",
+                          "where",
+                          "refused"
+                        ]
+                      }
+                    },
                     "updated_at": {
                       "type": "string"
                     }
@@ -71620,6 +71647,7 @@
                     "step_times",
                     "questions",
                     "step_actions",
+                    "page_reads",
                     "updated_at"
                   ]
                 }
