@@ -106,6 +106,7 @@ import type { ConversationTurnRow } from "@/wire";
 import type { SpeakerEvidence, PresentPerson } from "@/lib/turnShared";
 import type { AnswerBlock as AnswerBlockValue } from "@maipai/spec/gen/ts/answer-block.js";
 import { collectShownPictures, legacyGalleryBlock, type ShownPictures } from "@/lib/answerImages/gallery";
+import { codeTranscriptShadow, importCodingTranscript } from "@/lib/codingTranscriptImport";
 
 /** GENUI-05 (no data debt): a stored turn's answer blocks. A turn written before GENUI-05 kept its pictures in the
  * `answer_images` column (migration 0087); they are read as the `image_gallery` block they would be today, in the same
@@ -2130,6 +2131,10 @@ export function listConversationTurns(
 ): ConversationOpResult<ConversationTurnWithMemoryIds[]> {
   const found = getConversation(actor, id);
   if (!found.ok) return found;
+  // Rule 12 transcript shadow: keep coding_messages as the source of truth
+  // until the owner enables the importer flag.
+  const workspaceConversation = db.select({ codingSessionId: conversations.codingSessionId }).from(conversations).where(eq(conversations.id, id)).get();
+  if (codeTranscriptShadow() && workspaceConversation?.codingSessionId) importCodingTranscript(actor, workspaceConversation.codingSessionId);
 
   // Scoped to THIS conversation (a code review, 2026-09-05, found the
   // original version looked the turn up by id alone with no check it
