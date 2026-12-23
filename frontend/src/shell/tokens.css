@@ -750,6 +750,11 @@ body {
 }
 
 @media (max-width: 639.98px) {
+  /* CHAT-16: a notice (the delete Undo, say) sits above the floating bottom bar, never under it. */
+  /* The toaster sets its own offset inline, so the rule below wins on specificity, not on the variable. */
+  html [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
   html:has([data-slot="phone-nav"]) [data-slot="global-mini-player"] {
     bottom: var(--phone-nav-offset);
   }
@@ -844,4 +849,10 @@ html:not(.light) body {
   --elev-4-bg: var(--popover);
   --elev-4-border: var(--border);
   --elev-4-shadow: var(--elevation-4);
+}
+
+/* CHAT-16: an archived chat's row reads at the same size as the kit's compact thread rows (small text), not the page's body size. */
+[data-slot="chat-archived-row"] > button {
+  font-size: var(--text-sm, 0.875rem);
+  line-height: var(--text-sm--line-height, 1.25rem);
 }

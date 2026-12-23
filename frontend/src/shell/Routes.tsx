@@ -659,8 +659,8 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     <ChatHeaderDataProvider>
       {onPhone && !phoneChat && !onStudio ? <PhoneNav variant="floating" inset="pro" activePill="wide" labels="primary" entries={[
         { to: "/", icon: "home", label: i18n._({ id: "Home", message: "Home" }) },
+        { to: "/chat", icon: "message-circle", label: i18n._({ id: "Chat", message: "Chat" }) },
         { to: "/media", icon: "cast", label: i18n._({ id: "Media", message: "Media" }) },
-        { to: ALL_APPS_PATH, icon: "palette", label: i18n._({ id: "Create", message: "Create" }) },
         { to: "/files", icon: "folder", label: i18n._({ id: "Library", message: "Library" }) },
       ]} /> : null}
       <BrowserAlerts person={person} />

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { flushPendingChatDeletes } from "@/apps/chat/chatDeleteUndo";
 import { afterEach, beforeEach, describe, expect, jest, mock, test } from "bun:test";
 import type { ReactElement } from "react";
@@ -656,6 +657,51 @@ describe("ChatPage (SHELL-02's slice 2: the thread list)", () => {
       fireEvent.click(view.getByRole("button", { name: "Restore Old taxes" }));
       await waitFor(() => expect(view.calls.some((call) => call.method === "PATCH" && call.url.includes("conv-archived-1") && call.body === JSON.stringify({ archived: false }))).toBe(true));
     } finally { view.restore(); }
+  });
+
+  test("CHAT-16: the phone list drawer lists chats and Archived, an archived row looks like a normal row, and an untitled one reads New Chat", async () => {
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    const fetchStub = stubSearchRows([
+      { ...searchRows[0], id: "conv-archived-1", title: "Old taxes", archived: true },
+      { ...searchRows[0], id: "conv-archived-2", title: "", archived: true },
+    ]);
+    try {
+      const view = renderPage(<MemoryRouter initialEntries={["/chat"]}><ChatPage person={makePerson()} /></MemoryRouter>);
+      await view.findByLabelText("Message input");
+      fireEvent.click(view.getByRole("button", { name: "Show threads" }));
+      const dialog = (await view.findByRole("heading", { name: "Conversations" })).closest('[role="dialog"]') as HTMLElement;
+      await within(dialog).findByText("Garden pinned");
+      expect(within(dialog).getByRole("button", { name: "New chat" })).toBeTruthy();
+      // The drawer's list is never inside a box the kit hides below lg (the drawer was blank on a phone while it was).
+      for (let node: HTMLElement | null = within(dialog).getByText("Garden pinned"); node && node !== dialog; node = node.parentElement) {
+        expect(node.className.split(/\s+/)).not.toContain("hidden");
+      }
+      fireEvent.click(within(dialog).getByRole("button", { name: /Archived \(2\)/ }));
+      const archived = await within(dialog).findByRole("list", { name: "Archived chats" });
+      const rows = Array.from(archived.querySelectorAll<HTMLElement>('[data-slot="chat-archived-row"]'));
+      expect(rows).toHaveLength(2);
+      const normal = dialog.querySelector<HTMLElement>('[data-slot="aui_thread-list-item"]')!;
+      const normalTitle = normal.querySelector<HTMLElement>('[data-slot="aui_thread-list-item-title"]')!;
+      for (const row of rows) {
+        // Same height, radius and font size as the compact rows of the normal list.
+        for (const token of ["h-9", "min-h-9", "rounded-lg"]) expect(normal.className).toContain(token);
+        for (const token of ["h-9", "min-h-9", "rounded-lg"]) expect(row.className).toContain(token);
+        const title = row.querySelector<HTMLElement>('[data-slot="chat-archived-row-title"]')!;
+        expect(readFileSync(new URL("../tokens.css", import.meta.url), "utf8")).toMatch(/\[data-slot="chat-archived-row"\] > button \{[^}]*font-size: var\(--text-sm[,)]/);
+        expect(title.className).toContain("truncate");
+        expect(normalTitle.className).toContain("truncate");
+        expect(row.className).not.toContain("min-h-12");
+      }
+      expect(rows[1]!.textContent).toContain("New Chat");
+      expect(within(dialog).getByRole("button", { name: "Restore Old taxes" })).toBeTruthy();
+      // Choosing an archived row closes the drawer.
+      fireEvent.click(within(archived).getByText("Old taxes"));
+      await waitFor(() => expect(view.queryByRole("heading", { name: "Conversations" })).toBeNull());
+    } finally {
+      fetchStub.restore();
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: originalWidth });
+    }
   });
 
   test("the column reads Spanish when es is active: Buscar chats, Chat nuevo and the Conversaciones region", async () => {

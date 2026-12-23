@@ -22,6 +22,7 @@ import { RetryWithCurrentCompanionSetterContext } from "@/apps/chat/chatThreadCo
 import { PageContext } from "@/shell/pages/chatProjectPageContext";
 import { isThreadPinned, ThreadListItems, ThreadListRoot, type ThreadListProjects } from "@maipai/ui/src/elements/thread-list.aui";
 import { SectionSidebar, SectionSidebarShowButton } from "@maipai/ui/src/primitives/SectionSidebar";
+import { SidebarProvider } from "@maipai/ui/src/dashboard/components/ui/sidebar";
 import type { ProjectSettingsValue } from "@maipai/ui/src/elements/project-settings";
 import { MarkdownDocument } from "@/shell/pages/MarkdownDocument";
 import { codeApi } from "@/apps/code/codeApi";
@@ -60,7 +61,6 @@ import type { Conversation } from "@maipai/spec/gen/ts/conversation.js";
 import { createChatModelAdapter } from "@/apps/chat/chatModelAdapter";
 import { consumeSupersedes, setPendingSupersedes } from "@/apps/chat/chatEditSupersedes";
 import { consumeComposerHint } from "@/apps/chat/chatComposerHint";
-import { List } from "@maipai/ui/src/primitives/List";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@maipai/ui/src/ui/collapsible";
 import { CHAT_DELETE_RESTORED_EVENT, createChatThreadListAdapter, needsTitleCatchUp, resumeClosedConversation, setPendingChatFolder } from "@/apps/chat/chatThreadListAdapter";
 import { clearSubmittedFeedback, createChatFeedbackAdapter } from "@/apps/chat/chatActionBar";
@@ -1603,14 +1603,20 @@ export function ChatPage({ person }: { person: Roster }) {
         <Collapsible data-slot="chat-archived">
           <CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm">{i18n._({ id: "Archived ({count})", message: "Archived ({count})", values: { count: archivedChats.length } })}</Button></CollapsibleTrigger>
           <CollapsibleContent>
-            <List
-              items={archivedChats}
-              getKey={(item) => item.id}
-              renderItem={(item) => item.title || i18n._({ id: "New chat", message: "New chat" })}
-              onSelect={(item) => void runtime.threads.switchToThread(item.id)}
-              label={i18n._({ id: "Archived chats", message: "Archived chats" })}
-              renderAction={(item) => <Button type="button" variant="ghost" size="sm" aria-label={i18n._({ id: "Restore {name}", message: "Restore {name}", values: { name: item.title || i18n._({ id: "New chat", message: "New chat" }) } })} onClick={() => void runtime.threads.getItemById(item.id).unarchive()}>{i18n._({ id: "Restore", message: "Restore" })}</Button>}
-            />
+            {/* CHAT-16: rows are drawn at the normal list's compact size (36px, small text, same untitled name), not the kit List's 48px rows. */}
+            <ul aria-label={i18n._({ id: "Archived chats", message: "Archived chats" })} className="flex list-none flex-col p-0">
+              {archivedChats.map((item) => {
+                const name = item.title || i18n._({ id: "ui.New Chat", message: "New Chat" });
+                return (
+                  <li key={item.id} data-slot="chat-archived-row" className="group relative flex h-9 min-h-9 items-center rounded-lg hover:bg-muted has-focus-visible:bg-muted">
+                    <button type="button" className="flex h-full min-w-0 flex-1 items-center rounded-lg px-2.5 text-start outline-none focus-visible:ring-1 focus-visible:ring-ring/50" onClick={() => { void runtime.threads.switchToThread(item.id); setSheetOpen(false); }}>
+                      <span data-slot="chat-archived-row-title" className="min-w-0 flex-1 truncate">{name}</span>
+                    </button>
+                    <Button type="button" variant="ghost" size="sm" aria-label={i18n._({ id: "Restore {name}", message: "Restore {name}", values: { name } })} onClick={() => void runtime.threads.getItemById(item.id).unarchive()}>{i18n._({ id: "Restore", message: "Restore" })}</Button>
+                  </li>
+                );
+              })}
+            </ul>
           </CollapsibleContent>
         </Collapsible>
       ) : null}
@@ -2048,7 +2054,8 @@ export function ChatPage({ person }: { person: Roster }) {
               <SheetTitle>{i18n._({ id: "Conversations", message: "Conversations" })}</SheetTitle>
               <SheetDescription>{i18n._({ id: "Past conversations", message: "Past conversations" })}</SheetDescription>
             </SheetHeader>
-            <SectionSidebar standalone density="compact" headerActions={<TooltipIconButton tooltip={i18n._({ id: "Chat settings", message: "Chat settings" })} data-slot="chat-column-icon" asChild><Link to={CHAT_SETTINGS_PATH} aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })}><VoiceSettingsIcon className="size-4.5" /></Link></TooltipIconButton>} search={{ value: column.search, onChange: column.setSearch, label: i18n._({ id: "Search chats", message: "Search chats" }) }} primaryAction={newChatAction} sidebarProps={{ id: "next-chat-threads", "data-slot": "chat-rail", "aria-label": i18n._({ id: "Conversations", message: "Conversations" }), role: "region", "data-chat-column-mobile": "" }} body={threadSidebarBody} />
+            {/* CHAT-16: not `standalone`: that column is hidden below lg, which left this phone drawer blank. The drawer brings its own provider. */}
+            <SidebarProvider keyboardShortcut={false}><SectionSidebar density="compact" headerActions={<TooltipIconButton tooltip={i18n._({ id: "Chat settings", message: "Chat settings" })} data-slot="chat-column-icon" asChild><Link to={CHAT_SETTINGS_PATH} aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })}><VoiceSettingsIcon className="size-4.5" /></Link></TooltipIconButton>} search={{ value: column.search, onChange: column.setSearch, label: i18n._({ id: "Search chats", message: "Search chats" }) }} primaryAction={newChatAction} sidebarProps={{ id: "next-chat-threads", "data-slot": "chat-rail", "aria-label": i18n._({ id: "Conversations", message: "Conversations" }), role: "region", "data-chat-column-mobile": "", className: "w-full pe-10" }} body={threadSidebarBody} /></SidebarProvider>
           </SheetContent>
         </Sheet>
         {/* CANVAS-SHEET-DESKTOP-01 (fixes #183): `open` is gated on

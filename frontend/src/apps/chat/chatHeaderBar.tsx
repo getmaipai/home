@@ -235,6 +235,10 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     </Dialog>
   );
 
+  const companionId = data.conversationExists ? data.companionId : data.companionId ?? data.defaultCompanionId ?? null;
+  const selectedName = data.companions.find(({ id }) => id === companionId)?.name ?? data.companionName;
+  // CHAT-16: a phone has no column beside the chat, so the list opens from a visible button (the same sheet the desktop column becomes).
+  const openList = inBar ? data.onToggleSheet : onHistory;
   const exportItems = data.conversationExists === true && data.conversationId ? <>
     <DropdownMenuItem onClick={() => void downloadChatExport(data.conversationId!, "md")}><DownloadIcon className="size-4" />{i18n._({ id: "Export chat as Markdown", message: "Export chat as Markdown" })}</DropdownMenuItem>
     <DropdownMenuItem onClick={() => void downloadChatExport(data.conversationId!, "txt")}><DownloadIcon className="size-4" />{i18n._({ id: "Export chat as text", message: "Export chat as text" })}</DropdownMenuItem>
@@ -243,6 +247,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const actions = (
     <>
       {trailing}
+      {onPhone && openList && (shells || companionId) ? <Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} aria-controls="next-chat-threads" onClick={openList}><HistoryIcon className="size-[18px]" /></Button> : null}
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={i18n._({ id: "Conversation actions", message: "Conversation actions" })}><MoreIcon className="size-[18px]" /></Button>
@@ -262,8 +267,6 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
       <Dialog open={startWorkspaceOpen} onOpenChange={setStartWorkspaceOpen}><DialogContent size="lg"><DialogHeader><DialogTitle>{i18n._({ id: "New session", message: "New session" })}</DialogTitle></DialogHeader><NewSession conversationId={data.conversationId} onStarted={() => setStartWorkspaceOpen(false)} /></DialogContent></Dialog>
     </>
   );
-  const companionId = data.conversationExists ? data.companionId : data.companionId ?? data.defaultCompanionId ?? null;
-  const selectedName = data.companions.find(({ id }) => id === companionId)?.name ?? data.companionName;
   if (shells || companionId) {
     return (
       <>
