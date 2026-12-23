@@ -37,6 +37,20 @@ bash scripts/jobs/job.sh list | audit [n] | orphans [--stop]
   by their working folder. `orphans --stop` stops only recorded ones whose pid still runs the recorded command. Anything else is
   listed and left alone.
 
+## Memory watch for one command: `bash scripts/jobs/mem-watch.sh` (OPS-10)
+
+Use it for a heavy command that does not go through `job.sh`: `bash scripts/jobs/mem-watch.sh -- <command...>`.
+
+- **Refuses to start** (exit 75, one sentence) when free memory is under `MAIPAI_MEMWATCH_MIN_FREE_GB` (default 8) or memory pressure
+  is not normal. The pressure check is `hostmem_gate` in `scripts/lib/hostmem.sh`, the same one `check.sh` and the lander use.
+  `MAIPAI_MEMORY_GATE=off` skips both start checks.
+- **Watches while it runs.** Every `MAIPAI_MEMWATCH_INTERVAL_S` seconds (default 10) it reads pressure and the command's resident memory.
+  At critical pressure, or over `MAIPAI_MEMWATCH_MAX_GB` (default 12), it stops the command's own process group (TERM, then KILL
+  after 5 s), prints one sentence and exits 76. It signals that group id only, never by process name.
+- **Otherwise** it exits with the command's own exit code.
+
+Test: `bun test scripts/jobs/memWatch.test.ts`.
+
 ## The dev checkout: one book, like a library (DEV-CHECKOUT-01, 2026-11-12)
 
 Why: on 2026-11-12 development fought itself for memory (four dev hubs, a 61.5 GB video job, swap at 14.9 of 16 GB), and a budget, a

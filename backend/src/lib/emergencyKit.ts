@@ -7,10 +7,10 @@
 // unchanged key is not the risky operation here (rotating it would be,
 // and nothing here does that).
 //
-// backupCrypto.ts's own header names exactly this gap: "2.5's real
-// design prints this key as part of an 'emergency kit' at setup... until
-// then it lives in the same keystore the pepper does... just not yet
-// shown to anyone." This is that kit, finally shown.
+// The kit exists because the backup key lives only in this hub's keystore
+// (lib/backupCrypto.ts): without a copy kept elsewhere, a dead drive takes
+// the key and every backup it could open. GET /api/backups/emergency-kit
+// returns the kit on request, so an owner can view it again at any time.
 import { getOrCreateHexKey } from "@/lib/keystore";
 import { BACKUP_KEY_NAME } from "@/lib/backupCrypto";
 import { getHubInstanceId, getHubName } from "@/lib/hubIdentity";
