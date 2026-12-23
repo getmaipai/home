@@ -793,6 +793,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingTestStamp.ts` | testCommandFor, summarizeTestOutput |
 | `backend/src/lib/codingTranscript.ts` | appendCodingMessage, replaceCodingMessageParts, listCodingMessages, listCodingMessagesAfter, pageCodingMessages, lastErrorStopCode |
 | `backend/src/lib/codingTranscriptImport.ts` | CODE_TRANSCRIPT_SHADOW, codeTranscriptShadow, setCodeTranscriptShadowForTest, importCodingTranscript |
+| `backend/src/lib/codingTranscriptMove.ts` | TRANSCRIPT_MOVE_TOOL, DEFAULT_MOVE_BATCH, MAX_MOVE_BATCH, transcriptMoveCountsFor, transcriptMoveCounts, runTranscriptMove |
 | `backend/src/lib/codingTranscriptTurns.ts` | mapTranscriptToTurns |
 | `backend/src/lib/codingTurns.ts` | CodingTurnError, setCodingRuntime, DEFAULT_MESSAGE_MINUTES, __setBudgetMsForTests, messageBudgetMs, DEFAULT_MAX_SESSIONS |
 | `backend/src/lib/codingUnattended.ts` | nextAction, branchNameFor, commitMessageFor, isPushCommand |
