@@ -26,6 +26,6 @@ export function ChatWorkspaceQueue() {
   };
   return <>
     <MessageQueue width="fill" running={i18n._({ id: "The workspace is busy", message: "The workspace is busy" })} queued={queued.map((q) => ({ id: q.id, text: queuedWords(q.text) }))} onCancel={(id) => void remove(id)} onSendNow={(id) => void sendNow(id)} />
-    <span className="flex flex-wrap gap-2">{queued.map((q) => <Button key={q.id} variant="ghost" size="sm" aria-label={i18n._({ id: "Edit \"{text}\"", message: "Edit \"{text}\"", values: { text: queuedWords(q.text) } })} onClick={() => void edit(q)}>{i18n._({ id: "Edit", message: "Edit" })}</Button>)}</span>
+    <span className="flex flex-wrap gap-2">{queued.map((q, i) => <Button key={q.id} variant="ghost" size="sm" aria-label={i18n._({ id: "Edit \"{text}\"", message: "Edit \"{text}\"", values: { text: queuedWords(q.text) } })} onClick={() => void edit(q)}>{i18n._({ id: "Edit {n}", message: "Edit {n}", values: { n: i + 1 } })}</Button>)}</span>
   </>;
 }

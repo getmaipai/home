@@ -12564,7 +12564,6 @@ msgstr ""
 #: src/apps/memory/PersonMemories.tsx:121
 #: src/apps/settings/CameraAlertsSettings.tsx:48
 #: src/apps/settings/VoiceManagerSection.tsx:125
-#: src/shell/ChatWorkspaceQueue.tsx:29
 #: src/shell/library/LibraryViewer.tsx:114
 #: src/shell/library/TranscriptPanel.tsx:288
 #: src/shell/library/TranscriptPanel.tsx:554
@@ -12580,6 +12579,11 @@ msgstr "Editar"
 #: src/shell/ChatWorkspaceQueue.tsx:29
 msgid "Edit \"{text}\""
 msgstr "Editar \"{text}\""
+
+#. js-lingui-explicit-id
+#: src/shell/ChatWorkspaceQueue.tsx:29
+msgid "Edit {n}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ProjectsPage.tsx:200
