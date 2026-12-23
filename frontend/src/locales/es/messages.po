@@ -288,8 +288,9 @@ msgstr "{count, plural, one {No se pudo restaurar # archivo: {reason}.} other {N
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalItem.tsx:18
+#, needs-review
 msgid "{count, plural, one {# day in a row} other {# days in a row}}"
-msgstr ""
+msgstr "{count, plural, one {# día seguido} other {# días seguidos}}"
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryTrash.tsx:41
@@ -521,8 +522,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:197
+#, needs-review
 msgid "{count} failed"
-msgstr ""
+msgstr "{count} con error"
 
 #. js-lingui-explicit-id
 #: src/shell/ChatWorkspaceCards.tsx:32
@@ -579,8 +581,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:197
+#, needs-review
 msgid "{count} running"
-msgstr ""
+msgstr "{count} en curso"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicComposer.tsx:265
@@ -2488,8 +2491,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:42
+#, needs-review
 msgid "A private browser that runs on your hub. Watch it, or take over to sign in."
-msgstr ""
+msgstr "Un navegador privado que funciona en tu hub. Míralo o toma el control para iniciar sesión."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2507
@@ -2593,8 +2597,9 @@ msgstr "Una imagen más nítida, un poco más lenta."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:249
+#, needs-review
 msgid "A short description"
-msgstr ""
+msgstr "Una descripción corta"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:102
@@ -2968,18 +2973,21 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:226
+#, needs-review
 msgid "Activity could not load. Check that this computer is online, then try again."
-msgstr ""
+msgstr "No se pudo cargar la actividad. Revisa que este equipo tenga conexión y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2422
+#, needs-review
 msgid "setting.ui.activity_seen_at.label"
-msgstr ""
+msgstr "Última vez que viste la actividad (avanzado)"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:188
+#, needs-review
 msgid "Activity was not cleared"
-msgstr ""
+msgstr "No se borró la actividad"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastSegmentsPage.tsx:11
@@ -3041,8 +3049,9 @@ msgstr "Añade algunos descriptores más, como el ánimo o el género."
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalsPage.tsx:42
+#, needs-review
 msgid "Add a goal"
-msgstr ""
+msgstr "Agregar una meta"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicComposer.tsx:295
@@ -3199,8 +3208,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalForm.tsx:32
+#, needs-review
 msgid "Add goal"
-msgstr ""
+msgstr "Agregar meta"
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:122
@@ -3389,8 +3399,9 @@ msgstr "Añadiendo"
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:245
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:247
+#, needs-review
 msgid "Adding the picture"
-msgstr ""
+msgstr "Agregando la imagen"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicComposerMode.ts:173
@@ -3424,8 +3435,9 @@ msgstr "Dirección"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1148
+#, needs-review
 msgid "setting.mail.send_allowlist.help"
-msgstr ""
+msgstr "Direcciones o dominios completos (por ejemplo @escuela.example.org), una por línea o separadas por comas. Si hay entradas, Home no enviará correo a nadie más, aunque digas que sí. Vacío significa que no hay otro límite."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:719
@@ -3843,8 +3855,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalItem.tsx:41
+#, needs-review
 msgid "Aiming for {date}"
-msgstr ""
+msgstr "Para el {date}"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmRecordRow.tsx:33
@@ -3995,8 +4008,9 @@ msgstr "Todo bien"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:19
+#, needs-review
 msgid "All good."
-msgstr ""
+msgstr "Todo bien."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:316
@@ -4797,8 +4811,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:165
+#, needs-review
 msgid "Approved"
-msgstr ""
+msgstr "Aprobado"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:281
@@ -5351,8 +5366,9 @@ msgstr "Retroceder 10 segundos"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:46
+#, needs-review
 msgid "Back to Activity"
-msgstr ""
+msgstr "Volver a Actividad"
 
 #. js-lingui-explicit-id
 #: src/shell/music/MusicPlayerBar.tsx:351
@@ -6180,8 +6196,9 @@ msgstr "Trae una canción para cambiar su estilo, quitar las voces, separar los 
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:245
+#, needs-review
 msgid "Bring it to life"
-msgstr ""
+msgstr "Dale vida"
 
 #. js-lingui-explicit-id
 #: src/apps/code/ActivityTab.tsx:31
@@ -6308,8 +6325,9 @@ msgstr "Botones de al menos 48 píxeles de ancho."
 #: src/apps/settings/WithoutAsking.tsx:43
 #: src/apps/settings/WithoutAsking.tsx:44
 #: src/apps/settings/WithoutAsking.tsx:45
+#, needs-review
 msgid "buying"
-msgstr ""
+msgstr "comprar"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/TaskGrants.tsx:44
@@ -6333,13 +6351,15 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:66
+#, needs-review
 msgid "Call {number}"
-msgstr ""
+msgstr "Llamar al {number}"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:65
+#, needs-review
 msgid "Call sheet"
-msgstr ""
+msgstr "Hoja de llamadas"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:29
@@ -6729,8 +6749,9 @@ msgstr "Celsius"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:20
+#, needs-review
 msgid "Certainly."
-msgstr ""
+msgstr "Por supuesto."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:76
@@ -6951,8 +6972,9 @@ msgstr "Cambiando la voz…"
 #: src/apps/settings/WithoutAsking.tsx:59
 #: src/apps/settings/WithoutAsking.tsx:60
 #: src/apps/settings/WithoutAsking.tsx:61
+#, needs-review
 msgid "changing things"
-msgstr ""
+msgstr "cambiar cosas"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CameraAlertsSettings.tsx:63
@@ -7374,8 +7396,9 @@ msgstr "Comprueba que el Stack de MaiPai se ejecuta en Reparaciones."
 #: src/shell/pages/ActivityPage.tsx:204
 #: src/shell/pages/ActivityPage.tsx:216
 #: src/shell/pages/ActivityPage.tsx:219
+#, needs-review
 msgid "Check that this computer is online, then try again."
-msgstr ""
+msgstr "Revisa que este equipo tenga conexión y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/EnginesPage.tsx:122
@@ -7727,8 +7750,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:242
+#, needs-review
 msgid "Choose a picture or short video"
-msgstr ""
+msgstr "Elige una imagen o un video corto"
 
 #. js-lingui-explicit-id
 #: src/shell/MediaPickerDialog.tsx:55
@@ -7888,8 +7912,9 @@ msgstr "Elige archivos para añadir"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/WithoutAsking.tsx:27
+#, needs-review
 msgid "Choose for each kind of change: do it at once, ask first, or never. Safety checks may still ask first."
-msgstr ""
+msgstr "Elige para cada tipo de cambio: hacerlo de inmediato, preguntar antes o nunca. Las revisiones de seguridad aún pueden preguntar antes."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/StorageStep.tsx:23
@@ -8017,8 +8042,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:235
+#, needs-review
 msgid "Choose this conversation only, or everything from this sender."
-msgstr ""
+msgstr "Elige solo esta conversación o todo lo de este remitente."
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:138
@@ -8464,8 +8490,9 @@ msgstr "Borrar todo"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:259
+#, needs-review
 msgid "Clear all finished activity?"
-msgstr ""
+msgstr "¿Borrar toda la actividad terminada?"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/StoragePage.tsx:236
@@ -8529,8 +8556,9 @@ msgstr "Borrar la búsqueda"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:30
+#, needs-review
 msgid "Clear this"
-msgstr ""
+msgstr "Borrar esto"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/StoragePage.tsx:133
@@ -8588,8 +8616,9 @@ msgstr "Secciones del reloj"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:134
+#, needs-review
 msgid "Clock style"
-msgstr ""
+msgstr "Estilo del reloj"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceBox.tsx:22
@@ -8870,8 +8899,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:248
+#, needs-review
 msgid "Colours from the picture"
-msgstr ""
+msgstr "Colores de la imagen"
 
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:54
@@ -9041,8 +9071,9 @@ msgstr "Completado"
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:131
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:15
+#, needs-review
 msgid "Complexity"
-msgstr ""
+msgstr "Complejidad"
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSessionChoices.tsx:56
@@ -9198,8 +9229,9 @@ msgstr "Conectando"
 #: src/apps/settings/WithoutAsking.tsx:67
 #: src/apps/settings/WithoutAsking.tsx:68
 #: src/apps/settings/WithoutAsking.tsx:69
+#, needs-review
 msgid "connecting devices"
-msgstr ""
+msgstr "conectar dispositivos"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:106
@@ -9431,8 +9463,9 @@ msgstr "Retención del historial de conversación"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:207
+#, needs-review
 msgid "Conversation muted"
-msgstr ""
+msgstr "Conversación silenciada"
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:310
@@ -9997,8 +10030,9 @@ msgstr "No se pudieron exportar esas memorias. Revisa tu conexión e inténtalo 
 #: src/shell/pages/ActivityPage.tsx:219
 #: src/shell/pages/HouseholdApprovals.tsx:47
 #: src/shell/pages/musicSongStatus.tsx:37
+#, needs-review
 msgid "Could not finish"
-msgstr ""
+msgstr "No se pudo terminar"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/RepairsPage.tsx:76
@@ -10332,8 +10366,9 @@ msgstr "No se pudo cargar la página de privacidad."
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalReviews.tsx:11
+#, needs-review
 msgid "Could not load the review notes. Check your connection and try again."
-msgstr ""
+msgstr "No se pudieron cargar las notas de revisión. Revisa tu conexión y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotCards.tsx:25
@@ -10471,8 +10506,9 @@ msgstr "No pudimos cargar tu hogar. Recarga Home para intentarlo de nuevo."
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalsPage.tsx:55
+#, needs-review
 msgid "Could not load your goals. Check your connection and try again."
-msgstr ""
+msgstr "No se pudieron cargar tus metas. Revisa tu conexión y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:135
@@ -10775,8 +10811,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/WithoutAsking.tsx:23
+#, needs-review
 msgid "Could not remove that rule."
-msgstr ""
+msgstr "No se pudo quitar esa regla. Vuelve a intentarlo."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:121
@@ -11046,8 +11083,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PronunciationsEditor.tsx:45
+#, needs-review
 msgid "Could not save the pronunciations. Try again."
-msgstr ""
+msgstr "No se pudieron guardar las pronunciaciones. Vuelve a intentarlo."
 
 #. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:34
@@ -11763,8 +11801,9 @@ msgstr "Minutos diarios de Medios"
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalForm.tsx:27
+#, needs-review
 msgid "Daily practice (optional)"
-msgstr ""
+msgstr "Práctica diaria (opcional)"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:78
@@ -11797,8 +11836,9 @@ msgstr "Minutos diarios de Servicios"
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalItem.tsx:45
+#, needs-review
 msgid "Daily: {practice}"
-msgstr ""
+msgstr "Diario: {practice}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:44
@@ -12387,8 +12427,9 @@ msgstr ""
 #: src/apps/settings/WithoutAsking.tsx:53
 #: src/apps/settings/WithoutAsking.tsx:54
 #: src/apps/settings/WithoutAsking.tsx:55
+#, needs-review
 msgid "deleting things"
-msgstr ""
+msgstr "borrar cosas"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:203
@@ -12481,8 +12522,9 @@ msgstr "Describe la nueva portada"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:240
+#, needs-review
 msgid "Describe the personality"
-msgstr ""
+msgstr "Describe la personalidad"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicComposerMode.ts:74
@@ -12512,8 +12554,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:240
+#, needs-review
 msgid "Describe the synth you have in mind"
-msgstr ""
+msgstr "Describe el synth que tienes en mente"
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSession.tsx:211
@@ -12676,8 +12719,9 @@ msgstr "Clave de diagnósticos. "
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:270
+#, needs-review
 msgid "Dials"
-msgstr ""
+msgstr "Controles"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:38
@@ -12911,8 +12955,9 @@ msgstr "¿Hay algo que arreglar?"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/WithoutAsking.tsx:40
+#, needs-review
 msgid "Does it without asking"
-msgstr ""
+msgstr "Lo hace sin preguntar"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:41
@@ -13008,8 +13053,9 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalItem.tsx:48
 #: src/apps/goals/GoalItem.tsx:49
+#, needs-review
 msgid "Done today"
-msgstr ""
+msgstr "Hecho hoy"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/PackSection.tsx:139
@@ -13212,8 +13258,9 @@ msgstr "Se genera un elemento de Reparaciones una vez que el espacio libre en el
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:241
+#, needs-review
 msgid "Draft"
-msgstr ""
+msgstr "Borrador"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:173
@@ -13226,13 +13273,15 @@ msgstr "Borrador · necesita un retrato"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:30
+#, needs-review
 msgid "Draft a reply"
-msgstr ""
+msgstr "Redactar una respuesta"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:30
+#, needs-review
 msgid "Draft a reply: {item}"
-msgstr ""
+msgstr "Redactar una respuesta: {item}"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/RoutineDraftView.tsx:72
@@ -13248,8 +13297,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:241
+#, needs-review
 msgid "Drafting"
-msgstr ""
+msgstr "Redactando"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:309
@@ -13344,8 +13394,9 @@ msgstr "Drogas, alcohol, apuestas y retos"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:16
+#, needs-review
 msgid "Dry"
-msgstr ""
+msgstr "Seco"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1067
@@ -13406,8 +13457,9 @@ msgstr ""
 #: src/shell/pages/ActivityPage.tsx:45
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:40
 #: src/shell/pages/settings/RuntimeSkillHistory.tsx:36
+#, needs-review
 msgid "Earlier"
-msgstr ""
+msgstr "Antes"
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:410
@@ -13680,8 +13732,9 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:132
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:15
+#, needs-review
 msgid "Engagement"
-msgstr ""
+msgstr "Participación"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/performance/TurnsByEngineBody.tsx:34
@@ -14219,8 +14272,9 @@ msgstr "Todo lo que MaiPai recuerda sobre ellos, cada conversación que tuvieron
 
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:31
+#, needs-review
 msgid "Everything set to run later: schedules, watches, routines and reminders."
-msgstr ""
+msgstr "Todo lo que está programado para después: horarios, vigilancias, rutinas y recordatorios."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicWorkspacePage.tsx:157
@@ -14302,8 +14356,9 @@ msgstr "Todo, con imágenes"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:275
+#, needs-review
 msgid "Examples"
-msgstr ""
+msgstr "Ejemplos"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/TaskGrants.tsx:65
@@ -14697,8 +14752,9 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:133
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:15
+#, needs-review
 msgid "Filler density"
-msgstr ""
+msgstr "Cantidad de muletillas"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:305
@@ -15109,8 +15165,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:210
+#, needs-review
 msgid "Follow-ups are off"
-msgstr ""
+msgstr "Los seguimientos están desactivados"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1164
@@ -15379,14 +15436,16 @@ msgstr "Olvidando…"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:20
+#, needs-review
 msgid "Formal"
-msgstr ""
+msgstr "Formal"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:130
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:15
+#, needs-review
 msgid "Formality"
-msgstr ""
+msgstr "Formalidad"
 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:198
@@ -16193,8 +16252,9 @@ msgstr "Dar acceso"
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalForm.tsx:17
+#, needs-review
 msgid "Give the goal a title."
-msgstr ""
+msgstr "Ponle un título a la meta."
 
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:33
@@ -16257,8 +16317,9 @@ msgstr "Da a la búsqueda web su propia elección. Igual que la elección del ho
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:14
+#, needs-review
 msgid "Glad to."
-msgstr ""
+msgstr "Con gusto."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/SiteBlocksSection.tsx:75
@@ -16332,19 +16393,22 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalForm.tsx:23
+#, needs-review
 msgid "Goal"
-msgstr ""
+msgstr "Meta"
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalsPage.tsx:30
+#, needs-review
 msgid "Goal deleted."
-msgstr ""
+msgstr "Meta eliminada."
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalsPage.tsx:41
 #: src/shell/coreLabels.ts:24
+#, needs-review
 msgid "Goals"
-msgstr ""
+msgstr "Metas"
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalsPage.tsx:44
@@ -16390,8 +16454,9 @@ msgstr "Buenos días, {displayName}"
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:196
 #: src/shell/pages/MadePage.tsx:36
+#, needs-review
 msgid "Good to know"
-msgstr ""
+msgstr "Bueno saberlo"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/accountsApi.ts:67
@@ -16431,13 +16496,15 @@ msgstr "Entendido"
 #. js-lingui-explicit-id
 #: src/apps/settings/WithoutAsking.tsx:72
 #: src/apps/settings/WithoutAsking.tsx:73
+#, needs-review
 msgid "granting computer access"
-msgstr ""
+msgstr "dar acceso al equipo"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:18
+#, needs-review
 msgid "Great!"
-msgstr ""
+msgstr "Genial."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:455
@@ -16566,16 +16633,18 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PronunciationsEditor.tsx:68
+#, needs-review
 msgid "Hear {value}"
-msgstr ""
+msgstr "Escuchar {value}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PronunciationsEditor.tsx:68
 #: src/apps/settings/PronunciationsEditor.tsx:79
 #: src/apps/settings/VoiceLibraryBrowser.tsx:251
 #: src/shell/pages/companionFlow/PackSection.tsx:48
+#, needs-review
 msgid "Hear it"
-msgstr ""
+msgstr "Escúchalo"
 
 #. js-lingui-explicit-id
 #: src/shell/skip/SkipControls.tsx:28
@@ -16596,8 +16665,9 @@ msgstr "Elige el modelo para el rol de Wakeword. Auto sigue el plan de configura
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:135
+#, needs-review
 msgid "Hedging"
-msgstr ""
+msgstr "Cautela"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/StatusPage.tsx:109
@@ -18004,8 +18074,9 @@ msgstr "Hogar"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:196
+#, needs-review
 msgid "Household activity"
-msgstr ""
+msgstr "Actividad del hogar"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
@@ -18096,8 +18167,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:69
+#, needs-review
 msgid "How did the call go?"
-msgstr ""
+msgstr "¿Cómo salió la llamada?"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:123
@@ -18439,8 +18511,9 @@ msgstr "Cuánto conservar"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:286
+#, needs-review
 msgid "How often"
-msgstr ""
+msgstr "Con qué frecuencia"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RoutingStatsSection.tsx:30
@@ -18647,8 +18720,9 @@ msgstr "Token de Hugging Face (para clonación de voz)"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:136
+#, needs-review
 msgid "Humor"
-msgstr ""
+msgstr "Humor"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DraftTestCasesSection.tsx:16
@@ -18877,8 +18951,9 @@ msgstr "Entendido"
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalForm.tsx:24
+#, needs-review
 msgid "I want to feel strong again."
-msgstr ""
+msgstr "Quiero volver a sentirme fuerte."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:223
@@ -19085,8 +19160,9 @@ msgstr "Conexiones entrantes"
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:176
 #: src/shell/pages/ActivityPage.tsx:177
+#, needs-review
 msgid "Inbox"
-msgstr ""
+msgstr "Bandeja de entrada"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/ChatSkillsSection.tsx:78
@@ -19225,8 +19301,9 @@ msgstr "Herencia de horas del hogar"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:138
+#, needs-review
 msgid "Initiative"
-msgstr ""
+msgstr "Iniciativa"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceBox.tsx:23
@@ -19530,18 +19607,21 @@ msgstr "Está compartido con todos del hogar."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:191
+#, needs-review
 msgid "It may have changed since. Refresh the page and try again."
-msgstr ""
+msgstr "Puede que haya cambiado desde entonces. Actualiza la página y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:194
+#, needs-review
 msgid "It may have finished already. Refresh the page and try again."
-msgstr ""
+msgstr "Puede que ya haya terminado. Actualiza la página y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:247
+#, needs-review
 msgid "It replaces the current starting picture, and the animations made from the old one are made again."
-msgstr ""
+msgstr "Reemplaza la imagen de inicio actual, y las animaciones hechas con la anterior se vuelven a hacer."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBanner.tsx:18
@@ -19562,8 +19642,9 @@ msgstr "Se detiene al momento y necesita un código nuevo para volver a conectar
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:77
+#, needs-review
 msgid "It stops where it is. The pages it read are not kept."
-msgstr ""
+msgstr "Se detiene donde está. Las páginas que leyó no se guardan."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiJobCardView.tsx:24
@@ -19750,13 +19831,15 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:32
+#, needs-review
 msgid "Keep a chore chart, a habit tracker or any small table, for the household or just you."
-msgstr ""
+msgstr "Lleva una lista de tareas, un registro de hábitos o cualquier tabla pequeña, para el hogar o solo para ti."
 
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:33
+#, needs-review
 msgid "Keep a goal and why it matters, review it with a guide, and mark a daily practice."
-msgstr ""
+msgstr "Guarda una meta y por qué importa, revísala con una guía y marca una práctica diaria."
 
 #. js-lingui-explicit-id
 #: src/apps/code/useSelfEditConfirm.tsx:38
@@ -19811,8 +19894,9 @@ msgstr "Conservar generados, o avisar cuando el almacenamiento total esté lleno
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:80
 #: src/shell/pages/ActivityPage.tsx:251
+#, needs-review
 msgid "Keep going"
-msgstr ""
+msgstr "Seguir"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:99
@@ -19891,8 +19975,9 @@ msgstr "Mantener la IA caliente"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:247
+#, needs-review
 msgid "Keep the current one"
-msgstr ""
+msgstr "Mantener la actual"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/StorageStep.tsx:184
@@ -21717,8 +21802,9 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:401
 #: src/shell/pages/ActivityPage.tsx:227
+#, needs-review
 msgid "Loading activity"
-msgstr ""
+msgstr "Cargando la actividad"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:346
@@ -22060,8 +22146,9 @@ msgstr "Cargando compañías"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:52
+#, needs-review
 msgid "Loading task…"
-msgstr ""
+msgstr "Cargando la tarea…"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:349
@@ -22721,8 +22808,9 @@ msgstr "Hecha aquí"
 
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:45
+#, needs-review
 msgid "Made in {app}."
-msgstr ""
+msgstr "Hecho en {app}."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:146
@@ -23122,8 +23210,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:243
+#, needs-review
 msgid "Make from a picture"
-msgstr ""
+msgstr "Crear desde una imagen"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:158
@@ -23323,8 +23412,9 @@ msgstr "Creando animaciones"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/WithoutAsking.tsx:75
+#, needs-review
 msgid "making changes"
-msgstr ""
+msgstr "hacer cambios"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:97
@@ -23340,8 +23430,9 @@ msgstr ""
 #: src/shell/activityRows.tsx:14
 #: src/shell/InstallDock.tsx:282
 #: src/shell/pages/musicSongStatus.tsx:37
+#, needs-review
 msgid "Making now"
-msgstr ""
+msgstr "Haciendo ahora"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/PackSection.tsx:20
@@ -23607,8 +23698,9 @@ msgstr "Marcar como toma preferida"
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalItem.tsx:55
+#, needs-review
 msgid "Mark done"
-msgstr ""
+msgstr "Marcar como hecho"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:83
@@ -24786,13 +24878,15 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:30
+#, needs-review
 msgid "Mute this conversation"
-msgstr ""
+msgstr "Silenciar esta conversación"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:30
+#, needs-review
 msgid "Mute this sender"
-msgstr ""
+msgstr "Silenciar a este remitente"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotBody.tsx:181
@@ -24927,8 +25021,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:199
+#, needs-review
 msgid "setting.coding.network_allowlist.help"
-msgstr ""
+msgstr "Escribe los sitios web que el ayudante de programación puede visitar, como pypi.org o registry.npmjs.org, uno por línea o separados por comas. Solo nombres exactos: sin comodines ni direcciones de red, 20 como máximo. Vacío significa que el ayudante de programación no tiene red. Los niños y los adolescentes nunca reciben esta lista. El motor debe admitirla para que tenga efecto; la línea de abajo dice si lo hace."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicCreateForm.ts:167
@@ -25980,13 +26075,15 @@ msgstr "Aún no hay archivos."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PronunciationsEditor.tsx:65
+#, needs-review
 msgid "No fixes yet. Add a word below, like Nguyen said as win."
-msgstr ""
+msgstr "Aún no hay correcciones. Agrega una palabra abajo, como Nguyen que se diga win."
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalsPage.tsx:53
+#, needs-review
 msgid "No goals yet. Add one, or ask in chat: \"I want to learn guitar\"."
-msgstr ""
+msgstr "Aún no hay metas. Agrega una o pídela en el chat: \"Quiero aprender guitarra\"."
 
 #. js-lingui-explicit-id
 #: src/apps/notes/NotesPage.tsx:147
@@ -26125,8 +26222,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:66
+#, needs-review
 msgid "No phone number was found. Open the page to look for one."
-msgstr ""
+msgstr "No se encontró ningún número de teléfono. Abre la página para buscar uno."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:14
@@ -26241,8 +26339,9 @@ msgstr "No se encontraron resultados."
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalReviews.tsx:12
+#, needs-review
 msgid "No reviews yet. Review this goal and the notes show here."
-msgstr ""
+msgstr "Aún no hay revisiones. Revisa esta meta y las notas aparecerán aquí."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:210
@@ -26967,8 +27066,9 @@ msgstr "Nota"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:16
+#, needs-review
 msgid "Noted."
-msgstr ""
+msgstr "Anotado."
 
 #. js-lingui-explicit-id
 #: src/apps/code/useCodingPanel.tsx:35
@@ -26976,8 +27076,9 @@ msgstr ""
 #: src/apps/notes/NotesPage.tsx:149
 #: src/apps/notes/NotesPage.tsx:204
 #: src/shell/coreLabels.ts:18
+#, needs-review
 msgid "Notes"
-msgstr ""
+msgstr "Notas"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:6
@@ -27012,8 +27113,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:184
+#, needs-review
 msgid "Nothing finished yet."
-msgstr ""
+msgstr "Aún no hay nada terminado."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:349
@@ -27297,8 +27399,9 @@ msgstr "Ahora: {current}. Después: {proposed}."
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalForm.tsx:28
+#, needs-review
 msgid "Nudge me at (optional)"
-msgstr ""
+msgstr "Avísame a las (opcional)"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1464
@@ -28349,8 +28452,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:15
+#, needs-review
 msgid "Ooh, fun."
-msgstr ""
+msgstr "Ah, qué divertido."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:112
@@ -28436,8 +28540,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:30
+#, needs-review
 msgid "Open conversation"
-msgstr ""
+msgstr "Abrir la conversación"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioView.tsx:106
@@ -28561,8 +28666,9 @@ msgstr "Abrir resultado"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:70
+#, needs-review
 msgid "Open selected source"
-msgstr ""
+msgstr "Abrir la fuente elegida"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/HousePage.tsx:46
@@ -28606,8 +28712,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:61
+#, needs-review
 msgid "Open task to answer"
-msgstr ""
+msgstr "Abrir la tarea para responder"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/stack/StackBrowserTab.tsx:21
@@ -28665,8 +28772,9 @@ msgstr "Abre tus ajustes"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:67
+#, needs-review
 msgid "Open: {hours}"
-msgstr ""
+msgstr "Abierto: {hours}"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:488
@@ -30024,13 +30132,15 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:273
+#, needs-review
 msgid "Pin dial: {dial}"
-msgstr ""
+msgstr "Fijar control: {dial}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:278
+#, needs-review
 msgid "Pin example: {phrase}"
-msgstr ""
+msgstr "Fijar ejemplo: {phrase}"
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:134
@@ -30136,8 +30246,9 @@ msgstr "Colocando tu personaje..."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:13
+#, needs-review
 msgid "Plain"
-msgstr ""
+msgstr "Sencillo"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:733
@@ -30775,8 +30886,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PronunciationsEditor.tsx:60
+#, needs-review
 msgid "Pronunciations"
-msgstr ""
+msgstr "Pronunciaciones"
 
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:50
@@ -30924,8 +31036,9 @@ msgstr "Cuantizado"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:59
+#, needs-review
 msgid "Questions"
-msgstr ""
+msgstr "Preguntas"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:53
@@ -31703,8 +31816,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2424
+#, needs-review
 msgid "setting.ui.activity_seen_at.does"
-msgstr ""
+msgstr "Recuerda cuándo esta persona vio su actividad por última vez."
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/RemindersPage.tsx:88
@@ -31850,8 +31964,9 @@ msgstr "¿Eliminar {title}?"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PronunciationsEditor.tsx:69
+#, needs-review
 msgid "Remove {value}"
-msgstr ""
+msgstr "Quitar {value}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:153
@@ -32106,8 +32221,9 @@ msgstr "Nombre cambiado."
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalItem.tsx:54
+#, needs-review
 msgid "Reopen"
-msgstr ""
+msgstr "Reabrir"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CloseAppsSettings.tsx:64
@@ -32270,13 +32386,15 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/ReplyAnnouncer.tsx:20
+#, needs-review
 msgid "Reply ready"
-msgstr ""
+msgstr "Respuesta lista"
 
 #. js-lingui-explicit-id
 #: src/shell/ReplyAnnouncer.tsx:20
+#, needs-review
 msgid "Reply ready from {name}"
-msgstr ""
+msgstr "Respuesta lista de {name}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PerformancePage.tsx:75
@@ -32589,8 +32707,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:69
+#, needs-review
 msgid "Result"
-msgstr ""
+msgstr "Resultado"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MicTestPage.tsx:50
@@ -32798,8 +32917,9 @@ msgstr "Revisa los pasos que Home completará."
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalItem.tsx:52
+#, needs-review
 msgid "Review this goal"
-msgstr ""
+msgstr "Revisar esta meta"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/McpConnectorsSection.tsx:80
@@ -32820,13 +32940,15 @@ msgstr "Revisado"
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalItem.tsx:56
+#, needs-review
 msgid "Reviews"
-msgstr ""
+msgstr "Revisiones"
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalItem.tsx:56
+#, needs-review
 msgid "Reviews ({count})"
-msgstr ""
+msgstr "Revisiones ({count})"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:72
@@ -33280,13 +33402,15 @@ msgstr "Reglas activadas:"
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalForm.tsx:27
+#, needs-review
 msgid "Run 2 km"
-msgstr ""
+msgstr "Correr 2 km"
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalForm.tsx:23
+#, needs-review
 msgid "Run a 10k"
-msgstr ""
+msgstr "Correr 10 km"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:84
@@ -33376,8 +33500,9 @@ msgstr ""
 #: src/apps/settings/WithoutAsking.tsx:64
 #: src/apps/settings/WithoutAsking.tsx:65
 #: src/apps/settings/WithoutAsking.tsx:66
+#, needs-review
 msgid "running commands"
-msgstr ""
+msgstr "ejecutar comandos"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:86
@@ -33480,8 +33605,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PronunciationsEditor.tsx:67
+#, needs-review
 msgid "said as"
-msgstr ""
+msgstr "se dice como"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotToldToday.tsx:19
@@ -33616,8 +33742,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalForm.tsx:32
+#, needs-review
 msgid "Save goal"
-msgstr ""
+msgstr "Guardar meta"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:154
@@ -33639,8 +33766,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:72
+#, needs-review
 msgid "Save outcome"
-msgstr ""
+msgstr "Guardar el resultado"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ConnectedAccounts.tsx:196
@@ -33897,8 +34025,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PronunciationsEditor.tsx:76
+#, needs-review
 msgid "Say it as"
-msgstr ""
+msgstr "Dilo como"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/TryItChat.tsx:42
@@ -33958,8 +34087,9 @@ msgstr "Di quién canta, como voz femenina o voz masculina."
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalForm.tsx:18
+#, needs-review
 msgid "Say why this goal matters to you, in one sentence."
-msgstr ""
+msgstr "Di por qué te importa esta meta, en una frase."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2375
@@ -34799,16 +34929,18 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:201
+#, needs-review
 msgid "Sender muted"
-msgstr ""
+msgstr "Remitente silenciado"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/WithoutAsking.tsx:46
 #: src/apps/settings/WithoutAsking.tsx:47
 #: src/apps/settings/WithoutAsking.tsx:48
 #: src/apps/settings/WithoutAsking.tsx:49
+#, needs-review
 msgid "sending messages"
-msgstr ""
+msgstr "enviar mensajes"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:55
@@ -34929,13 +35061,15 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:30
+#, needs-review
 msgid "Set a reminder"
-msgstr ""
+msgstr "Crear un recordatorio"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:30
+#, needs-review
 msgid "Set a reminder: {item}"
-msgstr ""
+msgstr "Crear un recordatorio: {item}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiLevelAccess.tsx:54
@@ -35469,8 +35603,9 @@ msgstr "compartido con {count, plural, one {# persona} other {# personas}}"
 #. js-lingui-explicit-id
 #: src/apps/settings/WithoutAsking.tsx:70
 #: src/apps/settings/WithoutAsking.tsx:71
+#, needs-review
 msgid "sharing companions"
-msgstr ""
+msgstr "compartir compañías"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2671
@@ -35684,8 +35819,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/chatSearch/ChatSearchResults.tsx:70
+#, needs-review
 msgid "Show more"
-msgstr ""
+msgstr "Mostrar más"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceLibraryBrowser.tsx:219
@@ -35694,8 +35830,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityListSection.tsx:22
+#, needs-review
 msgid "Show more ({count})"
-msgstr ""
+msgstr "Mostrar más ({count})"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:396
@@ -36136,8 +36273,9 @@ msgstr "Sitios que la búsqueda web nunca muestra a un adulto, separados por com
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:198
+#, needs-review
 msgid "setting.coding.network_allowlist.label"
-msgstr ""
+msgstr "Sitios que el ayudante de programación puede visitar"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:236
@@ -36940,8 +37078,9 @@ msgstr "Sonidos {count}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:289
+#, needs-review
 msgid "Sounds it may say"
-msgstr ""
+msgstr "Sonidos que puede decir"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicWorkspacePage.tsx:150
@@ -36958,8 +37097,9 @@ msgstr "Fuente"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:58
+#, needs-review
 msgid "Sources"
-msgstr ""
+msgstr "Fuentes"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:744
@@ -37121,8 +37261,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:284
+#, needs-review
 msgid "Speech sounds"
-msgstr ""
+msgstr "Sonidos del habla"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/preview/SetupPreviewBar.tsx:39
@@ -37506,8 +37647,9 @@ msgstr "Inicia el Stack en su equipo y vuelve a revisar."
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalItem.tsx:18
+#, needs-review
 msgid "Start today"
-msgstr ""
+msgstr "Empezar hoy"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2387
@@ -37552,8 +37694,9 @@ msgstr "Empezó hace {count, plural, one {# segundo} other {# segundos}}"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:49
+#, needs-review
 msgid "Started {when}"
-msgstr ""
+msgstr "Empezó {when}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:34
@@ -37905,8 +38048,9 @@ msgstr "Detener todo en {computer}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:30
+#, needs-review
 msgid "Stop asking about this"
-msgstr ""
+msgstr "Dejar de preguntar sobre esto"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2187
@@ -37940,13 +38084,15 @@ msgstr "Detener grabación"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:81
+#, needs-review
 msgid "Stop task"
-msgstr ""
+msgstr "Detener la tarea"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:234
+#, needs-review
 msgid "Stop these reply alerts?"
-msgstr ""
+msgstr "¿Dejar de recibir estos avisos de respuesta?"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:226
@@ -37955,13 +38101,15 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:76
+#, needs-review
 msgid "Stop this task?"
-msgstr ""
+msgstr "¿Detener esta tarea?"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:247
+#, needs-review
 msgid "Stop this work?"
-msgstr ""
+msgstr "¿Detener este trabajo?"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:124
@@ -37970,8 +38118,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/replyLanguage.tsx:72
+#, needs-review
 msgid "Stop translating"
-msgstr ""
+msgstr "Dejar de traducir"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:19
@@ -38370,8 +38519,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:13
+#, needs-review
 msgid "Sure."
-msgstr ""
+msgstr "Claro."
 
 #. js-lingui-explicit-id
 #: src/lib/draft/DraftControls.tsx:19
@@ -38480,8 +38630,9 @@ msgstr "Categoría"
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:249
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:14
+#, needs-review
 msgid "Tagline"
-msgstr ""
+msgstr "Lema"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:108
@@ -38518,8 +38669,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:17
+#, needs-review
 msgid "Take your time."
-msgstr ""
+msgstr "Tómate tu tiempo."
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/TaskGrants.tsx:65
@@ -38577,8 +38729,9 @@ msgstr "Toca para activar el sonido"
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalForm.tsx:26
+#, needs-review
 msgid "Target date (optional)"
-msgstr ""
+msgstr "Fecha objetivo (opcional)"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:332
@@ -38596,8 +38749,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:52
+#, needs-review
 msgid "Task not found"
-msgstr ""
+msgstr "No se encontró la tarea"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:45
@@ -39073,8 +39227,9 @@ msgstr "Esa copia de seguridad no se pudo leer. Prueba con otra."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:191
+#, needs-review
 msgid "That change was not undone"
-msgstr ""
+msgstr "Ese cambio no se deshizo"
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:114
@@ -39156,8 +39311,9 @@ msgstr "ese dispositivo"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:216
+#, needs-review
 msgid "That did not save"
-msgstr ""
+msgstr "Eso no se guardó"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotToldToday.tsx:29
@@ -39506,8 +39662,9 @@ msgstr "Esa persona no está en este hogar. Elige a alguien de la lista."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:186
+#, needs-review
 msgid "That picture could not be added. Try again."
-msgstr ""
+msgstr "No se pudo agregar esa imagen. Vuelve a intentarlo."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:104
@@ -39689,8 +39846,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PronunciationsEditor.tsx:53
+#, needs-review
 msgid "That word is already in the list. Remove it first to change it."
-msgstr ""
+msgstr "Esa palabra ya está en la lista. Quítala primero para cambiarla."
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/PriceWatchesView.tsx:65
@@ -40037,8 +40195,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:219
+#, needs-review
 msgid "The conversation was not muted"
-msgstr ""
+msgstr "No se silenció la conversación"
 
 #. js-lingui-explicit-id
 #: src/shell/library/CutToBeatDialog.tsx:33
@@ -40053,8 +40212,9 @@ msgstr "La fecha y hora en que el propietario guardó o imprimió la clave de co
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2423
+#, needs-review
 msgid "setting.ui.activity_seen_at.help"
-msgstr ""
+msgstr "La fecha y la hora en que esta persona abrió la lista de actividad por última vez, como texto ISO. Lo que es más nuevo se muestra como no visto. Se fija al abrir la lista, no editándolo aquí."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1404
@@ -40317,8 +40477,9 @@ msgstr "La línea para decir"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PronunciationsEditor.tsx:82
+#, needs-review
 msgid "The list is full at {count} words. Remove one to add another."
-msgstr ""
+msgstr "La lista está llena con {count} palabras. Quita una para agregar otra."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/StorageLocationsSection.tsx:103
@@ -41002,8 +41163,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:204
+#, needs-review
 msgid "The sender was not muted"
-msgstr ""
+msgstr "No se silenció al remitente"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1087
@@ -41397,8 +41559,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:194
+#, needs-review
 msgid "The work was not stopped"
-msgstr ""
+msgstr "No se detuvo el trabajo"
 
 #. js-lingui-explicit-id
 #: src/shell/ChatWorkspaceQueue.tsx:28
@@ -41711,8 +41874,9 @@ msgstr "Esta computadora todavía no ofrece ninguna carpeta. Agregue una en la v
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:239
+#, needs-review
 msgid "This conversation"
-msgstr ""
+msgstr "Esta conversación"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2685
@@ -41744,8 +41908,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:279
+#, needs-review
 msgid "This example is too long to pin. Shorten it to 60 characters or fewer."
-msgstr ""
+msgstr "Este ejemplo es demasiado largo para fijarlo. Acórtalo a 60 caracteres o menos."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:93
@@ -41867,8 +42032,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:260
+#, needs-review
 msgid "This only removes the list. Your pictures, videos and songs stay where they are."
-msgstr ""
+msgstr "Esto solo quita la lista. Tus imágenes, videos y canciones se quedan donde están."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusComponents.tsx:140
@@ -42016,8 +42182,9 @@ msgstr "Este rol requiere un PIN o contraseña. Ingresa uno arriba y luego inté
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:240
+#, needs-review
 msgid "This sender"
-msgstr ""
+msgstr "Este remitente"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotWifi.tsx:59
@@ -42122,8 +42289,9 @@ msgstr "esta voz"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:235
+#, needs-review
 msgid "This voice engine has one built-in voice. To give this synth another voice, choose Create / Clone and add one from a short recording."
-msgstr ""
+msgstr "Este motor de voz tiene una sola voz integrada. Para darle otra voz a este synth, elige Crear / Clonar y agrega una con una grabación corta."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:458
@@ -42320,8 +42488,9 @@ msgstr "Hasta 0:30"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/WithoutAsking.tsx:31
+#, needs-review
 msgid "To add a written rule, tell the assistant in chat what it should ask you about or never do."
-msgstr ""
+msgstr "Para agregar una regla escrita, dile al asistente en el chat sobre qué debe preguntarte o qué nunca debe hacer."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:484
@@ -42541,8 +42710,9 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:80
 #: src/shell/coreLabels.ts:23
+#, needs-review
 msgid "Trackers"
-msgstr ""
+msgstr "Registros"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotBody.tsx:214
@@ -42626,13 +42796,15 @@ msgstr "Traducir letras"
 #. js-lingui-explicit-id
 #: src/apps/chat/replyLanguage.tsx:86
 #: src/apps/chat/replyLanguage.tsx:86
+#, needs-review
 msgid "Translate replies"
-msgstr ""
+msgstr "Traducir las respuestas"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/replyLanguage.tsx:91
+#, needs-review
 msgid "Translate to"
-msgstr ""
+msgstr "Traducir a"
 
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptCaptionTracks.tsx:127
@@ -42642,8 +42814,9 @@ msgstr "Traducido"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/replyLanguage.tsx:71
+#, needs-review
 msgid "Translating to {language}"
-msgstr ""
+msgstr "Traduciendo a {language}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/StoragePage.tsx:168
@@ -42986,8 +43159,9 @@ msgstr "Activa o desactiva el estante de noticias del hogar."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:30
+#, needs-review
 msgid "Turn these off"
-msgstr ""
+msgstr "Desactivar estos"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsRenderer.tsx:182
@@ -43249,8 +43423,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PronunciationsEditor.tsx:52
+#, needs-review
 msgid "Type the word and how to say it."
-msgstr ""
+msgstr "Escribe la palabra y cómo se dice."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingComputers.tsx:28
@@ -43271,8 +43446,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:65
+#, needs-review
 msgid "Type your answer"
-msgstr ""
+msgstr "Escribe tu respuesta"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:245
@@ -43403,8 +43579,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:111
+#, needs-review
 msgid "Undone: {what}"
-msgstr ""
+msgstr "Deshecho: {what}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastShowHeader.tsx:54
@@ -43669,8 +43846,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:18
+#, needs-review
 msgid "Upbeat"
-msgstr ""
+msgstr "Animado"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/UpdatesPage.tsx:204
@@ -44119,8 +44297,9 @@ msgstr "Usar esta imagen"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:247
+#, needs-review
 msgid "Use this picture as the starting picture?"
-msgstr ""
+msgstr "¿Usar esta imagen como imagen de inicio?"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceLibraryBrowser.tsx:78
@@ -44272,8 +44451,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:42
+#, needs-review
 msgid "Usually about {minutes, plural, one {# minute} other {# minutes}}."
-msgstr ""
+msgstr "Suele tardar unos {minutes, plural, one {# minuto} other {# minutos}}."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2402
@@ -44895,8 +45075,9 @@ msgstr "Esperando su turno"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:179
+#, needs-review
 msgid "Waiting on you"
-msgstr ""
+msgstr "Esperando tu respuesta"
 
 #. js-lingui-explicit-id
 #: src/shell/InstallDock.tsx:60
@@ -44968,8 +45149,9 @@ msgstr "¿Quieres que Home lo escriba y dibuje las imágenes?"
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:14
 #: src/shell/pages/MusicStudioView.tsx:41
+#, needs-review
 msgid "Warm"
-msgstr ""
+msgstr "Cálido"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotBody.tsx:47
@@ -44978,8 +45160,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:137
+#, needs-review
 msgid "Warmth"
-msgstr ""
+msgstr "Calidez"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2248
@@ -45273,8 +45456,9 @@ msgstr "Qué hace Incognito"
 
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:43
+#, needs-review
 msgid "What is being made, what finished and what needs a look."
-msgstr ""
+msgstr "Lo que se está haciendo, lo que terminó y lo que necesita una revisión."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2700
@@ -45284,8 +45468,9 @@ msgstr "¿Qué hace el trabajo entre bastidores?"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:248
+#, needs-review
 msgid "What is done so far is lost."
-msgstr ""
+msgstr "Lo que se hizo hasta ahora se pierde."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2701
@@ -45336,8 +45521,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/WithoutAsking.tsx:26
+#, needs-review
 msgid "What it may do without asking"
-msgstr ""
+msgstr "Lo que puede hacer sin preguntar"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:22
@@ -46135,8 +46321,9 @@ msgstr "Quién lo recibe:"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1147
+#, needs-review
 msgid "setting.mail.send_allowlist.label"
-msgstr ""
+msgstr "A quién puede escribir Home por ti"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionAudienceDialog.tsx:46
@@ -46213,8 +46400,9 @@ msgstr "De quién es la voz"
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalForm.tsx:24
+#, needs-review
 msgid "Why it matters, in one sentence"
-msgstr ""
+msgstr "Por qué importa, en una frase"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:192
@@ -46310,8 +46498,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PronunciationsEditor.tsx:73
+#, needs-review
 msgid "Word"
-msgstr ""
+msgstr "Palabra"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:775
@@ -46487,8 +46676,9 @@ msgstr "Escribe una nota primero."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:262
+#, needs-review
 msgid "Write backstory"
-msgstr ""
+msgstr "Escribir la historia de fondo"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/RuntimeSkills.tsx:117
@@ -46525,8 +46715,9 @@ msgstr "Escribe tus propias palabras con las etiquetas [Verso] y [Coro], o deja 
 
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:39
+#, needs-review
 msgid "Write, search and keep your notes, privately on your hub."
-msgstr ""
+msgstr "Escribe, busca y guarda tus notas, en privado en tu hub."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:132
@@ -46802,8 +46993,9 @@ msgstr "Ya tienes tres subidas en curso. Termina o cancela una e inténtalo de n
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:165
+#, needs-review
 msgid "You answered {summary}"
-msgstr ""
+msgstr "Respondiste {summary}"
 
 #. js-lingui-explicit-id
 #: src/apps/code/ActivityTab.tsx:23
@@ -47064,13 +47256,15 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:207
+#, needs-review
 msgid "You will not get reply alerts for this conversation. You can change the muted conversations list in Settings."
-msgstr ""
+msgstr "No recibirás avisos de respuesta de esta conversación. Puedes cambiar la lista de conversaciones silenciadas en Ajustes."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:201
+#, needs-review
 msgid "You will not get reply alerts from them. You can change the muted senders list in Settings."
-msgstr ""
+msgstr "No recibirás avisos de respuesta de ellos. Puedes cambiar la lista de remitentes silenciados en Ajustes."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1345
@@ -47116,8 +47310,9 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:65
 #: src/shell/ChatWorkspaceCards.tsx:28
+#, needs-review
 msgid "Your answer"
-msgstr ""
+msgstr "Tu respuesta"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/AllAppsPage.tsx:117
@@ -47229,13 +47424,15 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:213
+#, needs-review
 msgid "Your companion will not ask about that again."
-msgstr ""
+msgstr "Tu compañía no volverá a preguntar sobre eso."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:210
+#, needs-review
 msgid "Your companion will not ask how things are going. You can turn them back on in Settings, under Notifications."
-msgstr ""
+msgstr "Tu compañía no preguntará cómo van las cosas. Puedes volver a activarlo en Ajustes, en Notificaciones."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:409
@@ -47466,13 +47663,15 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:292
+#, needs-review
 msgid "Your own filler word"
-msgstr ""
+msgstr "Tu propia muletilla"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:292
+#, needs-review
 msgid "Your own filler, like \"so yeah,\" (optional)"
-msgstr ""
+msgstr "Tu propia muletilla, como \"o sea,\" (opcional)"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListMain.tsx:31
@@ -47769,8 +47968,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/WithoutAsking.tsx:29
+#, needs-review
 msgid "Your written rules"
-msgstr ""
+msgstr "Tus reglas escritas"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2712
