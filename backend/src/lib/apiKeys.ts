@@ -13,20 +13,21 @@ import { audienceBand } from "@/lib/audience";
 import { isGrantActive, listGrants } from "@/lib/grants";
 import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings";
 import { missingCodingPiece } from "@/lib/stackCodingPieces";
+import { canReadNotes } from "@/lib/notes/access";
 import type { PersonRow } from "@/types";
 import { isOwnerOrAdmin } from "@/lib/access";
 
 /** `helper` (owner-approved 2026-12-16) opens only the computer helper channel; it is made by pairing (createHelperKey), never in Settings. */
-export type ApiKeyScope = "turn" | "code" | "settings" | "diagnose" | "engine" | "perception" | "helper";
+export type ApiKeyScope = "turn" | "code" | "settings" | "diagnose" | "engine" | "perception" | "notes" | "helper";
 export type KeyOrigin = { place: "home_network" | "away"; address: string };
 type KeyRow = typeof apiKeys.$inferSelect;
 const DAY = 86_400_000;
 export const API_KEY_REFUSAL = "This key is not valid or its access has changed. Check its expiry and permissions in Settings, or make a new key.";
 export const CreateApiKeyInput = z.object({
   name: z.string().trim().min(1).max(60),
-  scopes: z.array(z.enum(["turn", "code", "settings", "diagnose", "engine", "perception"])).min(1).max(6).refine(s => new Set(s).size === s.length)
+  scopes: z.array(z.enum(["turn", "code", "settings", "diagnose", "engine", "perception", "notes"])).min(1).max(6).refine(s => new Set(s).size === s.length)
     // OPS-KEY-01, DIAG-KEY-01, SPLASH-KEY-01: a settings, diagnose or engine key does one thing, so it never shares a key with another scope.
-    .refine(s => !(s.includes("settings") || s.includes("diagnose") || s.includes("engine")) || s.length === 1),
+    .refine(s => !(s.includes("settings") || s.includes("diagnose") || s.includes("engine") || s.includes("notes")) || s.length === 1),
   expires_in_days: z.union([z.literal(7), z.literal(30), z.literal(90), z.literal(365)]).default(90),
 }).strict();
 
@@ -104,6 +105,10 @@ export function mayHoldHelperKey(person: PersonRow): boolean {
   return personMayHoldKeys(person) && codeAdmission(person) !== "not_allowed" && mayUse(person, "code") && getPersonSettingValue(person, "coding.person.api_keys") === true
     && (audienceBand(person) === "adult" || adultWhoAllowed(person) !== null);
 }
+/** HOME-08: a notes key is read-only and belongs to one adult. Read fresh on every call: it stops when the person's notes switch goes off or their role changes. */
+export const mayHoldNotesKey = (person: PersonRow) => person.role !== "guest" && audienceBand(person) === "adult" && canReadNotes({ id: person.id, role: person.role });
+/** The longest a notes key lives. It reads private notes, so it is short-lived. */
+export const NOTES_KEY_MAX_DAYS = 90;
 function mayHoldKey(person: PersonRow, scope: ApiKeyScope): boolean {
   if (!personMayHoldKeys(person)) return false;
   if (scope === "settings") return mayHoldSettingsKey(person);
@@ -111,6 +116,7 @@ function mayHoldKey(person: PersonRow, scope: ApiKeyScope): boolean {
   if (scope === "engine") return mayHoldEngineKey(person);
   if (scope === "helper") return mayHoldHelperKey(person);
   if (scope === "perception") return person.role !== "guest" && audienceBand(person) === "adult";
+  if (scope === "notes") return mayHoldNotesKey(person);
   if (scope === "turn") return true; // Preserve the interim voice token's admission rules.
   return codeAdmission(person) === "ok";
 }
@@ -124,6 +130,7 @@ function wire(row: KeyRow, person: PersonRow) {
   const currentStatus = status(row, person);
   const admission = row.scopes.includes("code") ? codeAdmission(person) : "ok";
   const suspendedReason = currentStatus !== "suspended" ? null : row.scopes.includes("settings") || row.scopes.includes("diagnose") || row.scopes.includes("engine") ? "Your account is no longer an owner or admin."
+    : row.scopes.includes("notes") ? "Notes are turned off for you, or your account is no longer an adult's. Ask an admin to check your notes access."
     : admission === "coding_off" ? "Coding is turned off by an admin."
     : admission === "coding_paused" ? "An admin paused Coding."
       : admission === "piece_missing" ? missingCodingPiece() ?? "A Coding piece is missing."
@@ -170,6 +177,10 @@ export function createApiKey(person: PersonRow, input: z.input<typeof CreateApiK
   if (scopes.includes("engine")) {
     if (!mayHoldEngineKey(person)) throw new Error("Only an owner or admin can make a chat engine key. Sign in as an owner or admin and try again.");
     if (days > ENGINE_KEY_MAX_DAYS) throw new Error("A chat engine key lasts at most 30 days. Choose 7 or 30 days.");
+  }
+  if (scopes.includes("notes")) {
+    if (!mayHoldNotesKey(person)) throw new Error("Only an adult with notes turned on can make a notes key. Ask an admin to check your notes access in Settings.");
+    if (days > NOTES_KEY_MAX_DAYS) throw new Error("A notes key lasts at most 90 days. Choose 7, 30 or 90 days.");
   }
   if (scopes.includes("perception") && (person.role === "guest" || audienceBand(person) !== "adult")) throw new Error("Only an adult can make a picture recognition key. Ask an adult in the household to make it.");
   if (!scopes.every(s => mayHoldKey(person, s))) throw new Error("Keys are not allowed with your current access. Ask an admin to check your Coding access in Settings.");
@@ -240,6 +251,7 @@ export function resolveApiKeyOutcome(secret: string, scope: ApiKeyScope, origin?
   if (scope === "diagnose" && !mayHoldDiagnoseKey(person)) return invalid;
   if (scope === "engine" && !mayHoldEngineKey(person)) return invalid;
   if (scope === "helper" && !mayHoldHelperKey(person)) return invalid;
+  if (scope === "notes" && !mayHoldNotesKey(person)) return invalid;
   const at = new Date().toISOString();
   if (legacy || !row.lastUsedAt || Date.now() - Date.parse(row.lastUsedAt) >= 60_000) {
     db.update(apiKeys).set({ lastUsedAt: at, ...(origin ? { lastUsedFrom: origin } : {}),

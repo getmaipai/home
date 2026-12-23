@@ -18,18 +18,22 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle }
 import { api, type PersonalApiKey } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
 import { formatDate } from "@/lib/format";
+import { bandOf, type AgeBand } from "@/lib/audience";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 
 const KEYS = ["settings-api-keys"] as const;
-type Kind = "settings" | "diagnose" | "engine" | "perception";
-const kindOf = (key: PersonalApiKey): Kind => key.scopes.includes("perception") ? "perception" : key.scopes.includes("engine") ? "engine" : key.scopes.includes("diagnose") ? "diagnose" : "settings";
+type Kind = "settings" | "diagnose" | "engine" | "perception" | "notes";
+const kindOf = (key: PersonalApiKey): Kind => key.scopes.includes("notes") ? "notes" : key.scopes.includes("perception") ? "perception" : key.scopes.includes("engine") ? "engine" : key.scopes.includes("diagnose") ? "diagnose" : "settings";
 const dateText = (date: string | null) => date ? formatDate(date) : i18n._({ id: "Never", message: "Never" });
 const messageOf = (error: unknown, fallback: string) => errorLine(error, fallback);
 
-export function AssistantKeysSettings() {
+export function AssistantKeysSettings({ viewer }: { viewer?: { id?: string; role: string; age_band?: AgeBand } } = {}) {
   const client = useQueryClient();
+  // The person's own notes switch, when it can be read; an unknown viewer never sees the option. The server still checks on every call.
+  const notesSwitch = useQuery({ queryKey: ["settings-access-notes", viewer?.id], enabled: !!viewer?.id, retry: false, queryFn: () => api.settingsValues(`person:${viewer!.id}`, "access.notes") });
+  const mayHoldNotes = viewer !== undefined && viewer.role !== "guest" && bandOf(viewer) === "adult" && notesSwitch.data?.[0]?.value !== false;
   const query = useQuery({ queryKey: KEYS, queryFn: () => api.apiKeys() });
-  const keys = (query.data?.keys ?? []).filter((key) => (key.scopes.includes("settings") || key.scopes.includes("diagnose") || key.scopes.includes("engine") || key.scopes.includes("perception")) && key.status !== "revoked" && key.status !== "expired");
+  const keys = (query.data?.keys ?? []).filter((key) => (key.scopes.includes("settings") || key.scopes.includes("diagnose") || key.scopes.includes("engine") || key.scopes.includes("perception") || key.scopes.includes("notes")) && key.status !== "revoked" && key.status !== "expired");
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [kind, setKind] = useState<Kind>("settings");
@@ -40,7 +44,7 @@ export function AssistantKeysSettings() {
   const refresh = () => client.invalidateQueries({ queryKey: KEYS });
   const create = async () => {
     setError(null);
-    try { setCreated(await api.createApiKey({ name: name.trim(), scopes: [kind], expires_in_days: kind !== "settings" && days === 90 ? 30 : days })); setName(""); setCreateOpen(false); await refresh(); }
+    try { setCreated(await api.createApiKey({ name: name.trim(), scopes: [kind], expires_in_days: kind !== "settings" && kind !== "notes" && days === 90 ? 30 : days })); setName(""); setCreateOpen(false); await refresh(); }
     catch (reason) { setError(messageOf(reason, i18n._({ id: "Could not make this key. Try again.", message: "Could not make this key. Try again." }))); }
   };
   const confirmRevoke = async () => {
@@ -63,7 +67,7 @@ export function AssistantKeysSettings() {
               <Item key={key.id}>
                 <ItemContent>
                   <ItemTitle>{key.name} <Badge variant="secondary">{key.status === "active" ? i18n._({ id: "Active", message: "Active" }) : i18n._({ id: "Paused", message: "Paused" })}</Badge></ItemTitle>
-                  <ItemDescription clamp={false}>{i18n._({ id: "{value}Ends {dateText}. Last used {dateText2}. Ends in …{hint}", message: "{value}Ends {dateText}. Last used {dateText2}. Ends in …{hint}", values: { value: kindOf(key) === "perception" ? i18n._({ id: "Picture recognition key. ", message: "Picture recognition key. " }) : kindOf(key) === "engine" ? i18n._({ id: "Chat engine key. ", message: "Chat engine key. " }) : kindOf(key) === "diagnose" ? i18n._({ id: "Diagnostics key. ", message: "Diagnostics key. " }) : i18n._({ id: "Settings key. ", message: "Settings key. " }), dateText: dateText(key.expires_at), dateText2: dateText(key.last_used_at), hint: key.hint } })}</ItemDescription>
+                  <ItemDescription clamp={false}>{i18n._({ id: "{value}Ends {dateText}. Last used {dateText2}. Ends in …{hint}", message: "{value}Ends {dateText}. Last used {dateText2}. Ends in …{hint}", values: { value: kindOf(key) === "notes" ? i18n._({ id: "Notes key. ", message: "Notes key. " }) : kindOf(key) === "perception" ? i18n._({ id: "Picture recognition key. ", message: "Picture recognition key. " }) : kindOf(key) === "engine" ? i18n._({ id: "Chat engine key. ", message: "Chat engine key. " }) : kindOf(key) === "diagnose" ? i18n._({ id: "Diagnostics key. ", message: "Diagnostics key. " }) : i18n._({ id: "Settings key. ", message: "Settings key. " }), dateText: dateText(key.expires_at), dateText2: dateText(key.last_used_at), hint: key.hint } })}</ItemDescription>
                 </ItemContent>
                 <ItemActions><Button type="button" size="sm" variant="outline" onClick={() => setRevoke(key)}>{i18n._({ id: "Revoke", message: "Revoke" })}</Button></ItemActions>
               </Item>
@@ -83,16 +87,17 @@ export function AssistantKeysSettings() {
           <div className="flex flex-col gap-2"><Label htmlFor="assistant-key-name">{i18n._({ id: "Name", message: "Name" })}</Label><Input id="assistant-key-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={60} /></div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="assistant-key-kind">{i18n._({ id: "What it can do", message: "What it can do" })}</Label>
-            <Select value={kind} onValueChange={(value) => { setKind(value as Kind); if (value !== "settings" && days === 90) setDays(30); }}>
+            <Select value={kind} onValueChange={(value) => { setKind(value as Kind); if (value !== "settings" && value !== "notes" && days === 90) setDays(30); }}>
               <SelectTrigger id="assistant-key-kind"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="settings">{i18n._({ id: "Change a few settings", message: "Change a few settings" })}</SelectItem><SelectItem value="diagnose">{i18n._({ id: "Read diagnostics only", message: "Read diagnostics only" })}</SelectItem><SelectItem value="engine">{i18n._({ id: "Switch the chat engine only", message: "Switch the chat engine only" })}</SelectItem><SelectItem value="perception">{i18n._({ id: "Recognize pictures and read camera events", message: "Recognize pictures and read camera events" })}</SelectItem></SelectContent>
+              <SelectContent><SelectItem value="settings">{i18n._({ id: "Change a few settings", message: "Change a few settings" })}</SelectItem><SelectItem value="diagnose">{i18n._({ id: "Read diagnostics only", message: "Read diagnostics only" })}</SelectItem><SelectItem value="engine">{i18n._({ id: "Switch the chat engine only", message: "Switch the chat engine only" })}</SelectItem><SelectItem value="perception">{i18n._({ id: "Recognize pictures and read camera events", message: "Recognize pictures and read camera events" })}</SelectItem>{mayHoldNotes ? <SelectItem value="notes">{i18n._({ id: "Read my notes (read only)", message: "Read my notes (read only)" })}</SelectItem> : null}</SelectContent>
             </Select>
+            {kind === "notes" ? <p className="text-body text-muted-foreground">{i18n._({ id: "Lets an outside app read your notes, and nothing else. Give the app this address: {address}. It can use three tools: notes_list, notes_search and notes_read. The key stops after at most 90 days.", message: "Lets an outside app read your notes, and nothing else. Give the app this address: {address}. It can use three tools: notes_list, notes_search and notes_read. The key stops after at most 90 days.", values: { address: `${window.location.origin}/mcp/notes` } })}</p> : null}
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="assistant-key-days">{i18n._({ id: "Lasts", message: "Lasts" })}</Label>
             <Select value={String(days)} onValueChange={(value) => setDays(Number(value) as 7 | 30 | 90)}>
               <SelectTrigger id="assistant-key-days"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="7">{i18n._({ id: "7 days", message: "7 days" })}</SelectItem><SelectItem value="30">{i18n._({ id: "30 days", message: "30 days" })}</SelectItem>{kind === "settings" ? <SelectItem value="90">{i18n._({ id: "90 days", message: "90 days" })}</SelectItem> : null}</SelectContent>
+              <SelectContent><SelectItem value="7">{i18n._({ id: "7 days", message: "7 days" })}</SelectItem><SelectItem value="30">{i18n._({ id: "30 days", message: "30 days" })}</SelectItem>{kind === "settings" || kind === "notes" ? <SelectItem value="90">{i18n._({ id: "90 days", message: "90 days" })}</SelectItem> : null}</SelectContent>
             </Select>
           </div>
           <DialogFooter><Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button><Button type="button" disabled={name.trim().length === 0} onClick={() => void create()}>{i18n._({ id: "Make key", message: "Make key" })}</Button></DialogFooter>

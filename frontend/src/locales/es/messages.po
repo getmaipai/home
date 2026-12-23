@@ -1794,7 +1794,7 @@ msgid "{value}{value2} · {sizeGb} of offline books."
 msgstr "{value}{value2} · {sizeGb} de libros sin conexión."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:66
+#: src/apps/settings/AssistantKeysSettings.tsx:70
 #, needs-review
 msgid "{value}Ends {dateText}. Last used {dateText2}. Ends in …{hint}"
 msgstr "{value}Termina el {dateText}. Último uso: {dateText2}. Termina en… {hint}"
@@ -2004,7 +2004,7 @@ msgid "setting.podcasts.watch.interval_min.option_label.30"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:95
+#: src/apps/settings/AssistantKeysSettings.tsx:100
 #: src/apps/settings/CodingSettings.tsx:141
 #, needs-review
 msgid "30 days"
@@ -2062,7 +2062,7 @@ msgid "60 seconds"
 msgstr "60 segundos"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:95
+#: src/apps/settings/AssistantKeysSettings.tsx:100
 #: src/apps/settings/CodingSettings.tsx:141
 #, needs-review
 msgid "7 days"
@@ -2075,7 +2075,7 @@ msgid "8 beats"
 msgstr "8 compases"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:95
+#: src/apps/settings/AssistantKeysSettings.tsx:100
 #: src/apps/settings/CodingSettings.tsx:141
 #, needs-review
 msgid "90 days"
@@ -2282,7 +2282,7 @@ msgid "setting.resources.profiles.help"
 msgstr "Una tabla JSON. Cada fila es una gran tarea y su nivel; cada celda dice qué hacen el chat, las imágenes, el video, la música y las herramientas mientras se ejecuta: un nivel (reducido, estándar, boost, max), en cola o apagado. El chat nunca queda en cola ni se apaga. Normalmente se edita bajo Personalizar en la página Rendimiento; al cambiarlo muestra Custom."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:55
+#: src/apps/settings/AssistantKeysSettings.tsx:59
 #, needs-review
 msgid "A key an assistant, such as Claude Code, can use. A settings key changes a short list of settings for you, like how Home helps the chat remember to search. A diagnostics key only reads timings and engine status, so the assistant can find out why chat is slow; it never sees what anyone said. Neither can change people, passwords, safety or anything else. It stops after the days you choose and you can revoke it here at any time."
 msgstr "Es una clave que un asistente, como Claude Code, puede usar. Una clave de ajustes cambia una lista corta de ajustes para ti, como cuando Home ayuda al chat a recordar buscar. Una clave de diagnósticos solo lee tiempos y estado del motor, así el asistente puede saber por qué el chat es lento; nunca ve lo que alguien dijo. Ninguna puede cambiar personas, contraseñas, seguridad u otra cosa. Se detiene después de los días que elijas y puedes revocarla aquí en cualquier momento."
@@ -2795,7 +2795,7 @@ msgid "Actions"
 msgstr "Acciones"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:65
+#: src/apps/settings/AssistantKeysSettings.tsx:69
 #: src/shell/workStateWords.ts:25
 #, needs-review
 msgid "Active"
@@ -4837,7 +4837,7 @@ msgid "Assigned"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:54
+#: src/apps/settings/AssistantKeysSettings.tsx:58
 #, needs-review
 msgid "Assistant access"
 msgstr "Acceso del asistente"
@@ -4849,13 +4849,13 @@ msgid "Assistant is typing"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:105
+#: src/apps/settings/AssistantKeysSettings.tsx:110
 #, needs-review
 msgid "Assistant key"
 msgstr "Clave del asistente"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:61
+#: src/apps/settings/AssistantKeysSettings.tsx:65
 #, needs-review
 msgid "Assistant keys"
 msgstr "Claves del asistente"
@@ -6137,7 +6137,7 @@ msgstr ""
 #: src/apps/settings/AddRobotSection.tsx:301
 #: src/apps/settings/AddVoiceForm.tsx:154
 #: src/apps/settings/AiLevelAccess.tsx:67
-#: src/apps/settings/AssistantKeysSettings.tsx:98
+#: src/apps/settings/AssistantKeysSettings.tsx:103
 #: src/apps/settings/AutoLocksSection.tsx:83
 #: src/apps/settings/CameraAlertsSettings.tsx:67
 #: src/apps/settings/CodingComputers.tsx:37
@@ -6405,7 +6405,7 @@ msgid "Change"
 msgstr "Cambiar"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:88
+#: src/apps/settings/AssistantKeysSettings.tsx:92
 #, needs-review
 msgid "Change a few settings"
 msgstr "Cambiar algunos ajustes"
@@ -6744,7 +6744,7 @@ msgid "setting.chat.context_size_override.label"
 msgstr "Sobrescribir tamaño de contexto del chat"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:66
+#: src/apps/settings/AssistantKeysSettings.tsx:70
 #, needs-review
 msgid "Chat engine key. "
 msgstr "Clave del motor del chat. "
@@ -9052,7 +9052,7 @@ msgid "Copy styles"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:104
+#: src/apps/settings/AssistantKeysSettings.tsx:109
 #, needs-review
 msgid "Copy your key now"
 msgstr "Copia tu clave ahora"
@@ -9515,7 +9515,7 @@ msgid "Could not load alarms. Check your connection and try again."
 msgstr "No se pudieron cargar las alarmas. Revisa tu conexión e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:59
+#: src/apps/settings/AssistantKeysSettings.tsx:63
 #, needs-review
 msgid "Could not load assistant keys."
 msgstr "No se pudieron cargar las claves del asistente."
@@ -9966,7 +9966,7 @@ msgid "Could not make that project. Try again."
 msgstr "No se pudo crear ese proyecto. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:44
+#: src/apps/settings/AssistantKeysSettings.tsx:48
 #, needs-review
 msgid "Could not make this key. Try again."
 msgstr "No se pudo crear esta clave. Inténtalo de nuevo."
@@ -10250,7 +10250,7 @@ msgid "Could not revoke this key."
 msgstr "No se pudo revocar esta clave."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:48
+#: src/apps/settings/AssistantKeysSettings.tsx:52
 #, needs-review
 msgid "Could not revoke this key. Try again."
 msgstr "No se pudo revocar esta clave. Inténtalo de nuevo."
@@ -11878,7 +11878,7 @@ msgid "Devices signed in away from home"
 msgstr "Dispositivos con sesión iniciada fuera de casa"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:66
+#: src/apps/settings/AssistantKeysSettings.tsx:70
 #, needs-review
 msgid "Diagnostics key. "
 msgstr "Clave de diagnósticos. "
@@ -16680,7 +16680,7 @@ msgid "setting.health.keep_warm.help"
 msgstr "Home envía un mensaje ficticio pequeño a la IA cada pocos minutos para que la primera respuesta real sea rápida. También comprueba que el chat, las herramientas, la búsqueda y la voz sigan funcionando. Usa unas 1000 palabras de salida de la IA por hora, no guarda nada y nunca se ejecuta mientras alguien habla con la IA. Desactívalo para detener estas comprobaciones."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:104
+#: src/apps/settings/AssistantKeysSettings.tsx:109
 #, needs-review
 msgid "Home shows it only once. Give it to the assistant. Anyone with it can do what its kind allows (change the few settings, or read diagnostics) until it ends or you revoke it."
 msgstr "Home la muestra solo una vez. Dásela al asistente. Cualquiera con ella puede hacer lo que su tipo permite (cambiar los pocos ajustes o leer diagnósticos) hasta que termine o la revokes."
@@ -17587,7 +17587,7 @@ msgid "notification.memory.judge_failed"
 msgstr "Tuve problemas para recordar algo de nuestra conversación."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:106
+#: src/apps/settings/AssistantKeysSettings.tsx:111
 #, needs-review
 msgid "I have copied it"
 msgstr "Ya la copié"
@@ -18501,7 +18501,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:42
 #: src/apps/reminders/TaskSchedulesView.tsx:99
-#: src/apps/settings/AssistantKeysSettings.tsx:113
+#: src/apps/settings/AssistantKeysSettings.tsx:118
 #: src/apps/settings/AwaySessionsSection.tsx:50
 #: src/apps/settings/ConnectedAccounts.tsx:200
 #: src/apps/settings/DevicesSection.tsx:142
@@ -19170,7 +19170,7 @@ msgid "Last used"
 msgstr "Último uso"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:92
+#: src/apps/settings/AssistantKeysSettings.tsx:97
 #, needs-review
 msgid "Lasts"
 msgstr "Duración"
@@ -19368,6 +19368,11 @@ msgstr ""
 #, needs-review
 msgid "setting.podcasts.directory.enabled.help"
 msgstr "Permite a los adultos buscar un directorio público de podcasts para añadir programas. Activado por defecto; desactívalo para detener todas las búsquedas en el directorio."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AssistantKeysSettings.tsx:94
+msgid "Lets an outside app read your notes, and nothing else. Give the app this address: {address}. It can use three tools: notes_list, notes_search and notes_read. The key stops after at most 90 days."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2064
@@ -20464,7 +20469,7 @@ msgid "Loading household"
 msgstr "Cargando hogar"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:59
+#: src/apps/settings/AssistantKeysSettings.tsx:63
 #, needs-review
 msgid "Loading keys"
 msgstr "Cargando claves"
@@ -21616,8 +21621,8 @@ msgid "Make an album"
 msgstr "Hacer un álbum"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:75
-#: src/apps/settings/AssistantKeysSettings.tsx:82
+#: src/apps/settings/AssistantKeysSettings.tsx:79
+#: src/apps/settings/AssistantKeysSettings.tsx:86
 #, needs-review
 msgid "Make an assistant key"
 msgstr "Crear una clave del asistente"
@@ -21703,7 +21708,7 @@ msgid "Make it longer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:98
+#: src/apps/settings/AssistantKeysSettings.tsx:103
 #, needs-review
 msgid "Make key"
 msgstr "Crear clave"
@@ -23329,7 +23334,7 @@ msgstr ""
 #: src/apps/reminders/CreateListSheet.tsx:33
 #: src/apps/reminders/ListMenu.tsx:45
 #: src/apps/settings/AddVoiceForm.tsx:113
-#: src/apps/settings/AssistantKeysSettings.tsx:83
+#: src/apps/settings/AssistantKeysSettings.tsx:87
 #: src/apps/settings/CameraAlertsSettings.tsx:52
 #: src/apps/settings/CodingSettings.tsx:134
 #: src/apps/settings/CodingSettings.tsx:141
@@ -23363,7 +23368,7 @@ msgid "Name for the new folder"
 msgstr "Nombre para la nueva carpeta"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:82
+#: src/apps/settings/AssistantKeysSettings.tsx:86
 #, needs-review
 msgid "Name it for the assistant that will use it. You see the key once."
 msgstr "Nómbrala para el asistente que la usará. Ves la clave una sola vez."
@@ -23670,7 +23675,7 @@ msgid "setting.ui.look.help"
 msgstr "Neutral es el tema estándar en blanco y negro, igual que el tablero propio de shadcn; el resto son otros conjuntos de colores de shadcn; Azul marino es propio de MaiPai."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:26
+#: src/apps/settings/AssistantKeysSettings.tsx:27
 #: src/apps/settings/CodingSettings.tsx:32
 #: src/apps/settings/CodingSettings.tsx:33
 #: src/apps/settings/CodingSettings.tsx:134
@@ -24144,7 +24149,7 @@ msgid "No article came back. Try once more."
 msgstr "No llegó ningún artículo. Inténtalo una vez más."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:60
+#: src/apps/settings/AssistantKeysSettings.tsx:64
 #, needs-review
 msgid "No assistant keys"
 msgstr "Sin claves del asistente"
@@ -25242,6 +25247,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:6
 msgid "setting.access.notes.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AssistantKeysSettings.tsx:70
+msgid "Notes key. "
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -27269,7 +27279,7 @@ msgstr "Pausa las solicitudes de código hasta que reanudes. Esto no elimina cla
 #: src/apps/reminders/ErrandsView.tsx:17
 #: src/apps/scheduled/ScheduledPage.tsx:45
 #: src/apps/scheduled/ScheduledPage.tsx:48
-#: src/apps/settings/AssistantKeysSettings.tsx:65
+#: src/apps/settings/AssistantKeysSettings.tsx:69
 #: src/apps/settings/ReferenceLibrarySettings.tsx:89
 #: src/shell/pages/settings/RoutinesView.tsx:20
 #: src/shell/workStateWords.ts:16
@@ -27927,7 +27937,7 @@ msgid "setting.generation.picture_quality.label"
 msgstr "Calidad de imagen"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:66
+#: src/apps/settings/AssistantKeysSettings.tsx:70
 msgid "Picture recognition key. "
 msgstr ""
 
@@ -29189,7 +29199,7 @@ msgid "Read calendar"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:88
+#: src/apps/settings/AssistantKeysSettings.tsx:92
 #, needs-review
 msgid "Read diagnostics only"
 msgstr "Solo leer diagnósticos"
@@ -29197,6 +29207,11 @@ msgstr "Solo leer diagnósticos"
 #. js-lingui-explicit-id
 #: src/apps/settings/accountsApi.ts:118
 msgid "Read mail"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AssistantKeysSettings.tsx:92
+msgid "Read my notes (read only)"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -29366,7 +29381,7 @@ msgid "Recipients"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:88
+#: src/apps/settings/AssistantKeysSettings.tsx:92
 msgid "Recognize pictures and read camera events"
 msgstr ""
 
@@ -30620,8 +30635,8 @@ msgid "Reviewed"
 msgstr "Revisado"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:68
-#: src/apps/settings/AssistantKeysSettings.tsx:113
+#: src/apps/settings/AssistantKeysSettings.tsx:72
+#: src/apps/settings/AssistantKeysSettings.tsx:118
 #: src/apps/settings/AwaySessionsSection.tsx:53
 #: src/apps/settings/CodingSettings.tsx:134
 #: src/apps/settings/CodingSettings.tsx:144
@@ -30648,7 +30663,7 @@ msgid "Revoke this engine link key?"
 msgstr "¿Revocar esta clave de enlace del motor?"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:112
+#: src/apps/settings/AssistantKeysSettings.tsx:117
 #: src/apps/settings/CodingSettings.tsx:144
 #, needs-review
 msgid "Revoke this key?"
@@ -33005,7 +33020,7 @@ msgid "area.Settings"
 msgstr "Ajustes"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:66
+#: src/apps/settings/AssistantKeysSettings.tsx:70
 #, needs-review
 msgid "Settings key. "
 msgstr "Clave de ajustes. "
@@ -35880,7 +35895,7 @@ msgid "setting.content.filters.option_label.swearing"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:88
+#: src/apps/settings/AssistantKeysSettings.tsx:92
 #, needs-review
 msgid "Switch the chat engine only"
 msgstr "Solo cambiar el motor del chat"
@@ -36627,7 +36642,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/apps/scheduled/ScheduledPage.tsx:51
 #: src/apps/settings/AddVoiceForm.tsx:104
 #: src/apps/settings/AddVoiceForm.tsx:151
-#: src/apps/settings/AssistantKeysSettings.tsx:74
+#: src/apps/settings/AssistantKeysSettings.tsx:78
 #: src/apps/settings/AutoLocksSection.tsx:77
 #: src/apps/settings/AutoLocksSection.tsx:78
 #: src/apps/settings/AwaySessionsSection.tsx:39
@@ -37287,7 +37302,7 @@ msgid "setting.ui.home_layout.option.ask"
 msgstr "Primero aparece la caja de preguntas, luego donde dejaste."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:112
+#: src/apps/settings/AssistantKeysSettings.tsx:117
 #, needs-review
 msgid "The assistant using it loses that access at once."
 msgstr "El asistente que la usa pierde ese acceso de inmediato."
@@ -42319,7 +42334,7 @@ msgid "area.What is using my disks?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AssistantKeysSettings.tsx:85
+#: src/apps/settings/AssistantKeysSettings.tsx:89
 #, needs-review
 msgid "What it can do"
 msgstr "Lo que puede hacer"

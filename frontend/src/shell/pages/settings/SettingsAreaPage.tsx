@@ -237,7 +237,7 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
       ? <>{(active.tabs?.find((item) => item.id === currentTab)?.view ?? active.view) ? <SettingsView view={(active.tabs?.find((item) => item.id === currentTab)?.view ?? active.view)!} person={person} onPersonChange={onPersonChange} tab={currentTab} /> : null}</>
       : area.id === "settings" && active.id === "stack" && currentTab === "maintain"
         // STACK-MENU-SYNC-01: Maintain keeps the coding admin and the assistant keys that were tabs of AI and models; the coding cards are drawn by the admin page, not twice.
-        ? <><SettingsSectionContent section={{ ...active, cards: active.cards?.filter((card) => !CODING_GROUPS.includes(card.group ?? "")) }} viewer={policyViewer} registry={registry} packageKeys={packageKeys} person={person} onPersonChange={onPersonChange} focusKey={focusKey} tab={currentTab} /><CodingAdminSettings viewer={person} /><AssistantKeysSettings /></>
+        ? <><SettingsSectionContent section={{ ...active, cards: active.cards?.filter((card) => !CODING_GROUPS.includes(card.group ?? "")) }} viewer={policyViewer} registry={registry} packageKeys={packageKeys} person={person} onPersonChange={onPersonChange} focusKey={focusKey} tab={currentTab} /><CodingAdminSettings viewer={person} /><AssistantKeysSettings viewer={person} /></>
           : <SettingsSectionContent section={active} viewer={policyViewer} registry={registry} packageKeys={packageKeys} person={person} onPersonChange={onPersonChange} focusKey={focusKey} tab={currentTab} />;
   }
 

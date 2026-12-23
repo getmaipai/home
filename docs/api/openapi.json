@@ -8984,7 +8984,8 @@
                                 "settings",
                                 "diagnose",
                                 "engine",
-                                "perception"
+                                "perception",
+                                "notes"
                               ]
                             }
                           },
@@ -9122,7 +9123,8 @@
                         "settings",
                         "diagnose",
                         "engine",
-                        "perception"
+                        "perception",
+                        "notes"
                       ]
                     },
                     "minItems": 1,
@@ -9197,7 +9199,8 @@
                               "settings",
                               "diagnose",
                               "engine",
-                              "perception"
+                              "perception",
+                              "notes"
                             ]
                           }
                         },
@@ -9510,7 +9513,8 @@
                                 "settings",
                                 "diagnose",
                                 "engine",
-                                "perception"
+                                "perception",
+                                "notes"
                               ]
                             }
                           },
