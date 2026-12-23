@@ -21,3 +21,8 @@ export function takeTryDraftMessage(personId: string, companionId: string, now =
 /** Start the draft's session over (the person closed Try it). */
 export function resetTryDraft(personId: string, companionId: string): void { uses.delete(`${personId}:${companionId}`); }
 export function __resetTryDraftForTests(): void { uses.clear(); }
+/** HOME-10: practice messages left for one draft key, for the screen's counter. */
+export function triesLeft(personId: string, key: string, now = Date.now()): number {
+  const use = uses.get(`${personId}:${key}`);
+  return !use || now - use.lastAt > SESSION_IDLE_MS ? TRY_DRAFT_MESSAGES : Math.max(0, TRY_DRAFT_MESSAGES - use.count);
+}

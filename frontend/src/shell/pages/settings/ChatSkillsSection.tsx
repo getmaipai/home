@@ -6,6 +6,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@m
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api, type Roster, type SkillRow } from "@/lib/api";
+import { RuntimeSkillsSection } from "@/shell/pages/settings/RuntimeSkills";
 
 // SKILLS-PAGE-01 (owner, 2026-10-06): the Skills section of Chat settings.
 // A skill is an installed package the assistant can use in chat: a plugin
@@ -87,11 +88,13 @@ export function ChatSkillsSection({ person }: { person: Roster }) {
             </EmptyMedia>
             <EmptyTitle>{i18n._({ id: "No skills added yet", message: "No skills added yet" })}</EmptyTitle>
             <EmptyDescription>
-              {i18n._({ id: "Skills added from the MaiPai Catalog will show up here. Adding them from here, and writing your own, is not built yet.", message: "Skills added from the MaiPai Catalog will show up here. Adding them from here, and writing your own, is not built yet." })}
+              {i18n._({ id: "Skills added from the MaiPai Catalog will show up here.", message: "Skills added from the MaiPai Catalog will show up here." })}
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
       )}
+      {/* HOME-10: skills a person writes here (adults only; renders nothing for anyone else). */}
+      <RuntimeSkillsSection person={person} />
     </>
   );
 }

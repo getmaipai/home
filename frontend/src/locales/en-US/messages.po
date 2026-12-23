@@ -856,6 +856,11 @@ msgid "{left} of {total} practice messages left"
 msgstr "{left} of {total} practice messages left"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkillTry.tsx:48
+msgid "{left} practice phrases left"
+msgstr "{left} practice phrases left"
+
+#. js-lingui-explicit-id
 #: src/shell/skip/SkipPrepStatus.tsx:46
 msgid "{length}, {ads} of ads"
 msgstr "{length}, {ads} of ads"
@@ -1589,6 +1594,11 @@ msgid "{traced, plural, one {# traced turn} other {# traced turns}} in this wind
 msgstr "{traced, plural, one {# traced turn} other {# traced turns}} in this window"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:67
+msgid "{used} of {max}"
+msgstr "{used} of {max}"
+
+#. js-lingui-explicit-id
 #: src/apps/code/ContextRing.tsx:11
 msgid "{used} of {window} tokens used"
 msgstr "{used} of {window} tokens used"
@@ -2267,6 +2277,11 @@ msgid "setting.generation.video_quality.option.quick"
 msgstr "A silent 5 second clip in about two minutes, and it can start from a picture."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:60
+msgid "A skill is a set of instructions the assistant follows when a request fits it. It cannot give the assistant new tools or change any safety setting."
+msgstr "A skill is a set of instructions the assistant follows when a request fits it. It cannot give the assistant new tools or change any safety setting."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:662
 msgid "setting.device.ambient.does"
 msgstr "A smoke alarm, glass breaking or a doorbell sends a note to the people it is for."
@@ -2938,7 +2953,7 @@ msgid "Added by {name}"
 msgstr "Added by {name}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/ChatSkillsSection.tsx:79
+#: src/shell/pages/settings/ChatSkillsSection.tsx:80
 msgid "Added to this home"
 msgstr "Added to this home"
 
@@ -3697,6 +3712,12 @@ msgstr "Already set."
 #: src/apps/settings/ComputersAdmin.tsx:150
 msgid "Also allow Home's own data on this computer"
 msgstr "Also allow Home's own data on this computer"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:77
+#: src/shell/pages/settings/RuntimeSkills.tsx:78
+msgid "Also allow it in children's chats"
+msgstr "Also allow it in children's chats"
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSessionChoices.tsx:87
@@ -5703,6 +5724,7 @@ msgstr "Can use it now"
 #: src/shell/pages/FilesPage.tsx:492
 #: src/shell/pages/MusicSongDetails.tsx:144
 #: src/shell/pages/PodcastSegmentsPage.tsx:45
+#: src/shell/pages/settings/RuntimeSkills.tsx:88
 #: src/shell/pages/settings/SettingField.tsx:169
 #: src/shell/pages/settings/SettingField.tsx:295
 #: src/shell/pages/settings/SettingsRenderer.tsx:184
@@ -8955,7 +8977,7 @@ msgid "Could not load setup status."
 msgstr "Could not load setup status."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/ChatSkillsSection.tsx:70
+#: src/shell/pages/settings/ChatSkillsSection.tsx:71
 msgid "Could not load skills."
 msgstr "Could not load skills."
 
@@ -10725,6 +10747,11 @@ msgid "Delete schedule: {what}"
 msgstr "Delete schedule: {what}"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:87
+msgid "Delete skill"
+msgstr "Delete skill"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:121
 #: src/shell/pages/MusicSongDetails.tsx:163
 msgid "Delete song"
@@ -11088,6 +11115,11 @@ msgstr "Did not finish"
 #: src/apps/code/ActivityTab.tsx:34
 msgid "Did not save the changes to the folder"
 msgstr "Did not save the changes to the folder"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkillTry.tsx:39
+msgid "Did not use the skill for this phrase"
+msgstr "Did not use the skill for this phrase"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/EnginesPage.tsx:129
@@ -11702,6 +11734,7 @@ msgstr "Each take is a different song from the same words."
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:42
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:40
+#: src/shell/pages/settings/RuntimeSkillHistory.tsx:36
 msgid "Earlier"
 msgstr "Earlier"
 
@@ -11735,6 +11768,7 @@ msgstr "Echo"
 #: src/shell/pages/AllAppsPage.tsx:118
 #: src/shell/pages/CompanionsPage.tsx:78
 #: src/shell/pages/CompanionsPage.tsx:261
+#: src/shell/pages/settings/RuntimeSkills.tsx:131
 msgid "Edit"
 msgstr "Edit"
 
@@ -11751,6 +11785,7 @@ msgstr "Edit {n}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ProjectsPage.tsx:200
+#: src/shell/pages/settings/RuntimeSkills.tsx:131
 msgid "Edit {name}"
 msgstr "Edit {name}"
 
@@ -11804,6 +11839,11 @@ msgstr "Edit name and PIN lock"
 #: src/shell/pages/PersonProfilePage.tsx:233
 msgid "Edit profile"
 msgstr "Edit profile"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:59
+msgid "Edit skill"
+msgstr "Edit skill"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:16
@@ -12318,6 +12358,17 @@ msgstr "Every voice Home can speak with. Home's default voice is used by anyone,
 #: src/shell/pages/CompanionAudienceDialog.tsx:53
 msgid "Everyone"
 msgstr "Everyone"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:73
+#: src/shell/pages/settings/RuntimeSkills.tsx:130
+msgid "Everyone at home"
+msgstr "Everyone at home"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:75
+msgid "Everyone at home can use this skill."
+msgstr "Everyone at home can use this skill."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBoard.tsx:106
@@ -14520,6 +14571,7 @@ msgstr "Hidden removes every adult-only style for all adults, admins too, until 
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:43
+#: src/shell/pages/settings/RuntimeSkillHistory.tsx:39
 msgid "Hide"
 msgstr "Hide"
 
@@ -14685,6 +14737,7 @@ msgstr "Hint"
 #: src/apps/notes/NotesPage.tsx:187
 #: src/shell/AmbientCompanionPane.tsx:393
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:33
+#: src/shell/pages/settings/RuntimeSkillHistory.tsx:29
 msgid "History"
 msgstr "History"
 
@@ -15363,7 +15416,7 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go on, or set up web search later in Settings."
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:958
+#: src/lib/api.ts:967
 msgid "Home did not answer in time. Try again in a moment."
 msgstr "Home did not answer in time. Try again in a moment."
 
@@ -16627,12 +16680,12 @@ msgid "Inbox"
 msgstr "Inbox"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/ChatSkillsSection.tsx:77
+#: src/shell/pages/settings/ChatSkillsSection.tsx:78
 msgid "Included"
 msgstr "Included"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/ChatSkillsSection.tsx:78
+#: src/shell/pages/settings/ChatSkillsSection.tsx:79
 msgid "Included skills"
 msgstr "Included skills"
 
@@ -16884,6 +16937,11 @@ msgstr "Installs in progress"
 #: src/shell/pages/UiShowcasePage.tsx:32
 msgid "Instant"
 msgstr "Instant"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:66
+msgid "Instructions"
+msgstr "Instructions"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:155
@@ -17152,6 +17210,11 @@ msgid "Juniper"
 msgstr "Juniper"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:72
+msgid "Just me"
+msgstr "Just me"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/statusHistoryFormat.ts:6
 msgid "just now"
 msgstr "just now"
@@ -17160,6 +17223,11 @@ msgstr "just now"
 #: src/shell/runningNow.ts:87
 msgid "Just started"
 msgstr "Just started"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:130
+msgid "Just you"
+msgstr "Just you"
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryItems.tsx:51
@@ -18885,6 +18953,7 @@ msgstr "Loaded"
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotPasswordSection.tsx:138
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:46
+#: src/shell/pages/settings/RuntimeSkillHistory.tsx:42
 msgid "Loading"
 msgstr "Loading"
 
@@ -19166,7 +19235,7 @@ msgid "Loading shared media"
 msgstr "Loading shared media"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/ChatSkillsSection.tsx:70
+#: src/shell/pages/settings/ChatSkillsSection.tsx:71
 msgid "Loading skills"
 msgstr "Loading skills"
 
@@ -21739,6 +21808,7 @@ msgstr "My styles"
 #: src/shell/pages/FilesPage.tsx:490
 #: src/shell/pages/MusicComposer.tsx:270
 #: src/shell/pages/ProjectsPage.tsx:160
+#: src/shell/pages/settings/RuntimeSkills.tsx:64
 msgid "Name"
 msgstr "Name"
 
@@ -21818,6 +21888,11 @@ msgstr "Name your style to start."
 #: src/shell/pages/musicComposerMode.ts:73
 msgid "Name your style. You say how it sounds next."
 msgstr "Name your style. You say how it sounds next."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:64
+msgid "Name, for example Bedtime story"
+msgstr "Name, for example Bedtime story"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2270
@@ -22220,6 +22295,12 @@ msgstr "New session"
 #: src/apps/code/SessionRow.tsx:117
 msgid "New session here"
 msgstr "New session here"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:59
+#: src/shell/pages/settings/RuntimeSkills.tsx:109
+msgid "New skill"
+msgstr "New skill"
 
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:401
@@ -22661,6 +22742,7 @@ msgstr "No drives are mounted yet."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:35
+#: src/shell/pages/settings/RuntimeSkillHistory.tsx:31
 msgid "No earlier versions yet. Each time you save, the one before it is kept here."
 msgstr "No earlier versions yet. Each time you save, the one before it is kept here."
 
@@ -23010,7 +23092,7 @@ msgid "No singing, just the music."
 msgstr "No singing, just the music."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/ChatSkillsSection.tsx:88
+#: src/shell/pages/settings/ChatSkillsSection.tsx:89
 msgid "No skills added yet"
 msgstr "No skills added yet"
 
@@ -23362,7 +23444,7 @@ msgid "Not connected yet"
 msgstr "Not connected yet"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/ChatSkillsSection.tsx:41
+#: src/shell/pages/settings/ChatSkillsSection.tsx:42
 msgid "Not in chat yet"
 msgstr "Not in chat yet"
 
@@ -23518,12 +23600,12 @@ msgid "Not supported in this hub version yet."
 msgstr "Not supported in this hub version yet."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/ChatSkillsSection.tsx:58
+#: src/shell/pages/settings/ChatSkillsSection.tsx:59
 msgid "Not used in chat yet"
 msgstr "Not used in chat yet"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/ChatSkillsSection.tsx:58
+#: src/shell/pages/settings/ChatSkillsSection.tsx:59
 msgid "Not used in your chats"
 msgstr "Not used in your chats"
 
@@ -24080,6 +24162,11 @@ msgid "setting.robot.offlan.tailnet.help"
 msgstr "Off by default. Turn on only after the owner manually joins the device to the household tailnet; Home holds no tailnet key."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:80
+msgid "Off by default. What the assistant answers still follows each person's age protections."
+msgstr "Off by default. What the assistant answers still follows each person's age protections."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1738
 msgid "setting.robot.dance.auto.help"
 msgstr "Off by default. When on, this robot may hear music playing nearby and dance along on its own."
@@ -24090,7 +24177,7 @@ msgid "setting.reason.off_until_guardian.admin.off"
 msgstr "Off for {person} until you turn it on."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/ChatSkillsSection.tsx:41
+#: src/shell/pages/settings/ChatSkillsSection.tsx:42
 msgid "Off for you"
 msgstr "Off for you"
 
@@ -24723,6 +24810,11 @@ msgstr "Only when you are looking at it and within about two and a half meters. 
 #: src/lib/settingCopy.generated.ts:1716
 msgid "setting.robot.attentive.who_counts.option_label.facing_me"
 msgstr "Only when you look at it (default)"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:75
+msgid "Only you can use this skill."
+msgstr "Only you can use this skill."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:112
@@ -25840,6 +25932,11 @@ msgid "Photos"
 msgstr "Photos"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkillTry.tsx:45
+msgid "Phrase to try"
+msgstr "Phrase to try"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicEngineCard.tsx:61
 msgid "Pick a model set. Downloads resume if interrupted."
 msgstr "Pick a model set. Downloads resume if interrupted."
@@ -26757,6 +26854,7 @@ msgstr "Preview the coming companion features"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:43
+#: src/shell/pages/settings/RuntimeSkillHistory.tsx:39
 msgid "Preview version"
 msgstr "Preview version"
 
@@ -28427,6 +28525,7 @@ msgstr "Restore this backup"
 #. js-lingui-explicit-id
 #: src/apps/notes/NoteHistory.tsx:50
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:48
+#: src/shell/pages/settings/RuntimeSkillHistory.tsx:45
 msgid "Restore this version"
 msgstr "Restore this version"
 
@@ -28437,6 +28536,7 @@ msgstr "Restore this version?"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:48
+#: src/shell/pages/settings/RuntimeSkillHistory.tsx:45
 msgid "Restoring"
 msgstr "Restoring"
 
@@ -29367,6 +29467,11 @@ msgid "Save rule"
 msgstr "Save rule"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:89
+msgid "Save skill"
+msgstr "Save skill"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:252
 msgid "Save Synth"
 msgstr "Save Synth"
@@ -29539,6 +29644,7 @@ msgstr "Saves the StackChan's whole memory, then installs. About 6 minutes longe
 #: src/apps/setup/SetupWizard.tsx:486
 #: src/shell/pages/CompanionAudienceDialog.tsx:65
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:252
+#: src/shell/pages/settings/RuntimeSkills.tsx:89
 msgid "Saving"
 msgstr "Saving"
 
@@ -31604,19 +31710,35 @@ msgid "Skill"
 msgstr "Skill"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:50
+msgid "Skill deleted."
+msgstr "Skill deleted."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:45
+msgid "Skill saved."
+msgstr "Skill saved."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2592
 msgid "area.Skills"
 msgstr "Skills"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/ChatSkillsSection.tsx:90
-msgid "Skills added from the MaiPai Catalog will show up here. Adding them from here, and writing your own, is not built yet."
-msgstr "Skills added from the MaiPai Catalog will show up here. Adding them from here, and writing your own, is not built yet."
+#: src/shell/pages/settings/ChatSkillsSection.tsx:91
+msgid "Skills added from the MaiPai Catalog will show up here."
+msgstr "Skills added from the MaiPai Catalog will show up here."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/ChatSkillsSection.tsx:81
+#: src/shell/pages/settings/ChatSkillsSection.tsx:82
 msgid "Skills added to this home"
 msgstr "Skills added to this home"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:108
+#: src/shell/pages/settings/RuntimeSkills.tsx:121
+msgid "Skills you write"
+msgstr "Skills you write"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/dashboard/GettingStarted.tsx:32
@@ -34349,6 +34471,11 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/PackageAppPage.tsx:361
 #: src/shell/pages/ProjectsPage.tsx:137
 #: src/shell/pages/RepairsPage.tsx:124
+#: src/shell/pages/settings/RuntimeSkillHistory.tsx:30
+#: src/shell/pages/settings/RuntimeSkillHistory.tsx:49
+#: src/shell/pages/settings/RuntimeSkills.tsx:84
+#: src/shell/pages/settings/RuntimeSkills.tsx:111
+#: src/shell/pages/settings/RuntimeSkillTry.tsx:43
 #: src/shell/pages/settings/SettingsAreaPage.tsx:275
 #: src/shell/pages/SignInPage.tsx:212
 #: src/shell/pages/SoundExtras.tsx:82
@@ -35926,6 +36053,11 @@ msgid "setting.notifications.mail.reply_arrived.telegram.help"
 msgstr "The short summary of a reply is sent through Telegram's servers. It can include names and subjects from your mail. Off, only Home shows it."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:63
+msgid "The skill"
+msgstr "The skill"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:748
 msgid "setting.ease.targets.help"
 msgstr "The smallest size of a button or tap area. Large is about 2 cm. \"Preset\" follows your ease of use choice."
@@ -36337,6 +36469,7 @@ msgstr "Things made"
 #: src/apps/code/codeTranscript.ts:153
 #: src/apps/settings/RobotBody.tsx:21
 #: src/shell/pages/companionFlow/TryItChat.tsx:38
+#: src/shell/pages/settings/RuntimeSkillTry.tsx:41
 msgid "Thinking"
 msgstr "Thinking"
 
@@ -37398,6 +37531,16 @@ msgid "Trip checklist"
 msgstr "Trip checklist"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkillTry.tsx:46
+msgid "Try"
+msgstr "Try"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkillTry.tsx:34
+msgid "Try a phrase"
+msgstr "Try a phrase"
+
+#. js-lingui-explicit-id
 #: src/apps/code/ProjectFolder.tsx:36
 #: src/apps/notes/NoteHistory.tsx:37
 #: src/apps/notes/NotesPage.tsx:144
@@ -37816,6 +37959,11 @@ msgstr "Type a style, for example paper cut-out"
 #: src/apps/settings/SignInSecretSection.tsx:71
 msgid "Type it again"
 msgstr "Type it again"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkillTry.tsx:35
+msgid "Type something you might say. Home answers it with this skill as it is on this screen, before you save. Nothing here is saved or remembered."
+msgstr "Type something you might say. Home answers it with this skill as it is on this screen, before you save. Nothing here is saved or remembered."
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSession.tsx:148
@@ -38624,7 +38772,7 @@ msgid "Used 1 helper"
 msgstr "Used 1 helper"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/ChatSkillsSection.tsx:56
+#: src/shell/pages/settings/ChatSkillsSection.tsx:57
 msgid "Used in chat"
 msgstr "Used in chat"
 
@@ -38632,6 +38780,11 @@ msgstr "Used in chat"
 #: src/apps/chat/chatThreadSlots.tsx:1011
 msgid "Used memory"
 msgstr "Used memory"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkillTry.tsx:39
+msgid "Used the skill"
+msgstr "Used the skill"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:180
@@ -39679,6 +39832,11 @@ msgid "What the agent may do"
 msgstr "What the agent may do"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:66
+msgid "What the assistant should do. For example: keep it under two minutes, use a calm voice and end with a gentle line."
+msgstr "What the assistant should do. For example: keep it under two minutes, use a calm voice and end with a gentle line."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1845
 msgid "setting.robot.scenario.label"
 msgstr "What the robot is for"
@@ -39939,6 +40097,17 @@ msgstr "When this is on, MaiPai can look things up on the web for people using t
 #: src/lib/settingCopy.generated.ts:1124
 msgid "setting.mail.reply_delivery.label"
 msgstr "When to tell you about replies"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkillHistory.tsx:43
+#: src/shell/pages/settings/RuntimeSkills.tsx:65
+msgid "When to use it"
+msgstr "When to use it"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:65
+msgid "When to use it, in one line"
+msgstr "When to use it, in one line"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1714
@@ -40246,6 +40415,8 @@ msgstr "Who can use each level"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiLevelAccess.tsx:80
+#: src/shell/pages/settings/RuntimeSkills.tsx:69
+#: src/shell/pages/settings/RuntimeSkills.tsx:71
 msgid "Who can use it"
 msgstr "Who can use it"
 
@@ -40595,6 +40766,11 @@ msgid "Write backstory"
 msgstr "Write backstory"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:117
+msgid "Write instructions once, for example how you like a bedtime story told, and the assistant follows them when a request fits."
+msgstr "Write instructions once, for example how you like a bedtime story told, and the assistant follows them when a request fits."
+
+#. js-lingui-explicit-id
 #: src/lib/draft/DraftControls.tsx:18
 msgid "Write it for me"
 msgstr "Write it for me"
@@ -40792,6 +40968,11 @@ msgstr "Yes"
 #: src/apps/settings/HouseholdRobotsSection.tsx:222
 msgid "Yes, cancel install"
 msgstr "Yes, cancel install"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:87
+msgid "Yes, delete this skill"
+msgstr "Yes, delete this skill"
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:453
@@ -41024,6 +41205,11 @@ msgstr "You have no PIN or password yet."
 #: src/shell/MediaPickerDialog.tsx:135
 msgid "You have no songs in your Library yet. Make one in Audio."
 msgstr "You have no songs in your Library yet. Make one in Audio."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:116
+msgid "You have not written a skill yet"
+msgstr "You have not written a skill yet"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/TryItChat.tsx:45

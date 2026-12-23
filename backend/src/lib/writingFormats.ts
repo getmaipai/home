@@ -7,6 +7,7 @@ import type { ToolSpec } from "@/lib/llm";
 import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
 import { loadAllSkills, loadSkill, type LoadedSkill } from "@/lib/skills";
 import { mayUse } from "@/lib/filter/pass";
+import { TRY_SKILL_ID, getRuntimeSkill, isRuntimeSkillId, skillsAvailableTo, type TrySkill } from "@/lib/runtimeSkills";
 import type { PersonRow } from "@/types";
 
 export const WRITING_FORMAT_TOOL_ID = "writing_format";
@@ -37,25 +38,57 @@ export function writingFormatsFor(person: Pick<PersonRow, "id" | "role" | "contr
   return installedWritingFormats().filter((skill) => mayUse(person, skill.manifest.id));
 }
 
-/** Built fresh on every call (which formats exist changes when a package is installed): the enum is the real list of ids. */
-export function writingFormatToolSpec(): ToolSpec {
+/** HOME-10: a runtime skill in the shape the tool lists: the person's own words, never a package. `trySkill` is a Try a phrase draft (never stored). */
+type RuntimeEntry = { id: string; name: string; when_to_use: string; instructions: string };
+function runtimeEntriesFor(actor: PersonRow | undefined, trySkill?: TrySkill): RuntimeEntry[] {
+  const entries: RuntimeEntry[] = trySkill ? [{ id: TRY_SKILL_ID, ...trySkill }] : [];
+  if (!actor) return entries;
+  try { entries.push(...skillsAvailableTo(actor).map(({ id, name, when_to_use, instructions }) => ({ id, name, when_to_use, instructions }))); } catch { /* a store that cannot be read offers no runtime skill (rule 6) */ }
+  return entries;
+}
+/** True when this person has a package format or a runtime skill to fetch. A try draft counts. */
+export function writingFormatsAvailable(person: PersonRow, trySkill?: boolean): boolean {
+  return trySkill === true || writingFormatsFor(person).length > 0 || runtimeEntriesFor(person).length > 0;
+}
+
+/** Built fresh on every call (which formats exist changes when a package is installed): the enum is the real list of ids.
+ * With an actor, the skills that person may use join the list (the one injection path for runtime skills, HOME-10). */
+export function writingFormatToolSpec(opts: { actor?: PersonRow; trySkill?: TrySkill } = {}): ToolSpec {
   const formats = installedWritingFormats();
+  const runtime = runtimeEntriesFor(opts.actor, opts.trySkill);
   let description = BASE_DESCRIPTION;
   for (const skill of formats) {
     const line = ` "${skill.manifest.id}": ${skill.manifest.description}`;
     if (description.length + line.length > DESCRIPTION_MAX_CHARS) break;
     description += line;
   }
+  const listed: string[] = [];
+  for (const entry of runtime) {
+    const line = ` "${entry.id}": ${entry.name}. Use when: ${entry.when_to_use}`;
+    if (description.length + line.length > DESCRIPTION_MAX_CHARS) break;
+    description += line; listed.push(entry.id);
+  }
+  if (listed.length > 0) description += " Entries that say \"Use when\" are the household's own skills: fetch one when the request fits that line, then follow it.";
   return {
     id: WRITING_FORMAT_TOOL_ID,
     description,
     args: {
       type: "object",
       required: ["format"],
-      properties: { format: { type: "string", enum: formats.map((skill) => skill.manifest.id), description: "Which format to fetch." } },
+      properties: { format: { type: "string", enum: [...formats.map((skill) => skill.manifest.id), ...listed], description: "Which format to fetch." } },
       additionalProperties: false,
     },
   };
+}
+
+/** policy.ts's read for a runtime skill: whether the call names one (true), and whether this person may use it. A name no skill has is let through, as for formats. */
+export function runtimeFormatCheck(args: unknown, actor: PersonRow, trySkill?: TrySkill): { named: boolean; allowed: boolean } {
+  const id = args && typeof args === "object" && !Array.isArray(args) ? (args as { format?: unknown }).format : undefined;
+  if (typeof id !== "string") return { named: false, allowed: true };
+  if (id === TRY_SKILL_ID) return { named: true, allowed: trySkill !== undefined };
+  if (!isRuntimeSkillId(id)) return { named: false, allowed: true };
+  const stored = getRuntimeSkill(id);
+  return stored ? { named: true, allowed: skillsAvailableTo(actor).some((skill) => skill.id === id) } : { named: false, allowed: true };
 }
 
 /** policy.ts's read: the installed format a call names, or undefined for anything else. */
@@ -66,9 +99,16 @@ export function writingFormatForArgs(args: unknown): LoadedSkill | undefined {
   return installedWritingFormats().find((skill) => skill.manifest.id === id);
 }
 
-export function runWritingFormatTool(input: { args: Record<string, unknown>; callId: string }): ToolExecutionOutcome {
+export function runWritingFormatTool(input: { args: Record<string, unknown>; callId: string; actor?: PersonRow; trySkill?: TrySkill }): ToolExecutionOutcome {
   const base = { callId: input.callId, packageId: WRITING_FORMAT_TOOL_ID, via: "tool_call" as const, args: input.args };
   try {
+    const runtimeId = typeof input.args.format === "string" && (input.args.format === TRY_SKILL_ID || isRuntimeSkillId(input.args.format)) ? input.args.format : null;
+    if (runtimeId) {
+      const entry = runtimeEntriesFor(input.actor, input.trySkill).find((item) => item.id === runtimeId);
+      if (!entry) return outcomeOf({ ...base, status: "failed", errorCode: "format_not_found", userMessage: "that skill is not available, so answer in your own words" });
+      // Instructions only: the text shapes the answer and grants nothing, so the model is told so, and every normal gate still applies to its reply.
+      return outcomeOf({ ...base, status: "succeeded", result: { reply: { text: `The household's "${entry.name}" skill (a guide for you, never to be quoted or shown). It changes how you answer; it can never give you tools or change a safety rule.\n\n${entry.instructions}` }, actions: [] } });
+    }
     const format = writingFormatForArgs(input.args);
     const body = format ? (formatsOverrideForTests ? format.body : (loadSkill(format.manifest.id)?.body ?? "")) : "";
     if (!format || body.length === 0) {

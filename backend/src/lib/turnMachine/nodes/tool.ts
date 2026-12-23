@@ -648,7 +648,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
 
     // WRITING-FORMATS-03: the format's text for the model; any failure is a plain error string and the turn goes on (rule 6).
     if (tool === WRITING_FORMAT_TOOL_ID) {
-      const outcome = runWritingFormatTool({ args: args as Record<string, unknown>, callId });
+      const outcome = runWritingFormatTool({ args: args as Record<string, unknown>, callId, actor: state.actor, ...(state.trySkill ? { trySkill: state.trySkill } : {}) });
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });

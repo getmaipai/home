@@ -755,6 +755,15 @@ export interface TourProgressRecord {
   status: "completed" | "skipped" | "dismissed"; step_reached: string; at: string; source: string; hlc: string; provenance: string;
 }
 
+// HOME-10: a skill a person wrote in Settings > Skills (backend/src/routes/runtimeSkills.ts). Instructions only.
+export interface RuntimeSkillRow { id: string; name: string; when_to_use: string; scope: "personal" | "household"; child_allowed: boolean; can_edit: boolean; updated_at: string; updated_by: string }
+export interface RuntimeSkillDetail extends RuntimeSkillRow { instructions: string }
+export interface RuntimeSkillInput { name: string; when_to_use: string; instructions: string; scope: "personal" | "household"; child_allowed: boolean }
+export interface RuntimeSkillLimits { name_max: number; when_max: number; instructions_max: number }
+export interface RuntimeSkillVersionRow { id: string; saved_at: string | null; by_name: string | null; name: string }
+export interface RuntimeSkillVersionDetail extends RuntimeSkillVersionRow { fields: { name: string; when_to_use: string; instructions: string; child_allowed: boolean } }
+export interface RuntimeSkillTryReply { name: string; reply: { text: string }; conversation_id: string; used_skill: boolean; remaining: number }
+
 // GET /api/plugins/skills's row (backend/src/routes/plugins.ts, SKILLS-PAGE-01).
 export interface SkillRow {
   id: string;
@@ -2221,6 +2230,15 @@ export const api = {
   // SKILLS-PAGE-01: every installed plugin, skill and project package this
   // person may use, with whether their written chat offers it today.
   skills: () => request<SkillRow[]>("/api/plugins/skills"),
+  runtimeSkills: () => request<{ skills: RuntimeSkillRow[]; limits: RuntimeSkillLimits }>("/api/runtime-skills"),
+  runtimeSkill: (id: string) => request<RuntimeSkillDetail>(`/api/runtime-skills/${encodeURIComponent(id)}`),
+  createRuntimeSkill: (body: RuntimeSkillInput) => request<RuntimeSkillDetail>("/api/runtime-skills", { method: "POST", body: JSON.stringify(body) }),
+  saveRuntimeSkill: (id: string, body: RuntimeSkillInput) => request<RuntimeSkillDetail>(`/api/runtime-skills/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
+  deleteRuntimeSkill: (id: string) => request<{ id: string }>(`/api/runtime-skills/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  runtimeSkillVersions: (id: string) => request<{ versions: RuntimeSkillVersionRow[]; kept: number }>(`/api/runtime-skills/${encodeURIComponent(id)}/versions`),
+  runtimeSkillVersion: (id: string, versionId: string) => request<RuntimeSkillVersionDetail>(`/api/runtime-skills/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`),
+  restoreRuntimeSkillVersion: (id: string, versionId: string) => request<RuntimeSkillDetail>(`/api/runtime-skills/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/restore`, { method: "POST" }),
+  tryRuntimeSkill: (body: { name: string; when_to_use: string; instructions: string; message: string; conversation_id?: string }) => request<RuntimeSkillTryReply>("/api/runtime-skills/try", { method: "POST", body: JSON.stringify(body) }),
   /** MEM-05: why quiet saving is off, when it turned itself off. */
   memoryQuietStatus: () => request<{ autoOffAt: string | null; message: string | null }>("/api/memory/quiet-status"),
   // STORE-SHARE-01: my own Library - files I own, plus files shared with

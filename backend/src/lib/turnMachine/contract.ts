@@ -433,6 +433,8 @@ export interface TurnState {
   ephemeral?: boolean;
   /** Try it (REVAMP-TRYIT-01): the persona is a household draft; the turn is temporary and carries no speaker. */
   tryDraft?: boolean;
+  /** HOME-10: Try a phrase on a skill being written; its text is offered through `writing_format` for this turn only and never stored. */
+  trySkill?: import("@/lib/runtimeSkills").TrySkill;
   /** THIN-7C: a continuation of an answer that stopped short: the client's
    * partial text, replayed to the model as its own words with one instruction
    * to continue. No command fires and no tool is offered for the turn;

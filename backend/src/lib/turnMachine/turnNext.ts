@@ -72,6 +72,7 @@ import { canHaveTemporaryChat, isOwnerOrAdmin } from "@/lib/access";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { personalityFieldsFromSave } from "@/lib/companionPersonality";
 import { takeTryDraftMessage } from "@/lib/companionTryDraft";
+import { mayWriteSkills } from "@/lib/runtimeSkills";
 import { sourcesForChild, structuredPartForBand } from "@/lib/childLinks";
 import { FAILURE_COPY } from "@/lib/failureCopy";
 import { pickStatusPhrase } from "@/lib/statusPhrases";
@@ -157,6 +158,8 @@ export interface RunTurnNextOpts {
   tryCompanionId?: string;
   /** COMP-10: unsaved personality edits tried in a temporary chat; only with tryCompanionId, never stored. */
   tryDraft?: import("@/lib/companionPersonality").PersonalitySaveBody;
+  /** HOME-10: a skill being written, tried on one phrase in a temporary chat; offered through `writing_format` for this turn and never stored. */
+  trySkill?: import("@/lib/runtimeSkills").TrySkill;
   turnId?: string;
   images?: import("@/wire").ChatImagePart[];
   audio?: import("@/wire").ChatAudioPart[];
@@ -633,6 +636,13 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     }
     tryPersona = candidate;
   }
+  // HOME-10: Try a phrase on a skill draft. Only an adult, only in a temporary chat, rate limited like a companion draft; nothing about it is stored.
+  if (opts.trySkill) {
+    if (surface !== "chat" || !temporary) return { ok: false, result: { ok: false, status: 400, code: "invalid_input", error: "Try a phrase only works in a temporary chat. Open it from the skill's editor in Settings." } };
+    if (!mayWriteSkills(actor)) return { ok: false, result: { ok: false, status: 403, code: "invalid_input", error: "Only an adult can try a skill." } };
+    const slot = takeTryDraftMessage(actor.id, "skill-try");
+    if (!slot.ok) return { ok: false, result: { ok: false, status: 429, code: "rate_limited", error: slot.reason === "cap" ? "You have used all 20 practice phrases. Save the skill and use it in a real chat, or come back in half an hour." : slot.error } };
+  }
 
   // THIN-0N: the speaker's effective band (an unidentified robot speaker
   // is the child band), for the signal, the plan and the stream gate,
@@ -887,6 +897,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     videoEditAvailable: () => conversationHasVideo(actor, conversation.id, temporary || opts.ephemeral === true),
     referenceVideoAvailable: () => !temporary && opts.ephemeral !== true && conversationHasReferenceVideo(actor, conversation.id),
     musicObjectInThread: () => threadMusicObject(actor, conversation.id),
+    hasTrySkill: opts.trySkill !== undefined,
   });
   // COMPOSER-04: a hint rides only a written chat turn, is read only when its mode's tool is already offered, and changes no offer.
   __t("gates");
@@ -1002,6 +1013,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     ...(continuation ? { continuation } : {}),
     ...(opts.ephemeral === true ? { ephemeral: true } : {}),
     ...(tryPersona ? { tryDraft: true } : {}),
+    ...(opts.trySkill ? { trySkill: opts.trySkill } : {}),
     startedAt,
     // Overwritten by the context node's own decideReasoning() whenever
     // `context` runs (machine.ts's own applyContext action). A code

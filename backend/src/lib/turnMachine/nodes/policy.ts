@@ -19,7 +19,7 @@ import { approvedConnectorTools } from "@/lib/mcp/registry";
 import { speakerNamedAny } from "@/lib/subjects";
 import { tokenize, wordsOf, isBarePronoun } from "@/lib/text";
 import { READ_ITEM_TOOL_ID, itemRefsIn } from "@/lib/items/tool";
-import { WRITING_FORMAT_TOOL_ID, writingFormatForArgs } from "@/lib/writingFormats";
+import { WRITING_FORMAT_TOOL_ID, runtimeFormatCheck, writingFormatForArgs } from "@/lib/writingFormats";
 import { VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
 import { WRITE_PROMPT_TOOL_ID } from "@/lib/media/writePromptTool";
 import { mayUse } from "@/lib/filter/pass";
@@ -596,7 +596,9 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       const callArgs = (call.args ?? {}) as Record<string, unknown>;
       const formatProposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args: callArgs, callId: call.id ?? call.tool } };
       const format = writingFormatForArgs(callArgs);
-      if (!state.writingFormatAllowed || (format && !mayUse(state.actor, format.manifest.id))) {
+      // HOME-10: a runtime skill is checked the same way (stored, visible to this person, and for a child only when an adult allowed it).
+      const runtime = runtimeFormatCheck(callArgs, state.actor, state.trySkill);
+      if (!state.writingFormatAllowed || (format && !mayUse(state.actor, format.manifest.id)) || (runtime.named && !runtime.allowed)) {
         noteRefusal("format_not_here");
         entries.push({ proposal: formatProposal, decision: { allow: false, reason: "format_not_here" } });
         continue;

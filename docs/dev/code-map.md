@@ -522,6 +522,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/settings/PersonMultiSelect.tsx` | PersonMultiSelect |
 | `frontend/src/shell/pages/settings/QuietSavingOffNotice.tsx` | QuietSavingOffNotice |
 | `frontend/src/shell/pages/settings/RoutinesView.tsx` | RoutinesView |
+| `frontend/src/shell/pages/settings/RuntimeSkillHistory.tsx` | RuntimeSkillHistory |
+| `frontend/src/shell/pages/settings/RuntimeSkillTry.tsx` | RuntimeSkillTry |
+| `frontend/src/shell/pages/settings/RuntimeSkills.tsx` | RuntimeSkillsSection |
 | `frontend/src/shell/pages/settings/SettingField.tsx` | SettingField |
 | `frontend/src/shell/pages/settings/SettingsAreaPage.tsx` | SettingsAreaPage |
 | `frontend/src/shell/pages/settings/SettingsEntryRedirect.tsx` | SettingsEntryRedirect, LegacySettingsRedirect, CustomizeRedirect |
@@ -847,7 +850,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionTalkAnchors.ts` | TALK_ANCHORS_UNAVAILABLE, __setTalkAnchorCompletionForTests, padAnchor, detectTalkAnchors |
 | `backend/src/lib/companionTalkJobs.ts` | talkJobBusy, talkJobFor, startCompanionTalk, publicTalkJob, cancelTalkJob, clearCompanionTalkJobs |
 | `backend/src/lib/companionTalkMaker.ts` | TALK_SHAPES, TALK_KEEP, TALK_EYES, talkCropGeometry, makeTalkPicture, cutTalkCrop |
-| `backend/src/lib/companionTryDraft.ts` | TRY_DRAFT_MESSAGES, TRY_DRAFT_PER_MINUTE, takeTryDraftMessage, resetTryDraft, __resetTryDraftForTests |
+| `backend/src/lib/companionTryDraft.ts` | TRY_DRAFT_MESSAGES, TRY_DRAFT_PER_MINUTE, takeTryDraftMessage, resetTryDraft, __resetTryDraftForTests, triesLeft |
 | `backend/src/lib/companionVersions.ts` | PERSONALITY_VERSION_KEYS, PERSONALITY_VERSIONS_KEPT, personalityFieldsOf, listPersonalityVersions, recordPersonalityVersion, hasVersionFile |
 | `backend/src/lib/companions.ts` | companionsAllowed |
 | `backend/src/lib/companionsApp.ts` | currentCompanionId, registerCompanionNotificationResolver, mayUseCompanion, companionAreaOn, canCreateCompanion, cardOf |
@@ -1724,6 +1727,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/ruleNames.ts` | RUNGS, isTypedSourcePackage, isLookupPackage, rungOf, RULES, RULE_NAMES |
 | `backend/src/lib/ruleSentence.ts` | ruleSentence |
 | `backend/src/lib/runInGroups.ts` | runInGroups |
+| `backend/src/lib/runtimeSkills.ts` | NAME_MAX, WHEN_MAX, INSTRUCTIONS_MAX, RUNTIME_SKILL_VERSIONS_KEPT, RUNTIME_SKILLS_MAX, TRY_SKILL_ID |
 | `backend/src/lib/safeSearch.ts` | safeSearchDefaultFor, safeSearchStrictness, safeSearchModeFor, applySafeSearchLimits, resolveSafeSearchLevel, safeSearchNumericLevel |
 | `backend/src/lib/safety.ts` | evaluateSafety, forOutput, carriesCrisisSignal, evaluateReply, refusePackageReplyIfUnsafe |
 | `backend/src/lib/safetyAlarm.ts` | safetySensorMappings, refreshSafetyAlarmSensors, initSafetyAlarm, applyAlarmAction, applyRobotAlarmAction, listActiveSafetyAlarms |
@@ -2132,7 +2136,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/workspace/saveDecision.ts` | decideSave, decideUndo |
 | `backend/src/lib/workspaceFs.ts` | WorkspacePathError, resolveInsideWorkspace, __setWorkspaceReadHooksForTests, readWorkspaceFile, listWorkspaceDir |
 | `backend/src/lib/worldPlaces.ts` | listWorldPlaces, createWorldPlace, updateWorldPlace, deleteWorldPlace |
-| `backend/src/lib/writingFormats.ts` | WRITING_FORMAT_TOOL_ID, __setWritingFormatsForTests, installedWritingFormats, writingFormatsFor, writingFormatToolSpec, writingFormatForArgs |
+| `backend/src/lib/writingFormats.ts` | WRITING_FORMAT_TOOL_ID, __setWritingFormatsForTests, installedWritingFormats, writingFormatsFor, writingFormatsAvailable, writingFormatToolSpec |
 | `backend/src/lib/wyoming.ts` | encodeWyomingMessage, WyomingFramer, readWavPcm |
 | `backend/src/lib/wyomingServer.ts` | startWyomingServer |
 | `backend/src/lib/zip.ts` | zipStore |

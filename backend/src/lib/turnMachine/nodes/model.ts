@@ -27,6 +27,7 @@ import type { LlmMessage, ToolSpec, ToolCall } from "@/lib/llm";
 import { missingRequired } from "@/lib/capabilities";
 import { loadManifestOnly } from "@/lib/plugins";
 import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
+import { WRITING_FORMAT_TOOL_ID, writingFormatToolSpec } from "@/lib/writingFormats";
 import { WRITE_PROMPT_TOOL_ID } from "@/lib/media/writePromptTool";
 import { VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
 import { HOUSE_TOOL_ID, houseToolSpec } from "@/lib/house/tool";
@@ -225,6 +226,8 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   const household = householdToolFor(id);
   if (household !== undefined) return state?.householdAllowed?.includes(id) ? household.spec({ actor: state.actor, band: audienceBand(state.actor) }) : null;
   if (id === "edit_picture") return editPictureSpec(id, state);
+  // HOME-10: the skills this person may use (and a Try a phrase draft) join the one writing_format list.
+  if (id === WRITING_FORMAT_TOOL_ID && state) return writingFormatToolSpec({ actor: state.actor, ...(state.trySkill ? { trySkill: state.trySkill } : {}) });
   // PROJECT-START-01: start_project is a virtual tool (tool.ts's own
   // header) - it never has a backend/packages/start_project manifest.json
   // for loadManifestOnly() to find below.

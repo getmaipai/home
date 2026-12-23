@@ -1,5 +1,5 @@
 import { isAdultBand, isAdultRole, isChildBand } from "@/lib/audience";
-import { writingFormatsFor } from "@/lib/writingFormats";
+import { writingFormatsAvailable } from "@/lib/writingFormats";
 import { join } from "node:path";
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, refuseWith } from "@/lib/openapi";
@@ -139,7 +139,7 @@ export async function writtenChatToolIds(actor: PersonRow): Promise<Set<string>>
     answerImagesAllowed({ actor, band, surfaceClass: "written", spoken: false, temporary: false, bare: false, ephemeral: false }),
     false, false, false, false, false, false, false, null,
     // WRITING-FORMATS-03: the same gate a real written turn applies, so the list matches what the chat sends.
-    writingFormatsFor(actor).length > 0,
+    writingFormatsAvailable(actor),
     false, voiceoverOk, false, houseOk,
     uptimeOk,
     inspiredVoiceOk,

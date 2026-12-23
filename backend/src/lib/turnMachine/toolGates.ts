@@ -17,7 +17,7 @@ import { videosAllowed } from "@/lib/videos/policy";
 import { videoEngineReady } from "@/lib/videos/ready";
 import { laneOf } from "@/lib/pictures/lane";
 import { itemRefsIn } from "@/lib/items/tool";
-import { writingFormatsFor } from "@/lib/writingFormats";
+import { writingFormatsAvailable } from "@/lib/writingFormats";
 import { roleHealth } from "@/lib/roleHealth";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { pictureIdsInConversation } from "@/lib/pictures/editTool";
@@ -65,6 +65,8 @@ export interface TurnToolGateInput {
   ephemeral: boolean;
   text: string;
   hasPictureInConversation?: boolean;
+  /** HOME-10: Try a phrase carries a skill draft, so `writing_format` is offered for it. */
+  hasTrySkill?: boolean;
   /** A video is attached to this chat: the looking tool that reads a screen or camera cannot open it, so it is not offered. */
   hasVideoInConversation?: boolean;
   musicEditAvailable: () => boolean;
@@ -220,7 +222,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   if (latch && objectAllowed && musicObjectRef) { latch.musicObject = musicObjectRef; if (musicObjectRef.kind === "track") latch.musicBandOk = true; }
   const musicBandOk = objectAllowed && musicObjectRef?.kind === "track";
   const musicObject: MusicObjectGate = !objectAllowed ? null : (musicObjectRef?.kind ?? "none");
-  const writingFormatOk = !input.bare && input.surfaceClass === "written" && safeGate(() => writingFormatsFor(input.actor).length > 0);
+  const writingFormatOk = !input.bare && input.surfaceClass === "written" && safeGate(() => writingFormatsAvailable(input.actor, input.hasTrySkill === true));
   const voiceoverOk = !input.bare && !input.spoken && input.surfaceClass === "written" && speakerAgeBand(input.actor, new Date()) === "adult" && input.actor.role !== "guest" && (await readiness(async () => (await roleHealth("voice")).availability === "ready"));
   const sceneOk = !input.bare && input.actor.role !== "guest" && (input.spoken || input.surfaceClass !== "written" || input.budget.rounds > 0);
   // IMPRESSION-02: the companion turn path has one impression tool for chat and robot alike (a synth lends its voice, or the companion imitates the manner only).

@@ -145,6 +145,7 @@ import { offlineRoutes } from "@/routes/offline";
 import { mediaOfflineRoutes } from "@/routes/mediaOffline";
 import { mediaHomeRoutes } from "@/routes/mediaHome";
 import { companionsRoutes } from "@/routes/companions";
+import { runtimeSkillsRoutes } from "@/routes/runtimeSkills";
 import { mediaSearchRoutes } from "@/routes/mediaSearch";
 import { mediaRoutes } from "@/routes/media";
 import { continueRoutes } from "@/routes/continue";
@@ -466,6 +467,8 @@ app.route("/api/loras", lorasSourceRoutes);
 app.route("/api/loras", lorasRoutes);
 app.route("/api/media/home", mediaHomeRoutes);
 app.route("/api/companions", companionsRoutes);
+// HOME-10: instruction skills written in Settings > Skills.
+app.route("/api/runtime-skills", runtimeSkillsRoutes);
 app.route("/api/media/search", mediaSearchRoutes);
 app.route("/api/media/offline", mediaOfflineRoutes);
 app.route("/api/offline", offlineRoutes);
