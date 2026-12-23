@@ -1,5 +1,5 @@
 // Rule 12 steps 9 and 11: the hub-side job that walks the coding transcript move without anyone signed in. The household setting
-// `coding.transcript_shadow` is off by default (it grew the hub process past many GB on 2026-12-23); while it is on the job runs ONE bounded batch of runTranscriptMove per tick (first tick after a delay at boot, then every
+// `coding.transcript_shadow` is on by default; while it is on the job runs ONE bounded batch of runTranscriptMove per tick (first tick after a delay at boot, then every
 // 5 minutes), keeps the cursor in memory, and starts over after a full pass. When a full pass ends with no mismatch and no missing tail it
 // writes one "move complete" audit line and idles until the setting is switched off and on again or a new session appears. A pass that ends with a
 // mismatch, a missing tail or an error waits RETRY_AFTER_UNCLEAN_MS before the next pass, so one stuck session cannot write an audit row every tick.

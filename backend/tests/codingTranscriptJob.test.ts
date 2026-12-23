@@ -32,12 +32,10 @@ function fixture() {
 beforeEach(() => { resetDb(); setCodeTranscriptShadowForTest(null); setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true); });
 
 describe("the transcript shadow setting", () => {
-  test("is a household boolean, off by default in the registry (the copy grew the hub process past many GB), with plain help, and drives the shadow flag", () => {
+  test("is a household boolean, on by default in the registry (no admin write), with plain help, and drives the shadow flag", () => {
     const key = getRegistryKey("coding.transcript_shadow")!;
-    expect(key).toMatchObject({ scope: "household", selector: "boolean", default: false });
+    expect(key).toMatchObject({ scope: "household", selector: "boolean", default: true });
     expect(key.help).toContain("old messages are kept read-only");
-    expect(codeTranscriptShadow()).toBe(false);
-    setHouseholdSettingValue("coding.transcript_shadow", true);
     expect(codeTranscriptShadow()).toBe(true);
     setHouseholdSettingValue("coding.transcript_shadow", false);
     expect(codeTranscriptShadow()).toBe(false);
