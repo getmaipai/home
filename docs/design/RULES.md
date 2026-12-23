@@ -953,6 +953,7 @@ I20. **Home may keep plate memory and visit counts** (Owner-approved 2026-12-22,
     Visit counts hold sightings per carrier or plate per camera per hour of day. Both are encrypted like a face print, never
     written to a log, visible to an admin, who can forget any entry, and never shown to a child or teen. An unlabeled plate is
     kept at most 30 days, as I13 keeps an unnamed face. No picture or crop is kept. This widens I2 for these records only.
+    **Amended (Owner-approved 2026-12-23):** a short social remark may respond to how a person seems with body language, a room change, an offer or a short indirect line, never naming a body, age, health, mood or dress state and never a diagnosis, within that person's own look-out dial, and about a person's state nothing at all with others present. (Owner-approved 2026-12-23.)
 
 ## Words in pictures
 
