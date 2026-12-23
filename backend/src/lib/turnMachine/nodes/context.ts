@@ -33,6 +33,7 @@ import { promotedNoteIdOf } from "@/lib/memoryVoice";
 import { getSynth } from "@/lib/synths";
 import { synthCard } from "@/lib/talent/life";
 import { buildProfileCard, profileItemFor } from "@/lib/memoryProfile";
+import { memoryScopeForRun } from "@/lib/memoryScope";
 import { mergeRecallMatches, splitQueryClauses } from "@/lib/memoryQuery";
 import { entityForSpeaker, subjectRosterFor } from "@/lib/subjects";
 import { volunteerGate } from "./noVolunteer";
@@ -495,6 +496,8 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   const withholdSensitive = state.surface === "robot" || ageBand === "child" || ageBand === "teen" || !sceneGate || state.voiceMatchDisagreed === true;
     const anonymous = speakerIsAnonymous(state);
     const memoryOff = robotMemoryOff(state); // BOT-COMPANION-01: a plain-synth robot reads no memory at all
+    // COMP-06: the one decision for which memories this run may read (lib/memoryScope.ts).
+    const runScope = memoryScopeForRun({ personId: state.actor.id, companionId: conversation.companion_id ?? null, kind: state.background ? (state.background.readonlyBrief === true ? "brief" : state.background.taskId !== undefined ? "scheduled" : "system-task") : "chat" });
     const embedStart = Date.now();
     const queryVector = await embedQueryForRecall(input.utterance);
     stageMs.embed_ms = elapsed(embedStart);
@@ -504,7 +507,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     const clauseVectors = await Promise.all(clauses.map((c) => embedQueryForRecall(c)));
     const recallOpts = (qv: typeof queryVector) => ({
       selfOnly: true as const,
-      viewerCompanionId: conversation.companion_id ?? null,
+      runScope,
       asOf: now,
       queryVector: qv,
       withholdSensitive,
@@ -594,7 +597,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // ahead of the slice below, because a card line outranks the same
     // record recalled as a fact: one copy of a fact in the prompt, never two.
     const noVolunteer = volunteerGate(state.actor, input.utterance);
-    const card = anonymous || memoryOff ? null : buildProfileCard(state.actor, now, { withholdSensitive, viewerCompanionId: conversation.companion_id ?? null });
+    const card = anonymous || memoryOff ? null : buildProfileCard(state.actor, now, { withholdSensitive, runScope });
     const cardLineIds = new Set((card?.lines ?? []).map((line) => line.id));
     const eligible = companionScoped
       .filter((m) => m.forceInclude || m.score >= MEMORY_CONTEXT_MIN_SCORE)
@@ -649,24 +652,25 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     const validRobotSynth = state.surface !== "robot" || !layers?.guise || (!!candidateSynth && candidateSynth.id === state.persona.id);
     const resolvedSynth = validRobotSynth ? candidateSynth : null;
     const companionTrace: { id: string; score?: number; source: "companion" }[] = [];
-    if (resolvedSynth) {
+    // COMP-06: an unattended run reads a companion's own life only when that companion started it (lib/memoryScope.ts); the calls below name this synth by id.
+    if (resolvedSynth && (!runScope.strict || runScope.companionId === resolvedSynth.id)) {
       const synth = resolvedSynth;
       const companionId = synth.id;
       const baseResearch = synth.forked_from
-        ? listMemory(state.actor, { scope: "companion", companionId: synth.forked_from }).filter((record) => record.source.startsWith("talent.research"))
+        ? listMemory(state.actor, { scope: "companion", companionId: synth.forked_from }).filter((record) => record.source.startsWith("talent.research")) // run-scope-ok: the started companion's own lineage
         : [];
-      const companionRecords = listMemory(state.actor, { scope: "companion", companionId });
+      const companionRecords = listMemory(state.actor, { scope: "companion", companionId }); // run-scope-ok: guarded to the started companion
       const cardText = synthCard(companionId, state.actor, now, turnAgeBand(state.surface, state.actor, state.speakerEvidence, now, state.deviceId));
       if (cardText) { items.push({ id: "synth-card", text: cardText, source: "profile", subjects: [], disclosure: "child_ok" }); companionTrace.push({ id: "synth-card", source: "companion" }); }
       if (companionRecords.length > 0 || baseResearch.length > 0) {
-        const beats = recall(state.actor, input.utterance, { scope: "companion", companionId, queryVector: recallVector, selfOnly: true, bumpUsage: false }).slice(0, 4);
+        const beats = recall(state.actor, input.utterance, { scope: "companion", companionId, queryVector: recallVector, selfOnly: true, bumpUsage: false }).slice(0, 4); // run-scope-ok: guarded to the started companion
         for (const match of beats) {
           const record = match.record;
           items.push({ id: `synth-${record.id}`, text: record.text, source: "profile", subjects: [], disclosure: record.child_disclosure ?? "adult_only" });
           companionTrace.push({ id: record.id, score: Math.round(match.score * 1000) / 1000, source: "companion" });
         }
         if (beats.length < 4 && synth.forked_from) {
-          const inherited = recall(state.actor, input.utterance, { scope: "companion", companionId: synth.forked_from, queryVector: recallVector, selfOnly: true, bumpUsage: false })
+          const inherited = recall(state.actor, input.utterance, { scope: "companion", companionId: synth.forked_from, queryVector: recallVector, selfOnly: true, bumpUsage: false }) // run-scope-ok: the started companion's own lineage
             .filter((match) => match.record.source.startsWith("talent.research")).slice(0, 4 - beats.length);
           for (const match of inherited) { items.push({ id: `synth-${match.record.id}`, text: match.record.text, source: "profile", subjects: [], disclosure: match.record.child_disclosure ?? "adult_only" }); companionTrace.push({ id: match.record.id, score: Math.round(match.score * 1000) / 1000, source: "companion" }); }
         }
@@ -693,7 +697,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // are the window's job. The person's own side only, unless the question
     // asks what the hub said (then the hub's side comes as a reported note).
     const episodeMatches = (!memoryOff && episodeQueryEligible(input.utterance)
-      ? recallEpisodes(state.actor, input.utterance, queryVector, { now, excludeConversationId: conversation.id, excludeWholeConversation: true, viewerCompanionId: conversation.companion_id ?? null, limit: PROMPT_BLOCK_MAX_LINES, withholdSensitive, anonymous, ...(asksWhatHubSaid(input.utterance) ? { sides: "both" as const, preferHubSide: true } : { sides: "user" as const }) })
+      ? recallEpisodes(state.actor, input.utterance, queryVector, { now, excludeConversationId: conversation.id, excludeWholeConversation: true, runScope, limit: PROMPT_BLOCK_MAX_LINES, withholdSensitive, anonymous, ...(asksWhatHubSaid(input.utterance) ? { sides: "both" as const, preferHubSide: true } : { sides: "user" as const }) })
       : []).filter((m) => !noVolunteer.blocksText(`${m.episode.text} ${m.pairedText}`));
     recallEarlier = async (window: ConversationWindow) => {
       // RECALL-03: this conversation's own turns that fell out of the window
@@ -702,7 +706,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       const earlierMatches: EpisodeMatch[] = [];
       if (window.droppedOlder) {
         const byFloors = !memoryOff && contentTerms(input.utterance).length >= 2 && !isBareSocialTurn(input.utterance)
-          ? recallEpisodes(state.actor, input.utterance, queryVector, { now, withinConversationId: conversation.id, viewerCompanionId: conversation.companion_id ?? null, excludeTurnIds: state.supersedes ? [...window.turnIds, state.supersedes] : window.turnIds, sides: "user", limit: 2, withholdSensitive, anonymous })
+          ? recallEpisodes(state.actor, input.utterance, queryVector, { now, withinConversationId: conversation.id, runScope, excludeTurnIds: state.supersedes ? [...window.turnIds, state.supersedes] : window.turnIds, sides: "user", limit: 2, withholdSensitive, anonymous })
           : [];
         earlierMatches.push(...byFloors.filter((m) => !noVolunteer.blocksText(`${m.episode.text} ${m.pairedText}`)).map((m) => ({ ...m, earlierInThisConversation: true })));
         if (ASKS_ABOUT_START_RE.test(input.utterance)) {

@@ -12,6 +12,7 @@ import { storedKeyPoints, summarizeStory } from "@/lib/news/summary";
 import { voiceForSpeech, isPresetVoice } from "@/lib/voiceForSpeech";
 import { getOfferedVoices } from "@/lib/voiceResolve";
 import { list, type ListOptions } from "@/lib/memory";
+import { memoryScopeForRun } from "@/lib/memoryScope";
 import { listLists } from "@/lib/lists";
 import { listComingUp } from "@/lib/comingUp";
 import { runPlugin } from "@/lib/plugins";
@@ -30,7 +31,9 @@ function formatDials(persona: Persona, format: ShowFormat, partId: string): Pers
 function householdLines(actor: PersonRow, show: Production, band: AgeBand): string[] {
   const result: string[] = [];
   const scopes: ListOptions[] = [{ scope: "household" }, ...(show.shared_to.length === 0 ? [{ scope: "person", person: actor.id } as ListOptions] : [])];
-  for (const options of scopes) for (const record of list(actor, options)) {
+  // COMP-06: a show brief is a background run with no one companion, so it reads the shared records only (lib/memoryScope.ts).
+  const runScope = memoryScopeForRun({ personId: actor.id, companionId: null, kind: "brief" });
+  for (const options of scopes) for (const record of list(actor, { ...options, runScope })) {
     if (record.sensitive || !bandAllows(record.child_disclosure, band)) continue;
     result.push(record.text);
   }

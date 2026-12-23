@@ -9,6 +9,7 @@ import { embed } from "@/lib/llm";
 import { nextHlc } from "@/lib/hlc";
 import { newEpisodeId } from "@/lib/id";
 import { vectorToBuffer, bufferToVector, cosineSimilarity, type QueryVector } from "@/lib/memory";
+import type { MemoryRunScope } from "@/lib/memoryScope";
 import { FORGET_COMMAND_ID } from "@/lib/forgetCommand";
 import * as chrono from "chrono-node";
 import type { ConversationTurnRow } from "@/wire";
@@ -226,6 +227,8 @@ export interface RecallEpisodesOptions {
    * with this companion (null = none). Undefined reads every conversation
    * (the history search). */
   viewerCompanionId?: string | null;
+  /** COMP-06: the one decision for a run (lib/memoryScope.ts); replaces viewerCompanionId. */
+  runScope?: MemoryRunScope;
   excludeTurnIds?: readonly string[];
   /** RECALL-02, the prompt's "what did you say" turn: a turn found by
    * the person's words ("what did you suggest for the six visitors"
@@ -409,6 +412,7 @@ function supersededTurnIdsQuery() {
 }
 
 export function recallEpisodes(actor: PersonRow, query: string, queryVector: QueryVector | undefined, opts: RecallEpisodesOptions = {}): EpisodeMatch[] {
+  if (opts.runScope) opts = { ...opts, viewerCompanionId: opts.runScope.viewerCompanionId };
   const limit = opts.limit ?? 5;
   const now = opts.now ?? new Date();
   const window = dateWindowForQuery(query, now);

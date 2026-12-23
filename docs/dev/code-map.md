@@ -1341,6 +1341,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/memoryReview.ts` | REVIEW_TTL_DAYS, riskyTextReason, riskReasonFor, holdForReview, expireReviewItems, listReview |
 | `backend/src/lib/memoryReviewSwitch.ts` | reviewHoldEnabled, __setReviewHoldForTests |
 | `backend/src/lib/memoryRoom.ts` | readReclaim, runReclaim, capabilityView, readCapabilities, cannotRunJobs, cannotRunWhy |
+| `backend/src/lib/memoryScope.ts` | BACKGROUND_RUN_KINDS, memoryScopeForRun, filterRowsToRun |
 | `backend/src/lib/memoryShape.ts` | toMemoryRecord |
 | `backend/src/lib/memoryUsed.ts` | HOW_DO_YOU_KNOW_COMMAND_ID, memoryUsedIdsOf, memoryUsedByTurn, isHowDoYouKnow, howDoYouKnowText, previousReplyMemoryUsed |
 | `backend/src/lib/memoryVoice.ts` | PROMOTED_SOURCE_PREFIX, promotedSource, promotedNoteIdOf, originalSourceOf, originalSourceSql, sourceIn |

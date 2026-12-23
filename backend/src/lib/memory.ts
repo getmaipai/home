@@ -34,6 +34,7 @@ import { recordForgottenFact, clearForgottenFor } from "@/lib/memoryForgotten";
 import { noteQuietForget } from "@/lib/memoryQuietAutoOff";
 import type { PersonRow, MemoryRecordRow } from "@/types";
 import type { Result } from "@/lib/result";
+import { filterRowsToRun, type MemoryRunScope } from "@/lib/memoryScope";
 
 export type MemoryOpResult<T> = Result<T, number>;
 
@@ -420,6 +421,12 @@ export async function drainPendingEmbeddings(): Promise<{ embedded: number; stil
   return { embedded, stillPending };
 }
 
+/** Both halves of a run's companion rule, from the options (COMP-06). */
+function scopeRowsToCompanion<T extends { source: string; companionId?: string | null; scope?: string; person?: string | null }>(rows: T[], opts: { runScope?: MemoryRunScope; viewerCompanionId?: string | null }): T[] {
+  if (!opts.runScope) return filterToCompanion(rows, opts.viewerCompanionId);
+  return filterRowsToRun(filterToCompanion(rows, opts.runScope.viewerCompanionId), opts.runScope);
+}
+
 /** Each companion keeps its own memories (owner's ruling, 2026-12-17). A record
  * written from a chat turn (its `source` is that turn's id) belongs to the
  * companion of the conversation the turn was in; a viewer with another
@@ -446,6 +453,8 @@ export function filterToCompanion<T extends { source: string; companionId?: stri
 }
 
 export interface ListOptions {
+  /** COMP-06: the one decision for a run (lib/memoryScope.ts). When set it replaces viewerCompanionId. */
+  runScope?: MemoryRunScope;
   /** Only records of this companion's own chats, plus shared ones; undefined reads all. */
   viewerCompanionId?: string | null;
   scope?: "household" | "person" | "self" | "companion";
@@ -504,7 +513,7 @@ function listRows(actor: PersonRow, opts: ListOptions, asOf: Date): MemoryRecord
   if (opts.person) rows = rows.filter((r) => r.person === opts.person);
   if (opts.scope === "companion" && opts.companionId) rows = rows.filter((r) => r.companionId === opts.companionId);
   rows = rows.filter((r) => opts.asOf ? validAt(r, asOf) : validAt(r, asOf) || (opts.includeEndingEvents !== false && eventWithinGrace(r, asOf)));
-  rows = filterToCompanion(rows, opts.viewerCompanionId);
+  rows = scopeRowsToCompanion(rows, opts);
   rows = rows.filter((r) => r.deviceId === null || (opts.robotBound === "all" && opts.deviceId == null) || (opts.deviceId != null && r.deviceId === opts.deviceId && (opts.robotBound === "all" || opts.surface === "robot")));
   rows = rows.filter((r) => canRead(actor, r, roleOf, opts.selfOnly));
   return rows.sort((a, b) => {
@@ -843,7 +852,7 @@ export function recall(actor: PersonRow, query: string, opts: RecallOptions = {}
   // boundary. Every other record reads as of the moment (CHAT-08).
   let rows = db.select().from(memoryRecords).where(and(...conditions)).all().filter((r) => validAt(r, asOf) || eventWithinGrace(r, asOf));
   rows = rows.filter((r) => r.deviceId === null || (opts.surface === "robot" && opts.deviceId != null && r.deviceId === opts.deviceId));
-  rows = filterToCompanion(rows, opts.viewerCompanionId);
+  rows = scopeRowsToCompanion(rows, opts);
   // Never a legacy profile paragraph (PROFILE_SOURCE: the weekly
   // LLM-written row the profile card in lib/memoryProfile.ts replaced,
   // MEM-AUDIT-01). The consolidation pass archives those rows; until it
@@ -1127,7 +1136,7 @@ export function similarByVector(
   // never by the extractor" invariant step 7 exists to hold, broken by
   // the one lookup that wasn't taught about it.
   rows = rows.filter((r) => r.source !== PROFILE_SOURCE);
-  rows = filterToCompanion(rows, opts.viewerCompanionId);
+  rows = scopeRowsToCompanion(rows, opts);
   rows = rows.filter((r) => canRead(actor, r, roleOf, opts.selfOnly));
 
   const vectorRows =
