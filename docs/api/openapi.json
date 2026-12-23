@@ -47648,6 +47648,34 @@
                         "away_access",
                         "sandbox_url"
                       ]
+                    },
+                    "network_allowlist": {
+                      "type": "object",
+                      "properties": {
+                        "hosts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "enforced",
+                            "not_enforced",
+                            "unknown"
+                          ]
+                        },
+                        "say": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "hosts",
+                        "state",
+                        "say"
+                      ]
                     }
                   },
                   "required": [
@@ -47655,7 +47683,8 @@
                     "first_missing",
                     "items",
                     "tiers",
-                    "gateway"
+                    "gateway",
+                    "network_allowlist"
                   ]
                 }
               }

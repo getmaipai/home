@@ -13,6 +13,7 @@ import { getStackClient, isStackConfigured } from "@/lib/stackEngine";
 import { stackDataDir } from "@/lib/localStackService";
 import { homePort } from "@/lib/ports";
 import { readSlot, type TierCategory } from "@/lib/tiers";
+import { networkAllowlistReading, parseNetworkAllowlist, NETWORK_ALLOWLIST_KEY, type NetworkAllowlistReading } from "@/lib/codingNetworkAllowlist";
 
 export type CodeReadyId = "coding_on" | "not_paused" | "engine" | "model" | "folder" | "sandbox" | "exec" | "gateway";
 export interface CodeReadyItem { id: CodeReadyId; ok: boolean; say: string; who: "an admin" | "the computer's owner" | "nobody" }
@@ -25,11 +26,13 @@ export interface CodeReady {
   tiers: { standard: "on"; boost: "on" | "off"; max: "on" | "off" };
   /** Where an outside tool connects: the loopback address on this computer, and the port Home answers on for sandboxes. */
   gateway: { loopback_url: string; away_access: boolean; sandbox_url: string };
+  /** CODE-03: the sites an admin allowed and what the Stack says about enforcing them; `not_enforced` is never shown as protection. */
+  network_allowlist: NetworkAllowlistReading;
 }
 
 /** What the Stack says about the sandbox system, or why it could not say. */
 export type RuntimeReading =
-  | { kind: "ok"; container_system: "running" | "stopped"; image: string; image_built: boolean; network: boolean; detail: string }
+  | { kind: "ok"; container_system: "running" | "stopped"; image: string; image_built: boolean; network: boolean; detail: string; network_policies?: string[] }
   | { kind: "old_engine" }
   | { kind: "unreachable" };
 
@@ -85,7 +88,7 @@ const realDeps: CodeReadyDeps = {
       if (res.status === 404 || res.status === 405) return { kind: "old_engine" };
       if (res.status !== 200) return { kind: "unreachable" };
       const body = await new Response(res.body).json() as Record<string, unknown>;
-      return { kind: "ok", container_system: body.container_system === "running" ? "running" : "stopped", image: String(body.image ?? ""), image_built: body.image_built === true, network: body.network === true, detail: String(body.detail ?? "") };
+      return { kind: "ok", container_system: body.container_system === "running" ? "running" : "stopped", image: String(body.image ?? ""), image_built: body.image_built === true, network: body.network === true, detail: String(body.detail ?? ""), network_policies: Array.isArray(body.network_policies) ? body.network_policies.filter((p): p is string => typeof p === "string") : [] };
     } catch { return { kind: "unreachable" }; }
   },
   execRoutes: probeExecRoutes,
@@ -101,6 +104,16 @@ const realDeps: CodeReadyDeps = {
   sandboxUrl: () => sandboxGatewayUrl(),
   port: () => homePort(),
 };
+
+let runtimeCache: { at: number; reading: RuntimeReading } | null = null;
+/** The Stack's sandbox runtime report, reused for 30 seconds so a page of Code cards does not ask the engine on every load. */
+export async function sandboxRuntimeCached(now = Date.now()): Promise<RuntimeReading> {
+  if (runtimeCache && now - runtimeCache.at < 30_000) return runtimeCache.reading;
+  const reading = await realDeps.runtime();
+  runtimeCache = { at: now, reading };
+  return reading;
+}
+export const __resetSandboxRuntimeCacheForTests = (): void => { runtimeCache = null; };
 
 export async function codeReady(deps: CodeReadyDeps = realDeps): Promise<CodeReady> {
   const items: CodeReadyItem[] = [];
@@ -148,6 +161,9 @@ export async function codeReady(deps: CodeReadyDeps = realDeps): Promise<CodeRea
   else if (problem === "no_bridge") add("gateway", false, "Home's address for sandboxes is not a plain network address, so the coding gateway cannot start. Set MAIPAI_SANDBOX_GATEWAY_URL to one and restart Home.", "the computer's owner");
   else add("gateway", true, "A session's sandbox can reach Home's coding address.");
 
+  const parsedHosts = parseNetworkAllowlist(deps.setting(NETWORK_ALLOWLIST_KEY) ?? "");
+  const listedHosts = parsedHosts.ok ? parsedHosts.hosts : [];
+
   const firstBad = items.find((item) => !item.ok);
   return {
     ready: !firstBad,
@@ -155,5 +171,6 @@ export async function codeReady(deps: CodeReadyDeps = realDeps): Promise<CodeRea
     items,
     tiers: { standard: "on", boost: deps.slotOn("coding", "boost") ? "on" : "off", max: deps.slotOn("coding", "max") ? "on" : "off" },
     gateway: { loopback_url: `http://127.0.0.1:${deps.port()}/code/v1`, away_access: deps.setting("coding.api.away") === true, sandbox_url: url },
+    network_allowlist: networkAllowlistReading(listedHosts, runtime),
   };
 }

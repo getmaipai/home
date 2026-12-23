@@ -20,6 +20,7 @@ import { nextHlc, compareHlc, seedHlc } from "@/lib/hlc";
 import { isOwnerOrAdmin, canAccessPerson, getPersonRole } from "@/lib/access";
 import { encryptSecret, decryptSecret } from "@/lib/secrets";
 import { speakerAgeBand, type AgeBand } from "@/lib/ageBand";
+import { NETWORK_ALLOWLIST_KEY, parseNetworkAllowlist } from "@/lib/codingNetworkAllowlist";
 import { safeSearchModeFor, safeSearchStrictness, type SafeSearchLevel } from "@/lib/safeSearch";
 import { ceilingOf } from "@/lib/filter/ceiling";
 import { searchAudienceFor } from "@/lib/retrieval/minorRowFloor";
@@ -232,6 +233,7 @@ export function validateSelectorValue(keyDef: SettingsKey, value: unknown): Sett
         break;
       }
       if (typeof value !== "string") return { ok: false, status: 400, error: "expected a string" };
+      if (keyDef.key === NETWORK_ALLOWLIST_KEY) { const parsed = parseNetworkAllowlist(value); if (!parsed.ok) return { ok: false, status: 400, error: parsed.error }; break; }
       if (keyDef.key === "chat.talk_preferences" && value.length > 600) return { ok: false, status: 400, error: "must be 600 characters or fewer" };
       break;
     case "select": {

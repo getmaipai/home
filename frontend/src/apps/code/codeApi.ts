@@ -89,7 +89,7 @@ export interface CodeAllowance { id: string; effect: string; detail: string }
 /** CODE-FIX-02: GET /api/code/readiness. `line` is the plain sentence with the next step (the owner's or admin's detail when `can_fix`); `reason` is a code for tests, never shown. */
 /** CODE-UI-04: `computer` is where a new session runs (this hub); `model_name` the Stack's words for the running coding model (null when it names none). */
 export interface CodeReadiness { ready: boolean; reason: string; line: string | null; can_fix: boolean; computer?: string; model_name?: string | null }
-export interface CodeReady { ready: boolean; first_missing: { id: string; say: string; who: string } | null }
+export interface CodeReady { ready: boolean; first_missing: { id: string; say: string; who: string } | null; /** CODE-03: additive; absent from an older Home. */ network_allowlist?: { hosts: string[]; state: "none" | "enforced" | "not_enforced" | "unknown"; say: string } }
 
 /** CODE-UX-02 (N1): one coding environment a session may start in, and the computer it runs on. A list, so a paired computer's environments can join later. */
 export interface CodeEnvironment { id: string; name: string; computer: string; folders?: string[]; online?: boolean; level?: "look" | "folders" | "machine" }
@@ -133,6 +133,8 @@ export interface ProjectNoteView { project: string | null; note: { text: string;
 export const codeApi = {
   list: () => request<CodeSession[]>(base),
   tiers: () => request<{ tiers: CodeTier[]; last: CodeTier }>(`${base}/tiers`),
+  /** CODE-03: the session modes and the card text for the two that act by themselves (it names the sites an admin allowed only when the engine enforces them). */
+  modes: () => request<{ modes: { id: string; warning?: string }[] }>(`${base}/modes`),
   /** SC6: the record of what a session did, oldest first (the person's audit trail). */
   events: (id: string) => request<CodeEvent[]>(`${base}/${id}/events`),
   /** CODE-UX-02 (N1): the environments this person may start a session in, default first, each naming the computer it runs on. */

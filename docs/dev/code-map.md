@@ -268,6 +268,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/ClipRecorder.tsx` | ClipRecorder |
 | `frontend/src/apps/settings/CloseAppsSettings.tsx` | CloseAppsSettings |
 | `frontend/src/apps/settings/CodingComputers.tsx` | CodingComputers |
+| `frontend/src/apps/settings/CodingNetworkLine.tsx` | CodingNetworkLine |
 | `frontend/src/apps/settings/CodingSettings.tsx` | CodingAdminSettings, CodingKeysSettings |
 | `frontend/src/apps/settings/CommandsSection.tsx` | CommandsSection |
 | `frontend/src/apps/settings/ComputersAdmin.tsx` | ComputersAdmin |
@@ -788,7 +789,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codeDeletionFollows.ts` | deletionFollowsConversation, workspaceSessionsInTrash, trashWorkspaceSessionNow |
 | `backend/src/lib/codeGate.ts` | PROXY_HEADERS, isTailnetAddress, isPublicHost, fromSandboxNetwork, transportRefusal, requestsPerMinute |
 | `backend/src/lib/codeGatewayTier.ts` | CODER_MODEL_BY_TIER, tierFromModel, tierForPersonalKey |
-| `backend/src/lib/codeReady.ts` | probeRoute, codeReady |
+| `backend/src/lib/codeReady.ts` | probeRoute, sandboxRuntimeCached, __resetSandboxRuntimeCacheForTests, codeReady |
 | `backend/src/lib/codeSafety.ts` | codingFloor, bandOf, crisisText, inputRefusalLine, outputRefusalLine, alertIfMinor |
 | `backend/src/lib/codeStream.ts` | gateStream |
 | `backend/src/lib/codeWire.ts` | WIRE_PATH, CodeRequestError, parseBody, personText, DEFAULT_OUTPUT_TOKENS, shapeRequest |
@@ -817,6 +818,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingLedger.ts` | VERBS, emptyLedger, addEntry, notVerified, ledgerLines, parseLedgerLines |
 | `backend/src/lib/codingMode.ts` | codingModeReadiness |
 | `backend/src/lib/codingModelTrouble.ts` | noteModelCall, modelTrouble |
+| `backend/src/lib/codingNetworkAllowlist.ts` | NETWORK_ALLOWLIST_KEY, MAX_ALLOWED_HOSTS, DEFAULT_MODE_WARNING, parseNetworkAllowlist, householdAllowedHosts, allowedHostsForPerson |
 | `backend/src/lib/codingOpencode.ts` | MAX_ARG_CHARS, GATEWAY_MODEL, SANDBOX_PROMPT, OPENCODE_CONFIG_HOME, OPENCODE_TOOL_DIR, ASK_PERSON_TOOL |
 | `backend/src/lib/codingPause.ts` | codingPausedByAdmin |
 | `backend/src/lib/codingPi.ts` | MAX_ARG_CHARS, MAX_APPROVAL_ASKS, SANDBOX_PROMPT, CODE_AGENT_MANIFEST, mapPiEvent, APP_TOOLS |

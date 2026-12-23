@@ -1,3 +1,5 @@
+import { allowedHostsForPerson, codeModeWarning, DEFAULT_MODE_WARNING } from "@/lib/codingNetworkAllowlist";
+import { sandboxRuntimeCached } from "@/lib/codeReady";
 import { driverOf } from "@/lib/codingAgentWindow";
 import { getPersonSettingValue } from "@/lib/settings";
 import { audienceBand } from "@/lib/audience";
@@ -140,14 +142,17 @@ codingSessionsRoutes.openapi(tiersR, (c) => {
 });
 
 const modesR = createRoute({ method: "get", path: "/modes", tags: ["Code"], summary: "Available coding session modes", middleware: [requireAuth] as const, responses: { 200: { content: { "application/json": { schema: z.object({ modes: z.array(z.object({ id: z.string(), description: z.string(), needs_second_yes: z.boolean(), warning: z.string().optional() })) }) } }, description: "Available session modes." }, ...errorResponses({ 401: "Not signed in", 403: "Coding is not available to you" }) } });
-codingSessionsRoutes.openapi(modesR, (c) => {
-  const refusal = codingSessionRefusal(c.get("person"));
+codingSessionsRoutes.openapi(modesR, async (c) => {
+  const person = c.get("person"); const refusal = codingSessionRefusal(person);
   if (refusal) return c.json({ error: refusal }, 403);
+  // CODE-03: the second-yes card says the network stays off, or names the sites an admin allowed when (and only when) the Stack says it enforces them. A child or teen always reads "off".
+  const hosts = allowedHostsForPerson(person);
+  const warning = hosts.length > 0 ? codeModeWarning({ hosts, runtime: await sandboxRuntimeCached().catch(() => ({ kind: "unreachable" }) as const) }) : DEFAULT_MODE_WARNING;
   return c.json({ modes: [
     { id: "plan", description: "Looks at your work and proposes a plan. It changes nothing.", needs_second_yes: false },
     { id: "ask", description: "Asks before each change or command.", needs_second_yes: false },
-    { id: "auto_edit", description: "Edits files and runs commands in this workspace by itself.", needs_second_yes: true, warning: "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off." },
-    { id: "unattended", description: "Works through small steps alone and stops when tests keep failing.", needs_second_yes: true, warning: "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off." },
+    { id: "auto_edit", description: "Edits files and runs commands in this workspace by itself.", needs_second_yes: true, warning },
+    { id: "unattended", description: "Works through small steps alone and stops when tests keep failing.", needs_second_yes: true, warning },
     { id: "measure_first", description: "Measures the problem first, fixes it, then checks each fix with proof.", needs_second_yes: false },
   ] }, 200);
 });

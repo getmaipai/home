@@ -48,3 +48,27 @@ test("picking edits-by-itself on the New session card asks before it takes", () 
   expect(screen.getByText("Allow edits by itself?")).toBeTruthy();
   view.unmount();
 });
+
+// CODE-03: the card names the allowed sites only when the hub's mode list says so; an empty or failed reply keeps the plain text.
+function stubModes(reply: () => Promise<Response>) { const original = globalThis.fetch; globalThis.fetch = mock(reply) as unknown as typeof fetch; return () => { globalThis.fetch = original; }; }
+const DEFAULT_CARD = "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off. Your Allow is recorded. You can switch back at any time.";
+
+test("with sites allowed and enforced, the card names them", async () => {
+  const warning = "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off except these sites an admin allowed: pypi.org.";
+  const restore = stubModes(() => Promise.resolve(Response.json({ modes: [{ id: "auto_edit", warning }] })));
+  try {
+    const view = render(<Picker apply={mock(() => {})} />);
+    fireEvent.click(view.getByText("self"));
+    expect(await view.findByText(`${warning} Your Allow is recorded. You can switch back at any time.`)).toBeTruthy();
+  } finally { restore(); }
+});
+
+test("an empty {} reply keeps the plain text that says the network stays off", async () => {
+  const restore = stubModes(() => Promise.resolve(Response.json({})));
+  try {
+    const view = render(<Picker apply={mock(() => {})} />);
+    fireEvent.click(view.getByText("self"));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(view.getByText(DEFAULT_CARD)).toBeTruthy();
+  } finally { restore(); }
+});

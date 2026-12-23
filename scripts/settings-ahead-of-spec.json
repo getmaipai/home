@@ -11,6 +11,7 @@
   "coding.companion_tone",
   "coding.deletion_follows_conversation",
   "coding.legacy_redirect",
+  "coding.network_allowlist",
   "coding.person.terminal",
   "coding.transcript_shadow",
   "companions.preview_shells",

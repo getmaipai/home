@@ -7,7 +7,7 @@ export const SAFETY_RELEVANT_KEYS: readonly string[] = Object.freeze([
   "search.blocklists.teen", "search.blocklists.adult", "search.hosts.allow", "search.hosts.deny", "search.safe_search",
   "search.page_text_cleaning", "media.allowlist_only", "synths.real_people", "generation.kids", "generation.kid_enabled",
   "generation.kids_daily_pictures", "generation.kids_daily_videos", "generation.adults", "generation.video.enabled",
-  "generation.music.enabled", "companions.allowed", "content.filters", "talent.minors.make",
+  "generation.music.enabled", "companions.allowed", "content.filters", "talent.minors.make", "coding.network_allowlist",
 ]);
 
 export const SAFETY_RELEVANT_PREFIXES: readonly string[] = Object.freeze(["topics.", "coding.person.", "search.ddgs", "content.", "access."]);
@@ -59,6 +59,12 @@ export function directionFor(key: string, previous: unknown, value: unknown): Ch
     if (now === null || on(previous) === now) return "changes";
     const trueWidens = !TRUE_NARROWS.has(key);
     return now === trueWidens ? "widens" : "narrows";
+  }
+  if (key === "coding.network_allowlist") {
+    // A text list: more named sites is a wider network, fewer a narrower one.
+    const count = (v: unknown): number => (typeof v === "string" ? new Set(v.split(/[\s,]+/).filter(Boolean)).size : 0);
+    const net = count(value) - count(previous);
+    return net === 0 ? "changes" : net > 0 ? "widens" : "narrows";
   }
   const list = isListKey(key);
   if (list) {

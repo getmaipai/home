@@ -41,6 +41,7 @@ describe("Coding admin settings", () => {
       if (url.endsWith("/api/coding/mode")) return Promise.resolve(Response.json({ readiness: readiness({ ready: false, first_unmet: "pieces", items }), mode: "normal", state: "ready", reason: null }));
       if (url.endsWith("/api/coding/pieces")) return Promise.resolve(Response.json({ stack: "ok", message: null, coding_enabled: false, engine: "splash", missing: null, pieces: [{ id: "engine", name: "engine", label: "Engine", summary: "Engine", state: "notInstalled", size_bytes: 5, percent: null, failure: null, can_install: true, install_block: null, can_remove: false, remove_block: null }, { id: "model", name: "model", label: "Model", summary: "Model", state: "notInstalled", size_bytes: 5, percent: null, failure: null, can_install: true, install_block: null, can_remove: false, remove_block: null }] }));
       if (url.endsWith("/api/settings") && init?.method === "PUT") return Promise.resolve(Response.json({ error: "Coding needs setup before you can turn it on." }, { status: settingStatus }));
+      if (url.endsWith("/api/coding/ready")) return Promise.resolve(Response.json({}));
       if (url.endsWith("/api/coding/pieces/engine/install") || url.endsWith("/api/coding/pieces/model/install")) return Promise.resolve(Response.json({ job: "job", piece: url.includes("/engine/") ? "engine" : "model" }));
       throw new Error(`unstubbed fetch: ${url}`);
     }) as unknown as typeof fetch;

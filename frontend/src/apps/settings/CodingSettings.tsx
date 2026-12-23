@@ -25,8 +25,9 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { isMinor } from "@/lib/audience";
 import { FeatureAccess } from "@/apps/settings/FeatureAccess";
 import { CodingComputers } from "@/apps/settings/CodingComputers";
+import { CodingNetworkLine } from "@/apps/settings/CodingNetworkLine";
 
-const KEYS = ["coding.enabled", "coding.paused", "coding.adults_by_default", "coding.max_streams_per_person", "coding.requests_per_minute_per_key", "coding.daily_tokens_per_person", "coding.keep_warm_minutes", "coding.thinking_budget", "coding.thinking_budget_ceiling", "coding.companion_tone", "coding.api.enabled", "coding.api.away"];
+const KEYS = ["coding.enabled", "coding.paused", "coding.adults_by_default", "coding.max_streams_per_person", "coding.requests_per_minute_per_key", "coding.daily_tokens_per_person", "coding.keep_warm_minutes", "coding.thinking_budget", "coding.thinking_budget_ceiling", "coding.companion_tone", "coding.network_allowlist", "coding.api.enabled", "coding.api.away"];
 const codingKeysQuery = (personId?: string) => ["coding-api-keys", personId ?? "self"] as const;
 const messageOf = (error: unknown, fallback: string) => errorLine(error, fallback);
 const dateText = (date: string | null) => date ? formatDate(date) : i18n._({ id: "Never", message: "Never" });
@@ -79,6 +80,7 @@ export function CodingAdminSettings({ viewer }: { viewer?: Pick<Roster, "id" | "
       {modeActionError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={modeActionError} /> : null}
     </CardContent></Card>
     <SettingsRenderer scope="household" scopeValue="household" honouredBy="home" only={["household.coding", "household.coding_people", "household.coding_limits"]} includeKeys={KEYS.filter((key) => key !== "coding.paused" && key !== "coding.enabled")} titleOverrides={{ "household.coding": i18n._({ id: "More Coding settings", message: "More Coding settings" }) }} />
+    <CodingNetworkLine value={settings.data?.find((setting) => setting.key === "coding.network_allowlist")?.value} />
     <Card><CardHeader><CardTitle>{i18n._({ id: "Stop all coding now", message: "Stop all coding now" })}</CardTitle><CardDescription>{i18n._({ id: "Pause coding requests until you resume. This does not delete keys.", message: "Pause coding requests until you resume. This does not delete keys." })}</CardDescription></CardHeader><CardContent><Button type="button" variant={paused ? "default" : "destructive"} onClick={() => setPauseOpen(true)}>{paused ? i18n._({ id: "Resume coding", message: "Resume coding" }) : i18n._({ id: "Stop all coding now", message: "Stop all coding now" })}</Button>{settings.isError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={i18n._({ id: "Could not load the pause setting.", message: "Could not load the pause setting." })} /> : null}</CardContent></Card>
     <FeatureAccess viewer={viewer} feature="code" />
     {pieceError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={pieceError} /> : null}

@@ -22,6 +22,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { CodingSandbox } from "@/lib/codingTurns";
 import { makeDirAsync } from "@/lib/classFolders";
 import { isPushCommand } from "@/lib/codingUnattended";
+import { allowedHostsForPerson } from "@/lib/codingNetworkAllowlist";
 
 export type SandboxFailure = "unavailable" | "lock_not_ready" | "bad_request" | "feature_missing" | "failed";
 export class SandboxClientError extends Error {
@@ -88,7 +89,9 @@ export function createStackSandbox(getClient: () => Pick<StackClient, "sandboxCa
       const seeded = await seedWorkspaceForSession(row.personId, sessionId);
       if (!seeded.ok) appendLogLine(`coding.folder_refused session=${sessionId} person=${row.personId} reason=not_there`);
       handWorkspaceToEngine(row.personId, sessionId);
-      const created = await call("POST", "/stack/v1/sandboxes", { id, workspace, network: { policy: "none", hosts: [] }, ...gatewayPortBody() });
+      // CODE-03: the policy field stays `none` (the only one every Stack serves, so a Stack that ignores the list stays closed); the list rides beside it, adults only.
+      const allowed = allowedHostsForPerson({ id: row.personId, role: "" });
+      const created = await call("POST", "/stack/v1/sandboxes", { id, workspace, network: { policy: "none", hosts: [] }, ...(allowed.length > 0 ? { network_allowlist: allowed } : {}), ...gatewayPortBody() });
       if (created.status !== 201) await refuse(created, "create");
       const info = await new Response(created.body).json() as { state?: string };
       if (info.state !== "running") throw new SandboxClientError("lock_not_ready", "The sandbox did not report that it is running behind its network lock, so nothing was started. Try again.");

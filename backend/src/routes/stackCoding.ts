@@ -60,6 +60,7 @@ const readyRoute = createRoute({
     ready: z.boolean(), first_missing: z.object({ id: ItemSchema.shape.id, say: z.string(), who: ItemSchema.shape.who }).nullable(), items: z.array(ItemSchema),
     tiers: z.object({ standard: z.literal("on"), boost: z.enum(["on", "off"]), max: z.enum(["on", "off"]) }),
     gateway: z.object({ loopback_url: z.string(), away_access: z.boolean(), sandbox_url: z.string() }),
+    network_allowlist: z.object({ hosts: z.array(z.string()), state: z.enum(["none", "enforced", "not_enforced", "unknown"]), say: z.string() }),
   }) } }, description: "Plain-word checks in order; `first_missing` is the one to fix first. Read-only." } },
 });
 stackCodingRoutes.openapi(readyRoute, async (c) => c.json(await codeReady(), 200));
