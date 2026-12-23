@@ -25,6 +25,7 @@ import { useIsDark } from "@/shell/ThemeToggle";
 import { InstallStrip } from "@/shell/InstallStrip";
 import { PlanStep } from "./PlanStep";
 import { MeetAssistant } from "./MeetAssistant";
+import { TalkCheck } from "./TalkCheck";
 import { HostTuneStep, useHostTuneSupported } from "./HostTuneStep";
 import { PerformanceStep } from "./PerformanceStep";
 import { CloseAppsStep, useCloseAppsQuestion } from "./CloseAppsStep";
@@ -51,7 +52,7 @@ const phases = (): WizardStep[] => [
 ];
 // Steps older installs recorded that no screen shows any more.
 const RETIRED_STEPS = new Set<string>(["away", "face", "profile", "hello"]);
-const SCREEN_IDS = ["welcome", "before_start", "restore", "engine_location", "storage", "host_tune", "checks", "capabilities", "plan", "web_search", "owner", "coding_mode", "performance", "close_apps", "backup", "done"] as const;
+const SCREEN_IDS = ["welcome", "before_start", "restore", "engine_location", "storage", "host_tune", "checks", "capabilities", "plan", "web_search", "owner", "coding_mode", "performance", "close_apps", "backup", "talk_check", "done"] as const;
 type ScreenId = (typeof SCREEN_IDS)[number];
 const SCREEN_TITLE: Record<ScreenId, string> = {
   get welcome() { return i18n._({ id: "Welcome to MaiPai Home", message: "Welcome to MaiPai Home" }); },
@@ -69,6 +70,7 @@ const SCREEN_TITLE: Record<ScreenId, string> = {
   get close_apps() { return i18n._({ id: "Close apps for big jobs", message: "Close apps for big jobs" }); },
   get capabilities() { return i18n._({ id: "What this computer can do", message: "What this computer can do" }); },
   get backup() { return i18n._({ id: "Save your backup key", message: "Save your backup key" }); },
+  get talk_check() { return i18n._({ id: "Try your assistant", message: "Try your assistant" }); },
   get done() { return i18n._({ id: "You're all set", message: "You're all set" }); },
 };
 /** One definition of the Checks wording: plural only when two computers are involved. */
@@ -101,6 +103,7 @@ const SCREEN_DESCRIPTION: Record<ScreenId, string> = {
   get close_apps() { return i18n._({ id: "Optional. Not now is fine.", message: "Optional. Not now is fine." }); },
   get capabilities() { return i18n._({ id: "Home only downloads what fits here.", message: "Home only downloads what fits here." }); },
   get backup() { return i18n._({ id: "Save this key somewhere other than this computer.", message: "Save this key somewhere other than this computer." }); },
+  get talk_check() { return i18n._({ id: "Optional. Skip it any time.", message: "Optional. Skip it any time." }); },
   get done() { return i18n._({ id: "Your Home is ready to use.", message: "Your Home is ready to use." }); },
 };
 const SCREEN_ART: Partial<Record<ScreenId, string>> = {
@@ -119,6 +122,7 @@ const SCREEN_ART: Partial<Record<ScreenId, string>> = {
   backup: "/setup-art/backup.webp",
   restore: "/setup-art/backup.webp",
   checks: "/setup-art/checking.webp",
+  talk_check: "/setup-art/done.webp",
   done: "/setup-art/done.webp",
 };
 const beforeStartDetails = () => [
@@ -337,7 +341,7 @@ export function SetupWizard({ onDone, initialScreen }: SetupWizardProps) {
     }
   }
 
-  const phase = screen === "owner" || screen === "coding_mode" || screen === "performance" || screen === "close_apps" || screen === "backup" || screen === "done" ? "meet" : "computers";
+  const phase = screen === "owner" || screen === "coding_mode" || screen === "performance" || screen === "close_apps" || screen === "backup" || screen === "talk_check" || screen === "done" ? "meet" : "computers";
   const completedCount = phase === "meet" ? 1 : 0;
   const thingsLeftLine = openThings === null ? null : setupChecklistCountLine(openThings);
 
@@ -362,6 +366,10 @@ export function SetupWizard({ onDone, initialScreen }: SetupWizardProps) {
       return;
     }
     if (screen === "backup") {
+      setScreen("talk_check");
+      return;
+    }
+    if (screen === "talk_check") {
       setScreen("done");
       return;
     }
@@ -486,6 +494,7 @@ export function SetupWizard({ onDone, initialScreen }: SetupWizardProps) {
       break;
     }
     case "backup": body = <Card surface="flat"><CardContent><p className="text-base text-muted-foreground md:text-lg">{i18n._({ id: "If this computer breaks, this key restores your Home on a new one.", message: "If this computer breaks, this key restores your Home on a new one." })}</p><Button type="button" variant="secondary" size="lg" disabled={!backupKey} onClick={() => void downloadEmergencyKit()}>{i18n._({ id: "Download", message: "Download" })}</Button>{backupDownloaded ? null : <p className="text-base text-muted-foreground md:text-lg">{i18n._({ id: "Download your backup key to continue.", message: "Download your backup key to continue." })}</p>}{backupKeyError ? <Alert variant="destructive"><ErrorIcon /><AlertDescription>{i18n._({ id: "Home couldn't make your backup key. Press Download again. If it fails again, Home will show a fix under Home settings, Repairs.", message: "Home couldn't make your backup key. Press Download again. If it fails again, Home will show a fix under Home settings, Repairs." })}</AlertDescription></Alert> : null}{backupSavedError ? <Alert variant="destructive"><ErrorIcon /><AlertDescription>{i18n._({ id: "Home couldn't save that choice. Try again. If it fails again, Home will show a fix under Home settings, Repairs.", message: "Home couldn't save that choice. Try again. If it fails again, Home will show a fix under Home settings, Repairs." })}</AlertDescription></Alert> : null}</CardContent></Card>; break;
+    case "talk_check": body = <Card surface="flat"><CardContent><TalkCheck onSkip={() => setScreen("done")} /></CardContent></Card>; break;
     case "done": body = <Card surface="flat"><CardContent><MeetAssistant />{engine === "another_computer" ? <><p>{i18n._({ id: "Pair the computer that runs the AI. You can also do this later in Home settings, Engines and AI.", message: "Pair the computer that runs the AI. You can also do this later in Home settings, Engines and AI." })}</p><EngineLinkCredentialSection /></> : null}<p>{i18n._({ id: "You can talk with Home as soon as you open it. Start a chat, add people, or choose apps whenever you're ready. If the AI is still downloading, chat starts answering when the first model finishes. To have Home greet you by face, turn it on in your profile; face data stays on this computer.", message: "You can talk with Home as soon as you open it. Start a chat, add people, or choose apps whenever you're ready. If the AI is still downloading, chat starts answering when the first model finishes. To have Home greet you by face, turn it on in your profile; face data stays on this computer." })}</p>{thingsLeftLine ? <p>{i18n._({ id: "{thingsLeftLine}. You'll find them in Home settings.", message: "{thingsLeftLine}. You'll find them in Home settings.", values: { thingsLeftLine } })}</p> : null}{certificate === "error" ? <Alert variant="destructive"><ErrorIcon /><AlertDescription>{i18n._({ id: "Home couldn't make the certificate for your other devices. Phones and tablets can still use Home from this computer's address for now. Open Home settings, Repairs to fix it.", message: "Home couldn't make the certificate for your other devices. Phones and tablets can still use Home from this computer's address for now. Open Home settings, Repairs to fix it." })}</AlertDescription></Alert> : null}</CardContent></Card>; break;
   }
 

@@ -66,6 +66,16 @@ export class StreamingWavPlayer {
     this.audioContext = new AudioContext({ latencyHint: "interactive" });
   }
 
+  /** True once the browser lets this player's audio run; false while the autoplay policy holds it suspended. */
+  get running(): boolean {
+    return this.audioContext.state === "running";
+  }
+
+  /** Called from a tap: asks the browser to let the held audio play. */
+  async resume(): Promise<void> {
+    await this.audioContext.resume();
+  }
+
   private get outputNode(): AudioNode {
     return this.volumeNode ?? this.audioContext.destination;
   }

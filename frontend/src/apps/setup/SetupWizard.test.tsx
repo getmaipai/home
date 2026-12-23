@@ -248,6 +248,7 @@ describe("SetupWizard", () => {
         await waitFor(() => expect(rendered.getByRole("button", { name: "Download" }).hasAttribute("disabled")).toBe(false));
         await act(async () => { fireEvent.click(rendered.getByRole("button", { name: "Download" })); });
       } finally { URL.createObjectURL = createUrl; URL.revokeObjectURL = revoke; HTMLAnchorElement.prototype.click = click; }
+      await advanceTo(rendered, "Continue", "Try your assistant");
       await advanceTo(rendered, "Continue", "You're all set");
       expect(h.posts).toEqual(["welcome", "engine_location", "storage", "checks", "plan", "owner", "coding:later", "backup_key"]);
       await act(async () => { fireEvent.click(rendered.getByRole("button", { name: "Open my Home" })); });
@@ -329,6 +330,28 @@ describe("SetupWizard", () => {
       const rendered = view();
       await waitFor(() => expect(rendered.container.textContent).toContain("Save your backup key"));
       expect(rendered.container.textContent).toContain("If this computer breaks, this key restores your Home on a new one.");
+    } finally { h.restore(); }
+  });
+
+  test("the talk check sits between the backup key and the final step and Skip this check still finishes", async () => {
+    const state = freshState();
+    for (const step of state.steps) if (step.id !== "backup_key" && step.id !== "done") step.status = "done";
+    const h = harness(state);
+    try {
+      const rendered = view();
+      await waitFor(() => expect(rendered.container.textContent).toContain("Save your backup key"));
+      const createUrl = URL.createObjectURL; const revoke = URL.revokeObjectURL;
+      URL.createObjectURL = () => "blob:test"; URL.revokeObjectURL = () => {};
+      const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = () => {};
+      try {
+        await waitFor(() => expect(rendered.getByRole("button", { name: "Download" }).hasAttribute("disabled")).toBe(false));
+        await act(async () => { fireEvent.click(rendered.getByRole("button", { name: "Download" })); });
+      } finally { URL.createObjectURL = createUrl; URL.revokeObjectURL = revoke; HTMLAnchorElement.prototype.click = click; }
+      await advanceTo(rendered, "Continue", "Try your assistant");
+      expect(rendered.container.textContent).not.toContain("You're all set");
+      fireEvent.click(await rendered.findByText("Skip this check"));
+      await waitFor(() => expect(rendered.container.textContent).toContain("You're all set"));
     } finally { h.restore(); }
   });
 
