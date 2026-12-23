@@ -183,6 +183,9 @@
           "folder_id": {
             "type": "string",
             "minLength": 1
+          },
+          "always_notify": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -62051,6 +62054,17 @@
                           "companion_id": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "always_notify": {
+                            "type": "boolean"
+                          },
+                          "last_run_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "last_outcome": {
+                            "type": "string",
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -62063,7 +62077,10 @@
                           "state",
                           "next_run",
                           "folder_id",
-                          "companion_id"
+                          "companion_id",
+                          "always_notify",
+                          "last_run_at",
+                          "last_outcome"
                         ]
                       }
                     },
@@ -62163,6 +62180,17 @@
                     "companion_id": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "always_notify": {
+                      "type": "boolean"
+                    },
+                    "last_run_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "last_outcome": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -62175,7 +62203,10 @@
                     "state",
                     "next_run",
                     "folder_id",
-                    "companion_id"
+                    "companion_id",
+                    "always_notify",
+                    "last_run_at",
+                    "last_outcome"
                   ]
                 }
               }

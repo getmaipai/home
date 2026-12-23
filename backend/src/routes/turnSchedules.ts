@@ -8,13 +8,14 @@ import { modelAllowsBackgroundTurns } from "@/lib/schedules/backgroundTurns";
 import { currentCompanionId } from "@/lib/companionsApp";
 
 const REFUSED = { error: "Scheduled tasks are for adults signed in on their own profile." };
-const View = z.object({ id: z.string(), text: z.string(), once_at: z.string().nullable(), time: z.string().nullable(), days: z.array(z.number()).nullable(), zone: z.string().nullable(), state: z.string(), next_run: z.string().nullable(), folder_id: z.string().nullable(), companion_id: z.string().nullable() });
+const View = z.object({ id: z.string(), text: z.string(), once_at: z.string().nullable(), time: z.string().nullable(), days: z.array(z.number()).nullable(), zone: z.string().nullable(), state: z.string(), next_run: z.string().nullable(), folder_id: z.string().nullable(), companion_id: z.string().nullable(), always_notify: z.boolean(), last_run_at: z.string().nullable(), last_outcome: z.string().nullable() });
 const Body = z.object({
   text: z.string().min(1).max(TURN_TEXT_MAX),
   once_at: z.string().optional(),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
   days: z.array(z.number().int().min(1).max(7)).optional(),
   folder_id: z.string().min(1).optional(),
+  always_notify: z.boolean().optional(),
 }).openapi("TurnScheduleCreate");
 
 const listRoute = createRoute({
@@ -61,7 +62,7 @@ turnSchedulesRoutes.openapi(createRouteDef, (c) => {
   const person = c.get("person");
   if (!scheduleActor({ id: person.id, role: person.role })) return c.json(REFUSED, 403);
   const body = c.req.valid("json");
-  const result = createTurnSchedule({ person: { id: person.id, role: person.role }, text: body.text, onceAt: body.once_at, time: body.time, days: body.days, folderId: body.folder_id, companionId: currentCompanionId(person) });
+  const result = createTurnSchedule({ person: { id: person.id, role: person.role }, text: body.text, onceAt: body.once_at, time: body.time, days: body.days, folderId: body.folder_id, alwaysNotify: body.always_notify, companionId: currentCompanionId(person) });
   if (result.ok) return c.json(result.task, 200);
   return result.reason === "not_allowed" ? c.json({ error: result.text }, 403) : c.json({ error: result.text }, 400);
 });

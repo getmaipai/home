@@ -3235,6 +3235,12 @@ export const scheduledTasks = sqliteTable("scheduled_tasks", {
   // PROJECT-DELIVERY-01: the person's own project a turn task's chat joins when it runs; Home-internal, not on the spec record.
   folderId: text("folder_id"),
   companionId: text("companion_id"),
+  // AUTO-04: what a repeating scheduled turn last delivered (a short hash and the text), whether to skip the quiet check, and its last run for the history.
+  alwaysNotify: integer("always_notify", { mode: "boolean" }).notNull().default(false),
+  lastResultHash: text("last_result_hash"),
+  lastResultText: text("last_result_text"),
+  lastRunAt: text("last_run_at"),
+  lastOutcome: text("last_outcome"), // "notified" | "unchanged" | "failed"
 }, (table) => [index("scheduled_tasks_person_idx").on(table.person), index("scheduled_tasks_external_ref_idx").on(table.externalRef)]);
 
 // TEMPLATE-02: a template a person saved, in the spec's `media-template` shape (spec 0.1.458): the owner's key is `owner_person_id`, `shared_with` is "household" or absent

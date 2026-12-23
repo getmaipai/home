@@ -1,3 +1,4 @@
+import { isMateriallyUnchanged } from "@/lib/schedules/unchangedGate";
 import { isAdultBand } from "@/lib/audience";
 import { tookMediaTurn } from "@/lib/perception/mediaDialogue";
 import { quietHours } from "@/lib/notifications";
@@ -1330,7 +1331,8 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
     const gateText = modelWrote ? cleanReplyLinks(rawGateText, (gateOutput?.sources ?? []).map((item) => item.url), [ ...(state.messages ?? []).map((message) => message.content), ...(state.outcomes ?? []).map((outcome) => JSON.stringify(outcome.result ?? outcome.userMessage ?? "")) ]) : rawGateText;
     settleAnswerBlocks(state, gateText);
     value = buildTurnValue(state, startedAt, source, gateText, gateOutput?.speech, gateOutput?.reasoningOut, gateOutput?.sources, contextSegments, gateOutput?.language);
-    if (state.background?.scheduledPreviousResult !== undefined && gateText.trim() === "<scheduled-unchanged>") {
+    // AUTO-04: the marker, or the same words as the delivered result (same text, or a token overlap above 0.9): nothing is stored or shown.
+    if (state.background?.scheduledPreviousResult !== undefined && (gateText.trim() === "<scheduled-unchanged>" || isMateriallyUnchanged(state.background.scheduledPreviousResult, gateText))) {
       value.scheduled_unchanged = true;
       value.reply.text = "";
     }

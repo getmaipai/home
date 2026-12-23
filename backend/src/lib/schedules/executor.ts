@@ -21,6 +21,7 @@ import type { Surface } from "@/lib/turnShared";
 import type { PersonRow } from "@/types";
 import type { TaskRow } from "./store";
 import { capReached, recordSpend, UNATTENDED_LIMIT_LINE } from "@/lib/unattendedUsage";
+import { isMateriallyUnchanged, RESULT_TEXT_MAX, resultHash } from "./unchangedGate";
 
 export const HUB_FIRE_JOB = "schedules.device.fire";
 
@@ -174,23 +175,28 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
     const made = createConversation(person, { folderId: row.folderId, companionId: folderCompanion });
     if (made.ok) folderChat = { conversationId: made.value.id };
   }
-  const previousResult = !once ? db.select({ body: artifacts.body }).from(artifacts)
+  // AUTO-04: the last delivered result is the baseline a repeating check is compared with; `always_notify` skips the comparison.
+  const quietCheck = !once && !row.alwaysNotify;
+  const previousResult = !quietCheck ? undefined : row.lastResultText ?? db.select({ body: artifacts.body }).from(artifacts)
     .where(and(eq(artifacts.originKind, "task"), eq(artifacts.originRef, row.id)))
-    .orderBy(desc(artifacts.createdAt)).limit(1).get()?.body : undefined;
+    .orderBy(desc(artifacts.createdAt)).limit(1).get()?.body;
+  const recordRun = (outcome: "notified" | "unchanged" | "failed", delivered?: string) => {
+    db.update(scheduledTasks).set({ lastRunAt: now.toISOString(), lastOutcome: outcome, ...(delivered !== undefined ? { lastResultHash: resultHash(delivered), lastResultText: delivered.slice(0, RESULT_TEXT_MAX) } : {}) }).where(eq(scheduledTasks.id, row.id)).run();
+  };
   const { resolvePersona } = await import("@/lib/persona");
   const resolved = row.companionId ? resolvePersona(row.companionId) : null;
   const savedCompanion = row.companionId === null ? undefined : resolved?.id === row.companionId ? row.companionId : null;
   const result = await (deps.runTurn ?? runTurnNext)(person, "chat", what.text, { ...(folderChat ?? {}), backgroundCompanionId: savedCompanion, background: { grants: () => [], ...(previousResult !== undefined ? { scheduledPreviousResult: previousResult } : {}) } });
   recordSpend(person.id, { modelCalls: 1 });
   if (!result.ok) {
+    recordRun("failed");
     if (once) markFailed(row.id, now);
     throw new Error("The scheduled message did not finish. It will run again at its next time, if it has one.");
   }
   const replyText = result.kind === "immediate" && typeof result.value?.reply?.text === "string" ? result.value.reply.text.trim() : "";
-  const normalizedReply = replyText.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  const priorNormalized = (previousResult ?? "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  if (!once && priorNormalized && normalizedReply === priorNormalized) return;
-  if (result.value.scheduled_unchanged === true && !once) return;
+  // Same words as last time (or the model said so): nothing is delivered, and the run history records "ran, nothing new".
+  if (quietCheck && (result.value.scheduled_unchanged === true || isMateriallyUnchanged(previousResult, replyText))) { recordRun("unchanged"); return; }
+  recordRun("notified", replyText || undefined);
   // MADE-FOR-YOU-01: the reply is also kept as a document that names the task, so the person finds it under Made for you.
   // Rule 6: nothing here may fail the run.
   if (result.kind === "immediate") {

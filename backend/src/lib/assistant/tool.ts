@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { answerErrand, answerTaskQuestion, cancelErrand, createErrand, isOpen, listErrands } from "@/lib/errands/errand";
-import { cancelTurnSchedule, createTurnSchedule, listTurnSchedules, setTurnSchedulePaused, updateTurnSchedule } from "@/lib/schedules/turnSchedules";
+import { cancelTurnSchedule, createTurnSchedule, findOwnTurnSchedule, listTurnSchedules, setTurnSchedulePaused, updateTurnSchedule } from "@/lib/schedules/turnSchedules";
 import { confirmWatch, createWatch, listWatches, removeWatch } from "@/lib/priceWatch/watch";
 import { freshMediaPresence, ownScreens, playOnScreen } from "@/lib/handoff";
 import { isDeviceConnected } from "@/lib/deviceCommands";
@@ -35,14 +35,14 @@ const MODE_RULES: Record<string, { key: string; label: string }> = {
 const MAIL_RULE = "mail_recipients";
 const UNPROMPTED_RULE = "unprompted_messages";
 
-const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "watch_add", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "media_move", "rules_list", "rule_set", "rule_remove"] as const;
+const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "schedule_list", "schedule_update", "watch_add", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "media_move", "rules_list", "rule_set", "rule_remove"] as const;
 /** These ask the person first, on a card that names what will change. */
-const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "rule_set", "rule_remove"]);
-const READS: ReadonlySet<string> = new Set(["status", "rules_list"]);
+const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "schedule_update", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "rule_set", "rule_remove"]);
+const READS: ReadonlySet<string> = new Set(["status", "rules_list", "schedule_list"]);
 
 export type AssistantArgs = {
   action?: string; goal?: string; id?: string; choice?: number; answer?: string; text?: string; at?: string; time?: string; days?: number[];
-  url?: string; below?: number; label?: string; screen?: string; rule?: string; value?: string; paused?: boolean;
+  url?: string; below?: number; label?: string; screen?: string; rule?: string; value?: string; paused?: boolean; match?: string; message?: string;
 };
 
 export function assistantToolSpec(): ToolSpec {
@@ -50,7 +50,7 @@ export function assistantToolSpec(): ToolSpec {
     id: ASSISTANT_TOOL_ID,
     description:
       "Only for these, not for anything you can answer or do now: an errand to keep looking into over time (errand_start goal; errand_answer id with choice or free-text answer), a request to run later or repeatedly (task_add text, at or time days 0=Sunday), " +
-      "changing or holding one of your scheduled messages (task_update id with text, at or time days; task_pause id paused true or false), " +
+      "changing or holding one of your scheduled messages (schedule_list shows them; schedule_update with id or match, a part of its words, and message, time, days or paused true or false; or task_update, task_pause by id), " +
       "a price watch (watch_add url below; watch_confirm id), or a personal mail/calendar watch from the person's exact request (watch_words text; then personal_watch_confirm id), listed by status and stopped with personal_watch_stop id; " +
       "moving what is playing to another screen (media_move screen), what is running (status), stopping one (errand_stop, task_stop, watch_stop id), " +
       `or your permission rules (rules_list; rule_set rule value: ${Object.keys(MODE_RULES).join(", ")} take do, ask or never, ${MAIL_RULE} the whole address list, ${UNPROMPTED_RULE} off, quiet, normal or chatty; plain action words may be stored with allow, ask or block as value; rule_remove removes by action).`,
@@ -61,7 +61,7 @@ export function assistantToolSpec(): ToolSpec {
         action: { type: "string", enum: [...ACTIONS] },
         goal: { type: "string" }, id: { type: "string" }, choice: { type: "integer" }, answer: { type: "string" }, text: { type: "string" }, at: { type: "string" },
         time: { type: "string" }, days: { type: "array", items: { type: "integer" } }, url: { type: "string" }, below: { type: "number" },
-        label: { type: "string" }, screen: { type: "string" }, rule: { type: "string" }, value: { type: "string" }, paused: { type: "boolean" },
+        label: { type: "string" }, screen: { type: "string" }, rule: { type: "string" }, value: { type: "string" }, paused: { type: "boolean" }, match: { type: "string" }, message: { type: "string" },
       },
       additionalProperties: false,
     },
@@ -99,6 +99,16 @@ function confirmPrompt(actor: PersonRow, args: AssistantArgs): string | null {
     if (!row) return null;
     const when = args.at ?? (args.time && args.days ? `${args.time} on ${args.days.join(", ")}` : row.next_run ?? "its next time");
     return `Change the scheduled task "${row.text}" to "${(args.text ?? row.text).trim()}", running ${when}?`;
+  }
+  if (args.action === "schedule_update") {
+    const found = findOwnTurnSchedule(actor.id, { id: args.id, match: args.match });
+    if (found.kind !== "one") return null;
+    const changes = [
+      ...(args.message !== undefined ? [`say "${args.message.trim()}"`] : []),
+      ...(args.at !== undefined ? [`run once at ${args.at}`] : args.time !== undefined || args.days !== undefined ? [`run ${args.time ?? found.task.time ?? "at its time"}${args.days ? ` on ${args.days.join(", ")}` : ""}`] : []),
+      ...(args.paused === true ? ["be held"] : args.paused === false ? ["run again"] : []),
+    ];
+    return `Change the scheduled task "${found.task.text}" to ${changes.join(" and ") || "stay as it is"}?`;
   }
   if (args.action === "task_pause") {
     const row = listTurnSchedules(actor.id).find((item) => item.id === id);
@@ -139,6 +149,8 @@ export function assistantVerdict(input: { actor: PersonRow; args: AssistantArgs;
   if (!input.adult || !isAdultRole(actor.role)) return no;
   const action = args.action ?? "";
   if (READS.has(action)) return { allow: true };
+  // A change that names no single task of the person's own only returns a list or a not-found line: nothing to confirm.
+  if (action === "schedule_update" && findOwnTurnSchedule(actor.id, { id: args.id, match: args.match }).kind !== "one") return { allow: true };
   if (input.tainted) return no;
   const written = plainRuleDecision(plainRules(actor), `assistant.${action}`, { mustAsk: CONFIRM.has(action), role: actor.role });
   if (written === "block") return no;
@@ -148,6 +160,11 @@ export function assistantVerdict(input: { actor: PersonRow; args: AssistantArgs;
   const prompt = confirmPrompt(actor, args);
   return prompt === null && written === "ask" && !CONFIRM.has(action) ? { allow: false, reason: "confirm_needed", prompt: `May I ${action.replaceAll("_", " ")}?` }
     : prompt === null ? no : { allow: false, reason: "confirm_needed", prompt };
+}
+
+/** One scheduled task as a plain line: its id, its words, whether it is held, and when it runs next. */
+function scheduleLine(row: { id: string; text: string; state: string; next_run: string | null; time: string | null }): string {
+  return `scheduled task ${row.id}: "${row.text}" (${row.state === "paused" ? "paused" : row.state}${row.next_run ? `, next ${row.next_run}` : row.time ? `, at ${row.time}` : ""})`;
 }
 
 function statusText(personId: string): string {
@@ -194,6 +211,27 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
       return args.paused === false
         ? `It runs again, next${result.task.next_run ? ` at ${result.task.next_run}` : ""}.`
         : `Held. "${result.task.text}" waits until you let it run again.`;
+    }
+    case "schedule_list": {
+      const rows = listTurnSchedules(actor.id);
+      return rows.length === 0 ? "You have no scheduled tasks." : rows.map((row) => scheduleLine(row)).join("\n");
+    }
+    case "schedule_update": {
+      const found = findOwnTurnSchedule(actor.id, { id: args.id, match: args.match });
+      if (found.kind === "none") return fail("there is no scheduled task like that. Use schedule_list to see them");
+      if (found.kind === "many") return `More than one of your scheduled tasks matches. Ask the person which one, then use its id:\n${found.tasks.map((row) => scheduleLine(row)).join("\n")}`;
+      const patch = { ...(args.message !== undefined ? { text: args.message } : {}), ...(args.at !== undefined ? { onceAt: args.at } : {}), ...(args.time !== undefined ? { time: args.time } : {}), ...(args.days !== undefined ? { days: args.days } : {}) };
+      if (Object.keys(patch).length === 0 && args.paused === undefined) return fail("say what to change: message, time, days or paused");
+      if (Object.keys(patch).length > 0) {
+        const changed = updateTurnSchedule(actor.id, found.task.id, patch);
+        if (!changed.ok) return fail(changed.text);
+      }
+      if (args.paused !== undefined) {
+        const held = setTurnSchedulePaused(actor.id, found.task.id, args.paused);
+        if (!held.ok) return fail(held.text);
+      }
+      const now = findOwnTurnSchedule(actor.id, { id: found.task.id });
+      return now.kind === "one" ? `Done. ${scheduleLine(now.task)}` : "Done.";
     }
     case "task_stop": return cancelTurnSchedule(actor.id, args.id ?? "") ? "Stopped that scheduled task." : fail("there is no scheduled task like that");
     case "watch_add": {

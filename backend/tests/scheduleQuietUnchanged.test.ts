@@ -89,10 +89,11 @@ describe("scheduled turn quiet unchanged results", () => {
     expect(messageCount()).toBe(1);
   });
 
-  test("recurring run leaves the task record unchanged", async () => {
+  test("recurring run leaves the task's own fields unchanged (only the last-run memory moves)", async () => {
     const { taskId, job } = seed();
     const before = db.select().from(scheduledTasks).where(eq(scheduledTasks.id, taskId)).get();
     await fireHubTurnTask(job, { now: () => new Date(AT), allowsBackground: () => true, runTurn: async () => immediate("A result") });
-    expect(db.select().from(scheduledTasks).where(eq(scheduledTasks.id, taskId)).get()).toEqual(before);
+    const memory = { lastResultHash: null, lastResultText: null, lastRunAt: null, lastOutcome: null };
+    expect({ ...db.select().from(scheduledTasks).where(eq(scheduledTasks.id, taskId)).get(), ...memory }).toEqual({ ...before, ...memory });
   });
 });

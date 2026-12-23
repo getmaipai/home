@@ -16,10 +16,10 @@ import { LIVE_PERSONA_IDS } from "@/lib/personaIds";
 
 export const TURN_TEXT_MAX = 500;
 
-export type TurnScheduleInput = { person: SchedulePerson; text: string; onceAt?: string; time?: string; days?: number[]; zone?: string; folderId?: string; companionId?: string | null; now?: Date };
+export type TurnScheduleInput = { person: SchedulePerson; text: string; onceAt?: string; time?: string; days?: number[]; zone?: string; folderId?: string; companionId?: string | null; alwaysNotify?: boolean; now?: Date };
 /** What a change may touch: the words, or the time it runs. Anything left out keeps what the task already had. */
-export type TurnSchedulePatch = { text?: string; time?: string; days?: number[]; onceAt?: string };
-export type TurnScheduleView = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id: string | null; companion_id: string | null };
+export type TurnSchedulePatch = { text?: string; time?: string; days?: number[]; onceAt?: string; alwaysNotify?: boolean };
+export type TurnScheduleView = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id: string | null; companion_id: string | null; always_notify: boolean; last_run_at: string | null; last_outcome: string | null };
 export type TurnScheduleResult = { ok: true; task: TurnScheduleView } | { ok: false; reason: "not_allowed" | "invalid"; text: string };
 
 function viewOf(row: TaskRow, now: Date): TurnScheduleView {
@@ -27,6 +27,7 @@ function viewOf(row: TaskRow, now: Date): TurnScheduleView {
     id: row.id, text: (JSON.parse(row.what) as { text: string }).text, once_at: row.onceAt, time: row.time,
     days: row.days === null ? null : (JSON.parse(row.days) as number[]), zone: row.onceAt === null ? row.zone : null,
     state: row.state, next_run: row.state === "active" ? (nextRunOf(row, now)?.toISOString() ?? null) : null, folder_id: row.folderId, companion_id: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) ? row.companionId : null,
+    always_notify: row.alwaysNotify, last_run_at: row.lastRunAt, last_outcome: row.lastOutcome,
   };
 }
 
@@ -39,6 +40,7 @@ function checkFields(input: { text?: string; onceAt?: string; time?: string; day
   const once = input.onceAt !== undefined;
   const at = once ? Date.parse(input.onceAt!) : Number.NaN;
   if (once && (Number.isNaN(at) || (!allowPastOnce && at <= now.getTime()))) return invalid("That time has already passed. Pick a time later than now.");
+  if (input.time !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) return invalid("Give the time as hours and minutes, like 18:30.");
   if (!once && (input.time === undefined || input.days === undefined)) return invalid("Pick a time and the days to run it, or one date and time.");
   return { ok: true, text, onceAt: once ? new Date(at).toISOString() : null, time: once ? null : input.time!, days: once ? null : input.days! };
 }
@@ -63,6 +65,7 @@ export function createTurnSchedule(input: TurnScheduleInput): TurnScheduleResult
     onceAt: checked.onceAt, time: checked.time, days: checked.days === null ? null : JSON.stringify(checked.days), zone,
     what: JSON.stringify({ targets: [], text: checked.text }), enabled: true, state: "active", pausedReason: null, externalRef: null, grantSnapshot: "[]", deliverOn: null,
     provenance: "app", createdAt: stamp, updatedAt: stamp, hlc: nextHlc(), deletedAt: null, folderId, companionId: input.companionId ?? null,
+    alwaysNotify: input.alwaysNotify === true, lastResultHash: null, lastResultText: null, lastRunAt: null, lastOutcome: null,
   };
   const parsed = ScheduledTask.safeParse(recordOf(row));
   if (!parsed.success || validateScheduledTask(parsed.data).length > 0) return invalid("I could not save that task. Check the time and try again.");
@@ -109,10 +112,11 @@ export function updateTurnSchedule(personId: string, taskId: string, patch: Turn
   const next: TaskRow = {
     ...row, onceAt: checked.onceAt, time: checked.time, days: checked.days === null ? null : JSON.stringify(checked.days), zone: row.zone ?? defaultZone(personId),
     what: JSON.stringify({ targets: current.targets, text: checked.text }), updatedAt: stamp, hlc: nextHlc(),
+    alwaysNotify: patch.alwaysNotify ?? row.alwaysNotify,
   };
   const parsed = ScheduledTask.safeParse(recordOf(next));
   if (!parsed.success || validateScheduledTask(parsed.data).length > 0) return { ok: false, reason: "invalid", text: "I could not save that task. Check the time and try again." };
-  db.update(scheduledTasks).set({ onceAt: next.onceAt, time: next.time, days: next.days, zone: next.zone, what: next.what, updatedAt: stamp, hlc: next.hlc }).where(eq(scheduledTasks.id, taskId)).run();
+  db.update(scheduledTasks).set({ onceAt: next.onceAt, time: next.time, days: next.days, zone: next.zone, what: next.what, alwaysNotify: next.alwaysNotify, updatedAt: stamp, hlc: next.hlc }).where(eq(scheduledTasks.id, taskId)).run();
   clearPendingFires(taskId);
   queueHubRun(next, now);
   return { ok: true, task: viewOf(next, now) };
@@ -138,6 +142,20 @@ export function runTurnScheduleNow(personId: string, taskId: string, now: Date =
   clearPendingFires(taskId);
   db.insert(scheduledJobs).values({ id: newJobId(), kind: "core", packageId: "core", job: HUB_FIRE_JOB, personId, inputs: JSON.stringify({ taskId }), when: now.toISOString(), recurring: false, nextRunAt: now.toISOString(), status: "pending", createdAt: now.toISOString() }).run();
   return { ok: true, task: viewOf(row, now) };
+}
+
+export type ScheduleMatch = { kind: "one"; task: TurnScheduleView } | { kind: "many"; tasks: TurnScheduleView[] } | { kind: "none" };
+
+/** Finds one of the person's OWN scheduled messages by id, or else by a part of its words (case ignored). Nobody else's task is ever seen. */
+export function findOwnTurnSchedule(personId: string, query: { id?: string; match?: string }, now: Date = new Date()): ScheduleMatch {
+  const own = listTurnSchedules(personId, now);
+  const byId = query.id ? own.find((task) => task.id === query.id) : undefined;
+  if (byId) return { kind: "one", task: byId };
+  const wanted = (query.match ?? "").trim().toLocaleLowerCase();
+  if (query.id && !wanted) return { kind: "none" };
+  const exact = own.filter((task) => task.text.trim().toLocaleLowerCase() === wanted);
+  const hits = exact.length === 1 ? exact : own.filter((task) => task.text.toLocaleLowerCase().includes(wanted));
+  return hits.length === 0 ? { kind: "none" } : hits.length === 1 ? { kind: "one", task: hits[0]! } : { kind: "many", tasks: hits };
 }
 
 export function listTurnSchedules(personId: string, now: Date = new Date()): TurnScheduleView[] {

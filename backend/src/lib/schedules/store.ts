@@ -186,7 +186,7 @@ export async function createDeviceSchedule(input: CreateScheduleInput, deps: Sch
     provenance: input.provenance ?? "chat", createdAt: stamp, updatedAt: stamp, hlc: nextHlc(), deletedAt: null,
   } as const;
 
-  let row: TaskRow = { ...base, executor: "home_assistant", externalRef: null, folderId: null, companionId: null };
+  let row: TaskRow = { ...base, executor: "home_assistant", externalRef: null, folderId: null, companionId: null, alwaysNotify: false, lastResultHash: null, lastResultText: null, lastRunAt: null, lastOutcome: null };
   const rowSpec = automationSpecOf(row);
   const body = rowSpec ? buildAutomationBody(rowSpec) : null;
   let made: string | null = null;
