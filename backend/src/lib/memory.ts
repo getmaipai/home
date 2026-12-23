@@ -30,6 +30,7 @@ import { canonicalKey, ingestMemory } from "@/lib/memoryIngestion";
 import { explicitSaveIds, NOT_LIVE_POINTER_SQL, originalSourceOf, promotedNoteIdOf } from "@/lib/memoryVoice";
 import { getSettingValueForPerson, setValue } from "@/lib/settings";
 import { trigger } from "@/lib/notifications";
+import { recordForgottenFact, clearForgottenFor } from "@/lib/memoryForgotten";
 import { memoryJudgeForgets } from "@/db/schema";
 import type { PersonRow, MemoryRecordRow } from "@/types";
 import type { Result } from "@/lib/result";
@@ -290,6 +291,8 @@ export function remember(actor: PersonRow, input: RememberInput): MemoryOpResult
     createdBy: input.created_by ?? actor.id,
   });
   if (!result.ok) return { ok: false, status: result.status, error: result.error };
+  // MEM-07: the person asking again (not quiet extraction, whose source is a turn id) lifts the "stay forgotten" block.
+  if (input.person && /^(api:|saved:|package:)/.test(input.source)) clearForgottenFor(input.person, input.text);
   return { ok: true, value: toMemoryRecord(result.record) };
 }
 
@@ -1628,6 +1631,11 @@ export function forgetByIds(actor: PersonRow, ids: string[]): BatchForgetOutcome
     const sourceTurns = chain
       .map((recordId) => (sqlite.query("SELECT source FROM memory_records WHERE id = ?").get(recordId) as { source: string } | null)?.source ?? "")
       .filter((source) => source !== "");
+    // MEM-07: keep what quiet extraction needs to not write this fact back (hashes and a vector, no text).
+    if (found.value.scope === "person" && found.value.person && found.value.recordKind === "memory" && found.value.text !== TOMBSTONE_TEXT) {
+      const subject = found.value.subjectId ? (sqlite.query("SELECT name FROM entities WHERE id = ?").get(found.value.subjectId) as { name: string } | null) : null;
+      recordForgottenFact(found.value.person, { id, text: found.value.text, subjectName: subject?.name ?? null });
+    }
     for (const recordId of chain) tombstone(recordId);
     deleteEpisodesForTurns(sourceTurns);
     sqlite.query("DELETE FROM open_questions WHERE kind = 'thread' AND subject_id = ?").run(id);

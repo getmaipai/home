@@ -1269,6 +1269,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/memory.ts` | registerCompanionReadGate, registerCompanionWriteGate, validAt, EVENT_GRACE_DAYS, eventWithinGrace, isPrivilegedRecordKind |
 | `backend/src/lib/memoryContentPolicy.ts` | CREDENTIAL_SAFE_MESSAGE, CREDENTIAL_REDACTION, detectCredential, hasDeclaredCredentialField, redactCredentials |
 | `backend/src/lib/memoryEvidence.ts` | EVIDENCE_MAX_CHARS, quoteIsInMessage, toolWriteEvidence |
+| `backend/src/lib/memoryForgotten.ts` | FORGOTTEN_MIN_COSINE, recordForgottenFact, isForgottenFact, clearForgottenFor |
 | `backend/src/lib/memoryFraming.ts` | MEMORY_SECTION_HEADER, MEMORY_TRUST_REMINDER, NOTHING_STORED_LINE |
 | `backend/src/lib/memoryId.ts` | newMemoryRecordId |
 | `backend/src/lib/memoryIngestion.ts` | canonicalKey, companionOfSource, storeEmbeddingInTx, supersedeInTx, ingestMemory, supersedeMemory |

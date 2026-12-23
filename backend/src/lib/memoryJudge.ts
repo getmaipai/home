@@ -78,6 +78,7 @@ import { robotCompanionIsPlainSynth } from "@/lib/robotCompanion";
 import type { Surface } from "@/lib/turnShared";
 import { detectCredential } from "@/lib/memoryContentPolicy";
 import { tokenize } from "@/lib/text";
+import { isForgottenFact } from "@/lib/memoryForgotten";
 import { relationshipTypes } from "@maipai/spec/records/ts/validate.js";
 import { ensureSubjectEntity, findEntityNamedIn, findSubjectByName, kindForRelation, retireOrphanSubjects, saidAs, speakerNamed, speakerNamedAny, speakerStated, subjectRosterFor, writeRelation } from "@/lib/subjects";
 import { candidateQuestion, relationPhraseFor, speakerStatedKind, statedPronounFor, twoTurnStatedKind } from "@/lib/unknownNames";
@@ -1943,6 +1944,11 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
           preprocess: embedded.value.preprocess,
         }
       : undefined;
+    // MEM-07: a fact the person forgot stays forgotten; only they asking again (remember) saves it.
+    if (fact.scope === "person" && isForgottenFact({ personId: speaker.id, text: fact.text, subjectName: fact.subject?.name, vector })) {
+      console.log(`[memoryJudge] turn ${turn.id}: skipped a fact the person forgot`);
+      continue;
+    }
     const candidates = vector
       ? similarByVector(
           speaker,

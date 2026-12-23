@@ -435,6 +435,23 @@ export const memoryJudgeForgets = sqliteTable("memory_judge_forgets", {
   forgottenAt: text("forgotten_at").notNull(),
 }, (table) => [index("memory_judge_forgets_person_time").on(table.personId, table.forgottenAt)]);
 
+// MEM-07: what a forgotten fact leaves behind so quiet extraction cannot
+// write it back: a one-way hash of the normalized text, the vector (no
+// readable text), hashed content words and the hashed subject. Per person;
+// goes with the person.
+export const memoryForgottenFacts = sqliteTable("memory_forgotten_facts", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  keyHash: text("key_hash").notNull(),
+  space: text("space"),
+  dims: integer("dims"),
+  preprocess: text("preprocess"),
+  vector: blob("vector", { mode: "buffer" }),
+  wordHashes: text("word_hashes").notNull().default("[]"),
+  subjectKey: text("subject_key"),
+  forgottenAt: text("forgotten_at").notNull(),
+}, (table) => [index("memory_forgotten_facts_person_idx").on(table.personId, table.forgottenAt)]);
+
 export const talentResearchRuns = sqliteTable("talent_research_runs", {
   id: text("id").primaryKey(),
   synthId: text("synth_id").notNull(),

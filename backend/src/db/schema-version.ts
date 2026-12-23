@@ -23,7 +23,8 @@ import type { Database } from "bun:sqlite";
 // MOOD-01: device_states.mood (the care mood a robot last reported)
 // CODE-14: coding_sessions.ledger
 // HOME-08: note_proposals.proposer_turn_id, summary, decided_at (the notes review queue)
-export const CURRENT_SCHEMA_VERSION = 217;
+// MEM-07: memory_forgotten_facts table
+export const CURRENT_SCHEMA_VERSION = 218;
 
 export class SchemaTooNewError extends Error {
   constructor(
