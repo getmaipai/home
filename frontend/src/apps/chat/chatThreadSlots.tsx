@@ -955,7 +955,7 @@ export function MessageFooterExtra() {
       {memoryChips ? <MemoryChips {...memoryChips} /> : null}
       {memoryUsed.length > 0 ? (
         // MEM-02: the kit's own Sources as it ships, one row per memory this reply used.
-        <SourcesCard sources={usedMemorySources(memoryUsed)} open={usedMemoryOpen} onOpenChange={setUsedMemoryOpen} layout="list" />
+        <SourcesCard sources={usedMemorySources(memoryUsed)} open={usedMemoryOpen} onOpenChange={setUsedMemoryOpen} layout="list" label={i18n._({ id: "Used memory", message: "Used memory" })} />
       ) : null}
       {stoppedRun ? <StoppedRun {...stoppedRun} /> : null}
       {crisisSupport ? <GuardrailNotice tone="support" title={crisisSupport.title} explanation={crisisSupport.text} actions={crisisSupport.actions} alternatives={[]} /> : null}

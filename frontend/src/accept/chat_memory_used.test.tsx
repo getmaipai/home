@@ -8,7 +8,7 @@ import { ChatAgeBandContext, TemporaryChatContext } from "@/apps/chat/chatThread
 import { renderWithQueryClient } from "../../tests/renderWithQueryClient";
 import { FakeAudioContext } from "../../tests/fakeAudioContext";
 
-// MEM-02: a reply that used memory carries a mark (the kit Sources row); opening it lists each fact with the
+// MEM-02: a reply that used memory carries a mark (the kit Sources row, labelled Used memory); opening it lists each fact with the
 // person's own words and the date, and links to the Memory page.
 const NOOP: ChatModelAdapter = { run: async function* () { /* seeded */ } };
 
@@ -60,7 +60,7 @@ const USED: Used[] = [
 describe("used memory mark", () => {
   test("a reply that used memory shows the mark, and opening it lists the exact words, the date and a Memory link", async () => {
     const view = renderWithQueryClient(<MemoryRouter><Harness memoryUsed={USED} /></MemoryRouter>);
-    const mark = await waitFor(() => view.getByRole("button", { name: /sources/i }));
+    const mark = await waitFor(() => view.getByRole("button", { name: /used memory/i }));
     fireEvent.click(mark);
     await waitFor(() => expect(view.getByText("Sage likes green tea")).toBeTruthy());
     expect(view.getByText(/You said: "I really like green tea" on Dec 3, 2026/)).toBeTruthy();
@@ -74,18 +74,18 @@ describe("used memory mark", () => {
     const view = renderWithQueryClient(<MemoryRouter><Harness memoryUsed={[]} /></MemoryRouter>);
     await view.findByText("Green tea, the way you like it.");
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(view.queryByRole("button", { name: /sources/i })).toBeNull();
+    expect(view.queryByRole("button", { name: /used memory/i })).toBeNull();
   });
 
   test("no mark for a child or in a temporary chat", async () => {
     const child = renderWithQueryClient(<MemoryRouter><Harness memoryUsed={USED} band="child" /></MemoryRouter>);
     await child.findByText("Green tea, the way you like it.");
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(child.queryByRole("button", { name: /sources/i })).toBeNull();
+    expect(child.queryByRole("button", { name: /used memory/i })).toBeNull();
     cleanup();
     const temp = renderWithQueryClient(<MemoryRouter><Harness memoryUsed={USED} temporary /></MemoryRouter>);
     await temp.findByText("Green tea, the way you like it.");
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(temp.queryByRole("button", { name: /sources/i })).toBeNull();
+    expect(temp.queryByRole("button", { name: /used memory/i })).toBeNull();
   });
 });
