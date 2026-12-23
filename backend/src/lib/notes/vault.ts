@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, mkdirSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export type VaultScope = "person" | "household";
@@ -37,4 +37,20 @@ export function ensureVaultRepo(dir: string): void {
   run(["config", "user.name", "MaiPai Notes"]);
   run(["config", "user.email", "notes@localhost"]);
   run(["config", "commit.gpgsign", "false"]);
+}
+/** A vault is a read-only source when its folder holds this marker (set by an admin; dot files are never indexed as notes). */
+export const READ_ONLY_MARKER = ".maipai-readonly";
+export const READ_ONLY_MESSAGE = "Nothing was saved: this notes folder is a read-only source. Save the note in your own notes instead, or ask an admin to make the folder writable.";
+function markerState(marker: string): "none" | "file" | "link" {
+  try { return lstatSync(marker).isSymbolicLink() ? "link" : "file"; }
+  catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return "none"; return "link"; }
+}
+/** lstat, not exists: a dangling symlink named like the marker counts as read-only, the safe answer. */
+export function isVaultReadOnly(root: string | undefined, vault: VaultRef): boolean { return markerState(join(vaultRoot(root, vault), READ_ONLY_MARKER)) !== "none"; }
+export function setVaultReadOnly(root: string | undefined, vault: VaultRef, readOnly: boolean): void {
+  const marker = join(ensureVault(root, vault), READ_ONLY_MARKER);
+  const state = markerState(marker);
+  if (state === "link") throw new Error("The read-only marker is a symbolic link, so it was left alone. Remove the link from the notes folder and try again.");
+  if (readOnly) writeFileSync(marker, "This folder is a read-only source for MaiPai Notes.\n", "utf8");
+  else if (state === "file") unlinkSync(marker);
 }

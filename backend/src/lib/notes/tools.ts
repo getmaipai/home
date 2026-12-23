@@ -12,7 +12,7 @@ import { indexVault } from "./index";
 import { listNotes, readNote } from "./store";
 import { searchNotes } from "./search";
 import { embed } from "@/lib/llm";
-import { ensureVault, ensureVaultRepo, vaultPath, type VaultRef } from "./vault";
+import { ensureVault, ensureVaultRepo, isVaultReadOnly, READ_ONLY_MESSAGE, vaultPath, type VaultRef } from "./vault";
 import { recordToolAudit } from "@/lib/toolAudit";
 import { recordUndo, type UndoInverse } from "@/lib/toolUndo";
 
@@ -44,6 +44,7 @@ function disclosureOf(value: unknown): (typeof DISCLOSURE_VALUES)[number] {
 function frontMatter(title: string, body: string, id = randomUUID(), disclosure: unknown = "adult_only"): string { return `---\nid: ${id}\ntitle: ${title.replace(/[\r\n]/g, " ")}\nchild_disclosure: ${disclosureOf(disclosure)}\n---\n${body.trim()}\n`; }
 function noteByRef(actor: NotesActor, ref: string) { return readNote(actor, ref); }
 function writeNote(input: { actor: PersonRow; vault: VaultRef; title: string; body: string; name: string; turnId?: string; previous?: string; label?: string }): string {
+  if (isVaultReadOnly(undefined, input.vault)) throw new Error(READ_ONLY_MESSAGE);
   const dir = ensureVault(undefined, input.vault); const rel = `${input.name}.md`; const path = vaultPath(undefined, input.vault, rel);
   mkdirSync(dir, { recursive: true }); if (existsSync(path) && input.previous === undefined) throw new Error("A note with that name already exists.");
   const existed = existsSync(path); const oldContent = existed ? readFileSync(path, "utf8") : null;
@@ -110,10 +111,12 @@ export async function runNotesTool(input: { actor: PersonRow; companionOf?: stri
   const actingActor = input.companionOf ? ({ ...input.actor, companionOf: input.companionOf } as PersonRow) : input.actor;
   const vault = vaultFor(actingActor, scope);
   try {
+    if (action !== "append" && isVaultReadOnly(undefined, vault)) return fail(READ_ONLY_MESSAGE);
     if (action === "capture" && !String(input.args.text ?? "").trim()) return fail(captureStructured(input, actingActor, vault));
     if (action === "append") {
       const existing = noteByRef(actor, String(input.args.ref ?? "")); if (!existing) return fail("Note not found.");
       if (existing.scope === "household" && !["admin", "owner"].includes(actingRole(actor))) return fail("Household note write refused: only an admin can write directly. Adult proposals need the notes proposal table, which is not part of this slice.");
+      if (isVaultReadOnly(undefined, vaultFor(actingActor, existing.scope))) return fail(READ_ONLY_MESSAGE);
       const path = vaultPath(undefined, vaultFor(actingActor, existing.scope), existing.path); const previous = readFileSync(path, "utf8"); const hash = createHash("sha256").update(previous).digest("hex");
       if (hash !== input.args.expected_hash) return fail("Conflict: the note changed since it was read. Nothing was overwritten.");
       const separator = previous.endsWith("\n") ? "" : "\n"; const next = `${previous}${separator}\n## Appended ${new Date().toISOString().slice(0, 10)}\n\n${String(input.args.text ?? "").trim()}\n`;

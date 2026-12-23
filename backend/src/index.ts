@@ -256,6 +256,11 @@ void import("@/lib/filter/ratingsSweep").then(({ runRatingsSweep }) => runRating
 // same real-minute cadence the plan asks for ("a core job retries every
 // minute").
 ensureCoreJob("memory.embedding_retry", "every:1m");
+// HOME-08: edits made to a notes vault outside Home are caught by a debounced folder watcher plus an hourly hash sweep.
+let notesWatcher: { close(): void } | null = null;
+let notesWatcherClosed = false;
+void import("@/lib/notes/watcher").then(({ startNotesWatcher }) => { if (!notesWatcherClosed) notesWatcher = startNotesWatcher(); })
+  .catch((error) => console.warn(`[notes] watcher did not start (${error instanceof Error ? error.name : "error"})`));
 // The memory judge (step 6): "a post-turn core job" - every:1m so a
 // household sees what got remembered soon after the conversation that
 // produced it, not on the next day's maintenance pass. Consolidate is
@@ -663,6 +668,8 @@ if (wyomingPortSetting === "off") {
 }
 process.on("exit", () => wyomingServer?.stop());
 const exitGracefully = async (): Promise<void> => {
+  notesWatcherClosed = true;
+  notesWatcher?.close();
   stopSandboxListener();
   wyomingServer?.stop();
   stopConfiguredEngineLink();

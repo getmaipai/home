@@ -17,7 +17,7 @@ import type { PersonRow } from "@/types";
 import { readFileSync, writeFileSync, unlinkSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { indexVault } from "@/lib/notes/index";
-import { vaultPath, vaultRoot, type VaultScope } from "@/lib/notes/vault";
+import { isVaultReadOnly, READ_ONLY_MESSAGE, vaultPath, vaultRoot, type VaultScope } from "@/lib/notes/vault";
 
 export type UndoInverse =
   | { kind: "cancel_reminder"; id: string }
@@ -253,6 +253,15 @@ export function runUndo(
   } catch {
     db.update(toolUndo).set({ inverseJson: JSON.stringify({ kind: "spent" }) }).where(eq(toolUndo.id, undoId)).run();
     return { ok: false, status: 409, error: "invalid undo" };
+  }
+  if (inverse.kind === "note_create" || inverse.kind === "note_append") {
+    // A vault that became a read-only source after the write must not be changed by an Undo. The row stays usable if the folder is made writable again.
+    let readOnly = false;
+    try { readOnly = isVaultReadOnly(undefined, { scope: inverse.scope, ownerPersonId: inverse.ownerPersonId }); } catch { readOnly = false; }
+    if (readOnly) {
+      db.update(toolUndo).set({ usedAt: null }).where(eq(toolUndo.id, undoId)).run();
+      return { ok: false, status: 409, error: READ_ONLY_MESSAGE };
+    }
   }
   const applied = applyInverse(actor, inverse, now, runServiceCall);
   if (applied instanceof Promise) return applied.then((ok) => finishUndo(actor, row, undoId, now, ok));
