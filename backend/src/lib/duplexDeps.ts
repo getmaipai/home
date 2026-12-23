@@ -22,6 +22,7 @@ import { StreamSafetyRefusal, conversationInCrisis, type StreamOutcome } from "@
 import { SPECULATION_HOLD_MS, SPECULATION_MAX_WORDS, SPECULATIVE_START_KEY, newSpeculationHold, noteSpeculation, wordCount, type SpeculationHold } from "@/lib/speculation";
 import { safetyRefusalLine } from "@/lib/failureCopy";
 import { speakerAgeBand } from "@/lib/ageBand";
+import { evaluateReply } from "@/lib/safety";
 import { audienceBand } from "@/lib/audience";
 import { nameVoice, voicePrintAllowed } from "@/lib/perception/robotVoiceName";
 import { getDeviceById } from "@/lib/devices";
@@ -412,7 +413,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // HOLDING-LINE-01: the big model is slow with its first words; the small one says a short holding line so the person knows they were heard.
     let started = false;
     const stopHolding = robotDeviceId && process.env.MAIPAI_ROBOT_HOLDING_LINE !== "off"
-      ? armHoldingLine({ text, silent: () => !started, onLine: (line) => { if (filler === null) { filler = line; wake(); } } })
+      ? armHoldingLine({ text, allow: (line) => speakerAgeBand(actor, new Date()) === "adult" || evaluateReply({ text: line }, speakerAgeBand(actor, new Date())).effective.action === "allow", silent: () => !started, onLine: (line) => { if (filler === null) { filler = line; wake(); } } })
       : () => {};
     async function* orFiller<T>(pending: Promise<T>): AsyncGenerator<string, T> {
       await Promise.race([pending.then(() => {}, () => {}), slow]);

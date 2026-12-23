@@ -34,11 +34,12 @@ export function acceptableHoldingLine(raw: string): string | null {
 export type AskHoldingLine = (text: string) => Promise<string | null>;
 
 /** The line for what the person said: the small model's when it answers in time and passes the check, else a fixed one. Never throws. */
-export async function holdingLineFor(text: string, ask: AskHoldingLine = askSmallModel): Promise<string> {
+export async function holdingLineFor(text: string, ask: AskHoldingLine = askSmallModel, allow: (line: string) => boolean = () => true): Promise<string> {
   try {
     const line = await ask(text);
     const ok = line === null ? null : acceptableHoldingLine(line);
-    if (ok) return ok;
+    // The speaker's age gate outranks the closed shape: a line the child text check refuses falls back to a fixed line.
+    if (ok && allow(ok)) return ok;
   } catch { /* the fixed line below */ }
   return fixedHoldingLine();
 }
@@ -52,11 +53,11 @@ async function askSmallModel(text: string): Promise<string | null> {
  * Arms one holding line: after `afterMs`, unless `cancel()` ran or `silent()` says words already started, asks for the line and hands it
  * to `onLine` once. Returns the cancel function; call it when the reply is over.
  */
-export function armHoldingLine(opts: { text: string; afterMs?: number; silent: () => boolean; onLine: (line: string) => void; ask?: AskHoldingLine }): () => void {
+export function armHoldingLine(opts: { text: string; afterMs?: number; silent: () => boolean; onLine: (line: string) => void; ask?: AskHoldingLine; allow?: (line: string) => boolean }): () => void {
   let cancelled = false;
   const timer = setTimeout(() => {
     if (cancelled || !opts.silent()) return;
-    void holdingLineFor(opts.text, opts.ask).then((line) => { if (!cancelled && opts.silent()) opts.onLine(line); });
+    void holdingLineFor(opts.text, opts.ask, opts.allow).then((line) => { if (!cancelled && opts.silent()) opts.onLine(line); });
   }, opts.afterMs ?? HOLDING_LINE_MS);
   timer.unref?.();
   return () => { cancelled = true; clearTimeout(timer); };

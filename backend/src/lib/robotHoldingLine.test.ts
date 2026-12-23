@@ -51,3 +51,17 @@ describe("robot holding line", () => {
     expect(lines).toEqual([]);
   });
 });
+
+test("a line the speaker's age check refuses falls back to a fixed line", async () => {
+  expect(await holdingLineFor("hi", async () => "Hold on a moment.", () => false)).not.toBe("Hold on a moment.");
+  expect(FIXED_HOLDING_LINES).toContain(await holdingLineFor("hi", async () => "Hold on a moment.", () => false));
+  expect(await holdingLineFor("hi", async () => "Hold on a moment.", () => true)).toBe("Hold on a moment.");
+});
+
+test("armHoldingLine passes the age check through to the line", async () => {
+  const lines: string[] = [];
+  armHoldingLine({ text: "hi", afterMs: 5, silent: () => true, onLine: (l) => lines.push(l), ask: async () => "Hold on a moment.", allow: () => false });
+  await new Promise((r) => setTimeout(r, 40));
+  expect(lines.length).toBe(1);
+  expect(FIXED_HOLDING_LINES).toContain(lines[0]!);
+});
