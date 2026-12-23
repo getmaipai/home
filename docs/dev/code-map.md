@@ -1269,7 +1269,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/memoryQuery.ts` | splitQueryClauses, mergeRecallMatches |
 | `backend/src/lib/memoryRoom.ts` | readReclaim, runReclaim, capabilityView, readCapabilities, cannotRunJobs, cannotRunWhy |
 | `backend/src/lib/memoryShape.ts` | toMemoryRecord |
-| `backend/src/lib/memoryVoice.ts` | explicitSaveIds, sealSavedProvenance |
+| `backend/src/lib/memoryVoice.ts` | PROMOTED_SOURCE_PREFIX, promotedSource, promotedNoteIdOf, originalSourceOf, originalSourceSql, sourceIn |
 | `backend/src/lib/memoryWording.ts` | nameTheSpeaker |
 | `backend/src/lib/mentionedCastArgs.ts` | withMentionedCast |
 | `backend/src/lib/modelCatalog.ts` | CATALOG, kvCacheBytes, weightsBytes, usableChatBudgetBytes, fitsWithin, recommend |
@@ -1379,8 +1379,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/noLinkWalk.ts` | walkNoLinks |
 | `backend/src/lib/notAvailable.ts` | NOT_AVAILABLE_HERE |
 | `backend/src/lib/notes/access.ts` | canReadNotes, visibleVaults, actingRole |
+| `backend/src/lib/notes/boundary.ts` | MAX_RECALLED_NOTES, promoteMemoryToNote, notesWithheld, recallNoteItems, dropShownPointers |
 | `backend/src/lib/notes/captureParse.ts` | isSaveIntent, buildChecklist, classifyEntry |
-| `backend/src/lib/notes/index.ts` | indexNote, indexVault, rebuildIndex, parseNote |
+| `backend/src/lib/notes/index.ts` | indexNote, notesVaultSignature, indexVault, rebuildIndex, parseNote |
 | `backend/src/lib/notes/search.ts` | embedPendingNoteChunks, searchNotes |
 | `backend/src/lib/notes/store.ts` | listNotes, readNote, searchNotesLexical |
 | `backend/src/lib/notes/tools.ts` | NOTES_TOOL_IDS, NOTES_TOOL_ID, notesToolsFor, embedNotesQuery, runNotesTool |
