@@ -41,7 +41,7 @@ export function bulletsFromSubject(subject: string): Array<{ group: Group; text:
   let s = subject.trim();
   if (!s || /^(merge|revert|generated:|pin\b|docs?(\(|:)|chore|test(\(|:)|ci(\(|:)|refactor|build(\(|:))/i.test(s)) return [];
   const m = /^([a-z]+)(?:\([^)]*\))?!?:\s*/.exec(s);
-  const type = m ? m[1].toLowerCase() : null;
+  const type = m?.[1] ? m[1].toLowerCase() : null;
   if (m) s = s.slice(m[0].length);
   const out: Array<{ group: Group; text: string }> = [];
   for (const clause of s.replace(/\([^)]*\)/g, (p) => (/;/.test(p) ? "" : p)).split(/;\s+|,\s+(?=[A-Z][A-Z0-9]+-\d+)/)) {
