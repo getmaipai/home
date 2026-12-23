@@ -190,7 +190,7 @@ describe("limits and spec", () => {
     expect((await run({ action: "search", query: "x" }, { run: same })).outcome.status).toBe("failed");
   });
   test("one tool, one action enum; request is the only write", () => {
-    expect((mediaToolSpec().args as { properties: { action: { enum: string[] } } }).properties.action.enum).toEqual(["search", "recent", "lookup", "request", "requests"]);
+    expect((mediaToolSpec().args as { properties: { action: { enum: string[] } } }).properties.action.enum).toEqual(["search", "recent", "lookup", "request", "requests", "now_playing", "recently_added"]);
     expect(mediaTool.actions.filter((a) => !mediaTool.readActions.includes(a))).toEqual(["request"]);
     expect(JSON.stringify(mediaToolSpec()).length).toBeLessThan(1100);
   });

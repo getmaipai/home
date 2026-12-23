@@ -36,7 +36,9 @@ export type { CameraAlertRule } from "@maipai/spec/gen/ts/camera-alert-rule.js";
 export type CameraAlertPreview = { result: number; send: boolean; reason: string; text: string };
 
 export type HouseScheduleItem = { id: string; what: string; when: string; state: "active" | "paused"; note: string | null };
-export type McpConnectorView = { id: string; name: string; enabled: boolean; transport: { kind: "http"; url: string } | { kind: "stdio"; command: string; args: string[] }; pins: Record<string, string>; tools: { name: string; description: string; changed: boolean; approved: boolean }[] };
+export type McpConnectorView = { id: string; name: string; enabled: boolean; transport: { kind: "http"; url: string } | { kind: "stdio"; command: string; args: string[] }; pins: Record<string, string>; tools: { name: string; description: string; changed: boolean; approved: boolean }[]; has_token: boolean; preset: string | null; installed: boolean | null };
+/** One row of GET /api/settings/connectors/presets: a ready-made connector shape the hub knows how to launch. */
+export type McpConnectorPreset = { key: string; name: string; launch: "supervised_stdio" | "http"; read_only: boolean; advanced: boolean; admin_only: boolean; installed: boolean; tool_allowlist: string[] };
 export type TurnSchedule = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id?: string | null; companion_id?: string | null };
 export type TurnSchedules = { tasks: TurnSchedule[]; can_run: boolean };
 export type Errand = { id: string; goal: string; status: "working" | "waiting" | "paused" | "done" | "stopped" | "failed"; step: "look" | "compare" | "ask" | "finish"; plan: string[] | null; plan_progress: number | null; result: string | null; question: string | null; choices: { title: string; detail?: string; url: string }[]; sources: { title: string; url: string }[]; link: string | null; error: string | null; call_sheet: { phone: string | null; tel: string | null; hours: string; script: string; outcome: string | null } | null; created_at: string; companion_id?: string | null; step_times?: (string | null)[]; questions?: { question: string; asked_at: string; answer: string | null; answered_at: string | null }[]; updated_at?: string };
@@ -1287,6 +1289,12 @@ export interface HeldBack { since: string; surfaces: Array<{ surface: "news" | "
 export type Connector = { id: string; type: string; instance: string; label: string; address: string; status_page: string };
 
 export interface GuidedSessionView { id: string; conversation_id: string; title: string; total_steps: number; current_step: number; state: "running" | "paused" | "done" | "cancelled"; label: string; current_title: string }
+/** One connected service (GET /api/integrations): what Home talks to, where, and whether it is a virtual stand-in. */
+export type IntegrationView = { id: string; type: string; instance: string; label: string; address: string; unique_id: string; virtual: boolean };
+/** A service discovery found on the network but nobody has set up yet. Its `id` carries a colon, so it needs URL encoding. */
+export type DiscoveredCard = { id: string; type: string; unique_id: string; label: string; address: string; version: string };
+/** What a connection test says in plain words: who Home is, what it may do, and anything worth a second look. */
+export type IntegrationTest = { ok: boolean; role: string; over_privileged?: string; features: string[]; problem?: string; message: string };
 
 export const api = {
   cameraAlertRules: () => request<CameraAlertRule[]>("/api/camera-alert-rules"),
@@ -1306,6 +1314,14 @@ export const api = {
   addConnector: (body: { label: string; address: string; status_page?: string; type?: "uptime_kuma" | "paperless" | "mealie"; token?: string }) => request<Connector>("/api/connectors", { method: "POST", body: JSON.stringify(body) }),
   removeConnector: (id: string) => request<{ ok: true }>(`/api/connectors/${encodeURIComponent(id)}`, { method: "DELETE" }),
   testConnector: (id: string) => request<{ ok: boolean; message: string }>(`/api/connectors/${encodeURIComponent(id)}/test`, { method: "POST" }),
+  integrations: (refresh?: boolean) => request<{ instances: IntegrationView[]; discovered: DiscoveredCard[]; types: Array<{ type: string; name: string }> }>(`/api/integrations${refresh ? "?refresh=1" : ""}`),
+  confirmDiscovered: (id: string, body: { token: string; address?: string; label?: string }) => request<IntegrationView & { test: IntegrationTest }>(`/api/integrations/discovered/${encodeURIComponent(id)}/confirm`, { method: "POST", body: JSON.stringify(body) }),
+  ignoreDiscovered: (id: string) => request<{ ok: true }>(`/api/integrations/discovered/${encodeURIComponent(id)}/ignore`, { method: "POST" }),
+  addIntegration: (body: { type: string; address: string; token: string; label?: string }) => request<IntegrationView & { test: IntegrationTest }>("/api/integrations", { method: "POST", body: JSON.stringify(body) }),
+  testIntegration: (type: string, instance: string) => request<IntegrationTest>(`/api/integrations/${encodeURIComponent(type)}/${encodeURIComponent(instance)}/test`, { method: "POST" }),
+  startHomeAssistantOauth: (address: string) => request<{ authorizeUrl: string }>("/api/integrations/home_assistant/oauth/start", { method: "POST", body: JSON.stringify({ address }) }),
+  startPlexPin: () => request<{ id: number; code: string; authUrl: string }>("/api/integrations/plex/pin", { method: "POST" }),
+  pollPlexPin: (id: number) => request<{ status: "waiting" | "linked" | "error" }>(`/api/integrations/plex/pin/${id}/poll`, { method: "POST" }),
   telegramLink: () => request<{ available: boolean; linked: boolean }>("/api/telegram-link"),
   telegramLinkCode: () => request<{ code: string; expires_at: string }>("/api/telegram-link/code", { method: "POST" }),
   telegramUnlink: () => request<{ ok: boolean }>("/api/telegram-link", { method: "DELETE" }),
@@ -1505,7 +1521,9 @@ export const api = {
   robotDevices: () => request<DeviceInfo[]>("/api/devices/robots"),
   createHostedRobot: (input: { label: string; serve: "gateway" | "translating"; capabilities: string[] }) => request<{ device_id: string; ports: Record<string, number>; enrollment?: { address: string; control_port: number; code: string } }>("/api/robots/hosts", { method: "POST", body: JSON.stringify(input) }),
   mcpConnectors: () => request<{ connectors: McpConnectorView[] }>("/api/settings/connectors"),
-  addMcpConnector: (input: { name: string; enabled?: boolean; toolAllowlist: string[]; transport: McpConnectorView["transport"] }) => request<McpConnectorView>("/api/settings/connectors", { method: "POST", body: JSON.stringify(input) }),
+  mcpConnectorPresets: () => request<{ presets: McpConnectorPreset[] }>("/api/settings/connectors/presets"),
+  addMcpConnector: (input: { name: string; enabled?: boolean; preset?: string; address?: string; token?: string; toolAllowlist: string[]; transport?: McpConnectorView["transport"] }) => request<McpConnectorView>("/api/settings/connectors", { method: "POST", body: JSON.stringify(input) }),
+  setMcpConnectorToken: (id: string, token: string | null) => request<{ ok: true; has_token: boolean }>(`/api/settings/connectors/${encodeURIComponent(id)}/token`, { method: "PUT", body: JSON.stringify({ token }) }),
   approveMcpConnector: (id: string) => request<{ tools: McpConnectorView["tools"] }>(`/api/settings/connectors/${encodeURIComponent(id)}/approve`, { method: "POST" }),
   reviewMcpConnector: (id: string) => request<{ tools: McpConnectorView["tools"] }>(`/api/settings/connectors/${encodeURIComponent(id)}/review`),
   robotCompanion: (id: string) => request<RobotCompanionInfo>(`/api/devices/${encodeURIComponent(id)}/companion`),

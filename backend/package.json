@@ -23,8 +23,8 @@
     "@hono/zod-openapi": "^1.6.3",
     "@lingui/core": "6.6.0",
     "@lingui/message-utils": "6.6.0",
-    "@maipai/core": "file:../../commons-tags/core-core-v0.1.9/core",
     "@maipai/code-agent": "file:../../commons-tags/code-agent-code-agent-v0.2.1/code-agent",
+    "@maipai/core": "file:../../commons-tags/core-core-v0.1.9/core",
     "@maipai/spec": "file:../../commons-tags/spec-spec-v0.1.597/spec",
     "@modelcontextprotocol/client": "2.4.0",
     "@modelcontextprotocol/sdk": "^1.30.0",
@@ -49,7 +49,9 @@
     "linkedom": "^0.18.13",
     "mailauth": "8.2.0",
     "mailparser": "3.15.2",
+    "mqtt": "^5.14.1",
     "music-metadata": "^12.2.2",
+    "net-snmp": "^3.29.3",
     "node-forge": "^1.4.0",
     "nodemailer": "10.6.4",
     "onnxruntime-web": "^1.29.0",
@@ -67,8 +69,7 @@
     "tsdav": "2.5.2",
     "unified": "11.0.5",
     "xstate": "^5",
-    "zod": "^4.0.0",
-    "mqtt": "^5.14.1"
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "@types/bun": "^1.3.0",

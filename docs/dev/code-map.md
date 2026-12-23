@@ -277,6 +277,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/HouseholdRobotsSection.tsx` | isTestFirmware, checkinFacts, HouseholdRobotsSection |
 | `frontend/src/apps/settings/HuggingFaceTokenSection.tsx` | HuggingFaceTokenSection |
 | `frontend/src/apps/settings/IntegrationReadiness.tsx` | IntegrationReadinessRows |
+| `frontend/src/apps/settings/IntegrationsAdd.tsx` | IntegrationsAdd |
 | `frontend/src/apps/settings/MakeConvertedVoiceForm.tsx` | MakeConvertedVoiceForm |
 | `frontend/src/apps/settings/McpConnectorsSection.tsx` | McpConnectorsSection |
 | `frontend/src/apps/settings/MicrophoneSection.tsx` | MicrophoneSection |
@@ -865,8 +866,19 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/computerAccess.ts` | LEVELS, rank, lower, isLevel, mayUseComputers, liveGrants |
 | `backend/src/lib/computerAudit.ts` | AUDIT_DAYS, recordComputerAudit, pruneComputerAudit, eraseComputerAudit, listOwnAudit, adminComputerView |
 | `backend/src/lib/computerMemory.ts` | describeComputerMemory |
+| `backend/src/lib/connectors/definitions/copy.ts` | problemCopy, testLine |
+| `backend/src/lib/connectors/definitions/frigate.ts` | frigateDefinition |
+| `backend/src/lib/connectors/definitions/homeAssistant.ts` | __setHaApiForTests, homeAssistantDefinition, reachableHost |
+| `backend/src/lib/connectors/definitions/index.ts` | listDefinitions, getDefinition |
+| `backend/src/lib/connectors/definitions/plex.ts` | plexDefinition |
+| `backend/src/lib/connectors/definitions/storage.ts` | __setStorageNetworkForTests, storageNetwork, parseStorageLogin, snmpClientFor, storageDefinition |
+| `backend/src/lib/connectors/definitions/types.ts` | PROBLEMS |
+| `backend/src/lib/connectors/discovery.ts` | __setDiscoveryDepsForTests, __resetDiscoveryForTests, runDiscovery, listCards, ignoreCard, startDiscoveryTimer |
+| `backend/src/lib/connectors/haOauth.ts` | HA_OAUTH_CALLBACK_PATH, beginHaOauth, finishHaOauth, haAccessToken, needsReauth, __resetHaOauthForTests |
 | `backend/src/lib/connectors/instances.ts` | DEFAULT_INSTANCE, listInstances, resolveInstance, instanceLanFetch, addressLanFetch |
 | `backend/src/lib/connectors/manage.ts` | ADDABLE_TYPE, MAX_INSTANCES, LABEL_MAX, listConnectors, addConnector, removeConnector |
+| `backend/src/lib/connectors/plexPin.ts` | __setPlexPinFetchForTests, plexFetch, startPlexPin, storePlexToken, pollPlexPin |
+| `backend/src/lib/connectors/setup.ts` | __setSetupDepsForTests, listIntegrationViews, confirmSetup, testIntegration, reauthIntegration, setIntegrationOptions |
 | `backend/src/lib/consentVocab.ts` | CONSENT_WORD, AFFIRMATIVE_RE, NEGATIVE_RE, SHORT_ANSWERS |
 | `backend/src/lib/contactSheet.ts` | SHEET_MAX_TILES, composeContactSheet, SheetError, SHEET_NEEDS_ONE, SHEET_TOO_MANY, __setSheetFramesForTests |
 | `backend/src/lib/contentCeiling.ts` | CONTENT_CEILINGS, getCeilingForBand, getMinorCeilingForBand, hasUnrestrictedGrant, dialsFor, projectionOf |
@@ -1045,13 +1057,14 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/house/connectHooks.ts` | onHouseConnected, emitHouseConnected, __clearHouseConnectHooksForTests, onScheduleRecheck, emitScheduleRecheck, __clearScheduleRechecksForTests |
 | `backend/src/lib/house/connection.ts` | houseLanFetch, houseInstanceLanFetch, houseAnyConnected |
 | `backend/src/lib/house/floor.ts` | houseFloor |
+| `backend/src/lib/house/history.ts` | fetchEntityHistory |
 | `backend/src/lib/house/ids.ts` | HOUSE_TOOL_ID |
 | `backend/src/lib/house/registry.ts` | classify, CLOUD_INTEGRATIONS, fetchHouseRegistry |
 | `backend/src/lib/house/scheduleTool.ts` | SCHEDULE_ACTIONS, isScheduleAction, SCHEDULE_DO, whenShape, canUseSchedules, describeWhen |
 | `backend/src/lib/house/tool.ts` | safeHouseAction, HOUSE_ACTIONS, normalizeHouseArgs, houseToolSpec, visibleInstances, visibleHouseEntities |
 | `backend/src/lib/house/undoRunner.ts` | undoDataIsSafe, houseUndoRunner |
 | `backend/src/lib/house/widgetTiles.ts` | DEVICE_TILE_LIMIT, deviceTiles, deviceTilesFor |
-| `backend/src/lib/household/cameraEvents.ts` | CAMERA_TOOL_ID, CAMERA_ACTIONS, CAMERA_QUERY_BUDGET, __setCameraDepsForTests, cameraEventsAllowed, cameraEventsToolSpec |
+| `backend/src/lib/household/cameraEvents.ts` | CAMERA_TOOL_ID, CAMERA_ACTIONS, CAMERA_QUERY_BUDGET, __setCameraDepsForTests, __resetCameraFeaturesForTests, refreshCameraFeatures |
 | `backend/src/lib/household/familyFiles.ts` | FILES_TOOL_ID, FILES_ACTIONS, FILES_QUERY_BUDGET, FILES_ALWAYS_EXCLUDED, __setFilesDepsForTests, folderSegments |
 | `backend/src/lib/household/index.ts` | HOUSEHOLD_TOOLS, householdToolFor, isHouseholdTool, allowedHouseholdIds, householdActionKind, __registerHouseholdToolForTests |
 | `backend/src/lib/household/maturity.ts` | ratingRank, maturityAllows |
@@ -1061,6 +1074,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/household/places.ts` | PLACES_TOOL_ID, PLACES_ACTIONS, PLACE_CATEGORIES, PLACES_QUERY_BUDGET, NOMINATIM_BASE, OVERPASS_BASE |
 | `backend/src/lib/household/printer.ts` | PRINTER_TOOL_ID, PRINTER_ACTIONS, PRINTER_QUERY_BUDGET, __setPrinterDepsForTests, printerAllowed, printerToolSpec |
 | `backend/src/lib/household/registry.ts` | householdSurfaceOk, isAdultBandName, householdFail, householdOk, householdStubOutcome, spendHouseholdCall |
+| `backend/src/lib/household/storage.ts` | STORAGE_TOOL_ID, STORAGE_ACTIONS, STORAGE_QUERY_BUDGET, __setStorageDepsForTests, storageAdapterConfigured, productionStorageAdapter |
 | `backend/src/lib/household/testSupport.ts` | conversationToolStub |
 | `backend/src/lib/household/undo.ts` | householdRunnersFor |
 | `backend/src/lib/householdCa.ts` | onLeafRenewed, __notifyLeafRenewedForTests, __clearLeafRenewedListenersForTests, ensureHouseholdCa, registerRenewFixHandler, ensureHouseholdLeaf |
@@ -1191,7 +1205,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/manifestStat.ts` | MANIFEST_STAT_TTL_MS, cachedMtimeMs, invalidateManifestStats |
 | `backend/src/lib/mcp/connector.ts` | createConnector |
 | `backend/src/lib/mcp/nameMap.ts` | MAX_TOOL_NAME, createNameMap |
-| `backend/src/lib/mcp/registry.ts` | __setConnectorDepsForTests, listConnectorRows, addConnector, reviewConnector, approveConnector, approvedConnectorTools |
+| `backend/src/lib/mcp/presets.ts` | PROXMOX_READ_TOOLS, HOME_ASSISTANT_READ_TOOLS, CONNECTOR_PRESETS, presetByKey, presetInstalled, presetTransport |
+| `backend/src/lib/mcp/proxmoxPin.ts` | PROXMOX_MCP_PIN |
+| `backend/src/lib/mcp/registry.ts` | __setConnectorDepsForTests, listConnectorRows, addConnector, setConnectorToken, connectorView, reviewConnector |
 | `backend/src/lib/mcp/schemaSanitiser.ts` | sanitiseSchema |
 | `backend/src/lib/mdns.ts` | mdnsHostLabel, advertiseMdns, stopMdnsAdvertisement, isMdnsAdvertising |
 | `backend/src/lib/mealie/ids.ts` | MEALIE_TOOL_ID |
@@ -1392,6 +1408,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/music/types.ts` | MUSIC_NOTE, generationOf |
 | `backend/src/lib/nasMounts.ts` | listNasMounts, createNasMount, deleteNasMount |
 | `backend/src/lib/nativeFolderDialog.ts` | runCommand, chooseNativeFolder |
+| `backend/src/lib/net/pinnedTls.ts` | normalizePin, sameFingerprint, probeCertificate, pinnedTls, pemForPin, clearPemCache |
 | `backend/src/lib/net/readBody.ts` | readStreamLimited, readBodyLimited |
 | `backend/src/lib/networkSettings.ts` | LAN_EXPOSURE_SETTING, HUB_PORT_SETTING, configuredHubPort, configuredLanExposure, canBindHubPort, HUB_PORT_IN_USE_MESSAGE |
 | `backend/src/lib/neverAlone.ts` | neverAlone |
@@ -1881,7 +1898,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/statusHistory.ts` | buildStatusHistory, componentStatesFrom, chatPauseSummary, __setStatusHistoryHealthForTests, recordStatusSample, recordBootGap |
 | `backend/src/lib/statusPhrases.ts` | pickStatusPhrase |
 | `backend/src/lib/storage.ts` | walkFiles, diskUsage, storageSummary, storageImpact, checkPersonQuota, levelOfDisk |
+| `backend/src/lib/storage/adapter.ts` | isStorageProblem |
+| `backend/src/lib/storage/dsm.ts` | dsmLogin, createDsmAdapter |
 | `backend/src/lib/storage/personFiles.ts` | personFilesFate, releaseFilesOfDeletedPerson, exportPersonFiles |
+| `backend/src/lib/storage/snmp.ts` | createSnmpAdapter, createNetSnmpClient |
 | `backend/src/lib/storage/usage.ts` | kindForMediaType, personUsageBytes, householdUsageBytes, householdInheritedUsage, personUsageByKind, storageUsageOverview |
 | `backend/src/lib/storageLocations.ts` | mountedVolumes, listLocations |
 | `backend/src/lib/storageWatch.ts` | STORAGE_CLASS_ISSUE_SOURCE, checkStorageOnce, startStorageWatch |

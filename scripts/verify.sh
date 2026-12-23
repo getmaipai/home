@@ -42,7 +42,8 @@ step() {  # step NAME COMMAND...: output to the log; stops the run on failure
 }
 case "$MODE" in
   code)
-    [ $BACK = 1 ] && step backend-tsc bash -c "cd backend && bunx tsc --noEmit"
+    # TSC-HEAP-01 (2026-12-23): the backend check peaks near 4.6 GB, past the 4 GB default V8 heap, and aborts at random; give it 8 GB.
+    [ $BACK = 1 ] && step backend-tsc bash -c "cd backend && NODE_OPTIONS=--max-old-space-size=8192 bunx tsc --noEmit"
     [ $FRONT = 1 ] && step frontend-lint bash -c "cd frontend && bunx tsc --noEmit && bunx eslint ."
     step tests bash scripts/test-changed.sh
     step pre bash scripts/check.sh --pre

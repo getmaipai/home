@@ -3,16 +3,32 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { mcpConnectors } from "@/db/schema";
 import { createConnector, type ConnectorConfig, type ConnectorDeps, type ListedTool } from "./connector";
+import { presetByKey, presetInstalled, presetTransport, type PresetOptions } from "./presets";
+import { encryptSecret, decryptSecret } from "@/lib/secrets";
 import type { ToolSpec } from "@/lib/llm";
 
-export type ConnectorInput = Omit<ConnectorConfig, "id" | "pins"> & { name: string; enabled?: boolean };
+export type ConnectorInput = Omit<ConnectorConfig, "id" | "pins" | "transport"> & { name: string; enabled?: boolean; transport?: ConnectorConfig["transport"]; token?: string; preset?: string; address?: string; tokenHeader?: string };
 type Pin = string | { hash: string; read_only: boolean };
+type StoredConfig = Omit<ConnectorConfig, "id" | "pins"> & { tokenEncrypted?: string; tokenHeader?: string; preset?: string; address?: string; presetOptions?: PresetOptions };
 function pinHash(pin: Pin | undefined): string | undefined { return typeof pin === "string" ? pin : pin?.hash; }
 let deps: ConnectorDeps = {};
 const clients = new Map<string, ReturnType<typeof createConnector>>();
 export function __setConnectorDepsForTests(value: ConnectorDeps | null): void { deps = value ?? {}; clients.clear(); }
 function configFor(row: typeof mcpConnectors.$inferSelect): ConnectorConfig {
-  return { ...(row.config as unknown as Omit<ConnectorConfig, "id" | "pins">), id: row.id, pins: Object.fromEntries(Object.entries(row.pins).flatMap(([name, pin]) => { const hash = pinHash(pin as Pin); return hash ? [[name, hash]] : []; })) };
+  const stored = row.config as unknown as StoredConfig;
+  const { tokenEncrypted, tokenHeader, preset, address, presetOptions, ...rest } = stored;
+  const token = tokenEncrypted ? decryptSecret(tokenEncrypted) : undefined;
+  let transport = rest.transport!;
+  if (preset) {
+    const definition = presetByKey(preset);
+    // P9: stored presetOptions (tokenId, tlsFingerprint, caBundle) feed the stdio launch.
+    if (definition && definition.launch === "supervised_stdio") transport = presetTransport(definition, address ?? "", token, presetOptions) ?? transport;
+  }
+  if (transport.kind === "http" && token) {
+    const header = tokenHeader ?? "Authorization";
+    transport = { ...transport, headers: { [header]: header === "Authorization" ? `Bearer ${token}` : token } };
+  }
+  return { ...rest, transport, id: row.id, pins: Object.fromEntries(Object.entries(row.pins).flatMap(([name, pin]) => { const hash = pinHash(pin as Pin); return hash ? [[name, hash]] : []; })) };
 }
 function connector(row: typeof mcpConnectors.$inferSelect) {
   let value = clients.get(row.id);
@@ -22,9 +38,33 @@ function connector(row: typeof mcpConnectors.$inferSelect) {
 export function listConnectorRows() { return db.select().from(mcpConnectors).all(); }
 export function addConnector(input: ConnectorInput) {
   const now = new Date().toISOString();
-  const row = { id: randomUUID(), name: input.name.trim(), config: { transport: input.transport, toolAllowlist: input.toolAllowlist, ...(input.callTimeoutMs ? { callTimeoutMs: input.callTimeoutMs } : {}), ...(input.maxResultBytes ? { maxResultBytes: input.maxResultBytes } : {}) }, enabled: input.enabled ?? true, pins: {}, createdAt: now, updatedAt: now };
+  const definition = input.preset ? presetByKey(input.preset) : undefined;
+  if (input.preset && !definition) throw new Error("unknown preset");
+  let transport = input.transport;
+  if (definition) {
+    transport = definition.launch === "supervised_stdio"
+      ? { kind: "stdio", command: definition.binary!.command, args: [] }
+      : { kind: "http", url: input.address ?? "" };
+  }
+  const row = { id: randomUUID(), name: input.name.trim(), config: { transport, toolAllowlist: definition ? definition.toolAllowlist : input.toolAllowlist, ...(input.callTimeoutMs ? { callTimeoutMs: input.callTimeoutMs } : {}), ...(input.maxResultBytes ? { maxResultBytes: input.maxResultBytes } : {}), ...(input.token ? { tokenEncrypted: encryptSecret(input.token), tokenHeader: input.tokenHeader ?? "Authorization" } : {}), ...(definition ? { preset: definition.key, address: input.address ?? "" } : {}) }, enabled: input.enabled ?? true, pins: {}, createdAt: now, updatedAt: now };
   db.insert(mcpConnectors).values(row).run();
   return db.select().from(mcpConnectors).where(eq(mcpConnectors.id, row.id)).get()!;
+}
+export function setConnectorToken(id: string, token: string | null): boolean {
+  const row = db.select().from(mcpConnectors).where(eq(mcpConnectors.id, id)).get();
+  if (!row) return false;
+  const config = { ...(row.config as Record<string, unknown>) };
+  if (token !== null) config.tokenEncrypted = encryptSecret(token);
+  else delete config.tokenEncrypted;
+  db.update(mcpConnectors).set({ config, updatedAt: new Date().toISOString() }).where(eq(mcpConnectors.id, id)).run();
+  clients.delete(id);
+  return true;
+}
+export function connectorView(row: typeof mcpConnectors.$inferSelect) {
+  const config = row.config as unknown as StoredConfig;
+  const transport = config.transport.kind === "stdio" ? { kind: "stdio" as const, command: config.transport.command, args: config.transport.args } : config.transport;
+  const definition = config.preset ? presetByKey(config.preset) : undefined;
+  return { id: row.id, name: row.name, enabled: row.enabled, transport, pins: row.pins, tools: [], has_token: Boolean(config.tokenEncrypted), preset: config.preset ?? null, installed: definition ? presetInstalled(definition) : null };
 }
 export async function reviewConnector(id: string) {
   const row = db.select().from(mcpConnectors).where(eq(mcpConnectors.id, id)).get();

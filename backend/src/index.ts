@@ -65,6 +65,7 @@ import { setInstalledBasesProvider } from "@/lib/loras/baseFamilies";
 import { installedBasesNow } from "@/lib/loras/readiness";
 import { hasHouseholdLeaf, getHouseholdLeafForServer, checkLeafExpiry, registerRenewFixHandler } from "@/lib/householdCa";
 import { advertiseMdns } from "@/lib/mdns";
+import { startDiscoveryTimer } from "@/lib/connectors/discovery";
 import { startHomeListeners, attachHouseholdTlsRebind } from "@/lib/homeListeners";
 import { raiseIssue } from "@/lib/issues";
 import { startWyomingServer } from "@/lib/wyomingServer";
@@ -595,6 +596,7 @@ void reportMoveOutcome().catch((err: unknown) => console.warn("could not report 
 // auto-discovery, the same "never a false alarm, never a hard failure"
 // posture this step's other guards already take.
 void advertiseMdns({ port: listeners.port, tls: initialTls !== null, enabled: networkExposure === "lan" });
+startDiscoveryTimer();
 
 // A first mint or renewal rebinds the listener group in place. A failure
 // is reported as a Repairs issue rather than escaping the unauthenticated

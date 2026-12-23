@@ -3,7 +3,7 @@ import { DEFAULT_INSTANCE, instanceLanFetch, listInstances, resolveInstance } fr
 
 export type HouseLanFetchFailure = {
   ok: false;
-  reason: "not_set" | "bad_address" | "no_token";
+  reason: "not_set" | "bad_address" | "no_token" | "tls_unpinned";
   message: string;
 };
 

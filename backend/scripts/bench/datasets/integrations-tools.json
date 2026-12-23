@@ -1,0 +1,180 @@
+{
+  "id": "integrations-tools",
+  "note": "INTEG-P7 utterance set for the eight household integration questions (design section 5). Persona names only. Splits are fixed by the row order and never reshuffled.",
+  "rows": [
+    {
+      "id": "fd-01",
+      "utterance": "Who's at the front door right now",
+      "tool": "camera_events",
+      "action": "who",
+      "split": "dev"
+    },
+    {
+      "id": "fd-02",
+      "utterance": "Can you tell me who's at the front door",
+      "tool": "camera_events",
+      "action": "who",
+      "split": "heldout"
+    },
+    {
+      "id": "fd-03",
+      "utterance": "Sage, check who's at the front door for me",
+      "tool": "camera_events",
+      "action": "who",
+      "split": "dev"
+    },
+    {
+      "id": "dl-01",
+      "utterance": "Was a delivery dropped off today",
+      "tool": "camera_events",
+      "action": "search",
+      "actionAlt": ["events"],
+      "split": "dev"
+    },
+    {
+      "id": "dl-02",
+      "utterance": "Did we get a delivery while we were out",
+      "tool": "camera_events",
+      "action": "search",
+      "actionAlt": ["events"],
+      "split": "heldout"
+    },
+    {
+      "id": "dl-03",
+      "utterance": "Search the cameras for any delivery this afternoon",
+      "tool": "camera_events",
+      "action": "search",
+      "actionAlt": ["events"],
+      "split": "dev"
+    },
+    {
+      "id": "ov-01",
+      "utterance": "What happened in the driveway overnight",
+      "tool": "camera_events",
+      "action": "summary",
+      "split": "heldout"
+    },
+    {
+      "id": "ov-02",
+      "utterance": "Give me a recap of the driveway from overnight",
+      "tool": "camera_events",
+      "action": "summary",
+      "split": "dev"
+    },
+    {
+      "id": "ov-03",
+      "utterance": "Summarize what the outdoor camera caught overnight",
+      "tool": "camera_events",
+      "action": "summary",
+      "split": "heldout"
+    },
+    {
+      "id": "gr-01",
+      "utterance": "Is the garage open",
+      "tool": "house",
+      "action": "find",
+      "split": "dev"
+    },
+    {
+      "id": "gr-02",
+      "utterance": "Hey, is the garage open or did it close on its own",
+      "tool": "house",
+      "action": "find",
+      "split": "heldout"
+    },
+    {
+      "id": "gr-03",
+      "utterance": "Nova, can you check whether the garage open right now",
+      "tool": "house",
+      "action": "find",
+      "split": "dev"
+    },
+    {
+      "id": "bd-01",
+      "utterance": "When did the back door last open",
+      "tool": "house",
+      "action": "history",
+      "split": "heldout"
+    },
+    {
+      "id": "bd-02",
+      "utterance": "Show me the history for the back door",
+      "tool": "house",
+      "action": "history",
+      "split": "dev"
+    },
+    {
+      "id": "bd-03",
+      "utterance": "Has anyone used the back door since breakfast",
+      "tool": "house",
+      "action": "history",
+      "split": "heldout"
+    },
+    {
+      "id": "px-01",
+      "utterance": "What's on Plex",
+      "tool": "media",
+      "action": "now_playing",
+      "actionAlt": ["recently_added"],
+      "split": "dev"
+    },
+    {
+      "id": "px-02",
+      "utterance": "What's playing on plex right now",
+      "tool": "media",
+      "action": "now_playing",
+      "actionAlt": ["recently_added"],
+      "split": "heldout"
+    },
+    {
+      "id": "px-03",
+      "utterance": "Anything new added to plex this week",
+      "tool": "media",
+      "action": "now_playing",
+      "actionAlt": ["recently_added"],
+      "split": "dev"
+    },
+    {
+      "id": "st-01",
+      "utterance": "How full is the NAS",
+      "tool": "storage",
+      "action": "volumes",
+      "split": "heldout"
+    },
+    {
+      "id": "st-02",
+      "utterance": "Tell me how full the storage volumes are",
+      "tool": "storage",
+      "action": "volumes",
+      "split": "dev"
+    },
+    {
+      "id": "st-03",
+      "utterance": "Do you know how full the NAS drive pool is getting",
+      "tool": "storage",
+      "action": "volumes",
+      "split": "heldout"
+    },
+    {
+      "id": "df-01",
+      "utterance": "Is a drive failing",
+      "tool": "storage",
+      "action": "disks",
+      "split": "dev"
+    },
+    {
+      "id": "df-02",
+      "utterance": "Check the disk health, is a drive failing",
+      "tool": "storage",
+      "action": "disks",
+      "split": "heldout"
+    },
+    {
+      "id": "df-03",
+      "utterance": "Marlow, report whether any drive failing on the server",
+      "tool": "storage",
+      "action": "disks",
+      "split": "dev"
+    }
+  ]
+}

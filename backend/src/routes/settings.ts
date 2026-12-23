@@ -53,23 +53,23 @@ import { getSettingsAreas } from "@/lib/settingsAreas";
 import { formatMessage, type MessageDescriptor } from "@/lib/failureCopy";
 import { issueStillTrue } from "@/lib/issueStillTrue";
 import { barkConfigured, sendBarkMessage } from "@/lib/barkChannel";
-import { addConnector, approveConnector, listConnectorRows, reviewConnector } from "@/lib/mcp/registry";
-
+import { addConnector, approveConnector, connectorView, listConnectorRows, reviewConnector, setConnectorToken } from "@/lib/mcp/registry";
+import { CONNECTOR_PRESETS, presetInstalled } from "@/lib/mcp/presets";
 export const settingsRoutes = apiRouter();
 
 const ConnectorInput = z.object({
   name: z.string().trim().min(1).max(100), enabled: z.boolean().optional(), toolAllowlist: z.array(z.string().min(1).max(200)).max(100),
-  transport: z.discriminatedUnion("kind", [z.object({ kind: z.literal("http"), url: z.string().url() }), z.object({ kind: z.literal("stdio"), command: z.string().min(1).max(500), args: z.array(z.string().max(1000)).max(100), env: z.record(z.string(), z.string()).optional() })]),
-  callTimeoutMs: z.number().int().min(100).max(120000).optional(), maxResultBytes: z.number().int().min(256).max(1048576).optional(),
-});
-const ConnectorView = z.object({ id: z.string(), name: z.string(), enabled: z.boolean(), transport: z.unknown(), pins: z.record(z.string(), z.unknown()), tools: z.array(z.object({ name: z.string(), description: z.string(), changed: z.boolean(), approved: z.boolean(), read_only: z.boolean() })).optional() });
+  transport: z.discriminatedUnion("kind", [z.object({ kind: z.literal("http"), url: z.string().url() }), z.object({ kind: z.literal("stdio"), command: z.string().min(1).max(500), args: z.array(z.string().max(1000)).max(100), env: z.record(z.string(), z.string()).optional() })]).optional(),
+  callTimeoutMs: z.number().int().min(100).max(120000).optional(), maxResultBytes: z.number().int().min(256).max(1048576).optional(), token: z.string().min(1).max(4096).optional(), preset: z.string().optional(), address: z.string().max(2000).optional(), tokenHeader: z.string().min(1).max(100).optional(),
+}).refine((value) => value.transport !== undefined || value.preset !== undefined, { message: "Provide either a transport or a preset" });
+const ConnectorView = z.object({ id: z.string(), name: z.string(), enabled: z.boolean(), transport: z.unknown(), pins: z.record(z.string(), z.unknown()), has_token: z.boolean(), preset: z.string().nullable(), installed: z.boolean().nullable(), tools: z.array(z.object({ name: z.string(), description: z.string(), changed: z.boolean(), approved: z.boolean(), read_only: z.boolean() })).optional() });
 settingsRoutes.openapi(createRoute({ method: "get", path: "/connectors", tags: ["Settings"], summary: "List MCP connectors", middleware: [requireRole("owner", "admin")] as const, responses: { 200: { content: { "application/json": { schema: z.object({ connectors: z.array(ConnectorView) }) } }, description: "Configured connectors." }, ...errorResponses({ 403: "Admin only" }) } }), async (c) => {
-  const connectors = listConnectorRows().map((row) => ({ id: row.id, name: row.name, enabled: row.enabled, transport: (row.config as { transport: unknown }).transport, pins: row.pins, tools: [] }));
+  const connectors = listConnectorRows().map(connectorView);
   return c.json({ connectors }, 200);
 });
 settingsRoutes.openapi(createRoute({ method: "post", path: "/connectors", tags: ["Settings"], summary: "Add MCP connector", middleware: [requireRole("owner", "admin")] as const, request: { body: { content: { "application/json": { schema: ConnectorInput } } } }, responses: { 201: { content: { "application/json": { schema: ConnectorView } }, description: "Connector added." }, ...errorResponses({ 400: "Invalid connector" }) } }), async (c) => {
-  const body = c.req.valid("json"); const row = addConnector(body);
-  return c.json({ id: row.id, name: row.name, enabled: row.enabled, transport: body.transport, pins: row.pins, tools: [] }, 201);
+  const body = c.req.valid("json"); let row; try { row = addConnector(body); } catch (e) { return c.json({ error: e instanceof Error ? e.message : "The connector could not be added. Check the details and try again." }, 400); }
+  return c.json(connectorView(row), 201);
 });
 settingsRoutes.openapi(createRoute({ method: "get", path: "/connectors/{id}/review", tags: ["Settings"], summary: "Review MCP tools", middleware: [requireRole("owner", "admin")] as const, request: { params: z.object({ id: z.string() }) }, responses: { 200: { content: { "application/json": { schema: z.object({ tools: ConnectorView.shape.tools }) } }, description: "Current tool definitions." }, ...errorResponses({ 404: "Connector not found" }) } }), async (c) => {
   const tools = await reviewConnector(c.req.valid("param").id); return tools ? c.json({ tools }, 200) : c.json({ error: "Connector not found" }, 404);
@@ -702,3 +702,13 @@ settingsRoutes.openapi(createRoute({
 function isOwnerOrAdminActor(actor: { role: string }): boolean {
   return isOwnerOrAdmin(actor);
 }
+// INTEG-P6: the preset catalog and per-connector tokens (kept at the end so the settings copy references above keep their lines).
+settingsRoutes.openapi(createRoute({ method: "get", path: "/connectors/presets", tags: ["Settings"], summary: "List MCP connector presets", middleware: [requireRole("owner", "admin")] as const, responses: { 200: { content: { "application/json": { schema: z.object({ presets: z.array(z.object({ key: z.string(), name: z.string(), launch: z.enum(["supervised_stdio", "http"]), read_only: z.boolean(), advanced: z.boolean(), admin_only: z.boolean(), installed: z.boolean(), tool_allowlist: z.array(z.string()) })) }) } }, description: "The preset catalog and whether each can run on this hub." }, ...errorResponses({ 403: "Admin only" }) } }), (c) => {
+  const presets = CONNECTOR_PRESETS.map((preset) => ({ key: preset.key, name: preset.name, launch: preset.launch, read_only: preset.readOnly, advanced: preset.advanced, admin_only: preset.adminOnly, installed: presetInstalled(preset), tool_allowlist: preset.toolAllowlist }));
+  return c.json({ presets }, 200);
+});
+settingsRoutes.openapi(createRoute({ method: "put", path: "/connectors/{id}/token", tags: ["Settings"], summary: "Set or clear a connector's token", middleware: [requireRole("owner", "admin")] as const, request: { params: z.object({ id: z.string() }), body: { content: { "application/json": { schema: z.object({ token: z.string().min(1).max(4096).nullable() }) } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true), has_token: z.boolean() }) } }, description: "Token stored (or cleared when null)." }, ...errorResponses({ 404: "Connector not found" }) } }), (c) => {
+  const { token } = c.req.valid("json");
+  if (!setConnectorToken(c.req.valid("param").id, token)) return c.json({ error: "Connector not found" }, 404);
+  return c.json({ ok: true as const, has_token: token !== null }, 200);
+});

@@ -33,7 +33,7 @@ describe("offered on a written turn", () => {
     expect(offered("proof-adult", "adult", "adult")).toEqual(all);
     expect(offered("proof-teen", "teen", "teen")).toEqual(all.filter((id) => id !== "camera_events"));
     expect(offered("proof-child", "child", "child")).toEqual(all.filter((id) => id !== "camera_events" && id !== "places"));
-    expect(HOUSEHOLD_TOOLS.map((tool) => tool.id)).toEqual(all);
+    expect(HOUSEHOLD_TOOLS.map((tool) => tool.id)).toEqual([...all, "storage"]); // INTEG-P5: storage is registered but offered only once a storage instance is set up
   });
   test("a guest and a spoken turn get none, even with everything linked", () => {
     linkEverything();
