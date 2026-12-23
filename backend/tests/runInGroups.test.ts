@@ -19,3 +19,16 @@ test("neighboring reads run together, writes run alone, results keep the order, 
   expect(log.indexOf("start r3")).toBeGreaterThan(log.indexOf("end w1"));
   expect(await runInGroups([], () => true, run)).toEqual([]);
 });
+
+test("a cap limits how many neighboring reads run at once, order kept", async () => {
+  let active = 0;
+  let most = 0;
+  const out = await runInGroups([1, 2, 3, 4, 5], () => true, async (n) => {
+    active += 1; most = Math.max(most, active);
+    await new Promise((r) => setTimeout(r, 10 - n));
+    active -= 1;
+    return n;
+  }, 2);
+  expect(most).toBe(2);
+  expect(out.map((o) => (o.status === "fulfilled" ? o.value : 0))).toEqual([1, 2, 3, 4, 5]);
+});

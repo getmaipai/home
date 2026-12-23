@@ -9,6 +9,7 @@ import { MAKE_SOUND_TOOL_ID, runMakeSound } from "@/lib/music/soundMaker";
 // stop at cancellation; the race still records a timeout if a package
 // ignores the signal.
 import { runPlugin } from "@/lib/plugins";
+import { runInGroups } from "@/lib/runInGroups";
 import { RESEARCH_SEARCHES_MAX, newResearchBudget, runWithResearchBudget } from "@/lib/researchBudget";
 import { researchQuestion } from "../researchPipeline";
 import { NOTES_START_BUDGET_MS, NOTE_CONCURRENCY, currentNoteWriter, makeGate, newNoteStats, writePageNotes } from "../pageNotes";
@@ -242,6 +243,8 @@ import { describePictureBytes } from "@/lib/chatPictures";
 import { callConnectorTool, approvedConnectorTools } from "@/lib/mcp/registry";
 import { markConversationTaint } from "@/lib/accounts/taintConversation";
 
+const TOOL_PARALLEL_MAX = 4;
+
 export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal) => {
   // RESEARCH-TIER-01: a Thinking or Max turn's rounds share one page budget (researchBudget.ts).
   const researchRun = state.answerStyle !== undefined && state.answerStyle !== "instant" && state.budget.rounds > 1 ? (state.researchBudget ??= newResearchBudget(state.answerStyle === "max" && state.researchLibraryOnly === true)) : undefined;
@@ -263,11 +266,11 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       researchRun.notes.set(page.url, writePageNotes(currentNoteWriter(), gate, question, page, stats, Date.now, focus, { cutAt: researchRun.deadlineAt }).catch(() => []));
     };
   }
-  const outcomes: ToolExecutionOutcome[] = [];
+  const allOutcomes: ToolExecutionOutcome[] = [];
   let impressionUsed = false;
-  const toolEvents: ToolStreamEvent[] = [];
+  const allEvents: ToolStreamEvent[] = [];
   // RESEARCH-EMPTY-01: research searches of this round that returned no rows or failed, with what they ran on.
-  const emptySearches: { index: number; callId: string; args: Record<string, unknown>; runArgs: Record<string, unknown> }[] = [];
+  const allEmpty: { index: number; callId: string; args: Record<string, unknown>; runArgs: Record<string, unknown> }[] = [];
   // LOOP-LADDER-01: the calls of this round whose result carries the ladder's note (their third or fourth sighting).
   const ladderNotedCallIds = new Set<string>();
   // ANSWER-IMG-02: a round's show_images call starts its picture pipeline
@@ -283,7 +286,10 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       startAnswerImages(state, (call.request.args.subject as string).trim(), typeof call.request.args.kind === "string" ? call.request.args.kind.trim() : "", call.request.callId, call.request.args.subjects);
     }
   }
-  for (const proposal of input.proposals) {
+  type EmptySearch = { index: number; callId: string; args: Record<string, unknown>; runArgs: Record<string, unknown> };
+  // PARALLEL-TOOLS-01: one proposal runs into its own outcome, event and empty-search lists; the round joins them in the
+  // model's call order, so parallel read-only calls still read back exactly as a serial run would.
+  const runProposal = async (proposal: ActionProposal, outcomes: ToolExecutionOutcome[], toolEvents: ToolStreamEvent[], emptySearches: EmptySearch[]): Promise<void> => {
     const { tool, callId } = proposal.request;
     if (tool.includes("__") && (await approvedConnectorTools(turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) === "adult")).byWire.has(tool)) {
       let result: Awaited<ReturnType<typeof callConnectorTool>>;
@@ -297,7 +303,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
         outcomes.push(outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args: proposal.request.args, errorCode: result.kind, failureKind: "unavailable", durationMs: 0 }));
         toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: "unavailable" });
       }
-      continue;
+      return;
     }
     // STT-SMARTTURN-01: a held (speculative) run executes nothing, search included, until the final transcript confirms it;
     // a discarded or aborted run ends here with no package run (the abort already ends the turn).
@@ -321,21 +327,21 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       (action === undefined
         ? typeof writeCallArgs.expression === "string" && writeCallArgs.expression.length > 0
         : typeof action === "string" && allowedWriteActions.has(action));
-    if (isReminderOrTimerWrite && [...(state.outcomes ?? []), ...(outcomes ?? [])].some((prior) =>
+    if (isReminderOrTimerWrite && [...(state.outcomes ?? []), ...allOutcomes, ...(outcomes ?? [])].some((prior) =>
       prior.status === "succeeded" && prior.packageId === tool && sameStructuredValue(modelFacingArgs(prior.packageId, prior.args ?? {}), writeArgs))) {
       const outcome = outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args: proposal.request.args, durationMs: 0, result: { reply: { text: "This identical action was already done earlier in this turn." }, actions: [] } });
       outcomes.push(outcome);
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
-      continue;
+      return;
     }
     // LOOP-LADDER-01: every tool is checked against the run so far before it runs. A third sighting runs with a note beside
     // its result, a fifth is refused, and a fourth refusal in a row ends the run. A refused call is an ordinary failed
     // outcome: the model is told only the kind of failure, and the answer never fails with it (RULES.md rule 6).
-    const ladder = ladderCheckFor(state, outcomes, { tool, args: modelFacingArgs(tool, proposal.request.args) });
+    const ladder = ladderCheckFor(state, [...allOutcomes, ...outcomes], { tool, args: modelFacingArgs(tool, proposal.request.args) });
     if (ladder.action === "refuse" || ladder.action === "end") {
       outcomes.push(outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", ...(proposal.redactArgs === true ? {} : { args: proposal.request.args }), errorCode: ladder.action === "end" ? "loop_ended" : "loop_refused", durationMs: 0, failureKind: "found_nothing" }));
       toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: "found_nothing" });
-      continue;
+      return;
     }
     if (ladder.action === "note") ladderNotedCallIds.add(callId);
     if (tool === "edit_picture") {
@@ -363,7 +369,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
         outcomes.push(failure);
         toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(failure) });
       }
-      continue;
+      return;
     }
     // LIVE-0923-01 (home/docs/dev.md): the old path's own forced-search
     // call never trusted the model's own `category` argument either
@@ -441,7 +447,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (failureKind) toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: line, error_code: failureKind === "found_nothing" ? "found_nothing" : failureKind } });
       else toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: line } });
-      continue;
+      return;
     }
 
     // STREAM-NEXT-01 (a): the identical "On it." status line
@@ -471,14 +477,14 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       const outcome = runSceneTool({ actor: state.actor, args: args as Record<string, unknown>, callId, conversationId: state.conversationId, speakerId: state.speakerEvidence?.person, roster: listActivePeople(), scene: getScene(state.conversationId), surface: state.surface, actorBand: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), deviceId: state.deviceId, speakerEvidence: state.speakerEvidence, observe: observeSceneClaims });
       outcomes.push(outcome);
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result.reply.text } });
-      continue;
+      return;
     }
 
     if (tool === "song_name") {
       const outcome = await runSongNameTool({ callId, deviceId: state.deviceId, surface: state.surface, args: args as import("@/lib/songNameTool").SongNameArgs });
       outcomes.push(outcome);
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result.reply.text } });
-      continue;
+      return;
     }
 
     // ROBOT-LOOK-NOW-01: this is the only place a robot turn waits for the camera. The status line above already told the person the tool
@@ -494,7 +500,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       }
       outcomes.push(outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args: {}, result: { reply: { text }, actions: [] }, durationMs: 0 }));
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text } });
-      continue;
+      return;
     }
 
     // PERCEPT-WIRED: a named camera is looked through when it was added, otherwise the only camera this home added is used.
@@ -514,7 +520,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
         ? outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "who_is_that_failed", failureKind: "unavailable", userMessage: text, durationMs: 0 })
         : outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args, result: { reply: { text }, actions: [] }, durationMs: 0 }));
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: failed ? { text, error_code: "unavailable" } : { text } });
-      continue;
+      return;
     }
 
     if (tool === "investigate_screen") {
@@ -532,7 +538,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
         ? outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "investigate_screen_failed", failureKind: "unavailable", userMessage: text, durationMs: 0 })
         : outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args, result: { reply: { text }, actions: [] }, durationMs: 0 }));
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: failed ? { text, error_code: "unavailable" } : { text } });
-      continue;
+      return;
     }
 
     if (tool === "identify_thing") {
@@ -550,7 +556,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
         ? outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "identify_thing_failed", failureKind: "unavailable", userMessage: text, durationMs: 0 })
         : outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args, result: { reply: { text }, actions: [] }, durationMs: 0 }));
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: failed ? { text, error_code: "unavailable" } : { text } });
-      continue;
+      return;
     }
 
     if (tool === "look_camera") {
@@ -588,7 +594,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
         ? outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "camera_unreachable", failureKind: "unavailable", userMessage: text, durationMs: 0 })
         : outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args, result: { reply: { text }, data: { camera: chosen }, actions: [] }, durationMs: 0 }));
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: failed ? { text, error_code: "unavailable" } : { text } });
-      continue;
+      return;
     }
 
     if (tool === "impression") {
@@ -608,7 +614,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
         ? outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args: {}, errorCode: "impression_failed", failureKind: "errored", userMessage: text, durationMs: 0 })
         : { callId, packageId: tool, status: "succeeded", via: "tool_call", args: {}, result: { reply: { text }, actions: [] }, durationMs: 0 });
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: failed ? { text, error_code: "errored" } : { text } });
-      continue;
+      return;
     }
 
     // PROJECT-START-01: start_project never goes through runPlugin() -
@@ -624,7 +630,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     if (tool === START_PROJECT_TOOL_ID) {
@@ -635,7 +641,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       } else {
         toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
       }
-      continue;
+      return;
     }
 
     // NEWS-DISCUSS-TOOL-2026-10-27: read_item is a virtual tool; the policy node already checked the offer and the reference.
@@ -644,7 +650,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     // WRITING-FORMATS-03: the format's text for the model; any failure is a plain error string and the turn goes on (rule 6).
@@ -653,7 +659,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     if (tool === VOICEOVER_TOOL_ID || tool === CHANGE_VOICE_TOOL_ID || tool === MAKE_INSPIRED_VOICE_TOOL_ID) {
@@ -669,7 +675,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     if (tool === WRITE_PROMPT_TOOL_ID) {
@@ -677,7 +683,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     if (tool === MAKE_SPEECH_TOOL_ID) {
@@ -687,14 +693,14 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       const data = outcome.result?.data as { musicJobId?: string } | undefined;
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text, ...(data?.musicJobId ? { musicJobId: data.musicJobId } : {}) } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
     if (tool === GET_SCORE_TOOL_ID) {
       const outcome = await runGetScoreTool(state.actor, (proposal.request.args ?? {}) as Record<string, unknown>, callId, { conversationId: state.conversationId, turnId: state.turnId });
       outcomes.push(outcome); const data = outcome.result?.data as { musicJobId?: string } | undefined;
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text, ...(data?.musicJobId ? { musicJobId: data.musicJobId } : {}) } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     if (tool === SELF_KNOWLEDGE_TOOL_ID) {
@@ -703,7 +709,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     if ((NOTES_TOOL_IDS as readonly string[]).includes(tool)) {
@@ -712,7 +718,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     // HOME-07: read-only for the policy runner; the tool itself refuses when no guided session is running in this chat.
@@ -721,7 +727,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     if (tool === UPTIME_TOOL_ID) {
@@ -729,7 +735,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     if (tool === PAPERLESS_TOOL_ID) {
@@ -737,7 +743,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     if (tool === MEALIE_TOOL_ID) {
@@ -745,7 +751,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     // MAIL-READ-01: the read-only mail tool; the run object carries the lookup budget and the stub map across calls in one turn.
@@ -761,7 +767,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     // PC-CHATCODE-01: the one coding tool. The tool re-checks admission and, for a start or a tainted send, that the card's tap is in hand.
@@ -775,7 +781,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     // HOUSEHOLD-TOOLS-00: a household service tool (photos, media, camera events, family files, places, printer). The tool decides
@@ -788,7 +794,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
       if (state.conversationId) { stampAccountRead(state.conversationId, outcome); state.conversationTaint = getConversationTaint(state.conversationId); }
       if (parked) state.ask = { kind: "confirm", prompt: parked.prompt, packageId: tool, args: args as Record<string, unknown>, capabilities: [], consequential: true };
-      continue;
+      return;
     }
 
     // CAL-TOOL-01: the calendar tool; the write brake mode comes from the household setting. A list reads untrusted
@@ -806,7 +812,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
         state.conversationTaint = getConversationTaint(state.conversationId);
       }
       if (parked) state.ask = { kind: "confirm", prompt: parked.prompt, packageId: CALENDAR_TOOL_ID, args: args as Record<string, unknown>, capabilities: [], consequential: true };
-      continue;
+      return;
     }
 
     // BROWSER-TOOL-01b: page text is untrusted data; a look or read marks the chat's taint rows, so refresh the state's bits
@@ -818,7 +824,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
       if (state.conversationId) state.conversationTaint = getConversationTaint(state.conversationId);
       if (parked) state.ask = { kind: "confirm", prompt: parked.prompt, packageId: BROWSER_TOOL_ID, args: args as Record<string, unknown>, capabilities: [], consequential: false };
-      continue;
+      return;
     }
 
     if (tool === HOUSE_TOOL_ID) {
@@ -827,9 +833,9 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") {
         toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
-        toolEvents.push(...blockEventsFor(state, HOUSE_TOOL_ID, callId, (outcome.result?.data as { blocks?: unknown[] } | undefined)?.blocks, toolEvents));
+        toolEvents.push(...blockEventsFor(state, HOUSE_TOOL_ID, callId, (outcome.result?.data as { blocks?: unknown[] } | undefined)?.blocks, [...allEvents, ...toolEvents]));
       } else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     // MUSIC-LIKE-01: make_band writes the band, then starts its picture and song jobs; the policy node checked the offer and the reference.
@@ -840,9 +846,9 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       if (outcome.status === "succeeded") {
         toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text, ...(data?.musicJobId ? { musicJobId: data.musicJobId } : {}) } });
         // The band card is an answer block like any package's: it passes the same manifest allowlist, age band and floor.
-        toolEvents.push(...blockEventsFor(state, tool, callId, (outcome.result as { blocks?: unknown } | undefined)?.blocks, toolEvents));
+        toolEvents.push(...blockEventsFor(state, tool, callId, (outcome.result as { blocks?: unknown } | undefined)?.blocks, [...allEvents, ...toolEvents]));
       } else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     // MUSIC-STUDIO-EDIT: make_album, make_song_style and the three edit tools; the policy node checked the offer and the object.
@@ -852,9 +858,9 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       const data = outcome.result?.data as { musicJobId?: string } | undefined;
       if (outcome.status === "succeeded") {
         toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text, ...(data?.musicJobId ? { musicJobId: data.musicJobId } : {}) } });
-        toolEvents.push(...blockEventsFor(state, tool, callId, (outcome.result as { blocks?: unknown } | undefined)?.blocks, toolEvents));
+        toolEvents.push(...blockEventsFor(state, tool, callId, (outcome.result as { blocks?: unknown } | undefined)?.blocks, [...allEvents, ...toolEvents]));
       } else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     // MUSIC-GEN-03: both music tools start a Stack job and return its card id at once.
@@ -868,7 +874,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       const data = outcome.result?.data as { musicJobId?: string } | undefined;
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text ?? LOCKED_MUSIC_RESULT_TEXT, ...(data?.musicJobId ? { musicJobId: data.musicJobId } : {}) } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     // VIDEO-GEN-05: the card follows the job after this call returns.
@@ -878,7 +884,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     if (tool === MAKE_FILM_TOOL_ID) {
@@ -887,7 +893,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     // REFVIDEO-01: pictures become a reference sheet, the sheet shows on the video card, and the clip is one job.
@@ -896,7 +902,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     if (tool === FRAME_TO_PICTURE_TOOL_ID) {
@@ -905,7 +911,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     // IMGGEN-HOME-01: the picture tool starts a Stack job and answers at once; the card on the thread follows the job.
@@ -915,7 +921,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      continue;
+      return;
     }
 
     // THIN-4A (rule 7): a search gives the model the result pages, so the
@@ -929,15 +935,15 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     if (tool === "websearch" && researchRun && researchRun.searches >= RESEARCH_SEARCHES_MAX) {
       outcomes.push(outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "search_budget", durationMs: 0, failureKind: "found_nothing" }));
       toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: "found_nothing" });
-      continue;
+      return;
     }
     // RESEARCH-TIER-01: a search that repeats an earlier one of this turn is not issued; the round records it as found nothing new.
-    const priorQueries = tool === "websearch" && researchRun ? [...state.outcomes, ...outcomes].filter((o) => o.packageId === "websearch").map((o) => String((o.args as { expression?: unknown } | undefined)?.expression ?? "")) : [];
+    const priorQueries = tool === "websearch" && researchRun ? [...state.outcomes, ...allOutcomes, ...outcomes].filter((o) => o.packageId === "websearch").map((o) => String((o.args as { expression?: unknown } | undefined)?.expression ?? "")) : [];
     if (tool === "websearch" && researchRun && isRepeatQuery(priorQueries, String((args as { expression?: unknown }).expression ?? ""))) {
       const repeat = outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "repeat_query", durationMs: 0, failureKind: "found_nothing" });
       outcomes.push(repeat);
       toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: "found_nothing" });
-      continue;
+      return;
     }
     // RESEARCH-QUERY-01: a research search built on a name or year from the model's memory (nothing has shown it yet) runs without it,
     // so the search finds the subject first and the next round builds on what the sources show. The next round is told (errorCode on the
@@ -956,7 +962,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
         if (cleaned.length < 4) {
           outcomes.push(outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "memory_query", durationMs: 0, failureKind: "found_nothing" }));
           toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: "found_nothing" });
-          continue;
+          return;
         }
         args = { ...(args as Record<string, unknown>), expression: cleaned };
         queryRewritten = true;
@@ -993,7 +999,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: outcome.failureKind! });
       if (researchRun && tool === "websearch" && !resumedAsk) emptySearches.push({ index: outcomes.length - 1, callId, args: args as Record<string, unknown>, runArgs });
-      continue;
+      return;
     }
     const result = raced;
     // FORM-CHAT-HUB-01: a typed ask is drawn as a form for an adult speaker on their own written chat only. Anyone else (a
@@ -1010,7 +1016,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
         // The parked ask holds the model's own arguments (as a confirm does) so the package can run again; the person's values
         // are never stored. No outcome is recorded for the pause (rule 6a), and the turn ends here with the prompt.
         state.ask = { kind: "ask", prompt: ask.prompt ?? "Please fill in these details.", packageId: tool, args, fields: ask.fields as TurnAskField[], minBand: ask.min_band, actorId: state.actor.id, expiresAt: new Date(Date.now() + ASK_FORM_TTL_MS).toISOString() };
-        continue;
+        return;
       }
       finalValue = sanitizeAskResult(result.value);
     }
@@ -1059,11 +1065,45 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       // the package result lands. They follow their tool_result in call
       // order and precede the phrasing round's first streamed prose delta.
       const packageBlocks = (result.value as typeof result.value & { blocks?: unknown }).blocks;
-      toolEvents.push(...blockEventsFor(state, tool, callId, packageBlocks, toolEvents));
+      toolEvents.push(...blockEventsFor(state, tool, callId, packageBlocks, [...allEvents, ...toolEvents]));
     } else {
       toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: outcome.failureKind! });
     }
+  };
+  // Read-only calls of one model turn run together (at most TOOL_PARALLEL_MAX); anything that changes something runs alone, in
+  // order. A tool with no read-only declaration is a side-effecting proposal. A search inside a research run stays serial: its
+  // page budget and repeat check read the searches before it.
+  const runsAlone = (p: ActionProposal) => p.kind !== "read_only" || (researchRun !== undefined && p.request.tool === "websearch");
+  const isolate = input.proposals.length > 1;
+  const parts = await runInGroups(
+    input.proposals,
+    (p) => !runsAlone(p),
+    async (proposal) => {
+      const part = { outcomes: [] as ToolExecutionOutcome[], events: [] as ToolStreamEvent[], empty: [] as EmptySearch[] };
+      try {
+        await runProposal(proposal, part.outcomes, part.events, part.empty);
+      } catch (err) {
+        if (!isolate || proposal.kind !== "read_only" || (state.speculation !== undefined && String((err as Error)?.message).startsWith("speculative turn"))) throw err;
+        // A failed tool never fails the answer (RULES.md rule 6): the model is told the kind, the person sees a failed step.
+        part.outcomes.length = 0; part.events.length = 0; part.empty.length = 0;
+        const { tool, callId } = proposal.request;
+        part.outcomes.push(outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", ...(proposal.redactArgs === true ? {} : { args: proposal.request.args }), errorCode: "tool_threw", durationMs: 0, failureKind: "unavailable" }));
+        part.events.push({ t: "tool_error", call_id: callId, package_id: tool, error: "unavailable" });
+      }
+      return part;
+    },
+    TOOL_PARALLEL_MAX,
+  );
+  for (const settled of parts) {
+    if (settled.status === "rejected") throw settled.reason;
+    const { outcomes: o, events, empty } = settled.value;
+    for (const e of empty) allEmpty.push({ ...e, index: allOutcomes.length + e.index });
+    allOutcomes.push(...o);
+    allEvents.push(...events);
   }
+  const outcomes = allOutcomes;
+  const toolEvents = allEvents;
+  const emptySearches = allEmpty;
   if (researchRun && emptySearches.length > 0) await retryEmptySearches(state, researchRun, emptySearches, outcomes, toolEvents, input.deadlineAt, signal);
   // LOOP-LADDER-01: a noted result carries the note for the model's tool message only; the person never sees it and no source stores it.
   for (const o of outcomes) if (ladderNotedCallIds.has(o.callId)) o.loopNote = true;
