@@ -133,6 +133,8 @@ export interface TurnStats {
   // rest of this already-JSON stats blob (no migration: the same reason
   // every other field here needed none).
   thinking: boolean;
+  /** OPS-08: the model id the engine reported for this turn's answer. Absent when it reported none. */
+  served_model?: string;
   /** RESEARCH-TIER-01: the answer style this reply came from, recorded for Thinking and Max (absent means Instant). */
   answer_style?: "thinking" | "max";
   /** AUDIT-TOOLS-01: the tools the model was offered on this turn: how many, and the characters of their schemas (absent on turns stored before this field). */

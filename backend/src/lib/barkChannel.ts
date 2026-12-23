@@ -1,7 +1,8 @@
+import { TIMEOUTS } from "@/lib/timeouts";
 import { getHouseholdSettingValue, getSettingValueForPerson } from "@/lib/settings";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
 
-const BARK_TIMEOUT_MS = 5_000;
+const BARK_TIMEOUT_MS = TIMEOUTS.pushNotifyMs;
 const isKey = (value: unknown): value is string => typeof value === "string" && value.length === 32;
 const isDeviceKey = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{1,256}$/.test(value);
 

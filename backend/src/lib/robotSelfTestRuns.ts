@@ -1,9 +1,10 @@
+import { TIMEOUTS } from "@/lib/timeouts";
 import { randomUUID } from "node:crypto";
 import { RobotSelfTestResult, type RobotSelfTestResult as RobotSelfTestResultShape } from "@maipai/spec/gen/ts/robot-self-test-result.js";
 import { issueDeviceCommand } from "./deviceCommands";
 import type { RobotSelfTestPart } from "./robotSelfTest";
 
-export const ROBOT_SELF_TEST_TIMEOUT_MS = 15_000;
+export const ROBOT_SELF_TEST_TIMEOUT_MS = TIMEOUTS.robotSelfTestMs;
 export const ROBOT_SELF_TEST_RESULT_TTL_MS = 10 * 60_000;
 
 interface PendingRun {

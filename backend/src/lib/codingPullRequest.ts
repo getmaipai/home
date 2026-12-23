@@ -3,6 +3,7 @@
 // runs the secret check on the hub's clean copy (lib/codingShare.ts, gitleaks), so a missing or failing scan, a refused push or a refused token stops it before any
 // host call: it fails closed. Only the session's own branch is the head; the base is the session's base branch. The token reaches the host only in the request header,
 // over the outbound guard (https, public address, no redirects), and never appears in an error, a log or a record.
+import { TIMEOUTS } from "@/lib/timeouts";
 import { eq } from "drizzle-orm";
 import { assertNotPrivateHost, guardedFetch, SsrfBlockedError, type DnsLookup } from "@maipai/core/src/ssrfGuard";
 import { db } from "@/db";
@@ -44,7 +45,7 @@ export async function createCodingPullRequest(person: PersonRow, sessionId: stri
   let res: Response;
   try {
     await assertNotPrivateHost(url.hostname, testDeps.dnsLookup);
-    const init = { method: "POST", redirect: "manual" as const, headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(20_000) };
+    const init = { method: "POST", redirect: "manual" as const, headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(TIMEOUTS.codingPullRequestMs) };
     res = testDeps.fetch ? await testDeps.fetch(url, init) : await guardedFetch(url, { ...init, maxRedirects: 0 }, testDeps.dnsLookup);
   } catch (e) {
     if (e instanceof SsrfBlockedError) throw new CodingSessionError("bad_input", "That address is not a public https host Home can reach. Check the connection's host in Settings, Coding.");

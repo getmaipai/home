@@ -579,7 +579,6 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async
   const isMinor = speakerAgeBand(actor, new Date()) !== "adult";
   const dropReasoning = isMinor || surface !== "chat" || body.spoken === true; // THIN-5B: a spoken turn has nowhere to show reasoning
   const modelSelection = await resolveTurnModel(body.model, surface, isMinor, false);
-  const servedModelId = modelSelection.model ?? (await chatWindowContext()).modelId;
   // runTurnNext() always resolves "immediate" (its own header note); the
   // explicit kind check is TypeScript's, not a real branch.
   const next = await runTurnNext(actor, surface, body.text ?? "", { conversationId: body.conversation_id, voiceMatchSessionId: c.get("sessionId"), pageContext: body.page_context, composer: body.composer, mentionCompanionId: typeof body.mention_companion_id === "string" ? body.mention_companion_id : undefined,
@@ -593,7 +592,7 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async
   // field is stripped here rather than at a shared boundary - the same
   // dropReasoning gate the streaming route's own version uses.
   const value = valueForViewer({ ...result.value, ...(dropReasoning && result.value.reasoning !== undefined ? { reasoning: undefined } : {}), ...(modelSelection.status ? { model_status: modelSelection.status } : {}) }, actor);
-  return c.json(value, 200, value.source === "model" && servedModelId ? { "X-Served-Model": servedModelId } : undefined);
+  return c.json(value, 200, value.source === "model" && value.served_model ? { "X-Served-Model": value.served_model } : undefined);
 });
 
 const encoder = new TextEncoder();

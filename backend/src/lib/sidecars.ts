@@ -18,6 +18,7 @@
 // - the same mechanism POST /api/repairs/:id/fix already calls into - and
 // resolves it the moment health returns, so this is real Repairs content
 // from the day it ships, not a mechanism waiting for a first caller.
+import { TIMEOUTS } from "@/lib/timeouts";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -1194,7 +1195,7 @@ export type EngineHealth = EngineHealthEntry;
 
 /** A real cold model load can take a while, but an abandoned supervisor
  * start should become visible well before a household waits an hour. */
-export const ENGINE_START_STALL_TIMEOUT_MS = 120_000;
+export const ENGINE_START_STALL_TIMEOUT_MS = TIMEOUTS.engineStartStallMs;
 
 export interface EngineStartupState<T> {
   startingPromise: Promise<T> | null;

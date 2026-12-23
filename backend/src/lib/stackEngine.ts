@@ -6,6 +6,7 @@
 // hf-token route) needs identically: reading the setting, one cached
 // client per URL, and mapping a StackError the same way everywhere
 // (never inventing a cause the Stack itself didn't state).
+import { TIMEOUTS } from "@/lib/timeouts";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { getEngineLink, LINK_OFFLINE_AFTER_MS } from "@/lib/stack/link";
 import { createStackClient, type StackClient } from "@/lib/stack/client";
@@ -195,7 +196,7 @@ export function __forgetStackOutagesForTests(): void {
 // machine that freed its memory is never shown offline for longer than
 // this. 30 s is twice the wait the Stack itself gives the engine before
 // refusing (the body above: 15 s).
-export const STACK_REFUSAL_TTL_MS = 30_000;
+export const STACK_REFUSAL_TTL_MS = TIMEOUTS.stackRefusalTtlMs;
 
 export interface StackRefusal {
   /** The Stack's own words, as its 503 body stated them (Repairs shows

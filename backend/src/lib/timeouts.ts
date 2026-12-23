@@ -20,3 +20,83 @@ export const SEGMENT_SOURCE_TIMEOUT_MS = 120_000;
 export const STACK_HEALTH_PROBE_TIMEOUT_MS = 3_000;
 /** Bounds ordinary Stack HTTP helper requests. */
 export const STACK_HTTP_TIMEOUT_MS = 15_000;
+
+/**
+ * OPS-12: one table of the main timeouts, in milliseconds. Each value is the
+ * same number the call site used before it moved here; the comment says what
+ * the value bounds and where it is read. Add a new timeout here, not as a
+ * literal at the call site.
+ *
+ * The older named exports above stay as they were and are listed here too.
+ *
+ * Not yet moved (literals still at their sites; a value derived from a
+ * setting is left where its setting is read):
+ *  - lib/voiceShift.ts ffmpeg conversion (120_000)
+ *  - lib/smoke.ts deno test run (60_000)
+ *  - lib/dirtyBoot.ts boot-time command (8_000), BOOT_MATCH_WINDOW_MS
+ *  - lib/sidecars.ts health probes (300, 3_000), systemctl calls (5_000), STALL_CHECK_MS
+ *  - lib/stackAdminLink.ts and setup/checks/checks.ts health probes (1_500, 1_000)
+ *  - lib/moveControl.ts locale probe (5_000)
+ *  - lib/hearStack.ts audio-events call (5_000), lib/codeReady.ts sandbox call (5_000)
+ *  - lib/imageUpload.ts sips conversions (20_000), lib/picturedRegions.ts (20_000)
+ *  - lib/voiceToneHeard.ts (deadline passed in by the caller)
+ *  - lib/turnActivity.ts, lib/familyActivity.ts, lib/careNotices.ts windows
+ *  - lib/memoryJudge.ts MAX_JUDGE_BATCH_MS (300_000)
+ *  - per-model turn_budget deadlines_ms read from the model catalog (derived from the record)
+ *  - the completion timeoutMs options passed by callers of completeBackground
+ *  - cache and retention TTLs (not request timeouts)
+ */
+export const TIMEOUTS = Object.freeze({
+  /** Ordinary Stack requests, including model calls (the named constant above). */
+  stackOrdinaryRequestMs: STACK_REQUEST_TIMEOUT_MS,
+  /** Stack coding requests (the named constant above). */
+  stackCodingMs: STACK_CODING_TIMEOUT_MS,
+  /** Stack job requests (the named constant above). */
+  stackJobMs: STACK_JOB_TIMEOUT_MS,
+  /** One Stack health probe (the named constant above). */
+  stackHealthProbeMs: STACK_HEALTH_PROBE_TIMEOUT_MS,
+  /** Browser relay requests made by the turn tool (the named constant above). */
+  browserRelayMs: BROWSER_RELAY_TIMEOUT_MS,
+  /** Engine stream watchdog: no first token by then fails the generation. Used by turnMachine/budget.ts (default for a model whose record names none). */
+  engineFirstTokenMs: 90_000,
+  /** Engine stream watchdog: silence this long after the first token fails the generation. turnMachine/budget.ts. */
+  engineStallMs: 20_000,
+  /** A model that reasons on every turn gets at least this much for its model step when a minor is speaking. turnMachine/budget.ts. */
+  minorAlwaysThinkingModelMs: 60_000,
+  /** The same case's whole-turn ceiling. turnMachine/budget.ts. */
+  minorAlwaysThinkingTotalMs: 90_000,
+  /** Model step deadline of the fallback budget (a model with no catalog record). turnMachine/budget.ts. */
+  fallbackBudgetModelMs: 20_000,
+  /** Tool step deadline of the fallback budget. turnMachine/budget.ts. */
+  fallbackBudgetToolMs: 10_000,
+  /** Whole-turn deadline of the fallback budget (engine total). turnMachine/budget.ts. */
+  fallbackBudgetTotalMs: 45_000,
+  /** One request to the Stack when the caller names no limit. stack/client.ts. */
+  stackRequestMs: 120_000,
+  /** How long a refused Stack call is remembered before the engine is tried again. stackEngine.ts. */
+  stackRefusalTtlMs: 30_000,
+  /** Connecting to the web search service. webSearchBudget.ts. */
+  searchConnectMs: 3_000,
+  /** One web search attempt. webSearchBudget.ts. */
+  searchAttemptMs: 5_000,
+  /** Tool deadline for an adult's written-surface web search round. webSearchBudget.ts. */
+  adultWrittenSearchToolMs: 15_000,
+  /** Wait for the Stack install step to write its first status before the start counts as failed. stackInstall.ts. */
+  stackInstallStartGraceMs: 90_000,
+  /** The sudo systemctl call that starts the Stack install unit. stackInstall.ts. */
+  stackInstallStartCommandMs: 20_000,
+  /** A chat engine start with no progress for this long is shown as stalled. sidecars.ts. */
+  engineStartStallMs: 120_000,
+  /** A model download with no bytes for this long is abandoned. modelDownload.ts. */
+  modelDownloadIdleMs: 90_000,
+  /** The local document parser, per file. documentExtraction.ts. */
+  documentParserMs: 15_000,
+  /** One call to the code host when opening a pull request. codingPullRequest.ts. */
+  codingPullRequestMs: 20_000,
+  /** One push notification call. barkChannel.ts. */
+  pushNotifyMs: 5_000,
+  /** Fetching one site icon. favicons.ts. */
+  faviconFetchMs: 10_000,
+  /** A robot self test run. robotSelfTestRuns.ts. */
+  robotSelfTestMs: 15_000,
+});

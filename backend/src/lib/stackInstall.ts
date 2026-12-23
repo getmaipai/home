@@ -10,6 +10,7 @@
 //
 // Only state, stage and a plain-words problem leave this module. The
 // script's pid and the account the Stack runs as stay inside it.
+import { TIMEOUTS } from "@/lib/timeouts";
 import { existsSync, openSync, readFileSync, rmSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { join } from "node:path";
@@ -40,7 +41,7 @@ const STAGE_LABELS: Record<EngineInstallStage, string> = {
 
 /** How long Home waits for the step to write its first status before it
  * calls the start a failure (the unit or process never ran). */
-const START_GRACE_MS = 90_000;
+const START_GRACE_MS = TIMEOUTS.stackInstallStartGraceMs;
 
 export type EngineInstallRunner = (installDir: string) => void;
 
@@ -60,7 +61,7 @@ function runDirect(installDir: string): void {
 
 /** Linux: start the one root unit the sudoers rule allows. */
 function runViaSystemd(): void {
-  const result = spawnSync("sudo", ["-n", "systemctl", "start", "--no-block", "maipai-stack-install.service"], { encoding: "utf8", timeout: 20_000 });
+  const result = spawnSync("sudo", ["-n", "systemctl", "start", "--no-block", "maipai-stack-install.service"], { encoding: "utf8", timeout: TIMEOUTS.stackInstallStartCommandMs });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error("systemd refused to start the AI engine install.");
 }

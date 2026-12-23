@@ -12,6 +12,7 @@
 // this repo's two real sources (a GitHub release asset, a Hugging Face
 // `resolve/<revision>/...` URL) both serve a plain redirect chain `fetch`
 // already follows.
+import { TIMEOUTS } from "@/lib/timeouts";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync, readdirSync, statSync, unlinkSync } from "node:fs";
 import { renameSync } from "node:fs";
@@ -39,8 +40,8 @@ export interface DownloadOptions {
 // retriable rejection instead of an indefinite hang. Real llama.cpp/HF
 // release assets stream continuously, so 90s of total silence is already
 // generous, the same figure the legacy code calibrated.
-let STREAM_IDLE_TIMEOUT_MS = 90_000;
-export function __setDownloadIdleTimeoutForTests(ms: number | null): void { STREAM_IDLE_TIMEOUT_MS = ms ?? 90_000; }
+let STREAM_IDLE_TIMEOUT_MS: number = TIMEOUTS.modelDownloadIdleMs;
+export function __setDownloadIdleTimeoutForTests(ms: number | null): void { STREAM_IDLE_TIMEOUT_MS = ms ?? TIMEOUTS.modelDownloadIdleMs; }
 let RETRY_DELAY_SCALE = 1;
 export function __setDownloadRetryDelayScaleForTests(scale: number | null): void { RETRY_DELAY_SCALE = scale ?? 1; }
 const MAX_ATTEMPTS = 6;

@@ -6,6 +6,7 @@
 // swept daily by the existing scheduler (lib/scheduler.ts) so an entry
 // nobody has opened in 30 days is deleted and the folder never grows
 // past a fixed ceiling.
+import { TIMEOUTS } from "@/lib/timeouts";
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { resolve, join } from "node:path";
 import sharp from "sharp";
@@ -19,7 +20,7 @@ export let faviconsDir = classDir("favicons");
 onClassPathsRefreshed(() => { faviconsDir = classDir("favicons"); });
 const indexPath = (): string => join(faviconsDir, "index.json");
 
-const FETCH_TIMEOUT_MS = 10_000;
+const FETCH_TIMEOUT_MS = TIMEOUTS.faviconFetchMs;
 const MAX_ICON_BYTES = 192 * 1024; // 192 KB per icon (a 180 pixel touch icon runs larger than a .ico)
 const MAX_TOTAL_BYTES = 20 * 1024 * 1024; // 20 MB across the whole cache
 const UNUSED_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days unused

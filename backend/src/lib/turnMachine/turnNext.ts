@@ -222,9 +222,19 @@ export interface RunTurnNextOpts {
   inbound?: boolean;
 }
 
+/** OPS-08: the model id the engine itself reported for this turn (its identity header), or undefined when it reported none or the value
+ * looks like a file path. Never the configured id, never a path, never an empty string. */
+export function reportedServedModel(id: string | undefined): string | undefined {
+  const value = id?.trim();
+  if (!value || value.length > 200) return undefined;
+  if (/^[/~\\]|^[A-Za-z]:|\.\.|\s/.test(value)) return undefined;
+  return value;
+}
+
 function buildTurnValue(state: TurnState, startedAt: number, source: TurnValue["source"], text: string, speech?: string, reasoning?: string, sources?: Source[], contextSegments?: Partial<Record<ContextSegmentKey, number>>, language?: string): TurnValue {
   // RESEARCH-TIER-01: which answer style this reply came from (the picker is never switched for the person; this only records it).
-  const stats = { ...buildTurnStats(state.generations, emptyTimings(), startedAt, Date.now(), getActiveChatEngineIdentity(), state.budget.thinking_budget_tokens > 0, state.budget.context_window_tokens, contextSegments), ...(state.answerStyle ? { answer_style: state.answerStyle } : {}) };
+  const servedModel = reportedServedModel(state.servedModelId);
+  const stats = { ...buildTurnStats(state.generations, emptyTimings(), startedAt, Date.now(), getActiveChatEngineIdentity(), state.budget.thinking_budget_tokens > 0, state.budget.context_window_tokens, contextSegments), ...(state.answerStyle ? { answer_style: state.answerStyle } : {}), ...(source === "model" && servedModel ? { served_model: servedModel } : {}) };
   // A live acceptance run (U2d) caught this omitting plugin_id/
   // command_id/sources entirely - the old engine file's own equivalent
   // builder always carries the package id that ran (plugin_id for a
@@ -277,7 +287,7 @@ function buildTurnValue(state: TurnState, startedAt: number, source: TurnValue["
     conversation_id: state.conversationId,
     turn_id: state.turnId,
     answered_by: state.ephemeral || state.tryDraft ? null : answeredByFor(state.persona, state.surface === "robot" ? "device" : state.answerVia ?? "conversation"),
-    ...(source === "model" && (state.modelId ?? state.engineModelId) ? { served_model: state.modelId ?? state.engineModelId } : {}),
+    ...(source === "model" && servedModel ? { served_model: servedModel } : {}),
     ...(state.offer ? { offer_id: state.offer.id } : {}),
     ...(state.images?.length ? { images: state.images } : {}), ...(state.audio?.length ? { audio: state.audio } : {}),
     ...(state.toolEvents.some((event) => event.t === "block")
@@ -1663,7 +1673,7 @@ function startStream(actor: PersonRow, surface: Surface, text: string, begunValu
     conversationId: state.conversationId,
     turnId: state.turnId,
     answerMetadata: state.ephemeral || state.tryDraft ? undefined : answeredByFor(state.persona, state.surface === "robot" ? "device" : state.answerVia ?? "conversation"),
-    servedModel: state.modelId ?? state.engineModelId,
+    servedModel: reportedServedModel(state.modelId ?? state.engineModelId),
     signal: state.signal,
     startedAt,
     cueSuppressed: state.signal.target === "hub" && state.signal.repair !== "none",

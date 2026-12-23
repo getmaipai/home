@@ -5,7 +5,8 @@ import * as timeouts from "../src/lib/timeouts";
 
 describe("turn timeout inventory", () => {
   test("exports only positive integer millisecond bounds", () => {
-    const values = Object.values(timeouts);
+    // OPS-12: the frozen TIMEOUTS table is an object of the same bounds; check its values too.
+    const values = Object.values(timeouts).flatMap((value) => typeof value === "object" && value !== null ? Object.values(value) : [value]);
     expect(values.length).toBeGreaterThan(0);
     for (const value of values) expect(Number.isInteger(value) && value > 0).toBe(true);
   });

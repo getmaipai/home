@@ -3,6 +3,7 @@
 // stated, and the engine identity read from the reply's headers instead
 // of probing a process.
 
+import { TIMEOUTS } from "@/lib/timeouts";
 import { stackFetch } from "./stackFetch";
 import { withStackCaller } from "./caller";
 import { withTimeout } from "@maipai/core/src/withTimeout";
@@ -519,7 +520,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
     async voiceMakeCall(method, path, body, opts) {
       if (!path.startsWith("/v1/voice/")) throw new StackError("unknown", "a voice-making call must go to /v1/voice/");
       try {
-        return await wrapFetch(doFetch(base + path, { method, ...(body === undefined ? {} : body instanceof FormData ? { body } : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), signal: opts?.signal }), opts?.timeoutMs ?? 120_000);
+        return await wrapFetch(doFetch(base + path, { method, ...(body === undefined ? {} : body instanceof FormData ? { body } : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), signal: opts?.signal }), opts?.timeoutMs ?? TIMEOUTS.stackRequestMs);
       } catch (err) {
         wrapError(err);
       }

@@ -4,6 +4,7 @@
 // the one fallback the design names, applied here rather than at every
 // call site. THIN-6B (rule 8) narrows it to a child's or teen's turn: an
 // adult's turn on a model without a record gets tools and thinking.
+import { TIMEOUTS } from "@/lib/timeouts";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { CATALOG, catalogEntries, chatCatalogEntry, thinkingModeFor } from "@/lib/modelCatalog";
 import { listInstalledManifests } from "@/lib/plugins";
@@ -18,8 +19,8 @@ import { CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID } from "@/lib/voiceTo
 
 /** DEADLINE-02: the stream watchdog's defaults, used when a model's record
  * (which carries only model, tool and total) names none. */
-export const FIRST_TOKEN_DEADLINE_MS = 90000;
-export const STALL_DEADLINE_MS = 20000;
+export const FIRST_TOKEN_DEADLINE_MS = TIMEOUTS.engineFirstTokenMs;
+export const STALL_DEADLINE_MS = TIMEOUTS.engineStallMs;
 
 /** MINOR-DEADLINE-01 (owner call, 2026-10-17): a model whose template reasons on every turn
  * (thinking_mode "always": Muse Glimmer 30B) spends its seconds on reasoning a child's or teen's turn
@@ -28,7 +29,7 @@ export const STALL_DEADLINE_MS = 20000;
  * model a minor's limit is raised to these figures, about twice the measured p95 on the Studio's
  * Stack (docs/BACKLOG.md MINOR-DEADLINE-01). An adult's written reply is never wall-clock capped and
  * a model that can switch thinking off keeps its record's figures. */
-export const MINOR_ALWAYS_THINKING_DEADLINES_MS = { model: 60000, total: 90000 } as const;
+export const MINOR_ALWAYS_THINKING_DEADLINES_MS = { model: TIMEOUTS.minorAlwaysThinkingModelMs, total: TIMEOUTS.minorAlwaysThinkingTotalMs } as const;
 
 type RecordedDeadlines = { model: number; tool: number; total: number; first_token_ms?: number; stall_ms?: number };
 let offerOverridesForTests = new Set<string>();
@@ -73,7 +74,7 @@ export const NO_RECORD_BUDGET: TurnBudget = {
   // figure - smaller than a measured model's ceiling, matching this
   // budget's already-smaller context_tokens.
   reply_ceiling_tokens: 1024,
-  deadlines_ms: { model: 20000, tool: 10000, total: 45000, first_token_ms: FIRST_TOKEN_DEADLINE_MS, stall_ms: STALL_DEADLINE_MS },
+  deadlines_ms: { model: TIMEOUTS.fallbackBudgetModelMs, tool: TIMEOUTS.fallbackBudgetToolMs, total: TIMEOUTS.fallbackBudgetTotalMs, first_token_ms: FIRST_TOKEN_DEADLINE_MS, stall_ms: STALL_DEADLINE_MS },
   measured: { false_call_rate: 0, inverse_miss_rate: 0, rewrite_pass_rate: 0, on: "no measured record" },
 };
 

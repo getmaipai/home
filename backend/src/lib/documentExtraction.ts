@@ -1,3 +1,4 @@
+import { TIMEOUTS } from "@/lib/timeouts";
 import { isDocumentMediaType } from "@/lib/documentMediaTypes";
 // ATT-01b: bounded local document extraction. Apache Tika is the one
 // parser surface for PDF and office input; RapidOCR is the separate local
@@ -18,7 +19,7 @@ import type { Result } from "@/lib/result";
 
 export const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024;
 export const MAX_EXTRACTED_TEXT_BYTES = 2 * 1024 * 1024;
-export const LOCAL_PARSER_TIMEOUT_MS = 15_000;
+export const LOCAL_PARSER_TIMEOUT_MS = TIMEOUTS.documentParserMs;
 
 const TIKA_JAR_ENV = "MAIPAI_TIKA_JAR";
 const TIKA_SHA256_ENV = "MAIPAI_TIKA_SHA256";
