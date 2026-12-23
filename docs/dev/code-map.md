@@ -332,6 +332,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/setup/SetupReviewPage.tsx` | SetupReviewPage |
 | `frontend/src/apps/setup/SetupWizard.tsx` | checksTitle, checksErrorMessage, checksSummary, renderSetupReviewScreen, SetupWizard |
 | `frontend/src/apps/setup/StorageStep.tsx` | placementLine, StorageStep |
+| `frontend/src/apps/setup/TalkCheck.tsx` | TalkCheck |
 | `frontend/src/apps/setup/WebSearchStep.tsx` | WebSearchStep |
 | `frontend/src/lib/draft/DraftControls.tsx` | DraftControls |
 | `frontend/src/lib/media/micGate.tsx` | useMicGate, micDeviceSteps, micFixSteps, micHelp |
