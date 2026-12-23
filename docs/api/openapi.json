@@ -52283,6 +52283,364 @@
         }
       }
     },
+    "/api/devices/{id}/status": {
+      "get": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "A robot's status now, or its last known state when it is offline (admin)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The robot's status, with when it was last seen and a reason hint when it is offline.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "device_id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "last_seen": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "offline_since": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "reason_hint": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "online": {
+                      "type": "boolean"
+                    },
+                    "power": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "plugged",
+                            "battery",
+                            "low",
+                            "unknown",
+                            null
+                          ]
+                        },
+                        "volts": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "low": {
+                          "type": "boolean",
+                          "nullable": true
+                        },
+                        "battery_level": {
+                          "type": "number",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "volts",
+                        "low",
+                        "battery_level"
+                      ]
+                    },
+                    "health": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "ok",
+                            "warn",
+                            "failed",
+                            "unknown",
+                            null
+                          ]
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "note"
+                      ]
+                    },
+                    "activity": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "agent_version": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "firmware_version": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "device_id",
+                    "name",
+                    "last_seen",
+                    "offline_since",
+                    "reason_hint",
+                    "online",
+                    "power",
+                    "health",
+                    "activity",
+                    "agent_version",
+                    "firmware_version"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin access is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Robot not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{id}/history": {
+      "get": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "A robot's stored status history, oldest first (admin)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": false,
+            "name": "since",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 8
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stored status rows: each change, a sample every five minutes, and each time it went offline.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "device_id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "keep_days": {
+                      "type": "integer"
+                    },
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "online",
+                              "offline",
+                              "change",
+                              "sample"
+                            ]
+                          },
+                          "online": {
+                            "type": "boolean"
+                          },
+                          "power": {
+                            "type": "object",
+                            "properties": {
+                              "state": {
+                                "type": "string",
+                                "nullable": true,
+                                "enum": [
+                                  "plugged",
+                                  "battery",
+                                  "low",
+                                  "unknown",
+                                  null
+                                ]
+                              },
+                              "volts": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "low": {
+                                "type": "boolean",
+                                "nullable": true
+                              },
+                              "battery_level": {
+                                "type": "number",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "state",
+                              "volts",
+                              "low",
+                              "battery_level"
+                            ]
+                          },
+                          "health": {
+                            "type": "object",
+                            "properties": {
+                              "state": {
+                                "type": "string",
+                                "nullable": true,
+                                "enum": [
+                                  "ok",
+                                  "warn",
+                                  "failed",
+                                  "unknown",
+                                  null
+                                ]
+                              },
+                              "note": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "state",
+                              "note"
+                            ]
+                          },
+                          "activity": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "agent_version": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "firmware_version": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "kind",
+                          "online",
+                          "power",
+                          "health",
+                          "activity",
+                          "agent_version",
+                          "firmware_version"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "device_id",
+                    "name",
+                    "keep_days",
+                    "entries"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad since or limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin access is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Robot not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/perception/recognize": {
       "post": {
         "tags": [
