@@ -85,11 +85,13 @@ describe("ActivityPage", () => {
     } finally { api.restore(); }
   });
 
-  test("shows the companion name on a companion started task", async () => {
-    const api = mockActivity({ seenAt: null, dot: "attention", items: [item({ id: "errand:e1", source: "job", state: "attention", title: "Find a book", companion: { name: "Marlow", companion_id: "companion-1" } })] });
+  test("COMP-04: a companion started task carries a small companion name chip, and one with none carries no chip", async () => {
+    const api = mockActivity({ seenAt: null, dot: "attention", items: [item({ id: "errand:e1", source: "job", state: "attention", title: "Find a book", companion: { name: "Marlow", companion_id: "companion-1" } }), item({ id: "errand:e2", source: "job", state: "attention", title: "Find a lamp", companion: null })] });
     try {
       const view = page();
-      await waitFor(() => expect(view.getByText("Marlow: Find a book")).toBeTruthy());
+      await waitFor(() => expect(view.getByText("Find a book")).toBeTruthy());
+      expect(view.getAllByTestId("companion-chip").map((chip) => chip.textContent)).toEqual(["Marlow"]);
+      expect(view.getByText("Find a lamp")).toBeTruthy();
     } finally { api.restore(); }
   });
 

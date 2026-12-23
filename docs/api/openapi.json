@@ -128746,6 +128746,9 @@
                           },
                           "needs_you": {
                             "type": "boolean"
+                          },
+                          "mine": {
+                            "type": "boolean"
                           }
                         },
                         "required": [

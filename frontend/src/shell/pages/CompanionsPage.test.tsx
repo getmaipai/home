@@ -452,6 +452,33 @@ test("task tabs show their empty copy and activity shows its own empty copy", as
   await view.findByText("Nothing has finished yet.");
 });
 
+test("COMP-04: the Tasks tab lists this companion's errands, schedules and watches, marks a household one Family and links an errand to its task page", async () => {
+  api.companion = async () => detail({ task_count: 4 });
+  const stamp = new Date().toISOString();
+  api.companionActivity = async () => ({ activity: [
+    { id: "e1", kind: "errand", title: "Find a kettle", state: "running", needs_you: true, waiting_reason: "Which one?", created_at: stamp, updated_at: stamp, mine: true },
+    { id: "e2", kind: "errand", title: "Find a plumber", state: "running", created_at: stamp, updated_at: stamp, mine: false },
+    { id: "s1", kind: "schedule", title: "Water the plants", state: "running", created_at: stamp, updated_at: stamp, mine: true },
+    { id: "w1", kind: "watch", title: "Lamp price", state: "running", created_at: stamp, updated_at: stamp, mine: true },
+  ] });
+  const view = open("/companions/lively-child?tab=tasks&task=e1");
+  await view.findByRole("heading", { name: "Find a kettle" });
+  expect(view.getByRole("link", { name: "Open task page" }).getAttribute("href")).toBe("/activity/tasks/e1");
+  expect(view.getByRole("button", { name: /Find a kettle/ }).textContent).not.toContain("Family");
+  fireEvent.mouseDown(view.getByRole("tab", { name: "Running 3" }), { button: 0 });
+  expect(view.getByRole("button", { name: /Find a plumber/ }).textContent).toContain("Family");
+  expect(view.getByRole("button", { name: /Water the plants/ })).toBeTruthy();
+  expect(view.getByRole("button", { name: /Lamp price/ })).toBeTruthy();
+});
+
+test("COMP-04: an empty {} reply from the activity read leaves the Tasks tab empty without an error", async () => {
+  api.companion = async () => detail();
+  api.companionActivity = async () => ({}) as never;
+  const view = open("/companions/lively-child?tab=tasks");
+  await view.findByText("Nothing needs you right now.");
+  expect(view.queryByText(/Could not load tasks/)).toBeNull();
+});
+
 const itemNames = async (view: ReturnType<typeof open>) => { await openCardActions(view); return (await view.findAllByRole("menuitem")).map((item) => item.textContent); };
 
 test("the card menu of a draft household companion has Edit, copy, Mark ready, Delete, and Audience only for an admin", async () => {

@@ -13194,6 +13194,7 @@ msgstr "Falling"
 #: src/shell/coreLabels.ts:9
 #: src/shell/pageHeaderTitle.tsx:97
 #: src/shell/pages/ActivityPage.tsx:28
+#: src/shell/pages/CompanionsPage.tsx:347
 #: src/shell/pages/FamilyPage.tsx:23
 #: src/shell/pages/FamilyPage.tsx:47
 msgid "Family"
@@ -26024,6 +26025,11 @@ msgstr "Open stories"
 #: src/apps/setup/AwayFromHome.tsx:130
 msgid "Open Tailscale on this computer and sign in. Home will check again automatically."
 msgstr "Open Tailscale on this computer and sign in. Home will check again automatically."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/CompanionsPage.tsx:347
+msgid "Open task page"
+msgstr "Open task page"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:61
