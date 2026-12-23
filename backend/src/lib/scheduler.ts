@@ -43,6 +43,7 @@ import { newJobId } from "@/lib/id";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { runMaintenance, repairWronglyArchivedDurables, drainPendingEmbeddings } from "@/lib/memory";
 import { embedPendingEpisodes } from "@/lib/episodes";
+import { embedPendingNoteChunks } from "@/lib/notes/search";
 import { roleHealth } from "@/lib/roleHealth";
 import { pollActiveStackImageJobs } from "@/lib/jobProducers";
 import { runJudgeBatch, runHindsightBatch, runConsolidation } from "@/lib/memoryJudge";
@@ -489,7 +490,8 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
     if (embedRole.availability === "unavailable" && embedRole.cause === "not_installed") return IDLE;
     const drained = await drainPendingEmbeddings();
     const episodes = await embedPendingEpisodes();
-    return drained.embedded === 0 && drained.stillPending === 0 && episodes === 0 ? IDLE : undefined;
+    const noteChunks = await embedPendingNoteChunks();
+    return drained.embedded === 0 && drained.stillPending === 0 && episodes === 0 && noteChunks === 0 ? IDLE : undefined;
   },
   // Step 6: the memory judge's own batch tick and the weekly consolidate
   // sweep (lib/memoryJudge.ts). Both real LLM-touching core jobs, unlike

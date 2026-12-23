@@ -37,6 +37,11 @@ describe("embedPendingNoteChunks", () => {
     expect(db.select().from(noteEmbeddings).all()).toHaveLength(2);
     expect(await embedPendingNoteChunks(embedder)).toBe(0);
   });
+  test("the real embed() result shape (payload under value) is read too", async () => {
+    note("person", "a1", "dog.md", "Dog", "the puppy needs shots"); indexVault({ scope: "person", ownerPersonId: "a1" });
+    expect(await embedPendingNoteChunks(async (texts) => ({ ok: true as const, value: { model: "test-embed", vectors: texts.map(vec) } }))).toBe(1);
+    expect(db.select().from(noteEmbeddings).all()).toHaveLength(1);
+  });
   test("a failed embedder writes nothing and reports 0", async () => {
     note("person", "a1", "dog.md", "Dog", "the puppy needs shots"); indexVault({ scope: "person", ownerPersonId: "a1" });
     expect(await embedPendingNoteChunks(async () => ({ ok: false as const }))).toBe(0);

@@ -23,23 +23,23 @@ export async function embedPendingNoteChunks(embedder: Embedder = embed, limit =
     .all();
   if (!pending.length) return 0;
 
-  const result = await embedder(pending.map((p) => p.text));
-  if (!isEmbedOk(result)) return 0;
+  const payload = embedPayload(await embedder(pending.map((p) => p.text)));
+  if (!payload || payload.vectors.length < pending.length) return 0;
 
-  const rows = pending.map((p, i) => ({ chunkId: p.chunkId, model: result.model, vector: vectorToBuffer(result.vectors[i]!) }));
+  const rows = pending.map((p, i) => ({ chunkId: p.chunkId, model: payload.model, vector: vectorToBuffer(payload.vectors[i]!) }));
   db.insert(noteEmbeddings).values(rows).run();
   return rows.length;
 }
 
 interface EmbedOk { model: string; vectors: number[][] }
-function isEmbedOk(result: unknown): result is EmbedOk {
-  if (!result || typeof result !== "object") return false;
+function embedPayload(result: unknown): EmbedOk | null {
+  if (!result || typeof result !== "object") return null;
   const r = result as Record<string, unknown>;
-  if (r.ok !== true) return false;
+  if (r.ok !== true) return null;
   // The real embed() nests its payload under `value`; test embedders may
   // return it flat. Accept either shape.
   const payload = (r.value ?? r) as Record<string, unknown>;
-  return typeof payload.model === "string" && Array.isArray(payload.vectors);
+  return typeof payload.model === "string" && Array.isArray(payload.vectors) ? (payload as unknown as EmbedOk) : null;
 }
 
 /** Hybrid notes search: lexical hits fused with vector hits via reciprocal
