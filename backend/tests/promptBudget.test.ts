@@ -89,3 +89,22 @@ describe("safety modules are never dropped (PROMPT-BUDGET-01)", () => {
     expect(result.kept.has("rules")).toBe(false);
   });
 });
+
+describe("caption once (ASM-01)", () => {
+  test("the camera caption appears once in a robot turn that carries both the look and the self facts", () => {
+    const text = userText("robot-see-me");
+    expect(text).toContain("Self facts");
+    expect(text.split("a lamp on the left").length - 1).toBe(1);
+  });
+});
+
+describe("spoken tail (ASM-01)", () => {
+  test("a spoken robot confirmation has a tail of 300 tokens or less and no remembered facts", () => {
+    const row = measureScenario(scenario("spoken-confirm"));
+    expect(row.tail).toBeLessThanOrEqual(300);
+    expect(userText("spoken-confirm")).not.toContain("oat milk");
+  });
+  test("a question keeps its remembered facts", () => {
+    expect(userText("memory-question")).toContain("birthday");
+  });
+});

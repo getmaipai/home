@@ -50,6 +50,8 @@ export interface PromptModule {
   /** Dropped together with the module it explains (a rule that reads a facts block). */
   dependsOn?: string;
   applies: (intent: PromptIntent) => boolean;
+  /** For modules that cover a group of items (all remembered facts): matches by item instead of by id. */
+  match?: (item: ContextItem) => boolean;
 }
 
 /** The estimate used for budgets and the budget table: characters over four. The engine's own count is only reachable with the engine running. */
@@ -65,6 +67,11 @@ export const CONTEXT_ITEM_MODULES: readonly PromptModule[] = [
   { id: "robot-shared-look", priority: 40, applies: (i) => i.visual },
   { id: "robot-health", priority: 30, applies: (i) => i.health || i.selfRef },
   // Self facts: only when the person asks about the companion itself. A chat turn's only fact is the time, which the clock item already carries.
+  // Remembered facts: a bare "yes" or "bye" does not need them (the earlier turns carry what is being confirmed). Standing instructions and robot lines are never memory here.
+  { id: "memory", priority: 45, applies: (i) => i.act !== "backchannel" && i.act !== "closing", match: (item) => item.source === "memory" && !item.standing && !item.id.startsWith("robot-") && item.id !== "clock" },
+  // A bare "yes" or "bye" needs neither the date nor where the robot stands.
+  { id: "clock", priority: 20, applies: (i) => i.act !== "backchannel" && i.act !== "closing" },
+  { id: "robot-room", priority: 25, applies: (i) => i.act !== "backchannel" && i.act !== "closing" },
   { id: "self-facts", priority: 50, applies: (i) => i.selfRef || i.visual },
 ];
 

@@ -7,3 +7,7 @@ Measure with `cd backend && bun scripts/prompt-budget.ts [scenario]`: eight turn
 To add a block: add an entry to `CONTEXT_ITEM_MODULES` (an item id) or `INSTRUCTION_MODULES` (a paragraph that explains an item), write one short rule with one example, and prefer a code check over prompt text where one exists.
 
 Not changed, needs an architect ruling: the cached system prefix (information rules 327 and naturalness 96 tokens on every spoken turn). Moving them breaks prefix-cache identity and they hold honesty rules, so they stay until a ruling.
+
+## One door (ASM-01, 2026-12-23)
+
+`tests/promptOneDoor.test.ts` counts message literals (`role: "system"|"user", content:`) in `turnMachine/` outside `messages.ts` and `promptModules.ts`. The counts are a ratchet: a higher count or a new file fails, and a removal lowers the number. The caption reaches the prompt once: when the camera look is sent, the self facts block leaves out its `scene` line (the output check still reads the full facts). A bare yes or goodbye leaves out remembered facts, the clock and the room line, so a spoken confirmation's tail is 300 tokens or less. Cached core on spoken is 775 tokens against a 700 target: trimming it needs the persona bench first (BAKE-01).

@@ -26,7 +26,7 @@ const robotItems = (): ContextItem[] => [
 ];
 const selfFacts = (body: boolean): ContextItem => item("self-facts", "scene", renderSelfFactsBlock({ hasBody: body, facts: body ? [
   { key: "time", value: "2026-12-23 18:42 UTC", source: "clock", ageSeconds: 0 }, { key: "docked", value: "docked", source: "robot state", ageSeconds: 4 },
-  { key: "activity", value: "awake", source: "robot state", ageSeconds: 4 }, { key: "scene", value: "a person at a table with a lamp", source: "camera", ageSeconds: 4 }, { key: "room", value: "the living room", source: "room", ageSeconds: null },
+  { key: "activity", value: "awake", source: "robot state", ageSeconds: 4 }, { key: "scene", value: "a person sitting at a wooden table with a laptop, a lamp on the left, a window behind", source: "camera", ageSeconds: 4 }, { key: "room", value: "the living room", source: "room", ageSeconds: null },
 ] : [{ key: "time", value: "2026-12-23 18:42 UTC", source: "clock", ageSeconds: 0 }] }));
 
 export const SCENARIOS: Scenario[] = [
@@ -48,7 +48,7 @@ export function assembleScenario(s: Scenario): AssembledPrompt {
   return assembleTurnPrompt([...windowItems, ...s.context], s.utterance, persona, plan, signal, s.surfaceClass, [], false, s.topicBlock ?? "", undefined, "", undefined, undefined, s.voiceAllowed ?? false);
 }
 
-export interface BudgetRow { scenario: string; before: number; blocks: { id: string; zone: string; tokens: number }[]; total: number; dropped: string[] }
+export interface BudgetRow { scenario: string; before: number; tail: number; blocks: { id: string; zone: string; tokens: number }[]; total: number; dropped: string[] }
 
 export function measureScenario(s: Scenario): BudgetRow {
   const out = assembleScenario(s);
@@ -56,5 +56,5 @@ export function measureScenario(s: Scenario): BudgetRow {
   const blocks: { id: string; zone: string; tokens: number }[] = out.blocks.map((b) => ({ id: b.id, zone: b.zone, tokens: b.tokens }));
   if (windowTokens > 0) blocks.push({ id: "window (not budgeted)", zone: "window", tokens: windowTokens });
   const total = blocks.filter((b) => b.zone !== "window").reduce((n, b) => n + b.tokens, 0);
-  return { scenario: s.id, before: total + out.dropped.reduce((n, d) => n + d.tokens, 0), blocks, total, dropped: out.dropped.map((d) => `${d.id}:${d.reason}`) };
+  return { scenario: s.id, tail: blocks.filter((b) => b.zone === "turn").reduce((n, b) => n + b.tokens, 0), before: total + out.dropped.reduce((n, d) => n + d.tokens, 0), blocks, total, dropped: out.dropped.map((d) => `${d.id}:${d.reason}`) };
 }

@@ -301,7 +301,7 @@ export function assembleTurnPrompt(context: readonly ContextItem[], utterance: s
   const intent = promptIntentFor(context, utterance, plan, signal, promptSurfaceClass === "written" ? "written" : "spoken");
   const candidates: Candidate[] = [];
   for (const item of volatile) {
-    const module = CONTEXT_ITEM_MODULES.find((m) => m.id === item.id);
+    const module = CONTEXT_ITEM_MODULES.find((m) => (m.match ? m.match(item) : m.id === item.id));
     if (module) candidates.push({ id: item.id, text: item.text, module });
   }
   const hasSelfFacts = candidates.some((c) => c.id === "self-facts");
@@ -312,6 +312,9 @@ export function assembleTurnPrompt(context: readonly ContextItem[], utterance: s
   const baseTokens = estimateTokens(systemText) + volatile.filter((item) => !registered.has(item.id)).reduce((n, item) => n + estimateTokens(item.text), 0) + estimateTokens(utterance) + 120;
   const selection = selectModules(candidates, intent, baseTokens, PROMPT_BUDGET_TOKENS[intent.surface]);
   const keptItem = (item: ContextItem) => !registered.has(item.id) || selection.kept.has(item.id);
+  // ASM-01 "caption once": when the camera look is in the prompt, the self facts do not repeat its caption. The output check still reads the full facts from the turn context.
+  const captionKept = volatile.some((item) => item.id === "robot-scene" && keptItem(item));
+  const view = (item: ContextItem): ContextItem => captionKept && item.id === "self-facts" ? { ...item, text: item.text.split("\n").filter((line) => !line.startsWith("- scene:")).join("\n") } : item;
   const dropped = [...selection.dropped];
   const camera = volatile.some((item) => item.source === "camera" && keptItem(item));
   if (camera) candidates.push({ id: cameraRules.id, text: CAMERA_GUIDANCE, module: cameraRules });
@@ -328,20 +331,23 @@ export function assembleTurnPrompt(context: readonly ContextItem[], utterance: s
   // approved order. The existing written-adult memory shape stays the
   // same (no empty-memory instruction), while other surface classes keep
   // their explicit "nothing stored" framing.
-  const memoryBlock = promptSurfaceClass === "written" ? renderMemoryBlockWritten(memoryItems) : renderMemoryBlock(memoryItems);
+  // A turn whose facts were left out by intent (a bare "yes") carries no memory framing either.
+  const memoryLeftOut = memoryItems.some((item) => registered.has(item.id) && !selection.kept.has(item.id));
+  const memoryKept = memoryItems.filter(keptItem);
+  const memoryBlock = memoryLeftOut && memoryKept.length === 0 ? "" : promptSurfaceClass === "written" ? renderMemoryBlockWritten(memoryKept) : renderMemoryBlock(memoryKept);
   const memoryDataLines = episodeItems.map(renderDataContextLine);
   const dataLines = [
-    ...toolAndPageItems.filter(keptItem).map(renderDataContextLine),
-    ...otherDataItems.filter(keptItem).map(renderDataContextLine),
+    ...toolAndPageItems.filter(keptItem).map((item) => renderDataContextLine(view(item))),
+    ...otherDataItems.filter(keptItem).map((item) => renderDataContextLine(view(item))),
   ];
-  const clockLines = clockItems.map(renderContextLine);
+  const clockLines = clockItems.filter(keptItem).map(renderContextLine);
   let userContent = "Context for this turn (background data first; the person's words follow):";
   if (scheduledPreviousResult !== undefined) userContent += `\n\nThis is a recurring scheduled check. Its previously delivered result was:\n${scheduledPreviousResult}\nCompare the current facts with that result. If nothing materially changed, answer with exactly this machine-readable marker and no other text: <scheduled-unchanged>. If something changed, give the updated result normally. If you cannot tell whether anything changed, give a normal answer explaining the uncertainty.`;
   addBlock("scheduled-check", "turn", scheduledPreviousResult !== undefined ? userContent : "");
   addBlock("memory", "turn", memoryBlock ?? "");
   addBlock("episodes", "turn", memoryDataLines.join("\n\n"));
   if (!cutAfterMemory) {
-    for (const item of [...toolAndPageItems, ...otherDataItems].filter(keptItem)) addBlock(item.id, "turn", renderDataContextLine(item));
+    for (const item of [...toolAndPageItems, ...otherDataItems].filter(keptItem)) addBlock(item.id, "turn", renderDataContextLine(view(item)));
     addBlock("clock", "turn", clockLines.join("\n"));
     addBlock("opening", "turn", openingItems.map((item) => item.text).join("\n"));
   }
