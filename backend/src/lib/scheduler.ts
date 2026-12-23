@@ -69,7 +69,8 @@ import { purgeExpiredJournal } from "@/lib/accounts/changeJournal";
 import { pruneComputerAudit } from "@/lib/computerAudit";
 import { runBlocklistRefreshJob } from "@/lib/accounts/mailBlocklistJob";
 import { checkStackSelfUpdate, noticeStackUpdate } from "@/lib/stackSelfUpdate";
-import { stackUpdatesEnabled, checkStackUpdates, runStackReadinessCheck, sweepStackStorage } from "@/lib/stackUpdates";
+import { stackUpdatesEnabled, checkStackUpdates, sweepStackStorage } from "@/lib/stackUpdates";
+import { runReadinessWithProof } from "@/lib/engineReadiness";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { sweepFavicons } from "@/lib/favicons";
 import { sweepAnswerImages } from "@/lib/answerImages/cache";
@@ -469,8 +470,8 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
     console.log(check.ok ? `[stack-updates] catalog check ok, ${check.value.engines.length} engine(s)` : `[stack-updates] catalog check failed: ${check.error}`);
     const self = await checkStackSelfUpdate();
     console.log(self ? `[stack-updates] stack release check ok, installed ${self.installed}, available ${self.available ?? "none"}` : "[stack-updates] stack release check unavailable");
-    const readiness = await runStackReadinessCheck();
-    console.log(readiness.ok ? `[stack-updates] readiness check ${readiness.value.ok ? "ok" : "failed"}: ${readiness.value.reason ?? "no reason given"}` : `[stack-updates] readiness check failed: ${readiness.error}`);
+    const readiness = await runReadinessWithProof();
+    console.log(readiness.ok ? `[stack-updates] readiness check ${readiness.run.ok ? "ok" : "failed"}: ${readiness.run.reason ?? "no reason given"}; structured output ${readiness.structured}` : `[stack-updates] readiness check failed: ${readiness.error}`);
     const sweep = await sweepStackStorage();
     console.log(sweep.ok ? `[stack-updates] storage sweep removed ${sweep.value.removed.length} blob(s)` : `[stack-updates] storage sweep failed: ${sweep.error}`);
   },

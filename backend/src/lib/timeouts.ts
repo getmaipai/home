@@ -20,6 +20,8 @@ export const SEGMENT_SOURCE_TIMEOUT_MS = 120_000;
 export const STACK_HEALTH_PROBE_TIMEOUT_MS = 3_000;
 /** Bounds ordinary Stack HTTP helper requests. */
 export const STACK_HTTP_TIMEOUT_MS = 15_000;
+/** Bounds the readiness check wait and the structured-output proof together: one total, not one each (OPS-09). */
+export const ENGINE_READY_BUDGET_MS = 60_000;
 
 /**
  * OPS-12: one table of the main timeouts, in milliseconds. Each value is the

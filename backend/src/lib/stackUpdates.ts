@@ -52,9 +52,9 @@ export async function sweepStackStorage(): Promise<StackOpResult<StackStorageSwe
 
 /** POST /stack/v1/check - the readiness check, run now. Same gate: the
  * Stack has no schedule of its own for this either. */
-export async function runStackReadinessCheck(): Promise<StackOpResult<StackCheckRun>> {
+export async function runStackReadinessCheck(signal?: AbortSignal): Promise<StackOpResult<StackCheckRun>> {
   try {
-    return { ok: true, value: await getStackClient().runCheck() };
+    return { ok: true, value: await getStackClient().runCheck(signal ? { signal } : undefined) };
   } catch (err) {
     return stackFailureResult(err, "updates");
   }

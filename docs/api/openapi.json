@@ -167324,7 +167324,7 @@
         "summary": "Run the Stack's readiness check now",
         "responses": {
           "200": {
-            "description": "The run's headline result.",
+            "description": "The run's headline result, whether the engine proved it can answer a JSON schema, and who holds any engine port this install recorded.",
             "content": {
               "application/json": {
                 "schema": {
@@ -167339,12 +167339,33 @@
                     "reason": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "structured_output": {
+                      "type": "string",
+                      "enum": [
+                        "ready",
+                        "not_structured",
+                        "unproven"
+                      ]
+                    },
+                    "structured_reason": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "port_notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
                     "at",
                     "ok",
-                    "reason"
+                    "reason",
+                    "structured_output",
+                    "structured_reason",
+                    "port_notes"
                   ]
                 }
               }

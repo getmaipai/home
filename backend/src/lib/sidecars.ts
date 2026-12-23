@@ -100,6 +100,37 @@ function ownedPid(port: number): number | null {
   return readOwnedPorts()[String(port)]?.pid ?? null;
 }
 
+/** Every port this install recorded a child on (OPS-09): the readiness check asks who holds each. */
+export function recordedEnginePorts(): number[] {
+  return Object.keys(readOwnedPorts()).map(Number).filter((port) => Number.isInteger(port) && port > 0);
+}
+
+/** Pids listening on a local TCP port. Best effort: no `lsof` or a slow one reads as nobody. */
+export function listenerPids(port: number): number[] {
+  try {
+    const out = Bun.spawnSync(["lsof", "-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"], { timeout: 3_000 }).stdout.toString();
+    return out.split("\n").map((line) => Number(line.trim())).filter((pid) => Number.isInteger(pid) && pid > 0);
+  } catch { return []; }
+}
+
+/** OPS-09: who holds a bound port. "own" only when a holder is the exact pid this install recorded when it spawned the
+ * child (engine-pids.json); never decided by a process name or command pattern. */
+export type PortHolder = { kind: "free" } | { kind: "own"; pid: number } | { kind: "foreign"; pid: number };
+
+export function classifyPortHolder(port: number, listeners: readonly number[]): PortHolder {
+  if (listeners.length === 0) return { kind: "free" };
+  const recorded = ownedPid(port);
+  if (recorded !== null && listeners.includes(recorded)) return { kind: "own", pid: recorded };
+  return { kind: "foreign", pid: listeners[0]! };
+}
+
+/** The plain-words line for a bound port, or null when nothing holds it. */
+export function portHolderNote(port: number, holder: PortHolder): string | null {
+  if (holder.kind === "free") return null;
+  if (holder.kind === "own") return `our own previous engine is still running (pid ${holder.pid})`;
+  return `another program holds port ${port} (pid ${holder.pid})`;
+}
+
 /** In-memory, this-process-only: the last port freePort() refused to
  * touch because a live foreign process held it, so a caller (the
  * health status functions) can report the condition without freePort()

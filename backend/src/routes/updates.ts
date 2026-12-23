@@ -5,7 +5,8 @@ import { apiRouter, errorResponses, respond } from "@/lib/openapi";
 import { requireAuth, requireRoleOrGrant } from "@/middleware/auth";
 import { appUpdateAvailable, cachedUpdateProjection, cachedRobotUpdates, checkForUpdates, type RobotUpdates } from "@/lib/updates";
 import { isStackConfigured } from "@/lib/stackEngine";
-import { getStackUpdatesState, checkStackUpdates, applyStackEngineUpdate, rollbackStackEngine, sweepStackStorage, runStackReadinessCheck } from "@/lib/stackUpdates";
+import { getStackUpdatesState, checkStackUpdates, applyStackEngineUpdate, rollbackStackEngine, sweepStackStorage } from "@/lib/stackUpdates";
+import { runReadinessWithProof } from "@/lib/engineReadiness";
 import { readStackSelfUpdate, checkStackSelfUpdate, stackReleaseNotes } from "@/lib/stackSelfUpdate";
 import { getReferenceUpdates, type ReferenceUpdates } from "@/lib/referenceLibrary";
 
@@ -218,12 +219,12 @@ const stackReadinessCheckRoute = createRoute({
   summary: "Run the Stack's readiness check now",
   middleware: [requireRoleOrGrant(["owner", "admin"], "backups.run")] as const,
   responses: {
-    200: { content: { "application/json": { schema: z.object({ at: z.string(), ok: z.boolean(), reason: z.string().nullable() }) } }, description: "The run's headline result." },
+    200: { content: { "application/json": { schema: z.object({ at: z.string(), ok: z.boolean(), reason: z.string().nullable(), structured_output: z.enum(["ready", "not_structured", "unproven"]), structured_reason: z.string().nullable(), port_notes: z.array(z.string()) }) } }, description: "The run's headline result, whether the engine proved it can answer a JSON schema, and who holds any engine port this install recorded." },
     ...errorResponses({ 403: "Not owner/admin", 503: "The Stack did not answer" }),
   },
 });
 updatesRoutes.openapi(stackReadinessCheckRoute, async (c) => {
-  const result = await runStackReadinessCheck();
+  const result = await runReadinessWithProof();
   if (!result.ok) return respond(c, result);
-  return c.json({ at: result.value.at, ok: result.value.ok, reason: result.value.reason }, 200);
+  return c.json({ at: result.run.at, ok: result.run.ok, reason: result.run.reason, structured_output: result.structured, structured_reason: result.structuredReason, port_notes: result.portNotes }, 200);
 });

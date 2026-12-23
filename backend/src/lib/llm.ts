@@ -16,6 +16,7 @@
 import { ChatTemplateTokenFilter, stripChatTemplateTokens } from "@/lib/chatTemplateTokens";
 import { foldLateSystemMessages } from "@/lib/systemFold";
 import { getChatClient, reportChatBackendUnreachable } from "@/lib/llmSupervisor";
+import { structuredAllowed } from "@/lib/engineStructuredState";
 import { tryConsume } from "@/lib/rateLimiter";
 import { isStackRestart, waitForStackBack } from "@/lib/stackRestart";
 import { StackError } from "@/lib/stack/errors";
@@ -490,7 +491,8 @@ function chatRequestBody(messages: LlmMessage[], opts: LlmCompleteOptions) {
       ...seedFields(),
       // GROUNDED-ANSWERS-01: a schema answer may ride on a tools block only when the call is told never to use a tool ("none"), so the
       // engine builds no tool grammar and the prompt prefix stays the earlier round's own (cache hit). Any other tools call drops it.
-      response_format: offering && tool_choice !== "none" ? undefined : rest.response_format,
+      // OPS-09: an engine proved unable to answer a schema gets none; the caller's own parse-failure path handles plain text.
+      response_format: (offering && tool_choice !== "none") || !structuredAllowed() ? undefined : rest.response_format,
       tools: offering ? toolDefinitionsFor(tools!, rest.model && !['chat', 'judge'].includes(rest.model) ? rest.model : getActiveChatEngineIdentity()?.model ?? undefined) : undefined,
       tool_choice: offering ? (tool_choice ?? "auto") : undefined,
       chat_template_kwargs: { enable_thinking: !!thinking && !dropReasoning },

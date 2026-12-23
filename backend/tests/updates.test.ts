@@ -17,7 +17,8 @@ import { __setStackClientForTests, __resetStackEngineForTests } from "@/lib/stac
 import { startStackFixture, offlineResponse, type StackFixture } from "./stackFixture";
 import { __setClassDirForTests } from "@/lib/paths";
 
-afterEach(() => __setClassDirForTests("reference", null));
+import { __resetStructuredProofForTests } from "@/lib/engineStructuredState";
+afterEach(() => { __setClassDirForTests("reference", null); __resetStructuredProofForTests(); });
 beforeEach(() => {
   resetDb();
   const quietStart = (new Date().getHours() + 2) % 24;
@@ -397,7 +398,7 @@ describe("GET /api/updates, with a configured Stack", () => {
 
     const checkRes = await owner.post("/api/updates/stack/readiness-check", {});
     expect(checkRes.status).toBe(200);
-    expect(await checkRes.json()).toEqual({ at: "2026-09-20T00:00:00Z", ok: true, reason: null });
+    expect(await checkRes.json()).toMatchObject({ at: "2026-09-20T00:00:00Z", ok: true, reason: null, port_notes: [] });
 
     const adultRes = await owner.post("/api/people", { displayName: "Marlow", role: "adult", secret: "0000" });
     const adult = (await adultRes.json()) as { id: string };
