@@ -19938,6 +19938,154 @@
         }
       }
     },
+    "/api/notes/import": {
+      "post": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Import a folder of markdown notes",
+        "description": "Copies the markdown files of a folder inside the person's projects folder into their vault (or the household vault for an admin). Never overwrites a note; one undo covers the whole import.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "description": "Folder path inside your projects folder, such as \"my-notes\""
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "person",
+                      "household"
+                    ],
+                    "default": "person",
+                    "description": "Whose vault receives the notes"
+                  }
+                },
+                "required": [
+                  "source"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the import did.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "imported": {
+                      "type": "integer",
+                      "description": "How many notes were added"
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "reason"
+                        ]
+                      },
+                      "description": "Files left out, with the reason (first 500)"
+                    },
+                    "skipped_total": {
+                      "type": "integer",
+                      "description": "How many files were left out in all"
+                    },
+                    "collisions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "string"
+                          },
+                          "to": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "to"
+                        ]
+                      },
+                      "description": "Files renamed because a note already had the name"
+                    },
+                    "undo_id": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The undo receipt for this import, or null when nothing was added"
+                    }
+                  },
+                  "required": [
+                    "imported",
+                    "skipped",
+                    "skipped_total",
+                    "collisions",
+                    "undo_id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The folder path is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This person may not import, or the folder is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The folder is not there",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/chat-folders": {
       "get": {
         "tags": [
