@@ -15,6 +15,7 @@ import { getIcon } from "@maipai/ui/src/icons";
 import { api, type MemoryRecordWithDevice as MemoryRecord, type PersonRosterEntry } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
+import { MemoryReview } from "@/apps/memory/MemoryReview";
 
 const ArchiveIcon = getIcon("archive");
 
@@ -423,6 +424,7 @@ export function OwnMemories({ filterIds, actorIsAdult }: { filterIds: Set<string
 
   return (
     <div className="flex flex-col gap-4">
+      {!filterIds ? <MemoryReview /> : null}
       {actionError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={actionError} /> : null}
       <p>{i18n._({ id: "Showing {shown} of {total} memories", message: "Showing {shown} of {total} memories", values: { shown: all.length, total: query.data?.total ?? 0 } })}{all.some((m) => (m as MemoryRecord & { ending?: boolean }).ending) ? ` · ${i18n._({ id: "Ending", message: "Ending" })}` : ""}</p>
 

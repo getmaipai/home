@@ -367,6 +367,7 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   const tombstonedAt = new Date().toISOString();
   tombstoneMemoryRecords(memoryIds.map((row) => row.id), tombstonedAt);
   sqlite.query("DELETE FROM memory_forgotten_facts WHERE person_id = ?").run(personId); // MEM-07: the stay-forgotten blocks go with the person
+  sqlite.query("DELETE FROM memory_review_items WHERE person_id = ?").run(personId); // MEM-03: held facts go with the person
   const memories = memoryIds.length;
   // FACE-01: biometric prints are tombstoned the same way, for the same
   // reason (docs/dev.md's own design record): the print's metadata (which

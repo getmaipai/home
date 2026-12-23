@@ -106,6 +106,8 @@ import { isOwnerOrAdmin } from "@/lib/access";
 import { trigger } from "@/lib/notifications";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
 import { defaultChildDisclosure } from "@/lib/childDisclosure";
+import { holdForReview, riskReasonFor } from "@/lib/memoryReview";
+import { reviewHoldEnabled } from "@/lib/memoryReviewSwitch";
 import { nextHlc } from "@/lib/hlc";
 import { turnActiveWithin, JUDGE_IDLE_WINDOW_MS } from "@/lib/turnActivity";
 import type { ConversationTurnRow } from "@/wire";
@@ -1982,6 +1984,31 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     // memory-r2 D14: on a hindsight pass (opts.model set) rows from this turn are the first pass's facts, not the remember
     // package's write; they are ordinary dedupe candidates and are never retired in favor of a new fact.
     const { ownWrites, olderCandidates } = splitOwnWrites(candidates, ownBySource, turn.id, writtenIds, opts.model !== undefined);
+    // MEM-03: a risky fact (inferred, health, money, about another person, about a child) waits for the person's review
+    // unless they asked for it (the turn's own write exists); everything else saves as before.
+    if (reviewHoldEnabled() && ownWrites.length === 0 && fact.scope === "person") {
+      const about = factAboutness(fact, speaker.displayName, turn.userText, judgeRoster(speaker), null);
+      const reason = riskReasonFor({
+        text: fact.text,
+        subject: fact.subject,
+        relationStated: fact.relation ? fact.relation.stated : null,
+        userText: turn.userText,
+        aboutThirdParty: about.who === "third_party",
+        thirdPartyNames: about.names,
+        speakerId: speaker.id,
+        isHealth: isHealthFact,
+        speakerNamed,
+      });
+      if (reason) {
+        const held = holdForReview({
+          personId: speaker.id, text: fact.text, evidence: fact.quote, reason, category: fact.category, tier: categoryToTier(fact.category, fact.sensitive),
+          importance: fact.importance, sensitive: fact.sensitive, offerWithheld: fact.offer_withheld ? true : null, validFrom: fact.valid_from, validTo: fact.valid_to,
+          subject: fact.subject, source: turn.id, vector,
+        });
+        console.log(`[memoryJudge] turn ${turn.id}: ${held ? "held" : "already holding"} a ${reason} fact for the person's review`);
+        continue;
+      }
+    }
     let decision = await decideDedupe(fact.text, mergeableCandidates(fact.category, olderCandidates), turn.userText);
     if (decision.action === "ADD" && ownWrites.length > 0) {
       decision = { action: "SUPERSEDE", id: ownWrites[0]!.record.id, mergedText: fact.text, contradiction: false };

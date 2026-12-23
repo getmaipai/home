@@ -455,6 +455,34 @@ export const memoryForgottenFacts = sqliteTable("memory_forgotten_facts", {
   forgottenAt: text("forgotten_at").notNull(),
 }, (table) => [index("memory_forgotten_facts_person_idx").on(table.personId, table.forgottenAt)]);
 
+// MEM-03: a risky quiet-saved fact (inferred, health, money, about another
+// person, about a child) waits here for its person to accept or discard it.
+// Never a memory record until accepted, so it is not recalled, listed, synced
+// or exported. Per person; goes with the person; expires after 30 days.
+export const memoryReviewItems = sqliteTable("memory_review_items", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  text: text("text").notNull(),
+  evidence: text("evidence").notNull(),
+  reason: text("reason").notNull(), // inferred|health|money|about_other|child
+  category: text("category").notNull(),
+  tier: text("tier").notNull(),
+  importance: real("importance").notNull(),
+  sensitive: integer("sensitive", { mode: "boolean" }).notNull().default(false),
+  offerWithheld: integer("offer_withheld", { mode: "boolean" }),
+  validFrom: text("valid_from"),
+  validTo: text("valid_to"),
+  subjectName: text("subject_name"),
+  subjectKind: text("subject_kind"),
+  source: text("source").notNull(),
+  space: text("space"),
+  dims: integer("dims"),
+  preprocess: text("preprocess"),
+  vector: blob("vector", { mode: "buffer" }),
+  createdAt: text("created_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+}, (table) => [index("memory_review_items_person_idx").on(table.personId, table.createdAt)]);
+
 export const talentResearchRuns = sqliteTable("talent_research_runs", {
   id: text("id").primaryKey(),
   synthId: text("synth_id").notNull(),

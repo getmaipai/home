@@ -49,15 +49,20 @@ function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number {
 /** Called by forgetByIds() BEFORE the record is wiped (its text and vector are still there). */
 export function recordForgottenFact(personId: string, record: { id: string; text: string; subjectName?: string | null }): void {
   const stored = db.select().from(memoryEmbeddings).where(eq(memoryEmbeddings.memoryId, record.id)).get();
+  recordForgottenText(personId, { text: record.text, subjectName: record.subjectName, space: stored?.space, dims: stored?.dims, preprocess: stored?.preprocess, vector: stored?.vector });
+}
+
+/** The block for text that never became a record (MEM-03: a discarded review item). */
+export function recordForgottenText(personId: string, record: { text: string; subjectName?: string | null; space?: string | null; dims?: number | null; preprocess?: string | null; vector?: Buffer | null }): void {
   const now = new Date().toISOString();
   db.insert(memoryForgottenFacts).values({
     id: randomUUID(),
     personId,
     keyHash: hash(normalize(record.text)),
-    space: stored?.space ?? null,
-    dims: stored?.dims ?? null,
-    preprocess: stored?.preprocess ?? null,
-    vector: stored?.vector ?? null,
+    space: record.space ?? null,
+    dims: record.dims ?? null,
+    preprocess: record.preprocess ?? null,
+    vector: record.vector ?? null,
     wordHashes: JSON.stringify(wordHashes(record.text)),
     subjectKey: subjectKeyOf(record.subjectName),
     forgottenAt: now,

@@ -7,6 +7,10 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeEach } from "bun:test";
+import { __setReviewHoldForTests } from "@/lib/memoryReviewSwitch";
+
+// MEM-03: tests that assert what a quiet-saved fact writes run with the review hold off; memoryReview.test.ts turns it on.
+beforeEach(() => __setReviewHoldForTests(false));
 
 // getmaipai/home#216: the gate's 20 s per-test timeout is the --timeout
 // flag scripts/gate/shardTests.ts passes, not a setDefaultTimeout() here:

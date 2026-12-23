@@ -551,6 +551,7 @@ export interface CompanionStateRun { state: "queued" | "running" | "done" | "fai
 export interface CompanionStateJob { state: "running" | "done" | "failed"; label: string; report?: { ok: boolean; reasons: string[]; seconds: number; bytes: { h264: number; av1: number | null }; colour_distance: number | null; area_ratio: number; loop_gap: number; opaque_share: { min: number; max: number } }; failure?: string }
 
 export type MemoryRecordWithDevice = MemoryRecord & { device_name?: string };
+export type MemoryReviewItem = { id: string; person_id: string; text: string; evidence: string; reason: "child" | "health" | "money" | "about_other" | "inferred"; created_at: string; expires_at: string };
 export type MemoryPage = { records: MemoryRecordWithDevice[]; total: number; next_cursor: string | null };
 // ROBOT-CARD-01: the robot's last reported frame plus the hub's derived
 // reachability, hand-typed to match backend/src/routes/devices.ts's
@@ -2099,6 +2100,10 @@ export const api = {
     request<MemoryRecord>(`/api/memory/${encodeURIComponent(id)}/archive`, { method: "POST" }),
   editMemory: (id: string, text: string, expectedHlc?: string) =>
     request<MemoryRecord>(`/api/memory/${encodeURIComponent(id)}/edit`, { method: "POST", body: JSON.stringify({ text, ...(expectedHlc ? { expected_hlc: expectedHlc } : {}) }) }),
+  // MEM-03: risky facts waiting for the person to accept or discard.
+  memoryReview: () => request<{ items: MemoryReviewItem[]; total: number }>("/api/memory-review"),
+  acceptMemoryReview: (id: string) => request<MemoryRecord>(`/api/memory-review/${encodeURIComponent(id)}/accept`, { method: "POST" }),
+  discardMemoryReview: (id: string) => request<{ discarded: boolean }>(`/api/memory-review/${encodeURIComponent(id)}/discard`, { method: "POST" }),
   restoreMemory: (id: string) =>
     request<MemoryRecord>(`/api/memory/${encodeURIComponent(id)}/restore`, { method: "POST" }),
   setAudience: (id: string, childDisclosure: "child_ok" | "teen_ok" | "adult_only") =>

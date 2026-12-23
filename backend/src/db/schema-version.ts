@@ -25,7 +25,8 @@ import type { Database } from "bun:sqlite";
 // HOME-08: note_proposals.proposer_turn_id, summary, decided_at (the notes review queue)
 // MEM-07: memory_forgotten_facts table
 // MEM-05: memory_judge_forgets.saved_at and kind
-export const CURRENT_SCHEMA_VERSION = 219;
+// MEM-03: memory_review_items table
+export const CURRENT_SCHEMA_VERSION = 220;
 
 export class SchemaTooNewError extends Error {
   constructor(
