@@ -18,6 +18,7 @@ import { DataTableRowActions } from "@/shell/components/DataTableRowActions";
 import { formatBytes } from "@maipai/ui/src/format";
 import { BackupsSection } from "@/apps/settings/BackupsSection";
 import { StorageLocationsSection } from "./StorageLocationsSection";
+import { NotesFoldersSection } from "./NotesFoldersSection";
 import { api, isOwnerOrAdminRole, type Roster, type StorageUsageOverview, type PersonStorageRow } from "@/lib/api";
 import type { PackageCacheSourceRow } from "@maipai/home-backend/src/wire";
 import { useTabItem } from "@/shell/tabIdentity";
@@ -214,6 +215,7 @@ function StorageContent({ data, person, isAdmin, cacheRows, cacheLoading, clearA
           <AlertDialog open={cleanupConfirm} onOpenChange={setCleanupConfirm}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{i18n._({ id: "Clear selected items?", message: "Clear selected items?" })}</AlertDialogTitle><AlertDialogDescription>{i18n._({ id: "This frees {size}. Models can be installed again, and caches rebuild when needed.", message: "This frees {size}. Models can be installed again, and caches rebuild when needed.", values: { size: formatBytes(chosenCleanup.reduce((sum, item) => sum + item.bytes, 0)) } })}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{i18n._({ id: "Keep them", message: "Keep them" })}</AlertDialogCancel><AlertDialogAction onClick={() => void clearSelectedCleanup()}>{i18n._({ id: "Clear selected", message: "Clear selected" })}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
         </PlainSection>
         <StorageLocationsSection />
+        <NotesFoldersSection />
         <BackupsSection person={person} />
         <PlainSection heading={i18n._({ id: "Saved online data", message: "Saved online data" })}>
           {clearProblem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={clearProblem} /> : null}

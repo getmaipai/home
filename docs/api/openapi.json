@@ -19666,6 +19666,306 @@
         }
       }
     },
+    "/api/notes/admin/vaults": {
+      "get": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "List notes folders with their read-only state",
+        "description": "The household folder and one folder per person: name, how many notes, and whether it is read-only. Owner or admin only. Never returns note content.",
+        "responses": {
+          "200": {
+            "description": "The folders.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "vaults": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "household",
+                              "person"
+                            ],
+                            "description": "Whose folder this is"
+                          },
+                          "ownerPersonId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The person who owns the folder, null for the household folder"
+                          },
+                          "ownerDisplayName": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "That person's name, null for the household folder"
+                          },
+                          "noteCount": {
+                            "type": "integer",
+                            "description": "How many notes the folder holds"
+                          },
+                          "readOnly": {
+                            "type": "boolean",
+                            "description": "True when nobody can save or import notes into the folder"
+                          }
+                        },
+                        "required": [
+                          "scope",
+                          "ownerPersonId",
+                          "ownerDisplayName",
+                          "noteCount",
+                          "readOnly"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "vaults"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner or an admin can change which notes folders are read-only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/admin/vaults/household/read-only": {
+      "put": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Make the household notes folder read-only or writable",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "readOnly": {
+                    "type": "boolean",
+                    "description": "True to make the folder read-only, false to allow saving again"
+                  }
+                },
+                "required": [
+                  "readOnly"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The folder's new state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string",
+                      "enum": [
+                        "household",
+                        "person"
+                      ]
+                    },
+                    "ownerPersonId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "readOnly": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "ownerPersonId",
+                    "readOnly"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner or an admin can change which notes folders are read-only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The folder could not be changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/admin/vaults/person/{personId}/read-only": {
+      "put": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Make one person's notes folder read-only or writable",
+        "description": "The person id must belong to a real person; it is checked against the people list before any folder is touched.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "The person whose folder changes"
+            },
+            "required": true,
+            "description": "The person whose folder changes",
+            "name": "personId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "readOnly": {
+                    "type": "boolean",
+                    "description": "True to make the folder read-only, false to allow saving again"
+                  }
+                },
+                "required": [
+                  "readOnly"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The folder's new state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string",
+                      "enum": [
+                        "household",
+                        "person"
+                      ]
+                    },
+                    "ownerPersonId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "readOnly": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "ownerPersonId",
+                    "readOnly"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner or an admin can change which notes folders are read-only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The folder could not be changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notes": {
       "get": {
         "tags": [

@@ -273,7 +273,7 @@ msgid "{count, plural, one {# file other people can still see will stay, kept by
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:87
+#: src/shell/pages/StoragePage.tsx:88
 msgid "{count, plural, one {# file} other {# files}}"
 msgstr ""
 
@@ -612,6 +612,11 @@ msgid "{first}, and {second}"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:56
+msgid "{folder} are read-only"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/ProjectFolder.tsx:38
 #: src/apps/setup/StorageStep.tsx:37
 msgid "{formatted} free on this drive"
@@ -733,7 +738,7 @@ msgid "{kind, select, band {That band was not saved. Try again.} album {That alb
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:73
+#: src/shell/pages/StoragePage.tsx:74
 msgid "{kind} ({size})"
 msgstr ""
 
@@ -1255,6 +1260,11 @@ msgid "notification.media_time_up"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:14
+msgid "{name}'s notes"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusIncident.tsx:22
 msgid "{names} {count, plural, one {is starting up} other {are starting up}}"
 msgstr ""
@@ -1409,7 +1419,7 @@ msgid "{size} drive"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:165
+#: src/shell/pages/StoragePage.tsx:166
 msgid "{size} used, no cap set"
 msgstr ""
 
@@ -2177,6 +2187,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:364
 msgid "setting.companion.speech_rate.tutor.option.sparse"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:37
+msgid "A read-only notes folder keeps its notes as they are. Nobody can save, add or import notes into it until you turn this off."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -5596,7 +5611,7 @@ msgstr ""
 #: src/shell/pages/status/StatusBoard.tsx:72
 #: src/shell/pages/status/StatusComponents.tsx:161
 #: src/shell/pages/StorageMove.tsx:134
-#: src/shell/pages/StoragePage.tsx:238
+#: src/shell/pages/StoragePage.tsx:240
 #: src/shell/pages/TrashPage.tsx:67
 #: src/shell/pages/UpdatesPage.tsx:318
 msgid "Cancel"
@@ -5676,7 +5691,7 @@ msgid "Cannot use it now"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:192
+#: src/shell/pages/StoragePage.tsx:193
 msgid "Cap"
 msgstr ""
 
@@ -6318,7 +6333,7 @@ msgid "Check that Home is running and online, then switch a book off and on agai
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:201
+#: src/shell/pages/StoragePage.tsx:202
 msgid "Check that Home is running, then reload this page."
 msgstr ""
 
@@ -7215,7 +7230,7 @@ msgid "Cleans every recording above before the voice is made. When you edit a vo
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:201
+#: src/shell/pages/StoragePage.tsx:202
 msgid "Cleanup list did not load"
 msgstr ""
 
@@ -7236,7 +7251,7 @@ msgid "Clear {count} locks"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:227
+#: src/shell/pages/StoragePage.tsx:229
 msgid "Clear {name}"
 msgstr ""
 
@@ -7245,8 +7260,8 @@ msgstr ""
 #: src/apps/settings/VoiceLibraryBrowser.tsx:204
 #: src/shell/pages/ActivityPage.tsx:140
 #: src/shell/pages/ActivityPage.tsx:234
-#: src/shell/pages/StoragePage.tsx:229
-#: src/shell/pages/StoragePage.tsx:239
+#: src/shell/pages/StoragePage.tsx:231
+#: src/shell/pages/StoragePage.tsx:241
 msgid "Clear all"
 msgstr ""
 
@@ -7261,7 +7276,7 @@ msgid "Clear all finished activity?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:234
+#: src/shell/pages/StoragePage.tsx:236
 msgid "Clear all saved online data?"
 msgstr ""
 
@@ -7296,13 +7311,13 @@ msgid "Clear lyrics"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:213
 #: src/shell/pages/StoragePage.tsx:214
+#: src/shell/pages/StoragePage.tsx:215
 msgid "Clear selected"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:214
+#: src/shell/pages/StoragePage.tsx:215
 msgid "Clear selected items?"
 msgstr ""
 
@@ -7322,13 +7337,13 @@ msgid "Clear this"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:132
+#: src/shell/pages/StoragePage.tsx:133
 msgid "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from {source}."
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/AdminPages.es.test.tsx:119
-#: src/shell/pages/StoragePage.tsx:132
+#: src/shell/pages/StoragePage.tsx:133
 msgid "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from all sources."
 msgstr ""
 
@@ -8777,7 +8792,7 @@ msgid "Could not load skills."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:146
+#: src/shell/pages/StoragePage.tsx:147
 msgid "Could not load storage."
 msgstr ""
 
@@ -13183,7 +13198,7 @@ msgid "Free up memory"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:199
+#: src/shell/pages/StoragePage.tsx:200
 msgid "Free up space"
 msgstr ""
 
@@ -13198,7 +13213,7 @@ msgid "Freeing"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:205
+#: src/shell/pages/StoragePage.tsx:206
 msgid "Frees"
 msgstr ""
 
@@ -14615,7 +14630,7 @@ msgid "Home could not check the sign-in. Press Connect Microsoft to try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:136
+#: src/shell/pages/StoragePage.tsx:137
 msgid "Home could not clear the saved copies. Check that Home is running and try again."
 msgstr ""
 
@@ -15287,6 +15302,12 @@ msgid "Household note"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:14
+#: src/shell/pages/NotesFoldersSection.tsx:52
+msgid "Household notes"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:92
 msgid "Household robots"
 msgstr ""
@@ -15307,8 +15328,8 @@ msgid "setting.storage.household.cap_bytes.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:86
-#: src/shell/pages/StoragePage.tsx:156
+#: src/shell/pages/StoragePage.tsx:87
+#: src/shell/pages/StoragePage.tsx:157
 msgid "Household total"
 msgstr ""
 
@@ -16639,12 +16660,12 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/HouseSettings.tsx:49
-#: src/shell/pages/StoragePage.tsx:204
+#: src/shell/pages/StoragePage.tsx:205
 msgid "Item"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:208
+#: src/shell/pages/StoragePage.tsx:209
 msgid "Items that can free space"
 msgstr ""
 
@@ -16822,6 +16843,11 @@ msgid "Keep it"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:70
+msgid "Keep it writable"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:144
 msgid "Keep key"
 msgstr ""
@@ -16898,7 +16924,7 @@ msgstr ""
 #: src/apps/settings/PlacesSection.tsx:160
 #: src/apps/settings/UsersSection.tsx:242
 #: src/shell/library/LibraryTrash.tsx:28
-#: src/shell/pages/StoragePage.tsx:214
+#: src/shell/pages/StoragePage.tsx:215
 msgid "Keep them"
 msgstr ""
 
@@ -17089,7 +17115,7 @@ msgid "Kept until {date}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:204
+#: src/shell/pages/StoragePage.tsx:205
 msgid "Kept: {reason}"
 msgstr ""
 
@@ -18492,7 +18518,7 @@ msgid "Loading blocked sites"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:210
+#: src/shell/pages/StoragePage.tsx:211
 msgid "Loading cleanup items…"
 msgstr ""
 
@@ -18618,6 +18644,11 @@ msgid "Loading more files"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:45
+msgid "Loading notes folders"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:212
 msgid "Loading offline books"
 msgstr ""
@@ -18685,7 +18716,7 @@ msgid "Loading routing stats"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:226
+#: src/shell/pages/StoragePage.tsx:228
 msgid "Loading saved data…"
 msgstr ""
 
@@ -18717,7 +18748,7 @@ msgid "Loading skills"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:147
+#: src/shell/pages/StoragePage.tsx:148
 msgid "Loading storage"
 msgstr ""
 
@@ -19510,6 +19541,11 @@ msgid "Make {name} {role}?"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:66
+msgid "Make {name}'s notes read-only?"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/PersonAccessEditor.tsx:131
 msgid "Make {role}"
 msgstr ""
@@ -19756,6 +19792,11 @@ msgid "Make picture"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:71
+msgid "Make read-only"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicSpeechPage.tsx:92
 msgid "Make speech"
 msgstr ""
@@ -19768,6 +19809,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:157
 msgid "Make the full version"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:66
+msgid "Make the household notes read-only?"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -22011,7 +22057,7 @@ msgid "No camera found"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:63
+#: src/shell/pages/StoragePage.tsx:64
 msgid "No cap set"
 msgstr ""
 
@@ -22154,7 +22200,7 @@ msgid "No family members yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:192
+#: src/shell/pages/StoragePage.tsx:193
 msgid "No files yet."
 msgstr ""
 
@@ -22418,7 +22464,7 @@ msgid "No saved networks reported."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:226
+#: src/shell/pages/StoragePage.tsx:228
 msgid "No saved online data."
 msgstr ""
 
@@ -22610,6 +22656,16 @@ msgid "nobody yet"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:18
+msgid "Nobody, including {name}, can save or import notes there until you turn this off."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:17
+msgid "Nobody, including the admins, can save or import notes in the household notes until you turn this off."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/performance/LayersBody.tsx:39
 msgid "Node"
 msgstr ""
@@ -22701,7 +22757,7 @@ msgid "none yet"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:73
+#: src/shell/pages/StoragePage.tsx:74
 msgid "None yet"
 msgstr ""
 
@@ -22982,6 +23038,12 @@ msgid "Notes are not available for you. They are for the adults in your home, an
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:36
+#: src/shell/pages/NotesFoldersSection.tsx:48
+msgid "Notes folders"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:70
 msgid "Notes key. "
 msgstr ""
@@ -22992,7 +23054,7 @@ msgid "Nothing answered in the last 7 days."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:210
+#: src/shell/pages/StoragePage.tsx:211
 msgid "Nothing can be cleared right now."
 msgstr ""
 
@@ -24961,7 +25023,7 @@ msgstr ""
 #: src/apps/settings/ComputersAdmin.tsx:71
 #: src/apps/settings/ComputersAdmin.tsx:105
 #: src/apps/settings/SiteBlocksSection.tsx:51
-#: src/shell/pages/StoragePage.tsx:192
+#: src/shell/pages/StoragePage.tsx:193
 msgid "Person"
 msgstr ""
 
@@ -26639,6 +26701,11 @@ msgid "Read Wikipedia from your own library, no internet needed."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:53
+msgid "Read-only"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1302
 msgid "setting.news.reader_open.option_label.reader"
 msgstr ""
@@ -27086,7 +27153,7 @@ msgid "Remove {name} from favorites"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:211
+#: src/shell/pages/StoragePage.tsx:212
 msgid "Remove {name} from selection"
 msgstr ""
 
@@ -28215,7 +28282,7 @@ msgstr ""
 #: src/apps/people/NewPersonForm.tsx:109
 #: src/apps/settings/PersonAccessEditor.tsx:59
 #: src/shell/pages/EnginesPage.tsx:38
-#: src/shell/pages/StoragePage.tsx:192
+#: src/shell/pages/StoragePage.tsx:193
 msgid "Role"
 msgstr ""
 
@@ -28648,22 +28715,22 @@ msgid "Saved as an element"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:54
+#: src/shell/pages/StoragePage.tsx:55
 msgid "Saved copies"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:220
+#: src/shell/pages/StoragePage.tsx:222
 msgid "Saved copies of weather, news and other things Home looked up online. Your own chats, memories and the news shelf stay. Home will fetch cleared data again the next time someone asks."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:58
+#: src/shell/pages/StoragePage.tsx:59
 msgid "Saved copies of weather, news and other things Home looked up online. Your own chats, memories and the news shelf stay. Home will fetch it again the next time someone asks."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:224
+#: src/shell/pages/StoragePage.tsx:226
 msgid "Saved data by source"
 msgstr ""
 
@@ -28703,7 +28770,7 @@ msgid "Saved on this device. It plays here without a connection."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:218
+#: src/shell/pages/StoragePage.tsx:220
 msgid "Saved online data"
 msgstr ""
 
@@ -29435,7 +29502,7 @@ msgid "Select"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:211
+#: src/shell/pages/StoragePage.tsx:212
 msgid "Select {name}"
 msgstr ""
 
@@ -30177,7 +30244,7 @@ msgid "Shared"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:83
+#: src/shell/pages/StoragePage.tsx:84
 msgid "Shared by people no longer here"
 msgstr ""
 
@@ -30775,7 +30842,7 @@ msgstr ""
 #: src/shell/library/LibraryViewer.tsx:163
 #: src/shell/pages/performance/DiskHardwareBody.tsx:28
 #: src/shell/pages/StorageLocationsSection.tsx:75
-#: src/shell/pages/StoragePage.tsx:55
+#: src/shell/pages/StoragePage.tsx:56
 msgid "Size"
 msgstr ""
 
@@ -31495,7 +31562,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:106
-#: src/shell/pages/StoragePage.tsx:53
+#: src/shell/pages/StoragePage.tsx:54
 msgid "Source"
 msgstr ""
 
@@ -32463,7 +32530,7 @@ msgstr ""
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/shell/library/LibraryStorage.tsx:27
 #: src/shell/pageHeaderTitle.tsx:99
-#: src/shell/pages/StoragePage.tsx:119
+#: src/shell/pages/StoragePage.tsx:120
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
@@ -32502,7 +32569,7 @@ msgid "Storage did not load. Check your connection, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:196
+#: src/shell/pages/StoragePage.tsx:197
 msgid "Storage usage by person"
 msgstr ""
 
@@ -33468,6 +33535,7 @@ msgstr ""
 #: src/shell/pages/MusicStudioView.tsx:169
 #: src/shell/pages/MusicStudioView.tsx:170
 #: src/shell/pages/MusicStudioView.tsx:173
+#: src/shell/pages/NotesFoldersSection.tsx:38
 #: src/shell/pages/PackageAppPage.tsx:361
 #: src/shell/pages/ProjectsPage.tsx:137
 #: src/shell/pages/RepairsPage.tsx:124
@@ -33482,8 +33550,8 @@ msgstr ""
 #: src/shell/pages/status/StatusComponents.tsx:125
 #: src/shell/pages/StatusPage.tsx:100
 #: src/shell/pages/StorageMove.tsx:92
-#: src/shell/pages/StoragePage.tsx:200
-#: src/shell/pages/StoragePage.tsx:219
+#: src/shell/pages/StoragePage.tsx:201
+#: src/shell/pages/StoragePage.tsx:221
 #: src/shell/pages/UpdatesPage.tsx:256
 #: src/shell/pages/UpdatesPage.tsx:287
 #: src/shell/pages/UpdatesPage.tsx:290
@@ -34262,6 +34330,11 @@ msgid "setting.safety.alarm.voice.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:31
+msgid "The folder could not be changed. Reload the page and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/StorageMove.tsx:116
 msgid "The folder moved. Everything that uses it works from the new folder now."
 msgstr ""
@@ -34644,6 +34717,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1239
 msgid "setting.news.default_topics.teen.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/NotesFoldersSection.tsx:44
+msgid "The notes folders did not load. Check that Home is running, then reload this page."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -35625,7 +35703,7 @@ msgid "failure.ask_form.stale"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:214
+#: src/shell/pages/StoragePage.tsx:215
 msgid "This frees {size}. Models can be installed again, and caches rebuild when needed."
 msgstr ""
 
@@ -36216,7 +36294,7 @@ msgid "Tools using it will no longer connect to Home."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:192
+#: src/shell/pages/StoragePage.tsx:193
 msgid "Top kind"
 msgstr ""
 
@@ -36354,7 +36432,7 @@ msgid "Translated"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:167
+#: src/shell/pages/StoragePage.tsx:168
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:33
 msgid "Trash"
@@ -37605,7 +37683,7 @@ msgid "Use your emergency kit key and a backup file."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:192
+#: src/shell/pages/StoragePage.tsx:193
 msgid "Used"
 msgstr ""
 

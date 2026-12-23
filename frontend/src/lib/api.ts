@@ -967,6 +967,9 @@ function endAdultUnlock(): void {
   revokeAdultBlobs();
 }
 
+/** One notes folder as the admin list shows it: counts and a read-only flag, never note content. */
+export interface NotesFolder { scope: "household" | "person"; ownerPersonId: string | null; ownerDisplayName: string | null; noteCount: number; readOnly: boolean }
+
 export async function request<T>(path: string, init?: RequestInit & { timeoutMs?: number }): Promise<T> {
   // An explicit sign-out discards the copies (a shared browser). An expired session never does.
   if (path === "/api/auth/logout") { clearChatDrafts(); clearQueryCache(); endAdultUnlock(); await removeAllOfflineMedia(); }
@@ -2149,6 +2152,8 @@ export const api = {
   trashLibraryFile: (id: string) => request<{ id: string; deleted_at: string; trash_until: string }>(`/api/files/${encodeURIComponent(id)}`, { method: "DELETE" }),
   recheckLibraryAudience: (id: string) => request<{ audience: "all-ages" }>(`/api/files/${encodeURIComponent(id)}/recheck-audience`, { method: "POST" }),
   confirmLibraryUnmark: (id: string, credential: string | { passkey_assertion: unknown }) => request<{ ticket: string }>("/api/adult-lock/confirm", { method: "POST", body: JSON.stringify({ ...(typeof credential === "string" ? { secret: credential } : credential), action: "unmark", item: id }) }),
+  notesFolders: () => request<{ vaults: NotesFolder[] }>("/api/notes/admin/vaults"),
+  setNotesFolderReadOnly: (folder: NotesFolder, readOnly: boolean) => request<{ readOnly: boolean }>(folder.scope === "household" ? "/api/notes/admin/vaults/household/read-only" : `/api/notes/admin/vaults/person/${encodeURIComponent(folder.ownerPersonId ?? "")}/read-only`, { method: "PUT", body: JSON.stringify({ readOnly }) }),
   autoLocks: () => request<AutoLocksSnapshot>("/api/adult-lock/auto-locks"),
   clearAutoLocks: (expected: number) => request<AutoLocksClearResult>("/api/adult-lock/auto-locks/clear", { method: "POST", body: JSON.stringify({ expected }) }),
   undoAutoLocks: (runId: string) => request<AutoLocksUndoResult>("/api/adult-lock/auto-locks/undo", { method: "POST", body: JSON.stringify({ run_id: runId }) }),
