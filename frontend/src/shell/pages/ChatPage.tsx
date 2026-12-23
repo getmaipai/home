@@ -1,3 +1,4 @@
+import { RouteFallback } from "@/shell/RouteFallback";
 import { useAssistantName } from "@/lib/useAssistantName";
 import { i18n } from "@lingui/core";
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, } from "react";
@@ -1296,7 +1297,7 @@ export function ChatPage({ person }: { person: Roster }) {
     folderId: projectFolderId,
     context: { person, folderId: projectFolderId, folderName: projectFolder.name },
     slots: {
-      WelcomeContent: <Suspense fallback={null}><LazyProjectHomeHeader
+      WelcomeContent: <Suspense fallback={<RouteFallback variant="strip" />}><LazyProjectHomeHeader
         project={projectSettingsValue}
         canEdit={projectCanEdit}
         canManage={projectCanManage}
@@ -1328,7 +1329,7 @@ export function ChatPage({ person }: { person: Roster }) {
           }
         }}
       /></Suspense>,
-      BelowComposerContent: <Suspense fallback={null}><LazyProjectHomeTabs
+      BelowComposerContent: <Suspense fallback={<RouteFallback variant="strip" />}><LazyProjectHomeTabs
         projects={projectList}
         showSources={projectSourcesVisible(person.role)}
         chatsLoading={projectChatsQuery.isPending}
