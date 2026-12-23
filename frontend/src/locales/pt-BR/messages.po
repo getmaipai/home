@@ -37,6 +37,11 @@ msgid " · Pinned"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/memory/MemoryReview.tsx:58
+msgid " · Replaces an earlier fact"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AutoLocksSection.tsx:50
 msgid " {count} {pictures} changed since."
 msgstr ""

@@ -6,8 +6,8 @@ import { renderWithQueryClient } from "../../tests/renderWithQueryClient";
 afterEach(cleanup);
 
 // MEM-03: the Memory screen's Review list shows each held fact with the words said and why it was held; Accept saves it, Discard drops it.
-const ITEM = { id: "rev-a1b2c3", person_id: "person-a1b2c3", text: "Vincent loves horror movies", evidence: "my friend Vincent loves horror movies", reason: "about_other", created_at: "2026-12-20T09:00:00Z", expires_at: "2027-01-19T09:00:00Z" };
-const HEALTH = { ...ITEM, id: "rev-d4e5f6", text: "Riff was diagnosed with asthma", evidence: "diagnosed with asthma", reason: "health" };
+const ITEM = { id: "rev-a1b2c3", person_id: "person-a1b2c3", text: "Vincent loves horror movies", evidence: "my friend Vincent loves horror movies", reason: "about_other", replaces: false, created_at: "2026-12-20T09:00:00Z", expires_at: "2027-01-19T09:00:00Z" };
+const HEALTH = { ...ITEM, id: "rev-d4e5f6", text: "Riff was diagnosed with asthma", evidence: "diagnosed with asthma", reason: "health", replaces: true };
 
 function stub(items: unknown[], calls: string[]) {
   const original = globalThis.fetch;
@@ -38,7 +38,7 @@ describe("MEM-03: the Review list on the Memory screen", () => {
       expect(view.getByText("Vincent loves horror movies")).toBeTruthy();
       expect(view.getByText('You said: "my friend Vincent loves horror movies"')).toBeTruthy();
       expect(view.getByText("About someone else")).toBeTruthy();
-      expect(view.getByText("Health")).toBeTruthy();
+      expect(view.getByText("Health · Replaces an earlier fact")).toBeTruthy();
     } finally { restore(); }
   });
 

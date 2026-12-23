@@ -10,11 +10,13 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, isNull, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { memoryReviewItems, people } from "@/db/schema";
+import { memoryRecords, memoryReviewItems, people } from "@/db/schema";
 import { canAccessPerson } from "@/lib/access";
 import { defaultChildDisclosure } from "@/lib/childDisclosure";
 import { recordForgottenText } from "@/lib/memoryForgotten";
-import { remember } from "@/lib/memory";
+import { remember, supersede } from "@/lib/memory";
+import { isForgottenFact } from "@/lib/memoryForgotten";
+import { sqlite } from "@/db";
 import { ensureSubjectEntity } from "@/lib/subjects";
 import type { MemoryRecord } from "@maipai/spec/gen/ts/memory-record.js";
 import type { PersonRow } from "@/types";
@@ -24,8 +26,11 @@ export type ReviewReason = "child" | "health" | "money" | "about_other" | "infer
 export const REVIEW_TTL_DAYS = 30;
 const MAX_HELD_PER_PERSON = 50;
 
-const HEALTH_RE = /\b(doctor|diagnos\w+|therap\w+|surgery|surgical|cancer|depress\w+|anxiety|anxious|pregnan\w+|illness|disease|hospital\w*|chemo\w*|disorder|adhd|autis\w+|miscarriage|rehab|symptom\w*)\b/i;
-const MONEY_RE = /(\$\s?\d|\b\d[\d,.]*\s?(?:dollars|bucks|usd|k)\b|\b(?:salary|salaries|debt|debts|owes?|owed|loans?|mortgage|income|paycheck|bankrupt\w*|credit score|savings|net worth|afford|laid off)\b)/i;
+// Health: the judge's own isHealthFact() (allergy, asthma, diabetes, medication, insulin, mg, ...) plus these. A bare "doctor" is not here:
+// "the doctor's office is on Elm" is an address, "diagnosed" and "surgery" are health.
+const HEALTH_RE = /\b(allergen\w*|diagnos\w+|therap\w+|surgery|surgical|injur\w+|broke (?:his|her|their|my) (?:arm|leg|wrist|ankle)|cancer|depress\w+|anxiety|pregnan\w+|illness|disease|hospitali[sz]ed|chemo\w*|disorder|adhd|autis\w+|miscarriage|rehab|symptom\w*)\b/i;
+// Money: a dollar amount, or a money word. No bare "5k" (a race), no "afford" ("can't afford a boat" is a wish), "owe" only with an amount or a money word.
+const MONEY_RE = /(\$\s?\d|\b\d[\d,.]*\s?(?:dollars|bucks|usd)\b|\bowe[sd]?\s+(?:\w+\s+){0,2}?(?:\$?\d|money|dollars|rent|taxes|tax|debt|loan)|\b(?:salary|salaries|debts?|loans?|mortgage|income|paycheck|bankrupt\w*|credit score|net worth|rent|budget|banks?|banking|taxes|tax|savings|laid off)\b)/i;
 
 export interface RiskInput {
   text: string;
@@ -78,6 +83,8 @@ export interface HoldInput {
   validTo: string | null;
   subject: { name: string; kind: string } | null;
   source: string;
+  /** The active record this fact would replace when accepted. */
+  replacesId?: string | null;
   vector?: { vector: ArrayLike<number>; space: string; dims: number; preprocess: string };
 }
 
@@ -88,6 +95,8 @@ export function holdForReview(input: HoldInput, now: Date = new Date()): boolean
   expireReviewItems(now);
   const waiting = db.select().from(memoryReviewItems).where(eq(memoryReviewItems.personId, input.personId)).orderBy(asc(memoryReviewItems.createdAt)).all();
   if (waiting.some((r) => sameText(r.text, input.text))) return false;
+  // Already saved in these words: nothing to review.
+  if (db.select({ text: memoryRecords.text }).from(memoryRecords).where(and(eq(memoryRecords.person, input.personId), eq(memoryRecords.status, "active"))).all().some((r) => sameText(r.text, input.text))) return false;
   if (waiting.length >= MAX_HELD_PER_PERSON) db.delete(memoryReviewItems).where(eq(memoryReviewItems.id, waiting[0]!.id)).run();
   const vec = input.vector ? Buffer.from(new Float32Array(Array.from(input.vector.vector)).buffer) : null;
   db.insert(memoryReviewItems).values({
@@ -106,6 +115,7 @@ export function holdForReview(input: HoldInput, now: Date = new Date()): boolean
     subjectName: input.subject?.name ?? null,
     subjectKind: input.subject?.kind ?? null,
     source: input.source,
+    replacesId: input.replacesId ?? null,
     space: input.vector?.space ?? null,
     dims: input.vector?.dims ?? null,
     preprocess: input.vector?.preprocess ?? null,
@@ -128,11 +138,13 @@ export interface ReviewItem {
   text: string;
   evidence: string;
   reason: ReviewReason;
+  /** True when accepting replaces an earlier saved fact. */
+  replaces: boolean;
   created_at: string;
   expires_at: string;
 }
 
-const toItem = (r: typeof memoryReviewItems.$inferSelect): ReviewItem => ({ id: r.id, person_id: r.personId, text: r.text, evidence: r.evidence, reason: r.reason as ReviewReason, created_at: r.createdAt, expires_at: r.expiresAt });
+const toItem = (r: typeof memoryReviewItems.$inferSelect): ReviewItem => ({ id: r.id, person_id: r.personId, text: r.text, evidence: r.evidence, reason: r.reason as ReviewReason, replaces: r.replacesId !== null, created_at: r.createdAt, expires_at: r.expiresAt });
 
 export type ReviewResult<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
 const NOT_FOUND = { ok: false as const, status: 404, error: "That item is not waiting for review. Reload the Memory page and try again." };
@@ -151,40 +163,50 @@ function loadFor(actor: PersonRow, id: string, now: Date) {
   return row;
 }
 
-/** Accept: the fact becomes a memory record with its evidence (MEM-01) and its turn as source. */
+class Refused extends Error { constructor(readonly result: { ok: false; status: number; error: string }) { super(result.error); } }
+
+/** Accept: the fact becomes a memory record with its evidence (MEM-01) and its turn as source, and leaves the list, in one transaction.
+ * A fact the person forgot since it was held is refused (MEM-07). */
 export function acceptReview(actor: PersonRow, id: string, now: Date = new Date()): ReviewResult<MemoryRecord> {
   const row = loadFor(actor, id, now);
   if (!row) return NOT_FOUND;
   const owner = db.select().from(people).where(and(eq(people.id, row.personId), isNull(people.deletedAt))).get();
   if (!owner) return NOT_FOUND;
-  let subjectId: string | null = null;
-  if (row.subjectName && row.subjectKind) {
-    const made = ensureSubjectEntity(owner, { name: row.subjectName, kind: row.subjectKind as never }, true);
-    if (made.ok && made.value) subjectId = made.value.id;
+  const vector = row.vector && row.space && row.preprocess && row.dims
+    ? { vector: new Float32Array(new Uint8Array(row.vector).buffer), space: row.space, dims: row.dims, preprocess: row.preprocess }
+    : undefined;
+  if (isForgottenFact({ personId: row.personId, text: row.text, subjectName: row.subjectName, vector })) {
+    return { ok: false, status: 409, error: "You forgot this earlier, so it was not saved. Discard it, or ask me to remember it again." };
   }
-  const saved = remember(actor, {
-    text: row.text,
-    category: row.category,
-    tier: row.tier,
-    scope: "person",
-    person: row.personId,
-    created_by: row.personId,
-    source: row.source,
-    evidence: row.evidence,
-    importance: row.importance,
-    sensitive: row.sensitive,
-    child_disclosure: defaultChildDisclosure(row.text, { sensitive: row.sensitive, scope: "person" }),
-    offer_withheld: row.offerWithheld,
-    valid_from: row.validFrom,
-    valid_to: row.validTo,
-    subject_id: subjectId,
-    precomputed_embedding: row.vector && row.space && row.preprocess
-      ? { space: row.space, preprocess: row.preprocess, vector: Array.from(new Float32Array(new Uint8Array(row.vector).buffer)) }
-      : undefined,
-  });
-  if (!saved.ok) return { ok: false, status: saved.status, error: saved.error };
-  db.delete(memoryReviewItems).where(eq(memoryReviewItems.id, id)).run();
-  return { ok: true, value: saved.value };
+  try {
+    return sqlite.transaction((): ReviewResult<MemoryRecord> => {
+      let subjectId: string | null = null;
+      if (row.subjectName && row.subjectKind) {
+        const made = ensureSubjectEntity(owner, { name: row.subjectName, kind: row.subjectKind as never }, true);
+        if (made.ok && made.value) subjectId = made.value.id;
+      }
+      const old = row.replacesId ? db.select().from(memoryRecords).where(and(eq(memoryRecords.id, row.replacesId), eq(memoryRecords.status, "active"))).get() : undefined;
+      let saved: { ok: true; value: MemoryRecord } | { ok: false; status: number; error: string };
+      if (old) {
+        const r = supersede(actor, old.id, { text: row.text, importance: row.importance, source: row.source, valid_from: row.validFrom, valid_to: row.validTo, subject_id: subjectId, offer_withheld: row.offerWithheld, category: row.category, tier: row.tier }, { enforcePrivilegedRoute: true });
+        if (r.ok) db.update(memoryRecords).set({ evidence: row.evidence }).where(eq(memoryRecords.id, r.value.created.id)).run();
+        saved = r.ok ? { ok: true, value: { ...r.value.created, evidence: row.evidence } as MemoryRecord } : r;
+      } else {
+        saved = remember(actor, {
+          text: row.text, category: row.category, tier: row.tier, scope: "person", person: row.personId, created_by: row.personId, source: row.source, evidence: row.evidence,
+          importance: row.importance, sensitive: row.sensitive, child_disclosure: defaultChildDisclosure(row.text, { sensitive: row.sensitive, scope: "person" }),
+          offer_withheld: row.offerWithheld, valid_from: row.validFrom, valid_to: row.validTo, subject_id: subjectId,
+          precomputed_embedding: vector ? { space: vector.space, preprocess: vector.preprocess, vector: Array.from(vector.vector) } : undefined,
+        });
+      }
+      if (!saved.ok) throw new Refused(saved);
+      db.delete(memoryReviewItems).where(eq(memoryReviewItems.id, id)).run();
+      return saved;
+    })();
+  } catch (err) {
+    if (err instanceof Refused) return err.result;
+    throw err;
+  }
 }
 
 /** Discard: drop it and leave a text-free block, so the same words are not proposed again. */

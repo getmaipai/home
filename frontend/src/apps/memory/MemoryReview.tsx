@@ -55,7 +55,7 @@ export function MemoryReview() {
             <div className="flex min-w-0 flex-col">
               <span>{item.text}</span>
               <span className="text-supporting text-muted-foreground">{i18n._({ id: "You said: \"{quote}\"", message: "You said: \"{quote}\"", values: { quote: item.evidence } })}</span>
-              <span className="text-supporting text-muted-foreground">{reasonLabel(item.reason)}</span>
+              <span className="text-supporting text-muted-foreground">{reasonLabel(item.reason)}{item.replaces ? i18n._({ id: " · Replaces an earlier fact", message: " · Replaces an earlier fact" }) : ""}</span>
             </div>
             <div className="flex items-center gap-1">
               <Button size="row" variant="secondary" disabled={busyId === item.id} aria-label={i18n._({ id: "Accept \"{text}\"", message: "Accept \"{text}\"", values: { text: item.text } })} onClick={() => void decide(item.id, true)}>

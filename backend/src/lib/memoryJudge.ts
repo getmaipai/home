@@ -106,7 +106,7 @@ import { isOwnerOrAdmin } from "@/lib/access";
 import { trigger } from "@/lib/notifications";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
 import { defaultChildDisclosure } from "@/lib/childDisclosure";
-import { holdForReview, riskReasonFor } from "@/lib/memoryReview";
+import { holdForReview, riskReasonFor, type ReviewReason } from "@/lib/memoryReview";
 import { reviewHoldEnabled } from "@/lib/memoryReviewSwitch";
 import { nextHlc } from "@/lib/hlc";
 import { turnActiveWithin, JUDGE_IDLE_WINDOW_MS } from "@/lib/turnActivity";
@@ -1985,10 +1985,11 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     // package's write; they are ordinary dedupe candidates and are never retired in favor of a new fact.
     const { ownWrites, olderCandidates } = splitOwnWrites(candidates, ownBySource, turn.id, writtenIds, opts.model !== undefined);
     // MEM-03: a risky fact (inferred, health, money, about another person, about a child) waits for the person's review
-    // unless they asked for it (the turn's own write exists); everything else saves as before.
+    // unless they asked for it (the turn's own write exists); everything else saves as before. Decided after the dedupe below.
+    let reviewReason: ReviewReason | null = null;
     if (reviewHoldEnabled() && ownWrites.length === 0 && fact.scope === "person") {
       const about = factAboutness(fact, speaker.displayName, turn.userText, judgeRoster(speaker), null);
-      const reason = riskReasonFor({
+      reviewReason = riskReasonFor({
         text: fact.text,
         subject: fact.subject,
         relationStated: fact.relation ? fact.relation.stated : null,
@@ -1999,15 +2000,6 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
         isHealth: isHealthFact,
         speakerNamed,
       });
-      if (reason) {
-        const held = holdForReview({
-          personId: speaker.id, text: fact.text, evidence: fact.quote, reason, category: fact.category, tier: categoryToTier(fact.category, fact.sensitive),
-          importance: fact.importance, sensitive: fact.sensitive, offerWithheld: fact.offer_withheld ? true : null, validFrom: fact.valid_from, validTo: fact.valid_to,
-          subject: fact.subject, source: turn.id, vector,
-        });
-        console.log(`[memoryJudge] turn ${turn.id}: ${held ? "held" : "already holding"} a ${reason} fact for the person's review`);
-        continue;
-      }
     }
     let decision = await decideDedupe(fact.text, mergeableCandidates(fact.category, olderCandidates), turn.userText);
     if (decision.action === "ADD" && ownWrites.length > 0) {
@@ -2017,14 +2009,6 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     // decideDedupe() took seconds, and a "forget that" in that window
     // must win (forgetCommand.ts also sweeps a record that slips past).
     if (isSkippedTurn(turn.id)) return { ok: true, factsWritten: written };
-    // Step 3a: whose fact this is. Resolved after the last skip check
-    // and right before the write, so a forgotten turn leaves no entity
-    // behind; the relation follows a record that was written (a
-    // relation with no fact behind it is nothing to review), and both
-    // go with the record when it is later forgotten or its turn edited
-    // (retireOrphanSubjects in subjects.ts).
-    const subject = resolveSubject(speaker, fact, turn);
-    let recordWritten = false;
 
     // memory-r2 D6: a person's own words (an edit, a save) are not rewritten from an older turn.
     if (decision.action === "SUPERSEDE" && decision.id) {
@@ -2035,6 +2019,24 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
       // memory-r4 B5: the same words again (punctuation or case aside) is not a new version of the fact.
       if (target && sameWords(decision.mergedText ?? fact.text, target.text)) continue;
     }
+    if (reviewReason) {
+      const replaces = decision.action === "SUPERSEDE" && decision.id ? decision.id : null;
+      const held = holdForReview({
+        personId: speaker.id, text: fact.text, evidence: fact.quote, reason: reviewReason, category: fact.category, tier: categoryToTier(fact.category, fact.sensitive),
+        importance: fact.importance, sensitive: fact.sensitive, offerWithheld: fact.offer_withheld ? true : null, validFrom: fact.valid_from, validTo: fact.valid_to,
+        subject: fact.subject, source: turn.id, vector, replacesId: replaces,
+      });
+      console.log(`[memoryJudge] turn ${turn.id}: ${held ? "held" : "already holding"} a ${reviewReason} fact for the person's review`);
+      continue;
+    }
+    // Step 3a: whose fact this is. Resolved after the last skip check
+    // and right before the write, so a forgotten turn leaves no entity
+    // behind; the relation follows a record that was written (a
+    // relation with no fact behind it is nothing to review), and both
+    // go with the record when it is later forgotten or its turn edited
+    // (retireOrphanSubjects in subjects.ts).
+    const subject = resolveSubject(speaker, fact, turn);
+    let recordWritten = false;
     if (decision.action === "SUPERSEDE" && decision.id) {
       // closeValidTo is "when did the OLD fact stop being true," which is
       // this turn's own timestamp (when we learned it changed) - never

@@ -7,7 +7,9 @@ import { resolveOrCreateConversation, logTurn } from "@/lib/conversationHistory"
 import { judgeTurn } from "@/lib/memoryJudge";
 import { remember } from "@/lib/memory";
 import { __setReviewHoldForTests } from "@/lib/memoryReviewSwitch";
-import { acceptReview, discardReview, listReview, expireReviewItems } from "@/lib/memoryReview";
+import { acceptReview, discardReview, listReview, expireReviewItems, riskReasonFor } from "@/lib/memoryReview";
+import { recordForgottenText } from "@/lib/memoryForgotten";
+import { isHealthFact } from "@/lib/memoryJudge";
 import { deletePerson } from "@/lib/personLifecycle";
 import { db } from "@/db";
 import { people, conversationTurns, memoryRecords, memoryForgottenFacts, memoryReviewItems } from "@/db/schema";
@@ -26,6 +28,7 @@ let embeddingStub: { stop(): Promise<void> } | null = null;
 
 beforeEach(() => {
   __setReviewHoldForTests(true);
+  dedupe.next = null;
   resetDb();
   __resetThrottleForTests();
   useDefaultScriptedStack();
@@ -62,6 +65,7 @@ function makeTurn(actor: PersonRow, userText: string) {
   return db.select().from(conversationTurns).where(eq(conversationTurns.id, turnId)).get()!;
 }
 
+const dedupe: { next: Record<string, unknown> | null } = { next: null };
 type Extra = { subject?: { name: string; kind: string } | null; relation?: { type: string; name: string; stated: boolean }; sensitive?: boolean };
 async function judge(actor: PersonRow, userText: string, fact: { text: string; quote: string } & Extra) {
   judgeFixture?.stop();
@@ -74,7 +78,7 @@ async function judge(actor: PersonRow, userText: string, fact: { text: string; q
       const name = request.response_format?.type === "json_schema" ? request.response_format.json_schema.name : undefined;
       const value = name === "memory_extraction"
         ? { facts: [{ text: fact.text, quote: fact.quote, category: "preference", scope: "person", importance: 0.7, subject: fact.subject ?? null, relation: fact.relation ?? null, sensitive: fact.sensitive ?? false }] }
-        : name === "memory_dedupe" ? { action: "ADD" } : { text: "" };
+        : name === "memory_dedupe" ? (dedupe.next ?? { action: "ADD" }) : { text: "" };
       return Response.json({ model: "scripted-judge", choices: [{ message: { role: "assistant", content: JSON.stringify(value) } }] });
     },
     "POST /v1/embeddings": async (req) => fetch(`${embeddings.url}/v1/embeddings`, { method: "POST", headers: req.headers, body: await req.arrayBuffer() }),
@@ -224,5 +228,60 @@ describe("MEM-03: review only the risky facts", () => {
     await judge(quill, "I was diagnosed with asthma last year", { text: "Quill was diagnosed with asthma", quote: "diagnosed with asthma" });
     expect(deletePerson(owner, quill.id).ok).toBe(true);
     expect(held(quill.id)).toEqual([]);
+  });
+
+  const risk = (text: string) => riskReasonFor({ text, subject: null, relationStated: null, userText: text, aboutThirdParty: false, thirdPartyNames: [], speakerId: "p", isHealth: isHealthFact, speakerNamed: () => true });
+
+  test("health words that mean health are held: allergy, asthma, diabetes, medication, insulin, injury", () => {
+    for (const t of ["Marlow is allergic to peanuts", "Marlow has an allergy to cats", "Marlow has asthma", "Marlow has diabetes", "Marlow takes medication daily", "Marlow uses insulin", "Marlow had a knee injury"]) expect(risk(t)).toBe("health");
+  });
+
+  test("money words that mean money are held: rent, budget, bank, tax, mortgage, salary, a dollar amount", () => {
+    for (const t of ["Marlow pays rent of 1800 dollars", "Marlow keeps a tight budget", "Marlow banks with Credit Union", "Marlow owes taxes this year", "Marlow has a mortgage", "Marlow's salary is high", "Marlow paid $40 for a ticket"]) expect(risk(t)).toBe("money");
+  });
+
+  test("everyday phrases are not held: 5k, doctor's office, can't afford a boat, owes me a walk", () => {
+    for (const t of ["Marlow ran a 5k on Saturday", "The doctor's office is on Elm Street", "Marlow can't afford a boat but wants one", "Rover owes Marlow a walk"]) expect(risk(t)).toBeNull();
+  });
+
+  test("a held correction is flagged as replacing an earlier fact, and accepting retires the old one", async () => {
+    const actor = await setup();
+    remember(actor, { text: "Marlow takes 10 mg of lisinopril", category: "fact", tier: "durable", scope: "person", person: actor.id, source: "package:remember", importance: 0.8 });
+    const oldId = db.select().from(memoryRecords).where(eq(memoryRecords.person, actor.id)).get()!.id;
+    dedupe.next = { action: "SUPERSEDE", id: oldId, merged_text: "Marlow takes 20 mg of lisinopril", contradiction: true };
+    await judge(actor, "Actually I take 20 mg of lisinopril now", { text: "Marlow takes 20 mg of lisinopril", quote: "take 20 mg of lisinopril now" });
+    const items = listReview(actor);
+    expect(items.ok && items.value.map((i) => i.replaces)).toEqual([true]);
+    expect(db.select().from(memoryRecords).where(eq(memoryRecords.id, oldId)).get()!.status).toBe("active");
+    expect(acceptReview(actor, held(actor.id)[0]!.id).ok).toBe(true);
+    expect(db.select().from(memoryRecords).where(eq(memoryRecords.id, oldId)).get()!.status).toBe("superseded");
+    expect(activeTexts(actor.id)).toEqual(["Marlow takes 20 mg of lisinopril"]);
+  });
+
+  test("a risky fact already saved in the same words is dropped, not listed", async () => {
+    const actor = await setup();
+    remember(actor, { text: "Marlow was diagnosed with asthma", category: "fact", tier: "durable", scope: "person", person: actor.id, source: "package:remember", importance: 0.8 });
+    await judge(actor, "I was diagnosed with asthma", { text: "Marlow was diagnosed with asthma", quote: "diagnosed with asthma" });
+    expect(held(actor.id)).toEqual([]);
+  });
+
+  test("accepting an item whose fact was forgotten since is refused with a plain line, and keeps the item", async () => {
+    const actor = await setup();
+    await judge(actor, "I was diagnosed with asthma last year", { text: "Marlow was diagnosed with asthma", quote: "diagnosed with asthma" });
+    recordForgottenText(actor.id, { text: "Marlow was diagnosed with asthma" });
+    const result = acceptReview(actor, held(actor.id)[0]!.id);
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.error).toContain("You forgot this earlier");
+    expect(activeTexts(actor.id)).toEqual([]);
+    expect(held(actor.id).length).toBe(1);
+  });
+
+  test("a refused save leaves the item in place (one transaction)", async () => {
+    const actor = await setup();
+    await judge(actor, "I was diagnosed with asthma last year", { text: "Marlow was diagnosed with asthma", quote: "diagnosed with asthma" });
+    db.update(memoryReviewItems).set({ category: "not-a-category" }).where(eq(memoryReviewItems.personId, actor.id)).run();
+    expect(acceptReview(actor, held(actor.id)[0]!.id).ok).toBe(false);
+    expect(held(actor.id).length).toBe(1);
+    expect(activeTexts(actor.id)).toEqual([]);
   });
 });

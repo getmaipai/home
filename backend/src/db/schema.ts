@@ -475,6 +475,8 @@ export const memoryReviewItems = sqliteTable("memory_review_items", {
   subjectName: text("subject_name"),
   subjectKind: text("subject_kind"),
   source: text("source").notNull(),
+  // The active record this fact would replace when accepted (a correction); shown as "replaces an earlier fact".
+  replacesId: text("replaces_id"),
   space: text("space"),
   dims: integer("dims"),
   preprocess: text("preprocess"),

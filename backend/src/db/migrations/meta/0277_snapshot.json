@@ -2,7 +2,7 @@
   "version": "6",
   "dialect": "sqlite",
   "id": "9751a470-3004-4c95-8af0-6de30ef4ad51",
-  "prevId": "2a5ee9c5-58b0-4952-9f68-e0de09c67431",
+  "prevId": "8e525e64-3f28-4620-9d97-4d8610741adb",
   "tables": {
     "activity_dismissals": {
       "name": "activity_dismissals",
