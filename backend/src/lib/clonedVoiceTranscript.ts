@@ -32,3 +32,17 @@ export function transcribeClonedVoiceOnce(id: string, bytes: Uint8Array, mimeTyp
   pending.set(id, task);
   return task;
 }
+
+/** COMP-11: the person's own corrected words replace whatever was there (the automatic transcript only ever fills an empty one). */
+export function setClonedVoiceTranscript(id: string, text: string): string | null {
+  const transcript = normalizeVoiceTranscript(text);
+  if (!transcript) return null;
+  db.update(clonedVoices).set({ transcript }).where(eq(clonedVoices.id, id)).run();
+  return transcript;
+}
+
+/** The words in a short clip, for the span picker's first draft. Empty when the speech engine is not reachable, so the person types them. */
+export async function transcribeSpanDraft(bytes: Uint8Array, mimeType: string): Promise<string> {
+  try { return normalizeVoiceTranscript(await transcriber(bytes, mimeType)) ?? ""; }
+  catch { return ""; }
+}

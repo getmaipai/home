@@ -10,6 +10,7 @@ import { voicePreviewPlayer } from "@/lib/voice/voicePreviewPlayer";
 import { householdVoicesApi, INSPIRED_LEVELS, type HouseholdVoice, inspiredLevelLabel, type InspiredLevel } from "@/lib/householdVoicesApi";
 import { errorLine } from "@/lib/hubReachability";
 import { ClipRecorder } from "@/apps/settings/ClipRecorder";
+import { VoiceSamplePicker, type SampleChoice } from "@/apps/settings/VoiceSamplePicker";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 
 const FIELD = "flex flex-col gap-1";
@@ -33,6 +34,7 @@ export function AddVoiceForm({ onCancel, onMade, onBusyChange, canTune = true, m
   const [pitch, setPitch] = useState(edit?.pitchSemitones !== undefined ? String(edit.pitchSemitones) : "");
   const [level, setLevel] = useState<InspiredLevel>("different");
   const [baseId, setBaseId] = useState("none");
+  const [sampleChoice, setSampleChoice] = useState<SampleChoice>({});
   const [sampling, setSampling] = useState(false);
   const [busy, setBusyState] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +75,7 @@ export function AddVoiceForm({ onCancel, onMade, onBusyChange, canTune = true, m
         return;
       }
       if (!clip) return;
-      const created = await householdVoicesApi.make({ name: voiceName, clip, isolateVoice: inspired ? undefined : isolateVoice, reduceNoise: inspired ? undefined : reduceNoise, reduceEcho: inspired ? undefined : reduceEcho, whisperClip: inspired ? undefined : whisperClip, angerClip: inspired ? undefined : angerClip, extraClips: inspired ? undefined : extraClips.filter((item): item is File => item !== undefined), temperature: !inspired && canTune && temperature !== "" ? Number(temperature) : undefined, pitchSemitones: !inspired && canTune && pitch !== "" ? Number(pitch) : undefined, inspiredLevel: inspired ? level : undefined, baseVoiceId: inspired && baseId !== "none" ? baseId : undefined });
+      const created = await householdVoicesApi.make({ name: voiceName, clip, isolateVoice: inspired ? undefined : isolateVoice, reduceNoise: inspired ? undefined : reduceNoise, reduceEcho: inspired ? undefined : reduceEcho, whisperClip: inspired ? undefined : whisperClip, angerClip: inspired ? undefined : angerClip, extraClips: inspired ? undefined : extraClips.filter((item): item is File => item !== undefined), ...(inspired ? {} : sampleChoice), temperature: !inspired && canTune && temperature !== "" ? Number(temperature) : undefined, pitchSemitones: !inspired && canTune && pitch !== "" ? Number(pitch) : undefined, inspiredLevel: inspired ? level : undefined, baseVoiceId: inspired && baseId !== "none" ? baseId : undefined });
       await Promise.all([queryClient.invalidateQueries({ queryKey: ["household-voices"] }), queryClient.invalidateQueries({ queryKey: ["stack-voices"] })]);
       setBusy(false);
       if (inspired) { onMade(voiceName); return; }
@@ -115,6 +117,7 @@ export function AddVoiceForm({ onCancel, onMade, onBusyChange, canTune = true, m
     <div className={FIELD}><label htmlFor="add-voice-recording" className="text-base">{i18n._({ id: edit ? "Replace recording (optional)" : "Recording", message: edit ? "Replace recording (optional)" : "Recording" })}</label><Input id="add-voice-recording" type="file" accept=".wav,.mp3,.flac,audio/wav,audio/mpeg,audio/flac" onChange={(event) => setClip(event.target.files?.[0])} disabled={busy} /><ClipRecorder onClip={setClip} disabled={busy} />{clip ? <p className={HELP}>{clip.name}</p> : null}</div>
     {!inspired ? [0, 1].map((slot) => <div key={slot} className={FIELD}><label htmlFor={`add-voice-recording-${slot + 2}`} className="text-base">{slot === 0 ? i18n._({ id: "Second recording (optional)", message: "Second recording (optional)" }) : i18n._({ id: "Third recording (optional)", message: "Third recording (optional)" })}</label><Input id={`add-voice-recording-${slot + 2}`} type="file" accept=".wav,.mp3,.flac,audio/wav,audio/mpeg,audio/flac" onChange={(event) => setExtraClips((old) => old.map((item, index) => index === slot ? event.target.files?.[0] : item))} disabled={busy} /></div>) : null}
     {!inspired ? <p className={HELP}>{i18n._({ id: "Aim for 20 to 28 seconds of clear speech in total, with no music. Up to 3 normal clips are joined into one.", message: "Aim for 20 to 28 seconds of clear speech in total, with no music. Up to 3 normal clips are joined into one." })}</p> : null}
+    {!inspired && !edit ? <VoiceSamplePicker clips={[clip, ...extraClips].filter((item): item is File => item !== undefined)} disabled={busy} onChoice={setSampleChoice} /> : null}
     {edit && (canConvert || edit.hasConversion) ? <section className={`${FIELD} md:col-span-2`}><label>{i18n._({ id: "Voice model (optional)", message: "Voice model (optional)" })}</label><p className={HELP}>{i18n._({ id: "A trained model file that makes this voice sound closer to the original.", message: "A trained model file that makes this voice sound closer to the original." })}</p><Input type="file" accept=".pth" aria-label={i18n._({ id: "Voice model file", message: "Voice model file" })} onChange={(event) => setConversionModel(event.target.files?.[0])} disabled={busy} /><Input type="file" accept=".index" aria-label={i18n._({ id: "Voice index file (optional)", message: "Voice index file (optional)" })} onChange={(event) => setConversionIndex(event.target.files?.[0])} disabled={busy} />{edit.hasConversion ? <Button type="button" variant="outline" disabled={busy} onClick={() => { setBusy(true); void householdVoicesApi.deleteConversion(edit.id).then(async () => { await queryClient.invalidateQueries({ queryKey: ["household-voices"] }); setBusy(false); onMade(name); }).catch((cause) => { setError(errorLine(cause, i18n._({ id: "Could not remove the voice model. Try again.", message: "Could not remove the voice model. Try again." }))); setBusy(false); }); }}>{i18n._({ id: "Remove voice model", message: "Remove voice model" })}</Button> : null}</section> : null}
     {inspired ? <div className={FIELD}>
       <span className="text-body">{i18n._({ id: "How different from the original", message: "How different from the original" })}</span>

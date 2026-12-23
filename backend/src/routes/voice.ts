@@ -25,6 +25,8 @@ import { getRegistryKey } from "@/lib/settingsRegistry";
 import { getStackUrl, getStackClient, stackFailureResult, isStackConfigured } from "@/lib/stackEngine";
 import { isOwnerOrAdmin, mayUseClipVoices } from "@/lib/access";
 import { finishConvertedVoice, stackMake } from "@/lib/voiceMake";
+import { setClonedVoiceTranscript, transcribeSpanDraft } from "@/lib/clonedVoiceTranscript";
+import { analyseVoiceSamples, cutVoiceSpan } from "@/lib/voiceSampleRank";
 import { requireRole } from "@/middleware/auth";
 import { storeVoiceTrace, VoiceTraceUploadSchema } from "@/lib/voiceTrace";
 import { ResolvedSettingSchema } from "@/routes/settings";
@@ -744,6 +746,13 @@ voiceRoutes.openapi(clonedUploadRoute, async (c) => {
     // VOICE-SAMPLE-RANK-01: with more than one recording, each is scored before joining so the best one leads and the
     // answer can say what to fix about the rest. A recording that cannot be read ranks last instead of breaking the upload.
     const uploads = await Promise.all(all.map(async (item) => ({ item, bytes: new Uint8Array(await item.arrayBuffer()), extension: extensionOf(item) })));
+    // COMP-11: one long recording with a chosen span (span_start and span_end, in seconds): only that stretch is used.
+    const spanStart = optionalNumber(body.span_start), spanEnd = optionalNumber(body.span_end);
+    if (all.length === 1 && spanStart !== null && spanEnd !== null) {
+      const cut = await cutVoiceSpan(uploads[0]!.bytes, uploads[0]!.extension, spanStart, spanEnd);
+      if (!cut) return c.json({ error: "That stretch of the recording is empty or cannot be read. Choose a start and end inside the recording." }, 400);
+      uploads[0] = { ...uploads[0]!, bytes: cut as Uint8Array<ArrayBuffer>, extension: "wav" };
+    }
     let ordered = uploads;
     if (all.length > 1) {
       const measured = await Promise.all(uploads.map(async (upload) => ({ upload, clip: await readClipPcm(upload.bytes, upload.extension) })));
@@ -778,6 +787,8 @@ voiceRoutes.openapi(clonedUploadRoute, async (c) => {
     return result.status === 400 ? c.json({ error: result.error }, 400) : c.json({ error: result.error }, 403);
   }
   for (const item of styleClips) saveStyleSample(result.value.id, item.style, item.wav);
+  // COMP-11: words the person checked or fixed are the reference transcript; the automatic one only fills an empty field.
+  if (!inspiredLevel && typeof body.transcript === "string") setClonedVoiceTranscript(result.value.id, body.transcript);
   // The engine measures the clip and refuses one outside 6 to 30 seconds; such a voice is not kept.
   const check = await renderHouseholdVoice(result.value.id, c.req.raw.signal);
   if (!check.ok) {
@@ -787,6 +798,33 @@ voiceRoutes.openapi(clonedUploadRoute, async (c) => {
   if (check.audio && check.audio.byteLength > 44) cacheHouseholdPreview(result.value.id, check.audio);
   if (voiceNotice) c.header("x-voice-notice", voiceNotice);
   return c.json(sampleReport ? { ...result.value, samples: sampleReport } : result.value, 201);
+});
+
+// COMP-11: the person gives several recordings (or one long one) and sees them ranked, with the best stretch chosen, before a voice is made.
+// Everything is measured on this machine; nothing is saved and nothing is sent anywhere.
+const SAMPLE_BODY_MAX = MAX_CLONED_VOICE_BYTES * 5 + 64 * 1024;
+const sampleExtension = (item: File) => (/\.([a-z0-9]+)$/i.exec(item.name)?.[1] ?? (item.type.includes("mpeg") ? "mp3" : item.type.includes("flac") ? "flac" : "wav")).toLowerCase();
+voiceRoutes.post("/cloned/rank", requireAuth, bodyLimit({ maxSize: SAMPLE_BODY_MAX }), async (c) => {
+  const guard = makeGuard(c);
+  if (guard) return guard;
+  const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
+  const files = [body.file, body.file2, body.file3].filter((item): item is File => item instanceof File);
+  if (files.length === 0) return c.json({ error: "Add at least one recording." }, 400);
+  const report = await analyseVoiceSamples(await Promise.all(files.map(async (item) => ({ name: item.name, bytes: new Uint8Array(await item.arrayBuffer()), extension: sampleExtension(item) }))));
+  return c.json(report);
+});
+
+// The first draft of the words in the chosen stretch, from the speech engine already installed. The person fixes it before it is used.
+voiceRoutes.post("/cloned/span-text", requireAuth, bodyLimit({ maxSize: MAX_CLONED_VOICE_BYTES + 64 * 1024 }), async (c) => {
+  const guard = makeGuard(c);
+  if (guard) return guard;
+  const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
+  const file = body.file;
+  const start = optionalNumber(body.start), end = optionalNumber(body.end);
+  if (!(file instanceof File) || start === null || end === null) return c.json({ error: "file, start and end are required" }, 400);
+  const cut = await cutVoiceSpan(new Uint8Array(await file.arrayBuffer()), sampleExtension(file), start, end);
+  if (!cut) return c.json({ error: "That stretch of the recording is empty or cannot be read. Choose a start and end inside the recording." }, 400);
+  return c.json({ text: await transcribeSpanDraft(cut, "audio/wav") });
 });
 
 // VOICE-INSPIRED-02: a short shifted sample of an upload, so the person hears a level before keeping it. Saves nothing.

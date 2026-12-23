@@ -30,7 +30,25 @@ export const inspiredLevelLabel = (level: InspiredLevel): string => level === "m
 export interface PreparedVoiceClips { dataset: string; pieces: number; reference_seconds: number; reference_text: string; clean_seconds: number; needed_seconds: number; more_seconds: number; enough: boolean; isolated: boolean; skipped: number }
 export interface VoiceTrainingStatus { job: string; state: string; phase: string; stage_label: string | null; progress: number; error: string | null; code: string | null; result: { epochs: number; checkpoints: { epoch: number }[]; bytes: number } | null }
 
+/** COMP-11: how the recordings rank (best first, a plain reason each) and the stretch of the best one that would be used. */
+export interface VoiceSampleReport { name: string; score: number; reason: string; seconds: number; duration: number }
+export interface VoiceSampleRanking { samples: VoiceSampleReport[]; best: string | null; span: { start: number; end: number; seconds: number } | null }
+
 export const householdVoicesApi = {
+  /** Measured on the hub, nothing saved. */
+  rankSamples: (clips: File[]) => {
+    const form = new FormData();
+    clips.slice(0, 3).forEach((clip, index) => form.append(index === 0 ? "file" : `file${index + 1}`, clip, clip.name));
+    return requestJson<VoiceSampleRanking>("/api/voice/cloned/rank", { method: "POST", body: form });
+  },
+  /** A first draft of the words spoken between `start` and `end` seconds of the clip, for the person to fix. */
+  spanText: (input: { clip: File; start: number; end: number }) => {
+    const form = new FormData();
+    form.append("file", input.clip, input.clip.name);
+    form.append("start", String(input.start));
+    form.append("end", String(input.end));
+    return requestJson<{ text: string }>("/api/voice/cloned/span-text", { method: "POST", body: form });
+  },
   /** Cleans and splits the recordings and counts the clean speech. */
   prepareClips: (input: { clips: File[]; isolateVoice: boolean }) => {
     const form = new FormData();
@@ -46,7 +64,7 @@ export const householdVoicesApi = {
   finishConverted: (input: { job: string; dataset: string; label: string }) => requestJson<HouseholdVoice>("/api/voice/make/finish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) }),
   list: () => requestJson<{ voices: HouseholdVoice[] }>("/api/voice/cloned"),
   /** `temperature` and `pitchSemitones` are sent only when given (a blank field means the default). */
-  make: (input: { name: string; clip: File; extraClips?: File[]; whisperClip?: File; angerClip?: File; reduceNoise?: boolean; reduceEcho?: boolean; isolateVoice?: boolean; temperature?: number; pitchSemitones?: number; inspiredLevel?: InspiredLevel; baseVoiceId?: string }) => {
+  make: (input: { name: string; clip: File; extraClips?: File[]; whisperClip?: File; angerClip?: File; reduceNoise?: boolean; reduceEcho?: boolean; isolateVoice?: boolean; temperature?: number; pitchSemitones?: number; inspiredLevel?: InspiredLevel; baseVoiceId?: string; spanStart?: number; spanEnd?: number; transcript?: string }) => {
     const form = new FormData();
     form.append("label", input.name);
     form.append("file", input.clip);
@@ -60,6 +78,8 @@ export const householdVoicesApi = {
     if (input.pitchSemitones !== undefined) form.append("pitch_semitones", String(input.pitchSemitones));
     if (input.inspiredLevel !== undefined) form.append("inspired_level", input.inspiredLevel);
     if (input.baseVoiceId) form.append("base_voice_id", input.baseVoiceId);
+    if (input.spanStart !== undefined && input.spanEnd !== undefined) { form.append("span_start", String(input.spanStart)); form.append("span_end", String(input.spanEnd)); }
+    if (input.transcript) form.append("transcript", input.transcript);
     return requestJson<HouseholdVoice>("/api/voice/cloned", { method: "POST", body: form });
   },
   /** A short shifted sample of the clip (about four seconds of WAV). Saves nothing. */
