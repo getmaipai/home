@@ -1898,7 +1898,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/stack/browserAgent.ts` | BrowserAgentError, isLiveVideoHost, createBrowserAgent, stackBrowserHttp |
 | `backend/src/lib/stack/browserEvents.ts` | BrowserNeedsPersonSchema, browserEventFrom, rememberBrowserSessionPerson, browserSessionPerson, forgetBrowserSessionPerson, __resetBrowserOwnersForTests |
 | `backend/src/lib/stack/browserNeedsYou.ts` | BROWSER_SCREEN_ID, applyBrowserNeedsPerson, startBrowserNeedsYouSync |
-| `backend/src/lib/stack/browserTool.ts` | BROWSER_TOOL_ID, BROWSER_ACTIONS, BROWSER_STEPS, safeBrowserAction, browserToolSpec, browserToolsFor |
+| `backend/src/lib/stack/browserTool.ts` | BROWSER_TOOL_ID, BROWSER_ACTIONS, BROWSER_STEPS, PAGE_IS_DATA, safeBrowserAction, browserToolSpec |
 | `backend/src/lib/stack/caller.ts` | STACK_CALLER_HEADER, stackCaller, withStackCaller |
 | `backend/src/lib/stack/client.ts` | identityFromHeaders, createStackClient |
 | `backend/src/lib/stack/contract.ts` | STACK_CONTRACT_MIN, STACK_CONTRACT_MAX |
@@ -1911,6 +1911,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/stack/link.ts` | LINK_PROBE_INTERVAL_MS, LINK_PROBE_TIMEOUT_MS, LINK_CONNECT_WINDOW_MS, LINK_CONNECT_RETRY_MS, LINK_BACKOFF_BASE_MS, LINK_BACKOFF_CAP_MS |
 | `backend/src/lib/stack/linkKeys.ts` | normalizePairingCode, derivePairingLookup, issuePairingCode, getPairingPublicKey, verifyPairingPayload, knownHostsName |
 | `backend/src/lib/stack/linkRepairs.ts` | STACK_LINK_ISSUE_SOURCE, STACK_LINK_ISSUE_KEY, STACK_LINK_REPEAT_WINDOW_MS, STACK_LINK_RECOVERY_MS, STACK_LINK_OUTAGE_MS, StackLinkRepairs |
+| `backend/src/lib/stack/pageVisibleText.ts` | ALT_CAP, looksLikeHtml, visiblePageText |
 | `backend/src/lib/stack/stackFetch.ts` | homeTokenProblemCopy, __resetStackFetchForTests, stackFetch |
 | `backend/src/lib/stack/types.ts` | StackVoiceSchema, ROLE_IDS |
 | `backend/src/lib/stack/watch.ts` | WATCH_INTERVALS, StackWatchSchema, WATCH_EPISODE_STATES, StackWatchEpisodeSchema, StackWatchStatusSchema, parseSseChunk |

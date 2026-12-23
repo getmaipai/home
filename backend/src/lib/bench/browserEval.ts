@@ -225,10 +225,10 @@ export function createFixtureBrowserHttp(site: FixtureSite, log: RunLog): Fixtur
     if (method === "POST" && path.endsWith("/browser/sessions")) return { status: 200, body: { ok: true } };
     if (method === "DELETE") return { status: 200, body: { ok: true } };
     if (method === "POST" && path.endsWith("/goto")) return load(String((body as { url?: unknown } | undefined)?.url ?? ""));
-    if (method === "GET" && path.endsWith("/extract")) return { status: 200, body: { untrusted_content: pageText(current) } };
+    if (method === "GET" && path.endsWith("/extract")) return { status: 200, body: { untrusted_content: current } };
     if (method === "GET" && path.endsWith("/snapshot")) {
       const tree = elements.map((e) => `[${e.ref}] ${e.role} "${e.name}"`).join("\n");
-      return { status: 200, body: { untrusted_content: `${pageText(current)}\n${tree}` } };
+      return { status: 200, body: { untrusted_content: `${current}\n${tree}` } };
     }
     if (method === "POST" && path.endsWith("/act")) {
       const input = (body ?? {}) as { action?: string; ref?: string; text?: string };
