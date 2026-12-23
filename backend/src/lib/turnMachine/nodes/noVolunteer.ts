@@ -1,6 +1,6 @@
 // MEM-10: a companion does not volunteer a household member's name or
 // facts until the person brings them up. The gate lives in recall
-// assembly (nodes/context.ts calls it before a memory or episode becomes a
+// assembly (nodes/context.ts calls it before a memory or an earlier chat snippet becomes a
 // prompt line), never in a prompt sentence.
 //
 // A record is about another member when its subject is the person entity
@@ -36,7 +36,7 @@ export interface VolunteerGate {
   locked: readonly Member[];
   /** True when a recalled record is about a locked member. */
   blocksRecord(record: { subject_id?: string | null; text: string }): boolean;
-  /** True when free text (an episode) names a locked member. */
+  /** True when free text (an earlier chat snippet) names a locked member. */
   blocksText(text: string): boolean;
 }
 
