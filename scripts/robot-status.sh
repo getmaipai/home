@@ -2,7 +2,7 @@
 # ROBOT-HIST-01: ask the hub for a robot's status or its stored history (docs/dev/robot-status-history.md).
 #   robot-status              every robot, one line each
 #   robot-status <name>       one robot: online or last seen, last power, health, and why it is probably offline
-#   robot-history <name> [--since 24h|7d|<ISO time>] [--limit N] [--json]
+#   robot-history <name> [--since 24h|7d|<ISO time>] [--limit N] [--days] [--json]   (--days adds the daily rollups, kept a year)
 # Installed under both names by `bash scripts/robot-status.sh --install`; the name it is run as picks the view.
 # Reads the diagnostics key from a file and never prints it. MAIPAI_HUB_URL and MAIPAI_DIAG_KEY_FILE override the defaults.
 set -euo pipefail
@@ -22,12 +22,13 @@ if [ "${1:-}" = "--install" ]; then
 fi
 if [ "${1:-}" = "--history" ]; then MODE=history; shift; fi
 
-ROBOT=""; SINCE=""; LIMIT=""; JSON=0
+ROBOT=""; SINCE=""; LIMIT=""; JSON=0; DAYS=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --since) SINCE="${2:-}"; shift 2 ;;
     --limit) LIMIT="${2:-}"; shift 2 ;;
     --json) JSON=1; shift ;;
+    --days) DAYS=1; shift ;;
     -h|--help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown option $1. Run $SELF --help to see the options." >&2; exit 2 ;;
     *) ROBOT="$1"; shift ;;
@@ -40,7 +41,7 @@ if [ ! -r "$KEY_FILE" ]; then
   echo "No diagnostics key at $KEY_FILE. An owner or admin makes one in Settings, Home, Engines and AI, Assistant access; save it to that file with mode 600." >&2; exit 2
 fi
 
-export RS_MODE="$MODE" RS_ROBOT="$ROBOT" RS_SINCE="$SINCE" RS_LIMIT="$LIMIT" RS_JSON="$JSON" RS_HUB="$HUB" RS_KEY_FILE="$KEY_FILE"
+export RS_MODE="$MODE" RS_ROBOT="$ROBOT" RS_SINCE="$SINCE" RS_LIMIT="$LIMIT" RS_JSON="$JSON" RS_DAYS="$DAYS" RS_HUB="$HUB" RS_KEY_FILE="$KEY_FILE"
 exec python3 - <<'PY'
 import json, os, sys, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
@@ -110,6 +111,16 @@ def since_stamp(text):
     return text
 
 
+POSTURES = {"upright": "upright", "tilted": "tilted", "on_side": "LYING ON ITS SIDE", "held": "being held", "falling": "FALLING"}
+
+
+def position(row):
+    """How the robot sits, its dock and its signal, from its pulse. Empty for a robot that sends none."""
+    parts = [POSTURES.get(row.get("posture") or "", ""), {True: "on its dock", False: "off its dock"}.get(row.get("docked"), ""),
+             "%s Wi-Fi" % row["signal"] if row.get("signal") else ""]
+    return ", ".join(part for part in parts if part)
+
+
 def show(status):
     print("%s: %s" % (status["name"], "online" if status["online"] else "OFFLINE"))
     print("  last seen   %s" % when(status["last_seen"]))
@@ -118,6 +129,8 @@ def show(status):
     print("  power       %s" % power(status["power"]))
     print("  health      %s" % health(status["health"]))
     print("  state       %s" % (status.get("activity") or "not reported"))
+    if position(status):
+        print("  position    %s" % position(status))
     print("  versions    program %s, firmware %s" % (status.get("agent_version") or "not reported", status.get("firmware_version") or "not reported"))
     if status.get("reason_hint"):
         print("  likely why  %s" % status["reason_hint"])
@@ -137,7 +150,7 @@ elif mode == "status":
     data = get("robots/%s/status" % name)
     print(json.dumps(data, indent=2)) if as_json else show(data)
 else:
-    query = {k: v for k, v in (("since", since_stamp(since)), ("limit", limit)) if v}
+    query = {k: v for k, v in (("since", since_stamp(since)), ("limit", limit), ("days", "1" if os.environ["RS_DAYS"] == "1" else "")) if v}
     data = get("robots/%s/history%s" % (name, "?" + urllib.parse.urlencode(query) if query else ""))
     if as_json:
         print(json.dumps(data, indent=2))
@@ -145,5 +158,11 @@ else:
         print("%s: %d stored rows (kept %d days)" % (data["name"], len(data["entries"]), data["keep_days"]))
         for row in data["entries"]:
             then = datetime.fromisoformat(row["at"].replace("Z", "+00:00")).astimezone().strftime("%Y-%m-%d %H:%M:%S")
-            print("  %s  %-7s %-7s %-28s %-8s health %s" % (then, row["kind"], "online" if row["online"] else "offline", power(row["power"]), row.get("activity") or "-", health(row["health"])))
+            extra = "; ".join(part for part in (position(row), "why: %s" % row["reason"].replace("_", " ") if row.get("reason") else "") if part)
+            print("  %s  %-7s %-7s %-28s %-8s health %s%s" % (then, row["kind"], "online" if row["online"] else "offline", power(row["power"]), row.get("activity") or "-", health(row["health"]), "  [%s]" % extra if extra else ""))
+        if data.get("days") is not None:
+            print("%s: %d daily rollups (kept a year)" % (data["name"], len(data["days"])))
+            for day in data["days"]:
+                level = lambda v: "-" if v is None else "%d%%" % round(v * 100)
+                print("  %s  online %5.1f h  battery %s to %s  incidents %d" % (day["day"], day["online_minutes"] / 60, level(day["min_battery"]), level(day["max_battery"]), day["incidents"]))
 PY

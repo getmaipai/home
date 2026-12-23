@@ -27,6 +27,14 @@ beforeAll(() => {
     if (url.pathname === "/api/operator/diagnose/robots/rivet/history") {
       return Response.json({ device_id: "device-1", name: "Rivet", keep_days: 30, entries: [{ at: "2026-12-22T10:02:30.000Z", kind: "offline", online: false, power: rivet.power, health: rivet.health, activity: "awake", agent_version: "0.60.0", firmware_version: null }] });
     }
+    // ROBOT-PULSE-01: a robot that sends a pulse.
+    const bramble = { ...rivet, name: "Bramble", offline_reason: "lost_wifi", posture: "on_side", docked: false, signal: "weak" };
+    if (url.pathname === "/api/operator/diagnose/robots/bramble/status") return Response.json(bramble);
+    if (url.pathname === "/api/operator/diagnose/robots/bramble/history") {
+      return Response.json({ device_id: "device-2", name: "Bramble", keep_days: 30,
+        entries: [{ ...bramble, at: "2026-12-22T10:02:30.000Z", kind: "offline", reason: "lost_wifi" }],
+        ...(url.searchParams.get("days") === "1" ? { days: [{ day: "2026-12-21", min_battery: 0.4, max_battery: 0.8, online_minutes: 90, incidents: 2 }] } : {}) });
+    }
     return Response.json({ error: "That robot could not be found. Use its name as Settings shows it, or its device id." }, { status: 404 });
   } });
 });
@@ -82,4 +90,15 @@ test("every failure says what went wrong and what to do", async () => {
   expect((await run(["nobody"])).err).toContain("That robot could not be found");
   expect((await run(["rivet"], { MAIPAI_HUB_URL: "http://127.0.0.1:9" })).err).toContain("did not answer");
   expect((await run(["--history"])).err).toContain("Name the robot");
+});
+
+test("a robot that sends a pulse shows how it sits, why it went offline, and its daily rollups with --days", async () => {
+  const status = await run(["bramble"]);
+  expect(status.out).toContain("position    LYING ON ITS SIDE, off its dock, weak Wi-Fi");
+  const history = await run(["--history", "bramble", "--days"]);
+  expect(history.code).toBe(0);
+  expect(seen.at(-1)).toContain("days=1");
+  expect(history.out).toContain("[LYING ON ITS SIDE, off its dock, weak Wi-Fi; why: lost wifi]");
+  expect(history.out).toContain("2026-12-21  online   1.5 h  battery 40% to 80%  incidents 2");
+  expect((await run(["--history", "rivet"])).out).not.toContain("daily rollups");
 });

@@ -111,3 +111,44 @@ test("a diagnose key reads the list, a status and a history; no key reads nothin
   expect((await withKey("/api/operator/diagnose/robots/nobody/status", secret)).status).toBe(404);
   expect((await withKey("/api/operator/diagnose/robots/Rivet/status", null)).status).toBe(401);
 });
+
+// ROBOT-PULSE-01
+const pulse = (over: Record<string, unknown> = {}) => ({ seq: 0, ts: new Date().toISOString(), uptime_s: 5, power: { source: "battery", decivolts: 72, flag: "ok" }, posture: "upright", activity: "talking", place: "room-3",
+  link: { signal: "weak", path: "home" }, health: { state: "ok" }, conditions: [], version: "0.61.0", ...over });
+
+test("a robot's pulse is taken on its own session and shows in its status, without the room or what it is doing", async () => {
+  const { client, person } = await owner();
+  const robot = await robotSession(person.id);
+  expect((await robot.client.request("/api/devices/me/pulse", { method: "PUT", body: pulse() })).status).toBe(204);
+  expect((await robot.client.request("/api/devices/me/pulse", { method: "PUT", body: { seq: 1, ts: new Date().toISOString() } })).status).toBe(204);
+  const res = await client.get(`/api/devices/${robot.deviceId}/status`);
+  const text = await res.text();
+  expect(JSON.parse(text)).toMatchObject({ online: true, posture: "upright", docked: false, signal: "weak", activity: "awake", agent_version: "0.61.0", power: { state: "battery", volts: 7.2, critical: false } });
+  expect(text).not.toContain("room-3");
+  expect(text).not.toContain("talking");
+});
+
+test("a pulse that is not the record is refused, a person cannot send one, and a keepalive Home cannot place asks for a full pulse", async () => {
+  const { client, person } = await owner();
+  const robot = await robotSession(person.id);
+  expect((await robot.client.request("/api/devices/me/pulse", { method: "PUT", body: pulse({ place: "3.2,1.4" }) })).status).toBe(400);
+  expect((await robot.client.request("/api/devices/me/pulse", { method: "PUT", body: pulse({ person_id: "person-abcdef" }) })).status).toBe(400);
+  expect((await client.request("/api/devices/me/pulse", { method: "PUT", body: pulse() })).status).toBe(403);
+  const keepalive = await robot.client.request("/api/devices/me/pulse", { method: "PUT", body: { seq: 4, ts: new Date().toISOString() } });
+  expect(keepalive.status).toBe(409);
+  expect(((await keepalive.json()) as { error: string }).error).toContain("Send a full pulse");
+});
+
+test("a last gasp answers the offline question with the robot's own reason, in status, history and the daily rollup query", async () => {
+  const { client, person } = await owner();
+  const robot = await robotSession(person.id);
+  await robot.client.request("/api/devices/me/pulse", { method: "PUT", body: pulse() });
+  await robot.client.request("/api/devices/me/pulse", { method: "PUT", body: pulse({ seq: 1, power: { source: "battery", decivolts: 60, flag: "critical" }, last_gasp: "critical_battery" }) });
+  const status = await (await client.get(`/api/devices/${robot.deviceId}/status`)).json() as { reason_hint: string };
+  expect(status).toMatchObject({ online: false, offline_reason: "critical_battery" });
+  expect(status.reason_hint).toContain("battery was critical (6 volts)");
+  const history = await (await client.get(`/api/devices/${robot.deviceId}/history?days=1`)).json() as { entries: { kind: string; reason: string | null }[]; days: unknown[] };
+  expect(history.entries.map((entry) => [entry.kind, entry.reason])).toEqual([["online", null], ["offline", "critical_battery"]]);
+  expect(history.days).toEqual([]);
+  expect(await (await client.get(`/api/devices/${robot.deviceId}/history`)).json()).not.toHaveProperty("days");
+});

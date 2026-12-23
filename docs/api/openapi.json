@@ -49528,6 +49528,238 @@
         }
       }
     },
+    "/api/devices/me/pulse": {
+      "put": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Report this paired robot's pulse",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "seq": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Counts up by one with every pulse since the bot's program started, so the hub can tell a missed pulse from a quiet robot."
+                  },
+                  "ts": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "The bot's clock when it built the pulse."
+                  },
+                  "uptime_s": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Seconds since the bot's program started."
+                  },
+                  "power": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "plugged",
+                          "battery"
+                        ]
+                      },
+                      "level": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "description": "Battery percent, for a body that measures one."
+                      },
+                      "decivolts": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000,
+                        "description": "Battery voltage in tenths of a volt, for a body that measures volts and no percent."
+                      },
+                      "flag": {
+                        "type": "string",
+                        "enum": [
+                          "ok",
+                          "low",
+                          "critical"
+                        ],
+                        "description": "The body's own verdict against its own low-battery limits."
+                      }
+                    },
+                    "required": [
+                      "source"
+                    ],
+                    "additionalProperties": false,
+                    "description": "What the body measured about its own power."
+                  },
+                  "posture": {
+                    "type": "string",
+                    "enum": [
+                      "upright",
+                      "tilted",
+                      "on_side",
+                      "held",
+                      "falling"
+                    ],
+                    "description": "How the body sits, from its own motion sensor."
+                  },
+                  "activity": {
+                    "type": "string",
+                    "enum": [
+                      "asleep",
+                      "awake",
+                      "talking",
+                      "moving"
+                    ],
+                    "description": "What the bot is doing. A hub keeps talking and moving in memory only and stores asleep or awake."
+                  },
+                  "place": {
+                    "type": "string",
+                    "pattern": "^(dock|[a-z0-9][a-z0-9_-]{0,63})$",
+                    "description": "The id of the room the bot believes it is in, from its place memory, or dock. Never coordinates, never a label. A hub keeps it in memory only and stores whether the bot is on its dock."
+                  },
+                  "link": {
+                    "type": "object",
+                    "properties": {
+                      "signal": {
+                        "type": "string",
+                        "enum": [
+                          "strong",
+                          "medium",
+                          "weak"
+                        ]
+                      },
+                      "path": {
+                        "type": "string",
+                        "enum": [
+                          "home",
+                          "away",
+                          "other"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "The bot's network link."
+                  },
+                  "health": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "ok",
+                          "warn",
+                          "fail"
+                        ]
+                      },
+                      "failing": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 40,
+                          "pattern": "^[a-z0-9][a-z0-9_]*$",
+                          "description": "The name of a check that is not ok, for example motors or power."
+                        },
+                        "maxItems": 8
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The verdict of the bot's own health checks."
+                  },
+                  "conditions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40,
+                      "pattern": "^[a-z0-9][a-z0-9_]*$",
+                      "description": "A motion condition name, for example low_battery or held."
+                    },
+                    "maxItems": 16,
+                    "description": "The motion conditions that are on right now, by their shared names."
+                  },
+                  "version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The bot program's version. Only on the first pulse after connect."
+                  },
+                  "boot_reason": {
+                    "type": "string",
+                    "maxLength": 32,
+                    "pattern": "^[a-z0-9][a-z0-9_]*$",
+                    "description": "Why the bot last started, for example power_on, crash or update. Only on the first pulse after connect."
+                  },
+                  "last_gasp": {
+                    "type": "string",
+                    "enum": [
+                      "critical_battery",
+                      "shutting_down",
+                      "updating"
+                    ],
+                    "description": "Set on the last pulse before the bot goes down on purpose or runs out of power, so the hub can say why it went quiet."
+                  }
+                },
+                "required": [
+                  "seq",
+                  "ts"
+                ],
+                "additionalProperties": false,
+                "description": "The one small status record every bot sends its hub: in full on connect and whenever a field changes, as a keepalive (seq and ts only) otherwise. Small enums and integers only. A field the body cannot measure is left out, never guessed. It names no person and carries nothing the robot senses about the home."
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Pulse accepted."
+          },
+          "400": {
+            "description": "Malformed pulse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in at all",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not a robot device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Home has no full pulse from this robot to hold a keepalive against",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices/me/firmware-update": {
       "get": {
         "tags": [
@@ -52735,6 +52967,10 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "offline_reason": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "reason_hint": {
                       "type": "string",
                       "nullable": true
@@ -52764,6 +53000,10 @@
                           "type": "boolean",
                           "nullable": true
                         },
+                        "critical": {
+                          "type": "boolean",
+                          "nullable": true
+                        },
                         "battery_level": {
                           "type": "number",
                           "nullable": true
@@ -52773,6 +53013,7 @@
                         "state",
                         "volts",
                         "low",
+                        "critical",
                         "battery_level"
                       ]
                     },
@@ -52811,6 +53052,32 @@
                     "firmware_version": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "posture": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "upright",
+                        "tilted",
+                        "on_side",
+                        "held",
+                        "falling",
+                        null
+                      ]
+                    },
+                    "docked": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "signal": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "strong",
+                        "medium",
+                        "weak",
+                        null
+                      ]
                     }
                   },
                   "required": [
@@ -52818,13 +53085,17 @@
                     "name",
                     "last_seen",
                     "offline_since",
+                    "offline_reason",
                     "reason_hint",
                     "online",
                     "power",
                     "health",
                     "activity",
                     "agent_version",
-                    "firmware_version"
+                    "firmware_version",
+                    "posture",
+                    "docked",
+                    "signal"
                   ]
                 }
               }
@@ -52887,6 +53158,15 @@
             "required": false,
             "name": "limit",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 1
+            },
+            "required": false,
+            "name": "days",
+            "in": "query"
           }
         ],
         "responses": {
@@ -52923,6 +53203,10 @@
                               "sample"
                             ]
                           },
+                          "reason": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "online": {
                             "type": "boolean"
                           },
@@ -52948,6 +53232,10 @@
                                 "type": "boolean",
                                 "nullable": true
                               },
+                              "critical": {
+                                "type": "boolean",
+                                "nullable": true
+                              },
                               "battery_level": {
                                 "type": "number",
                                 "nullable": true
@@ -52957,6 +53245,7 @@
                               "state",
                               "volts",
                               "low",
+                              "critical",
                               "battery_level"
                             ]
                           },
@@ -52995,17 +53284,79 @@
                           "firmware_version": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "posture": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "upright",
+                              "tilted",
+                              "on_side",
+                              "held",
+                              "falling",
+                              null
+                            ]
+                          },
+                          "docked": {
+                            "type": "boolean",
+                            "nullable": true
+                          },
+                          "signal": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "strong",
+                              "medium",
+                              "weak",
+                              null
+                            ]
                           }
                         },
                         "required": [
                           "at",
                           "kind",
+                          "reason",
                           "online",
                           "power",
                           "health",
                           "activity",
                           "agent_version",
-                          "firmware_version"
+                          "firmware_version",
+                          "posture",
+                          "docked",
+                          "signal"
+                        ]
+                      }
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "string"
+                          },
+                          "min_battery": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "max_battery": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "online_minutes": {
+                            "type": "integer"
+                          },
+                          "incidents": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "day",
+                          "min_battery",
+                          "max_battery",
+                          "online_minutes",
+                          "incidents"
                         ]
                       }
                     }

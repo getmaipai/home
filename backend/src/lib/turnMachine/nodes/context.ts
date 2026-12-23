@@ -64,6 +64,7 @@ import { chatModelReadsPictures, describePictures, loadPictureParts, picturePart
 import type { LlmImagePart } from "@/lib/llm";
 import { chatCatalogEntry } from "@/lib/modelCatalog";
 import { robotHealthLine } from "@/lib/robotHealth";
+import { robotStatusLines } from "@/lib/robotStatusHistory";
 import { historyLine, noPictureLine, robotSceneBlock, sceneContextLine, sceneFor, sceneTiming } from "@/lib/robotVision";
 import { sharedLookLineFor } from "@/lib/perception/sharedLook";
 import { justNowItems } from "@/lib/perception/justNow";
@@ -76,7 +77,7 @@ import { surfaceClassOf } from "@/lib/surfaceClass";
 import { carriesCrisisSignal } from "@/lib/safety";
 import { librarySnapshotDate } from "@/lib/retrieval/referenceReader";
 import { resolvePageContext } from "@/lib/pageContext";
-import { getDeviceById } from "@/lib/devices";
+import { listDevicesByKind, getDeviceById } from "@/lib/devices";
 import { getRobotCheckin } from "@/lib/robotCheckin";
 import { getDeviceState } from "@/lib/deviceStates";
 import { robotMoodItems } from "@/lib/robotMood";
@@ -382,6 +383,13 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       ];
       items.push({ id: "robot-status", text: lines.join("\n"), source: "page", subjects: [], disclosure: "child_ok" });
     }
+  }
+  // ROBOT-PULSE-01: where each robot stands, or since when and why it is offline, for "where is the robot" and "why did it go
+  // offline". Only when the person names a robot, so other turns carry nothing.
+  if (!state.bare && state.surface === "chat") {
+    const asked = input.utterance.toLowerCase();
+    const lines = /\brobots?\b/.test(asked) || listDevicesByKind("robot").some((robot) => asked.includes(robot.name.trim().toLowerCase())) ? robotStatusLines() : [];
+    if (lines.length > 0) items.push({ id: "robot-status-history", text: `Robot status (read-only record):\n${lines.join("\n")}`, source: "page", subjects: [], disclosure: "child_ok" });
   }
   // MOOD-01: the care mood a robot reported and its reason (no_care_days and the rest), for "why are you sad".
   if (!state.bare) items.push(...robotMoodItems(state.surface, state.deviceId));

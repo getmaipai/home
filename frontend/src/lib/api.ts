@@ -2511,9 +2511,11 @@ export const api = {
 
 type RobotStatusReading = {
   online: boolean;
-  power: { state: "plugged" | "battery" | "low" | "unknown" | null; volts: number | null; low: boolean | null; battery_level: number | null };
+  power: { state: "plugged" | "battery" | "low" | "unknown" | null; volts: number | null; low: boolean | null; critical?: boolean | null; battery_level: number | null };
   health: { state: "ok" | "warn" | "failed" | "unknown" | null; note: string | null };
   activity: string | null; agent_version: string | null; firmware_version: string | null;
+  // ROBOT-PULSE-01: from the robot's pulse; absent or null for a robot that sends none.
+  posture?: "upright" | "tilted" | "on_side" | "held" | "falling" | null; docked?: boolean | null; signal?: "strong" | "medium" | "weak" | null;
 };
-export type RobotStatus = RobotStatusReading & { device_id: string; name: string; last_seen: string | null; offline_since: string | null; reason_hint: string | null };
-export type RobotStatusEntry = RobotStatusReading & { at: string; kind: "online" | "offline" | "change" | "sample" };
+export type RobotStatus = RobotStatusReading & { device_id: string; name: string; last_seen: string | null; offline_since: string | null; offline_reason?: string | null; reason_hint: string | null };
+export type RobotStatusEntry = RobotStatusReading & { at: string; kind: "online" | "offline" | "change" | "sample"; reason?: string | null };

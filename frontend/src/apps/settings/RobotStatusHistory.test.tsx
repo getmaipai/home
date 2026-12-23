@@ -57,3 +57,22 @@ test("a failed load says what went wrong and what to do", async () => {
   const view = render(<RobotStatusHistory deviceId="r1" />);
   await waitFor(() => expect(view.getByRole("alert")).toBeTruthy());
 });
+
+test("a robot that sends a pulse shows how it sits, its dock and signal, and names a tip-over and why it went offline", async () => {
+  const pulse = { ...reading, power: { state: "battery", volts: 7.2, low: false, critical: false, battery_level: null }, posture: "upright", docked: true, signal: "strong" };
+  hub(
+    { device_id: "r1", name: "Rivet", online: false, last_seen: "2026-12-22T10:00:00.000Z", offline_since: "2026-12-22T10:00:00.000Z", offline_reason: "lost_wifi", reason_hint: "It most likely lost Wi-Fi.", ...pulse, posture: "on_side", docked: false, signal: "weak" },
+    [
+      { at: "2026-12-22T08:00:00.000Z", kind: "online", online: true, reason: null, ...pulse },
+      { at: "2026-12-22T09:00:00.000Z", kind: "change", online: true, reason: null, ...pulse, docked: false },
+      { at: "2026-12-22T09:30:00.000Z", kind: "change", online: true, reason: null, ...pulse, docked: false, posture: "on_side" },
+      { at: "2026-12-22T10:01:35.000Z", kind: "offline", online: false, reason: "lost_wifi", ...pulse, docked: false, posture: "on_side", signal: "weak" },
+    ],
+  );
+  const view = render(<RobotStatusHistory deviceId="r1" />);
+  await waitFor(() => expect(view.getByText("Last position and signal")).toBeTruthy());
+  expect(view.getByText("Off its dock · Lying on its side · Weak Wi-Fi")).toBeTruthy();
+  expect(view.getByText("Needs a hand")).toBeTruthy();
+  const rows = view.getByLabelText("Recent changes").querySelectorAll("[data-slot='item-title']");
+  expect([...rows].map((row) => row.textContent)).toEqual(["Went offline: lost Wi-Fi", "Tipped onto its side", "Left its dock", "Came online"]);
+});

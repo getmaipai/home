@@ -94,7 +94,7 @@ operatorRoutes.get("/diagnose/robots/:robot/history", (c) => {
   const limited = slow(c as never); if (limited) return limited;
   const device = findRobot(c.req.param("robot"));
   if (!device) return c.json({ error: ROBOT_NOT_FOUND }, 404);
-  const answer = historyAnswer(device, c.req.query("since"), c.req.query("limit"));
+  const answer = historyAnswer(device, c.req.query("since"), c.req.query("limit"), c.req.query("days"));
   return answer.ok ? c.json(answer.body) : c.json({ error: answer.error }, 400);
 });
 

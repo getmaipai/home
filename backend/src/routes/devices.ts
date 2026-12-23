@@ -26,6 +26,7 @@ import { forgetRobotSocketAddress, getDeviceState, getPendingMotorRebootOffer, g
 import { speakerAgeBand } from "@/lib/ageBand";
 import { countsPerDay, resetTuning, tunedOffsetMs } from "@/lib/robotAddressedLog";
 import { ROBOT_SELF_TUNE_KEY } from "@/settings/robotAddressedKeys";
+import { RobotPulse } from "@maipai/spec/gen/ts/robot-pulse.js";
 import { RobotState } from "@maipai/spec/gen/ts/robot-state.js";
 import { discoverRobots } from "@/lib/robotDiscovery";
 import { rotateRobotPassword, readRobotHostKey, RobotPasswordRotationError } from "@/lib/robotSsh";
@@ -52,7 +53,7 @@ import { robotSelfTestPartsFor } from "@/wire";
 import { RobotSelfTestResult } from "@maipai/spec/gen/ts/robot-self-test-result.js";
 import { forgetRobotHost } from "@/lib/robotHost";
 import { getRobotCheckin, recordRobotCheckin, type RobotCheckin } from "@/lib/robotCheckin";
-import { noteRobotCheckinStatus, noteRobotStateFrame } from "@/lib/robotStatusHistory";
+import { noteRobotCheckinStatus, noteRobotPulse, noteRobotStateFrame } from "@/lib/robotStatusHistory";
 import { apiError } from "@/lib/apiErrorCopy";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { attentionFor, noteRobotSpoke } from "@/lib/attentiveListening";
@@ -232,6 +233,27 @@ devicesRoutes.openapi(updateMyStateRoute, (c) => {
   noteRobotStateFrame(device.id, c.req.valid("json"));
   noteRobotPower(device.id, c.req.valid("json").power);
   noteRobotHealth(device.id, c.req.valid("json").health);
+  dispatchRobotNoticesInBackground();
+  return c.body(null, 204);
+});
+
+// ROBOT-PULSE-01: the robot's pulse (spec RobotPulse) on its own session. Full on connect and on a change, a keepalive otherwise.
+const pulseRoute = createRoute({
+  method: "put", path: "/me/pulse", tags: ["Devices"], summary: "Report this paired robot's pulse",
+  middleware: [requireDeviceSession("robot")] as const,
+  request: { body: { content: { "application/json": { schema: RobotPulse } } } },
+  responses: {
+    204: { description: "Pulse accepted." },
+    ...errorResponses({ 400: "Malformed pulse", 401: "Not signed in at all", 403: "Signed in, but not a robot device", 409: "Home has no full pulse from this robot to hold a keepalive against" }),
+  },
+});
+devicesRoutes.openapi(pulseRoute, (c) => {
+  const device = resolveRequestDevice(c);
+  if (!device) return c.json({ error: "Not signed in" }, 401);
+  recordRobotSocketAddress(c, device.id);
+  if (noteRobotPulse(device.id, c.req.valid("json")) === "send_full") {
+    return c.json({ error: "Home has no full pulse from this robot yet, so a keepalive says nothing. Send a full pulse." }, 409);
+  }
   dispatchRobotNoticesInBackground();
   return c.body(null, 204);
 });

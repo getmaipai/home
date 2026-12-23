@@ -1754,7 +1754,24 @@ export const robotStatusHistory = sqliteTable("robot_status_history", {
   activity: text("activity"),
   agentVersion: text("agent_version"),
   firmwareVersion: text("firmware_version"),
+  // ROBOT-PULSE-01: from the robot's pulse. Whether it is on its dock is stored, never the room (place memory P2).
+  posture: text("posture").$type<"upright" | "tilted" | "on_side" | "held" | "falling">(),
+  docked: integer("docked", { mode: "boolean" }),
+  signal: text("signal").$type<"strong" | "medium" | "weak">(),
+  powerCritical: integer("power_critical", { mode: "boolean" }),
+  // On an offline row: why, from the last pulse (a last gasp reason, battery_flat, lost_wifi or unknown).
+  reason: text("reason"),
 }, (table) => [index("robot_status_history_device_at_idx").on(table.deviceId, table.at)]);
+
+// ROBOT-PULSE-01: one row per robot per finished day, kept a year after the 30 days of history rows are gone.
+export const robotStatusDaily = sqliteTable("robot_status_daily", {
+  deviceId: text("device_id").notNull().references(() => devices.id, { onDelete: "cascade" }),
+  day: text("day").notNull(),
+  minBattery: real("min_battery"),
+  maxBattery: real("max_battery"),
+  onlineMinutes: integer("online_minutes").notNull(),
+  incidents: integer("incidents").notNull(),
+}, (table) => [primaryKey({ columns: [table.deviceId, table.day] })]);
 
 // Long-lived per-device credentials (lib/deviceTokens.ts, ported from the
 // archived legacy hub's deviceToken.ts, principle 8): a native/TV client

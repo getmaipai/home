@@ -34,7 +34,8 @@ import type { Database } from "bun:sqlite";
 // ROBOT-HIST-01: robot_status_history table
 // TASK-05: task_grants and task_grant_uses tables
 // HOME-11: trackers and tracker_rows tables
-export const CURRENT_SCHEMA_VERSION = 228;
+// ROBOT-PULSE-01: robot_status_history posture, docked, signal, power_critical, reason; robot_status_daily table
+export const CURRENT_SCHEMA_VERSION = 229;
 
 export class SchemaTooNewError extends Error {
   constructor(

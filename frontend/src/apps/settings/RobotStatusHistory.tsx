@@ -29,10 +29,44 @@ function when(stamp: string): string {
   return i18n._({ id: "{date} at {time}", message: "{date} at {time}", values: { date: formatDate(stamp), time: formatTime(stamp) } });
 }
 
+/** "On its dock · Lying on its side · Weak Wi-Fi": how the robot sits and how well it hears Home, from its pulse. Null when it sent none. */
+export function positionLine(reading: Pick<RobotStatus, "posture" | "docked" | "signal">): string | null {
+  const posture = reading.posture === "on_side" ? i18n._({ id: "Lying on its side", message: "Lying on its side" })
+    : reading.posture === "tilted" ? i18n._({ id: "Tilted", message: "Tilted" })
+    : reading.posture === "held" ? i18n._({ id: "Being held", message: "Being held" })
+    : reading.posture === "falling" ? i18n._({ id: "Falling", message: "Falling" })
+    : reading.posture === "upright" ? i18n._({ id: "Upright", message: "Upright" }) : null;
+  const dock = reading.docked === true ? i18n._({ id: "On its dock", message: "On its dock" }) : reading.docked === false ? i18n._({ id: "Off its dock", message: "Off its dock" }) : null;
+  const signal = reading.signal === "weak" ? i18n._({ id: "Weak Wi-Fi", message: "Weak Wi-Fi" })
+    : reading.signal === "medium" ? i18n._({ id: "Fair Wi-Fi", message: "Fair Wi-Fi" })
+    : reading.signal === "strong" ? i18n._({ id: "Strong Wi-Fi", message: "Strong Wi-Fi" }) : null;
+  const parts = [dock, posture, signal].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+/** Why it went offline, in two or three words, when its last pulse said. */
+function offlineLabel(reason: string | null | undefined): string {
+  if (reason === "critical_battery" || reason === "battery_flat") return i18n._({ id: "Went offline: battery ran flat", message: "Went offline: battery ran flat" });
+  if (reason === "lost_wifi") return i18n._({ id: "Went offline: lost Wi-Fi", message: "Went offline: lost Wi-Fi" });
+  if (reason === "shutting_down") return i18n._({ id: "Went offline: switched off", message: "Went offline: switched off" });
+  if (reason === "updating") return i18n._({ id: "Went offline: installing an update", message: "Went offline: installing an update" });
+  return i18n._({ id: "Went offline", message: "Went offline" });
+}
+
 /** What happened at this row, read against the row before it. */
 function kindLabel(entry: RobotStatusEntry, before: RobotStatusEntry | undefined): string {
-  if (entry.kind === "offline") return i18n._({ id: "Went offline", message: "Went offline" });
+  if (entry.kind === "offline") return offlineLabel(entry.reason);
   if (entry.kind === "online") return i18n._({ id: "Came online", message: "Came online" });
+  if (before && (entry.posture ?? null) !== (before.posture ?? null) && entry.posture) {
+    if (entry.posture === "on_side") return i18n._({ id: "Tipped onto its side", message: "Tipped onto its side" });
+    if (entry.posture === "falling") return i18n._({ id: "Fell", message: "Fell" });
+    if (entry.posture === "held") return i18n._({ id: "Was picked up", message: "Was picked up" });
+    if (entry.posture === "tilted") return i18n._({ id: "Was tilted", message: "Was tilted" });
+    return i18n._({ id: "Back upright", message: "Back upright" });
+  }
+  if (before && typeof entry.docked === "boolean" && typeof before.docked === "boolean" && entry.docked !== before.docked) {
+    return entry.docked ? i18n._({ id: "Went to its dock", message: "Went to its dock" }) : i18n._({ id: "Left its dock", message: "Left its dock" });
+  }
   const low = (row: RobotStatusEntry) => row.power.low === true || row.power.state === "low";
   if (before && low(entry) && !low(before)) return i18n._({ id: "Battery got low", message: "Battery got low" });
   if (before && entry.power.state !== before.power.state && entry.power.state === "plugged") return i18n._({ id: "Plugged in", message: "Plugged in" });
@@ -88,6 +122,13 @@ export function RobotStatusHistory({ deviceId }: { deviceId: string }) {
             </ItemContent>
             {status.power.low || status.power.state === "low" ? <Badge variant="destructive">{i18n._({ id: "Low", message: "Low" })}</Badge> : null}
           </Item>
+          {positionLine(status) ? <Item size="setting">
+            <ItemContent>
+              <ItemTitle>{status.online ? i18n._({ id: "Position and signal", message: "Position and signal" }) : i18n._({ id: "Last position and signal", message: "Last position and signal" })}</ItemTitle>
+              <ItemDescription>{positionLine(status)}</ItemDescription>
+            </ItemContent>
+            {status.posture === "on_side" || status.posture === "falling" ? <Badge variant="destructive">{i18n._({ id: "Needs a hand", message: "Needs a hand" })}</Badge> : null}
+          </Item> : null}
           <Item size="setting">
             <ItemContent>
               <ItemTitle>{i18n._({ id: "How long Home keeps this", message: "How long Home keeps this" })}</ItemTitle>

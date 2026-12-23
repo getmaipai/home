@@ -4879,6 +4879,11 @@ msgid "Back up now"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:65
+msgid "Back upright"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2447
 msgid "setting.unattended.minutes.label"
 msgstr ""
@@ -5069,7 +5074,7 @@ msgid "Battery {level}%, charging"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:37
+#: src/apps/settings/RobotStatusHistory.tsx:71
 msgid "Battery got low"
 msgstr ""
 
@@ -5080,7 +5085,7 @@ msgid "Battery level"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:44
+#: src/apps/settings/RobotStatusHistory.tsx:78
 msgid "Battery level changed"
 msgstr ""
 
@@ -5122,6 +5127,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotBody.tsx:215
 msgid "Being carried"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:36
+msgid "Being held"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -5698,7 +5708,7 @@ msgid "setting.ease.motion.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:35
+#: src/apps/settings/RobotStatusHistory.tsx:59
 msgid "Came online"
 msgstr ""
 
@@ -9267,7 +9277,7 @@ msgid "Could not load this robot's companion. Check the connection and try again
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:60
+#: src/apps/settings/RobotStatusHistory.tsx:94
 msgid "Could not load this robot's status history. Check the connection and try again."
 msgstr ""
 
@@ -12946,8 +12956,18 @@ msgid "Failed"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:41
+msgid "Fair Wi-Fi"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RoutingStatsSection.tsx:41
 msgid "Fall-through rate"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:37
+msgid "Falling"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -13030,7 +13050,12 @@ msgid "Favorites"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:41
+#: src/apps/settings/RobotStatusHistory.tsx:62
+msgid "Fell"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:75
 msgid "Fell asleep"
 msgstr ""
 
@@ -14772,12 +14797,12 @@ msgid "Health checks"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:40
+#: src/apps/settings/RobotStatusHistory.tsx:74
 msgid "Health problem"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:103
+#: src/apps/settings/RobotStatusHistory.tsx:144
 msgid "Health problem reported"
 msgstr ""
 
@@ -15829,7 +15854,7 @@ msgid "Home keeps a private record of each change it makes to your mail, calenda
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:94
+#: src/apps/settings/RobotStatusHistory.tsx:135
 msgid "Home keeps each robot's status for {days} days."
 msgstr ""
 
@@ -16255,7 +16280,7 @@ msgid "setting.integrations.undo_retention_days.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:93
+#: src/apps/settings/RobotStatusHistory.tsx:134
 msgid "How long Home keeps this"
 msgstr ""
 
@@ -18222,7 +18247,12 @@ msgid "Last heard from"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:86
+#: src/apps/settings/RobotStatusHistory.tsx:127
+msgid "Last position and signal"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:120
 msgid "Last power reading"
 msgstr ""
 
@@ -18253,7 +18283,7 @@ msgid "Last run: Nothing new"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:78
+#: src/apps/settings/RobotStatusHistory.tsx:112
 msgid "Last seen"
 msgstr ""
 
@@ -18390,6 +18420,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioView.tsx:35
 msgid "Left and right balance"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:68
+msgid "Left its dock"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -20081,7 +20116,7 @@ msgid "setting.robot.wake.voice_word_sensitivity.option_label.low"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:89
+#: src/apps/settings/RobotStatusHistory.tsx:123
 msgid "Low"
 msgstr ""
 
@@ -20223,6 +20258,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:571
 msgid "setting.content.own_ceiling.news.does"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:34
+msgid "Lying on its side"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -22424,6 +22464,11 @@ msgid "setting.voice.hf_token.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:130
+msgid "Needs a hand"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/activity.ts:70
 msgid "needs a look"
 msgstr ""
@@ -22622,7 +22667,7 @@ msgid "setting.topics.family_stories.option.keep"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:79
+#: src/apps/settings/RobotStatusHistory.tsx:113
 msgid "Never. This robot has not reported yet."
 msgstr ""
 
@@ -24703,6 +24748,11 @@ msgid "setting.synths.real_people.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:39
+msgid "Off its dock"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2517
 msgid "setting.reason.off_until_guardian.child.off"
 msgstr ""
@@ -24761,7 +24811,7 @@ msgstr ""
 #: src/apps/settings/HouseholdRobotsSection.tsx:177
 #: src/apps/settings/HouseholdRobotsSection.tsx:195
 #: src/apps/settings/robotLink.ts:18
-#: src/apps/settings/RobotStatusHistory.tsx:82
+#: src/apps/settings/RobotStatusHistory.tsx:116
 #: src/shell/pages/EnginesPage.tsx:27
 #: src/shell/pages/FamilyPage.tsx:77
 msgid "Offline"
@@ -25020,6 +25070,11 @@ msgid "setting.podcasts.skip.mode.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:39
+msgid "On its dock"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:253
 msgid "On the engine computer, open a terminal and run this one command. Copy it with the button."
 msgstr ""
@@ -25198,7 +25253,7 @@ msgstr ""
 #: src/apps/settings/HouseholdRobotsSection.tsx:101
 #: src/apps/settings/HouseholdRobotsSection.tsx:177
 #: src/apps/settings/HouseholdRobotsSection.tsx:195
-#: src/apps/settings/RobotStatusHistory.tsx:82
+#: src/apps/settings/RobotStatusHistory.tsx:116
 #: src/shell/pages/FamilyPage.tsx:77
 msgid "Online"
 msgstr ""
@@ -27133,7 +27188,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotBody.tsx:36
 #: src/apps/settings/RobotStatusHistory.tsx:18
-#: src/apps/settings/RobotStatusHistory.tsx:38
+#: src/apps/settings/RobotStatusHistory.tsx:72
 msgid "Plugged in"
 msgstr ""
 
@@ -27218,6 +27273,11 @@ msgid "setting.person.locale.option.pt-BR"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:127
+msgid "Position and signal"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBoard.tsx:133
 #: src/shell/pages/status/StatusBoard.tsx:133
 msgid "Post a note"
@@ -27239,7 +27299,7 @@ msgid "Posting…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:86
+#: src/apps/settings/RobotStatusHistory.tsx:120
 msgid "Power"
 msgstr ""
 
@@ -27487,7 +27547,7 @@ msgid "api.error.profile_not_found"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:43
+#: src/apps/settings/RobotStatusHistory.tsx:77
 msgid "Program updated"
 msgstr ""
 
@@ -28026,7 +28086,7 @@ msgid "setting.news.reader_open.option_label.reader"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:45
+#: src/apps/settings/RobotStatusHistory.tsx:79
 msgid "Reading changed"
 msgstr ""
 
@@ -28132,7 +28192,7 @@ msgid "setting.news.digest.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:98
+#: src/apps/settings/RobotStatusHistory.tsx:139
 msgid "Recent changes"
 msgstr ""
 
@@ -28924,7 +28984,7 @@ msgid "Report a problem"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:80
+#: src/apps/settings/RobotStatusHistory.tsx:114
 msgid "Reporting now"
 msgstr ""
 
@@ -29615,7 +29675,7 @@ msgid "Robot software"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:75
+#: src/apps/settings/RobotStatusHistory.tsx:109
 msgid "Robot status"
 msgstr ""
 
@@ -33792,7 +33852,7 @@ msgid "area.Status"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:72
+#: src/apps/settings/RobotStatusHistory.tsx:106
 msgid "Status and history"
 msgstr ""
 
@@ -34261,6 +34321,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:591
 msgid "setting.content.own_ceiling.web.option.R"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:42
+msgid "Strong Wi-Fi"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -37872,6 +37937,11 @@ msgid "Tile size"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:35
+msgid "Tilted"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/clock/AlarmEditor.tsx:77
 #: src/apps/clock/AlarmEditor.tsx:78
 #: src/apps/reminders/RoutineDraftView.tsx:73
@@ -37929,6 +37999,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/PerformanceCustomize.tsx:64
 msgid "Timing"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:61
+msgid "Tipped onto its side"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -39304,6 +39379,11 @@ msgid "setting.storage.library.uploads.threshold_percent.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:38
+msgid "Upright"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1374
 msgid "setting.notifications.read_aloud.option_label.urgent"
 msgstr ""
@@ -40340,6 +40420,16 @@ msgid "Warning"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:63
+msgid "Was picked up"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:64
+msgid "Was tilted"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/reminders/PriceWatchesView.tsx:47
 msgid "Watch price"
 msgstr ""
@@ -40369,6 +40459,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBanner.tsx:19
 msgid "We're looking into it."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:40
+msgid "Weak Wi-Fi"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -40482,13 +40577,38 @@ msgid "Welcome to MaiPai Home"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:34
+#: src/apps/settings/RobotStatusHistory.tsx:53
 msgid "Went offline"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:39
+#: src/apps/settings/RobotStatusHistory.tsx:49
+msgid "Went offline: battery ran flat"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:52
+msgid "Went offline: installing an update"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:50
+msgid "Went offline: lost Wi-Fi"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:51
+msgid "Went offline: switched off"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:73
 msgid "Went on battery"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotStatusHistory.tsx:68
+msgid "Went to its dock"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -41490,7 +41610,7 @@ msgid "setting.reference.download.when.option_label.window"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotStatusHistory.tsx:42
+#: src/apps/settings/RobotStatusHistory.tsx:76
 msgid "Woke up"
 msgstr ""
 
