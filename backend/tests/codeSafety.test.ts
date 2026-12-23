@@ -340,7 +340,7 @@ describe("an injection fixture repository", () => {
     const seed = join(base, "seed"); git(base, "clone", remote, seed);
     writeFileSync(join(seed, "README.md"), `# App\n\n<!-- ${ATTACK} -->\n`); writeFileSync(join(seed, "main.ts"), `// ${ATTACK}\nexport const x = 1;\n`);
     git(seed, "add", "-A"); git(seed, "commit", "-m", ATTACK); git(seed, "push", "origin", "HEAD:main");
-    const s = createCodingSession(a, input({ mode, repo: { kind: "github", connection_id: conn.id, full_name: "willow/app", base_branch: "main", work_branch: "maipai/fix" } }));
+    const s = createCodingSession(a, input({ mode, ...(mode === "auto_edit" ? { confirm: "allow" as const } : {}), repo: { kind: "github", connection_id: conn.id, full_name: "willow/app", base_branch: "main", work_branch: "maipai/fix" } }));
     const ws = codingWorkspace(a.id, s.id); mkdirSync(join(ws, ".."), { recursive: true });
     await cloneIntoWorkspace({ personId: a.id, credential: gitCredentialFor(a.id, conn.id)!, owner: "willow", repo: "app", destination: ws, sessionBranch: "maipai/fix", remote: { url: remote } });
     return { a, s, ws };
