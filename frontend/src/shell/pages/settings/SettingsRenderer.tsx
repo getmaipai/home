@@ -12,7 +12,6 @@ import { api, ApiError, type ResolvedSetting } from "@/lib/api";
 import type { KitSettingsKey } from "@/shell/pages/settings/settingsViewer";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
 import { errorLine } from "@/lib/hubReachability";
-import { StatusCard } from "@maipai/ui/src/elements/status-card";
 
 interface SettingsRendererProps {
   scope: "household" | "person" | "device";
@@ -97,7 +96,13 @@ export function SettingsRenderer({ scope, scopeValue, only, includeKeys, titleOv
     queryFn: () => overrides ? api.personOverrides(scopeValue.slice("person:".length)) : api.settingsValues(scopeValue, settingKey),
   });
 
-  const [writeError, setWriteError] = useState<string | null>(null);
+  // CHAT-12: a rejected save is shown beside its own field, keyed by setting key.
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const setFieldError = (key: string, message: string | null) =>
+    setFieldErrors((prev) => {
+      if (message === null) { if (!(key in prev)) return prev; const { [key]: _gone, ...rest } = prev; return rest; }
+      return { ...prev, [key]: message };
+    });
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [advancedOpen, setAdvancedOpen] = useState<Record<string, boolean>>({});
   const [removal, setRemoval] = useState<{ key: string; value: unknown; message: string } | null>(null);
@@ -108,7 +113,7 @@ export function SettingsRenderer({ scope, scopeValue, only, includeKeys, titleOv
 
   async function handleChange(key: string, value: unknown): Promise<boolean> {
     setPendingKey(key);
-    setWriteError(null);
+    setFieldError(key, null);
     try {
       let updated: ResolvedSetting;
       try { updated = await api.setSetting(scopeValue, key, value); }
@@ -126,7 +131,7 @@ export function SettingsRenderer({ scope, scopeValue, only, includeKeys, titleOv
       onSaved?.();
       return true;
     } catch (e) {
-      setWriteError(errorLine(e, i18n._({ id: "Could not save that change.", message: "Could not save that change." })));
+      setFieldError(key, errorLine(e, i18n._({ id: "Could not save that change.", message: "Could not save that change." })));
       return false;
     } finally {
       setPendingKey(null);
@@ -135,14 +140,14 @@ export function SettingsRenderer({ scope, scopeValue, only, includeKeys, titleOv
 
   async function handleReset(key: string) {
     setPendingKey(key);
-    setWriteError(null);
+    setFieldError(key, null);
     try {
       const restored = await api.resetSetting(scopeValue, key);
       replaceValue(restored);
       if (key === "persona.active_id" && selfPersonId) void queryClient.invalidateQueries({ queryKey: ["companion-avatar", selfPersonId] });
       onSaved?.();
     } catch (e) {
-      setWriteError(errorLine(e, "Could not reset that setting."));
+      setFieldError(key, errorLine(e, "Could not reset that setting."));
     } finally {
       setPendingKey(null);
     }
@@ -182,15 +187,14 @@ export function SettingsRenderer({ scope, scopeValue, only, includeKeys, titleOv
               const pending = removal;
               setRemoval(null);
               setPendingKey(pending.key);
-              setWriteError(null);
+              setFieldError(pending.key, null);
               try { replaceValue(await api.setSetting(scopeValue, pending.key, pending.value, true)); }
-              catch (e) { setWriteError(errorLine(e, i18n._({ id: "Could not save that change.", message: "Could not save that change." }))); }
+              catch (e) { setFieldError(pending.key, errorLine(e, i18n._({ id: "Could not save that change.", message: "Could not save that change." }))); }
               finally { setPendingKey(null); }
             }}>{i18n._({ id: "Confirm", message: "Confirm" })}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {writeError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={writeError} /> : null}
       <AsyncState
         data={data}
         error={error}
@@ -221,8 +225,8 @@ export function SettingsRenderer({ scope, scopeValue, only, includeKeys, titleOv
             <>
               {groups.map((group) => plainRows ? (
                 <div key={group.id} id={`settings-${group.id}`} className="flex flex-col divide-y divide-border">
-                  {group.basic.map((s) => <SettingField key={s.def.key} setting={labelOverrides[s.def.key] ? { ...s, def: { ...s.def, label: labelOverrides[s.def.key]! } } : s} onChange={(v) => handleChange(s.def.key, v)} onReset={() => handleReset(s.def.key)} disabled={pendingKey === s.def.key} selfPersonId={selfPersonId} optionsFrom={optionsFrom} />)}
-                  {group.advanced.map((s) => <SettingField key={s.def.key} setting={labelOverrides[s.def.key] ? { ...s, def: { ...s.def, label: labelOverrides[s.def.key]! } } : s} onChange={(v) => handleChange(s.def.key, v)} onReset={() => handleReset(s.def.key)} disabled={pendingKey === s.def.key} selfPersonId={selfPersonId} optionsFrom={optionsFrom} />)}
+                  {group.basic.map((s) => <SettingField key={s.def.key} setting={labelOverrides[s.def.key] ? { ...s, def: { ...s.def, label: labelOverrides[s.def.key]! } } : s} onChange={(v) => handleChange(s.def.key, v)} error={fieldErrors[s.def.key]} onEdit={() => setFieldError(s.def.key, null)} onReset={() => handleReset(s.def.key)} disabled={pendingKey === s.def.key} selfPersonId={selfPersonId} optionsFrom={optionsFrom} />)}
+                  {group.advanced.map((s) => <SettingField key={s.def.key} setting={labelOverrides[s.def.key] ? { ...s, def: { ...s.def, label: labelOverrides[s.def.key]! } } : s} onChange={(v) => handleChange(s.def.key, v)} error={fieldErrors[s.def.key]} onEdit={() => setFieldError(s.def.key, null)} onReset={() => handleReset(s.def.key)} disabled={pendingKey === s.def.key} selfPersonId={selfPersonId} optionsFrom={optionsFrom} />)}
                 </div>
               ) : (
                 <div
@@ -237,7 +241,7 @@ export function SettingsRenderer({ scope, scopeValue, only, includeKeys, titleOv
                     <h2 className="text-section font-semibold">{titleOverrides[group.id] ?? sectionTitle(group.id)}</h2>
                     <div className="flex flex-col divide-y divide-border">
                     {group.basic.map((s) => (
-                      <SettingField key={s.def.key} setting={s} onChange={(v) => handleChange(s.def.key, v)} onReset={() => handleReset(s.def.key)} disabled={pendingKey === s.def.key} selfPersonId={selfPersonId} optionsFrom={optionsFrom} />
+                      <SettingField key={s.def.key} setting={s} onChange={(v) => handleChange(s.def.key, v)} error={fieldErrors[s.def.key]} onEdit={() => setFieldError(s.def.key, null)} onReset={() => handleReset(s.def.key)} disabled={pendingKey === s.def.key} selfPersonId={selfPersonId} optionsFrom={optionsFrom} />
                     ))}
                     {group.advanced.length > 0 ? (
                       group.foldAdvanced && !advancedOpen[group.id] ? (
@@ -251,7 +255,7 @@ export function SettingsRenderer({ scope, scopeValue, only, includeKeys, titleOv
                       ) : (
                         <div className="flex flex-col divide-y divide-border border-t border-border pt-1">
                           {group.advanced.map((s) => (
-                            <SettingField key={s.def.key} setting={s} onChange={(v) => handleChange(s.def.key, v)} onReset={() => handleReset(s.def.key)} disabled={pendingKey === s.def.key} selfPersonId={selfPersonId} optionsFrom={optionsFrom} />
+                            <SettingField key={s.def.key} setting={s} onChange={(v) => handleChange(s.def.key, v)} error={fieldErrors[s.def.key]} onEdit={() => setFieldError(s.def.key, null)} onReset={() => handleReset(s.def.key)} disabled={pendingKey === s.def.key} selfPersonId={selfPersonId} optionsFrom={optionsFrom} />
                           ))}
                         </div>
                       )

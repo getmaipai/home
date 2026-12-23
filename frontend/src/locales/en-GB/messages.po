@@ -5660,9 +5660,9 @@ msgstr ""
 #: src/shell/pages/FilesPage.tsx:492
 #: src/shell/pages/MusicSongDetails.tsx:144
 #: src/shell/pages/PodcastSegmentsPage.tsx:45
-#: src/shell/pages/settings/SettingField.tsx:153
-#: src/shell/pages/settings/SettingField.tsx:279
-#: src/shell/pages/settings/SettingsRenderer.tsx:179
+#: src/shell/pages/settings/SettingField.tsx:169
+#: src/shell/pages/settings/SettingField.tsx:295
+#: src/shell/pages/settings/SettingsRenderer.tsx:184
 #: src/shell/pages/status/StatusBoard.tsx:72
 #: src/shell/pages/status/StatusComponents.tsx:161
 #: src/shell/pages/StorageMove.tsx:134
@@ -5866,7 +5866,7 @@ msgstr ""
 #: src/apps/settings/RobotPasswordSection.tsx:152
 #: src/apps/settings/SafetyChangesSection.tsx:53
 #: src/shell/pages/musicComposerMode.ts:122
-#: src/shell/pages/settings/SettingField.tsx:161
+#: src/shell/pages/settings/SettingField.tsx:177
 msgid "Change"
 msgstr ""
 
@@ -7894,7 +7894,7 @@ msgstr ""
 #: src/shell/components/DataTableRowActions.tsx:57
 #: src/shell/pages/PodcastSegmentsPage.tsx:43
 #: src/shell/pages/settings/HouseSettings.tsx:51
-#: src/shell/pages/settings/SettingsRenderer.tsx:189
+#: src/shell/pages/settings/SettingsRenderer.tsx:194
 #: src/shell/pages/UpdatesPage.tsx:322
 msgid "Confirm"
 msgstr ""
@@ -8871,7 +8871,7 @@ msgid "Could not load routing stats."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsRenderer.tsx:202
+#: src/shell/pages/settings/SettingsRenderer.tsx:206
 msgid "Could not load settings."
 msgstr ""
 
@@ -9505,8 +9505,8 @@ msgid "Could not save that answer. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsRenderer.tsx:129
-#: src/shell/pages/settings/SettingsRenderer.tsx:187
+#: src/shell/pages/settings/SettingsRenderer.tsx:134
+#: src/shell/pages/settings/SettingsRenderer.tsx:192
 msgid "Could not save that change."
 msgstr ""
 
@@ -15526,7 +15526,7 @@ msgid "area.Household sounds"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingField.tsx:259
+#: src/shell/pages/settings/SettingField.tsx:275
 msgid "Household storage cap"
 msgstr ""
 
@@ -16549,7 +16549,7 @@ msgid "setting.search.source_mode.wikimedia.option_label.inherit"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingField.tsx:215
+#: src/shell/pages/settings/SettingField.tsx:231
 msgid "Inheriting household hours"
 msgstr ""
 
@@ -18942,7 +18942,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsAreaPage.tsx:72
 #: src/shell/pages/settings/SettingsAreaPage.tsx:169
-#: src/shell/pages/settings/SettingsRenderer.tsx:203
+#: src/shell/pages/settings/SettingsRenderer.tsx:207
 msgid "Loading settings"
 msgstr ""
 
@@ -22735,7 +22735,7 @@ msgid "No settings match that search."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsRenderer.tsx:219
+#: src/shell/pages/settings/SettingsRenderer.tsx:223
 msgid "No settings yet."
 msgstr ""
 
@@ -23201,8 +23201,8 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotPasswordSection.tsx:75
 #: src/apps/settings/RobotPasswordSection.tsx:152
-#: src/shell/pages/settings/SettingField.tsx:125
-#: src/shell/pages/settings/SettingField.tsx:159
+#: src/shell/pages/settings/SettingField.tsx:141
+#: src/shell/pages/settings/SettingField.tsx:175
 msgid "Not set"
 msgstr ""
 
@@ -23243,7 +23243,7 @@ msgid "Not stated"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingField.tsx:252
+#: src/shell/pages/settings/SettingField.tsx:268
 msgid "Not supported in this hub version yet."
 msgstr ""
 
@@ -25142,7 +25142,7 @@ msgid "Paste it here. It looks like abcd-efgh-ijkl-mnop. Do not use your Apple A
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingField.tsx:132
+#: src/shell/pages/settings/SettingField.tsx:148
 msgid "Paste the new value"
 msgstr ""
 
@@ -27975,7 +27975,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/dashboard/ArrangeHome.tsx:126
-#: src/shell/pages/settings/SettingField.tsx:266
+#: src/shell/pages/settings/SettingField.tsx:282
 msgid "Reset to default"
 msgstr ""
 
@@ -28974,7 +28974,7 @@ msgstr ""
 #: src/apps/settings/VoiceLibraryBrowser.tsx:252
 #: src/shell/pages/MusicSongDetails.tsx:143
 #: src/shell/pages/MusicSpeechPage.tsx:110
-#: src/shell/pages/settings/SettingField.tsx:142
+#: src/shell/pages/settings/SettingField.tsx:158
 #: src/shell/pages/settings/WebSearchSettings.tsx:105
 msgid "Save"
 msgstr ""
@@ -29247,7 +29247,7 @@ msgstr ""
 #: src/apps/settings/SignInSecretSection.tsx:74
 #: src/shell/pages/MusicComposer.tsx:155
 #: src/shell/pages/MusicSpeechPage.tsx:110
-#: src/shell/pages/settings/SettingField.tsx:142
+#: src/shell/pages/settings/SettingField.tsx:158
 #: src/shell/pages/status/StatusBoard.tsx:114
 msgid "Saving…"
 msgstr ""
@@ -30168,9 +30168,9 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotPasswordSection.tsx:75
 #: src/apps/settings/RobotPasswordSection.tsx:152
-#: src/shell/pages/settings/SettingField.tsx:125
-#: src/shell/pages/settings/SettingField.tsx:159
-#: src/shell/pages/settings/SettingField.tsx:161
+#: src/shell/pages/settings/SettingField.tsx:141
+#: src/shell/pages/settings/SettingField.tsx:175
+#: src/shell/pages/settings/SettingField.tsx:177
 msgid "Set"
 msgstr ""
 
@@ -30745,7 +30745,7 @@ msgid "Show {count} up-to-date items"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsRenderer.tsx:249
+#: src/shell/pages/settings/SettingsRenderer.tsx:253
 msgid "Show {length} advanced settings"
 msgstr ""
 
@@ -33996,7 +33996,6 @@ msgstr ""
 #: src/shell/pages/ProjectsPage.tsx:137
 #: src/shell/pages/RepairsPage.tsx:124
 #: src/shell/pages/settings/SettingsAreaPage.tsx:275
-#: src/shell/pages/settings/SettingsRenderer.tsx:193
 #: src/shell/pages/SignInPage.tsx:212
 #: src/shell/pages/SoundExtras.tsx:82
 #: src/shell/pages/status/StatusBoard.tsx:41
@@ -35277,7 +35276,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:283
-#: src/shell/pages/settings/SettingField.tsx:276
+#: src/shell/pages/settings/SettingField.tsx:292
 msgid "The person may have grown attached to their AI companions. Turn them off with care. Their companion and personality data will be kept."
 msgstr ""
 
@@ -37135,7 +37134,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/TwoStepSignInSection.tsx:52
 #: src/apps/settings/UsersSection.tsx:284
-#: src/shell/pages/settings/SettingField.tsx:280
+#: src/shell/pages/settings/SettingField.tsx:296
 msgid "Turn off"
 msgstr ""
 
@@ -37216,7 +37215,7 @@ msgid "Turn these off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsRenderer.tsx:175
+#: src/shell/pages/settings/SettingsRenderer.tsx:180
 msgid "Turn this feature off?"
 msgstr ""
 
@@ -37724,7 +37723,7 @@ msgid "Until a date"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingField.tsx:185
+#: src/shell/pages/settings/SettingField.tsx:201
 msgid "Until storage runs low"
 msgstr ""
 
@@ -38043,7 +38042,7 @@ msgid "Use DuckDuckGo"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingField.tsx:215
+#: src/shell/pages/settings/SettingField.tsx:231
 msgid "Use household hours"
 msgstr ""
 

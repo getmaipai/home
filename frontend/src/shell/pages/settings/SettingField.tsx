@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { languageName, settingDoes, settingLabel, settingOptionLabel, settingOptionNote, settingReason, settingState } from "../../../lib/settingCopy";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { MergedSetting } from "@maipai/ui/src/settings/groupSettings";
 import type { ResolvedSetting } from "@/lib/api";
 import { titleCaseOption } from "@maipai/ui/src/settings/SettingField";
@@ -15,6 +15,7 @@ import { PersonMultiSelect } from "@/shell/pages/settings/PersonMultiSelect";
 import { LocationSetting } from "@/shell/pages/settings/placeAdapter";
 import { requestBrowserAlertPermission } from "@/shell/BrowserAlerts";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
+import { FieldError } from "@maipai/ui/src/dashboard/components/ui/field";
 import { formatBytes } from "@maipai/ui/src/format";
 
 /** SHELL-05's own per-key control: the registry-selector-to-primitive
@@ -50,10 +51,25 @@ interface SettingFieldProps {
    * Unused by every other selector. */
   selfPersonId?: string;
   optionsFrom?: Readonly<Record<string, readonly { value: string; label: string }[]>>;
+  /** CHAT-12: the plain-words reason this field's last save was rejected, drawn under the field (same shape as the kit row's `error`). */
+  error?: string;
+  /** Called when the person starts a new edit, so the host clears `error`. */
+  onEdit?: () => void;
 }
 
-export function SettingField({ setting, onChange, onReset, disabled, selfPersonId, optionsFrom }: SettingFieldProps) {
+export function SettingField({ setting, onChange: saveChange, onReset, disabled, selfPersonId, optionsFrom, error, onEdit }: SettingFieldProps) {
   const { def } = setting;
+  const onChange = (value: unknown) => { onEdit?.(); return saveChange(value); };
+  const errorId = useId();
+  const rowRef = useRef<HTMLDivElement>(null);
+  // The error line is linked to the field's control by aria-describedby.
+  useEffect(() => {
+    const control = rowRef.current?.querySelector<HTMLElement>("input, textarea, button[role=combobox], [role=switch], [role=combobox]");
+    if (!control || !error) return;
+    const before = control.getAttribute("aria-describedby");
+    control.setAttribute("aria-describedby", before ? `${before} ${errorId}` : errorId);
+    return () => { if (before) control.setAttribute("aria-describedby", before); else control.removeAttribute("aria-describedby"); };
+  }, [error, errorId]);
   const resolved = setting.resolved as MergedSetting["resolved"] & Pick<ResolvedSetting, "does" | "state" | "reason">;
   const [draft, setDraft] = useState<string>(String(resolved.value ?? ""));
   const canReset = resolved.source === "user";
@@ -205,7 +221,7 @@ export function SettingField({ setting, onChange, onReset, disabled, selfPersonI
           max={range?.max}
           value={draft}
           disabled={disabled}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => { setDraft(e.target.value); onEdit?.(); }}
           onBlur={commitDraft}
           aria-label={settingLabel(def)}
         />
@@ -219,14 +235,14 @@ export function SettingField({ setting, onChange, onReset, disabled, selfPersonI
         {def.key === "chat.talk_preferences" ? <><Textarea
           value={draft}
           disabled={disabled}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => { setDraft(e.target.value); onEdit?.(); }}
           onBlur={commitDraft}
           maxLength={600}
           aria-label={settingLabel(def)}
         />{def.help ? <ItemDescription clamp={false}>{def.help}</ItemDescription> : null}</> : <Input
           value={draft}
           disabled={disabled}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => { setDraft(e.target.value); onEdit?.(); }}
           onBlur={commitDraft}
           aria-label={settingLabel(def)}
         />}
@@ -267,7 +283,7 @@ export function SettingField({ setting, onChange, onReset, disabled, selfPersonI
           </Button>
         ) : null}
       </div>
-      <div className="w-full min-w-0 sm:w-auto sm:shrink-0">{control}</div>
+      <div ref={rowRef} className="w-full min-w-0 sm:w-auto sm:shrink-0">{control}{error ? <FieldError id={errorId}>{error}</FieldError> : null}</div>
     </div>
     <AlertDialog open={companionsOffOpen} onOpenChange={setCompanionsOffOpen}>
       <AlertDialogContent>
