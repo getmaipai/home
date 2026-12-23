@@ -1,7 +1,7 @@
 // Frigate events over Frigate's own websocket with a viewer sign-in (no broker), plus the signed-in session it uses.
 import { afterEach, expect, test } from "bun:test";
 import { createFrigateIngest, frigateIngestStatus } from "@/lib/perception/frigateMqtt";
-import { createFrigateSession } from "@/lib/perception/frigateSession";
+import { createFrigateSession, type FrigateHttpResult } from "@/lib/perception/frigateSession";
 import { createLanFetch } from "@/lib/lanFetch";
 
 type FakeSocket = { url: string; headers: Record<string, string>; sent: string[]; send(x: string): void; close(): void; onopen?: () => void; onmessage?: (event: { data: string }) => void; onclose?: () => void };
@@ -18,7 +18,7 @@ function setup(opts: { frigateLogin?: string; role?: string; loginStatus?: numbe
   const requests: any[] = []; const http: any[] = []; const catchups: number[] = [];
   const ingest = createFrigateIngest({
     settings: () => ({ url: "http://192.168.1.23:8971", mqttUrl, login: "", frigateLogin }),
-    sessionHttp: async (path: string, init: any) => {
+    sessionHttp: async (path: string, init: any): Promise<FrigateHttpResult> => {
       http.push({ path, init });
       if (path === "/api/login") return loginStatus === 200 ? { ok: true, status: 200, text: "", headers: { "set-cookie": "frigate_token=abc; HttpOnly" }, truncated: false } : { ok: true, status: loginStatus, text: "", headers: {}, truncated: false };
       if (path === "/api/profile") return { ok: true, status: 200, text: JSON.stringify({ role }), headers: {}, truncated: false };

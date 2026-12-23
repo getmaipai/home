@@ -90,8 +90,9 @@ export async function runCameraEventsTool(input: HouseholdRunInput): Promise<Hou
   const down = () => refuse("I could not read the camera server.", "unavailable", "failed");
   const getJson = async (path: string): Promise<unknown | null> => {
     const result = await session.request(path, { headers: { accept: "application/json" } });
-    if (!result.ok || result.status < 200 || result.status >= 300 || result.truncated) return null;
-    try { return JSON.parse(result.text); } catch { return null; }
+    const status = result.status ?? 0;
+    if (!result.ok || status < 200 || status >= 300 || result.truncated) return null;
+    try { return JSON.parse(result.text ?? ""); } catch { return null; }
   };
   const taint = runTaint([{ source: "account" }], input.conversationTaint);
 

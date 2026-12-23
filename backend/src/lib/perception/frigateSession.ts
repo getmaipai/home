@@ -5,7 +5,9 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { FRIGATE_LOGIN_KEY, FRIGATE_URL_KEY } from "@/settings/householdServiceKeys";
 
 export type FrigateHttpResult = { ok: boolean; status?: number; text?: string; bytes?: Uint8Array; truncated?: boolean; headers?: Record<string, string>; kind?: string };
-export type FrigateSessionDeps = { http?: (path: string, init?: { method?: "GET" | "POST"; headers?: Record<string, string>; body?: string }) => Promise<FrigateHttpResult>; url?: () => string; login?: () => string };
+type HttpInit = { method?: "GET" | "POST"; headers?: Record<string, string>; body?: string };
+type Http = (path: string, init?: HttpInit) => Promise<FrigateHttpResult>;
+export type FrigateSessionDeps = { http?: Http; url?: () => string; login?: () => string };
 
 export function createFrigateSession(deps: FrigateSessionDeps = {}) {
   const url = deps.url ?? (() => String(getHouseholdSettingValue(FRIGATE_URL_KEY) ?? ""));
@@ -14,17 +16,17 @@ export function createFrigateSession(deps: FrigateSessionDeps = {}) {
   /** Only an address the LAN guard approved, with the port it resolved (Frigate's default when none is typed). */
   const guardedAddress = () => { const conn = address(); return conn.ok ? { host: conn.host, port: conn.port } : null; };
   let cookie: string | null = null;
-  const signIn = async () => {
+  const signIn = async (): Promise<FrigateHttpResult> => {
     const conn = address(); if (!conn.ok) return { ok: false, status: 0 } as FrigateHttpResult;
     const value = login(); const split = value.indexOf(":"); if (split < 1) return { ok: false, status: 401 } as FrigateHttpResult;
-    const request = deps.http ?? ((path, init) => conn.lanFetch(path, init));
+    const request: Http = deps.http ?? ((path, init) => conn.lanFetch(path, init));
     const r = await request("/api/login", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ user: value.slice(0, split), password: value.slice(split + 1) }) });
     const raw = r.headers?.["set-cookie"] ?? ""; const found = /(?:^|[,;\s])?(frigate_token=[^;,]+)/.exec(raw); cookie = r.ok && r.status === 200 ? found?.[1] ?? null : null;
     return r;
   };
-  const request = async (path: string, init: { method?: "GET" | "POST"; headers?: Record<string, string>; body?: string } = {}) => {
+  const request = async (path: string, init: HttpInit = {}): Promise<FrigateHttpResult> => {
     const conn = address(path.endsWith("latest.jpg?h=720")); if (!conn.ok) return { ok: false, kind: "refused" } as FrigateHttpResult;
-    const http = deps.http ?? ((p, i) => conn.lanFetch(p, i));
+    const http: Http = deps.http ?? ((p, i) => conn.lanFetch(p, i));
     // No Frigate sign-in set: a plain request, exactly as before sign-in support (an older Frigate with auth off).
     if (!login().includes(":")) return http(path, init);
     if (!cookie) { const auth = await signIn(); if (!auth.ok || auth.status !== 200 || !cookie) return auth; }
