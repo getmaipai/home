@@ -63260,6 +63260,1418 @@
         }
       }
     },
+    "/api/trackers": {
+      "get": {
+        "tags": [
+          "Trackers"
+        ],
+        "summary": "Every tracker I can see: the household's, plus my own personal ones",
+        "responses": {
+          "200": {
+            "description": "The trackers, oldest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "household",
+                          "person"
+                        ],
+                        "description": "household: everyone reads it. person: only you."
+                      },
+                      "owner_person_id": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "columns": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "The column's id; a cell is stored under it."
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "text",
+                                "number",
+                                "check",
+                                "date",
+                                "person"
+                              ],
+                              "description": "What a column holds: text, number, check (a yes or no box), date (YYYY-MM-DD) or person (one of the household)."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "kind"
+                          ]
+                        }
+                      },
+                      "row_count": {
+                        "type": "integer"
+                      },
+                      "can_edit": {
+                        "type": "boolean",
+                        "description": "You may change this tracker's columns and text. False for a child or guest."
+                      },
+                      "can_check": {
+                        "type": "boolean",
+                        "description": "You may tick its check cells."
+                      },
+                      "provenance": {
+                        "type": "string"
+                      },
+                      "created_at": {
+                        "type": "string"
+                      },
+                      "updated_at": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "scope",
+                      "owner_person_id",
+                      "title",
+                      "columns",
+                      "row_count",
+                      "can_edit",
+                      "can_check",
+                      "provenance",
+                      "created_at",
+                      "updated_at"
+                    ],
+                    "description": "One tracker."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Trackers"
+        ],
+        "summary": "Make a tracker, from columns or from a starter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "Up to 80 characters. A starter supplies its own when left out."
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "An existing column's id, to keep it when renaming or reordering. Leave out for a new column."
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "Up to 40 characters."
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "text",
+                            "number",
+                            "check",
+                            "date",
+                            "person"
+                          ],
+                          "description": "What a column holds: text, number, check (a yes or no box), date (YYYY-MM-DD) or person (one of the household)."
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "kind"
+                      ]
+                    },
+                    "maxItems": 12,
+                    "description": "1 to 12 columns. A starter supplies its own when left out."
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "household",
+                      "person"
+                    ],
+                    "description": "household: everyone reads it. person: only you."
+                  },
+                  "starter": {
+                    "type": "string",
+                    "enum": [
+                      "chore_chart",
+                      "habit_tracker"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new tracker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "scope": {
+                      "type": "string",
+                      "enum": [
+                        "household",
+                        "person"
+                      ],
+                      "description": "household: everyone reads it. person: only you."
+                    },
+                    "owner_person_id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The column's id; a cell is stored under it."
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "text",
+                              "number",
+                              "check",
+                              "date",
+                              "person"
+                            ],
+                            "description": "What a column holds: text, number, check (a yes or no box), date (YYYY-MM-DD) or person (one of the household)."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "kind"
+                        ]
+                      }
+                    },
+                    "row_count": {
+                      "type": "integer"
+                    },
+                    "can_edit": {
+                      "type": "boolean",
+                      "description": "You may change this tracker's columns and text. False for a child or guest."
+                    },
+                    "can_check": {
+                      "type": "boolean",
+                      "description": "You may tick its check cells."
+                    },
+                    "provenance": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "scope",
+                    "owner_person_id",
+                    "title",
+                    "columns",
+                    "row_count",
+                    "can_edit",
+                    "can_check",
+                    "provenance",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One tracker."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A cap or a value is wrong (the answer says which, in plain words)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest may only check things off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such tracker or row, or it is another person's personal tracker",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trackers/starters": {
+      "get": {
+        "tags": [
+          "Trackers"
+        ],
+        "summary": "The ready-made trackers (a chore chart and a habit tracker)",
+        "responses": {
+          "200": {
+            "description": "The starters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "household",
+                          "person"
+                        ],
+                        "description": "household: everyone reads it. person: only you."
+                      },
+                      "columns": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "text",
+                                "number",
+                                "check",
+                                "date",
+                                "person"
+                              ],
+                              "description": "What a column holds: text, number, check (a yes or no box), date (YYYY-MM-DD) or person (one of the household)."
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "kind"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title",
+                      "scope",
+                      "columns"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trackers/{id}": {
+      "get": {
+        "tags": [
+          "Trackers"
+        ],
+        "summary": "One tracker with its rows",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The tracker's id.",
+              "example": "tracker-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The tracker's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tracker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "scope": {
+                      "type": "string",
+                      "enum": [
+                        "household",
+                        "person"
+                      ],
+                      "description": "household: everyone reads it. person: only you."
+                    },
+                    "owner_person_id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The column's id; a cell is stored under it."
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "text",
+                              "number",
+                              "check",
+                              "date",
+                              "person"
+                            ],
+                            "description": "What a column holds: text, number, check (a yes or no box), date (YYYY-MM-DD) or person (one of the household)."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "kind"
+                        ]
+                      }
+                    },
+                    "row_count": {
+                      "type": "integer"
+                    },
+                    "can_edit": {
+                      "type": "boolean",
+                      "description": "You may change this tracker's columns and text. False for a child or guest."
+                    },
+                    "can_check": {
+                      "type": "boolean",
+                      "description": "You may tick its check cells."
+                    },
+                    "provenance": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "position": {
+                            "type": "integer"
+                          },
+                          "cells": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "boolean"
+                                }
+                              ]
+                            }
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "updated_at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "position",
+                          "cells",
+                          "created_at",
+                          "updated_at"
+                        ],
+                        "description": "One row."
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "scope",
+                    "owner_person_id",
+                    "title",
+                    "columns",
+                    "row_count",
+                    "can_edit",
+                    "can_check",
+                    "provenance",
+                    "created_at",
+                    "updated_at",
+                    "rows"
+                  ],
+                  "description": "A tracker with its rows, in order."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such tracker or row, or it is another person's personal tracker",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Trackers"
+        ],
+        "summary": "Rename a tracker or change its columns",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The tracker's id.",
+              "example": "tracker-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The tracker's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "An existing column's id, to keep it when renaming or reordering. Leave out for a new column."
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "Up to 40 characters."
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "text",
+                            "number",
+                            "check",
+                            "date",
+                            "person"
+                          ],
+                          "description": "What a column holds: text, number, check (a yes or no box), date (YYYY-MM-DD) or person (one of the household)."
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "kind"
+                      ]
+                    },
+                    "maxItems": 12,
+                    "description": "The whole column list in order. A column left out is dropped with its cells; a column's kind cannot change."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The tracker after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "scope": {
+                      "type": "string",
+                      "enum": [
+                        "household",
+                        "person"
+                      ],
+                      "description": "household: everyone reads it. person: only you."
+                    },
+                    "owner_person_id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The column's id; a cell is stored under it."
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "text",
+                              "number",
+                              "check",
+                              "date",
+                              "person"
+                            ],
+                            "description": "What a column holds: text, number, check (a yes or no box), date (YYYY-MM-DD) or person (one of the household)."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "kind"
+                        ]
+                      }
+                    },
+                    "row_count": {
+                      "type": "integer"
+                    },
+                    "can_edit": {
+                      "type": "boolean",
+                      "description": "You may change this tracker's columns and text. False for a child or guest."
+                    },
+                    "can_check": {
+                      "type": "boolean",
+                      "description": "You may tick its check cells."
+                    },
+                    "provenance": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "scope",
+                    "owner_person_id",
+                    "title",
+                    "columns",
+                    "row_count",
+                    "can_edit",
+                    "can_check",
+                    "provenance",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One tracker."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A cap or a value is wrong (the answer says which, in plain words)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest may only check things off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such tracker or row, or it is another person's personal tracker",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Trackers"
+        ],
+        "summary": "Delete a tracker",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The tracker's id.",
+              "example": "tracker-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The tracker's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest may only check things off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such tracker or row, or it is another person's personal tracker",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trackers/{id}/rows": {
+      "post": {
+        "tags": [
+          "Trackers"
+        ],
+        "summary": "Add a row (up to 500)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The tracker's id.",
+              "example": "tracker-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The tracker's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cells": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
+                    },
+                    "description": "Column id (or column name) to value; null clears a cell. Text is up to 500 characters."
+                  }
+                },
+                "required": [
+                  "cells"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "position": {
+                      "type": "integer"
+                    },
+                    "cells": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "position",
+                    "cells",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One row."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A cap or a value is wrong (the answer says which, in plain words)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest may only check things off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such tracker or row, or it is another person's personal tracker",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trackers/{id}/rows/{rowId}": {
+      "patch": {
+        "tags": [
+          "Trackers"
+        ],
+        "summary": "Change cells of a row (a child or guest may only set check cells)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The tracker's id.",
+              "example": "tracker-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The tracker's id.",
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The row's id.",
+              "example": "trow-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The row's id.",
+            "name": "rowId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cells": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
+                    },
+                    "description": "Column id (or column name) to value; null clears a cell. Text is up to 500 characters."
+                  }
+                },
+                "required": [
+                  "cells"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The row after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "position": {
+                      "type": "integer"
+                    },
+                    "cells": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "position",
+                    "cells",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One row."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A cap or a value is wrong (the answer says which, in plain words)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest may only check things off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such tracker or row, or it is another person's personal tracker",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Trackers"
+        ],
+        "summary": "Delete a row (restore brings it back)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The tracker's id.",
+              "example": "tracker-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The tracker's id.",
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The row's id.",
+              "example": "trow-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The row's id.",
+            "name": "rowId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest may only check things off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such tracker or row, or it is another person's personal tracker",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trackers/{id}/rows/{rowId}/restore": {
+      "post": {
+        "tags": [
+          "Trackers"
+        ],
+        "summary": "Undo a row delete",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The tracker's id.",
+              "example": "tracker-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The tracker's id.",
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The row's id.",
+              "example": "trow-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The row's id.",
+            "name": "rowId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The row, back in its place.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "position": {
+                      "type": "integer"
+                    },
+                    "cells": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "position",
+                    "cells",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One row."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A cap or a value is wrong (the answer says which, in plain words)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest may only check things off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such tracker or row, or it is another person's personal tracker",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trackers/{id}/export.csv": {
+      "get": {
+        "tags": [
+          "Trackers"
+        ],
+        "summary": "Download a tracker as CSV",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The tracker's id.",
+              "example": "tracker-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The tracker's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A CSV file (Content-Disposition: attachment), a header row of the column names and one line per row.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such tracker or row, or it is another person's personal tracker",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/turn-schedules/grant-kinds": {
       "get": {
         "tags": [

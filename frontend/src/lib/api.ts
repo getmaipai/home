@@ -35,6 +35,15 @@ export type { CameraAlertRule } from "@maipai/spec/gen/ts/camera-alert-rule.js";
 
 export type CameraAlertPreview = { result: number; send: boolean; reason: string; text: string };
 
+/** HOME-11: a tracker is a small table the household (or one person) keeps. Cells are keyed by column id. */
+export type TrackerKind = "text" | "number" | "check" | "date" | "person";
+export type TrackerColumnView = { id: string; name: string; kind: TrackerKind };
+export type TrackerCells = Record<string, string | number | boolean>;
+export type TrackerView = { id: string; scope: "household" | "person"; owner_person_id: string; title: string; columns: TrackerColumnView[]; row_count: number; can_edit: boolean; can_check: boolean; provenance: string; created_at: string; updated_at: string };
+export type TrackerRowView = { id: string; position: number; cells: TrackerCells; created_at: string; updated_at: string };
+export type TrackerDetail = TrackerView & { rows: TrackerRowView[] };
+export type TrackerCreateBody = { title?: string; columns?: { name: string; kind: TrackerKind }[]; scope?: "household" | "person"; starter?: "chore_chart" | "habit_tracker" };
+
 export type HouseScheduleItem = { id: string; what: string; when: string; state: "active" | "paused"; note: string | null };
 export type McpConnectorView = { id: string; name: string; enabled: boolean; transport: { kind: "http"; url: string } | { kind: "stdio"; command: string; args: string[] }; pins: Record<string, string>; tools: { name: string; description: string; changed: boolean; approved: boolean }[]; has_token: boolean; preset: string | null; installed: boolean | null };
 /** One row of GET /api/settings/connectors/presets: a ready-made connector shape the hub knows how to launch. */
@@ -1388,6 +1397,15 @@ export const api = {
   editPersonalWatch: (id: string, body: Partial<Omit<WatchFieldsBody, "source">>) => request<{ ok: true }>(`/api/personal-watches/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) }),
   pausePersonalWatch: (id: string, paused: boolean) => request<{ ok: true }>(`/api/personal-watches/${encodeURIComponent(id)}/pause`, { method: "POST", body: JSON.stringify({ paused }) }),
   stopPersonalWatch: (id: string) => request<{ ok: true }>(`/api/personal-watches/${encodeURIComponent(id)}/stop`, { method: "POST" }),
+  trackers: () => request<TrackerView[]>("/api/trackers"),
+  tracker: (id: string) => request<TrackerDetail>(`/api/trackers/${encodeURIComponent(id)}`),
+  createTracker: (body: TrackerCreateBody) => request<TrackerView>("/api/trackers", { method: "POST", body: JSON.stringify(body) }),
+  renameTracker: (id: string, title: string) => request<TrackerView>(`/api/trackers/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ title }) }),
+  deleteTracker: (id: string) => request<{ id: string }>(`/api/trackers/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  addTrackerRow: (id: string, cells: Record<string, string | number | boolean | null> = {}) => request<TrackerRowView>(`/api/trackers/${encodeURIComponent(id)}/rows`, { method: "POST", body: JSON.stringify({ cells }) }),
+  setTrackerCells: (id: string, rowId: string, cells: Record<string, string | number | boolean | null>) => request<TrackerRowView>(`/api/trackers/${encodeURIComponent(id)}/rows/${encodeURIComponent(rowId)}`, { method: "PATCH", body: JSON.stringify({ cells }) }),
+  deleteTrackerRow: (id: string, rowId: string) => request<{ id: string }>(`/api/trackers/${encodeURIComponent(id)}/rows/${encodeURIComponent(rowId)}`, { method: "DELETE" }),
+  restoreTrackerRow: (id: string, rowId: string) => request<TrackerRowView>(`/api/trackers/${encodeURIComponent(id)}/rows/${encodeURIComponent(rowId)}/restore`, { method: "POST" }),
   pauseScheduledJob: (id: string, paused: boolean) => request<{ ok: true }>(`/api/scheduled-jobs/${encodeURIComponent(id)}/pause`, { method: "POST", body: JSON.stringify({ paused }) }),
   deleteScheduledJob: (id: string) => request<{ ok: true }>(`/api/scheduled-jobs/${encodeURIComponent(id)}`, { method: "DELETE" }),
   doneComingUp: (id: string) => request<{ ok: true }>(`/api/coming-up/${encodeURIComponent(id)}/done`, { method: "POST" }),

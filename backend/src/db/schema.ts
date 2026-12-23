@@ -3519,3 +3519,32 @@ export const taskGrantUses = sqliteTable("task_grant_uses", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 }, (t) => [index("task_grant_uses_task_idx").on(t.taskId)]);
+
+// HOME-11: household mini apps that keep data. A tracker is a small table the household (or one person) keeps: ordered typed columns
+// (JSON: [{ id, name, kind }], kind text | number | check | date | person) and rows of cell values keyed by column id. Home-only records
+// with id, provenance ("hub" or "chat") and clock stamp from the first write; deletes are soft so a removed row can be brought back (Undo).
+// A personal tracker belongs to `owner_person_id` alone (not even an admin reads it); a household one is read by everyone.
+export const trackers = sqliteTable("trackers", {
+  id: text("id").primaryKey(),
+  scope: text("scope", { enum: ["household", "person"] }).notNull(),
+  ownerPersonId: text("owner_person_id").notNull().references(() => people.id),
+  title: text("title").notNull(),
+  columns: text("columns").notNull(),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  deletedAt: text("deleted_at"),
+}, (t) => [index("trackers_owner_idx").on(t.ownerPersonId)]);
+
+export const trackerRows = sqliteTable("tracker_rows", {
+  id: text("id").primaryKey(),
+  trackerId: text("tracker_id").notNull().references(() => trackers.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  cells: text("cells").notNull(),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  deletedAt: text("deleted_at"),
+}, (t) => [index("tracker_rows_tracker_idx").on(t.trackerId, t.position)]);

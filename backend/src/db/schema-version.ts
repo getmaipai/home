@@ -33,7 +33,8 @@ import type { Database } from "bun:sqlite";
 // TASK-10: personal_watches title, what_to_check, every_hours, daily_cap, paused_at
 // ROBOT-HIST-01: robot_status_history table
 // TASK-05: task_grants and task_grant_uses tables
-export const CURRENT_SCHEMA_VERSION = 227;
+// HOME-11: trackers and tracker_rows tables
+export const CURRENT_SCHEMA_VERSION = 228;
 
 export class SchemaTooNewError extends Error {
   constructor(

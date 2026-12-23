@@ -357,3 +357,18 @@ export function newLoraId(): string {
 export function newCreationId(): string {
   return `crt-${randomSuffix(10)}`;
 }
+
+/** HOME-11: a household tracker (Home-only record, no spec shape). */
+export function newTrackerId(): string {
+  return `tracker-${randomSuffix(10)}`;
+}
+
+/** HOME-11: one row of a tracker. */
+export function newTrackerRowId(): string {
+  return `trow-${randomSuffix(10)}`;
+}
+
+/** HOME-11: a tracker column keeps this id when it is renamed, so its cells stay with it. */
+export function newTrackerColumnId(): string {
+  return `col-${randomSuffix(6)}`;
+}

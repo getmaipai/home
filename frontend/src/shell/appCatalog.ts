@@ -30,6 +30,8 @@ export const APP_CATALOG: readonly AppEntry[] = [
   // ACTIVITY-PAGE-01: the viewer's own jobs and status messages across apps (RULES.md S6, the Activity row). A guest has no entry.
   { to: "/activity", icon: "activity", label: "Activity", description: "What is being made, what finished and what needs a look.", category: "Everyday", keywords: ["jobs", "progress", "making", "status", "finished", "videos", "pictures", "songs", "history"] },
   { to: "/scheduled", icon: "calendar", label: "Scheduled", description: "Everything set to run later: schedules, watches, routines and reminders.", category: "Everyday", keywords: ["schedule", "routine", "watch", "repeat", "automation"] },
+  // HOME-11: household mini apps that keep data (a chore chart, a habit tracker).
+  { to: "/trackers", icon: "layout-list", label: "Trackers", description: "Keep a chore chart, a habit tracker or any small table, for the household or just you.", category: "Everyday", keywords: ["chore", "chart", "habit", "table", "tracker", "list", "chores"] },
   // HOME-08: the adults' notes (Routes hides the entry and the page for everyone else).
   { to: "/notes", icon: "square-pen", label: "Notes", description: "Write, search and keep your notes, privately on your hub.", category: "Everyday", keywords: ["notes", "write", "markdown", "journal", "checklist", "capture", "wiki"] },
   { to: "/clock", icon: "clock", label: "Clock", description: "The time, alarms and timers.", category: "Everyday", keywords: ["time", "alarm", "timer", "stopwatch"] },

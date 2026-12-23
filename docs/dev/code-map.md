@@ -340,6 +340,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/setup/StorageStep.tsx` | placementLine, StorageStep |
 | `frontend/src/apps/setup/TalkCheck.tsx` | TalkCheck |
 | `frontend/src/apps/setup/WebSearchStep.tsx` | WebSearchStep |
+| `frontend/src/apps/trackers/TrackerCells.tsx` | CELL_MAX, TrackerCell |
+| `frontend/src/apps/trackers/TrackerList.tsx` | TrackerList |
+| `frontend/src/apps/trackers/TrackerPage.tsx` | TrackerPage |
+| `frontend/src/apps/trackers/TrackerTable.tsx` | TrackerTable |
+| `frontend/src/apps/trackers/TrackersPage.tsx` | TrackersPage |
 | `frontend/src/lib/draft/DraftControls.tsx` | DraftControls |
 | `frontend/src/lib/media/micGate.tsx` | useMicGate, micDeviceSteps, micFixSteps, micHelp |
 | `frontend/src/shell/ActivityBell.tsx` | activityPopoverItems, activityRunningLabel, activityMetersFromSummary, activityBlocked, useRunStatus, useActivityPopoverProps |
@@ -1952,6 +1957,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/topicPrompt.ts` | topicBlockFor, topicBlockForTurn, withTopicBlock, topicMessages, topicMessagesForId |
 | `backend/src/lib/topicStances.ts` | resolveTopicStances, topicStancesForPerson |
 | `backend/src/lib/totp.ts` | beginEnrollment, verifyEnrollment, isTotpEnabled, verifyTotp, disableTotp |
+| `backend/src/lib/trackerStore.ts` | TRACKER_MAX, TRACKER_ROWS_MAX, TRACKER_COLUMNS_MAX, TRACKER_CELL_MAX, TRACKER_TITLE_MAX, TRACKER_COLUMN_NAME_MAX |
 | `backend/src/lib/transcripts/burnIn.ts` | BURN_MAX_CUES, __setBurnRunnerForTests, __resetBurnJobsForTests, startBurnIn, burnJob |
 | `backend/src/lib/transcripts/captionTranslate.ts` | TRANSLATION_LANGUAGES, MAX_TRANSLATED_CUES, __setTranslationCompleterForTests, __resetTranslationJobsForTests, startCaptionTranslation, translationJob |
 | `backend/src/lib/transcripts/captions.ts` | listCaptionTracks, createCaptionTrack, refreshedCues, refreshCaptionTrack, captionTrackCues |

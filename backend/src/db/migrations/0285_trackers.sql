@@ -1,0 +1,4 @@
+CREATE TABLE `trackers` (`id` text PRIMARY KEY NOT NULL, `scope` text NOT NULL, `owner_person_id` text NOT NULL REFERENCES `people`(`id`), `title` text NOT NULL, `columns` text NOT NULL, `provenance` text NOT NULL, `hlc` text NOT NULL, `created_at` text NOT NULL, `updated_at` text NOT NULL, `deleted_at` text);--> statement-breakpoint
+CREATE INDEX `trackers_owner_idx` ON `trackers` (`owner_person_id`);--> statement-breakpoint
+CREATE TABLE `tracker_rows` (`id` text PRIMARY KEY NOT NULL, `tracker_id` text NOT NULL REFERENCES `trackers`(`id`) ON DELETE cascade, `position` integer NOT NULL, `cells` text NOT NULL, `provenance` text NOT NULL, `hlc` text NOT NULL, `created_at` text NOT NULL, `updated_at` text NOT NULL, `deleted_at` text);--> statement-breakpoint
+CREATE INDEX `tracker_rows_tracker_idx` ON `tracker_rows` (`tracker_id`,`position`);

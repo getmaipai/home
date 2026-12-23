@@ -200,9 +200,11 @@ const loadRemindersPage = () => import("@/apps/reminders/RemindersPage").then((m
 function LegacyTaskRedirect() { const { id = "" } = useParams(); return <Navigate to={`/activity/tasks/${encodeURIComponent(id)}`} replace />; }
 const loadErrandTaskPage = () => import("@/apps/reminders/ErrandTaskPage").then((m) => ({ default: m.ErrandTaskPage }));
 const loadScheduledPage = () => import("@/apps/scheduled/ScheduledPage").then((m) => ({ default: m.ScheduledPage }));
+const loadTrackersPage = () => import("@/apps/trackers/TrackersPage").then((m) => ({ default: m.TrackersPage }));
 const RemindersPage = lazy(loadRemindersPage);
 const ErrandTaskPage = lazy(loadErrandTaskPage);
 const ScheduledPage = lazy(loadScheduledPage);
+const TrackersPage = lazy(loadTrackersPage);
 const loadNotesPage = () => import("@/apps/notes/NotesPage").then((m) => ({ default: m.NotesPage }));
 const NotesPage = lazy(loadNotesPage);
 const loadMemoryPage = () => import("@/apps/memory/MemoryPage").then((m) => ({ default: m.MemoryPage }));
@@ -250,6 +252,7 @@ registerRoutePreloaders({
   "/setup/review": loadSetupReviewPage,
   "/reminders": loadRemindersPage,
   "/scheduled": loadScheduledPage,
+  "/trackers": loadTrackersPage,
   "/clock": loadClockPage,
   "/notes": loadNotesPage,
   "/memory": loadMemoryPage,
@@ -806,6 +809,8 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="activity/tasks/:id" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="detail" />}><ErrandTaskPage /></Suspense>} />
             <Route path="reminders/tasks/:id" element={<LegacyTaskRedirect />} />
             <Route path="scheduled" element={<Suspense fallback={<RouteFallback variant="list" />}><ScheduledPage /></Suspense>} />
+            <Route path="trackers" element={<Suspense fallback={<RouteFallback variant="list" />}><TrackersPage /></Suspense>} />
+            <Route path="trackers/:id" element={<Suspense fallback={<RouteFallback variant="detail" />}><TrackersPage /></Suspense>} />
             <Route path="reminders/coming-up" element={<Navigate to="/reminders" replace />} />
             <Route path="notes" element={<Suspense fallback={<RouteFallback variant="list" />}><NotesPage person={person} /></Suspense>} />
             <Route path="memory" element={person.role === "guest" ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="list" />}><MemoryPage person={person} /></Suspense>} />

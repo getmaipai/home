@@ -62,6 +62,8 @@ export const HLC_BEARING_TABLES = [
   "guided_sessions",
   "task_grants",
   "task_grant_uses",
+  "trackers",
+  "tracker_rows",
   "status_events",
   "status_notes",
   "maintenance_windows",

@@ -198,6 +198,11 @@ msgid "{checksErrorMessage} Refresh this page and try again."
 msgstr "{checksErrorMessage} Refresh this page and try again."
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerTable.tsx:33
+msgid "{column}, row {number}"
+msgstr "{column}, row {number}"
+
+#. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:228
 #: src/apps/settings/ComputersAdmin.tsx:92
 msgid "{count, plural, =0 {No session running} one {# session running} other {# sessions running}}"
@@ -510,6 +515,11 @@ msgstr "{count} repairs need attention"
 #: ../backend/src/routes/settings.ts:131
 msgid "settings.attention.robots.many"
 msgstr "{count} robots"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:85
+msgid "{count} rows"
+msgstr "{count} rows"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:185
@@ -2192,7 +2202,7 @@ msgid "setting.person.voice_print.enrollment.consent_child_parent"
 msgstr "A parent must agree before a child's voice pattern is saved."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:38
+#: src/shell/coreLabels.ts:40
 msgid "A private browser that runs on your hub. Watch it, or take over to sign in."
 msgstr "A private browser that runs on your hub. Watch it, or take over to sign in."
 
@@ -2607,6 +2617,7 @@ msgstr "AcoustID key (for naming songs online)"
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:134
 #: src/apps/settings/VoiceManagerSection.tsx:107
+#: src/apps/trackers/TrackerTable.tsx:26
 #: src/shell/components/DataTableRowActions.tsx:28
 msgid "Actions"
 msgstr "Actions"
@@ -2696,6 +2707,11 @@ msgstr "Add"
 #: src/shell/pages/AllAppsPage.tsx:54
 msgid "Add {name} to favorites"
 msgstr "Add {name} to favorites"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:62
+msgid "Add a column"
+msgstr "Add a column"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicCreateForm.ts:234
@@ -2826,6 +2842,11 @@ msgid "Add an item"
 msgstr "Add an item"
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:34
+msgid "Add at least one column with a name."
+msgstr "Add at least one column with a name."
+
+#. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:407
 msgid "Add companion"
 msgstr "Add companion"
@@ -2867,6 +2888,11 @@ msgstr "Add quick timer"
 #: src/apps/settings/AddRobotSection.tsx:187
 msgid "Add robot"
 msgstr "Add robot"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:65
+msgid "Add row"
+msgstr "Add row"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CameraAlertsSettings.tsx:48
@@ -3442,7 +3468,7 @@ msgid "area.Alarms"
 msgstr "Alarms"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:34
+#: src/shell/coreLabels.ts:36
 msgid "Alarms, timers and things to remember."
 msgstr "Alarms, timers and things to remember."
 
@@ -3554,6 +3580,11 @@ msgstr "All synths"
 #: src/shell/pages/PodcastTimeSaved.tsx:29
 msgid "All time"
 msgstr "All time"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:55
+msgid "All trackers"
+msgstr "All trackers"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/TaskGrants.tsx:65
@@ -4458,7 +4489,7 @@ msgid "setting.music.identify.shazam.label"
 msgstr "Ask Shazam about short clips"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:30
+#: src/shell/coreLabels.ts:32
 msgid "Ask, think, and talk things through."
 msgstr "Ask, think, and talk things through."
 
@@ -4901,7 +4932,7 @@ msgstr "Backup storage limit (GB)"
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:294
+#: src/shell/Routes.tsx:297
 msgid "Backups"
 msgstr "Backups"
 
@@ -6248,7 +6279,7 @@ msgstr "Charles"
 #: src/shell/pages/personAccessCopy.ts:7
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
-#: src/shell/Routes.tsx:664
+#: src/shell/Routes.tsx:667
 msgid "Chat"
 msgstr "Chat"
 
@@ -6444,7 +6475,7 @@ msgstr "Chat settings"
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:297
+#: src/shell/Routes.tsx:300
 msgid "Chat showcase"
 msgstr "Chat showcase"
 
@@ -6494,6 +6525,11 @@ msgstr "Check"
 #: src/apps/setup/PlanStep.tsx:144
 msgid "Check again"
 msgstr "Check again"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:16
+msgid "Check box"
+msgstr "Check box"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:268
@@ -7439,6 +7475,11 @@ msgid "setting.search.web_sources.does"
 msgstr "Chooses which services answer web searches."
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:40
+msgid "Chore chart"
+msgstr "Chore chart"
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:74
 #: src/apps/settings/ComputersAdmin.tsx:30
 msgid "Chosen folders"
@@ -7886,6 +7927,11 @@ msgid "setting.robot.dance.show_ring.help"
 msgstr "Colored lights on the ring while this robot dances. Off keeps the dance and turns the lights down."
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:54
+msgid "Column {number}"
+msgstr "Column {number}"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:117
 msgid "Comes with Home."
 msgstr "Comes with Home."
@@ -7924,7 +7970,7 @@ msgstr "Command"
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:295
+#: src/shell/Routes.tsx:298
 msgid "Commands"
 msgstr "Commands"
 
@@ -8513,6 +8559,11 @@ msgid "Could not add that person. Check your connection and try again."
 msgstr "Could not add that person. Check your connection and try again."
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:53
+msgid "Could not add the row."
+msgstr "Could not add the row."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/McpConnectorsSection.tsx:42
 msgid "Could not add this connector."
 msgstr "Could not add this connector."
@@ -8577,6 +8628,11 @@ msgstr "Could not archive this chat. Try again."
 #: src/shell/pages/SoundExtras.tsx:43
 msgid "Could not be made"
 msgstr "Could not be made"
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:56
+msgid "Could not bring the row back."
+msgstr "Could not bring the row back."
 
 #. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:7
@@ -8649,7 +8705,7 @@ msgid "Could not change the pause setting."
 msgstr "Could not change the pause setting."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:56
+#: src/lib/hubMutationVerbs.ts:63
 msgid "Could not change the price watch."
 msgstr "Could not change the price watch."
 
@@ -8659,7 +8715,7 @@ msgid "Could not change the robot's Wi-Fi. Try again."
 msgstr "Could not change the robot's Wi-Fi. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:55
+#: src/lib/hubMutationVerbs.ts:62
 msgid "Could not change the schedule."
 msgstr "Could not change the schedule."
 
@@ -8704,7 +8760,7 @@ msgid "Could not check the newer version of this note."
 msgstr "Could not check the newer version of this note."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:60
+#: src/lib/hubMutationVerbs.ts:67
 msgid "Could not check the price watch."
 msgstr "Could not check the price watch."
 
@@ -8768,7 +8824,7 @@ msgid "Could not delete the alarm."
 msgstr "Could not delete the alarm."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:57
+#: src/lib/hubMutationVerbs.ts:64
 msgid "Could not delete the price watch."
 msgstr "Could not delete the price watch."
 
@@ -8778,7 +8834,7 @@ msgid "Could not delete the quick timer."
 msgstr "Could not delete the quick timer."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:58
+#: src/lib/hubMutationVerbs.ts:65
 msgid "Could not delete the reminder."
 msgstr "Could not delete the reminder."
 
@@ -8788,9 +8844,19 @@ msgid "Could not delete the routine."
 msgstr "Could not delete the routine."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:54
+#: src/lib/hubMutationVerbs.ts:55
+msgid "Could not delete the row."
+msgstr "Could not delete the row."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:61
 msgid "Could not delete the schedule."
 msgstr "Could not delete the schedule."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:52
+msgid "Could not delete the tracker."
+msgstr "Could not delete the tracker."
 
 #. js-lingui-explicit-id
 #: src/apps/people/VoiceEnrollmentBody.tsx:84
@@ -8828,7 +8894,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "Could not delete this voice. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:649
+#: src/shell/Routes.tsx:652
 msgid "Could not discard Incognito chats. Try again."
 msgstr "Could not discard Incognito chats. Try again."
 
@@ -9349,6 +9415,11 @@ msgid "Could not load your sessions. Try again."
 msgstr "Could not load your sessions. Try again."
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:90
+msgid "Could not load your trackers. Check your connection and try again."
+msgstr "Could not load your trackers. Check your connection and try again."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/UndoHistorySection.tsx:62
 msgid "Could not load your undo history."
 msgstr "Could not load your undo history."
@@ -9373,6 +9444,11 @@ msgstr "Could not make a copy. Check your connection and try again."
 #: src/shell/pages/ProjectsPage.tsx:107
 msgid "Could not make that project. Try again."
 msgstr "Could not make that project. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:50
+msgid "Could not make the tracker."
+msgstr "Could not make the tracker."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:48
@@ -9440,6 +9516,11 @@ msgid "Could not open this session. Try again."
 msgstr "Could not open this session. Try again."
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:72
+msgid "Could not open this tracker. It may have been deleted. Go back to your trackers and try again."
+msgstr "Could not open this tracker. It may have been deleted. Go back to your trackers and try again."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/WikipediaPage.tsx:167
 msgid "Could not open your library. Check that Home is running, then try again."
 msgstr "Could not open your library. Check that Home is running, then try again."
@@ -9482,7 +9563,7 @@ msgstr "Could not push. Try again."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:361
-#: src/shell/Routes.tsx:519
+#: src/shell/Routes.tsx:522
 msgid "Could not reach {name}. Try again."
 msgstr "Could not reach {name}. Try again."
 
@@ -9554,7 +9635,7 @@ msgid "Could not remove the voice model. Try again."
 msgstr "Could not remove the voice model. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:50
+#: src/lib/hubMutationVerbs.ts:57
 msgid "Could not remove the watch."
 msgstr "Could not remove the watch."
 
@@ -9588,6 +9669,11 @@ msgstr "Could not remove your companion. Try again."
 #: src/apps/settings/PlacesSection.tsx:50
 msgid "Could not rename that place."
 msgstr "Could not rename that place."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:51
+msgid "Could not rename the tracker."
+msgstr "Could not rename the tracker."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1021
@@ -9685,7 +9771,7 @@ msgid "Could not run a backup."
 msgstr "Could not run a backup."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:59
+#: src/lib/hubMutationVerbs.ts:66
 msgid "Could not run the schedule."
 msgstr "Could not run the schedule."
 
@@ -9719,6 +9805,11 @@ msgstr "Could not save how the call went."
 #: src/apps/chat/chatActivity.ts:110
 msgid "Could not save that answer. Try again."
 msgstr "Could not save that answer. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:54
+msgid "Could not save that cell."
+msgstr "Could not save that cell."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsRenderer.tsx:134
@@ -10056,7 +10147,7 @@ msgid "Could not unlink Telegram."
 msgstr "Could not unlink Telegram."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:51
+#: src/lib/hubMutationVerbs.ts:58
 msgid "Could not update reminders."
 msgstr "Could not update reminders."
 
@@ -10069,12 +10160,12 @@ msgid "Could not update that project. Try again."
 msgstr "Could not update that project. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:52
+#: src/lib/hubMutationVerbs.ts:59
 msgid "Could not update the alarm."
 msgstr "Could not update the alarm."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:53
+#: src/lib/hubMutationVerbs.ts:60
 msgid "Could not update the reminder."
 msgstr "Could not update the reminder."
 
@@ -10465,6 +10556,7 @@ msgid "area.Data and privacy"
 msgstr "Data and privacy"
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:17
 #: src/shell/pages/CompanionsPage.tsx:359
 msgid "Date"
 msgstr "Date"
@@ -10798,6 +10890,7 @@ msgstr "Degrees Fahrenheit, like 72 F."
 #: src/apps/settings/CameraAlertsSettings.tsx:48
 #: src/apps/settings/CommandsSection.tsx:203
 #: src/apps/settings/VoiceManagerSection.tsx:128
+#: src/apps/trackers/TrackerTable.tsx:36
 #: src/shell/library/LibraryItems.tsx:57
 #: src/shell/library/LibraryItems.tsx:58
 #: src/shell/library/LibraryViewer.tsx:212
@@ -10874,6 +10967,11 @@ msgid "Delete old copy"
 msgstr "Delete old copy"
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerTable.tsx:36
+msgid "Delete row {number}"
+msgstr "Delete row {number}"
+
+#. js-lingui-explicit-id
 #: src/apps/scheduled/ScheduledPage.tsx:45
 msgid "Delete schedule: {what}"
 msgstr "Delete schedule: {what}"
@@ -10931,9 +11029,19 @@ msgid "Delete this task?"
 msgstr "Delete this task?"
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:29
+msgid "Delete this tracker and all its rows?"
+msgstr "Delete this tracker and all its rows?"
+
+#. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:184
 msgid "Delete timer"
 msgstr "Delete timer"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:30
+msgid "Delete tracker"
+msgstr "Delete tracker"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:167
@@ -12499,6 +12607,7 @@ msgstr "Every voice Home can speak with. Home's default voice is used by anyone,
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:45
 #: src/apps/settings/AiLevelAccess.tsx:23
+#: src/apps/trackers/TrackerPage.tsx:61
 #: src/shell/pages/CompanionAudienceDialog.tsx:53
 msgid "Everyone"
 msgstr "Everyone"
@@ -12518,6 +12627,11 @@ msgstr "Everyone at home can use this skill."
 #: src/shell/pages/status/StatusBoard.tsx:106
 msgid "Everyone in the home can see this plan."
 msgstr "Everyone in the home can see this plan."
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:49
+msgid "Everyone in the household"
+msgstr "Everyone in the household"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/BackupsSection.tsx:246
@@ -12540,7 +12654,7 @@ msgid "setting.tools.mail.roles.option_label.everyone_known"
 msgstr "Everyone Known"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:33
+#: src/shell/coreLabels.ts:35
 msgid "Everyone who shares your home."
 msgstr "Everyone who shares your home."
 
@@ -12586,7 +12700,7 @@ msgid "Everything MaiPai remembers about them, every conversation they had, thei
 msgstr "Everything MaiPai remembers about them, every conversation they had, their settings and any voice they recorded will be deleted. So will any files only they could see; files they shared stay with the household. To save someone's files first, remove them one at a time. This cannot be undone."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:29
+#: src/shell/coreLabels.ts:30
 msgid "Everything set to run later: schedules, watches, routines and reminders."
 msgstr "Everything set to run later: schedules, watches, routines and reminders."
 
@@ -12738,6 +12852,11 @@ msgstr "Export chat as Markdown"
 #: src/apps/chat/chatHeaderBar.tsx:244
 msgid "Export chat as text"
 msgstr "Export chat as text"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:64
+msgid "Export CSV"
+msgstr "Export CSV"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicWorkspacePage.tsx:90
@@ -13089,7 +13208,7 @@ msgstr "Find anything across your household."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:310
-#: src/shell/Routes.tsx:519
+#: src/shell/Routes.tsx:522
 msgid "Find me"
 msgstr "Find me"
 
@@ -14364,6 +14483,11 @@ msgid "Give access"
 msgstr "Give access"
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:33
+msgid "Give the tracker a name."
+msgstr "Give the tracker a name."
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:75
 msgid "api.error.list_needs_title"
 msgstr "Give this list a title, then try again."
@@ -14574,6 +14698,11 @@ msgstr "Guest until {date}"
 #: src/lib/settingCopy.generated.ts:1485
 msgid "setting.person.voice_print.enrollment.consent_guest"
 msgstr "Guests cannot enroll a voice print."
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:41
+msgid "Habit tracker"
+msgstr "Habit tracker"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1892
@@ -14983,8 +15112,8 @@ msgstr "Holds what some downloads ask for before they start."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:663
-#: src/shell/Routes.tsx:723
+#: src/shell/Routes.tsx:666
+#: src/shell/Routes.tsx:726
 msgid "Home"
 msgstr "Home"
 
@@ -15610,7 +15739,7 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go on, or set up web search later in Settings."
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:977
+#: src/lib/api.ts:986
 msgid "Home did not answer in time. Try again in a moment."
 msgstr "Home did not answer in time. Try again in a moment."
 
@@ -15926,6 +16055,8 @@ msgstr "Household"
 #: src/apps/notes/NoteSuggestions.tsx:42
 #: src/apps/settings/SafetyChangesSection.tsx:64
 #: src/apps/settings/UsersSection.tsx:190
+#: src/apps/trackers/TrackerList.tsx:86
+#: src/apps/trackers/TrackerPage.tsx:59
 msgid "Household"
 msgstr "Household"
 
@@ -17487,6 +17618,11 @@ msgid "Keep {role}"
 msgstr "Keep {role}"
 
 #. js-lingui-explicit-id
+#: src/shell/coreLabels.ts:31
+msgid "Keep a chore chart, a habit tracker or any small table, for the household or just you."
+msgstr "Keep a chore chart, a habit tracker or any small table, for the household or just you."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/PersonAccessEditor.tsx:148
 msgid "Keep current controls"
 msgstr "Keep current controls"
@@ -17553,6 +17689,7 @@ msgstr "Keep installing"
 #: src/apps/settings/HouseholdRobotsSection.tsx:224
 #: src/apps/settings/PlacesSection.tsx:126
 #: src/apps/settings/PlacesSection.tsx:143
+#: src/apps/trackers/TrackerPage.tsx:29
 #: src/shell/pages/FilesPage.tsx:467
 #: src/shell/pages/MusicStudioPages.tsx:189
 #: src/shell/pages/settings/WebSearchSettings.tsx:130
@@ -18726,7 +18863,7 @@ msgstr "Level: {toFixed} percent"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:666
+#: src/shell/Routes.tsx:669
 msgid "Library"
 msgstr "Library"
 
@@ -20554,7 +20691,7 @@ msgid "Make key"
 msgstr "Make key"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:41
+#: src/shell/coreLabels.ts:43
 msgid "Make MaiPai feel like yours."
 msgstr "Make MaiPai feel like yours."
 
@@ -20623,6 +20760,11 @@ msgstr "Make the remix"
 #: src/shell/pages/CompanionsPage.tsx:79
 msgid "Make this my companion"
 msgstr "Make this my companion"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:63
+msgid "Make tracker"
+msgstr "Make tracker"
 
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:116
@@ -21115,8 +21257,8 @@ msgstr "Mealie API token"
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:665
-#: src/shell/Routes.tsx:723
+#: src/shell/Routes.tsx:668
+#: src/shell/Routes.tsx:726
 msgid "Media"
 msgstr "Media"
 
@@ -21231,7 +21373,7 @@ msgid "Meet your assistant. What would you like to call it?"
 msgstr "Meet your assistant. What would you like to call it?"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:32
+#: src/shell/coreLabels.ts:34
 msgid "Meet your household's synths and pick who is your companion."
 msgstr "Meet your household's synths and pick who is your companion."
 
@@ -22501,7 +22643,7 @@ msgstr "New alarm"
 #. js-lingui-explicit-id
 #: src/shell/chatSearch/ChatSearchResults.tsx:36
 #: src/shell/pages/ChatPage.tsx:1642
-#: src/shell/Routes.tsx:556
+#: src/shell/Routes.tsx:559
 msgid "New chat"
 msgstr "New chat"
 
@@ -23356,6 +23498,16 @@ msgid "No robots yet. An admin adds one in Settings, Home, Devices."
 msgstr "No robots yet. An admin adds one in Settings, Home, Devices."
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerTable.tsx:20
+msgid "No rows yet."
+msgstr "No rows yet."
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerTable.tsx:20
+msgid "No rows yet. Add the first one."
+msgstr "No rows yet. Add the first one."
+
+#. js-lingui-explicit-id
 #: src/apps/scheduled/ScheduledPage.tsx:50
 #: src/shell/pages/settings/RoutinesView.tsx:21
 msgid "No run planned"
@@ -23519,6 +23671,16 @@ msgid "No traced turns yet. No turn on this hub has left a per-layer trace yet."
 msgstr "No traced turns yet. No turn on this hub has left a per-layer trace yet."
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:88
+msgid "No trackers yet."
+msgstr "No trackers yet."
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:88
+msgid "No trackers yet. Start with the chore chart or the habit tracker."
+msgstr "No trackers yet. Start with the chore chart or the habit tracker."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/performance/ToolsOfferedBody.tsx:8
 msgid "No turn in this window has recorded its tools yet."
 msgstr "No turn in this window has recorded its tools yet."
@@ -23574,6 +23736,7 @@ msgid "No. Everything you say to MaiPai, everything it remembers, and everyone i
 msgstr "No. Everything you say to MaiPai, everything it remembers, and everyone in your household stays on this computer. It is never sent to us. We do not run a server your family's information passes through, and nothing in MaiPai reports back to us about how you use it."
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerCells.tsx:38
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:234
 msgid "Nobody"
 msgstr "Nobody"
@@ -24008,6 +24171,11 @@ msgid "Nothing has finished yet."
 msgstr "Nothing has finished yet."
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerTable.tsx:21
+msgid "Nothing here for that person."
+msgstr "Nothing here for that person."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MediaHomePage.tsx:54
 msgid "Nothing here yet. Add music, videos, shows, podcasts or books to your library and they show up here."
 msgstr "Nothing here yet. Add music, videos, shows, podcasts or books to your library and they show up here."
@@ -24246,6 +24414,11 @@ msgstr "Now: {current}. After: {proposed}."
 #: src/lib/settingCopy.generated.ts:1458
 msgid "setting.person.robot.topics.option_label.nudges"
 msgstr "Nudges"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:15
+msgid "Number"
+msgstr "Number"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmRecordRow.tsx:46
@@ -25084,6 +25257,13 @@ msgid "Only if an adult sets it up on purpose, for a specific app or device you 
 msgstr "Only if an adult sets it up on purpose, for a specific app or device you choose."
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:50
+#: src/apps/trackers/TrackerList.tsx:86
+#: src/apps/trackers/TrackerPage.tsx:59
+msgid "Only me"
+msgstr "Only me"
+
+#. js-lingui-explicit-id
 #: src/apps/reminders/TaskSchedulesView.tsx:68
 msgid "Only on one date"
 msgstr "Only on one date"
@@ -25191,8 +25371,8 @@ msgid "Open {title}"
 msgstr "Open {title}"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:560
-#: src/shell/Routes.tsx:561
+#: src/shell/Routes.tsx:563
+#: src/shell/Routes.tsx:564
 msgid "Open a clip in the Studio first"
 msgstr "Open a clip in the Studio first"
 
@@ -25207,7 +25387,7 @@ msgid "Open a song from your list, then choose Studio."
 msgstr "Open a song from your list, then choose Studio."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:558
+#: src/shell/Routes.tsx:561
 msgid "Open Activity"
 msgstr "Open Activity"
 
@@ -25294,7 +25474,7 @@ msgid "Open in Studio"
 msgstr "Open in Studio"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:557
+#: src/shell/Routes.tsx:560
 msgid "Open Library"
 msgstr "Open Library"
 
@@ -25356,7 +25536,7 @@ msgstr "Open selected source"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/HousePage.tsx:46
-#: src/shell/Routes.tsx:559
+#: src/shell/Routes.tsx:562
 msgid "Open Settings"
 msgstr "Open Settings"
 
@@ -26037,7 +26217,7 @@ msgstr "Percent of the normal text size. \"Preset\" follows your ease of use cho
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:290
+#: src/shell/Routes.tsx:293
 msgid "Performance"
 msgstr "Performance"
 
@@ -26050,6 +26230,7 @@ msgstr "Performance"
 #: src/apps/settings/ComputersAdmin.tsx:71
 #: src/apps/settings/ComputersAdmin.tsx:105
 #: src/apps/settings/SiteBlocksSection.tsx:51
+#: src/apps/trackers/TrackerList.tsx:18
 #: src/shell/pages/StoragePage.tsx:193
 msgid "Person"
 msgstr "Person"
@@ -27802,7 +27983,7 @@ msgid "setting.news.reader_open.option.reader"
 msgstr "Read the story inside News."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:37
+#: src/shell/coreLabels.ts:39
 msgid "Read Wikipedia from your own library, no internet needed."
 msgstr "Read Wikipedia from your own library, no internet needed."
 
@@ -28049,7 +28230,7 @@ msgstr "Red"
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
 #: src/shell/pages/MusicStudioView.tsx:201
-#: src/shell/Routes.tsx:561
+#: src/shell/Routes.tsx:564
 msgid "Redo"
 msgstr "Redo"
 
@@ -28273,6 +28454,7 @@ msgstr "Remix this song"
 #: src/apps/settings/HuggingFaceTokenSection.tsx:112
 #: src/apps/settings/PronunciationsEditor.tsx:69
 #: src/apps/settings/WithoutAsking.tsx:31
+#: src/apps/trackers/TrackerList.tsx:58
 #: src/shell/pages/MusicWorkspacePage.tsx:154
 #: src/shell/pages/WikipediaPage.tsx:100
 #: src/shell/pages/WikipediaPage.tsx:100
@@ -28359,6 +28541,11 @@ msgstr "Remove and apply"
 #: src/apps/settings/AddVoiceForm.tsx:142
 msgid "Remove background noise"
 msgstr "Remove background noise"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:58
+msgid "Remove column {number}"
+msgstr "Remove column {number}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:143
@@ -28583,7 +28770,7 @@ msgstr "Repair issues"
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:292
+#: src/shell/Routes.tsx:295
 msgid "Repairs"
 msgstr "Repairs"
 
@@ -29061,6 +29248,8 @@ msgstr "Off, Home's own engine does this. Turn on only after the Stack has been 
 #: src/apps/scheduled/ScheduledPage.tsx:53
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
+#: src/apps/trackers/TrackerList.tsx:90
+#: src/apps/trackers/TrackerPage.tsx:72
 #: src/shell/GlobalMiniPlayer.tsx:167
 #: src/shell/pages/PodcastCategoriesPage.tsx:16
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:89
@@ -29589,6 +29778,11 @@ msgid "area.Routines"
 msgstr "Routines"
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:47
+msgid "Row deleted."
+msgstr "Row deleted."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/useDataTableControls.tsx:130
 msgid "Rows per page"
 msgstr "Rows per page"
@@ -29869,6 +30063,7 @@ msgstr "Save element"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:154
+#: src/apps/trackers/TrackerPage.tsx:27
 #: src/shell/pages/FilesPage.tsx:492
 msgid "Save name"
 msgstr "Save name"
@@ -31430,7 +31625,7 @@ msgstr "Setting up your AI"
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:47
-#: src/shell/Routes.tsx:723
+#: src/shell/Routes.tsx:726
 msgid "Settings"
 msgstr "Settings"
 
@@ -31597,6 +31792,7 @@ msgid "setting.ease.reading_level.option.plain"
 msgstr "Shorter sentences and everyday words."
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:60
 #: src/shell/pages/CompanionsPage.tsx:274
 #: src/shell/pages/EpisodeHeaderBar.tsx:23
 #: src/shell/pages/MusicLibrary.tsx:222
@@ -31718,7 +31914,7 @@ msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:625
+#: src/shell/Routes.tsx:628
 msgid "Show me around"
 msgstr "Show me around"
 
@@ -33569,7 +33765,7 @@ msgstr "Starts fresh. This chat stays as it is."
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
-#: src/shell/Routes.tsx:293
+#: src/shell/Routes.tsx:296
 msgid "Status"
 msgstr "Status"
 
@@ -33896,7 +34092,7 @@ msgstr "Stopwatch running"
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:289
+#: src/shell/Routes.tsx:292
 msgid "Storage"
 msgstr "Storage"
 
@@ -34758,6 +34954,11 @@ msgid "Testing…"
 msgstr "Testing…"
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:14
+msgid "Text"
+msgstr "Text"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/WikipediaPage.tsx:126
 msgid "Text from Wikipedia under CC BY-SA 4.0, kept on this computer. Pictures keep their own licences, shown on Wikipedia."
 msgstr "Text from Wikipedia under CC BY-SA 4.0, kept on this computer. Pictures keep their own licences, shown on Wikipedia."
@@ -34932,6 +35133,8 @@ msgstr "That did not send. Try again."
 #: src/apps/settings/VoiceLibraryBrowser.tsx:249
 #: src/apps/settings/VoiceManagerSection.tsx:102
 #: src/apps/settings/VoiceManagerSection.tsx:103
+#: src/apps/trackers/TrackerList.tsx:90
+#: src/apps/trackers/TrackerPage.tsx:72
 #: src/shell/AmbientCompanionPane.tsx:203
 #: src/shell/AmbientCompanionPane.tsx:305
 #: src/shell/AmbientCompanionPane.tsx:395
@@ -34996,7 +35199,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/UpdatesPage.tsx:276
 #: src/shell/pages/UpdatesPage.tsx:308
 #: src/shell/pages/UpdatesPage.tsx:311
-#: src/shell/Routes.tsx:519
+#: src/shell/Routes.tsx:522
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr "That did not work"
@@ -35686,7 +35889,7 @@ msgid "setting.person.chat_quiet.days.help"
 msgstr "The days quiet time starts. An overnight window that starts on Friday runs until Saturday morning."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:31
+#: src/shell/coreLabels.ts:33
 msgid "The details you want MaiPai to remember."
 msgstr "The details you want MaiPai to remember."
 
@@ -36734,7 +36937,7 @@ msgid "setting.person.study_mode.from.does"
 msgstr "The time study mode starts each day."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:36
+#: src/shell/coreLabels.ts:38
 msgid "The time, alarms and timers."
 msgstr "The time, alarms and timers."
 
@@ -37925,6 +38128,28 @@ msgid "Trace"
 msgstr "Trace"
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:56
+msgid "Tracker"
+msgstr "Tracker"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:21
+msgid "Tracker deleted."
+msgstr "Tracker deleted."
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:46
+#: src/apps/trackers/TrackerPage.tsx:24
+msgid "Tracker name"
+msgstr "Tracker name"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:80
+#: src/shell/coreLabels.ts:23
+msgid "Trackers"
+msgstr "Trackers"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotBody.tsx:214
 msgid "Tracking"
 msgstr "Tracking"
@@ -38322,7 +38547,7 @@ msgstr "Turn this on only when sign-in is turned off in Frigate itself. Home the
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:452
-#: src/shell/Routes.tsx:341
+#: src/shell/Routes.tsx:344
 msgid "Turn trace"
 msgstr "Turn trace"
 
@@ -38598,7 +38823,7 @@ msgid "Under maintenance for {time}"
 msgstr "Under maintenance for {time}"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:40
+#: src/shell/coreLabels.ts:42
 msgid "Understand and control what you share."
 msgstr "Understand and control what you share."
 
@@ -38620,13 +38845,14 @@ msgstr "Understood the request"
 #: src/apps/reminders/TaskGrants.tsx:89
 #: src/apps/settings/AutoLocksSection.tsx:73
 #: src/apps/settings/UndoHistorySection.tsx:83
+#: src/apps/trackers/TrackerPage.tsx:47
 #: src/lib/draft/DraftControls.tsx:24
 #: src/shell/library/TranscriptPanel.tsx:428
 #: src/shell/MediaPlayerRegistration.tsx:97
 #: src/shell/pages/MusicLibrary.tsx:189
 #: src/shell/pages/MusicStudioView.tsx:148
 #: src/shell/pages/MusicStudioView.tsx:200
-#: src/shell/Routes.tsx:560
+#: src/shell/Routes.tsx:563
 #: src/shell/skip/SkipControls.tsx:22
 msgid "Undo"
 msgstr "Undo"
@@ -38927,7 +39153,7 @@ msgstr "Update all ({count})"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:205
-#: src/shell/Routes.tsx:723
+#: src/shell/Routes.tsx:726
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr "Update available"
@@ -38973,7 +39199,7 @@ msgstr "Updated {when}"
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:90
-#: src/shell/Routes.tsx:291
+#: src/shell/Routes.tsx:294
 msgid "Updates"
 msgstr "Updates"
 
@@ -39362,7 +39588,7 @@ msgstr "Used the skill"
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:296
+#: src/shell/Routes.tsx:299
 msgid "Users"
 msgstr "Users"
 
@@ -40277,6 +40503,11 @@ msgid "setting.generation.music.length.help"
 msgstr "What chat makes when nobody says. Anyone can ask for the other kind. A song is as long as its words."
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:55
+msgid "What column {number} holds"
+msgstr "What column {number} holds"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2662
 msgid "area.What connects to the internet"
 msgstr "What connects to the internet"
@@ -40303,7 +40534,7 @@ msgid "What Incognito does"
 msgstr "What Incognito does"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:39
+#: src/shell/coreLabels.ts:41
 msgid "What is being made, what finished and what needs a look."
 msgstr "What is being made, what finished and what needs a look."
 
@@ -41117,6 +41348,11 @@ msgid "Who may hear this"
 msgstr "Who may hear this"
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:47
+msgid "Who sees it"
+msgstr "Who sees it"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:384
 msgid "Who uses it"
 msgstr "Who uses it"
@@ -41432,7 +41668,7 @@ msgid "Write your own words with [Verse] and [Chorus] tags, or leave this empty 
 msgstr "Write your own words with [Verse] and [Chorus] tags, or leave this empty and Home writes the words."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:35
+#: src/shell/coreLabels.ts:37
 msgid "Write, search and keep your notes, privately on your hub."
 msgstr "Write, search and keep your notes, privately on your hub."
 
@@ -41601,6 +41837,11 @@ msgid "Yes, cancel install"
 msgstr "Yes, cancel install"
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:29
+msgid "Yes, delete it"
+msgstr "Yes, delete it"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/settings/RuntimeSkills.tsx:87
 msgid "Yes, delete this skill"
 msgstr "Yes, delete this skill"
@@ -41721,6 +41962,11 @@ msgstr "You asked: {asked}"
 #: src/apps/chat/MusicCardView.tsx:51
 msgid "You asked: {asked}. Made from: {made}"
 msgstr "You asked: {asked}. Made from: {made}"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:69
+msgid "You can look at this tracker and check things off."
+msgstr "You can look at this tracker and check things off."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:73
@@ -42281,6 +42527,11 @@ msgstr "Your Overseerr key"
 #: src/lib/settingCopy.generated.ts:1438
 msgid "setting.person.overseerr.api_key.help"
 msgstr "Your own API key from your Overseerr profile. Requests Home makes with it are yours, and a household admin still approves them in Overseerr."
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerList.tsx:42
+msgid "Your own columns"
+msgstr "Your own columns"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:240

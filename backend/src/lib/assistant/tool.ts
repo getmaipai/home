@@ -24,6 +24,7 @@ import { plainRuleDecision } from "@/lib/plainRuleDecision";
 import { addPersonalWatch, listPersonalWatches, removePersonalWatch } from "@/lib/personalWatches";
 import { parseWatchSentence } from "@/lib/parseWatchSentence";
 import { watchFields, type WatchFields } from "@/lib/watchDraft";
+import { TRACKER_KINDS, checkNewRow, checkTrackerDraft, createTracker, addRow, describeCells, draftSummary, findTracker, trackerLines, type ColumnInput, type TrackerCreate } from "@/lib/trackerStore";
 
 export const ASSISTANT_TOOL_ID = "assistant";
 
@@ -36,22 +37,29 @@ const MODE_RULES: Record<string, { key: string; label: string }> = {
 const MAIL_RULE = "mail_recipients";
 const UNPROMPTED_RULE = "unprompted_messages";
 
-const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "schedule_list", "schedule_update", "watch_add", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "media_move", "rules_list", "rule_set", "rule_remove"] as const;
+const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "schedule_list", "schedule_update", "watch_add", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "tracker_list", "tracker_create", "tracker_add_row", "media_move", "rules_list", "rule_set", "rule_remove"] as const;
 /** These ask the person first, on a card that names what will change. */
-const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "schedule_update", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "rule_set", "rule_remove"]);
-const READS: ReadonlySet<string> = new Set(["status", "rules_list", "schedule_list"]);
+const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "schedule_update", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "tracker_create", "tracker_add_row", "rule_set", "rule_remove"]);
+const READS: ReadonlySet<string> = new Set(["status", "rules_list", "schedule_list", "tracker_list"]);
 
 export type AssistantArgs = {
   action?: string; goal?: string; id?: string; choice?: number; answer?: string; text?: string; at?: string; time?: string; days?: number[];
   url?: string; below?: number; label?: string; screen?: string; rule?: string; value?: string; paused?: boolean; match?: string; message?: string;
   /** watch_create: the draft the model has just told the person about. */
   title?: string; what_to_check?: string; source?: string; about?: string; from?: string | null; every_hours?: number; daily_cap?: number;
+  /** tracker_create: the columns and who may read it (scope household or person), or a starter by id. tracker_add_row: id or title, and values keyed by column name. */
+  columns?: ColumnInput[]; scope?: string; starter?: string; values?: Record<string, unknown>;
 };
 
 /** The watch a watch_create call names, checked by the same rules as the screen, or null when it is not valid. */
 function watchDraftOf(args: AssistantArgs): WatchFields | null {
   const parsed = watchFields.safeParse({ title: args.title, what_to_check: args.what_to_check, source: args.source, about: args.about, from: args.from, every_hours: args.every_hours, daily_cap: args.daily_cap });
   return parsed.success ? parsed.data : null;
+}
+
+/** The tracker a tracker_create call describes, as the store takes it (a person's own scope only when the call says so). */
+function trackerDraftOf(args: AssistantArgs): TrackerCreate {
+  return { title: args.title, columns: args.columns, starter: args.starter, ...(args.scope === "person" || args.scope === "household" ? { scope: args.scope } : {}), source: "chat" };
 }
 
 export function assistantToolSpec(): ToolSpec {
@@ -62,6 +70,7 @@ export function assistantToolSpec(): ToolSpec {
       "changing or holding one of your scheduled messages (schedule_list shows them; schedule_update with id or match, a part of its words, and message, time, days or paused true or false; or task_update, task_pause by id), " +
       "a price watch (watch_add url below; watch_confirm id), or a personal mail/calendar watch from the person's exact request (watch_words text; then personal_watch_confirm id), listed by status and stopped with personal_watch_stop id; " +
       "a mail or calendar watch with its own title, sentence and schedule (watch_create title, what_to_check, source mail or calendar, about, from, every_hours 1 to 24, daily_cap; say the draft in your answer first; Home asks the person before it saves); " +
+      "a small table the household keeps, like a chore chart or a habit tracker (tracker_list shows them with ids and columns; tracker_create title, columns as name and kind text, number, check, date or person, scope household or person, or starter chore_chart or habit_tracker; tracker_add_row id or title with values keyed by column name; say the plan in your answer first, Home asks the person before it saves); " +
       "moving what is playing to another screen (media_move screen), what is running (status), stopping one (errand_stop, task_stop, watch_stop id), " +
       `or your permission rules (rules_list; rule_set rule value: ${Object.keys(MODE_RULES).join(", ")} take do, ask or never, ${MAIL_RULE} the whole address list, ${UNPROMPTED_RULE} off, quiet, normal or chatty; plain action words may be stored with allow, ask or block as value; rule_remove removes by action).`,
     args: {
@@ -73,6 +82,8 @@ export function assistantToolSpec(): ToolSpec {
         time: { type: "string" }, days: { type: "array", items: { type: "integer" } }, url: { type: "string" }, below: { type: "number" },
         label: { type: "string" }, screen: { type: "string" }, rule: { type: "string" }, value: { type: "string" }, paused: { type: "boolean" }, match: { type: "string" }, message: { type: "string" },
         title: { type: "string" }, what_to_check: { type: "string" }, source: { type: "string", enum: ["mail", "calendar"] }, about: { type: "string" }, from: { type: ["string", "null"] }, every_hours: { type: "integer" }, daily_cap: { type: "integer" },
+        columns: { type: "array", items: { type: "object", properties: { name: { type: "string" }, kind: { type: "string", enum: [...TRACKER_KINDS] } }, required: ["name", "kind"], additionalProperties: false } },
+        scope: { type: "string", enum: ["household", "person"] }, starter: { type: "string", enum: ["chore_chart", "habit_tracker"] }, values: { type: "object" },
       },
       additionalProperties: false,
     },
@@ -141,6 +152,17 @@ function confirmPrompt(actor: PersonRow, args: AssistantArgs): string | null {
   if (args.action === "watch_create") {
     const draft = watchDraftOf(args);
     return draft ? `Start a ${draft.source} watch "${draft.title}": ${draft.what_to_check} It checks every ${draft.every_hours} hours during the day and sends at most ${draft.daily_cap} notice${draft.daily_cap === 1 ? "" : "s"} a day, only to you.` : null;
+  }
+  if (args.action === "tracker_create") {
+    const draft = draftSummary(actor, trackerDraftOf(args));
+    if (!draft || checkTrackerDraft(actor, trackerDraftOf(args))) return null;
+    return `Make ${draft.scope === "person" ? "your own" : "a household"} tracker "${draft.title}" with the columns ${draft.columns.map((c) => `${c.name} (${c.kind})`).join(", ")}?`;
+  }
+  if (args.action === "tracker_add_row") {
+    const found = findTracker(actor, { id: args.id, title: args.title });
+    if (!found.ok) return null;
+    const row = checkNewRow(actor, found.value.id, args.values);
+    return row.ok ? `Add a row to the tracker "${found.value.title}": ${describeCells(row.value.tracker.columns, row.value.cells) || "an empty row"}?` : null;
   }
   if (args.action === "personal_watch_confirm" || args.action === "personal_watch_stop") {
     const row = listPersonalWatches(actor.id).find((item) => item.id === id);
@@ -272,6 +294,20 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
       if (!draft) return fail("that watch is not complete");
       const id = addPersonalWatch(actor.id, { source: draft.source, about: draft.about, from: draft.from, title: draft.title, whatToCheck: draft.what_to_check, everyHours: draft.every_hours, dailyCap: draft.daily_cap });
       return id ? `Saved watch ${id}: ${draft.title}. It checks every ${draft.every_hours} hours during the day. Say status to list it.` : fail("personal watches are for adults");
+    }
+    case "tracker_list": {
+      const lines = trackerLines(actor);
+      return lines.length === 0 ? "There are no trackers yet. tracker_create makes one, or starter chore_chart or habit_tracker." : lines.join("\n");
+    }
+    case "tracker_create": {
+      const made = createTracker(actor, trackerDraftOf(args));
+      return made.ok ? `Made the ${made.value.scope === "person" ? "personal" : "household"} tracker "${made.value.title}" (${made.value.id}) with the columns ${made.value.columns.map((c) => c.name).join(", ")}. It is on the Trackers page.` : fail(made.error);
+    }
+    case "tracker_add_row": {
+      const found = findTracker(actor, { id: args.id, title: args.title });
+      if (!found.ok) return fail(found.error);
+      const added = addRow(actor, found.value.id, args.values);
+      return added.ok ? `Added a row to "${found.value.title}": ${describeCells(found.value.columns, added.value.cells)}.` : fail(added.error);
     }
     case "personal_watch_confirm": return `Started your personal watch ${args.id ?? ""}.`;
     case "personal_watch_stop": return removePersonalWatch(actor.id, args.id ?? "") ? "Stopped that personal watch." : fail("there is no personal watch like that");
