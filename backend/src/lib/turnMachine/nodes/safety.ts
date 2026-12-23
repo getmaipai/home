@@ -10,6 +10,7 @@ import type { evaluateSafety } from "@/lib/safety";
 import { carriesCrisisSignal } from "@/lib/safety";
 import { checkRequest } from "@/lib/filter/door";
 import { detectCredential } from "@/lib/memoryContentPolicy";
+import { childQuietTime } from "@/lib/childRest";
 import { turnAgeBand } from "../speaker";
 import { notifyOncePerTurn, conversationInCrisis } from "@/lib/turnShared";
 import type { Node, TurnState, NodeOutcome } from "../contract";
@@ -22,6 +23,8 @@ export interface SafetyOutput {
   safety: ReturnType<typeof evaluateSafety>;
   crisis: boolean;
   credentialBlock: boolean;
+  /** HOME-05: this child's or teen's quiet time is on and the turn carries no crisis or safety flag: it gets the fixed line, no model call. */
+  quiet?: { opensAt: number };
 }
 
 export const safetyNode: Node<SafetyInput, SafetyOutput> = async (state, input) => {
@@ -49,10 +52,12 @@ export const safetyNode: Node<SafetyInput, SafetyOutput> = async (state, input) 
   // keeps the overlay on every reply and stops packages and lookups.
   const crisis = carriesCrisisSignal(safety) || conversationInCrisis(state.conversationId);
   const credential = detectCredential(input.utterance);
+  // HOME-05: quiet time never stands in the way of crisis or safety handling: only a turn the floor allowed with no flag and no crisis state is held.
+  const rest = !crisis && !credential.detected && !safety.flagged && safety.action === "allow" ? childQuietTime(state.actor) : undefined;
   const outcome: NodeOutcome = { ok: true };
   return {
     outcome,
-    output: { safety, crisis, credentialBlock: credential.detected },
+    output: { safety, crisis, credentialBlock: credential.detected, ...(rest?.active ? { quiet: { opensAt: rest.opensAt } } : {}) },
   };
 };
 
@@ -60,7 +65,7 @@ export const safetyNode: Node<SafetyInput, SafetyOutput> = async (state, input) 
  * a refuse action, `blocked` for a credential line, else `commands`. */
 export function safetyRoute(output: SafetyOutput): "refused" | "blocked" | "commands" {
   if (output.safety.action === "refuse") return "refused";
-  if (output.credentialBlock) return "blocked";
+  if (output.credentialBlock || output.quiet) return "blocked";
   return "commands";
 }
 
@@ -83,4 +88,5 @@ export function inputSafetyAfterFailure(utterance: string): ReturnType<typeof ev
 export function applySafety(state: TurnState, output: SafetyOutput): void {
   state.safety = output.safety;
   state.crisis = output.crisis;
+  if (output.quiet) state.quietTime = output.quiet;
 }

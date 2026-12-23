@@ -1,3 +1,4 @@
+import { STUDY_TOOL_ALLOW, studyModeActive } from "@/lib/childRest";
 import { companionAreaOn } from "@/lib/companionsApp";
 import type { PersonRow } from "@/types";
 import { lookNowAllowed } from "@/lib/robotVision";
@@ -148,6 +149,25 @@ export interface TurnToolGateResult {
 
 /** Calculates the conditional offers for a real turn and for its cache warm-up. */
 export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise<TurnToolGateResult> {
+  const result = await offeredToolGates(input);
+  // HOME-05: study mode is a per-request narrowing of what the turn offers (a typed flag read from the person's settings, no prompt text, RULES rule 14).
+  return safeGate(() => studyModeActive(input.actor)) ? narrowedToStudy(result) : result;
+}
+
+/** HOME-05: keep only the learning tools in the offer, and turn off every creation, house, account and look gate so the policy node refuses them too. */
+export function narrowedToStudy(result: TurnToolGateResult): TurnToolGateResult {
+  return {
+    ...result,
+    budget: { ...result.budget, tools_offered: result.budget.tools_offered.filter((id) => STUDY_TOOL_ALLOW.has(id)) },
+    picturesOk: false, editPictureOk: false, videosOk: false, musicOk: false, musicEditOk: false, musicSongOk: false, musicMinorEditOk: false, videoEditOk: false,
+    videoFrameToPictureOk: false, filmOk: false, referenceVideoOk: false, itemRefOk: false, musicBandOk: false, musicObject: null, musicObjectRef: null,
+    writingFormatOk: false, voiceoverOk: false, sceneOk: false, impressionOk: false, songNameOk: false, inspiredVoiceOk: false, houseOk: false, uptimeOk: false,
+    paperlessOk: false, mealieOk: false, mailOk: false, browserOk: false, assistantOk: false, calendarOk: false, codeOk: false, householdIds: [],
+    houseContext: undefined,
+  };
+}
+
+async function offeredToolGates(input: TurnToolGateInput): Promise<TurnToolGateResult> {
   const audience = { actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken };
   const answerImagesOk = safeGate(() => answerImagesAllowed({
     actor: input.actor,

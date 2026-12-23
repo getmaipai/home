@@ -383,6 +383,8 @@ export interface TurnState {
    * the same crisis-resource overlay as the prose output. */
   blockSafety?: SafetyResult;
   crisis: boolean;
+  /** HOME-05: set by the safety node when this child's or teen's quiet time holds the turn; the turn ends on the fixed line (opensAt is minutes after midnight). */
+  quietTime?: { opensAt: number };
   engineUnavailable: boolean;
   /** True only when answer.ts delivered the fixed model-failure line. */
   failedGenerationReply?: boolean;

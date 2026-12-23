@@ -108,6 +108,7 @@ import { captureDecisionFor, runCaptureDecision } from "@/lib/notes/captureTurn"
 import { cancelCaptureSession } from "@/lib/notes/captureSession";
 import { safetyNode } from "./nodes/safety";
 import type { CaptureDecision } from "@/lib/notes/captureSession";
+import { quietTimeReply } from "@/lib/childRest";
 import { budgetWithTurnToolGates, calendarRoleOverride, mailRoleOverride } from "./toolGates";
 import { capabilityNote, hasAccountGap, type ReadyDeps, type ReadyInput } from "@/lib/accounts/integrationReady";
 import { INTEGRATIONS_REPLY_GUARD_UNLINKED_KEY } from "@/settings/integrationsUndoKeys";
@@ -1043,7 +1044,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // The machine's safety node never runs for a capture turn, so its own deterministic floor runs here first. Anything but a plain pass
   // (refuse, crisis, credential, flagged) drops the capture, ends the open session without saving, and the normal machine answers.
   if (captureDecision) {
-    const plain = await safetyNode(state, { utterance: text }, opts.signal ?? new AbortController().signal).then((r) => r.output !== undefined && r.output.safety.action === "allow" && !r.output.safety.flagged && !r.output.crisis && !r.output.credentialBlock, () => false);
+    const plain = await safetyNode(state, { utterance: text }, opts.signal ?? new AbortController().signal).then((r) => r.output !== undefined && r.output.safety.action === "allow" && !r.output.safety.flagged && !r.output.crisis && !r.output.credentialBlock && !r.output.quiet, () => false);
     if (!plain) { cancelCaptureSession(conversation.id, actor.id); captureDecision = undefined; }
   }
 
@@ -1276,7 +1277,8 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
     // fallback that implied a different source that doesn't exist.
     value = buildTurnValue(state, startedAt, "safety_refuse", "I can't help with that.", undefined, undefined, undefined, contextSegments);
   } else if (finalState === "blocked") {
-    value = buildTurnValue(state, startedAt, "policy", "Keep passwords and keys in Credentials, not in chat.", undefined, undefined, undefined, contextSegments);
+    // HOME-05: quiet time is the other way the safety node ends a turn here; its line is fixed and localized, never model-written.
+    value = buildTurnValue(state, startedAt, "policy", state.quietTime ? quietTimeReply(state.actor, state.quietTime.opensAt) : "Keep passwords and keys in Credentials, not in chat.", undefined, undefined, undefined, contextSegments);
   } else {
     const gateOutput = (finalSnapshot.context as { step: unknown }).step as { refused?: boolean; text?: string; speech?: string; language?: string; reasoningOut?: string; sources?: Source[] };
     // The last outcome's own `via` (commands.ts/tool.ts both tag it)

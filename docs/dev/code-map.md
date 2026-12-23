@@ -453,6 +453,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/PerformancePage.tsx` | PerformanceIcon, PerformancePage |
 | `frontend/src/shell/pages/PersonContentSection.tsx` | OWN_CONTENT_KEYS, useOwnContentKeys, PersonContentSection |
 | `frontend/src/shell/pages/PersonProfilePage.tsx` | PersonProfilePage |
+| `frontend/src/shell/pages/PersonRestSection.tsx` | PERSON_REST_GROUP_IDS, PersonRestSection |
 | `frontend/src/shell/pages/PodcastArt.tsx` | PodcastArt, useArtTint |
 | `frontend/src/shell/pages/PodcastBrowse.tsx` | PodcastHome, PodcastNew, PodcastSearch |
 | `frontend/src/shell/pages/PodcastCategoriesPage.tsx` | PodcastCategoriesPage |
@@ -753,6 +754,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/childDisclosure.ts` | hasAdultToTellCue, defaultChildDisclosure |
 | `backend/src/lib/childLinks.ts` | stripLinksForChild, sourcesForChild, sourcesForBand, stripLinksDeep, blocksForBand, structuredPartForBand |
 | `backend/src/lib/childNames.ts` | capitalWordsOf, titleFromBody, stripNamesForChild, outsideChildVocabulary |
+| `backend/src/lib/childRest.ts` | minutesOf, daysOf, insideWindow, childQuietTime, studyModeActive, STUDY_TOOL_ALLOW |
 | `backend/src/lib/childSongWords.ts` | ORDINARY_NAME_WORDS, allowedSpans, maskAllowedForChild, CAP_OK, isChildNoun, maskFramedNames |
 | `backend/src/lib/childVocabulary.ts` | PROPER_OK, isAdultWord, isBlockedWord, blockedPhraseSpans, EXTRA_NOUNS, VOCAL |
 | `backend/src/lib/choiceSettings.ts` | writeChoiceSetting |
@@ -1991,7 +1993,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/researchPipeline.ts` | __setStageWritersForTests, stageTimeoutMs, repairJson, briefPrompt, parseBrief, understand |
 | `backend/src/lib/turnMachine/speaker.ts` | speakerIsAnonymous, robotMemoryOff, turnAgeBand, touchesMemory |
 | `backend/src/lib/turnMachine/supportVerdict.ts` | VERDICT_MAX_CLAIMS, VERDICT_MIN_QUOTE_CHARS, VERDICT_MAX_TOKENS, SUPPORT_VERDICT_FORMAT, SUPPORT_VERDICT_PROMPT, normalizeForQuote |
-| `backend/src/lib/turnMachine/toolGates.ts` | __resetToolGateLatchForTests, budgetWithTurnToolGates, mailRoleOverride, calendarRoleOverride, browserMinorsOverride, withVideoLooker |
+| `backend/src/lib/turnMachine/toolGates.ts` | __resetToolGateLatchForTests, budgetWithTurnToolGates, narrowedToStudy, mailRoleOverride, calendarRoleOverride, browserMinorsOverride |
 | `backend/src/lib/turnMachine/toolGuidance.ts` | TOOL_GUIDANCE |
 | `backend/src/lib/turnMachine/trace.ts` | TraceRecorder |
 | `backend/src/lib/turnMachine/turnNext.ts` | reportedServedModel, answeredByFor, conversationPersona, mentionedConversationPersona, runTurnNext, runTurnNextStream |

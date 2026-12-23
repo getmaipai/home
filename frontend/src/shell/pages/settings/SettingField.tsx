@@ -228,7 +228,11 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
       </div>
     );
   } else if (def.selector === "time") {
-    control = <div className="flex items-center gap-2"><div className="w-40 max-w-full shrink-0"><Input type="time" value={String(resolved.value ?? "")} disabled={disabled} onChange={(e) => void onChange(e.target.value)} aria-label={def.key} /></div>{resolved.value == null && <><span className="text-sm text-muted-foreground">{i18n._({ id: "Inheriting household hours", message: "Inheriting household hours" })}</span><Button type="button" variant="link" onClick={onReset} disabled={disabled}>{i18n._({ id: "Use household hours", message: "Use household hours" })}</Button></>}</div>;
+    control = <div className="flex items-center gap-2"><div className="w-40 max-w-full shrink-0"><Input type="time" value={String(resolved.value ?? "")} disabled={disabled} onChange={(e) => void onChange(e.target.value)} aria-label={def.key} /></div>{resolved.value == null && (def.key.includes(".quiet_hours.")
+      ? <><span className="text-sm text-muted-foreground">{i18n._({ id: "Inheriting household hours", message: "Inheriting household hours" })}</span><Button type="button" variant="link" onClick={onReset} disabled={disabled}>{i18n._({ id: "Use household hours", message: "Use household hours" })}</Button></>
+      : <span className="text-supporting text-muted-foreground">{i18n._({ id: "Not set", message: "Not set" })}</span>)}
+      {/* HOME-05: a time with no default (study mode's window) is cleared back to "not set" here. */}
+      {resolved.value != null && def.default === null && !def.key.includes(".quiet_hours.") && <Button type="button" variant="link" onClick={onReset} disabled={disabled}>{i18n._({ id: "Clear", message: "Clear" })}</Button>}</div>;
   } else if (def.selector === "text") {
     control = (
       <div className="w-64 max-w-full">

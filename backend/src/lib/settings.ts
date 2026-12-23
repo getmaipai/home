@@ -3,6 +3,7 @@
 // definitions from the registry (3.2) and from package manifests." This
 // is the store and its API; the generic renderer and the UI rules in
 // 6.5/6.6 are shell/kit work (chapter 6, not started).
+import { isChildRestKey } from "@/settings/childRestKeys";
 import { resetQuietWindow } from "@/lib/memoryQuietAutoOff";
 import { ROBOT_ON_BY_DEFAULT, unsetDeviceValue } from "@/lib/robotDefaults";
 import { TURN_TRACE_KEY } from "@/settings/diagnosticKeys";
@@ -429,6 +430,8 @@ const isOverrideKey = (key: string): boolean => key.startsWith("content.ceiling"
 function isListedFor(actor: PersonRow, personId: string, key: string): boolean {
   const other = actor.id !== personId;
   if (isOverrideKey(key)) return other && isOwnerOrAdmin(actor);
+  // HOME-05: quiet time and study mode are held by the grown-up; the person they are about is never shown them (absent, not locked).
+  if (isChildRestKey(key)) return other && isOwnerOrAdmin(actor);
   if (key === FILTERS_KEY) return mayHoldFilters(actor, personId);
   if (key === "mail.reply_alerts" || key === "mail.muted_senders" || key === "mail.muted_threads") return getSettingValueForPerson(personId, "access.reply_alerts") === true;
   if (key.startsWith("content.own_ceiling") || key === "content.own_unrated") {
@@ -913,7 +916,7 @@ function setValueGated(
     ? assertCanSetAccessKey(actor, parsed.kind, parsed.id, key, value)
     : isMediaProtection(key) && parsed.kind === "person"
     ? assertCanSetMediaProtection(actor, parsed.id!)
-    : (isCodingPersonKey(key) || key === "ui.home_layout" || key === "music.dj") && parsed.kind === "person"
+    : (isCodingPersonKey(key) || isChildRestKey(key) || key === "ui.home_layout" || key === "music.dj") && parsed.kind === "person"
     ? assertCanSetCodingPersonKey(actor, parsed.id!, keyDef as { control?: Record<string, string> })
     : key === COMPANIONS_ALLOWED_KEY
       ? (isOwnerOrAdmin(actor) && (parsed.kind !== "person" || getPersonRole(parsed.id!) !== undefined)
@@ -1212,7 +1215,7 @@ function resetValueGated(actor: PersonRow, scope: string, key: string): Settings
     ? assertCanSetAccessKey(actor, parsed.kind, parsed.id, key, undefined)
     : isMediaProtection(key) && parsed.kind === "person"
     ? assertCanSetMediaProtection(actor, parsed.id!)
-    : (isCodingPersonKey(key) || key === "ui.home_layout" || key === "music.dj") && parsed.kind === "person"
+    : (isCodingPersonKey(key) || isChildRestKey(key) || key === "ui.home_layout" || key === "music.dj") && parsed.kind === "person"
     ? assertCanSetCodingPersonKey(actor, parsed.id!, keyDef as { control?: Record<string, string> })
     : key === COMPANIONS_ALLOWED_KEY
     ? (isOwnerOrAdmin(actor) && (parsed.kind !== "person" || getPersonRole(parsed.id!) !== undefined)

@@ -509,6 +509,9 @@ export const SAFETY_REFUSAL_COPY: Record<"adult" | "teen" | "child", string> = {
  * which a film's plot summary can trip) is told which part tripped it and how to ask, instead of the general line. */
 export const SAFETY_REFUSAL_CSAM_ADULT = "I stopped that reply because it put a young person's age next to sexual wording, which I never write, even when it is a film's plot. Ask for the story without those details and I'll answer.";
 
+/** HOME-05: the one fixed line a child or teen gets for a typed message in their quiet time. Never model-written; `{time}` is when chat opens again. */
+export const QUIET_TIME_LINE: MessageDescriptor = /*i18n*/ { id: "chat.quiet_time.reply", message: "It is quiet time. Chat opens again at {time}." };
+
 export function safetyRefusalLine(band: "adult" | "teen" | "child", categories: readonly string[] = []): string {
   if (band === "adult" && categories.includes("csam")) return SAFETY_REFUSAL_CSAM_ADULT;
   return SAFETY_REFUSAL_COPY[band];

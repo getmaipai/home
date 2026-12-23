@@ -11,6 +11,7 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { PersonFeatures } from "@/apps/settings/FeatureAccess";
 import { PersonCompanions, PersonMore } from "@/apps/settings/PersonMore";
 import { PersonContentSection } from "@/shell/pages/PersonContentSection";
+import { PersonRestSection } from "@/shell/pages/PersonRestSection";
 import { api, isOwnerOrAdminRole, type PersonRosterEntry, type Role, type Roster } from "@/lib/api";
 import { ROLE_LABELS, creatableRoles } from "@/apps/people/roles";
 import { errorLine } from "@/lib/hubReachability";
@@ -68,6 +69,11 @@ export function PersonAccessEditor({ viewer, target, onBack }: { viewer: Pick<Ro
       <h3 id="person-access-see" className="text-section">{i18n._({ id: "What {name} can see", message: "What {name} can see", values: { name: target.display_name } })}</h3>
       <PersonContentSection personId={target.id} viewingSelf={false} onSaved={markSaved} />
     </section>
+    {target.age_band === "adult" ? null : <section className="flex flex-col gap-3" aria-labelledby="person-access-rest" key={`rest-${version}`}>
+      <h3 id="person-access-rest" className="text-section">{i18n._({ id: "Quiet time and study", message: "Quiet time and study" })}</h3>
+      <p className="text-supporting text-muted-foreground">{i18n._({ id: "Set when chat is closed for {name} and when only learning tools are on. Safety and emergency help always work.", message: "Set when chat is closed for {name} and when only learning tools are on. Safety and emergency help always work.", values: { name: target.display_name } })}</p>
+      <PersonRestSection personId={target.id} onSaved={markSaved} />
+    </section>}
     <PersonCompanions target={target} />
     <PersonMore viewer={viewer} target={target} onRemoved={onBack} />
   </div>;

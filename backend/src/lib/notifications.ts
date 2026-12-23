@@ -47,6 +47,7 @@ import { BYPASS_NOTIFICATION_TYPES, noteUnprompted, unpromptedSpent } from "@/li
 import { trackBackgroundWork } from "@/lib/backgroundWork";
 import type { PersonRow } from "@/types";
 import { wallClockMinutes } from "@/lib/wallClock";
+import { childQuietTime } from "@/lib/childRest";
 import { renderNotification, renderNotificationFor } from "@/lib/i18nServer";
 import type { Result } from "@/lib/result";
 import { isOwnerOrAdmin } from "@/lib/access";
@@ -299,6 +300,12 @@ export function quietHours(recipient: PersonRow, now: Date): { active: boolean; 
   const active = from === to ? true : from < to ? current >= from && current < to : current >= from || current < to;
   const minutesUntilEnd = (to - current + 1440) % 1440 || 1440;
   const endAt = new Date(now.getTime() - (now.getSeconds() * 1000 + now.getMilliseconds()) + minutesUntilEnd * 60_000);
+  // HOME-05: a guardian's quiet time for this child or teen is the same quiet: nothing the companion starts on its own gets through.
+  const rest = childQuietTime(recipient, now);
+  if (rest.active) {
+    const restEnd = new Date(now.getTime() - (now.getSeconds() * 1000 + now.getMilliseconds()) + rest.minutesLeft * 60_000);
+    return { active: true, endAt: active && endAt > restEnd ? endAt : restEnd };
+  }
   return { active, endAt };
 }
 

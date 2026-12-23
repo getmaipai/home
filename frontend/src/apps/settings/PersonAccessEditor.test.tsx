@@ -58,7 +58,7 @@ const pick = async (view: ReturnType<typeof renderWithQueryClient>, trigger: str
 };
 
 describe("PersonAccessEditor", () => {
-  test("shows the sections in order (role, use, see, companions, more), Coding first, with the registry's content labels", async () => {
+  test("shows the sections in order (role, use, see, quiet time and study, companions, more), Coding first, with the registry's content labels", async () => {
     const s = stub();
     try {
       const view = renderWithQueryClient(<MemoryRouter><PersonAccessEditor viewer={sage} target={marlowEntry} onBack={() => {}} /></MemoryRouter>);
@@ -66,11 +66,20 @@ describe("PersonAccessEditor", () => {
       expect(view.getByText("Unrated items in the library")).toBeTruthy();
       expect(view.getByText("Content filters")).toBeTruthy();
       const headings = view.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-      expect(headings).toEqual(["Role", "What Marlow can use", "What Marlow can see", "Companions", "More"]);
+      expect(headings).toEqual(["Role", "What Marlow can use", "What Marlow can see", "Quiet time and study", "Companions", "More"]);
       await view.findByText("Weather");
       const titles = Array.from(view.container.querySelectorAll("[data-testid=person-features] [data-slot=item-title]")).map((e) => e.textContent);
       expect(titles[0]).toBe("Coding");
       expect(s.calls.some((c) => c.url.includes("/api/people/person-marlow/overrides"))).toBe(true);
+    } finally { s.restore(); }
+  });
+
+  test("an adult target has no Quiet time and study section", async () => {
+    const s = stub();
+    try {
+      const view = renderWithQueryClient(<MemoryRouter><PersonAccessEditor viewer={sage} target={{ ...marlowEntry, id: "person-dana", display_name: "Dana", role: "adult", age_band: "adult" } as PersonRosterEntry} onBack={() => {}} /></MemoryRouter>);
+      await view.findByText("Weather");
+      expect(view.queryByText("Quiet time and study")).toBeNull();
     } finally { s.restore(); }
   });
 

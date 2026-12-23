@@ -154,7 +154,9 @@ export function SettingsRenderer({ scope, scopeValue, only, includeKeys, titleOv
   }
 
   const error = registryQuery.isError || valuesQuery.isError;
-  const data = registryQuery.data && valuesQuery.data ? { registry: registryQuery.data, values: valuesQuery.data } : undefined;
+  // HOME-05: a reply that is not a list (an empty `{}`) draws no rows instead of throwing in the groups below.
+  const asList = <T,>(list: T[]): T[] => (Array.isArray(list) ? list : []);
+  const data = registryQuery.data && valuesQuery.data ? { registry: asList(registryQuery.data), values: asList(valuesQuery.data) } : undefined;
 
   // Runs after every render once data has loaded (no dependency array):
   // the group Card a caller wants exists only once `groups.map()` above
