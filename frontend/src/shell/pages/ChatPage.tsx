@@ -1608,7 +1608,7 @@ export function ChatPage({ person }: { person: Roster }) {
               {archivedChats.map((item) => {
                 const name = item.title || i18n._({ id: "ui.New Chat", message: "New Chat" });
                 return (
-                  <li key={item.id} data-slot="chat-archived-row" className="group relative flex h-9 min-h-9 items-center rounded-lg hover:bg-muted has-focus-visible:bg-muted">
+                  <li key={item.id} data-slot="chat-archived-row" className="group relative flex min-h-9 items-center rounded-lg hover:bg-muted has-focus-visible:bg-muted">
                     <button type="button" className="flex h-full min-w-0 flex-1 items-center rounded-lg px-2.5 text-start outline-none focus-visible:ring-1 focus-visible:ring-ring/50" onClick={() => { void runtime.threads.switchToThread(item.id); setSheetOpen(false); }}>
                       <span data-slot="chat-archived-row-title" className="min-w-0 flex-1 truncate">{name}</span>
                     </button>
