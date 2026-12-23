@@ -71,7 +71,7 @@ export function registerCompanionWriteGate(gate: CompanionReadGate): void {
   companionWriteGate = gate;
 }
 
-function canRead(actor: PersonRow, record: MemoryRecordRow, roleOf: Map<string, string>, selfOnly = false, withholdSensitive = false, anonymous = false): boolean {
+export function canRead(actor: PersonRow, record: MemoryRecordRow, roleOf: Map<string, string>, selfOnly = false, withholdSensitive = false, anonymous = false): boolean {
   if (withholdSensitive && record.sensitive) return false;
   if (record.scope === "self") return false;
   if (record.scope === "person") {

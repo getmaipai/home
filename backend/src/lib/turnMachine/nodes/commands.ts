@@ -20,6 +20,7 @@ import { PERSONAS } from "@/lib/persona";
 import { mayUseCompanion } from "@/lib/companionsApp";
 import { updateConversationCompanion } from "@/lib/conversationHistory";
 import { FORGET_COMMAND_ID, forgetFromConversation, parseForgetCommand } from "@/lib/forgetCommand";
+import { HOW_DO_YOU_KNOW_COMMAND_ID, howDoYouKnowText, isHowDoYouKnow, previousReplyMemoryUsed } from "@/lib/memoryUsed";
 import { runPlugin } from "@/lib/plugins";
 import { mayUse } from "@/lib/filter/pass";
 import { outcomeOf } from "@/lib/turnContext";
@@ -122,6 +123,15 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
   if (forget) {
     const text = state.temporary ? "There's nothing to forget in a temporary chat." : forgetFromConversation(state.actor, state.conversationId, forget.topic, state.turnId).reply;
     const outcome = outcomeOf({ callId: `command:${FORGET_COMMAND_ID}`, packageId: FORGET_COMMAND_ID, status: "succeeded", via: "command", userMessage: text });
+    return { outcome: { ok: true }, output: { matched: true, text, outcome } };
+  }
+
+  // MEM-02: "how do you know that?" is answered from the previous reply's stored memory list, never by the model.
+  // A temporary chat stores no turns and no anonymous speaker has memory, so the answer there is the plain "nothing used".
+  if (isHowDoYouKnow(input.utterance)) {
+    const used = state.temporary || speakerIsAnonymous(state) ? [] : previousReplyMemoryUsed(state.actor, state.conversationId, state.turnId);
+    const text = howDoYouKnowText(used);
+    const outcome = outcomeOf({ callId: `command:${HOW_DO_YOU_KNOW_COMMAND_ID}`, packageId: HOW_DO_YOU_KNOW_COMMAND_ID, status: "succeeded", via: "command", userMessage: text });
     return { outcome: { ok: true }, output: { matched: true, text, outcome } };
   }
 

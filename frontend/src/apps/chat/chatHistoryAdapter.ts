@@ -269,6 +269,7 @@ export function rowsToBranchableMessages(
           // them beside it after a reload (the hub rebuilds the block).
           ...(row.crisis_support ? { crisisSupport: row.crisis_support } : {}),
           memoryIds: row.memory_ids,
+          memoryUsed: row.memory_used,
           judgeStatus: row.judgeStatus,
           source: row.source,
           pluginId: row.pluginId,

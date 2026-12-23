@@ -1267,7 +1267,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/mediaOps/words.ts` | runPictureWords |
 | `backend/src/lib/mediaProductions.ts` | registerCastSynthGate, canSeeProduction, listMediaProductions, getMediaProduction, setShowState, createMediaProduction |
 | `backend/src/lib/mediaSubjects.ts` | registerSynthFactDeriver, subjectFacts, isSheetReference, canUseSubject, synthIdOfSubject, subjectRowForPerson |
-| `backend/src/lib/memory.ts` | registerCompanionReadGate, registerCompanionWriteGate, validAt, EVENT_GRACE_DAYS, eventWithinGrace, isPrivilegedRecordKind |
+| `backend/src/lib/memory.ts` | registerCompanionReadGate, registerCompanionWriteGate, canRead, validAt, EVENT_GRACE_DAYS, eventWithinGrace |
 | `backend/src/lib/memoryContentPolicy.ts` | CREDENTIAL_SAFE_MESSAGE, CREDENTIAL_REDACTION, detectCredential, hasDeclaredCredentialField, redactCredentials |
 | `backend/src/lib/memoryEvidence.ts` | EVIDENCE_MAX_CHARS, quoteIsInMessage, toolWriteEvidence |
 | `backend/src/lib/memoryForgotten.ts` | FORGOTTEN_MIN_COSINE, recordForgottenFact, isForgottenFact, clearForgottenFor |
@@ -1281,6 +1281,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/memoryQuietAutoOff.ts` | QUIET_WINDOW_DAYS, QUIET_QUICK_DAYS, QUIET_MIN_DELETED, QUIET_OFF_MESSAGE, quietCounts, noteQuietForget |
 | `backend/src/lib/memoryRoom.ts` | readReclaim, runReclaim, capabilityView, readCapabilities, cannotRunJobs, cannotRunWhy |
 | `backend/src/lib/memoryShape.ts` | toMemoryRecord |
+| `backend/src/lib/memoryUsed.ts` | HOW_DO_YOU_KNOW_COMMAND_ID, memoryUsedIdsOf, memoryUsedByTurn, isHowDoYouKnow, howDoYouKnowText, previousReplyMemoryUsed |
 | `backend/src/lib/memoryVoice.ts` | PROMOTED_SOURCE_PREFIX, promotedSource, promotedNoteIdOf, originalSourceOf, originalSourceSql, sourceIn |
 | `backend/src/lib/memoryWording.ts` | nameTheSpeaker |
 | `backend/src/lib/mentionedCastArgs.ts` | withMentionedCast |

@@ -10,6 +10,7 @@ import { starterGreeting } from "@/apps/chat/starterGreeting";
 import { FeedbackDialog } from "@maipai/ui/src/elements/feedback-dialog";
 import { MemoryChips } from "@maipai/ui/src/elements/memory-chips";
 import { memoryChipsAllowed, useReplyMemoryChips } from "@/apps/chat/chatMemoryChips";
+import { usedMemorySources, useReplyMemoryUsed } from "@/apps/chat/chatMemoryUsed";
 import { ChatActorContext, rememberMessage } from "@/apps/chat/chatMemoryActions";
 import { RetryWithCurrentCompanionSetterContext } from "@/apps/chat/chatThreadContexts";
 import { useContext, useEffect, useRef, useState, useSyncExternalStore, type PropsWithChildren } from "react";
@@ -932,6 +933,9 @@ export function MessageFooterExtra() {
   const feedbackForm = useReplyFeedbackForm();
   // ELEMENTS-ADOPT-02: the kit memory-chips as it ships, fed by a hook.
   const memoryChips = useReplyMemoryChips();
+  // MEM-02: the memories this reply used, behind a small "Used memory" mark.
+  const memoryUsed = useReplyMemoryUsed();
+  const [usedMemoryOpen, setUsedMemoryOpen] = useState(false);
   // SAFETY-NOTICE-01: crisis resources a finished reply carried, beside it
   // ("offer, never block"), as the kit GuardrailNotice in its support tone.
   const crisisSupport = useAuiState((s) => s.message.metadata?.custom?.crisisSupport as CrisisSupport | undefined);
@@ -949,6 +953,10 @@ export function MessageFooterExtra() {
       ) : null}
       <MessageDetailsReveal />
       {memoryChips ? <MemoryChips {...memoryChips} /> : null}
+      {memoryUsed.length > 0 ? (
+        // MEM-02: the kit's own Sources as it ships, one row per memory this reply used.
+        <SourcesCard sources={usedMemorySources(memoryUsed)} open={usedMemoryOpen} onOpenChange={setUsedMemoryOpen} layout="list" />
+      ) : null}
       {stoppedRun ? <StoppedRun {...stoppedRun} /> : null}
       {crisisSupport ? <GuardrailNotice tone="support" title={crisisSupport.title} explanation={crisisSupport.text} actions={crisisSupport.actions} alternatives={[]} /> : null}
       {feedbackForm ? <FeedbackDialog {...feedbackForm} /> : null}
