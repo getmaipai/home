@@ -34,4 +34,26 @@ describe("fixed height lint (CHAT-24)", () => {
     expect(tokens).toMatch(/html\[data-ease-text="160"\]\s*\{[^}]*--settings-column-width:\s*\d+px/);
     for (const name of ["row-height", "text-size"]) expect(tokens).toMatch(new RegExp(`--composer-compact-${name}:\\s*[\\d.]+rem`));
   });
+
+  // CHAT-24b: the kit pads the rail in rem but sizes it in px, so at the larger text sizes the item shrank below its icon and the
+  // status dot sat on top of it. Home widens the rail with the text; the kit sets the width on `body.style-*`, so the rule is on `body[class]`.
+  test("the rail widens with the text size so its icons are not squeezed", () => {
+    const widths: Record<string, number> = {};
+    const icons: Record<string, number> = {};
+    for (const size of ["120", "140", "160"]) {
+      const block = tokens.match(new RegExp(`html\\[data-ease-text="${size}"\\] body\\[class\\]\\s*\\{([^}]*)\\}`));
+      expect(block, `rail tokens for text ${size}`).not.toBeNull();
+      const read = (name: string) => Number(block![1]!.match(new RegExp(`--rail-${name}:\\s*(\\d+)px`))?.[1]);
+      widths[size] = read("width");
+      icons[size] = read("icon-size");
+      // The icon and the row grow with the text, so the rem-sized status dot stays a corner badge instead of covering the icon.
+      expect(icons[size]!).toBeGreaterThan(14);
+      expect(read("row-height")).toBeGreaterThan(32);
+    }
+    expect(widths["120"]!).toBeGreaterThan(48);
+    expect(widths["140"]!).toBeGreaterThan(widths["120"]!);
+    expect(widths["160"]!).toBeGreaterThan(widths["140"]!);
+    // The kit's nav padding is 0.45rem a side and an item needs its icon plus 2 x 8px padding: width >= 2 x pad + 30.
+    for (const [size, width] of Object.entries(widths)) expect(width).toBeGreaterThanOrEqual(Math.ceil(2 * 0.45 * 16 * (Number(size) / 100) + icons[size]! + 16));
+  });
 });

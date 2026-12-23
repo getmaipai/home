@@ -199,6 +199,12 @@ html[data-ease-text="120"] { --settings-column-width: 280px; }
 html[data-ease-text="140"] { --settings-column-width: 328px; }
 html[data-ease-text="160"] { --settings-column-width: 376px; }
 
+/* CHAT-24b: the kit pads the app rail in rem (0.45rem a side) but sizes it in px, so at larger text an item was narrower than its icon and the
+ * status dot (sized in rem) covered the 14px Chat icon, so the icon and row grow with the text too. The kit sets --rail-width on `body.style-*`, so these rules sit on `body[class]` to win. */
+html[data-ease-text="120"] body[class] { --rail-width: 52px; --rail-icon-size: 17px; --rail-row-height: 38px; }
+html[data-ease-text="140"] body[class] { --rail-width: 58px; --rail-icon-size: 20px; --rail-row-height: 45px; }
+html[data-ease-text="160"] body[class] { --rail-width: 66px; --rail-icon-size: 22px; --rail-row-height: 51px; }
+
 /* UI-SCALE-01: control geometry belongs to the shared kit scale. */
 body {
   --radius-control: var(--radius-ctl);
