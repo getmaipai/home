@@ -1380,6 +1380,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/notes/access.ts` | canReadNotes, visibleVaults, actingRole |
 | `backend/src/lib/notes/captureParse.ts` | isSaveIntent, buildChecklist, classifyEntry |
 | `backend/src/lib/notes/index.ts` | indexNote, indexVault, rebuildIndex, parseNote |
+| `backend/src/lib/notes/rank.ts` | fuseRanks |
 | `backend/src/lib/notes/store.ts` | listNotes, readNote, searchNotesLexical |
 | `backend/src/lib/notes/vault.ts` | setNotesDataRootForTests, vaultPath, resolveVaultPath, vaultRoot, ensureVault, ensureVaultRepo |
 | `backend/src/lib/notificationCompanion.ts` | registerNotificationCompanionResolver, notificationCompanionFor |
