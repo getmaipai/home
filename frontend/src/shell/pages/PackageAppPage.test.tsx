@@ -220,7 +220,7 @@ describe("a package app at /apps/<id>", () => {
     expect(nav.hasAttribute("data-floating")).toBe(true);
     expect(nav.className).toContain("rounded-full");
     expect(nav.getAttribute("aria-label")).toBe("Primary");
-    expect(nav.textContent).toMatch(/Home.*Media.*Create.*Library/);
+    expect(nav.textContent).toMatch(/Home.*Chat.*Media.*Library/);
     expect(view.container.querySelectorAll('[data-slot="phone-nav"]').length).toBe(1);
     expect(view.container.querySelector('[data-slot="app-section-tabs"]')).not.toBeNull();
   });
