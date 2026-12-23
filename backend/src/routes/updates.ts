@@ -3,7 +3,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, respond } from "@/lib/openapi";
 import { requireAuth, requireRoleOrGrant } from "@/middleware/auth";
-import { appUpdateAvailable, cachedUpdateProjection, cachedRobotUpdates, checkForUpdates, type RobotUpdates } from "@/lib/updates";
+import { appUpdateAvailable, installedTag, releaseNoteFor, cachedUpdateProjection, cachedRobotUpdates, checkForUpdates, type RobotUpdates } from "@/lib/updates";
 import { isStackConfigured } from "@/lib/stackEngine";
 import { getStackUpdatesState, checkStackUpdates, applyStackEngineUpdate, rollbackStackEngine, sweepStackStorage } from "@/lib/stackUpdates";
 import { runReadinessWithProof } from "@/lib/engineReadiness";
@@ -71,6 +71,8 @@ const StackSelfUpdateSchema = z.object({
   notesUrl: z.string().nullable(),
 });
 const UpdatesResponseSchema = UpdateProjectionSchema.extend({
+  installed_version: z.string().optional().openapi({ description: "The installed build's label read from the install record; absent when it cannot be read." }),
+  release_note: z.string().nullable().openapi({ description: "Plain-words note (markdown) for the newest known release, or for the installed one when the newest has none; null when no note was written." }),
   updateAvailable: z.boolean().openapi({ description: "True only when the latest release is really newer than the running build (a shipped sha-label build compares by commit)." }),
   stack: StackUpdatesSchema.nullable(),
   stackSelf: StackSelfUpdateSchema.nullable(),
@@ -96,7 +98,13 @@ const getRoute = createRoute({
 });
 updatesRoutes.openapi(getRoute, async (c) => {
   const cached = cachedUpdateProjection();
-  const app = { ...cached, updateAvailable: await appUpdateAvailable(cached) };
+  const tag = installedTag();
+  const app = {
+    ...cached,
+    updateAvailable: await appUpdateAvailable(cached),
+    ...(tag ? { installed_version: tag } : {}),
+    release_note: releaseNoteFor(cached.latest) ?? releaseNoteFor(tag),
+  };
   let reference: ReferenceUpdates | null = null;
   let referenceError: string | null = null;
   try {

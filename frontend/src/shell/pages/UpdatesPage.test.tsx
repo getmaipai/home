@@ -75,6 +75,35 @@ function stackUpdateProjection(): UpdateProjection {
 }
 
 describe("UpdatesPage", () => {
+  test("OPS-04: shows the installed version label and the release note under What's new", async () => {
+    const { restore } = mockUpdatesFetch(makeProjection({
+      installed: "v0.1.234", latest: "v0.1.234", installed_version: "v0.1.234",
+      release_note: "# v0.1.234\n\n## Fixed\n\n- Chips hide the repeated question.\n- Faster photo search.",
+    }));
+    try {
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      await waitFor(() => expect(view.getByTestId("updates-version").textContent).toBe("Version v0.1.234"));
+      const section = view.getByTestId("updates-whats-new");
+      expect(section.textContent).toContain("What's new");
+      expect(section.textContent).toContain("Chips hide the repeated question.");
+      expect(section.querySelectorAll("li").length).toBe(2);
+      expect(section.textContent).not.toContain("# v0.1.234");
+    } finally {
+      restore();
+    }
+  });
+
+  test("OPS-04: an empty {} reply shows the empty state and no version label", async () => {
+    const { restore } = mockUpdatesFetch({} as UpdateProjection);
+    try {
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      await waitFor(() => expect(view.getByTestId("updates-whats-new-empty").textContent).toContain("No notes for this version yet."));
+      expect(view.queryByTestId("updates-version")).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
   test("a waiting Home and Stack release each get a row with a one-line summary, and the Stack row has Update", async () => {
     const { restore } = mockUpdatesFetch(makeProjection({
       installed: "sha-3e0ed8b", latest: "v0.2.182", summary: "Fixed the rail", updateAvailable: true, url: "https://example.com/home",

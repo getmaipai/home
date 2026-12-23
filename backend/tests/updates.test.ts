@@ -4,12 +4,13 @@ import { restoreDefaultScriptedStack } from "./stackFixture";
 import { resetDb } from "./reset-db";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
-import { checkForAppUpdate, checkForBotUpdate, checkForUpdates, cachedUpdateProjection, isNewerVersion } from "@/lib/updates";
+import { __setInstalledTagPathForTests, __setReleaseNotesDirForTests, checkForAppUpdate, checkForBotUpdate, checkForUpdates, cachedUpdateProjection, isNewerVersion } from "@/lib/updates";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { upsertDeviceState } from "@/lib/deviceStates";
 import { listPending } from "@/lib/notifications";
 import { sqlite } from "@/db";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PersonRow } from "@/types";
 import { setHouseholdSettingValue } from "@/lib/settings";
@@ -258,6 +259,28 @@ describe("checkForAppUpdate()", () => {
 });
 
 describe("GET/POST /api/updates", () => {
+  test("OPS-04: installed_version and release_note come from the install record and docs/releases, and are absent or null otherwise", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "relnote-route-"));
+    writeFileSync(join(dir, "v0.1.234.md"), "# v0.1.234\n\n## Fixed\n\n- Chips hide the repeated question.\n");
+    const owner = new TestClient();
+    await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    try {
+      __setReleaseNotesDirForTests(dir);
+      __setInstalledTagPathForTests(join(dir, "missing-installed-tag"));
+      const none = (await (await owner.get("/api/updates")).json()) as Record<string, unknown>;
+      expect("installed_version" in none).toBe(false);
+      expect(none.release_note).toBeNull();
+      writeFileSync(join(dir, ".installed-tag"), "v0.1.234\n");
+      __setInstalledTagPathForTests(join(dir, ".installed-tag"));
+      const some = (await (await owner.get("/api/updates")).json()) as { installed_version: string; release_note: string };
+      expect(some.installed_version).toBe("v0.1.234");
+      expect(some.release_note).toContain("Chips hide the repeated question.");
+    } finally {
+      __setInstalledTagPathForTests(null);
+      __setReleaseNotesDirForTests(null);
+    }
+  });
+
   test("any signed-in person can read the cached projection", async () => {
     const owner = new TestClient();
     await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });

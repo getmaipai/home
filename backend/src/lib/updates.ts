@@ -62,14 +62,41 @@ const FETCH_TIMEOUT_MS = 5_000;
 // every check rather than cached at module load, so a test (or a real
 // release process) that changes it takes effect without a restart.
 function installedVersion(): string {
+  return installedTag() ?? "0.1.0";
+}
+
+let installedTagUrl: URL = new URL("../../../.installed-tag", import.meta.url);
+/** Test hook: point the installed-tag reader at another file (null restores the real one). */
+export function __setInstalledTagPathForTests(path: string | null): void {
+  installedTagUrl = path ? new URL(`file://${path}`) : new URL("../../../.installed-tag", import.meta.url);
+}
+
+/** The installed build's label (a release tag or `sha-<7>`), or null when no install record can be read (a dev checkout). */
+export function installedTag(): string | null {
   const override = (globalThis as { __MAIPAI_INSTALLED_VERSION__?: string }).__MAIPAI_INSTALLED_VERSION__;
   if (override) return override;
-  // The installer records the running build in `.installed-tag` beside backend/ (a release tag or `sha-<7>`).
+  // The installer records the running build in `.installed-tag` beside backend/.
   try {
-    const tag = readFileSync(new URL("../../../.installed-tag", import.meta.url), "utf8").trim();
-    if (tag) return tag;
-  } catch { /* a dev checkout has no install record */ }
-  return "0.1.0";
+    return readFileSync(installedTagUrl, "utf8").trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+let releaseNotesDir: URL = new URL("../../../docs/releases/", import.meta.url);
+/** Test hook: read release notes from another folder (null restores docs/releases). */
+export function __setReleaseNotesDirForTests(path: string | null): void {
+  releaseNotesDir = path ? new URL(`file://${path.replace(/\/?$/, "/")}`) : new URL("../../../docs/releases/", import.meta.url);
+}
+
+/** OPS-04: the plain-words note for a release tag (docs/releases/<tag>.md), or null when there is none. Only real tags are read. */
+export function releaseNoteFor(tag: string | null): string | null {
+  if (!tag || !/^v\d+\.\d+\.\d+$/.test(tag)) return null;
+  try {
+    return readFileSync(new URL(`${tag}.md`, releaseNotesDir), "utf8").trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 export interface UpdateAsset {

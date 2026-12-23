@@ -704,6 +704,10 @@ export interface StackSelfUpdateProjection {
 export interface UpdateProjection extends AppUpdateProjection {
   /** True only when the latest release is really newer than the running build; absent on older hubs. */
   updateAvailable?: boolean;
+  /** OPS-04: the installed build's label; absent when the hub cannot read its install record or is an older hub. */
+  installed_version?: string;
+  /** OPS-04: plain-words note (markdown) for the newest known release; null or absent when none was written. */
+  release_note?: string | null;
   stack: StackUpdatesProjection | null;
   stackSelf?: StackSelfUpdateProjection | null;
   stackError: string | null;

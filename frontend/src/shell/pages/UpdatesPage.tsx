@@ -70,6 +70,11 @@ function summaryLine(notes: string | null): string | null {
   return sentence.length > 110 ? `${sentence.slice(0, 107).trimEnd()}...` : sentence;
 }
 
+/** The note file starts with its own "# tag" title; the page already has a heading, so drop that line. */
+function noteBody(note: string | null | undefined): string {
+  return (note ?? "").replace(/^\s*#\s[^\n]*\n+/, "").trim();
+}
+
 function versionLine(row: UpdateRow): string {
   if (hasUpdate(row)) return `${shortVersion(row.installed)} \u2192 ${shortVersion(row.available)}`;
   return row.installed ? shortVersion(row.installed) : i18n._({ id: "Unknown", message: "Unknown" });
@@ -209,6 +214,21 @@ export function UpdatesPage({ person }: { person: Roster }) {
     );
   }
 
+  /** OPS-04: the one place the version label shows, with the plain-words note for the newest release. */
+  function whatsNew() {
+    const label = query.data?.installed_version;
+    const note = noteBody(query.data?.release_note);
+    return (
+      <section data-testid="updates-whats-new" className="flex flex-col gap-3">
+        {label ? <p data-testid="updates-version" className="text-body font-medium">{i18n._({ id: "Version {version}", message: "Version {version}", values: { version: label } })}</p> : null}
+        <h2 className="text-section">{i18n._({ id: "What's new", message: "What's new" })}</h2>
+        {note
+          ? <LightMarkdown text={note} />
+          : <p data-testid="updates-whats-new-empty" className="text-muted-foreground">{i18n._({ id: "No notes for this version yet.", message: "No notes for this version yet." })}</p>}
+      </section>
+    );
+  }
+
   /** One tinted line that answers "do I need to do anything?" before any row is read. */
   function summaryBanner() {
     const count = waitingRows.length;
@@ -268,6 +288,7 @@ export function UpdatesPage({ person }: { person: Roster }) {
           {() => (
             <div className="flex flex-col gap-8">
               {summaryBanner()}
+              {whatsNew()}
               {waitingRows.length > 0 ? <ItemGroup aria-label={i18n._({ id: "Updates ready", message: "Updates ready" })}>{waitingRows.map(updateRow)}</ItemGroup> : null}
               {currentRows.length > 0 ? (
                 <div className="flex flex-col gap-3">

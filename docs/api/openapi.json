@@ -166540,6 +166540,15 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "installed_version": {
+                      "type": "string",
+                      "description": "The installed build's label read from the install record; absent when it cannot be read."
+                    },
+                    "release_note": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Plain-words note (markdown) for the newest known release, or for the installed one when the newest has none; null when no note was written."
+                    },
                     "updateAvailable": {
                       "type": "boolean",
                       "description": "True only when the latest release is really newer than the running build (a shipped sha-label build compares by commit)."
@@ -166853,6 +166862,7 @@
                     "blockedBy",
                     "checkedAt",
                     "error",
+                    "release_note",
                     "updateAvailable",
                     "stack",
                     "stackSelf",
