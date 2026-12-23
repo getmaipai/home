@@ -80,7 +80,10 @@ Say this to whoever is with you, one or two short sentences; the facts are data,
       const text = result.ok && result.value.model !== "stub" ? result.value.text.trim() : "";
       const still = db.select().from(robotNotices).where(and(eq(robotNotices.id, row.id), eq(robotNotices.state, "saying"))).get();
       const safe = !!text && text.length <= 400 && !evaluateSafety(text, band).flagged;
-      if (!still || noticeHold(still, now) || !safe || !sendEphemeralDeviceCommand(row.deviceId, "announce", { text, urgent: row.severity === "urgent" })) {
+      const outcome = still && !noticeHold(still, now) && safe
+        ? await (await import("@/lib/proactive/propose")).propose({ deviceId: row.deviceId, label: row.kind === "battery" ? "Battery" : "Notice", plain: text, verbatim: true, urgent: row.severity === "urgent", item: { source: row.kind === "battery" ? (row.severity === "urgent" ? "robot.battery_critical" : "robot.battery") : "robot.notice", fingerprint: row.id, stateKey: row.severity, expiresAt: Date.parse(row.expiresAt) } })
+        : null;
+      if (!outcome?.said) {
         db.update(robotNotices).set({ state: "open", retryAfter: new Date(now.getTime() + 60_000).toISOString() }).where(and(eq(robotNotices.id, row.id), eq(robotNotices.state, "saying"))).run();
       } else db.update(robotNotices).set({ state: "said", closedAt: now.toISOString() }).where(and(eq(robotNotices.id, row.id), eq(robotNotices.state, "saying"))).run();
     } catch { db.update(robotNotices).set({ state: "open", retryAfter: new Date(now.getTime() + 60_000).toISOString() }).where(and(eq(robotNotices.id, row.id), eq(robotNotices.state, "saying"))).run(); }

@@ -1,6 +1,6 @@
 import { listActivePeople } from "@/lib/access";
 import { dayPartAt } from "@/lib/conversationOpening";
-import { issueDeviceCommand } from "@/lib/deviceCommands";
+import { propose } from "@/lib/proactive/propose";
 import { quietHours } from "@/lib/notifications";
 import { personMayBeAddressed } from "@/lib/robotOffers";
 import { getDeviceSettingValue, getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings";
@@ -29,8 +29,8 @@ export function greetArrivals(deviceId: string, names: Array<{ personId: string;
       const useName = getPersonSettingValue(person, "person.robot.greet_by_name") === true;
       const locale = String(getHouseholdSettingValue("household.locale") ?? "en-US");
       const text = greetingLine({ name: useName ? arrival.name : null, dayPart: dayPartAt(new Date(now)), locale, variant: Math.floor(now / 1000) % 4 });
-      issueDeviceCommand(deviceId, "announce", { text, urgent: false });
-      noteUnprompted(person.id, now);
+      // The governor decides whether, when and where; the budget is charged only when the robot confirms it said the line.
+      void propose({ deviceId, label: "Greeting", plain: text, verbatim: true, item: { source: "greeting.arrival", fingerprint: `${person.id}|${new Date(now).toISOString().slice(0, 13)}`, stateKey: "first", expiresAt: now + 5 * 60_000 } }).catch(() => undefined);
       greeted = true;
     }
     markGreeted(person.id, now);

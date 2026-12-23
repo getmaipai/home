@@ -126,9 +126,9 @@ describe("governor eval table", () => {
   test("28 a refused announce leaves the item waiting (see followups.test.ts)", () => {
     expect(decide(flood(), scene(), null, settings()).action).toBe("say");
   });
-  test("29 greeting when the robot just spoke to the person: gesture only", () => {
+  test("29 greeting when the robot just spoke to the person: waits (talking)", () => {
     const d = decide({ source: "greeting.arrival", fingerprint: "g", stateKey: "x", expiresAt: NOW + 60_000 }, scene({ lastTurnAt: NOW - 5000 }), null, settings({ dial: "chatty", speak: "everything" }));
-    expect(d.action).toBe("gesture");
+    expect(d.action).toBe("wait");
   });
   test("30 morning note, adult present, calm: an offer, content only after a yes", () => {
     expect(decide({ source: "morning.note", fingerprint: "m", stateKey: "x", expiresAt: NOW + 3600_000 }, scene(), null, settings({ speak: "everything" }))).toMatchObject({ action: "offer" });

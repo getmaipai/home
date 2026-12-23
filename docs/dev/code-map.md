@@ -1637,7 +1637,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/proactive/personState.ts` | readState |
 | `backend/src/lib/proactive/phrasing.ts` | INTENT_GUIDE, pickIntent, openerOf, OPENER_MEMORY, openerConflict, SAFETY_LINE_BANK |
 | `backend/src/lib/proactive/precursor.ts` | LOOK_BACK_WAIT_MS, PRECURSOR_BEAT_MS, pickPrecursor, PRECURSOR_GUIDE |
-| `backend/src/lib/proactive/propose.ts` | WAKE_SETTLE_MS, proactiveCounts, __resetProactiveCountsForTests, propose, acknowledgeItem |
+| `backend/src/lib/proactive/propose.ts` | WAKE_SETTLE_MS, __setProposeSleepForTests, proactiveCounts, __resetProactiveCountsForTests, propose, acknowledgeItem |
 | `backend/src/lib/proactive/stateGate.ts` | STATE_REMARKS_ALLOWED |
 | `backend/src/lib/proactive/stateLadder.ts` | DANGER, stateStep, STATE_SOURCES |
 | `backend/src/lib/projects/assemblers.ts` | registerAssembler, getAssembler |

@@ -25,11 +25,18 @@ export interface Proposal {
   key?: string;
   /** Event name for the tier 1 bank slot. */
   what?: string;
+  /** The caller already wrote the line (a notice composed from its facts): say it as it is, no second rewrite, no precursor. */
+  verbatim?: boolean;
+  /** Send the line flagged urgent to the robot (a body may speak louder); tier 1 always is. */
+  urgent?: boolean;
 }
 export interface Deps { now?: number; writer?: Writer; sleep?: (ms: number) => Promise<void>; ackTimeoutMs?: number }
 export interface Outcome { decision: Decision; sent: boolean; said: boolean }
 
 export const WAKE_SETTLE_MS = 2500;
+let testSleep: ((ms: number) => Promise<void>) | null = null;
+/** Tests that go through a source (notices, greetings) skip the wake settle and look-back waits. */
+export function __setProposeSleepForTests(fn: ((ms: number) => Promise<void>) | null): void { testSleep = fn; }
 const stats = { say: 0, wait: 0, screen: 0, offer: 0, gesture: 0, drop: 0 };
 export function proactiveCounts(): Readonly<typeof stats> { return stats; }
 export function __resetProactiveCountsForTests(): void { for (const key of Object.keys(stats) as (keyof typeof stats)[]) stats[key] = 0; }
@@ -61,7 +68,7 @@ export async function propose(p: Proposal, deps: Deps = {}): Promise<Outcome> {
   let text = p.plain; let intent: Intent = "direct"; let precursor: PrecursorKind = "none"; let bodyCue = false;
   if (decision.tier === 1) text = decision.band === "child" && p.childLine ? p.childLine : safetyLine(owner.id, p.what ?? p.label.toLowerCase());
   else if (decision.band === "child") text = p.childLine ?? p.plain;
-  else {
+  else if (!p.verbatim) {
     intent = pickIntent(decision.tier, { facing: scene.lastTurnAt != null && now - scene.lastTurnAt < 30_000, busy: false, afterTurn: scene.lastTurnAt != null && now - scene.lastTurnAt < 60_000, knowsPerson: true }, lastIntent(p.deviceId));
     const facing = scene.lastTurnAt != null && now - scene.lastTurnAt < 30_000;
     const history = precursorHistory(p.deviceId, now);
@@ -75,7 +82,7 @@ export async function propose(p: Proposal, deps: Deps = {}): Promise<Outcome> {
   }
 
   // Wake, look, then speak: the cue first, a short settle, then the line. Tier 1 speaks even with no face.
-  const sleep = deps.sleep ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms)));
+  const sleep = deps.sleep ?? testSleep ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms)));
   if (decision.wake !== "none") {
     sendEphemeralDeviceCommand(p.deviceId, "notify_gesture", { gesture: "perk" });
     await sleep(WAKE_SETTLE_MS);
@@ -84,7 +91,7 @@ export async function propose(p: Proposal, deps: Deps = {}): Promise<Outcome> {
     sendEphemeralDeviceCommand(p.deviceId, "notify_gesture", { gesture: "perk" });
     await sleep(LOOK_BACK_WAIT_MS);
   }
-  const waiting = sendEphemeralDeviceCommandForAck(p.deviceId, "announce", { text, urgent: decision.wake === "now" || decision.tier === 1 }, deps.ackTimeoutMs ?? 20_000);
+  const waiting = sendEphemeralDeviceCommandForAck(p.deviceId, "announce", { text, urgent: decision.wake === "now" || decision.tier === 1 || p.urgent === true }, deps.ackTimeoutMs ?? 20_000);
   if (!waiting) return done({ ...decision, action: "wait", reason: "not_connected" });
   const ack = await waiting;
   // No ack, or a refusal such as `refused:asleep`: not said, the item stays waiting.

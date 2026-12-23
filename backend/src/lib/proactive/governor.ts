@@ -16,9 +16,9 @@ export type Band = "adult" | "teen" | "child";
 export const SOURCE_TIERS: Readonly<Record<string, Tier>> = {
   "weather.extreme": 1, "safety.alarm": 1, "safety.stove": 1,
   "weather.severe": 2, "weather.watch": 3, "timer.set": 2, "reminder.set": 2, "calendar.leave_now": 2, "package.door": 2,
-  "robot.battery": 3, "robot.battery_critical": 3, "task.result": 3, "reply.arrived": 3, "calendar.clash": 3, "rain.windows": 3,
+  "robot.notice": 3, "notice.read_aloud": 3, "notice.read_aloud_urgent": 2, "robot.battery": 3, "robot.battery_critical": 3, "task.result": 3, "reply.arrived": 3, "calendar.clash": 3, "rain.windows": 3,
   "morning.note": 4, "idea.noticed": 4, "remark.noticed": 4,
-  "greeting.arrival": 5, "small_talk": 5, "checkin": 5,
+  "greeting.arrival": 3, "small_talk": 5, "checkin": 5,
   // Person-state signals (stateLadder.ts STATE_SOURCES): danger is safety, a child past bedtime is time-bound, care and duration are ambient, mood is social.
   "state.fall": 1, "state.child_late": 2, "state.silence": 2, "state.care": 4, "state.duration": 4, "state.social": 5,
 };

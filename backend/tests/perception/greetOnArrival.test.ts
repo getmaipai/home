@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { deviceCommands, people } from "@/db/schema";
+import { people } from "@/db/schema";
+import { deviceCommandWebSocket } from "@/lib/deviceCommands";
+import { noteRobotTurn } from "@/lib/attentiveListening";
+import { __setProposeSleepForTests } from "@/lib/proactive/propose";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { setCallInProgress, __resetSceneAutoStatesForTests } from "@/lib/sceneAutoStates";
 import { __resetArrivalsForTests } from "@/lib/perception/arrivals";
@@ -29,60 +32,76 @@ describe("greetArrivals", () => {
     await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
     deviceId = issueDeviceToken(actor.id, "robot", "Pip").deviceId;
+    __setProposeSleepForTests(async () => {});
+    spoken = [];
+    setHouseholdSettingValue("home.robots.enabled", true);
     setHouseholdSettingValue("robot.greetings.mode", "spoken");
     expect(setValue(actor, `device:${deviceId}`, "robot.initiative.allowed_here", true).ok).toBe(true);
     setHouseholdSettingValue("robot.initiative.enabled", true);
     expect(setValue(actor, `person:${actor.id}`, "person.robot.greet_by_name", true).ok).toBe(true);
     spyOn(Date, "now").mockImplementation(() => clock);
+    // A live robot that says every line and has someone in view.
+    let handlers: ReturnType<typeof deviceCommandWebSocket>;
+    const ws = { readyState: 1, close: () => {}, send: (raw: string) => {
+      const event = JSON.parse(raw);
+      if (event.kind !== "announce") return;
+      spoken.push(event.payload);
+      queueMicrotask(() => handlers.onMessage!({ data: JSON.stringify({ type: "ack", id: event.id, result: "said", heard_by_someone: true }) } as never, ws as never));
+    } };
+    handlers = deviceCommandWebSocket(deviceId);
+    handlers.onOpen!(new Event("open"), ws as never);
+    noteRobotTurn(deviceId, clock - 60_000);
   });
+  let spoken: Array<{ text: string; urgent: boolean }> = [];
+  const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); await Bun.sleep(20); };
 
   function arrive(): void {
     greetArrivals(deviceId, [{ personId: actor.id, name: actor.displayName }], clock);
     greetArrivals(deviceId, [{ personId: actor.id, name: actor.displayName }], clock + 1);
   }
 
-  const commands = () => db.select().from(deviceCommands).where(eq(deviceCommands.deviceId, deviceId)).all().filter((row) => row.kind === "announce");
+  const commands = () => spoken;
 
-  test("gesture and off modes do not announce", () => {
+  test("gesture and off modes do not announce", async () => {
     for (const mode of ["gesture", "off"]) {
       setHouseholdSettingValue("robot.greetings.mode", mode);
-      arrive();
+      arrive(); await settle();
     }
     expect(commands()).toHaveLength(0);
   });
 
-  test("spoken mode announces once for an eligible arrival", () => {
-    arrive();
+  test("spoken mode announces once for an eligible arrival", async () => {
+    arrive(); await settle();
     expect(commands()).toHaveLength(1);
-    expect(JSON.parse(commands()[0]!.payload)).toMatchObject({ urgent: false, text: expect.stringContaining("Sage") });
+    expect(commands()[0]!).toMatchObject({ urgent: false, text: expect.stringContaining("Sage") });
   });
 
-  test("quiet hours hold the greeting", () => {
+  test("quiet hours hold the greeting", async () => {
     setHouseholdSettingValue("household.quiet_hours.from", "21:00");
     setHouseholdSettingValue("household.quiet_hours.to", "07:00");
     clock = new Date(2026, 9, 16, 22).getTime();
-    arrive();
+    arrive(); await settle();
     expect(commands()).toHaveLength(0);
   });
 
-  test("media playback holds the greeting", () => {
+  test("media playback holds the greeting", async () => {
     noteNowPlaying(deviceId, { title: "Quiet Song" }, clock);
-    arrive();
+    arrive(); await settle();
     expect(commands()).toHaveLength(0);
   });
 
-  test("spent budget holds the greeting", () => {
+  test("spent budget holds the greeting", async () => {
     setHouseholdSettingValue("robot.initiative.max_offers_per_hour", 1);
     noteUnprompted(actor.id, clock);
-    arrive();
+    arrive(); await settle();
     expect(commands()).toHaveLength(0);
   });
 
-  test("greet_by_name false produces a line without the name", () => {
+  test("greet_by_name false produces a line without the name", async () => {
     setValue(actor, `person:${actor.id}`, "person.robot.greet_by_name", false);
-    arrive();
+    arrive(); await settle();
     expect(commands()).toHaveLength(1);
-    expect(JSON.parse(commands()[0]!.payload).text).not.toContain("Sage");
+    expect(commands()[0]!.text).not.toContain("Sage");
   });
 
   test("a child without an explicit may_address setting is not greeted", async () => {
@@ -91,7 +110,7 @@ describe("greetArrivals", () => {
     setValue(actor, `person:${child.id}`, "person.robot.greet_by_name", true);
     const before = commands().length;
     greetArrivals(deviceId, [{ personId: child.id, name: child.displayName }], clock + 10);
-    greetArrivals(deviceId, [{ personId: child.id, name: child.displayName }], clock + 11);
+    greetArrivals(deviceId, [{ personId: child.id, name: child.displayName }], clock + 11); await settle();
     expect(commands()).toHaveLength(before);
   });
 });

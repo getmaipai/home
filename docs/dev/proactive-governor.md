@@ -49,3 +49,7 @@ Home sends today with the current spec, so nothing breaks before they ship.
 ## Not built yet
 
 Rule N1 says a notice is companion-written, held for quiet hours and never both spoken and shown. The safety tier follows today's behavior instead (a fixed reviewed line, through quiet hours, also shown). It needs one owner-approved sentence in `RULES.md`.
+
+## One door
+
+Greetings, spoken notices (`noticeReadAloud`), robot notices such as the battery (`robotNoticeQueue`) and weather all call `propose`. `tests/proactive/oneDoor.test.ts` fails when any other file sends `announce`, `offer` or `notify` directly. Offers (they answer speech the robot just heard, with their own gates) and the silent `notify` card are the two listed exceptions. A greeting is tier 3: the household turned spoken greetings on, so it speaks when someone is there, under the hourly cap and spacing.

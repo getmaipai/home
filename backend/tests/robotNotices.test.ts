@@ -9,6 +9,7 @@ import { deviceCommandWebSocket } from "@/lib/deviceCommands";
 import { noteRobotTurn, attentionFor } from "@/lib/attentiveListening";
 import { setHouseholdSettingValue, setValue } from "@/lib/settings";
 import { __setNoticeWriterForTests, dispatchRobotNotices, noticeHold, raiseNotice, resolveNotice, type RaiseNoticeInput } from "@/lib/robotNoticeQueue";
+import { __setProposeSleepForTests } from "@/lib/proactive/propose";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 
@@ -25,11 +26,19 @@ let line = "I'm getting low. Could someone plug me in?";
 let model = "test-model";
 
 function connect(id: string): void {
-  const ws = { readyState: 1, send: (raw: string) => { const event = JSON.parse(raw); if (event.kind === "announce") sent.push(event); }, close: () => {} };
-  deviceCommandWebSocket(id).onOpen!(new Event("open"), ws as never);
+  let handlers: ReturnType<typeof deviceCommandWebSocket>;
+  const ws = { readyState: 1, send: (raw: string) => {
+    const event = JSON.parse(raw);
+    if (event.kind !== "announce") return;
+    sent.push(event);
+    queueMicrotask(() => handlers.onMessage!({ data: JSON.stringify({ type: "ack", id: event.id, result: "said", heard_by_someone: true }) } as never, ws as never));
+  }, close: () => {} };
+  handlers = deviceCommandWebSocket(id);
+  handlers.onOpen!(new Event("open"), ws as never);
 }
 
 beforeEach(async () => {
+  __setProposeSleepForTests(async () => {});
   resetDb();
   setSystemTime(NOON);
   sent = [];
@@ -57,6 +66,8 @@ const states = () => db.select().from(robotNotices).all().map((r) => r.state);
 async function settle(): Promise<void> { await dispatchRobotNotices(NOON); for (let i = 0; i < 20; i++) await Promise.resolve(); await Bun.sleep(20); }
 
 describe("NOTICE-01 telling", () => {
+  // Someone is there: the governor holds a line nobody is around to hear.
+  beforeEach(() => { for (const id of [deviceId, childRobot]) noteRobotTurn(id, Date.now() - 60_000); });
   test("says the model's words once, as an announce command", async () => {
     raise();
     await Promise.all([dispatchRobotNotices(NOON), dispatchRobotNotices(NOON)]);
