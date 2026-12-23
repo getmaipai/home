@@ -45,6 +45,8 @@ const createRoute_ = createRoute({
 approvalsRoutes.openapi(createRoute_, async (c) => {
   const actor = c.get("person");
   const { kind, details } = c.req.valid("json");
+  // SOCIAL-ROBUST-04: a robot's ask is parked by the hub itself (lib/socialAsk.ts). Filing one here would let anyone mark their own ask "unrecognized" and decide it.
+  if (kind === "robot_action") return c.json({ error: "unknown approval kind: robot_action" }, 400);
   const result = await requestApproval(actor, kind, details);
   if (!result.ok || !result.value) return c.json({ error: result.error ?? "invalid approval request" }, 400);
   return c.json(result.value, 201);

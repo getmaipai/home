@@ -27,6 +27,7 @@ import { START_PROJECT_TOOL_ID, projectParamsOf, projectTypeForArgs, validatePro
 import { sentenceInitial } from "@/lib/projects/projectTypes";
 import type { Node, ActionProposal, PolicyDecision, ToolCall, TurnState } from "../contract";
 import { speakerIsAnonymous, turnAgeBand } from "../speaker";
+import { parkAskForRobotTurn } from "@/lib/socialAsk";
 import { runTaint } from "@/lib/accounts/taint";
 import { getConversationTaint, markConversationTaint } from "@/lib/accounts/taintConversation";
 import { modelFacingArgs } from "./tool";
@@ -881,12 +882,18 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       const planned = planHouseCall({ actor: state.actor, band, args, tainted, approved: resumedYes || grantedYes, registry, permissions, mode });
       const action = safeHouseAction(args.action);
       const hardRefusal = planned.kind === "refuse" && (planned.reason === "unknown_speaker" || planned.reason === "mode_never");
+      // SOCIAL-ROBUST-04: an unrecognized voice never completes a home change from a spoken yes; the owner's own screen gets one limited ask
+      // (one per robot per action per 10 minutes, so repeating the request changes nothing).
+      if (state.surface === "robot" && !state.temporary && speakerIsAnonymous(state) && (planned.kind === "ask" || (planned.kind === "refuse" && planned.reason === "unknown_speaker"))) {
+        await parkAskForRobotTurn({ actor: { id: state.actor.id, displayName: state.actor.displayName }, deviceId: state.deviceId, basis: state.speakerEvidence?.basis, action });
+      }
       if (planned.kind === "refuse" && !hardRefusal) {
         // A name that matched nothing, matched several, or asked for too much is the model's to correct: the tool node re-plans and
         // answers in plain words (no names it may not see), so the call is allowed through to say so.
         entries.push({ proposal, decision: { allow: true } });
       } else if (planned.kind === "refuse") {
         recordToolAudit({ personId: state.actor.id, tool: "house", action, decision: "never", band, count: planned.count, temporary: state.temporary });
+
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
       } else if (planned.kind === "ask") {

@@ -24,7 +24,7 @@ export type ApprovalRow = typeof approvals.$inferSelect;
 // downstream knows how to render, summarize, or act on once approved.
 // Extend this list (and summarizeApproval() below) when a package actually needs
 // a new kind of ask.
-const KNOWN_KINDS = ["install_package", "browse_url"] as const;
+const KNOWN_KINDS = ["install_package", "browse_url", "robot_action"] as const;
 export interface ApprovalView {
   id: string;
   kind: string;
@@ -56,6 +56,8 @@ function toView(row: ApprovalRow): ApprovalView {
 export function summarizeApproval(kind: string, details: Record<string, unknown>): string {
   if (kind === "install_package") return `install "${String(details.packageName ?? details.id ?? "a package")}"`;
   if (kind === "browse_url") return `browse ${String(details.url ?? "a website")}`;
+  // SOCIAL-ROBUST-04: an ask parked from a robot says what was asked, where, and how well the robot knew who asked. Never the spoken words.
+  if (kind === "robot_action") return `${String(details.action_label ?? "do something")}. Asked at ${String(details.robot ?? "a robot")} by ${String(details.evidence_text ?? "someone it could not identify")}`;
   return kind;
 }
 
@@ -104,7 +106,10 @@ export function decideApproval(actor: { id: string }, id: string, decision: "app
   // file's own "decided by a grown-up" premise the moment the requester
   // is an adult (routes/approvals.ts's decide routes are open to any
   // adult, not just owner/admin).
-  if (row.personId === actor.id) return { ok: false, status: 403, error: "you cannot decide your own request" };
+  // SOCIAL-ROBUST-04: an ask from a voice the robot did not recognize is filed under the robot's signed-in account, but that person did not ask it;
+  // their own tap on their own screen is the whole point of the out-of-band ask.
+  const unrecognized = (JSON.parse(row.details) as Record<string, unknown>).speaker === "unrecognized";
+  if (row.personId === actor.id && !unrecognized) return { ok: false, status: 403, error: "you cannot decide your own request" };
   // A decision is final - see this file's own header ("resolved but
   // visible"). Re-deciding an already-decided request would let a second
   // adult silently overturn the first one's call with no record of that
