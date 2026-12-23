@@ -6,6 +6,7 @@ import { summaryFromOutcomes } from "@/lib/agentRun/summary";
 import { isWrittenAdultTurn } from "@/lib/surfaceClass";
 import { checkClaims, dropUnknownCitations, dropUnsupportedCredits, evidenceBySource, researchEvidence, type ClaimJudge } from "../research";
 import { checkEffects, checkWriteClaims } from "../effectClaim";
+import { guardMemoryClaims, memoryClaimBacking } from "../memoryClaim";
 import { partsFor, type AnalysisClaim } from "../researchPipeline";
 import { completeBackground } from "@/lib/llm";
 import { MUSIC_NOT_HERE_LINE, MUSIC_REFUSAL_LINE } from "@/lib/music/policy";
@@ -324,6 +325,15 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       } catch { /* memory eligibility must never fail the answer */ }
       try { replyText = (await checkWriteClaims(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge, { automaticMemory: memoryCaptureEligible, earlierOutcomes, personOutcomes, utterance: state.utterance ?? "" })).text; } catch { /* leave the text as written */ }
       if (replyText !== beforeWriteCheck) state.effectCheckedText = replyText;
+      // MEM-06: "you told me" with nothing behind it is hedged by code; counts only go on the turn's rule hits.
+      try {
+        const memoryClaim = guardMemoryClaims(replyText, memoryClaimBacking(state.context ?? [], state.utterance ?? ""), state.utterance ?? "");
+        if (memoryClaim.softened > 0) {
+          replyText = memoryClaim.text;
+          state.effectCheckedText = replyText;
+          state.ruleHits = [...(state.ruleHits ?? []), ...Array<string>(memoryClaim.softened).fill("mem.claim_softened")];
+        }
+      } catch { /* the claim check must never fail the answer */ }
       return { outcome: { ok: true }, output: { text: replyText, sources } };
     }
     case "from_outcomes": {
