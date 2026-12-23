@@ -62,6 +62,7 @@ import { createChatModelAdapter } from "@/apps/chat/chatModelAdapter";
 import { consumeSupersedes, setPendingSupersedes } from "@/apps/chat/chatEditSupersedes";
 import { consumeComposerHint } from "@/apps/chat/chatComposerHint";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@maipai/ui/src/ui/collapsible";
+import { useChatListPaging } from "@/apps/chat/useChatListPaging";
 import { CHAT_DELETE_RESTORED_EVENT, createChatThreadListAdapter, needsTitleCatchUp, resumeClosedConversation, setPendingChatFolder } from "@/apps/chat/chatThreadListAdapter";
 import { clearSubmittedFeedback, createChatFeedbackAdapter } from "@/apps/chat/chatActionBar";
 import { ChatActorContext } from "@/apps/chat/chatMemoryActions";
@@ -768,7 +769,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
     },
   });
 
-  return { runtime, photoUploadsEnabled, imagePartsAvailable, unopenableConversationId, forgetUnopenableConversation, connection, setConnection, thinking, setThinking, thinkingModeVisible, thinkingModeCapability, bareMode, setBareMode, autoReadReplies, setAutoReadReplies: setConversationAutoReadReplies, ttsAvailable, packageScope, setPackageScope, temporaryNext, turnSchedulerRef, liveVoiceActiveRef, pendingSpeechRef, pendingSpeculationRef, visibleConversationIdRef, activeTurnRef, askAnswerRef, isSpeaking, speakingEndedAt, speechFailed, dictationLevelMeter };
+  return { runtime, threadListAdapter, photoUploadsEnabled, imagePartsAvailable, unopenableConversationId, forgetUnopenableConversation, connection, setConnection, thinking, setThinking, thinkingModeVisible, thinkingModeCapability, bareMode, setBareMode, autoReadReplies, setAutoReadReplies: setConversationAutoReadReplies, ttsAvailable, packageScope, setPackageScope, temporaryNext, turnSchedulerRef, liveVoiceActiveRef, pendingSpeechRef, pendingSpeculationRef, visibleConversationIdRef, activeTurnRef, askAnswerRef, isSpeaking, speakingEndedAt, speechFailed, dictationLevelMeter };
 }
 
 /** Mounted inside AssistantRuntimeProvider only for its side effect: a
@@ -1551,7 +1552,7 @@ export function ChatPage({ person }: { person: Roster }) {
   // inside useChatRuntime) left a previous thread's artifact
   // canvas open over the newly-loaded one - the panel has to close on
   // the same signal the phone/tablet Sheet already does.
-  const { runtime, photoUploadsEnabled, imagePartsAvailable, unopenableConversationId, forgetUnopenableConversation, connection, setConnection, thinking, setThinking, thinkingModeVisible, thinkingModeCapability, bareMode, setBareMode, autoReadReplies, setAutoReadReplies, ttsAvailable, packageScope, setPackageScope, turnSchedulerRef, liveVoiceActiveRef, pendingSpeechRef, pendingSpeculationRef, visibleConversationIdRef, activeTurnRef, askAnswerRef, isSpeaking, speakingEndedAt, speechFailed, dictationLevelMeter } = useChatRuntime(person, () => {
+  const { runtime, threadListAdapter, photoUploadsEnabled, imagePartsAvailable, unopenableConversationId, forgetUnopenableConversation, connection, setConnection, thinking, setThinking, thinkingModeVisible, thinkingModeCapability, bareMode, setBareMode, autoReadReplies, setAutoReadReplies, ttsAvailable, packageScope, setPackageScope, turnSchedulerRef, liveVoiceActiveRef, pendingSpeechRef, pendingSpeculationRef, visibleConversationIdRef, activeTurnRef, askAnswerRef, isSpeaking, speakingEndedAt, speechFailed, dictationLevelMeter } = useChatRuntime(person, () => {
     setSheetOpen(false);
     setOpenArtifactId(null);
     setCompareTarget(null);
@@ -1589,6 +1590,9 @@ export function ChatPage({ person }: { person: Roster }) {
   const [newChatTick, setNewChatTick] = useState(0);
   const onNewChatStarted = useCallback(() => { setSheetOpen(false); setNewChatTick((tick) => tick + 1); }, [setSheetOpen]);
   const { projects, settingsDialog } = useChatProjects({ person, temporary: temporaryNext, onNewChatStarted, runtime });
+  // CHAT-18: the list shows 30 chats and loads the next 30 near the bottom; a typed search reads them all.
+  const reloadThreadList = useCallback(() => runtime.threads.reload(), [runtime]);
+  useChatListPaging(threadListAdapter, reloadThreadList, column.search.trim() !== "");
   // CHAT-19: a message found by the search box opens its chat, then scrolls to the message.
   const openSearchHit = (conversationId: string, messageId: string) => {
     requestMessageJump(messageId);

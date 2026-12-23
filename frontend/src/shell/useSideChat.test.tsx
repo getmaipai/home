@@ -40,7 +40,7 @@ function restoreApi() {
   spyOn(api, "sttStatus").mockResolvedValue({ installed: true } as never);
 }
 function stubTurns(rows: unknown[] = [turn]) {
-  spyOn(api, "conversationTurns").mockResolvedValue(rows as never);
+  spyOn(api, "conversationTurnsPage").mockResolvedValue({ turns: rows, next_cursor: null } as never);
   spyOn(api, "conversationFeedback").mockResolvedValue(null as never);
 }
 
@@ -70,7 +70,7 @@ describe("useSideChat lifecycle", () => {
     localStorage.setItem("maipai.ambient.side.person-1.companion-1", "remembered-1");
     restoreApi();
     let finishTurns!: (rows: never[]) => void;
-    spyOn(api, "conversationTurns").mockImplementation(() => new Promise((resolve) => { finishTurns = resolve as (rows: never[]) => void; }) as never);
+    spyOn(api, "conversationTurnsPage").mockImplementation(() => new Promise((resolve) => { finishTurns = (rows) => resolve({ turns: rows, next_cursor: null }); }) as never);
     spyOn(api, "conversationFeedback").mockResolvedValue(null as never);
     const create = spyOn(api, "createConversation");
     const { view } = mount(); currentView = view;
@@ -91,7 +91,7 @@ describe("useSideChat lifecycle", () => {
     await waitFor(() => expect(currentSide.conversationId).toBe("remembered-1"));
     rerender(client, "companion-2", false);
     await waitFor(() => expect(currentSide.conversationId).toBe("remembered-2"));
-    expect(api.conversationTurns).toHaveBeenLastCalledWith("remembered-2");
+    expect(api.conversationTurnsPage).toHaveBeenLastCalledWith("remembered-2", { limit: 50 });
   });
 
   test("Incognito flip clears the visible transcript and conversation id", async () => {

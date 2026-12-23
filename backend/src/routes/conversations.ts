@@ -19,13 +19,18 @@ import { newReplyFeedbackId } from "@/lib/id";
 import {
   list,
   exportPerson,
-  listConversations,
   listTemporaryConversations,
   discardTemporarySessions,
   resumeConversation,
   createConversation,
   getConversation,
   listConversationTurns,
+  listConversationTurnsPage,
+  listConversationPage,
+  LEGACY_LIST_CAP,
+  CONVERSATION_PAGE_MAX,
+  TURN_PAGE_MAX,
+  PageCursorError,
   isTemporaryConversation,
   getPendingAsk,
   updateConversationTitle,
@@ -109,7 +114,23 @@ conversationsRoutes.get("/", requireAuth, async (c) => {
   const archived = c.req.query("archived");
   const requestedPlacement = c.req.query("placement");
   const placement = requestedPlacement === "side" || requestedPlacement === "all" ? requestedPlacement : "chat";
-  return c.json(listConversations(actor, person, query, { archived: archived === "include" || archived === "only" ? archived : "exclude", placement }));
+  const options = { archived: archived === "include" || archived === "only" ? archived : "exclude", placement } as const;
+  // CHAT-18: with `limit` the answer is one cursor page, `{ items, next_cursor }` (the chat list asks for 30). Without it the
+  // plain array of today, capped at the newest LEGACY_LIST_CAP chats.
+  const limitParam = c.req.query("limit");
+  if (limitParam === undefined) {
+    if (c.req.query("cursor") !== undefined) return c.json({ error: "A cursor needs a limit. Add limit=30." }, 400);
+    return c.json(listConversationPage(actor, person, query, options, { limit: LEGACY_LIST_CAP }).items);
+  }
+  const limit = pageLimit(limitParam, CONVERSATION_PAGE_MAX);
+  if (limit === null) return c.json({ error: `The limit must be a whole number from 1 to ${CONVERSATION_PAGE_MAX}.` }, 400);
+  try {
+    const page = listConversationPage(actor, person, query, options, { limit, cursor: c.req.query("cursor") || null });
+    return c.json({ items: page.items, next_cursor: page.nextCursor });
+  } catch (error) {
+    if (error instanceof PageCursorError) return c.json({ error: error.message }, 400);
+    throw error;
+  }
 });
 
 conversationsRoutes.get("/incognito", requireAuth, async (c) => {
@@ -597,6 +618,16 @@ conversationsRoutes.get("/:id", requireAuth, async (c) => {
   return c.json(provisional ? { ...result.value, title: provisional } : result.value);
 });
 
+/** CHAT-18: a `limit` query value as a whole number from 1 to `max`, or null. */
+function pageLimit(raw: string, max: number): number | null {
+  if (!/^\d+$/.test(raw)) return null;
+  const n = Number(raw);
+  return n >= 1 && n <= max ? n : null;
+}
+
+// CHAT-18: with `limit` (the chat asks for 50) the answer is `{ turns, next_cursor }`: the newest `limit` turns, oldest first, and
+// `before=<next_cursor>` reads the page of older turns. Without `limit` it is the plain array it always was, capped at the newest
+// 500 turns. `since` (a poll for what is new) keeps its own whole-tail read.
 conversationsRoutes.get("/:id/export", requireAuth, async (c) => {
   const actor = c.get("person");
   const format = parseExportFormat(c.req.query("format"));
@@ -612,9 +643,18 @@ conversationsRoutes.get("/:id/export", requireAuth, async (c) => {
 conversationsRoutes.get("/:id/turns", requireAuth, async (c) => {
   const actor = c.get("person");
   const since = c.req.query("since");
-  const result = listConversationTurns(actor, c.req.param("id"), { since });
-  if (!result.ok) return refuseWith(c, result);
-  return c.json(result.value);
+  const limitParam = c.req.query("limit");
+  const before = c.req.query("before") || null;
+  const limit = limitParam === undefined ? undefined : pageLimit(limitParam, TURN_PAGE_MAX);
+  if (limit === null) return c.json({ error: `The limit must be a whole number from 1 to ${TURN_PAGE_MAX}.` }, 400);
+  try {
+    const result = listConversationTurnsPage(actor, c.req.param("id"), { since, limit, before });
+    if (!result.ok) return refuseWith(c, result);
+    return limit === undefined ? c.json(result.value.turns) : c.json({ turns: result.value.turns, next_cursor: result.value.nextCursor });
+  } catch (error) {
+    if (error instanceof PageCursorError) return c.json({ error: error.message }, 400);
+    throw error;
+  }
 });
 
 const workspaceRoute = createRoute({

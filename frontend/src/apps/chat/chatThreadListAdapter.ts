@@ -151,11 +151,67 @@ function rememberCustom(remoteId: string, custom: { pinned?: boolean; folder_id?
   return { ...custom };
 }
 
+/** CHAT-18: the list loads in cursor pages of THREAD_LIST_PAGE chats, and the next page when the person reaches the bottom. */
+export const THREAD_LIST_PAGE = 30;
+
+/** What the page needs to ask for the next page of the list and to know whether there is one. */
+export interface ThreadListPager {
+  /** True while the hub holds chats beyond the pages read so far. */
+  hasMore(): boolean;
+  /** Reads one more page. `reload` re-runs the adapter's list() (the runtime's own `threads.reload()`); a second call while one runs does nothing. */
+  loadMore(reload: () => Promise<unknown>): Promise<void>;
+  /** Reads every remaining page: a project's chats and a search look through the whole list, not the pages shown. */
+  loadAll(reload: () => Promise<unknown>): Promise<void>;
+}
+
+const pagers = new WeakMap<RemoteThreadListAdapter, ThreadListPager>();
+
+/** The pager of an adapter made by `createChatThreadListAdapter`, or undefined for an Incognito list (which is never paged). */
+export function threadListPagerOf(adapter: RemoteThreadListAdapter): ThreadListPager | undefined {
+  return pagers.get(adapter);
+}
+
 export function createChatThreadListAdapter(selfName: string, options: ChatThreadListOptions = {}): RemoteThreadListAdapter {
   const { personId, query, folderId, folderIdRef, incognito = false, onArchiveUnavailable, onSettingsLoaded, onOpenFailed, titlePollMs = 3000, titlePollAttempts = 40 } = options;
-  return {
+  // Pages read beyond the first, kept so a reload (a new chat, a rename) shows the same depth the person scrolled to.
+  const paging = { extraPages: 0, all: false, hasMore: false, busy: false };
+  async function pagedRows() {
+    const wantAll = paging.all || Boolean(query) || Boolean(folderIdRef?.current ?? folderId);
+    const seen = new Set<string>();
+    const rows: Awaited<ReturnType<typeof api.conversationListPage>>["items"] = [];
+    let cursor: string | null = null;
+    for (let page = 0; ; page++) {
+      const result = await api.conversationListPage({ person: personId, query, archived: "include", cursor, limit: THREAD_LIST_PAGE });
+      // A chat that moved to the top while paging can show on two pages; the first (newest) read stands.
+      for (const row of result.items) if (!seen.has(row.id)) { seen.add(row.id); rows.push(row); }
+      cursor = result.next_cursor;
+      if (!cursor || !(wantAll || page < paging.extraPages)) break;
+    }
+    paging.hasMore = cursor !== null;
+    return rows;
+  }
+  let pagerOfThisAdapter: ThreadListPager | undefined;
+  if (!incognito) {
+    const pager: ThreadListPager = {
+      hasMore: () => paging.hasMore,
+      async loadMore(reload) {
+        if (paging.busy || !paging.hasMore) return;
+        paging.busy = true;
+        paging.extraPages += 1;
+        try { await reload(); } finally { paging.busy = false; }
+      },
+      async loadAll(reload) {
+        if (paging.busy || !paging.hasMore) return;
+        paging.busy = true;
+        paging.all = true;
+        try { await reload(); } finally { paging.busy = false; }
+      },
+    };
+    pagerOfThisAdapter = pager;
+  }
+  const adapter: RemoteThreadListAdapter = {
     async list() {
-      const rows = incognito ? await api.incognitoConversationList(personId) : await api.conversationList(personId, query, "include");
+      const rows = incognito ? await api.incognitoConversationList(personId) : await pagedRows();
       if (incognito) for (const row of rows) incognitoThreadIds.add(row.id);
       const activeFolderId = folderIdRef?.current ?? folderId;
       return { threads: rows.filter((row) => row.surface === "chat" && !isChatDeletePending(row.id) && (!activeFolderId || (row.folder_id === activeFolderId && !row.archived))).map((row) => ({
@@ -290,4 +346,6 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
       return useMemo(() => ({ history: createChatHistoryAdapter(selfName, () => aui.threadListItem().getState().remoteId, onSettingsLoaded) }), [aui]);
     },
   };
+  if (pagerOfThisAdapter) pagers.set(adapter, pagerOfThisAdapter);
+  return adapter;
 }

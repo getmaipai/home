@@ -6,8 +6,10 @@ import { toolCallPart } from "@/apps/chat/chatToolCallPart";
 import { sourceMessageParts } from "@/apps/chat/chatSources";
 import { textWithAnswerParts } from "@/apps/chat/chatAnswerBlocks";
 import { formatUnit } from "@/lib/format";
+import { loadChatWindow, storeFeedback } from "@/apps/chat/chatHistoryWindow";
 
-export type FeedbackVerdict = "positive" | "negative";
+import type { FeedbackVerdict } from "@/apps/chat/chatHistoryWindow";
+export type { FeedbackVerdict };
 
 // getmaipai/home#182: a background project's finished document attaches
 // to this SAME turn row minutes after its own reply already streamed
@@ -50,6 +52,8 @@ function filmForRow(row: ConversationTurnWithMemoryIds): { id: string } | undefi
 
 function normalizedRows(rows: ConversationTurnWithMemoryIds[]): Array<{ row: ConversationTurnWithMemoryIds; parentId: string | null }> {
   const orderedRows = [...rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  // CHAT-18: a turn whose parent is older than what is loaded starts the visible thread (the parent arrives with the older page).
+  const loadedIds = new Set(orderedRows.map((row) => row.id));
   const parentByRowId = new Map<string, string | null>();
   let chainTail: string | null = null;
   return orderedRows.map((row) => {
@@ -59,7 +63,7 @@ function normalizedRows(rows: ConversationTurnWithMemoryIds[]): Array<{ row: Con
     // absent from the message tree. Legacy rows already carry message ids
     // through the fallback chain below.
     const parentId = row.parentTurnId !== undefined
-      ? row.parentTurnId === null ? null : `${row.parentTurnId}-reply`
+      ? row.parentTurnId === null || !loadedIds.has(row.parentTurnId) ? null : `${row.parentTurnId}-reply`
       : row.supersedes && parentByRowId.has(row.supersedes) ? parentByRowId.get(row.supersedes)! : chainTail;
     parentByRowId.set(row.id, parentId);
     chainTail = `${row.id}-reply`;
@@ -309,13 +313,19 @@ export function createChatHistoryAdapter(
       // returns, so a load held by a slow details request finished after the
       // person's first message and wiped it (and its reply) off the screen.
       if (id && onSettingsLoaded) void api.conversation(id).then((conversation) => onSettingsLoaded(id, conversation.settings), () => {});
-      const rows = id ? await api.conversationTurns(id) : ([] as ConversationTurnWithMemoryIds[]);
-      const feedback = id
-        ? await Promise.all(rows.map(async (row) => [row.id, await api.conversationFeedback(row.id).catch(() => null)] as const))
+      // CHAT-18: the newest page of turns plus whatever older pages the person already scrolled back through.
+      const window = id ? await loadChatWindow(id) : undefined;
+      const rows = window?.rows ?? ([] as ConversationTurnWithMemoryIds[]);
+      // Ratings are read for the newest page every time (they can change); an older turn's rating is read once and remembered.
+      const ratingsRead = id && window
+        ? await Promise.all(rows.map(async (row) => {
+            if (!window.newestIds.has(row.id) && window.feedback.has(row.id)) return [row.id, window.feedback.get(row.id) ?? null] as const;
+            const value = await api.conversationFeedback(row.id).catch(() => null);
+            return [row.id, value ? (value.verdict === "up" ? "positive" as const : "negative" as const) : null] as const;
+          }))
         : [];
-      const feedbackByTurn = new Map(
-        feedback.flatMap(([turnId, value]) => (value ? [[turnId, value.verdict === "up" ? "positive" : "negative"] as const] : [])),
-      );
+      if (id && window) storeFeedback(id, new Map(ratingsRead), window.newestIds);
+      const feedbackByTurn = new Map(ratingsRead.flatMap(([turnId, verdict]) => (verdict ? [[turnId, verdict] as const] : [])));
       const turns = id ? rowsToBranchableMessages(rows, selfName, id, feedbackByTurn) : [];
       const items = turns.flatMap((t) => [t.user, t.reply]);
       const headId = id ? chosenBranchHeadId(rows) : undefined;

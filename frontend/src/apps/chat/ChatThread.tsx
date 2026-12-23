@@ -16,6 +16,8 @@ import { useComposerFocus } from "@/apps/chat/useComposerFocus";
 import { ChatColumnControlContext } from "@/apps/chat/chatColumnControl";
 import { AdminContext, ChatAgeBandContext, ChatViewerOwnershipContext } from "@/apps/chat/chatThreadContexts";
 import { messageForTurn } from "./chatTurnDeepLinkModel";
+import { earlierState, loadOlderTurns } from "@/apps/chat/chatHistoryWindow";
+import { useEarlierMessages } from "@/apps/chat/useEarlierMessages";
 import { useReplyFace } from "@/apps/chat/useReplyFace";
 import { ASK_MODE, pickedComposerMode, setComposerPick, subscribeComposerMode } from "@/apps/chat/chatComposerHint";
 import { useComposerModes, useComposerState } from "@/shell/composer/composerModes";
@@ -41,6 +43,9 @@ export type ChatExtrasContextValue = {
   toggleSidebar: () => void;
   openSettings?: () => void;
 };
+
+/** CHAT-18: how many older pages (50 turns each) a link to a turn may read back before the chat says the message is gone. */
+const ORIGIN_MAX_PAGES = 20;
 
 export const ChatExtrasContext = createContext<ChatExtrasContextValue | null>(null);
 
@@ -135,6 +140,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   // ENGINE-DOWN-UI-01: the same state also holds every other engine-dependent
   // control, through the kit Thread's one `engineDown` prop.
   const engineDown = engineDownReason(useContext(ChatAvailabilityContext));
+  const aui = useAui();
   const originMessages = useAuiState((s) => s.thread.messages);
   const originIsLoading = useAuiState((s) => s.thread.isLoading);
   const originRemoteId = useAuiState((s) => s.threadListItem.remoteId);
@@ -167,6 +173,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   const [originMissing, setOriginMissing] = useState(false);
   const [originHighlight, setOriginHighlight] = useState<OriginHighlightStyle | null>(null);
   const handledOrigin = useRef<string | null>(null);
+  const originPages = useRef(0);
   // WRITTEN-WARM-01: opening the chat puts this person's prompt start back in the engine's cache (at most once every 5 minutes), so the first message is not read cold. Best effort.
   useEffect(() => {
     const now = Date.now();
@@ -185,10 +192,17 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
       turnId: typeof message.metadata?.custom?.turnId === "string" ? message.metadata.custom.turnId : undefined,
     })), originTurnId, originMessageRole);
     if (!messageId) {
+      // CHAT-18: the turn may sit on an older page of a long chat: read back a page at a time (at most ORIGIN_MAX_PAGES) before giving up.
+      if (earlierState(originConversationId).hasEarlier && originPages.current < ORIGIN_MAX_PAGES) {
+        originPages.current += 1;
+        void loadOlderTurns(originConversationId, () => aui.threads.reloadMainThread()).then((ok) => { if (!ok) { setOriginMissing(true); handledOrigin.current = key; } });
+        return;
+      }
       setOriginMissing(true);
       handledOrigin.current = key;
       return;
     }
+    originPages.current = 0;
     let highlightTimer = 0;
     let removeScrollTracking = () => {};
     const openTimer = window.setTimeout(() => {
@@ -210,7 +224,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
       handledOrigin.current = key;
     }, 0);
     return () => { window.clearTimeout(openTimer); window.clearTimeout(highlightTimer); removeScrollTracking(); };
-  }, [originConversationId, originIsLoading, originMessageRole, originMessages, originRemoteId, originTurnId]);
+  }, [aui, originConversationId, originIsLoading, originMessageRole, originMessages, originRemoteId, originTurnId]);
   // getmaipai/home#206: while a saved chat is still opening (a slow hub
   // answering for its details), the composer belongs to a blank placeholder
   // thread; a message sent there vanished when the saved chat replaced it.
@@ -237,7 +251,6 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   // cap) moves into the opened chat's composer, so nothing typed is lost in
   // the switch. Only what changed during the open moves: a draft that was
   // already in the box beforehand stays where it was typed.
-  const aui = useAui();
   useEffect(() => {
     if (!projectFolderId) return;
     let active = true;
@@ -286,6 +299,10 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   // The slim one-row composer has no room for them, so only those modes leave compact density; Ask and plain chat keep it.
   const pickedKitMode = chatModes.find((m) => m.id === composer.mode);
   const roomyComposer = composerModes !== undefined && ((pickedKitMode?.references?.length ?? 0) > 0 || Boolean(pickedKitMode?.presets));
+  // CHAT-18: older turns of a long chat (the kit's "Show earlier messages", pressed on reaching the top).
+  const isStreaming = useAuiState((s) => s.thread.isRunning);
+  const rebuildThread = useCallback(() => aui.threads.reloadMainThread(), [aui]);
+  const earlier = useEarlierMessages(mainRemoteId, rootRef, isStreaming, originMessages.length, rebuildThread);
   const extraContext = useMemo(() => ({ rootRef, canUseIncognito, focusChatSearch, toggleSidebar, openSettings: onOpenSettings }), [canUseIncognito, focusChatSearch, onOpenSettings, toggleSidebar]);
   return (
     <div
@@ -337,6 +354,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
             find: findOpen ? { query: findQuery, onQueryChange: setFindQuery } : undefined,
             // CHAT-ACTION-ROW-01: copy, listen, rate, refresh and more sit under every reply, as in ChatGPT, not only the last.
             assistantActionBarAutohide: "never",
+            earlier,
             ThreadViewportExtra: ChatThreadExtras,
             viewport: {
               turnAnchor: "bottom",

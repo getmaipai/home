@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { rememberFeedback } from "@/apps/chat/chatHistoryWindow";
 import { type ExportedMessageRepository, type FeedbackAdapter } from "@assistant-ui/react";
 import { notify } from "@/lib/notify";
 import { create } from "zustand";
@@ -45,7 +46,9 @@ export function createChatFeedbackAdapter(options: { clearRating?: (messageId: s
       const form = useFeedbackFormStore.getState();
       if (message.metadata?.submittedFeedback?.type === type) {
         form.close(turnId);
+        rememberFeedback(turnId, null);
         void api.clearConversationFeedback(turnId).catch(() => {
+          rememberFeedback(turnId, undefined);
           notify.problem(i18n._({ id: "Couldn't remove your rating - try again.", message: "Couldn't remove your rating - try again." }));
         });
         // The runtime marks the thumb after this adapter returns.
@@ -54,7 +57,9 @@ export function createChatFeedbackAdapter(options: { clearRating?: (messageId: s
       }
       if (type === "negative") form.openFor(turnId);
       else form.close(turnId);
+      rememberFeedback(turnId, type);
       void api.submitConversationFeedback(turnId, type === "positive" ? "up" : "down").catch(() => {
+        rememberFeedback(turnId, undefined);
         notify.problem(i18n._({ id: "Couldn't save feedback - try again.", message: "Couldn't save feedback - try again." }));
         useFeedbackFormStore.getState().close(turnId);
         options.clearRating?.(message.id);

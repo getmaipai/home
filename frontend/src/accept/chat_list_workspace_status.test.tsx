@@ -9,7 +9,7 @@ import { IncognitoProvider } from "@/shell/incognitoContext";
 import { AmbientRingProvider } from "@/shell/ambientRing";
 import { api, type Roster } from "@/lib/api";
 
-const original = { list: api.conversationList, rename: api.renameConversation, pin: api.setConversationPinned };
+const original = { list: api.conversationListPage, rename: api.renameConversation, pin: api.setConversationPinned };
 const originalMatchMedia = window.matchMedia;
 
 function stubMatchMedia(): void {
@@ -23,17 +23,17 @@ function makePerson(): Roster {
 beforeEach(() => stubMatchMedia());
 afterEach(() => {
   cleanup();
-  api.conversationList = original.list;
+  api.conversationListPage = original.list;
   api.renameConversation = original.rename;
   api.setConversationPinned = original.pin;
   window.matchMedia = originalMatchMedia;
 });
 
 test("workspace chat shows its state, plain chat does not, and clicking opens the chat", async () => {
-  api.conversationList = mock(async () => [
+  api.conversationListPage = mock(async () => ({ next_cursor: null, items: [
     { id: "workspace-chat", surface: "chat", title: "Workspace chat", created_at: "2026-12-22T00:00:00Z", last_turn_at: "2026-12-22T00:00:00Z", coding_session_id: "session-1", coding_session_state: "needs_you" },
     { id: "plain-chat", surface: "chat", title: "Plain chat", created_at: "2026-12-21T00:00:00Z", last_turn_at: "2026-12-21T00:00:00Z", coding_session_id: null, coding_session_state: null },
-  ] as never) as never;
+  ] as never }) as never) as never;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const originalFetch = globalThis.fetch;
   globalThis.fetch = mock((input: RequestInfo | URL) => {

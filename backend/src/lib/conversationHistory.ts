@@ -1888,9 +1888,48 @@ function listAggregates(ids: readonly string[]): { byConversation: Map<string, {
  * archive view, `include` returns both with `archived` set on each row. */
 export interface ListConversationsOptions { archived?: "exclude" | "include" | "only"; placement?: "chat" | "side" | "all" }
 
+/** CHAT-18: the list is never read whole by a client that sends a `limit`; a client that sends none gets the newest
+ * LEGACY_LIST_CAP chats in the same array shape as before. */
+export const LEGACY_LIST_CAP = 200;
+export const CONVERSATION_PAGE_MAX = 100;
+
+/** CHAT-18: where the next page starts, in the list's own order (pinned first, then newest update, then id). */
+interface ListCursor { v: 1; p: 0 | 1; u: string; i: string }
+export class PageCursorError extends Error { constructor() { super("That page address is not valid. Start again from the first page."); } }
+
+function encodeListCursor(row: { pinned: boolean; updatedAt: string; id: string }): string {
+  const cursor: ListCursor = { v: 1, p: row.pinned ? 1 : 0, u: row.updatedAt, i: row.id };
+  return Buffer.from(JSON.stringify(cursor)).toString("base64url");
+}
+
+function decodeListCursor(raw: string): ListCursor {
+  try {
+    const c = JSON.parse(Buffer.from(raw, "base64url").toString()) as ListCursor;
+    if (c.v !== 1 || (c.p !== 0 && c.p !== 1) || typeof c.u !== "string" || typeof c.i !== "string") throw new Error();
+    return c;
+  } catch { throw new PageCursorError(); }
+}
+
+/** The list's order: pinned first, newest update next, id last so equal times keep one stable order. */
+function compareListRows(a: { pinned: boolean; updatedAt: string; id: string }, b: { pinned: boolean; updatedAt: string; id: string }): number {
+  return Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt) || b.id.localeCompare(a.id);
+}
+
 export function listConversations(actor: PersonRow, personId?: string, query?: string, options: ListConversationsOptions = {}): ConversationSummary[] {
+  const page = listConversationPage(actor, personId, query, options);
+  return page.ok ? page.items : [];
+}
+
+/** CHAT-18: one page of the list, or the whole of it when `page` is left out. `cursor` names the last row of the previous
+ * page; a chat that moved to the top since is not repeated, and the page after the cursor never skips one that did not move. */
+export function listConversationPage(
+  actor: PersonRow, personId: string | undefined, query: string | undefined, options: ListConversationsOptions = {}, page?: { limit: number; cursor?: string | null },
+): { ok: true; items: ConversationSummary[]; nextCursor: string | null } {
   const target = personId ?? actor.id;
-  if (!canAccessPerson(actor, target)) return [];
+  if (!canAccessPerson(actor, target)) {
+    if (page?.cursor) decodeListCursor(page.cursor);
+    return { ok: true, items: [], nextCursor: null };
+  }
   const archivedMode = options.archived ?? "exclude";
   const placementMode = options.placement ?? "chat";
   let rows = db
@@ -1965,8 +2004,18 @@ export function listConversations(actor: PersonRow, personId?: string, query?: s
     ]);
     rows = rows.filter((row) => matchingConversationIds.has(row.id));
   }
-  rows.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
-  if (rows.length === 0) return [];
+  rows.sort(compareListRows);
+  let nextCursor: string | null = null;
+  if (page) {
+    const after = page.cursor ? decodeListCursor(page.cursor) : null;
+    // The first row strictly after the cursor in the list's order (the sort above is total, so this is a keyset).
+    if (after) rows = rows.filter((row) => compareListRows({ pinned: after.p === 1, updatedAt: after.u, id: after.i }, row) < 0);
+    if (rows.length > page.limit) {
+      rows = rows.slice(0, page.limit);
+      nextCursor = encodeListCursor(rows[rows.length - 1]!);
+    }
+  }
+  if (rows.length === 0) return { ok: true, items: [], nextCursor };
 
   const ids = rows.map((r) => r.id);
   // AUDIT-PERF-CONV-01: the count and newest time come from one grouped statement, and the preview from the newest
@@ -1979,7 +2028,7 @@ export function listConversations(actor: PersonRow, personId?: string, query?: s
 
   const ownAdultView = actor.id === target && speakerAgeBand(actor, new Date()) === "adult";
   const ownMinorView = actor.id === target && !ownAdultView;
-  return rows.map((r) => {
+  const items = rows.map((r) => {
     const agg = byConversation.get(r.id) ?? { count: 0, last: null };
     const turn = latestUserTurn.get(r.id);
     const preview = !turn || (!ownAdultView && !ownMinorView) ||
@@ -1988,6 +2037,7 @@ export function listConversations(actor: PersonRow, personId?: string, query?: s
       : previewText(turn.userText);
     return { ...toConversationSummary(r, agg.count, agg.last), coding_session_state: r.codingSessionId ? workspaceStates.get(r.codingSessionId) ?? null : null, preview };
   });
+  return { ok: true, items, nextCursor };
 }
 
 /** One-line read-time preview, using the already-redacted text stored for
@@ -2094,6 +2144,24 @@ function crisisCarryingTurnIds(conversationIds: readonly (string | null)[]): Set
   return carrying;
 }
 
+/** CHAT-18: the same answer as crisisCarryingTurnIds() for one page of a chat: the window starts with the crisis flags of the
+ * CRISIS_STATE_TURNS finished turns just before the page's first row (one bounded index read), then walks the page's own rows. */
+function crisisCarryingForPage(rows: Array<{ id: string; crisisSignal: boolean; status: string }>, conversationId: string, start: { c: string; r: number }): Set<string> {
+  const prior = sqlite
+    .prepare("SELECT crisis_signal AS crisis FROM conversation_turns WHERE conversation_id = ? AND status = 'done' AND (created_at < ? OR (created_at = ? AND rowid < ?)) ORDER BY created_at DESC, rowid DESC LIMIT ?")
+    .all(conversationId, start.c, start.c, start.r, CRISIS_STATE_TURNS) as Array<{ crisis: number }>;
+  const window = prior.reverse().map((row) => row.crisis === 1);
+  const carrying = new Set<string>();
+  for (const t of rows) {
+    if (t.crisisSignal || window.some(Boolean)) carrying.add(t.id);
+    if (t.status === "done") {
+      window.push(t.crisisSignal);
+      if (window.length > CRISIS_STATE_TURNS) window.shift();
+    }
+  }
+  return carrying;
+}
+
 /** REASONING-02/03/04, the one place "should this row's reasoning reach
  * this reader" is decided - a review caught the same five lines
  * duplicated between listConversationTurns() and list() below, exactly
@@ -2131,13 +2199,49 @@ function effectiveReasoningFor(r: ConversationTurnRow, dropReasoningForActor: bo
  * one query rather than one per turn. `since` filters to turns strictly
  * after the named one (resolved to its timestamp, since turn ids are
  * random and carry no ordering of their own). */
+/** CHAT-18: a request with no `limit` gets the newest LEGACY_TURNS_CAP turns of the chat (oldest first, the array it always
+ * got); a paged request gets at most TURN_PAGE_MAX. */
+export const LEGACY_TURNS_CAP = 500;
+export const TURN_PAGE_MAX = 200;
+
+interface TurnCursor { v: 1; c: string; r: number }
+function decodeTurnCursor(raw: string): TurnCursor {
+  try {
+    const c = JSON.parse(Buffer.from(raw, "base64url").toString()) as TurnCursor;
+    if (c.v !== 1 || typeof c.c !== "string" || !Number.isInteger(c.r)) throw new Error();
+    return c;
+  } catch { throw new PageCursorError(); }
+}
+
+/** The ids of one chat's newest `limit + 1` turns older than `before` (film turns excluded), newest first, with their rowids.
+ * One index walk over (conversation_id, created_at): only the page's own rows are read. Ties in one millisecond order by rowid,
+ * the insertion order the whole-chat read has always used. */
+function turnIdsPage(conversationId: string, limit: number, before: TurnCursor | null): Array<{ id: string; rid: number; createdAt: string }> {
+  const where = before ? "AND (created_at < ? OR (created_at = ? AND rowid < ?))" : "";
+  const params: Array<string | number> = before ? [conversationId, before.c, before.c, before.r, limit + 1] : [conversationId, limit + 1];
+  return sqlite
+    .prepare(`SELECT id, rowid AS rid, created_at AS createdAt FROM conversation_turns WHERE conversation_id = ? AND plugin_id IS NOT 'film' ${where} ORDER BY created_at DESC, rowid DESC LIMIT ?`)
+    .all(...params) as Array<{ id: string; rid: number; createdAt: string }>;
+}
+
 export function listConversationTurns(
   actor: PersonRow,
   id: string,
-  opts: { since?: string } = {},
+  opts: { since?: string; limit?: number; before?: string | null } = {},
 ): ConversationOpResult<ConversationTurnWithMemoryIds[]> {
+  const result = listConversationTurnsPage(actor, id, opts);
+  return result.ok ? { ok: true, value: result.value.turns } : result;
+}
+
+/** CHAT-18: `listConversationTurns` plus where the next older page starts (`null` on the oldest page). */
+export function listConversationTurnsPage(
+  actor: PersonRow,
+  id: string,
+  opts: { since?: string; limit?: number; before?: string | null } = {},
+): ConversationOpResult<{ turns: ConversationTurnWithMemoryIds[]; nextCursor: string | null }> {
   const found = getConversation(actor, id);
   if (!found.ok) return found;
+  const before = opts.before ? decodeTurnCursor(opts.before) : null;
   // Rule 12 transcript shadow: keep coding_messages as the source of truth
   // until the owner enables the importer flag.
   const workspaceConversation = db.select({ codingSessionId: conversations.codingSessionId }).from(conversations).where(eq(conversations.id, id)).get();
@@ -2158,7 +2262,23 @@ export function listConversationTurns(
     sinceId = sinceRow?.id;
   }
 
-  let rows = db.select().from(conversationTurns).where(eq(conversationTurns.conversationId, id)).all();
+  let nextCursor: string | null = null;
+  let pageStart: { c: string; r: number } | null = null;
+  let rows: Array<typeof conversationTurns.$inferSelect>;
+  if (!opts.since) {
+    // CHAT-18: the newest page by index, oldest first for the caller. Only these rows are loaded and built.
+    const limit = opts.limit === undefined ? LEGACY_TURNS_CAP : Math.min(opts.limit, TURN_PAGE_MAX);
+    const picked = turnIdsPage(id, limit, before);
+    if (picked.length > limit) {
+      picked.length = limit;
+      const oldest = picked[picked.length - 1]!;
+      nextCursor = Buffer.from(JSON.stringify({ v: 1, c: oldest.createdAt, r: oldest.rid } satisfies TurnCursor)).toString("base64url");
+    }
+    const byId = new Map(db.select().from(conversationTurns).where(inArray(conversationTurns.id, picked.map((row) => row.id))).all().map((row) => [row.id, row]));
+    rows = picked.reverse().map((row) => byId.get(row.id)!).filter(Boolean);
+    pageStart = picked[0] ? { c: picked[0].createdAt, r: picked[0].rid } : null;
+  } else {
+  rows = db.select().from(conversationTurns).where(eq(conversationTurns.conversationId, id)).all();
   // Stable sort (Array.prototype.sort's own guarantee): rows sharing a
   // createdAt millisecond keep the order SQLite returned them in (its
   // default is rowid/insertion order for an insert-only table), so
@@ -2174,10 +2294,12 @@ export function listConversationTurns(
     const idx = rows.findIndex((r) => r.id === sinceId);
     if (idx >= 0) rows = rows.slice(idx + 1);
   }
+  }
 
   const byTurn = memoryIdsByTurn(rows.map((r) => r.id));
   const usedByTurn = memoryUsedByTurn(rows, actor);
-  const crisisTurns = crisisCarryingTurnIds(rows.map((r) => r.conversationId));
+  // CHAT-18: a page reads the crisis flags of its own rows plus the CRISIS_STATE_TURNS finished turns just before it, never the whole chat.
+  const crisisTurns = pageStart ? crisisCarryingForPage(rows, id, pageStart) : crisisCarryingTurnIds(rows.map((r) => r.conversationId));
   // See effectiveReasoningFor()'s own doc comment above for the full
   // rule; computed once here since it depends only on the reading
   // actor, never the row.
@@ -2228,7 +2350,7 @@ export function listConversationTurns(
   // MINOR-SEARCH-01m: a child reads no link in a reply and no page address in a source, old rows included (the stored row is untouched).
   const bandOut = speakerAgeBand(actor, new Date());
   const forBand = (text: string) => (bandOut === "child" ? stripLinksForChild(text) : text);
-  return { ok: true, value: rows.map((r) => {
+  const turns: ConversationTurnWithMemoryIds[] = rows.map((r) => {
     const { media: rawMedia, reasoning: _reasoning, structuredPart, confirm, outcomes: rawOutcomes, images: rawImages, audio: rawAudio, answerImages: rawAnswerImages, blocks: rawBlocks, answeredBy: rawAnsweredBy, ...row } = r;
     const answered_by = parseAnsweredBy(rawAnsweredBy);
     // Named once, read by both fields below (a code review's own
@@ -2255,7 +2377,8 @@ export function listConversationTurns(
     // reasoning behind it.
     const pictureRef = pictureByTurn.get(r.id);
     return { ...row, answered_by, ...(researchStepsFor(rawOutcomes as string | null, bandOut) ? { research_steps: researchStepsFor(rawOutcomes as string | null, bandOut) } : {}), outcomes: outcomesForReader(rawOutcomes as string | null, actor, readsErrorDetail), replyText: forBand(visibleText(r.replyText)), sources: r.sources ? sourcesForBand(JSON.parse(r.sources), bandOut) : undefined, ...(rawImages ? { images: JSON.parse(rawImages) as import("@/wire").ChatImagePart[] } : {}), ...(rawAudio ? { audio: JSON.parse(rawAudio) as ChatAudioPart[] } : {}), ...blocksOut(blocksFor(r, rawBlocks, rawAnswerImages), bandOut), ...mediaFields(rawMedia), stats: r.stats ? statsForViewer(JSON.parse(r.stats) as TurnStats, actor) : undefined, ...(reasoning !== undefined ? { reasoning } : {}), ...(artifact ? { artifact } : {}), ...(project ? { project } : {}), ...(pictureRef && !hideForRefusedChildTurn ? { picture: pictureRef === "locked" ? { locked: true as const } : { id: pictureRef } } : {}), ...(musicByTurn.has(r.id) && musicByTurn.get(r.id) && !hideForRefusedChildTurn ? { music: { id: musicByTurn.get(r.id)! } } : {}), ...(videoByTurn.has(r.id) && !hideForRefusedChildTurn ? { video: videoByTurn.get(r.id) ? { id: videoByTurn.get(r.id)! } : { locked: true as const } } : {}), ...(filmByTurn.has(r.id) && !hideForRefusedChildTurn ? { film: { id: filmByTurn.get(r.id)! } } : {}), ...(structuredPart ? { structured_part: structuredPartForBand(JSON.parse(structuredPart) as StructuredPart, bandOut) } : {}), ...(confirm ? { confirm: { ...(JSON.parse(confirm) as { package_id: string; open: boolean; prompt?: string }), ...((pendingAsk?.turnId === r.id && pendingAsk.kind === "confirm" && cardEditableFields(pendingAsk.args).length) ? { fields: cardEditableFields(pendingAsk.args) } : {}), turn_id: r.id, expires_at: pendingAsk?.turnId === r.id ? pendingAsk.expiresAt : undefined, open: pendingAsk?.turnId === r.id } } : {}), ...(crisisTurns.has(r.id) ? { crisis_support: crisisSupportFor(CRISIS_RESOURCES_TEXT, bandOut, "US", householdLocale()) } : {}), ...codeSessionFor(rawOutcomes as string | null), memory_ids: byTurn.get(r.id) ?? [], memory_used: usedByTurn.get(r.id) ?? [] };
-  }) };
+  });
+  return { ok: true, value: { turns, nextCursor } };
 }
 
 /** PATCH /api/conversations/:id: title and pin state (step 3's contract

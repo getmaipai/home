@@ -158,7 +158,7 @@ describe("saved conversations", () => {
     }) as unknown as typeof fetch;
     const adapter = createChatThreadListAdapter("Nova");
     const { threads } = await adapter.list();
-    expect(bodies[0]!.path).toBe("/api/conversations?archived=include");
+    expect(bodies[0]!.path).toBe("/api/conversations?limit=30&archived=include");
     expect(threads.map((t) => [t.remoteId, t.status])).toEqual([["conv-live", "regular"], ["conv-shelved", "archived"]]);
     await adapter.archive("conv-live");
     await adapter.unarchive("conv-shelved");
@@ -245,7 +245,7 @@ describe("HOME-UI-02e: restored Conversations functions", () => {
     globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = String(input);
       const method = init?.method ?? "GET";
-      if (path === "/api/conversations?archived=include" && method === "GET") return Response.json([{ ...saved, surface: "chat", created_at: "2026-09-07T00:00:00Z", last_turn_at: null }]);
+      if (path === "/api/conversations?limit=30&archived=include" && method === "GET") return Response.json([{ ...saved, surface: "chat", created_at: "2026-09-07T00:00:00Z", last_turn_at: null }]);
       if (path === `/api/conversations/${saved.id}` && method === "PATCH") {
         const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
         expect("title" in body).toBe(false);
@@ -266,7 +266,7 @@ describe("HOME-UI-02e: restored Conversations functions", () => {
     globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = String(input);
       const method = init?.method ?? "GET";
-      if (path === "/api/conversations?archived=include") return Response.json([{ id: "conv-move1", title: "Garden", surface: "chat", created_at: "2026-09-07T00:00:00Z", last_turn_at: null, pinned: false, folder_id: null }]);
+      if (path === "/api/conversations?limit=30&archived=include") return Response.json([{ id: "conv-move1", title: "Garden", surface: "chat", created_at: "2026-09-07T00:00:00Z", last_turn_at: null, pinned: false, folder_id: null }]);
       if (path === "/api/conversations/conv-move1" && method === "PATCH") {
         bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
         return Response.json({});

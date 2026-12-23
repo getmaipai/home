@@ -37907,3 +37907,19 @@ on macOS one inherited ACL entry for the console user (`list, search, read` and 
 has the entry, and changes no mode (the folders stay 0700 for everyone else). Folders created later (a new upgrade copy) inherit it, and
 the next install covers a backup folder that did not exist yet. `maipai-promote` and the engine-computer script create no backup
 folders, so they need nothing. Test: `scripts/installBackupRead.test.ts`.
+
+### CHAT-18: chat history loads in pages
+
+`GET /api/conversations?limit=30[&cursor=...]` answers `{ items, next_cursor }`: pinned chats first, then newest update, then id, so the
+order is total and a cursor (the last row's pinned flag, update time and id) never skips or repeats a chat that did not move; a chat that
+moved to the top since is simply above the cursor. With no `limit` the answer is the plain array it always was, capped at the newest 200
+chats (`LEGACY_LIST_CAP`); `limit` runs 1 to 100, and a bad limit or cursor is a 400. `GET /api/conversations/:id/turns?limit=50[&before=...]`
+answers `{ turns, next_cursor }`: the newest `limit` turns oldest first (index walk over `conversation_turns_conversation_created_idx`,
+only the page's rows are read and built), and `before=<next_cursor>` reads the page of older ones; `limit` runs 1 to 200. With no `limit`
+it is the plain array capped at the newest 500 turns (`LEGACY_TURNS_CAP`); `since` keeps its whole-tail read. No migration.
+
+The chat list reads 30 chats, loads the next 30 near the bottom (`useChatListPaging`), and reads every page while a search is typed or a
+project page is open (both filter the loaded list on the device). A chat opens on its newest 50 turns; "Show earlier messages" (also pressed
+on reaching the top) adds 50 older ones. `chatHistoryWindow.ts` keeps every turn already shown, so a rebuild after a reply never drops one,
+and `useEarlierMessages.ts` puts the message that was first back at its height after the older page lands. The control is hidden while a
+reply streams. A link to a turn older than the loaded page reads back up to 20 pages before saying the message is gone.

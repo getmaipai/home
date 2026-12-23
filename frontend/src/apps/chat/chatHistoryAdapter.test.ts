@@ -448,7 +448,7 @@ describe("createChatHistoryAdapter", () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = mock((input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.endsWith("/api/conversations/conv-example123/turns")) return Promise.resolve(Response.json([]));
+      if (url.endsWith("/api/conversations/conv-example123/turns?limit=50")) return Promise.resolve(Response.json([]));
       if (url.endsWith("/api/conversations/conv-example123")) {
         return Promise.resolve(Response.json({ id: "conv-example123", settings: { thinking: true, model: "chat-primary", future_option: "preserved" } }));
       }
@@ -468,7 +468,7 @@ describe("createChatHistoryAdapter", () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = mock((input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.endsWith("/api/conversations/conv-default123/turns")) return Promise.resolve(Response.json([]));
+      if (url.endsWith("/api/conversations/conv-default123/turns?limit=50")) return Promise.resolve(Response.json([]));
       if (url.endsWith("/api/conversations/conv-default123")) return Promise.resolve(Response.json({ id: "conv-default123" }));
       throw new Error(`unexpected fetch: ${url}`);
     }) as unknown as typeof fetch;
@@ -493,7 +493,7 @@ describe("createChatHistoryAdapter", () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = mock((input: RequestInfo | URL) => {
       const url = typeof input === "string" ? input : input.toString();
-      if (url.endsWith("/api/conversations/conv-example123/turns")) {
+      if (url.endsWith("/api/conversations/conv-example123/turns?limit=50")) {
         return Promise.resolve(new Response(JSON.stringify([makeRow("row-1", "a reply")]), { status: 200 }));
       }
       if (url.endsWith("/api/conversations/turns/row-1/feedback")) {

@@ -3454,7 +3454,7 @@ describe("ChatPage (ELT-MODE-01 / RESP-04 (f): the composer's mode picker)", () 
       if (url === "/api/conversations" && init?.method === "POST") return Promise.resolve(Response.json(conversation));
       if (url.split("?")[0] === "/api/conversations") return Promise.resolve(Response.json([{ ...conversation, created_at: "2026-09-27T00:00:00Z", pinned: false }]));
       if (url.endsWith("/resume")) return Promise.resolve(Response.json(conversation));
-      if (url.endsWith("/turns")) return Promise.resolve(Response.json(historyRows));
+      if (url.split("?")[0]!.endsWith("/turns")) return Promise.resolve(Response.json(historyRows));
       if (url.includes("/api/conversations/conv-edit123")) return Promise.resolve(Response.json(conversation));
       if (url === "/api/turn/stream") {
         turnCount++;
@@ -3498,7 +3498,7 @@ describe("ChatPage (ELT-MODE-01 / RESP-04 (f): the composer's mode picker)", () 
       );
       await waitFor(() => {
         const calls = (globalThis.fetch as unknown as ReturnType<typeof mock>).mock.calls;
-        expect(calls.some((call: unknown[]) => String(call[0]).endsWith("/api/conversations/conv-edit123/turns"))).toBe(true);
+        expect(calls.some((call: unknown[]) => String(call[0]).includes("/api/conversations/conv-edit123/turns"))).toBe(true);
       });
       expect(await reloaded.findByText("Reply 2.")).toBeVisible();
       const previousBranch = reloaded.getByRole("button", { name: "Previous" });

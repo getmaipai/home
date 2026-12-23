@@ -1572,6 +1572,17 @@ export const api = {
     const suffix = params.toString();
     return request<ConversationSummary[]>(`/api/conversations${suffix ? `?${suffix}` : ""}`);
   },
+  /** CHAT-18: one cursor page of the list (30 a page, pinned first, then newest first). `next_cursor` is null on the last page. */
+  conversationListPage: (options: { person?: string; query?: string; archived?: "include" | "only"; placement?: "side" | "all"; cursor?: string | null; limit?: number } = {}) => {
+    const params = new URLSearchParams({ limit: String(options.limit ?? 30) });
+    if (options.person) params.set("person", options.person);
+    if (options.query) params.set("q", options.query);
+    if (options.archived) params.set("archived", options.archived);
+    if (options.placement) params.set("placement", options.placement);
+    if (options.cursor) params.set("cursor", options.cursor);
+    return request<{ items: ConversationSummary[]; next_cursor: string | null } | ConversationSummary[]>(`/api/conversations?${params.toString()}`)
+      .then((body) => (Array.isArray(body) ? { items: body, next_cursor: null } : body)); // a hub that does not page answers with the whole array
+  },
   // CHAT-19: the chat history search box, your own chats by title and message text.
   searchChats: (q: string, offset?: number) => {
     const params = new URLSearchParams({ q });
@@ -1632,6 +1643,14 @@ export const api = {
       body: JSON.stringify({ settings }),
     }),
   conversationTurns: (id: string) => request<ConversationTurnWithMemoryIds[]>(`/api/conversations/${encodeURIComponent(id)}/turns`),
+  /** CHAT-18: the newest `limit` turns of a chat (oldest first), or the page of older ones before `before`. A hub that does not page answers with
+   * the whole array; that reads as one page with nothing older. */
+  conversationTurnsPage: async (id: string, options: { limit?: number; before?: string | null } = {}): Promise<{ turns: ConversationTurnWithMemoryIds[]; next_cursor: string | null }> => {
+    const params = new URLSearchParams({ limit: String(options.limit ?? 50) });
+    if (options.before) params.set("before", options.before);
+    const body = await request<{ turns: ConversationTurnWithMemoryIds[]; next_cursor: string | null } | ConversationTurnWithMemoryIds[]>(`/api/conversations/${encodeURIComponent(id)}/turns?${params.toString()}`);
+    return Array.isArray(body) ? { turns: body, next_cursor: null } : body;
+  },
   chooseConversationTurn: (id: string) =>
     request<{ turn_id: string; parent_turn_id: string | null; branch_chosen: boolean }>(`/api/conversations/turns/${encodeURIComponent(id)}/choose`, { method: "POST" }),
   forkConversationTurn: (id: string) => request<Conversation>(`/api/conversations/turns/${encodeURIComponent(id)}/fork`, { method: "POST" }),
