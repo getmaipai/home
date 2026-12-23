@@ -46,6 +46,18 @@ export const slowRequestMiddleware = createMiddleware(async (c, next) => {
   console.warn(line);
 });
 
+let rssOverride: number | null = null;
+/** The hub's resident memory in bytes (a test can pin it). */
+export function hubRssBytes(): number { return rssOverride ?? process.memoryUsage().rss; }
+export function __setHubRssForTests(bytes: number | null): void { rssOverride = bytes; }
+/** New coding-gateway work is refused above this much memory (MAIPAI_CODE_RSS_LIMIT_MB, default 6144), so one runaway caller cannot starve the whole hub. */
+export function hubMemoryHigh(): boolean {
+  const limitMb = Number(process.env.MAIPAI_CODE_RSS_LIMIT_MB);
+  const limit = (Number.isFinite(limitMb) && limitMb > 0 ? limitMb : 6144) * 1024 * 1024;
+  return hubRssBytes() > limit;
+}
+let lastLoggedMb = 0;
+
 export function startPerfWatch(): void {
   if (monitor) return;
   monitor = monitorEventLoopDelay({ resolution: 20 });
@@ -61,6 +73,12 @@ export function startPerfWatch(): void {
     }
     monitor.reset();
   }, WINDOW_MS);
+  const memTimer = setInterval(() => {
+    const mb = Math.round(hubRssBytes() / 1048576);
+    if (mb >= 2048 && Math.abs(mb - lastLoggedMb) >= 512) { lastLoggedMb = mb; console.warn(`[perf] hub memory ${mb} MB`); }
+    else if (mb < 2048) lastLoggedMb = 0;
+  }, 60_000);
+  memTimer.unref();
   timer.unref();
 }
 

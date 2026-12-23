@@ -40,6 +40,7 @@ import { gateStream } from "@/lib/codeStream";
 import { sessionTierForKey } from "@/lib/codingSessions";
 import { CODER_MODEL_BY_TIER, tierForPersonalKey } from "@/lib/codeGatewayTier";
 import { ensureCodingPiecesFresh, missingCodingPiece } from "@/lib/stackCodingPieces";
+import { hubMemoryHigh } from "@/lib/perfWatch";
 import type { AppEnv } from "@/types";
 
 export const codeGatewayRoutes = new Hono<AppEnv>();
@@ -117,6 +118,7 @@ async function proxy(c: Context<AppEnv>, wire: CodeWire): Promise<Response> {
   try {
     const off = apiDoorOff(c);
     if (off) return answer(off);
+    if (wire !== "count_tokens" && hubMemoryHigh()) return answer(refuse(c, 503, "This computer is short on memory right now, so new coding requests wait. Try again in a minute.", "hub_memory_high", 60));
     const limited = rateRefusal(key.id, key.requestsPerMinute);
     if (limited) return answer(refusedBy(c, limited));
 
