@@ -7,6 +7,8 @@
 // memory, the library, a backup, a log or a stat, never returned by any route, never shown to another person; there is no
 // history, only the one latest description per robot, and it expires. Nothing here reads, writes or logs the picture's bytes
 // beyond handing them once to the local chat engine through Home's own Stack client (docs/PRIVACY.md).
+import type { AnswerScope } from "@/lib/answerScope";
+import { MORE_VISIBLE_LINE } from "@/lib/answerScope";
 import { attributesFor, forgetAttributes } from "@/lib/perception/personAttributes";
 import { complete, type LlmImagePart, type LlmMessage } from "@/lib/llm";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
@@ -414,11 +416,11 @@ export function noPictureLine(deviceId: string, now = Date.now()): string | null
 
 /** ROBOT-LOOK-NOW-01: the one camera block a robot turn carries. It never waits: it hands over the last description that is still valid,
  * with its age, and says plainly when that description came before the question so the model calls look_now first. */
-export function robotSceneBlock(deviceId: string, now = Date.now(), asked = false): string | null {
+export function robotSceneBlock(deviceId: string, now = Date.now(), asked = false, scope: AnswerScope = "full"): string | null {
   if (robotVisionMode(deviceId) === "none") return null;
   const scene = sceneFor(deviceId, now);
   if (!scene) return noPictureLine(deviceId, now);
-  const line = sceneContextLine(deviceId, now, asked);
+  const line = sceneContextLine(deviceId, now, asked, scope);
   if (!line) return null;
   if (usable(deviceId, scene, now)) return line;
   return `${line}\nThis description is from before the question was asked, so it is not what you see now. Call look_now before saying what is in front of you.`;
@@ -493,7 +495,7 @@ function appearanceLine(deviceId: string, names: Array<{ personId: string; name:
   return lines.length ? `Guesses from appearance (say one only if the person asks about it, and call it a guess): ${lines.join(" ")}` : "";
 }
 
-export function sceneContextLine(deviceId: string, now = Date.now(), asked = false): string | null {
+export function sceneContextLine(deviceId: string, now = Date.now(), asked = false, scope: AnswerScope = "full"): string | null {
   if (robotVisionMode(deviceId) === "none") return null;
   const scene = sceneFor(deviceId, now);
   if (!scene) return null;
@@ -510,7 +512,10 @@ export function sceneContextLine(deviceId: string, now = Date.now(), asked = fal
   const description = scene.caption && scene.captionAt !== null && scene.at - scene.captionAt >= DESCRIPTION_LAG_MS
     ? `Described ${Math.round(describedMs / 1000)} seconds ago, so it may no longer be true: ${scene.caption}`
     : scene.caption;
-  if (scene.look) {
+  if (scope === "confirm") {
+    // DETAIL-01: a yes-or-no about being seen carries who is in view and how old the look is, never the room, the objects or the clothes.
+    parts.push(`Looked ${seconds} seconds ago (it may be out of date)`);
+  } else if (scene.look) {
     // Only what is in the newest picture: an earlier sighting reads as something in front of the robot now.
     const newest = Math.max(scene.at, ...scene.look.objects.map((object) => object.lastSeen));
     const seen = scene.look.objects.filter((object) => object.lastSeen >= newest).map(objectPhrase);
@@ -528,7 +533,7 @@ export function sceneContextLine(deviceId: string, now = Date.now(), asked = fal
     parts.push(`Recognized from enrolled faces: ${recognized}.${scene.faces.unknown > 0 ? ` plus ${scene.faces.unknown} not recognized.` : ""}${scene.faces.seenBefore ? ` ${scene.faces.seenBefore} of them seen before; who they are is not known.` : ""}${!current.length && scene.faces.unknown > 0 ? " The person in view now is not someone you named earlier in this talk; do not call them by any earlier name." : ""}`);
   }
   const light = scene.brightness === "unknown" && scene.look ? scene.look.light : scene.brightness;
-  const appearance = asked ? appearanceLine(deviceId, (scene.faces?.names ?? []).filter((entry) => faceHooks?.stillNameable(entry.personId)), now) : "";
+  const appearance = asked && scope !== "confirm" ? appearanceLine(deviceId, (scene.faces?.names ?? []).filter((entry) => faceHooks?.stillNameable(entry.personId)), now) : "";
   if (appearance) parts.push(appearance);
   const joined = parts.join("; ");
   // Where there are recognized names, the guidance says who may be named by name and who may not.
@@ -536,7 +541,9 @@ export function sceneContextLine(deviceId: string, now = Date.now(), asked = fal
   // A description can outlive the person in it, so say plainly when the robot's own detector sees nobody.
   const nobody = inView === 0 ? " You cannot see anyone right now; if asked, say you cannot see them." : "";
   const old = seconds > OLD_PICTURE_S ? " This picture is old: do not say what you see now or that you are looking at anything." : "";
-  return [`${joined.endsWith(".") ? joined : `${joined}.`}${guidance}${old}`, `Light: ${light}. People in view: ${people}.${nobody}`].join("\n");
+  const lines = [`${joined.endsWith(".") ? joined : `${joined}.`}${guidance}${old}`, `Light: ${light}. People in view: ${people}.${nobody}`];
+  if (scope === "confirm") lines.push(MORE_VISIBLE_LINE);
+  return lines.join("\n");
 }
 
 /** "a person", "3 chairs", "a blue Tesla Model 3 (a guess)". Plain words; a person is only ever counted. */

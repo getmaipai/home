@@ -8,7 +8,7 @@ import { issueDeviceToken } from "@/lib/deviceTokens";
 import { storeRobotCredential } from "@/lib/robotCredentials";
 import { getDeviceSettingValue, setHouseholdSettingValue, setValue } from "@/lib/settings";
 import {
-  SCENE_TTL_MS, MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, RECAPTION_MIN_GAP_MS, CAPTION_STALE_MS, __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, cleanCaption, robotVisionMode, forgetScene, askForPicture, noPictureLine, waitForFreshLook, sceneContextLine, sceneFor,
+  SCENE_TTL_MS, MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, RECAPTION_MIN_GAP_MS, CAPTION_STALE_MS, __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, cleanCaption, robotVisionMode, forgetScene, askForPicture, noPictureLine, waitForFreshLook, sceneContextLine, robotSceneBlock, sceneFor,
 } from "@/lib/robotVision";
 import { startStackFixture } from "./stackFixture";
 import { __setStackClientForTests } from "@/lib/stackEngine";
@@ -498,5 +498,27 @@ describe("HUM-54: appearance guesses stay off until an admin asks for them", () 
     const { deviceId } = await household();
     expect(getDeviceSettingValue(deviceId, "robot.perception.attributes")).toBe(false);
     expect(sceneContextLine(deviceId, Date.now(), true) ?? "").not.toContain("Guesses from appearance");
+  });
+});
+
+describe("DETAIL-01 the camera block is sized to the question", () => {
+  const ROOM = "A man in glasses and a hoodie sits in a gaming chair in a room with yellow walls and guitars hanging behind him.";
+  test("can you see me carries no room detail", async () => {
+    const { deviceId } = await household();
+    __setCaptionForTests(async () => ROOM);
+    await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "bright", purpose: "scene", now: 5_000_000 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const confirm = robotSceneBlock(deviceId, 5_000_002, false, "confirm") ?? "";
+    for (const word of ["hoodie", "gaming chair", "yellow", "guitars"]) expect(confirm).not.toContain(word);
+    expect(confirm).toContain("People in view: 1");
+    expect(confirm).toContain("call look_now with detail full");
+    const full = robotSceneBlock(deviceId, 5_000_002, false, "full") ?? "";
+    for (const word of ["hoodie", "gaming chair", "yellow", "guitars"]) expect(full).toContain(word);
+  });
+  test("the scope comes from the exact question form, and anything else keeps today's block", async () => {
+    const { answerScopeFor } = await import("@/lib/answerScope");
+    for (const q of ["Can you see me?", "can you see me", "Do you see me?", "Are you looking at me?", "Can you see me right now?"]) expect(answerScopeFor(q)).toBe("confirm");
+    for (const q of ["Describe everything you see.", "What exactly do you see?", "Tell me everything you can see"]) expect(answerScopeFor(q)).toBe("full");
+    for (const q of ["What am I holding?", "Can you see my guitar?", "hello"]) expect(answerScopeFor(q)).toBe("gist");
   });
 });
