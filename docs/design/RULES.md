@@ -836,6 +836,7 @@ A7. **How a person's own words sounded may be noticed once and dropped.** For an
     to disk, a stored turn, memory, a log or a stat, never changes a band, a gate or a permission, and Home never states a person's
     mood as a fact. It is on by default for a robot (D1) (off on a robot assigned to a minor or guest, D1) and an admin can turn it off; on any
     other device an admin turns it on. This narrows A1 and A4 for that list alone. (Owner-approved 2026-12-21.)
+    **Amended (Owner-approved 2026-12-23):** at `continual` that tone may also be one input to the look-out ladder; the tone itself is never stored, only the ledger row of I19.
 
 ## Robot notices
 
