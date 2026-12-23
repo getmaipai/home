@@ -1345,6 +1345,8 @@ export interface SupersedeOptions {
   enforcePrivilegedRoute?: boolean;
   /** The Memory page's edit button: a person changing the words of a record. Stricter than the judge's own supersede (memory-r2 D10, D11). */
   editedByPerson?: boolean;
+  /** MEM-04: the hlc the person's screen loaded. A different one means the record changed since, so the save is refused (409). */
+  expectedHlc?: string;
 }
 
 /** memory-r2 D6: a person's forget, archive or edit of a fact made from a turn is final. Stamping the turn as already
@@ -1370,7 +1372,11 @@ export function supersede(
   const found = getWritable(actor, oldId);
   if (!found.ok) return found;
   const old = found.value;
+  if (opts.expectedHlc !== undefined && opts.expectedHlc !== old.hlc) {
+    return { ok: false, status: 409, error: "This memory changed since you opened it. Close the editor, reload the Memory page and edit it again." };
+  }
   if (old.status !== "active") {
+    if (opts.editedByPerson) return { ok: false, status: 400, error: old.status === "archived" && old.archivedReason === "forgotten" ? "That memory was forgotten, so it cannot be edited. Add a new memory instead." : "That memory is no longer current, so it cannot be edited. Reload the Memory page and pick the current one." };
     return { ok: false, status: 400, error: `cannot supersede a record with status ${old.status}` };
   }
   if (opts.editedByPerson) {

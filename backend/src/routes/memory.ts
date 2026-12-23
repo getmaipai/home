@@ -294,21 +294,22 @@ const memoryEditRoute = createRoute({
   request: {
     params: z.object({ id: z.string() }),
     body: { content: { "application/json": { schema: z.object({
-      text: z.string().min(1, "Enter the memory text you want to keep.").max(500, "Keep memory text to 500 characters or fewer."),
+      text: z.string().trim().min(1, "Enter the memory text you want to keep.").max(500, "Keep memory text to 500 characters or fewer."),
+      expected_hlc: z.string().optional().openapi({ description: "The record's hlc as the screen loaded it. If the record changed since, the save returns 409." }),
     }) } } },
   },
   responses: {
     200: { content: { "application/json": { schema: MemoryRecord } }, description: "The replacement memory record." },
-    ...errorResponses({ 400: "Text is invalid or contains a credential", 401: "Not signed in", 403: "This memory cannot be edited by you", 404: "Memory not found" }),
+    ...errorResponses({ 400: "Text is invalid or contains a credential", 401: "Not signed in", 403: "This memory cannot be edited by you", 404: "Memory not found", 409: "The memory changed since it was loaded" }),
   },
 });
 memoryRoutes.openapi(memoryEditRoute, (c) => {
   const actor = c.get("person");
-  const { text } = c.req.valid("json");
+  const { text, expected_hlc } = c.req.valid("json");
   if (hasDeclaredCredentialField({ text }) || detectCredential(text).detected) {
     return c.json({ error: CREDENTIAL_SAFE_MESSAGE }, 400);
   }
-  const result = supersede(actor, c.req.valid("param").id, { text, source: `api:${actor.id}` }, { enforcePrivilegedRoute: true, keepValidity: true, editedByPerson: true });
+  const result = supersede(actor, c.req.valid("param").id, { text, source: `api:${actor.id}` }, { enforcePrivilegedRoute: true, keepValidity: true, editedByPerson: true, expectedHlc: expected_hlc });
   if (!result.ok) return refuseWith(c, result);
   return c.json(result.value.created, 200);
 });

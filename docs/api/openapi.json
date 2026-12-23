@@ -6342,6 +6342,10 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 500
+                  },
+                  "expected_hlc": {
+                    "type": "string",
+                    "description": "The record's hlc as the screen loaded it. If the record changed since, the save returns 409."
                   }
                 },
                 "required": [
@@ -6983,6 +6987,16 @@
           },
           "404": {
             "description": "Memory not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The memory changed since it was loaded",
             "content": {
               "application/json": {
                 "schema": {

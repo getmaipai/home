@@ -2092,8 +2092,8 @@ export const api = {
     request<MemoryRecord[]>(`/api/memory/export?personId=${encodeURIComponent(personId)}`),
   archiveMemory: (id: string) =>
     request<MemoryRecord>(`/api/memory/${encodeURIComponent(id)}/archive`, { method: "POST" }),
-  editMemory: (id: string, text: string) =>
-    request<MemoryRecord>(`/api/memory/${encodeURIComponent(id)}/edit`, { method: "POST", body: JSON.stringify({ text }) }),
+  editMemory: (id: string, text: string, expectedHlc?: string) =>
+    request<MemoryRecord>(`/api/memory/${encodeURIComponent(id)}/edit`, { method: "POST", body: JSON.stringify({ text, ...(expectedHlc ? { expected_hlc: expectedHlc } : {}) }) }),
   restoreMemory: (id: string) =>
     request<MemoryRecord>(`/api/memory/${encodeURIComponent(id)}/restore`, { method: "POST" }),
   setAudience: (id: string, childDisclosure: "child_ok" | "teen_ok" | "adult_only") =>

@@ -65,7 +65,7 @@ function MemoryRows({
   selected: Set<string>;
   onToggle: (id: string) => void;
   onArchive: (id: string) => void;
-  onEdit: (id: string, text: string) => Promise<void>;
+  onEdit: (id: string, text: string, hlc: string) => Promise<void>;
   archivingId: string | null;
   /** Defaults to the own-list's "{category} · {scope} · Pinned" line.
    * `OtherPersonMemories` passes its own, unchanged-from-before-this-
@@ -84,9 +84,9 @@ function MemoryRows({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
-  async function saveEdit(id: string) {
+  async function saveEdit(id: string, hlc: string) {
     setSavingId(id);
-    try { await onEdit(id, draft); setEditingId(null); } catch { /* parent shows the one-line error */ }
+    try { await onEdit(id, draft, hlc); setEditingId(null); } catch { /* parent shows the one-line error */ }
     finally { setSavingId(null); }
   }
   return (
@@ -116,7 +116,7 @@ function MemoryRows({
           : (m) => (
               <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1">
                 {editingId === m.id ? <>
-                  <Button size="row" variant="secondary" disabled={!draft.trim() || draft.trim() === m.text || draft.length > 500 || savingId === m.id} onClick={() => void saveEdit(m.id)}>{i18n._({ id: "Save", message: "Save" })}</Button>
+                  <Button size="row" variant="secondary" disabled={!draft.trim() || draft.trim() === m.text || draft.length > 500 || savingId === m.id} onClick={() => void saveEdit(m.id, m.hlc)}>{i18n._({ id: "Save", message: "Save" })}</Button>
                   <Button size="row" variant="ghost" disabled={savingId === m.id} onClick={() => setEditingId(null)}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button>
                 </> : <Button size="row" variant="ghost" aria-label={i18n._({ id: "Edit \"{text}\"", message: "Edit \"{text}\"", values: { text: m.text } })} onClick={() => { setDraft(m.text); setEditingId(m.id); }}>{i18n._({ id: "Edit", message: "Edit" })}</Button>}
                 {actorIsAdult && m.scope === "household" && onSetAudience ? (
@@ -230,9 +230,9 @@ export function OtherPersonMemories({ personId, personName }: { personId: string
     }
   }
 
-  async function handleEdit(id: string, text: string) {
+  async function handleEdit(id: string, text: string, hlc: string) {
     setActionError(null);
-    try { await api.editMemory(id, text); await query.refetch(); }
+    try { await api.editMemory(id, text, hlc); await query.refetch(); }
     catch (err) { setActionError(errorLine(err, i18n._({ id: "Could not edit that memory. Check the text and try again.", message: "Could not edit that memory. Check the text and try again." }))); throw err; }
   }
 
@@ -401,9 +401,9 @@ export function OwnMemories({ filterIds, actorIsAdult }: { filterIds: Set<string
     }
   }
 
-  async function handleEdit(id: string, text: string) {
+  async function handleEdit(id: string, text: string, hlc: string) {
     setActionError(null);
-    try { await api.editMemory(id, text); await query.refetch(); }
+    try { await api.editMemory(id, text, hlc); await query.refetch(); }
     catch (err) { setActionError(errorLine(err, i18n._({ id: "Could not edit that memory. Check the text and try again.", message: "Could not edit that memory. Check the text and try again." }))); throw err; }
   }
 
