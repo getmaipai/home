@@ -5,9 +5,11 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { integrations } from "@/db/schema";
 import { createLanFetch, type LanFetchDeps } from "@/lib/lanFetch";
+import { pemForPin } from "@/lib/net/pinnedTls";
 import { getHouseholdSettingValue } from "@/lib/settings";
+import { FRIGATE_TLS_PIN_KEY } from "@/settings/householdServiceKeys";
 
-export type ConnectorType = "home_assistant" | "uptime_kuma" | "paperless" | "mealie" | "gitea" | "immich" | "unifi" | "plex" | "overseerr" | "frigate" | "synology_drive" | "paddy" | "printer";
+export type ConnectorType = "home_assistant" | "uptime_kuma" | "paperless" | "mealie" | "gitea" | "immich" | "unifi" | "plex" | "overseerr" | "frigate" | "synology_drive" | "paddy" | "printer" | "storage";
 export const DEFAULT_INSTANCE = "default";
 /** What callers see of an instance. It never carries the secret: `credentialRef` names where the credentials center keeps it. */
 export type ConnectorInstance = {
@@ -36,12 +38,12 @@ export type InstanceDeps = {
   withHeaders?: boolean;
 };
 
-export type InstanceLanFetchFailure = { ok: false; reason: "not_set" | "bad_address" | "no_token"; message: string };
+export type InstanceLanFetchFailure = { ok: false; reason: "not_set" | "bad_address" | "no_token" | "tls_unpinned"; message: string };
 export type InstanceLanFetchSuccess = { ok: true; lanFetch: ReturnType<typeof createLanFetch>; token: string; host: string; port: number };
 export type InstanceLanFetchResult = InstanceLanFetchSuccess | InstanceLanFetchFailure;
 
-const DEFAULT_PORT: Record<ConnectorType, number> = { home_assistant: 8123, uptime_kuma: 3001, paperless: 8000, mealie: 9000, gitea: 3000, immich: 2283, unifi: 443, plex: 32400, overseerr: 5055, frigate: 5000, synology_drive: 5005, paddy: 8080, printer: 631 };
-const NAME: Record<ConnectorType, string> = { home_assistant: "Home Assistant", uptime_kuma: "Uptime Kuma", paperless: "Paperless-ngx", mealie: "Mealie", gitea: "Gitea", immich: "Immich", unifi: "UniFi", plex: "Plex", overseerr: "Overseerr", frigate: "Frigate", synology_drive: "Synology Drive", paddy: "Paddy", printer: "printer" };
+const DEFAULT_PORT: Record<ConnectorType, number> = { home_assistant: 8123, uptime_kuma: 3001, paperless: 8000, mealie: 9000, gitea: 3000, immich: 2283, unifi: 443, plex: 32400, overseerr: 5055, frigate: 5000, synology_drive: 5005, paddy: 8080, printer: 631, storage: 5000 };
+const NAME: Record<ConnectorType, string> = { home_assistant: "Home Assistant", uptime_kuma: "Uptime Kuma", paperless: "Paperless-ngx", mealie: "Mealie", gitea: "Gitea", immich: "Immich", unifi: "UniFi", plex: "Plex", overseerr: "Overseerr", frigate: "Frigate", synology_drive: "Synology Drive", paddy: "Paddy", printer: "printer", storage: "Storage" };
 
 function parseOptions(raw: string): Record<string, string> {
   try {
@@ -96,8 +98,13 @@ export function instanceLanFetch(instance: ConnectorInstance, deps: InstanceDeps
 
   let url: URL;
   try { url = new URL(baseUrl); } catch { return badAddress; }
-  if (url.protocol !== "http:" || !isIpv4Literal(url.hostname) || !isHomeLanLiteral(url.hostname) || url.username !== "" || url.password !== "" ||
+  // Only Frigate may use https, and only by a fingerprint the household confirmed; no stored pin fails closed.
+  const https = url.protocol === "https:" && instance.type === "frigate";
+  const pinValue = https ? read(FRIGATE_TLS_PIN_KEY) : "";
+  const pin = typeof pinValue === "string" ? pinValue.trim() : "";
+  if ((url.protocol !== "http:" && !https) || !isIpv4Literal(url.hostname) || !isHomeLanLiteral(url.hostname) || url.username !== "" || url.password !== "" ||
       (url.pathname !== "" && url.pathname !== "/") || url.search !== "" || url.hash !== "") return badAddress;
+  if (https && pin === "") return { ok: false, reason: "tls_unpinned", message: `Confirm the ${name} certificate in Settings, House before connecting.` };
 
   const needsToken = !NO_CREDENTIAL.has(instance.type);
   const tokenValue = needsToken ? read(instance.credentialRef) : "";
@@ -106,9 +113,10 @@ export function instanceLanFetch(instance: ConnectorInstance, deps: InstanceDeps
 
   // The URL parser drops an explicit :80 (the http default), so check the text before falling back to the type's port.
   const explicit80 = url.port === "" && /^[a-z]+:\/\/[^/]+:80\/?$/i.test(baseUrl.trim());
-  const port = url.port !== "" ? Number(url.port) : explicit80 ? 80 : DEFAULT_PORT[instance.type];
+  const port = url.port !== "" ? Number(url.port) : https ? 443 : explicit80 ? 80 : DEFAULT_PORT[instance.type];
+  const tls = https ? { pin, pem: () => pemForPin(`https://${url.hostname}:${port}`, pin) } : undefined;
   try {
-    const lanFetch = createLanFetch({ host: url.hostname, port, ...(deps.allowDelete ? { allowDelete: true } : {}), ...(deps.allowPropfind ? { allowPropfind: true } : {}) }, { ...(deps.fetch === undefined ? {} : { fetch: deps.fetch }), ...(deps.maxBytes === undefined ? {} : { maxBytes: deps.maxBytes }), ...(deps.withBytes ? { withBytes: true } : {}), ...(deps.withHeaders ? { withHeaders: true } : {}) });
+    const lanFetch = createLanFetch({ host: url.hostname, port, ...(tls === undefined ? {} : { tls }), ...(deps.allowDelete ? { allowDelete: true } : {}), ...(deps.allowPropfind ? { allowPropfind: true } : {}) }, { ...(deps.fetch === undefined ? {} : { fetch: deps.fetch }), ...(deps.maxBytes === undefined ? {} : { maxBytes: deps.maxBytes }), ...(deps.withBytes ? { withBytes: true } : {}), ...(deps.withHeaders ? { withHeaders: true } : {}) });
     return { ok: true, lanFetch, token, host: url.hostname, port };
   } catch { return badAddress; }
 }

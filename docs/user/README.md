@@ -22,6 +22,7 @@ day the hub arrives; the rest are for when you need them.
 - [Turn Home off and on](maipai-command.md): stop Home to free the computer's memory, start it again, and check it is running.
 - [All apps](all-apps.md): find any app, and choose which ones sit in the left rail.
 - [Media](media.md): open the Videos, Shows and Films, Music, Podcasts and Books apps from one place.
+- [Connect your services](integrations.md): link Frigate, Home Assistant, Plex or a storage box, and what to ask once they are connected.
 - [The Library](library.md): find, look at, add, share, keep and delete the pictures, videos, songs and files in your home.
 - [Pictures](pictures.md): ask chat for a picture, stop it, change it, and choose who can make pictures and which styles are on.
 - [Edit a picture in the Studio](pictures-studio.md): crop, fix the light, remove a background, erase an object or change a picture in words.

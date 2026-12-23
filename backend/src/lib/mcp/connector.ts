@@ -8,7 +8,7 @@ import { sanitiseSchema } from "./schemaSanitiser";
 
 export type ConnectorConfig = {
   id: string;
-  transport: { kind: "stdio"; command: string; args: string[]; env?: Record<string, string> } | { kind: "http"; url: string };
+  transport: { kind: "stdio"; command: string; args: string[]; env?: Record<string, string> } | { kind: "http"; url: string; headers?: Record<string, string> };
   toolAllowlist: string[];
   pins?: Record<string, string>;
   callTimeoutMs?: number;
@@ -25,7 +25,7 @@ export interface ConnectorDeps { createClient?: () => ClientLike; createTranspor
 function transportFor(config: ConnectorConfig["transport"]): Transport {
   return config.kind === "stdio"
     ? new StdioClientTransport({ command: config.command, args: config.args, env: config.env, stderr: "ignore" })
-    : new StreamableHTTPClientTransport(new URL(config.url));
+    : new StreamableHTTPClientTransport(new URL(config.url), config.headers ? { requestInit: { headers: config.headers } } : undefined);
 }
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;

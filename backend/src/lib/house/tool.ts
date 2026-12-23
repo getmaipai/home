@@ -19,6 +19,7 @@ import type { HouseArea, HouseEntity, HouseKind } from "./registry";
 import { canRestartServer, houseAccess, visibleEntities, type EffectivePermission, type HouseActor, type HouseBand } from "./access";
 import { houseServiceCall, performHouseAction, performHouseServerAction, supportedActions, type HouseActionInput, type HouseActionName, type HouseActionResult, type HouseAddon, type HouseServerAction } from "./act";
 import { clearHouseRegistry } from "./cache";
+import { fetchEntityHistory, type HouseHistoryResult } from "./history";
 import { canUseSchedules, isScheduleAction, planSchedule, runScheduleAction, SCHEDULE_ACTIONS, SCHEDULE_DO, whenShape, type ScheduleArgs } from "./scheduleTool";
 import type { ScheduleDeps } from "@/lib/schedules/store";
 import { HOUSE_TOOL_ID } from "./ids";
@@ -27,7 +28,7 @@ export { HOUSE_TOOL_ID } from "./ids";
 const kinds = ["light", "switch", "scene", "cover", "lock", "fan", "climate", "media_player"] as const;
 /** Audit rows take the action name only from this closed list; anything else the model typed is just "invalid". */
 export function safeHouseAction(value: unknown): string { return typeof value === "string" && (HOUSE_ACTIONS as readonly string[]).includes(value) ? value : "invalid"; }
-export const HOUSE_ACTIONS = ["find", "turn_on", "turn_off", "set_brightness", "set_color", "set_speed", "open", "close", "lock", "unlock", "activate", "set_temperature", "restart_core", "restart_addon", "reboot_host", ...SCHEDULE_ACTIONS] as const;
+export const HOUSE_ACTIONS = ["find", "history", "turn_on", "turn_off", "set_brightness", "set_color", "set_speed", "open", "close", "lock", "unlock", "activate", "set_temperature", "restart_core", "restart_addon", "reboot_host", ...SCHEDULE_ACTIONS] as const;
 /** Small models often send `target` (one object, or a JSON string of it) or put area, name and kind at the top level instead of a
  * `targets` list, or say "lights" for kind. This reshapes the MODEL'S OWN ARGUMENTS into the one shape; it never reads the person's words. */
 export function normalizeHouseArgs(raw: unknown): unknown {
@@ -89,6 +90,8 @@ export type HouseToolDeps = {
   neverMode?: () => boolean;
   /** SCHED-02: seams for the schedule actions (the Home Assistant connection, the zone). */
   schedule?: ScheduleDeps;
+  /** INTEG-P3: reads one device's states since a moment in the past (the default goes through the house LAN connection). */
+  history?: (entityId: string, since: Date) => Promise<HouseHistoryResult>;
   audit?: (input: { personId: string; tool: string; action: string; decision: string; band: string; count: number }) => void;
   undo?: (input: { personId: string; turnId?: string; tool: string; action: string; inverse: UndoInverse }, now?: Date) => { id: string; expiresAt: string };
   now?: () => Date;
@@ -97,6 +100,11 @@ export type HouseToolDeps = {
 };
 
 const defaultLoadRegistry = loadHouseRegistries;
+/** INTEG-P3: how far back the history action looks, and the states that read as "open" for each kind of device. */
+const HISTORY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const OPEN_STATES = new Set(["open", "opening", "on", "unlocked", "unlatched", "playing", "paused", "heat", "cool"]);
+const two = (n: number): string => String(n).padStart(2, "0");
+const stamp = (date: Date): string => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
 const serverCooldowns = new Map<string, number>();
 const SERVER_COOLDOWN_MS = 60_000;
 const SERVER_COOLDOWN_SCOPE = "system";
@@ -133,7 +141,7 @@ export function houseToolSpec(ctx: { visible: HouseEntity[]; areas: HouseArea[];
   const instances = visibleInstances(ctx.visible);
   return {
     id: HOUSE_TOOL_ID,
-    description: "Find visible home devices and scenes or control devices you are allowed to use. Always pass targets, a list of {area, name, kind}, for example {\"action\":\"turn_on\",\"targets\":[{\"area\":\"Kitchen\",\"name\":\"Ceiling\"}]}. Use action find with an area to see what is there."
+    description: "Find visible home devices and scenes or control devices you are allowed to use. Always pass targets, a list of {area, name, kind}, for example {\"action\":\"turn_on\",\"targets\":[{\"area\":\"Kitchen\",\"name\":\"Ceiling\"}]}. Use action find with an area to see what is there, and action history with a device name to ask when it was last opened, on or unlocked."
       + (schedules ? " For a device or scene at a later time or on a repeat use action schedule with do (turn_on, turn_off, set_brightness or activate) and when ({time:\"HH:MM\", days:[1..7]} or {once_at:ISO time}); list_schedules shows the speaker's own; cancel_schedule takes targets. Reminders and timers use remind and timer." : ""),
     args: { type: "object", required: schedules ? ["action"] : ["action", "targets"], properties: {
       ...(schedules ? { do: { type: "string", enum: [...SCHEDULE_DO] }, when: { type: "object", properties: { time: { type: "string" }, days: { type: "array", items: { type: "integer", minimum: 1, maximum: 7 } }, once_at: { type: "string" } }, additionalProperties: false } } : {}),
@@ -208,6 +216,14 @@ export function planHouseCall({ actor, band, args, tainted = false, approved = f
     return approved ? { kind: "run", input, actor: houseActor, permissions, registry, matches: [], action: { name: "turn_on" }, mode, count: 0 } : { kind: "ask", reason: "confirmation_required", action, count: 1, kinds: [action], labels: [(action === "restart_core" ? "Home Assistant" : action === "reboot_host" ? "Home Assistant host" : `Home Assistant add-on ${input.addon}`) + where] };
   }
   if (input.action === "find") return { kind: "run", input, actor: houseActor, permissions, registry, matches: [], action: { name: "find" as HouseActionName }, mode, count: 0 };
+  // INTEG-P3: history is a read, so it takes the same see permission find takes and never raises a confirm card.
+  if (input.action === "history") {
+    const resolved = resolveTargets(input.targets ?? [], visible, registry.areas);
+    if (resolved.acrossInstances) return { kind: "refuse", reason: "ambiguous", text: `That name matches in more than one home: ${resolved.acrossInstances.map((label) => `the ${label} one`).join(" or ")}. Say which one.`, count: resolved.acrossInstances.length };
+    if (resolved.ambiguous) return { kind: "refuse", reason: "ambiguous", text: `That name matches more than one device: ${resolved.ambiguous.join(", ")}. Please be more specific.`, count: resolved.ambiguous.length };
+    if (resolved.missing || resolved.matches.length === 0) return { kind: "refuse", reason: "missing", text: "I could not find a visible device matching that area or name.", count: 0 };
+    return { kind: "run", input, actor: houseActor, permissions: [...permissions], registry, matches: resolved.matches, action: { name: "turn_on" }, mode, count: resolved.matches.length };
+  }
   const resolved = resolveTargets(input.targets ?? [], visible, registry.areas);
   if (resolved.acrossInstances) return { kind: "refuse", reason: "ambiguous", text: `That name matches in more than one home: ${resolved.acrossInstances.map((label) => `the ${label} one`).join(" or ")}. Say which one.`, count: resolved.acrossInstances.length };
   if (resolved.ambiguous) return { kind: "refuse", reason: "ambiguous", text: `That name matches more than one device: ${resolved.ambiguous.join(", ")}. Please be more specific.`, count: resolved.ambiguous.length };
@@ -361,6 +377,22 @@ async function executeHousePlan({ plan, actor, personId, args, callId, band, dep
   }
   const matches = plan.matches;
   const action = plan.action;
+  // INTEG-P3: one line per device, from the newest change into an open state, or the plain "nothing in a week" answer.
+  if (input.action === "history") {
+    const now = (deps.now ?? (() => new Date()))();
+    const since = new Date(now.getTime() - HISTORY_WINDOW_MS);
+    const lines: string[] = [];
+    let down = false;
+    for (const entity of matches) {
+      const result = await (deps.history ?? fetchEntityHistory)(entity.id, since);
+      if (!result.ok) { down = true; continue; }
+      const opened = result.changes.filter((change) => OPEN_STATES.has(change.state.trim().toLowerCase())).map((change) => new Date(change.at)).filter((when) => !Number.isNaN(when.getTime())).sort((a, b) => b.getTime() - a.getTime())[0];
+      lines.push(opened ? `${entity.name} last opened at ${stamp(opened)}.` : matches.length > 1 ? `${entity.name}: no open in the last 7 days.` : "No open in the last 7 days.");
+    }
+    (deps.audit ?? recordToolAudit)({ personId, tool: HOUSE_TOOL_ID, action: input.action, decision: lines.length ? "do" : "never", band, count: matches.length });
+    if (!lines.length) return fail(callId, args, failureCopy.unreachable!, "failed", false, "unavailable");
+    return reply(callId, args, lines.join(" ") + (down ? " Some devices could not be read." : ""));
+  }
   const control = matches.map((entity) => ({ entity }));
   const performed: Array<{ entity: HouseEntity; result: Extract<HouseActionResult, { ok: true }> }> = [];
   const failedKinds: string[] = [];

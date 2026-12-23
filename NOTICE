@@ -32,3 +32,4 @@ a retroactive audit of every backend package already in bun.lock/uv.lock.
 
 When another component lands, its attribution goes here, per
 docs/PACKAGES.md in getmaipai/.github.
+- proxmox-mcp-server v3.1.2 (MIT) - https://github.com/ry-ops/proxmox-mcp-server (the read-only Proxmox connector's server, `backend/src/lib/mcp/presets.ts`; source archive sha256 550082830e0356126e112687175c588a08bdda4b8538893a59802bd716f0ca6c pinned in `backend/src/lib/mcp/proxmoxPin.ts`; installed by the Stack into a uv environment, never vendored into this repo)

@@ -1,3 +1,4 @@
+import { pinnedTls } from "@/lib/net/pinnedTls";
 // AUDIT-DUP-NET-01: this is a LAN-only fetch (private addresses are the point), so it is not the public-internet path in `lib/outbound.ts` (`guardedGet`).
 export type LanFetchFailure = { ok: false; kind: "unreachable" | "refused" | "timeout" };
 export type LanFetchSuccess = { ok: true; status: number; text: string; truncated: boolean; bytes?: Uint8Array; headers?: Record<string, string> };
@@ -40,7 +41,9 @@ function isAllowedAddress(host: string): boolean {
 }
 
 /** `allowDelete` (default false) lets this connection send DELETE; only a caller that removes things it made on that host (the automation client) passes true. */
-export function createLanFetch(allowed: { host: string; port: number; allowDelete?: boolean; allowPropfind?: boolean }, deps: LanFetchDeps = {}) {
+/** `tls` (https only): the stored certificate fingerprint and the PEM to trust, or a resolver for it (null refuses). Without it the connection is plain http. */
+export type LanTls = { pin: string; pem: string | (() => Promise<string | null>) };
+export function createLanFetch(allowed: { host: string; port: number; allowDelete?: boolean; allowPropfind?: boolean; tls?: LanTls }, deps: LanFetchDeps = {}) {
   if (!isAllowedAddress(allowed.host) || !Number.isInteger(allowed.port) || allowed.port < 1 || allowed.port > 65535) {
     throw new Error(BAD_ADDRESS);
   }
@@ -59,9 +62,15 @@ export function createLanFetch(allowed: { host: string; port: number; allowDelet
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
     try {
-      const response = await fetcher(`http://${allowed.host}:${allowed.port}${path}`, {
+      let tls: ReturnType<typeof pinnedTls> | undefined;
+      if (allowed.tls !== undefined) {
+        const pem = typeof allowed.tls.pem === "function" ? await allowed.tls.pem() : allowed.tls.pem;
+        if (pem === null || pem === "" || allowed.tls.pin === "") return { ok: false, kind: "refused" };
+        tls = pinnedTls(allowed.tls.pin, pem);
+      }
+      const response = await fetcher(`${tls === undefined ? "http" : "https"}://${allowed.host}:${allowed.port}${path}`, {
         method, headers: safeHeaders(init.headers), body: method === "POST" || method === "PROPFIND" ? init.body : undefined,
-        redirect: "manual", signal: controller.signal, proxy: "",
+        redirect: "manual", signal: controller.signal, proxy: "", ...(tls === undefined ? {} : { tls }),
       } as RequestInit);
       if (REDIRECTS.has(response.status)) return { ok: false, kind: "refused" };
       const responseHeaders = deps.withHeaders ? Object.fromEntries([...response.headers.entries()].map(([k, v]) => [k.toLowerCase(), v])) : undefined;

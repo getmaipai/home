@@ -89,11 +89,12 @@ describe("limits and spec", () => {
     for (let i = 0; i < CAMERA_QUERY_BUDGET; i += 1) expect((await run({ action: "cameras" }, { run: same })).outcome.status).toBe("succeeded");
     expect((await run({ action: "cameras" }, { run: same })).outcome.status).toBe("failed");
   });
-  test("two read-only actions, no stream, clip or snapshot action, no write", () => {
-    expect(cameraEventsTool.actions).toEqual(["cameras", "events"]);
+  test("read-only actions only, no stream, clip or snapshot action, no write", () => {
+    // INTEG-P2: who, describe, search and summary are reads too; search and summary reach the spec only when Frigate has them.
+    expect(cameraEventsTool.actions).toEqual(["cameras", "events", "who", "describe", "search", "summary"]);
     expect(cameraEventsTool.readActions).toEqual(cameraEventsTool.actions);
-    expect(Object.keys((cameraEventsToolSpec().args as { properties: object }).properties)).toEqual(["action", "camera", "label", "from", "to"]);
-    expect(JSON.stringify(cameraEventsToolSpec()).length).toBeLessThan(900);
+    expect(Object.keys((cameraEventsToolSpec().args as { properties: object }).properties)).toEqual(["action", "camera", "label", "from", "to", "query"]);
+    expect(JSON.stringify(cameraEventsToolSpec()).length).toBeLessThan(1200);
   });
   test("invalid arguments are rejected before any call", async () => {
     expect((await run({ action: "stream" })).outcome.status).toBe("rejected");
