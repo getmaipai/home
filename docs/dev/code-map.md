@@ -2016,7 +2016,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/languageLine.ts` | LANGUAGE_LINES, languageLineFor |
 | `backend/src/lib/turnMachine/machine.ts` | turnMachine |
 | `backend/src/lib/turnMachine/memoryClaim.ts` | memoryClaimBacking, guardMemoryClaims |
-| `backend/src/lib/turnMachine/messages.ts` | dataContextHeaderPatternSource, contextToMessages, bareMessages, continuationMessages |
+| `backend/src/lib/turnMachine/messages.ts` | dataContextHeaderPatternSource, contextToMessages, assembleTurnPrompt, bareMessages, continuationMessages |
 | `backend/src/lib/turnMachine/nodes/answer.ts` | NOT_AVAILABLE_LINE, PARENT_REQUIRED_LINE, HOUSEHOLD_SUBJECT_NEVER_LINE, policyRefusalLine, PICTURE_STARTED_LINE, VIDEO_STARTED_LINE |
 | `backend/src/lib/turnMachine/nodes/commands.ts` | commandsNode |
 | `backend/src/lib/turnMachine/nodes/context.ts` | MEMORY_CONTEXT_MIN_SCORE, TOOL_ROUND_SHARE, sceneSpeakerForTurn, fitSceneBlock, renderScene, decideReasoning |
@@ -2028,6 +2028,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/nodes/safety.ts` | safetyNode, safetyRoute, inputSafetyAfterFailure, applySafety |
 | `backend/src/lib/turnMachine/nodes/tool.ts` | modelFacingArgs, toolStatusMoment, toolNode |
 | `backend/src/lib/turnMachine/pageNotes.ts` | NOTE_EXCERPT_CHARS, NOTES_PER_PAGE, NOTE_QUOTE_MAX, NOTE_TEXT_MAX, NOTE_CONCURRENCY, NOTES_WAIT_MS |
+| `backend/src/lib/turnMachine/promptBudget.ts` | SCENARIOS, assembleScenario, measureScenario |
+| `backend/src/lib/turnMachine/promptModules.ts` | promptIntentFor, estimateTokens, CONTEXT_ITEM_MODULES, INSTRUCTION_MODULES, PROTECTED_PREFIXES, selectModules |
 | `backend/src/lib/turnMachine/replyLinks.ts` | cleanReplyLinks |
 | `backend/src/lib/turnMachine/research.ts` | RESEARCH_ANSWER_CLAUSE, answerStyleFor, THINKING_ALLOWANCE_FACTOR, __setAutoDeepPromoteForTests, deepEligible, promoteToDeep |
 | `backend/src/lib/turnMachine/researchPipeline.ts` | __setStageWritersForTests, stageTimeoutMs, repairJson, briefPrompt, parseBrief, understand |
