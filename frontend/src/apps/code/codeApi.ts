@@ -28,6 +28,8 @@ export interface CodeSession {
   waiting_reason?: string | null;
   /** W2-I: how many reviews the agent asked for and the owner has not marked reviewed yet. It counts whatever state the session is in. */
   reviews_waiting?: number;
+  /** The unattended run's recent test cycles, oldest first. */
+  unattended_cycles?: { passed: boolean; reason?: string }[];
 }
 
 export interface CodeView {

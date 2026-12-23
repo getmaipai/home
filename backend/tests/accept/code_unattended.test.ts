@@ -141,7 +141,8 @@ describe("CODE-13 unattended run", () => {
     }
     expect(agentTurns).toBe(3);
     const view = await client.get(`/api/code/sessions/${session.id}`);
-    const body = await view.json() as { session: { state: string; failure: string | null } };
+    const body = await view.json() as { session: { state: string; failure: string | null; unattended_cycles: { passed: boolean }[] } };
+    expect(body.session.unattended_cycles.map((cycle) => cycle.passed)).toEqual([false, false, false]);
     expect(body.session.state).toBe("blocked");
     expect(body.session.failure).toContain("Stopped after 3 failed cycles in a row.");
     const fourth = await client.post(`/api/code/sessions/${session.id}/messages`, { text: "Try again" });

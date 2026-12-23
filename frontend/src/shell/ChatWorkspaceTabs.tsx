@@ -7,6 +7,7 @@ import { useCodingPanel } from "@/apps/code/useCodingPanel";
 import { useSessionStream } from "@/apps/code/useSessionStream";
 import { mergeMessages } from "@/apps/code/transcriptWindow";
 import { TerminalPane } from "@/apps/code/TerminalPane";
+import { UnattendedTab } from "@/apps/code/UnattendedTab";
 import { setChatWorkspaceTabs } from "./chatWorkspacePane";
 
 // Memoized: the shell page that hosts this re-renders on every published tabs array, and a fresh array per render would loop.
@@ -25,9 +26,14 @@ export const ChatWorkspaceTabs = memo(function ChatWorkspaceTabs({ sessionId }: 
   const view = useQuery({ queryKey: ["code-session", sessionId], queryFn: () => codeApi.view(sessionId), retry: false, refetchInterval: false });
   const terminalAllowed = view.data?.terminal_allowed === true;
   const terminalTab = useMemo(() => terminalAllowed ? { id: "code-terminal", label: i18n._({ id: "Terminal", message: "Terminal" }), content: <TerminalPane id={sessionId} /> } : null, [terminalAllowed, sessionId]);
+  // Offered only for an unattended session or one that already holds cycles; the branch is the workspace's real git branch from the same view.
+  const cycles = view.data?.session.unattended_cycles;
+  const unattended = view.data?.session.mode === "unattended" || (cycles?.length ?? 0) > 0;
+  const branch = view.data?.runs_on?.branch ?? null;
+  const unattendedTab = useMemo(() => unattended ? { id: "code-unattended", label: i18n._({ id: "Unattended", message: "Unattended" }), content: <UnattendedTab branch={branch} cycles={cycles ?? []} /> } : null, [unattended, branch, cycles]);
   useEffect(() => {
     const next = panel.tabs.map((tab) => ({ ...tab, id: `code-${tab.id}` }));
-    setChatWorkspaceTabs(sessionId, terminalTab && next.length ? [...next, terminalTab] : next);
-  }, [panel.tabs, terminalTab, sessionId]);
+    setChatWorkspaceTabs(sessionId, next.length ? [...next, ...(unattendedTab ? [unattendedTab] : []), ...(terminalTab ? [terminalTab] : [])] : next);
+  }, [panel.tabs, terminalTab, unattendedTab, sessionId]);
   return null;
 });

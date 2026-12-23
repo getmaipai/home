@@ -5277,6 +5277,11 @@ msgid "Branch in new chat"
 msgstr "Branch in new chat"
 
 #. js-lingui-explicit-id
+#: src/apps/code/UnattendedTab.tsx:12
+msgid "Branch: {branch}"
+msgstr "Branch: {branch}"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1975
 msgid "setting.search.brave_api_key.label"
 msgstr "Brave Search key (optional)"
@@ -9941,6 +9946,16 @@ msgstr "Cut to the beat"
 #: src/shell/library/LibraryViewer.tsx:129
 msgid "Cuts your videos on the beat of this song. Everything stays on this home server."
 msgstr "Cuts your videos on the beat of this song. Everything stays on this home server."
+
+#. js-lingui-explicit-id
+#: src/apps/code/UnattendedTab.tsx:17
+msgid "Cycle {n}: tests failed"
+msgstr "Cycle {n}: tests failed"
+
+#. js-lingui-explicit-id
+#: src/apps/code/UnattendedTab.tsx:16
+msgid "Cycle {n}: tests passed"
+msgstr "Cycle {n}: tests passed"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBoard.tsx:111
@@ -33038,7 +33053,7 @@ msgstr "Tempo in beats per minute"
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:194
 #: src/apps/code/TerminalPane.tsx:65
-#: src/shell/ChatWorkspaceTabs.tsx:27
+#: src/shell/ChatWorkspaceTabs.tsx:28
 msgid "Terminal"
 msgstr "Terminal"
 
@@ -35039,6 +35054,11 @@ msgid "The two passcodes are different. Type the same passcode in both boxes."
 msgstr "The two passcodes are different. Type the same passcode in both boxes."
 
 #. js-lingui-explicit-id
+#: src/apps/code/UnattendedTab.tsx:9
+msgid "The unattended run's test cycles show here."
+msgstr "The unattended run's test cycles show here."
+
+#. js-lingui-explicit-id
 #: src/shell/UpdateOverlay.tsx:60
 msgid "The update did not finish"
 msgstr "The update did not finish"
@@ -36712,6 +36732,11 @@ msgstr "Typical reply ({turns, plural, one {# recent reply} other {# recent repl
 #: src/apps/code/SessionView.tsx:189
 msgid "Unarchive"
 msgstr "Unarchive"
+
+#. js-lingui-explicit-id
+#: src/shell/ChatWorkspaceTabs.tsx:33
+msgid "Unattended"
+msgstr "Unattended"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/FamilyPage.tsx:76

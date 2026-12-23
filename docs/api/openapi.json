@@ -72728,6 +72728,23 @@
                               "reason"
                             ]
                           }
+                        },
+                        "unattended_cycles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "passed": {
+                                "type": "boolean"
+                              },
+                              "reason": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "passed"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -72753,7 +72770,8 @@
                         "waiting_reason",
                         "reviews_waiting",
                         "ledger",
-                        "not_verified"
+                        "not_verified",
+                        "unattended_cycles"
                       ],
                       "additionalProperties": false
                     },
