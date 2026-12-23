@@ -229,6 +229,8 @@ export function companionDetail(person: PersonRow, persona: Persona, admin: bool
   const voiceValue = voiceForSpeech({ actor: person, ...(ownVoice ? { companionVoice: ownVoice } : {}) });
   return {
     ...cardOf(person, persona),
+    // A default is stored as the person's own link (PEOPLE-LINK-01); the synth it was made from is the default too, as far as its own page goes.
+    is_default: currentCompanionId(person) === persona.id || readLink(currentCompanionId(person))?.synth_id === persona.id,
     about: spec?.backstory ?? manifest?.description ?? "",
     pronouns: spec?.pronouns ?? null,
     interests: [...(spec?.interests ?? [])],
@@ -250,7 +252,7 @@ function speechRateOf(persona: Persona): NonNullable<CompanionDetail["speech_rat
 
 function usersOf(companionId: string): NonNullable<CompanionDetail["used_by"]> {
   const rows = db.select().from(people).where(isNull(people.deletedAt)).all() as PersonRow[];
-  const named = rows.filter((row) => currentCompanionId(row) === companionId).map((row) => ({ id: row.id, name: row.displayName }));
+  const named = rows.filter((row) => { const current = currentCompanionId(row); return current === companionId || readLink(current)?.synth_id === companionId; }).map((row) => ({ id: row.id, name: row.displayName }));
   const robots = listDevicesByKind("robot").filter((device) => robotCompanionOf(device.id)?.id === companionId || getDeviceSettingValue(device.id, ROBOT_GUISE_KEY) === companionId).map((device) => ({ id: device.id, name: device.name }));
   return { people: named, robots };
 }

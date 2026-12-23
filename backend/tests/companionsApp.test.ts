@@ -128,7 +128,11 @@ describe("Set as my default", () => {
     const { child, list } = await setup();
     const saved = await child.client.put("/api/companions/lively-child/default");
     expect(saved.status).toBe(200);
-    expect((await list(child.client)).companions.find((card) => card.is_default)?.id).toBe("lively-child");
+    // The default is stored as the person's own link of the synth (PEOPLE-LINK-01), so the marked card is that link.
+    const marked = (await list(child.client)).companions.find((card) => card.is_default);
+    expect(marked?.id.startsWith("hc-link-lively-child-")).toBe(true);
+    const detail = (await (await child.client.get("/api/companions/lively-child")).json()) as { is_default: boolean };
+    expect(detail.is_default).toBe(true);
   });
   test("refuses a companion above the person's type, with a sentence that says what to do", async () => {
     const { child, teen } = await setup();
