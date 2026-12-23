@@ -6,6 +6,7 @@ import { ConversationMap } from "@maipai/ui/src/elements/conversation-map";
 import { messagesForSearch, useScrollToMessage, useVisibleMessageIds } from "@maipai/ui/src/elements/thread.aui";
 import { ChatExtrasContext } from "@/apps/chat/ChatThread";
 import { buildChatCommands, type ChatCommandAction } from "@/apps/chat/chatCommands";
+import { clearMessageJump, pendingMessageJump } from "@/apps/chat/chatSearchJump";
 import { CHAT_SEARCH_SELECTOR, SIDEBAR_TOGGLE_SELECTOR, composerField } from "@/shell/pages/chatShortcuts";
 import { ChatAvailabilityContext } from "@/apps/chat/useChatAvailability";
 import { useIncognitoContext } from "@/shell/incognitoContext";
@@ -23,6 +24,14 @@ export function ChatThreadExtras() {
   const threadIds = useAuiState((state) => state.threads.threadIds);
   const visibleIds = useVisibleMessageIds();
   const scrollToMessage = useScrollToMessage();
+  // CHAT-19: a search result opened this chat at one message; scroll there once the thread has drawn it.
+  useEffect(() => {
+    const wanted = pendingMessageJump();
+    if (!wanted || !messages.some((message) => message.id === wanted)) return;
+    // One frame later, so the message's element is in the page before the scroll looks for it.
+    const frame = requestAnimationFrame(() => { clearMessageJump(); scrollToMessage(wanted); });
+    return () => cancelAnimationFrame(frame);
+  }, [messages, scrollToMessage]);
   const { setOn, on: incognitoOn } = useIncognitoContext();
   const availability = useContext(ChatAvailabilityContext);
   const [paletteOpen, setPaletteOpen] = useState(false);

@@ -63,6 +63,8 @@ export type PersonalWatchView = { id: string; source: "mail" | "calendar"; about
 import type { Share } from "@maipai/spec/gen/ts/share.js";
 import type { SttStatusResponse } from "@maipai/spec/voice/ts/sttTypes.js";
 import type { SearchGroup, WebSearchResponse } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderSearch";
+export type { ChatSearchResult, ChatSearchMessage } from "@maipai/home-backend/src/lib/conversationSearchTypes";
+import type { ChatSearchResult } from "@maipai/home-backend/src/lib/conversationSearchTypes";
 export type ConversationSummary = ConversationSummaryWire & { coding_session_id: string | null; coding_session_state: string | null };
 import type {
   Roster,
@@ -1569,6 +1571,12 @@ export const api = {
     if (placement) params.set("placement", placement);
     const suffix = params.toString();
     return request<ConversationSummary[]>(`/api/conversations${suffix ? `?${suffix}` : ""}`);
+  },
+  // CHAT-19: the chat history search box, your own chats by title and message text.
+  searchChats: (q: string, offset?: number) => {
+    const params = new URLSearchParams({ q });
+    if (offset) params.set("offset", String(offset));
+    return request<ChatSearchResult>(`/api/conversations/search/chats?${params.toString()}`);
   },
   incognitoConversationList: (person?: string) => {
     const suffix = person ? `?person=${encodeURIComponent(person)}` : "";

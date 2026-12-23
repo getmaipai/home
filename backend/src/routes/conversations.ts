@@ -43,6 +43,7 @@ import {
   forkConversationAtTurn,
   type ConversationOpResult,
 } from "@/lib/conversationHistory";
+import { CHAT_SEARCH_MAX_RESULTS, CHAT_SEARCH_MIN_CHARS, searchChats } from "@/lib/conversationSearch";
 import { exportConversation, parseExportFormat } from "@/lib/conversationExport";
 import { recallEpisodes } from "@/lib/episodes";
 import { ensureConversationTitleScheduled, ensureProvisionalTitle } from "@/lib/conversationTitle";
@@ -512,6 +513,48 @@ conversationsRoutes.openapi(searchRoute, async (c) => {
     })),
     200,
   );
+});
+
+// CHAT-19: search inside chats. The plain `/search` above recalls episodes for the model's own
+// memory and keeps its shape; the chat history search box reads this one.
+const ChatSearchQuerySchema = z.object({
+  q: z.string().min(1).describe("Words to find; every word must match"),
+  limit: z.coerce.number().int().min(1).default(CHAT_SEARCH_MAX_RESULTS).describe("Messages per page (at most 30)"),
+  offset: z.coerce.number().int().min(0).default(0).describe("Where the next page starts (from next_offset)"),
+});
+const SnippetPartSchema = z.object({ text: z.string(), match: z.boolean().describe("True for the words that matched") });
+const ChatSearchResultSchema = z.object({
+  chats: z.array(z.object({ id: z.string(), title: z.string().nullable(), archived: z.boolean(), updated_at: z.string() })).describe("Chats whose title matches (first page only)"),
+  messages: z.array(z.object({
+    conversation_id: z.string(),
+    conversation_title: z.string().nullable(),
+    archived: z.boolean().describe("The chat is archived"),
+    turn_id: z.string(),
+    message_id: z.string().describe("The id the thread draws this message with"),
+    speaker: z.enum(["user", "assistant"]),
+    created_at: z.string(),
+    snippet: z.array(SnippetPartSchema).describe("The matching text in pieces, matched words flagged"),
+  })),
+  next_offset: z.number().nullable().describe("Pass as offset for the next page; null when there is none"),
+});
+const chatSearchRoute = createRoute({
+  method: "get",
+  path: "/search/chats",
+  tags: ["Conversations"],
+  summary: "Search your own chats by title and message text",
+  middleware: [requireAuth] as const,
+  request: { query: ChatSearchQuerySchema },
+  responses: {
+    200: { content: { "application/json": { schema: ChatSearchResultSchema } }, description: "Matching chats and messages, newest first, at most 30 messages a page." },
+    ...errorResponses({ 400: "Type at least two letters", 401: "Sign in first" }),
+  },
+});
+
+conversationsRoutes.openapi(chatSearchRoute, (c) => {
+  const actor = c.get("person");
+  const { q, limit, offset } = c.req.valid("query");
+  if (q.trim().length < CHAT_SEARCH_MIN_CHARS) return c.json({ error: "Type at least two letters to search your chats." }, 400);
+  return c.json(searchChats(actor, q, { limit, offset }), 200);
 });
 
 // Registered before the "/:id" family on purpose: Hono matches in

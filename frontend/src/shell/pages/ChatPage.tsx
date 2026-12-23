@@ -42,6 +42,8 @@ import { ImageEditContext } from "@maipai/ui/src/elements/attachment.aui";
 import { ImageEditor } from "@maipai/ui/src/elements/image-editor";
 import { useImageEditor } from "@/apps/chat/useImageEditor";
 import { Button } from "@maipai/ui/src/ui/button";
+import { ChatSearchResults } from "@/shell/chatSearch/ChatSearchResults";
+import { requestMessageJump } from "@/apps/chat/chatSearchJump";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@maipai/ui/src/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import { VoiceConversation } from "@maipai/ui/src/elements/voice-conversation";
@@ -1587,9 +1589,16 @@ export function ChatPage({ person }: { person: Roster }) {
   const [newChatTick, setNewChatTick] = useState(0);
   const onNewChatStarted = useCallback(() => { setSheetOpen(false); setNewChatTick((tick) => tick + 1); }, [setSheetOpen]);
   const { projects, settingsDialog } = useChatProjects({ person, temporary: temporaryNext, onNewChatStarted, runtime });
+  // CHAT-19: a message found by the search box opens its chat, then scrolls to the message.
+  const openSearchHit = (conversationId: string, messageId: string) => {
+    requestMessageJump(messageId);
+    void runtime.threads.switchToThread(conversationId);
+    setSheetOpen(false);
+  };
   const threadSidebarBody = (
     <ThreadListRoot density="compact" tourId="chat.history">
       <ThreadListItems density="compact" searchQuery={hasThreads ? column.search : ""} pinnable={!temporaryNext} projects={projects} groupLimit={5} statuses={threadStatuses} />
+      {hasThreads ? <ChatSearchResults query={column.search} onOpen={openSearchHit} /> : null}
       {archivedChats.length > 0 ? (
         <Collapsible data-slot="chat-archived">
           <CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm">{i18n._({ id: "Archived ({count})", message: "Archived ({count})", values: { count: archivedChats.length } })}</Button></CollapsibleTrigger>

@@ -18396,6 +18396,190 @@
         }
       }
     },
+    "/api/conversations/search/chats": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Search your own chats by title and message text",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Words to find; every word must match"
+            },
+            "required": true,
+            "description": "Words to find; every word must match",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 30,
+              "description": "Messages per page (at most 30)"
+            },
+            "required": false,
+            "description": "Messages per page (at most 30)",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "nullable": true,
+              "minimum": 0,
+              "default": 0,
+              "description": "Where the next page starts (from next_offset)"
+            },
+            "required": false,
+            "description": "Where the next page starts (from next_offset)",
+            "name": "offset",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching chats and messages, newest first, at most 30 messages a page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "chats": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "archived": {
+                            "type": "boolean"
+                          },
+                          "updated_at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "archived",
+                          "updated_at"
+                        ]
+                      },
+                      "description": "Chats whose title matches (first page only)"
+                    },
+                    "messages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "conversation_id": {
+                            "type": "string"
+                          },
+                          "conversation_title": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "archived": {
+                            "type": "boolean",
+                            "description": "The chat is archived"
+                          },
+                          "turn_id": {
+                            "type": "string"
+                          },
+                          "message_id": {
+                            "type": "string",
+                            "description": "The id the thread draws this message with"
+                          },
+                          "speaker": {
+                            "type": "string",
+                            "enum": [
+                              "user",
+                              "assistant"
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "snippet": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "text": {
+                                  "type": "string"
+                                },
+                                "match": {
+                                  "type": "boolean",
+                                  "description": "True for the words that matched"
+                                }
+                              },
+                              "required": [
+                                "text",
+                                "match"
+                              ]
+                            },
+                            "description": "The matching text in pieces, matched words flagged"
+                          }
+                        },
+                        "required": [
+                          "conversation_id",
+                          "conversation_title",
+                          "archived",
+                          "turn_id",
+                          "message_id",
+                          "speaker",
+                          "created_at",
+                          "snippet"
+                        ]
+                      }
+                    },
+                    "next_offset": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "Pass as offset for the next page; null when there is none"
+                    }
+                  },
+                  "required": [
+                    "chats",
+                    "messages",
+                    "next_offset"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Type at least two letters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/conversations/by-workspace/{sessionId}": {
       "get": {
         "tags": [
