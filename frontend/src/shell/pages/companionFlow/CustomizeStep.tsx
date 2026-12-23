@@ -12,13 +12,15 @@ import { ToggleGroup, ToggleGroupItem } from "@maipai/ui/src/ui/toggle-group";
 import { PromptBar } from "@maipai/ui/src/elements/prompt-bar";
 import { CompanionStage } from "@maipai/ui/src/elements/companion-stage";
 import { getIcon } from "@maipai/ui/src/icons";
-import { api, ApiError, type CompanionEditable, type CompanionPersonality, type SpeechStyle } from "@/lib/api";
+import { api, ApiError, type CompanionDraftPersonality, type CompanionEditable, type CompanionPersonality, type SpeechStyle } from "@/lib/api";
 import { AddVoiceForm } from "@/apps/settings/AddVoiceForm";
 import { playableVoices, previewIdFor, voiceChoices } from "@/lib/voice/voiceBrowserRows";
 import { voicePreviewPlayer, type VoicePreviewState } from "@/lib/voice/voicePreviewPlayer";
 import { lookKey } from "@/shell/pages/companionFlow/CreateCharacterStep";
 import { flowErrorText } from "@/shell/pages/companionFlow/errors";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
+import { TryItChat } from "@/shell/pages/companionFlow/TryItChat";
+import { PersonalityHistory } from "@/shell/pages/companionFlow/PersonalityHistory";
 
 const PERSONALITIES: () => Array<{ id: CompanionPersonality; label: string }> = () => ([
   { id: "friendly", label: i18n._({ id: "Friendly", message: "Friendly" }) }, { id: "funny", label: i18n._({ id: "Funny", message: "Funny" }) }, { id: "calm", label: i18n._({ id: "Calm", message: "Calm" }) },
@@ -155,11 +157,15 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
       setPreviewName(draft.display_name);
     } catch (e) { setError({ text: flowErrorText(e), back: null }); } finally { setDescribeBusy(false); }
   }
+  /** What Save writes and what Try it sends unsaved: one builder, so the practice chat is the personality that would be saved. */
+  function personalityBody(): CompanionDraftPersonality {
+    return { voice_id: selectedValue, personality, ...(notes.trim() ? { style_notes: notes.trim() } : {}), ...(backstory.trim() ? { backstory: backstory.trim() } : {}), ...(personality === "custom" && tagline.trim() ? { tagline: tagline.trim() } : {}), ...(personality === "custom" && draftDials ? { ...draftDials, behavior: notes.split(/\s*\n\s*/).filter(Boolean).slice(0, 4) } : {}) };
+  }
   async function save() {
     setError({ text: "", back: null }); setSaving(true);
     try {
       if (saved.data?.speech_style_editable) await api.updateCompanion(companionId, { speech_style: speechStyleOf(speechRate, speechSounds, customSound, saved.data.speech_style) });
-      await api.saveCompanion(companionId, { voice_id: selectedValue, personality, ...(notes.trim() ? { style_notes: notes.trim() } : {}), ...(backstory.trim() ? { backstory: backstory.trim() } : {}), ...(personality === "custom" && tagline.trim() ? { tagline: tagline.trim() } : {}), ...(personality === "custom" && draftDials ? { ...draftDials, behavior: notes.split(/\s*\n\s*/).filter(Boolean).slice(0, 4) } : {}) });
+      await api.saveCompanion(companionId, { ...personalityBody(), voice_id: selectedValue });
       await Promise.all([client.invalidateQueries({ queryKey: ["companions"] }), client.invalidateQueries({ queryKey: ["companions", companionId, "edit"] })]);
       navigate("/companions");
     } catch (e) {
@@ -245,6 +251,8 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
             { id: "test", label: i18n._({ id: "Test Conversation", message: "Test Conversation" }), onSelect: () => { window.open(`/chat?try=${encodeURIComponent(companionId)}`, "_blank", "noopener"); } },
             { id: "save", label: saving ? i18n._({ id: "Saving", message: "Saving" }) : i18n._({ id: "Save Synth", message: "Save Synth" }), primary: true, disabled: saving || loading, onSelect: () => void save() },
           ]} />
+        <TryItChat companionId={companionId} name={previewName} draft={personalityBody} disabled={loading || saving} />
+        <PersonalityHistory companionId={companionId} onRestored={() => { seeded.current = false; void client.invalidateQueries({ queryKey: ["companions"] }); }} />
         {error.text ? <div className="flex flex-col gap-2">
           <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={error.text} />
           {error.back ? <Button variant="outline" shape="pill" onClick={() => onGoTo(error.back === "look" ? 0 : 1)}>{error.back === "look" ? i18n._({ id: "Go to Create Character", message: "Go to Create Character" }) : i18n._({ id: "Go to Animate Character", message: "Go to Animate Character" })}</Button> : null}

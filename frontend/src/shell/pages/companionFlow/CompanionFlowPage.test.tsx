@@ -7,7 +7,7 @@ import { CompanionShellViewer } from "@/lib/companionShells";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { CompanionFlowPage } from "@/shell/pages/companionFlow/CompanionFlowPage";
 
-const methods = ["settingsValues", "people", "companions", "editCompanion", "createCompanion", "describeCompanion", "saveCompanion", "createCompanionDraft", "companionLook", "generateCompanionLook", "companionLookJob", "uploadCompanionLook", "restyleCompanionLook", "prepareCompanionLook", "approveCompanionLook", "deleteCompanion", "updateCompanion", "cancelCompanionLookJob", "completeCompanionLook", "companionStates", "getCompanionLookStyles"] as const;
+const methods = ["companionPersonalityVersions", "settingsValues", "people", "companions", "editCompanion", "createCompanion", "describeCompanion", "saveCompanion", "createCompanionDraft", "companionLook", "generateCompanionLook", "companionLookJob", "uploadCompanionLook", "restyleCompanionLook", "prepareCompanionLook", "approveCompanionLook", "deleteCompanion", "updateCompanion", "cancelCompanionLookJob", "completeCompanionLook", "companionStates", "getCompanionLookStyles"] as const;
 const originals = Object.fromEntries(methods.map((key) => [key, api[key]]));
 afterEach(() => { cleanup(); Object.assign(api, originals); });
 
@@ -25,6 +25,7 @@ function open(options: { path?: string; canCreate?: boolean; lookData?: Companio
   api.createCompanionDraft = async () => { calls.draft++; return { id: "hc-one" }; };
   api.createCompanion = async (body) => { calls.created.push(body); return { id: "hc-one" }; };
   api.describeCompanion = async () => ({ draft: { display_name: "Mira", tagline: "A curious guide", formality: "formal", complexity: "advanced", engagement: "curious", filler_density: "none", behavior: ["Asks thoughtful questions."] }, source: "model" });
+  api.companionPersonalityVersions = async () => ({ versions: [], kept: 20 });
   api.saveCompanion = async () => ({ id: "hc-one", status: "ready", published: false });
   api.people = async () => [];
   api.getCompanionLookStyles = async () => ({ styles: options.styles ?? adultStyles, keep: { id: "keep" as const, label: "Keep as is" } });

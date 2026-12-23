@@ -26,7 +26,7 @@ import { companionFits, companionFloor, robotControlsOf, ROBOT_COMPANION_KEY } f
 import { PERSONAS, reloadPersonas, resolvePersona } from "@/lib/persona";
 import { loadManifestOnly } from "@/lib/plugins";
 import { resolvePackageDir } from "@/lib/packageResolve";
-import { createHouseholdCompanion, copyHouseholdCompanion, getHouseholdCompanion, updateHouseholdCompanion, saveHouseholdCompanionPersonality, deleteHouseholdCompanion, setHouseholdCompanionAudience, setHouseholdCompanionStatus, householdCompanionAuthorId, readLink, isLinkId, listLinkIds, listLinksFor, resetLinkOverride } from "@/lib/householdCompanions";
+import { createHouseholdCompanion, copyHouseholdCompanion, getHouseholdCompanion, updateHouseholdCompanion, saveHouseholdCompanionPersonality, listCompanionPersonalityVersions, restoreCompanionPersonalityVersion, deleteHouseholdCompanion, setHouseholdCompanionAudience, setHouseholdCompanionStatus, householdCompanionAuthorId, readLink, isLinkId, listLinkIds, listLinksFor, resetLinkOverride } from "@/lib/householdCompanions";
 import { addVersion, approveSheet, deleteVersion, readLook, setRest, setSheetCard, setSheetKey, unapproveSheet, updateSheet, versionOriginalPath, versionPath, normalizePicture, uploadLabel, TalkRecordSchema } from "@/lib/companionLook";
 import { LOOK_STYLE_IDS, stylesForBand, capOfStyle, type LookStyleId } from "@/lib/companionLookStyles";
 import { LOOK_EDIT_PROMPT_LINE, LOOK_JOB_BUSY_LINE, LOOK_PROMPT_REQUIRED_LINE, activeLookJob, canGenerateLook, cancelLookJob, activeLookInfo, pollLookJob, runningSheetJob, startLookEdit, startLookGeneration, startLookSheet } from "@/lib/companionLookJobs";
@@ -67,8 +67,8 @@ import { imagingTargets } from "@/lib/imaging/targets";
 import { prepareEditSource } from "@/lib/pictures/editSources";
 import { complete, completeBackground } from "@/lib/llm";
 import { topicMessages } from "@/lib/topicPrompt";
-import { COMPANION_PERSONALITIES, cleanStyleNotes, backstoryTagline } from "@/lib/companionPersonality";
-import { evaluateSafety, forOutput, carriesCrisisSignal } from "@/lib/safety";
+import { PERSONALITY_VERSIONS_KEPT } from "@/lib/companionVersions";
+import { personalityFieldsFromSave, personalitySaveSchema } from "@/lib/companionPersonality";
 import { serveBytes } from "@/lib/media/serve";
 import { PACK_TYPES, packFile, readCompanionPack } from "@/lib/companionPack";
 import { listMediaProductions } from "@/lib/mediaProductions";
@@ -1086,7 +1086,7 @@ companionsRoutes.openapi(backstoryRoute, async (c) => {
   return c.json({ text }, 200);
 });
 
-const saveBody = z.object({ voice_id: z.string().min(1).max(120), personality: z.enum(["friendly", "funny", "calm", "professional", "playful", "custom"]), style_notes: z.string().max(300).optional(), backstory: z.string().max(400).optional(), tagline: z.string().trim().min(1).max(80).optional(), formality: z.enum(["casual", "neutral", "formal"]).optional(), complexity: z.enum(["simple", "standard", "advanced"]).optional(), engagement: z.enum(["brief", "balanced", "curious"]).optional(), filler_density: z.enum(["none", "light", "frequent"]).optional(), behavior: z.array(z.string().trim().min(1).max(120)).max(4).optional() });
+const saveBody = personalitySaveSchema.extend({ voice_id: z.string().min(1).max(120) });
 const saveRoute = createRoute({ method: "post", path: "/{id}/save", tags: ["Companions"], summary: "Save companion personality and publish its approved appearance", middleware: [requireAuth] as const, request: { params: lookIdParam, body: { content: { "application/json": { schema: saveBody } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ id: z.string(), status: z.literal("ready"), published: z.boolean() }) } }, description: "Companion saved and appearance published." }, 409: { content: { "application/json": { schema: z.object({ error: z.string(), go_back_to: z.enum(["look", "animations"]) }) } }, description: "Complete the named screen and save again." }, 422: { content: { "application/json": { schema: z.object({ error: z.string(), go_back_to: z.enum(["look", "animations"]) }) } }, description: "The appearance check blocked publishing." }, ...errorResponses({ 400: "Companion fields are invalid", 403: "Only the author or an admin can save this companion", 404: "No household companion" }) } });
 companionsRoutes.openapi(saveRoute, async (c) => {
   const { id } = c.req.valid("param"), actor = c.get("person"), body = c.req.valid("json"), denied = statesAccess(actor, id);
@@ -1100,21 +1100,10 @@ companionsRoutes.openapi(saveRoute, async (c) => {
   if (hasLook && companionPublishBlocked(actor)) return c.json({ error: "Your written approval rules block publishing or sharing this companion." }, 403);
   if (hasLook && (!look.rest || look.sheet?.state !== "approved")) return c.json({ error: "Go back to the look screen and approve the starting picture.", go_back_to: "look" as const }, 409);
   if (hasLook && !readStates(id).states.idle?.approved) return c.json({ error: "Go back to animations and approve the idle animation.", go_back_to: "animations" as const }, 409);
-  const preset = body.personality === "custom" ? null : COMPANION_PERSONALITIES[body.personality];
-  const band = speakerAgeBand(actor, new Date());
-  const checkedLines = (values: readonly string[], forBand: "child" | "teen" | "adult") => values.map((v) => v.replaceAll("{name}", original.display_name)).filter((line) => { const verdict = forOutput(evaluateSafety(line, forBand, "reply")); return verdict.action !== "refuse" && !carriesCrisisSignal(verdict); });
-  const general = checkedLines(preset?.examples.general ?? [], band), child = checkedLines(preset?.examples.child ?? [], "child"), teen = checkedLines(preset?.examples.teen ?? [], "teen"), adult = checkedLines(preset?.examples.adult ?? [], "adult");
-  const fallback = preset?.examples;
-  const value = {
-    ...(preset ? { formality: preset.dials.formality, complexity: preset.dials.complexity, engagement: preset.dials.engagement, filler_density: preset.dials.filler_density, clock_style: preset.dials.clock_style, hedging: preset.dials.hedging, social: { humor: preset.dials.humor, warmth: preset.dials.warmth, initiative: preset.dials.initiative } } : {}), voice_id: body.voice_id, behavior: cleanStyleNotes(body.style_notes),
-    ...(body.personality === "custom" ? { formality: body.formality ?? original.formality, complexity: body.complexity ?? original.complexity, engagement: body.engagement ?? original.engagement, filler_density: body.filler_density ?? original.filler_density } : {}),
-    ...(body.backstory !== undefined ? { backstory: body.backstory.trim() } : {}),
-    ...(body.behavior ? { behavior: body.behavior } : {}),
-    ...(body.tagline ? { tagline: body.tagline } : preset ? { tagline: preset.tagline.replaceAll("{name}", original.display_name).slice(0, 80), examples: general.length >= 3 ? general : checkedLines(fallback!.general, band), examples_child: child.length >= 2 ? child : checkedLines(fallback!.child, "child"), examples_teen: teen.length >= 2 ? teen : checkedLines(fallback!.teen, "teen"), examples_adult: adult.length >= 2 ? adult : checkedLines(fallback!.adult, "adult") } : body.personality === "custom" && body.backstory ? { tagline: backstoryTagline(body.backstory) } : {}),
-  };
+  const value = personalityFieldsFromSave(original, body, speakerAgeBand(actor, new Date()));
   // Preserve identity fields through the narrow existing writer.
   const priorBackstory = body.backstory === undefined ? original.backstory : undefined;
-  const result = saveHouseholdCompanionPersonality(id, { ...value, ...(priorBackstory !== undefined ? { backstory: priorBackstory } : {}) } as never);
+  const result = saveHouseholdCompanionPersonality(id, { ...value, ...(priorBackstory !== undefined ? { backstory: priorBackstory } : {}) } as never, authorOf(actor));
   if (!result.ok) return c.json({ error: result.error }, 400);
   const appearance = appearanceStatus(id);
   let published = false;
@@ -1125,6 +1114,35 @@ companionsRoutes.openapi(saveRoute, async (c) => {
   }
   setHouseholdCompanionStatus(id, "ready"); reloadPersonas();
   return c.json({ id, status: "ready" as const, published }, 200);
+});
+// COMP-10: a companion's earlier personalities (the last 20), a read-only look at one, and Restore, which saves the old one as a new version.
+function authorOf(actor: import("@/types").PersonRow) { return { display_name: actor.displayName, person_id: actor.id }; }
+const versionParams = z.object({ id: z.string().min(1).max(80).openapi({ param: { name: "id", in: "path" } }), versionId: z.string().min(1).max(40).openapi({ param: { name: "versionId", in: "path" } }) });
+const versionRow = z.object({ id: z.string(), saved_at: z.string().nullable(), by_name: z.string().nullable(), tagline: z.string().nullable() });
+const versionDetail = versionRow.extend({ fields: z.record(z.string(), z.unknown()) });
+const versionErrors = errorResponses({ 401: "Not signed in", 403: "Only the author or an admin can see this companion's history", 404: "No such companion or version" });
+const versionsRoute = createRoute({ method: "get", path: "/{id}/personality-versions", tags: ["Companions"], summary: "List a companion's earlier personalities", middleware: [requireAuth] as const, request: { params: lookIdParam }, responses: { 200: { content: { "application/json": { schema: z.object({ versions: z.array(versionRow), kept: z.number() }) } }, description: "Earlier versions, newest first (at most 20 are kept)." }, ...versionErrors } });
+function versionAccess(actor: import("@/types").PersonRow, id: string) { if (!getHouseholdCompanion(id)) return { status: 404 as const, error: "That household companion could not be found." }; return mayEdit(actor, id) && speakerAgeBand(actor, new Date()) !== "child" ? null : { status: 403 as const, error: "Only the author or an admin can see this companion's history." }; }
+const rowOf = (v: ReturnType<typeof listCompanionPersonalityVersions>[number]) => ({ id: v.id, saved_at: v.saved_at, by_name: v.by_name, tagline: typeof v.fields.tagline === "string" ? v.fields.tagline : null });
+companionsRoutes.openapi(versionsRoute, (c) => {
+  const actor = c.get("person"), { id } = c.req.valid("param"), denied = versionAccess(actor, id); if (denied) return refuseWith(c, denied);
+  const versions = listCompanionPersonalityVersions(id);
+  return c.json({ versions: versions.map(rowOf), kept: PERSONALITY_VERSIONS_KEPT }, 200);
+});
+const versionRoute = createRoute({ method: "get", path: "/{id}/personality-versions/{versionId}", tags: ["Companions"], summary: "Read one earlier personality", middleware: [requireAuth] as const, request: { params: versionParams }, responses: { 200: { content: { "application/json": { schema: versionDetail } }, description: "The fields of that version, to look at." }, ...versionErrors } });
+companionsRoutes.openapi(versionRoute, (c) => {
+  const actor = c.get("person"), { id, versionId } = c.req.valid("param"), denied = versionAccess(actor, id); if (denied) return refuseWith(c, denied);
+  const version = listCompanionPersonalityVersions(id).find((item) => item.id === versionId);
+  return version ? c.json({ ...rowOf(version), fields: version.fields as Record<string, unknown> }, 200) : c.json({ error: "That earlier version is not here anymore. Open the history again and pick another." }, 404);
+});
+const restoreRoute = createRoute({ method: "post", path: "/{id}/personality-versions/{versionId}/restore", tags: ["Companions"], summary: "Restore an earlier personality as a new version", middleware: [requireAuth] as const, request: { params: versionParams }, responses: { 200: { content: { "application/json": { schema: z.object({ id: z.string(), restored: z.string() }) } }, description: "Saved the old personality as the current one; the one it replaced is kept in the history." }, 400: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "The old personality no longer passes the checks." }, ...versionErrors } });
+companionsRoutes.openapi(restoreRoute, (c) => {
+  const actor = c.get("person"), { id, versionId } = c.req.valid("param"), denied = versionAccess(actor, id); if (denied) return refuseWith(c, denied);
+  if (!listCompanionPersonalityVersions(id).some((item) => item.id === versionId)) return c.json({ error: "That earlier version is not here anymore. Open the history again and pick another." }, 404);
+  const result = restoreCompanionPersonalityVersion(id, versionId, authorOf(actor));
+  if (!result.ok) return c.json({ error: result.error }, 400);
+  reloadPersonas();
+  return c.json({ id, restored: versionId }, 200);
 });
 const keyframeParams = statesParams.extend({ state: CompanionStateId });
 const keyframeGenerateRoute = createRoute({ method: "post", path: "/{id}/states/{state}/keyframe/generate", tags: ["Companions"], summary: "Generate a companion state keyframe", middleware: [requireAuth] as const, request: { params: keyframeParams }, responses: { 202: { content: { "application/json": { schema: z.object({ job: z.string() }) } }, description: "Keyframe image job started." }, ...errorResponses({ 400: "The keyframe could not be started", 403: "Only an allowed editor can change this companion", 404: "No starting picture", 409: "Approve the character sheet first", 422: "Picture prompt refused", 503: "Picture engine is not ready" }) } });
@@ -1392,7 +1410,7 @@ companionsRoutes.openapi(updateRoute, (c) => {
     if (result.value.companion.status === "ready") reloadPersonas();
     return c.json({ id }, 200);
   }
-  const result = updateHouseholdCompanion(id, normalizedFields(body) as never); if (!result.ok) return c.json({ error: result.error, ...(result.fields ? { fields: result.fields } : {}) }, 400);
+  const result = updateHouseholdCompanion(id, normalizedFields(body) as never, authorOf(actor)); if (!result.ok) return c.json({ error: result.error, ...(result.fields ? { fields: result.fields } : {}) }, 400);
   if (result.value.companion?.status === "ready") reloadPersonas(); return c.json({ id }, 200);
 });
 

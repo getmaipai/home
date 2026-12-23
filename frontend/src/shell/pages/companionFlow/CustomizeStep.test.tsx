@@ -7,7 +7,7 @@ import { CompanionShellViewer } from "@/lib/companionShells";
 import { CompanionFlowPage } from "@/shell/pages/companionFlow/CompanionFlowPage";
 import { guessPersonality } from "@/shell/pages/companionFlow/CustomizeStep";
 
-const methods = ["settingsValues", "people", "companions", "editCompanion", "updateCompanion", "companionLook", "companionStates", "getCompanionLookStyles", "stackVoices", "generateCompanionBackstory", "saveCompanion"] as const;
+const methods = ["settingsValues", "people", "companions", "editCompanion", "updateCompanion", "companionLook", "companionStates", "getCompanionLookStyles", "stackVoices", "generateCompanionBackstory", "saveCompanion", "companionPersonalityVersions"] as const;
 const originals = Object.fromEntries(methods.map((key) => [key, api[key]]));
 const realOpen = window.open;
 afterEach(() => { cleanup(); Object.assign(api, originals); window.open = realOpen; });
@@ -28,6 +28,7 @@ function open(editable = saved()) {
   api.companionStates = async () => ({ sheet_ready: true, start_ready: true, key: "#00FF00", states: [], run: null, counts: { approved: 0, total: 0, required_missing: [] } });
   api.stackVoices = async () => ({ voices: [{ id: "alba", name: "Alba", source: "preset", engine: "pocket", gender: "female", language: "en", description: "" }] }) as never;
   api.generateCompanionBackstory = async (_id, body) => { calls.backstory.push(body); return { text: "Marlow grew up beside a quiet lighthouse." }; };
+  api.companionPersonalityVersions = async () => ({ versions: [], kept: 20 });
   api.saveCompanion = async (_id, body) => { calls.saved.push(body); return { id: "hc-one", status: "ready", published: true }; };
   window.open = ((url: string) => { calls.opened.push(url); return null; }) as never;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

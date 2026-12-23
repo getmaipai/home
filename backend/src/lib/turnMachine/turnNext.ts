@@ -70,6 +70,8 @@ import { synthById, maySeeSynth, synthFloor } from "@/lib/synths";
 import { FAMILY_REPLY, REAL_PERSON_REPLY, asksToStopImpression, stopImpression, declinedImpressionReply, currentImpression, styleImpressionBrief, synthImpressionBrief } from "@/lib/impressionState";
 import { canHaveTemporaryChat, isOwnerOrAdmin } from "@/lib/access";
 import { speakerAgeBand } from "@/lib/ageBand";
+import { personalityFieldsFromSave } from "@/lib/companionPersonality";
+import { takeTryDraftMessage } from "@/lib/companionTryDraft";
 import { sourcesForChild, structuredPartForBand } from "@/lib/childLinks";
 import { FAILURE_COPY } from "@/lib/failureCopy";
 import { pickStatusPhrase } from "@/lib/statusPhrases";
@@ -153,6 +155,8 @@ export interface RunTurnNextOpts {
   /** CREATOR-05: cast ids from the composer's structured `@` mentions, checked by the route against the viewer's cast list. */
   castMentions?: string[];
   tryCompanionId?: string;
+  /** COMP-10: unsaved personality edits tried in a temporary chat; only with tryCompanionId, never stored. */
+  tryDraft?: import("@/lib/companionPersonality").PersonalitySaveBody;
   turnId?: string;
   images?: import("@/wire").ChatImagePart[];
   audio?: import("@/wire").ChatAudioPart[];
@@ -606,11 +610,17 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   if (opts.tryCompanionId) {
     // Who may try it is decided first and answered the same way for every id, so a refusal never says whether a draft exists.
     if (!canHaveTemporaryChat(actor) || (householdCompanionAuthorId(opts.tryCompanionId) !== actor.id && !isOwnerOrAdmin(actor))) return { ok: false, result: { ok: false, status: 403, code: "invalid_input", error: "Only the draft's author or an admin can try it in a temporary chat." } };
-    const draft = getHouseholdCompanion(opts.tryCompanionId);
-    if (!draft || draft.companion?.status !== "draft") return { ok: false, result: { ok: false, status: 400, code: "invalid_input", error: "Try it needs a household draft companion. Open a draft from its Appearance tab." } };
+    const saved = getHouseholdCompanion(opts.tryCompanionId);
+    if (!saved || (!opts.tryDraft && saved.companion?.status !== "draft")) return { ok: false, result: { ok: false, status: 400, code: "invalid_input", error: "Try it needs a household draft companion. Open a draft from its Appearance tab." } };
+    // COMP-10: unsaved edits go through the one function a save uses, so a draft is judged exactly as a save would be, and they are never written.
+    const draft = opts.tryDraft && saved.companion ? { ...saved, companion: { ...saved.companion, ...personalityFieldsFromSave(saved.companion, opts.tryDraft, speakerAgeBand(actor, new Date())) } } as typeof saved : saved;
     const candidate = personaFromManifest(opts.tryCompanionId, draft, true);
     if (!candidate) return { ok: false, result: { ok: false, status: 400, code: "invalid_input", error: "This household draft cannot be tried. Check the draft and try again." } };
     if (!companionAreaOn(actor) || !companionFits(speakerAgeBand(actor, new Date()), candidate.floor)) return { ok: false, result: { ok: false, status: 403, code: "invalid_input", error: "This draft is unavailable for your account. Check the companion settings and audience, or ask an admin." } };
+    if (opts.tryDraft) {
+      const slot = takeTryDraftMessage(actor.id, opts.tryCompanionId);
+      if (!slot.ok) return { ok: false, result: { ok: false, status: 429, code: "rate_limited", error: slot.error } };
+    }
     tryPersona = candidate;
   }
 

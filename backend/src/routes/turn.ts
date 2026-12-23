@@ -1,4 +1,5 @@
 import { noteInterruptedReply } from "@/lib/interruptedReply";
+import { personalitySaveSchema, type PersonalitySaveBody } from "@/lib/companionPersonality";
 import { robotTurnDropped, SOURCE_NOT_PERSON_CODE, SOURCE_NOT_PERSON_LINE } from "@/lib/peopleGate";
 import { createRoute, z } from "@hono/zod-openapi";
 import { parseCurrentLocation } from "@/lib/places";
@@ -495,6 +496,13 @@ turnRoutes.post("/prewarm", requireAuth, async (c) => {
   return c.json({ warmed }, 200);
 });
 
+/** COMP-10: the draft personality a Try it request carries; absent is fine, a malformed one is a 400. */
+function parseTryDraft(raw: unknown): { ok: true; value: PersonalitySaveBody | undefined } | { ok: false } {
+  if (raw === undefined || raw === null) return { ok: true, value: undefined };
+  const parsed = personalitySaveSchema.safeParse(raw);
+  return parsed.success ? { ok: true, value: parsed.data } : { ok: false };
+}
+
 turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async (c) => {
   const actor = c.get("person");
   abortConversationPrewarm(actor.id);
@@ -511,6 +519,8 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async
     /** CREATOR-05: structured `@` mentions ({ id, type }); only type "cast" counts, and only ids the viewer may cast. */
     mentions?: unknown;
     try_companion_id?: string;
+    /** COMP-10: unsaved personality edits for Try it in the companion editor (temporary chat only, never stored). */
+    try_draft?: unknown;
     supersedes?: string;
     continuation_of?: string;
     continuation_text?: string;
@@ -527,6 +537,8 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async
   // A robot that cannot tell who is speaking sends speaker_evidence: null (the hosted StackChan always did); that means "no evidence", the same as leaving it out.
   const parsedEvidence = parseTurnExtras(body);
   if (!parsedEvidence.ok) return c.json({ error: "Invalid turn request", code: "invalid_input" }, 400);
+  const tryDraft = parseTryDraft(body.try_draft);
+  if (!tryDraft.ok) return c.json({ error: "That draft could not be read. Check the personality choices and try again.", code: "invalid_input" }, 400);
   const surface = (body.surface ?? "chat") as Surface;
   const deviceId = c.get("deviceId");
   const sourceDirection = parseSourceDirection(body);
@@ -571,7 +583,7 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async
   // runTurnNext() always resolves "immediate" (its own header note); the
   // explicit kind check is TypeScript's, not a real branch.
   const next = await runTurnNext(actor, surface, body.text ?? "", { conversationId: body.conversation_id, voiceMatchSessionId: c.get("sessionId"), pageContext: body.page_context, composer: body.composer, mentionCompanionId: typeof body.mention_companion_id === "string" ? body.mention_companion_id : undefined,
-      castMentions: (await import("@/lib/cast")).castMentionIds(actor, body.mentions, { surface, spoken: body.spoken === true, temporary: body.temporary === true }), tryCompanionId: typeof body.try_companion_id === "string" ? body.try_companion_id : undefined, temporary: body.temporary, supersedes: body.supersedes, spoken: body.spoken === true, thinking: dropReasoning ? false : body.thinking, model: modelSelection.model, ask_answer: parsedEvidence.value.ask_answer, ...(robotName ? { robotName } : {}), ...(surface === "robot" && deviceId ? { deviceId } : {}), ...(surface === "robot" ? { speakerEvidence: parsedEvidence.value.speaker_evidence ?? null, present: parsedEvidence.value.present ?? null } : {}) }); // Evidence is only honored on the robot surface.
+      castMentions: (await import("@/lib/cast")).castMentionIds(actor, body.mentions, { surface, spoken: body.spoken === true, temporary: body.temporary === true }), tryCompanionId: typeof body.try_companion_id === "string" ? body.try_companion_id : undefined, ...(tryDraft.value ? { tryDraft: tryDraft.value } : {}), temporary: body.temporary, supersedes: body.supersedes, spoken: body.spoken === true, thinking: dropReasoning ? false : body.thinking, model: modelSelection.model, ask_answer: parsedEvidence.value.ask_answer, ...(robotName ? { robotName } : {}), ...(surface === "robot" && deviceId ? { deviceId } : {}), ...(surface === "robot" ? { speakerEvidence: parsedEvidence.value.speaker_evidence ?? null, present: parsedEvidence.value.present ?? null } : {}) }); // Evidence is only honored on the robot surface.
   const result: TurnOpResult = next.ok && next.kind === "immediate" ? { ok: true, value: next.value } : next.ok ? { ok: false, status: 503, code: "unavailable", error: "the turn machine returned a stream result unexpectedly" } : next;
   if (!result.ok) {
     return c.json({ error: result.error, code: result.code }, result.status);
@@ -1152,6 +1164,8 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
     /** CREATOR-05: structured `@` mentions ({ id, type }); only type "cast" counts, and only ids the viewer may cast. */
     mentions?: unknown;
     try_companion_id?: string;
+    /** COMP-10: unsaved personality edits for Try it in the companion editor (temporary chat only, never stored). */
+    try_draft?: unknown;
     turn_id?: string;
     resume_token?: string;
     resume_from?: number;
@@ -1243,6 +1257,8 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
   }
   const parsedEvidence = parseTurnExtras(body);
   if (!parsedEvidence.ok) return c.json({ error: "Invalid turn request", code: "invalid_input" }, 400);
+  const tryDraft = parseTryDraft(body.try_draft);
+  if (!tryDraft.ok) return c.json({ error: "That draft could not be read. Check the personality choices and try again.", code: "invalid_input" }, 400);
   const surface = (body.surface ?? "chat") as Surface;
   const robotDeviceId = c.get("deviceId");
   const sourceDirection = parseSourceDirection(body);
@@ -1340,7 +1356,7 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
       composer: body.composer,
       mentionCompanionId: typeof body.mention_companion_id === "string" ? body.mention_companion_id : undefined,
       castMentions: (await import("@/lib/cast")).castMentionIds(actor, body.mentions, { surface: bare ? "chat" : surface, spoken: body.spoken === true, temporary: body.temporary === true }),
-      tryCompanionId: typeof body.try_companion_id === "string" ? body.try_companion_id : undefined,
+      tryCompanionId: typeof body.try_companion_id === "string" ? body.try_companion_id : undefined, ...(tryDraft.value ? { tryDraft: tryDraft.value } : {}),
       temporary: body.temporary,
       bare,
       spoken: body.spoken === true,

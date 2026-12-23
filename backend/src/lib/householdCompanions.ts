@@ -11,6 +11,7 @@ import { floorProblemsForStyle } from "@/lib/speechSounds";
 import { sqlite } from "@/db";
 import { tombstoneMemoryRecords } from "@/lib/memory";
 import { makeDir } from "@/lib/classFolders";
+import { listPersonalityVersions, PERSONALITY_VERSION_KEYS, recordPersonalityVersion, type PersonalityVersion } from "@/lib/companionVersions";
 import { CompanionLink, type CompanionLink as LinkRecord } from "@maipai/spec/gen/ts/companion-link.js";
 
 function root(): string { return join(process.env.MAIPAI_DATA_DIR || dataDir, "companions"); }
@@ -123,7 +124,7 @@ function validationMessage(issue: { code: string; path: PropertyKey[]; minimum?:
   else if (tooBig && typeof value === "string") message = `${label} is too long: use at most ${max ?? value.length} characters (you have ${value.length}).`;
   return { field: field === "display_name" ? "name" : field, message };
 }
-function write(manifest: Manifest): WriteResult {
+function write(manifest: Manifest, by?: CompanionAuthor): WriteResult {
   const dir = folder(manifest.id); if (!dir) return { ok: false, error: "That companion ID is not valid." };
   const parsed = PackageManifest.safeParse(manifest);
   if (!parsed.success) {
@@ -152,11 +153,14 @@ function write(manifest: Manifest): WriteResult {
     const again = read(link.id);
     return again ? { ok: true, value: again } : { ok: false, error: "The companion could not be read after saving. Try again." };
   }
+  const before = readReal(manifest.id);
   try {
     makeDir(dir, { recursive: true });
     const tmp = join(dir, `.manifest-${crypto.randomUUID()}.tmp`);
     writeFileSync(tmp, `${JSON.stringify(parsed.data, null, 2)}\n`, { flag: "wx" });
     renameSync(tmp, join(dir, "manifest.json"));
+    // COMP-10: the personality this save replaced is kept (a version is a convenience, so it never fails the save).
+    try { if (before?.companion && parsed.data.companion) recordPersonalityVersion(dir, before.companion, parsed.data.companion, by); } catch (error) { console.warn(`[companions] could not keep a personality version for ${manifest.id}: ${error instanceof Error ? error.message : "unknown error"}`); }
     return { ok: true, value: parsed.data };
   } catch { return { ok: false, error: "The companion could not be saved. Check the household data folder and try again." }; }
 }
@@ -276,22 +280,32 @@ export function createHouseholdCompanion(input: Companion, author: CompanionAuth
   }
   return result;
 }
-export function updateHouseholdCompanion(id: string, patch: Partial<Companion>): WriteResult {
+export function updateHouseholdCompanion(id: string, patch: Partial<Companion>, by?: CompanionAuthor): WriteResult {
   const current = read(id); if (!current?.companion) return { ok: false, error: "That household companion could not be found." };
   const allowed = ["display_name", "pronouns", "tagline", "backstory", "interests", "formality", "complexity", "engagement", "filler_density", "clock_style", "hedging", "social", "behavior", "examples", "examples_child", "examples_teen", "examples_adult", "voice_id", "look_prompt", "speech_style"] as const;
   const fields = Object.fromEntries(allowed.filter((key) => Object.hasOwn(patch, key)).map((key) => [key, patch[key]]));
-  return write({ ...current, companion: { ...current.companion, ...fields } });
+  return write({ ...current, companion: { ...current.companion, ...fields } }, by);
 }
 export function updateHouseholdCompanionSynth(id: string, synth: NonNullable<Manifest["synth"]>, companion?: Companion): WriteResult {
   const current = read(id); if (!current?.companion) return { ok: false, error: "That household companion could not be found." };
   return write({ ...current, companion: companion ?? current.companion, synth });
 }
 /** Save the screen-three fields while preserving identity data and status until appearance checks pass. */
-export function saveHouseholdCompanionPersonality(id: string, patch: Partial<Companion>): WriteResult {
+export function saveHouseholdCompanionPersonality(id: string, patch: Partial<Companion>, by?: CompanionAuthor): WriteResult {
   const current = read(id); if (!current?.companion) return { ok: false, error: "That household companion could not be found." };
   const { status: _status, audience: _audience, pronouns: _pronouns, interests: _interests, ...fields } = patch;
-  return write({ ...current, companion: { ...current.companion, ...fields } });
+  return write({ ...current, companion: { ...current.companion, ...fields } }, by);
 }
+/** COMP-10: the kept earlier personalities of a synth, newest first. A link keeps none (its changes are overrides of the synth). */
+export function listCompanionPersonalityVersions(id: string): PersonalityVersion[] { const dir = folder(id); return dir && !readLink(id) ? listPersonalityVersions(dir) : []; }
+/** COMP-10: Restore writes the old personality through the one save writer, so the current one is kept as a new version first and nothing is lost. */
+export function restoreCompanionPersonalityVersion(id: string, versionId: string, by: CompanionAuthor): WriteResult {
+  const version = listCompanionPersonalityVersions(id).find((item) => item.id === versionId);
+  if (!version) return { ok: false, error: "That earlier version is not here anymore. Open the history again and pick another." };
+  const patch = Object.fromEntries(PERSONALITY_VERSION_KEYS.map((key) => [key, version.fields[key]])) as Partial<Companion>;
+  return saveHouseholdCompanionPersonality(id, patch, by);
+}
+
 export function deleteHouseholdCompanion(id: string): boolean {
   const dir = folder(id); if (!dir || !read(id) || isBundledSynthId(id)) return false; // a shipped synth would only be seeded again at the next boot
   try {

@@ -466,6 +466,9 @@ export interface CompanionDetail extends CompanionCard {
   about: string; pronouns: string | null; interests: string[]; examples: string[]; voice_value: string; voice_is_own: boolean; voice_setting: string | null; speech_rate: { key: string; value: string; label: string; options: Array<{ value: string; label: string; text: string }> } | null;
   used_by: { people: Array<{ id: string; name: string }>; robots: Array<{ id: string; name: string }> } | null;
 }
+export type CompanionPersonalityVersion = { id: string; saved_at: string | null; by_name: string | null; tagline: string | null };
+/** What the editor would save, sent unsaved to Try it. */
+export type CompanionDraftPersonality = { voice_id?: string; personality: "friendly" | "funny" | "calm" | "professional" | "playful" | "custom"; style_notes?: string; backstory?: string; tagline?: string; formality?: "casual" | "neutral" | "formal"; complexity?: "simple" | "standard" | "advanced"; engagement?: "brief" | "balanced" | "curious"; filler_density?: "none" | "light" | "frequent"; behavior?: string[] };
 export type CompanionPersonality = "friendly" | "funny" | "calm" | "professional" | "playful" | "custom";
 export type CompanionStatus = "draft" | "ready" | "rendering" | "needs_review";
 /** SPEECH-STYLE-03: the spoken-sounds style on a companion (the commons spec's `companion.speech_style`). */
@@ -2001,6 +2004,11 @@ export const api = {
   generateCompanionBackstory: (id: string, body: { hint?: string } = {}) => request<{ text: string }>(`/api/companions/${encodeURIComponent(id)}/backstory/generate`, { method: "POST", body: JSON.stringify(body) }),
   /** COMPANION-3S-01 screen 3: save voice, personality and backstory, and publish the approved appearance. A 409 or 422 carries `go_back_to`. */
   saveCompanion: (id: string, body: { voice_id: string; personality: CompanionPersonality; style_notes?: string; backstory?: string; tagline?: string; formality?: CompanionEditable["formality"]; complexity?: CompanionEditable["complexity"]; engagement?: CompanionEditable["engagement"]; filler_density?: CompanionEditable["filler_density"]; behavior?: string[] }) => request<{ id: string; status: "ready"; published: boolean }>(`/api/companions/${encodeURIComponent(id)}/save`, { method: "POST", body: JSON.stringify(body) }),
+  // COMP-10: earlier personalities (newest first, 20 kept), a read-only look at one, Restore, and a practice message to unsaved edits.
+  companionPersonalityVersions: (id: string) => request<{ versions: CompanionPersonalityVersion[]; kept: number }>(`/api/companions/${encodeURIComponent(id)}/personality-versions`),
+  companionPersonalityVersion: (id: string, versionId: string) => request<CompanionPersonalityVersion & { fields: Record<string, unknown> }>(`/api/companions/${encodeURIComponent(id)}/personality-versions/${encodeURIComponent(versionId)}`),
+  restoreCompanionPersonalityVersion: (id: string, versionId: string) => request<{ id: string; restored: string }>(`/api/companions/${encodeURIComponent(id)}/personality-versions/${encodeURIComponent(versionId)}/restore`, { method: "POST" }),
+  tryCompanionDraft: (id: string, text: string, draft: CompanionDraftPersonality, conversationId?: string) => request<{ reply: { text: string }; conversation_id: string }>("/api/turn", { method: "POST", body: JSON.stringify({ surface: "chat", text, temporary: true, try_companion_id: id, try_draft: draft, ...(conversationId ? { conversation_id: conversationId } : {}) }) }),
   setCompanionAudience: (id: string, body: { audience: "adult" | "teen" | "all"; confirmed?: boolean }) => request<{ id: string }>(`/api/companions/${encodeURIComponent(id)}/audience`, { method: "PUT", body: JSON.stringify(body) }),
   createCompanionDraft: (name: string) => request<{ id: string }>("/api/companions/draft", { method: "POST", body: JSON.stringify({ name }) }),
   restyleCompanionLook: (id: string, body: { version_id: string; style: string; custom_style?: string }) => request<{ job: string }>(`/api/companions/${encodeURIComponent(id)}/look/restyle`, { method: "POST", body: JSON.stringify(body) }),
