@@ -1970,6 +1970,38 @@ describe("ChatPage (APPROVE-CARD-01: the confirm tool-call card)", () => {
     }
   });
 
+  test("a yes that came after the question timed out shows the timed-out line in the chat", async () => {
+    const restore = stubConfirmTurnFetch([
+      ndjsonStream([
+        { type: "delta", text: "Lock the doors?" },
+        { type: "done", value: { turn_id: "turn-expired", reply: { text: "Lock the doors?" }, source: "confirm", safety: SAFETY, confirm: { package_id: "lock-doors", open: true } } },
+      ]),
+    ]);
+    const stubbed = globalThis.fetch;
+    let asked = 0;
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("/api/turn") && init?.method === "POST" && String(init.body ?? "").includes("ask_answer")) {
+        asked += 1;
+        return Promise.resolve(Response.json({ error: "timed out", code: "ask_stale", answer_state: "expired" }, { status: 409 }));
+      }
+      return stubbed(input, init);
+    }) as typeof fetch;
+    try {
+      const view = renderPage(
+        <MemoryRouter initialEntries={["/chat"]}>
+          <ChatPage person={makePerson()} />
+        </MemoryRouter>,
+      );
+      await sendMessage(view, "lock the doors");
+      fireEvent.click(await view.findByRole("button", { name: /^Allow once/ }));
+      expect(await view.findByText("That question has timed out. Ask again if you still want it.")).toBeVisible();
+      expect(asked).toBe(1);
+    } finally {
+      globalThis.fetch = stubbed;
+      restore();
+    }
+  });
+
   // A live "done" event's own `confirm.open` is always true by
   // construction (wire.ts's own comment: finishTurn() just parked it, so
   // it's correct at that instant) - `open: false` only ever happens on

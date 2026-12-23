@@ -20,6 +20,7 @@ const ApprovalSchema = z.object({
   createdAt: z.string(),
   summary: z.string(),
   askedBy: z.string(),
+  waited: z.string().optional(),
 });
 
 const createRoute_ = createRoute({

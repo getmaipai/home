@@ -24,6 +24,10 @@ describe("activityRows", () => {
     expect(lineOf(row({ line: "Step 2", typicalMinutes: 3 }))).toBe("Step 2 Usually about 3 minutes.");
     expect(lineOf(row({ typicalMinutes: 3 }))).toBe("Usually about 3 minutes.");
   });
+  test("lineOf adds how long a question has waited, after the hub's own line", () => {
+    expect(lineOf(row({ state: "waiting", kind: "chat_ask", line: "Lock the doors?", waited: "Waiting 3 hours" }))).toBe("Lock the doors? Waiting 3 hours");
+    expect(lineOf(row({ state: "waiting", kind: "chat_ask", line: null, waited: "Waiting 5 minutes" }))).toBe("Waiting 5 minutes");
+  });
   test("isFinished", () => {
     expect(isFinished(row({ state: "making" }))).toBe(false);
     expect(isFinished(row({ state: "failed" }))).toBe(true);

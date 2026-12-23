@@ -15903,6 +15903,9 @@
                           },
                           "expiresAt": {
                             "type": "string"
+                          },
+                          "waited": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -16161,6 +16164,9 @@
                             "type": "string"
                           },
                           "expiresAt": {
+                            "type": "string"
+                          },
+                          "waited": {
                             "type": "string"
                           }
                         },
@@ -79752,6 +79758,9 @@
                     },
                     "askedBy": {
                       "type": "string"
+                    },
+                    "waited": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -79861,6 +79870,9 @@
                       },
                       "askedBy": {
                         "type": "string"
+                      },
+                      "waited": {
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -79956,6 +79968,9 @@
                       "type": "string"
                     },
                     "askedBy": {
+                      "type": "string"
+                    },
+                    "waited": {
                       "type": "string"
                     }
                   },
@@ -80071,6 +80086,9 @@
                       "type": "string"
                     },
                     "askedBy": {
+                      "type": "string"
+                    },
+                    "waited": {
                       "type": "string"
                     }
                   },

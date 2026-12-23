@@ -1,3 +1,4 @@
+import { waitingLine } from "./waitedFor";
 // Step 7: the approval queue ("Ask to Install, Ask to Browse" - this
 // step's own plan text). Hub-internal, not a spec 3.1 record (the
 // `approvals` table's own comment in db/schema.ts): there is nothing
@@ -36,6 +37,8 @@ export interface ApprovalView {
   createdAt: string;
   summary: string;
   askedBy: string;
+  /** STEER-02: "Waiting 3 hours" while the ask is pending; absent once decided. */
+  waited?: string;
 }
 
 function toView(row: ApprovalRow): ApprovalView {
@@ -49,6 +52,7 @@ function toView(row: ApprovalRow): ApprovalView {
     decidedAt: row.decidedAt,
     createdAt: row.createdAt,
     summary: summarizeApproval(row.kind, JSON.parse(row.details) as Record<string, unknown>),
+    ...(row.status === "pending" && waitingLine(row.createdAt) ? { waited: waitingLine(row.createdAt)! } : {}),
     askedBy: db.select({ name: people.displayName }).from(people).where(eq(people.id, row.personId)).get()?.name ?? "Someone",
   };
 }

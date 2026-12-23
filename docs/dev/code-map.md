@@ -157,7 +157,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | File | Exported names |
 |---|---|
 | `frontend/src/App.tsx` | PersonLocale, LocaleKey, App |
-| `frontend/src/apps/approvals/Inbox.tsx` | approvalInbox, waitingApprovalCount |
 | `frontend/src/apps/chat/AskHandoff.tsx` | ASK_HANDOFF_MAX, askFromSearch, AskHandoff |
 | `frontend/src/apps/chat/ChatThread.tsx` | ChatExtrasContext, ChatThread |
 | `frontend/src/apps/chat/ChatThreadExtras.tsx` | ChatThreadExtras |
@@ -1831,7 +1830,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/searchInstanceCheck.ts` | SEARCH_CATALOG, __setSearchInstanceFetchForTests, __resetSearchInstanceCheckForTests, SearchInstanceRefreshCooldownError, engineLabel, buildSearchInstanceSnippet |
 | `backend/src/lib/searchTestSummary.ts` | summarizeSearchStatus, SearchTestSummarySchema |
 | `backend/src/lib/searxngHealth.ts` | lastSearxngCanaryResult, __setLastSearxngCanaryResultForTests, __resetSearxngHealthThrottleForTests, checkSearxngHealth |
-| `backend/src/lib/secondAnswerLine.ts` | secondAnswerLine |
 | `backend/src/lib/secret.ts` | ensureSecretPepperReady, secretDigitsOf, hashSecret, verifySecret, __resetPepperCacheForTests, hashApiKeySecret |
 | `backend/src/lib/secretCheck.ts` | recordCredentialFailure, verifyAgainstRecord |
 | `backend/src/lib/secretPaths.ts` | protectSecretPath, protectExistingSecretPaths |
@@ -2197,7 +2195,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceTrace.ts` | VOICE_TRACE_EVENTS, TraceEntrySchema, VoiceTraceUploadSchema, storeVoiceTrace, voiceTraces, formatVoiceTrace |
 | `backend/src/lib/voiceWait.ts` | parseVoiceWaitMs, withVoiceWait |
 | `backend/src/lib/voiceover.ts` | voicesFor, makeVoiceover, speakToBytes, speakAndStore |
-| `backend/src/lib/waitedFor.ts` | waitedFor |
+| `backend/src/lib/waitedFor.ts` | waitedFor, waitingLine |
 | `backend/src/lib/wakewordAssets.ts` | WAKEWORD_SHARED_ASSETS, WAKEWORD_STOCK_DETECTOR, WAKEWORD_ALL_ASSETS, wakewordAssetPath, isWakewordAssetInstalled, areWakewordAssetsInstalled |
 | `backend/src/lib/wallClock.ts` | wallClockParts, wallClockMinutes, validTimeZone |
 | `backend/src/lib/watchDraft.ts` | WATCH_SOURCES, DEFAULT_EVERY_HOURS, DEFAULT_DAILY_CAP, watchFields, parseWatchDraft, draftWatch |

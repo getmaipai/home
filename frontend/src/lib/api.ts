@@ -1250,6 +1250,8 @@ export interface ActivityItemView {
   family?: boolean;
   conversationId?: string;
   turnId?: string;
+  /** STEER-02: "Waiting 3 hours" on a question waiting for the person; worded by the hub. */
+  waited?: string;
 }
 export type ActivityDotState = "none" | "running" | "attention" | "finished";
 export interface ActivityListView { items: ActivityItemView[]; seenAt: string | null; dot: ActivityDotState }
@@ -2057,7 +2059,7 @@ export const api = {
   guidedSessionCurrent: (conversationId: string) => request<{ session?: GuidedSessionView | null }>(`/api/guided-sessions/current?conversation_id=${encodeURIComponent(conversationId)}`),
   guidedSessionAct: (id: string, verb: "advance" | "back" | "pause" | "resume" | "cancel") => request<GuidedSessionView>(`/api/guided-sessions/${encodeURIComponent(id)}/${verb}`, { method: "POST" }),
   stopJob: (id: string) => request<{ ok: true }>(`/api/jobs/${encodeURIComponent(id)}/stop`, { method: "POST" }),
-  pendingApprovals: () => request<{ id: string; personId: string; summary: string; askedBy: string }[]>("/api/approvals?status=pending"),
+  pendingApprovals: () => request<{ id: string; personId: string; summary: string; askedBy: string; waited?: string }[]>("/api/approvals?status=pending"),
   decidedApprovals: () => request<{ id: string; personId: string; summary: string; askedBy: string; status: "approved" | "denied"; decidedAt: string | null }[]>("/api/approvals?status=approved").then(async (approved) => [...approved, ...await request<{ id: string; personId: string; summary: string; askedBy: string; status: "approved" | "denied"; decidedAt: string | null }[]>("/api/approvals?status=denied")]),
   decideApproval: (id: string, decision: "approve" | "deny") =>
     request<{ id: string }>(`/api/approvals/${encodeURIComponent(id)}/${decision}`, { method: "POST" }),

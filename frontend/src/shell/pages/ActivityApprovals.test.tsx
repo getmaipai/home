@@ -14,7 +14,7 @@ beforeEach(() => {
     const url = String(input);
     const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
     if (init?.method === "POST") { posted.push(url); return json({ id: "approval-1" }); }
-    if (url.startsWith("/api/approvals")) return json([{ id: "approval-1", kind: "install_package", personId: "kid", details: {}, summary: 'install "Chess"', askedBy: "Pippa", status: "pending", decidedByPersonId: null, decidedAt: null, createdAt: "2026-01-01T00:00:00.000Z" }]);
+    if (url.startsWith("/api/approvals")) return json([{ id: "approval-1", kind: "install_package", personId: "kid", details: {}, summary: 'install "Chess"', askedBy: "Pippa", waited: "Waiting 2 days", status: "pending", decidedByPersonId: null, decidedAt: null, createdAt: "2026-01-01T00:00:00.000Z" }]);
     if (url.startsWith("/api/activity/household")) return json({ people: [] });
     if (url.startsWith("/api/activity")) return json({ items: [], seenAt: null, dot: "none" });
     return json([]);
@@ -30,6 +30,12 @@ test("an adult sees a household ask on Activity and can approve it", async () =>
   fireEvent.click(view.getByRole("button", { name: "Approve" }));
   await waitFor(() => expect(posted).toContain("/api/approvals/approval-1/approve"));
   expect(view.getByRole("button", { name: "Deny" })).toBeTruthy();
+});
+
+test("a household ask shows how long it has waited", async () => {
+  const view = show("adult");
+  await view.findByText('Pippa wants to install "Chess"');
+  expect(await view.findByText("Waiting 2 days")).toBeTruthy();
 });
 
 test("a child is shown no household ask", async () => {

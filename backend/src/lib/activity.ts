@@ -1,3 +1,4 @@
+import { waitingLine } from "./waitedFor";
 // ACTIVITY-PAGE-01 (PRO-LOOK-01 sections 20 to 25; RULES.md S6 "One job's progress" and the Activity row): the viewer's own jobs across
 // apps as one list, read from the job records that already exist (picture_jobs, video_jobs, music_jobs and the unified jobs table). No new
 // table, no new poller. Rule 6a: only the viewer's own rows, an admin included. A locked or adult-only item is left out entirely (the same
@@ -57,6 +58,8 @@ export interface ActivityItem {
   companion: { name: string; companion_id: string } | null;
   /** HOME-02: a task started for the family, shown with a Family badge to each adult it concerns. */
   family?: boolean;
+  /** STEER-02: for a question waiting on the person, "Waiting 3 hours", worked out here from when it was asked. */
+  waited?: string;
 }
 
 export type ActivityDot = "none" | "running" | "attention" | "finished";
@@ -211,7 +214,7 @@ function otherItems(actor: PersonRow): ActivityItem[] {
     const href = conversationId ? `/chat?conversation=${encodeURIComponent(conversationId)}` : kind === "backup" || kind === "import" ? "/backups" : kind === "picture_edit" && typeof row.resultRef === "string" ? row.resultRef : null;
     const line = state === "attention" ? "This is waiting for your answer." : state === "failed" ? "It did not finish. Open it to try again." : null;
     if (kind === "chat_ask" && !orderedAskIds.has(String(row.id))) continue;
-    out.push({ id: `job:${String(row.id)}`, source: "job", kind, state: kind === "chat_ask" ? "waiting" : state, title: oneLine(row.title), line: kind === "chat_ask" && typeof row.prompt === "string" ? oneLine(row.prompt, 300) : line, percent: null, typicalMinutes: null, href, at, companion: null, ...(kind === "chat_ask" && conversationId ? { conversationId, turnId: typeof row.turnId === "string" ? row.turnId : undefined, expiresAt: typeof row.expiresAt === "string" ? row.expiresAt : undefined } : {}) });
+    out.push({ id: `job:${String(row.id)}`, source: "job", kind, state: kind === "chat_ask" ? "waiting" : state, title: oneLine(row.title), line: kind === "chat_ask" && typeof row.prompt === "string" ? oneLine(row.prompt, 300) : line, percent: null, typicalMinutes: null, href, at, companion: null, ...(kind === "chat_ask" && conversationId ? { ...(waitingLine(at) ? { waited: waitingLine(at)! } : {}), conversationId, turnId: typeof row.turnId === "string" ? row.turnId : undefined, expiresAt: typeof row.expiresAt === "string" ? row.expiresAt : undefined } : {}) });
   }
   out.sort((a, b) => a.kind === "chat_ask" && b.kind === "chat_ask" ? (orderedAskIds.get(a.id.slice(4)) ?? 0) - (orderedAskIds.get(b.id.slice(4)) ?? 0) : 0);
   return out;

@@ -4799,7 +4799,7 @@ msgstr "Aplicando…"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/McpConnectorsSection.tsx:80
-#: src/shell/pages/HouseholdApprovals.tsx:50
+#: src/shell/pages/HouseholdApprovals.tsx:51
 msgid "Approve"
 msgstr ""
 
@@ -10033,7 +10033,7 @@ msgstr "No se pudieron exportar esas memorias. Revisa tu conexión e inténtalo 
 #: src/shell/pages/ActivityPage.tsx:204
 #: src/shell/pages/ActivityPage.tsx:216
 #: src/shell/pages/ActivityPage.tsx:219
-#: src/shell/pages/HouseholdApprovals.tsx:47
+#: src/shell/pages/HouseholdApprovals.tsx:48
 #: src/shell/pages/musicSongStatus.tsx:37
 #, needs-review
 msgid "Could not finish"
@@ -12467,7 +12467,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:251
-#: src/shell/pages/HouseholdApprovals.tsx:51
+#: src/shell/pages/HouseholdApprovals.tsx:52
 msgid "Deny"
 msgstr "Denegar"
 
@@ -40063,7 +40063,7 @@ msgid "failure.ask_form.field"
 msgstr "La respuesta para \"{label}\" no encajaba. Corrige ese campo y envía el formulario de nuevo."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/HouseholdApprovals.tsx:47
+#: src/shell/pages/HouseholdApprovals.tsx:48
 msgid "The answer was not saved"
 msgstr ""
 

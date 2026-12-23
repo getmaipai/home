@@ -43,7 +43,7 @@ export function lineOf(item: FeedItem): string {
     : "";
   if (item.source === "notice") return item.line ?? "";
   if (item.state === "done" && !item.line) return i18n._({ id: "Made in {app}.", message: "Made in {app}.", values: { app: sourceName(item.source) } });
-  return [item.line, usually].filter(Boolean).join(" ");
+  return [item.line, usually, item.state === "waiting" ? item.waited : ""].filter(Boolean).join(" ");
 }
 
 export const leadIcon = (state: ActivityItemView["state"]) => {

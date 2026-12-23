@@ -41,6 +41,7 @@ export function HouseholdApprovals() {
             kind="waiting"
             stateWord={i18n._({ id: "Waiting", message: "Waiting" })}
             title={i18n._({ id: "{name} wants to {summary}", message: "{name} wants to {summary}", values: { name: row.askedBy, summary: row.summary } })}
+            line={row.waited}
             icon={leadIcon("waiting")}
           />
           {failure?.id === row.id ? (
