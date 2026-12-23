@@ -182,6 +182,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/chat/composerDictationWaveform.tsx` | DictationLevelMeterProvider, ComposerDictationWaveform |
 | `frontend/src/apps/chat/composerDraftRestore.tsx` | draftSavedLabel, useComposerDraftRestore |
 | `frontend/src/apps/chat/composerVoiceControls.tsx` | useVoiceCallReady, ComposerVoiceControls |
+| `frontend/src/apps/chat/guidedSessionChip.tsx` | guidedChipLabel, GuidedSessionChip |
 | `frontend/src/apps/chat/liveVoiceSession.tsx` | WAKE_SESSION_IDLE_CLOSE_MS, BARGE_IN_ARM_DELAY_MS, DUPLEX_PAUSE_AFTER_MS, DUPLEX_FALSE_INTERRUPTION_MS, DUPLEX_CONFIRM_MS, REACTION_MIN_WORDS |
 | `frontend/src/apps/chat/pictureAdultMark.tsx` | usePictureAdultMark |
 | `frontend/src/apps/chat/videoAdultMark.tsx` | useVideoAdultMark |
@@ -1006,6 +1007,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/guards.ts` | EMPTIED_LINES, MALFORMED, CLOSER_RE, isCloserSentence, trimClosers, OBJECTION_RE |
 | `backend/src/lib/guestControlsNotice.ts` | noticeGuestsWithoutControls |
 | `backend/src/lib/guidedSession.ts` | startGuided, advance, goBack, stepLabel, parseGuided |
+| `backend/src/lib/guidedSessionStore.ts` | GUIDED_MAX_STEPS, GUIDED_TITLE_MAX, GUIDED_STEP_TEXT_MAX, GUIDED_PACKAGE_ID_MAX, getCurrentGuided, currentGuidedFor |
+| `backend/src/lib/guidedSessionTool.ts` | GUIDED_STEP_TOOL_ID, GUIDED_ACTIONS, guidedStepToolSpec, runGuidedStepTool |
 | `backend/src/lib/handoff.ts` | playOnScreen, PRESENCE_STALE_MS, mayCastTo, ownScreens, ownBrowserScreen, sweepStalePresence |
 | `backend/src/lib/healthSnapshot.ts` | __resetChatPauseTrackingForTests, collectHealth |
 | `backend/src/lib/hear.ts` | createHearState, decideSoundEvent |
