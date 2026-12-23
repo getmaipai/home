@@ -1,0 +1,4 @@
+cat <<EOF
+git push origin main
+maipai-install v1.2.3
+EOF

@@ -44,7 +44,7 @@ else
   done
   (( single || double )) && parsed=0
   if (( parsed )); then
-    scan="$(printf '%s' "$stripped" | sed -E 's/(--message|-m|--body|--title)[[:space:]]+"[^"\\]*"/\1 [message]/g; s/((^|[;&|])[[:space:]]*(echo|printf)[[:space:]]+)"[^"\\]*"/\1[message]/g')"
+    scan="$(printf '%s' "$stripped" | sed -E 's/(--message|-m|--body|--title)[[:space:]]+"[^"\\]*"/\1 [message]/g; s/((^|[;&|])[[:space:]]*(echo|printf)[[:space:]]+)"[^"\\]*"/\1[message]/g; s/(--message|-m|--body|--title)[[:space:]]+'"'"'[^'"'"']*'"'"'/\1 [message]/g; s/((^|[;&|])[[:space:]]*(echo|printf)[[:space:]]+)'"'"'[^'"'"']*'"'"'/\1[message]/g')"
   fi
 fi
 owner_ok=0; printf '%s' "$command" | grep -Eq '(^|[[:space:];&|])MAIPAI_OWNER_APPROVED=1([[:space:]]|$)' && owner_ok=1

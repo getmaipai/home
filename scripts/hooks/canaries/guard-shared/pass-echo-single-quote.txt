@@ -1,0 +1,1 @@
+echo 'then launchctl kickstart system/x'
