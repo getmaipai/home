@@ -11,6 +11,8 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { api, ApiError, request, type CompanionPackJob, type CompanionPackStageName } from "@/lib/api";
 import { useMakingAvailability } from "@/apps/chat/useMakingAvailability";
 import { flowErrorText } from "@/shell/pages/companionFlow/errors";
+import { usePackSpeech } from "@/shell/companionPack";
+import { packHasMouthShapes, packSampleLine, speakPackSample, type SampleHandle } from "@/lib/packSample";
 
 const stageWord = (name: string | null): string => {
   switch (name as CompanionPackStageName | null) {
@@ -25,6 +27,28 @@ const stageWord = (name: string | null): string => {
     default: return i18n._({ id: "Getting started", message: "Getting started" });
   }
 };
+/** The final preview: the idle loop, and when the pack has mouth shapes a Hear it button that speaks one fixed line in the companion's own voice
+ * through the ordinary reply voice, so the mouth follows the same cues the chat uses. It sits inside the approval the pack maker already gates. */
+function PackPreview({ companionId, pack, baseUrl }: { companionId: string; pack: CompanionPackData; baseUrl: string }) {
+  const shapes = packHasMouthShapes(pack);
+  const companion = useQuery({ queryKey: ["companions", companionId, "pack-sample-voice"], queryFn: () => api.companion(companionId), enabled: shapes, retry: false, staleTime: 60_000 });
+  const [speaking, setSpeaking] = useState(false);
+  const handle = useRef<SampleHandle | null>(null);
+  const speech = usePackSpeech(shapes);
+  useEffect(() => () => { handle.current?.stop(); handle.current = null; }, []);
+  const hear = () => {
+    handle.current?.stop();
+    setSpeaking(true);
+    const voice = companion.data?.voice_value;
+    handle.current = speakPackSample(packSampleLine(), voice ? voice : undefined, () => setSpeaking(false));
+  };
+  return (
+    <>
+      <CompanionPackPlayer pack={pack} baseUrl={baseUrl} state={speaking ? "speak" : "idle"} tier="auto" {...(speaking && speech ? { speech } : {})} />
+      {shapes ? <div><Button variant="outline" shape="pill" disabled={speaking || companion.isPending} onClick={hear}>{i18n._({ id: "Hear it", message: "Hear it" })}</Button></div> : null}
+    </>
+  );
+}
 const clipWord = (state: string) => state[0]!.toUpperCase() + state.slice(1);
 const packKey = (id: string) => ["companions", id, "pack-job"] as const;
 
@@ -102,7 +126,7 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
       ) : waiting === "C" ? (
         <div className="flex flex-col gap-3">
           <p className="text-body text-foreground">{i18n._({ id: "Your talking character is ready. Watch it move, then decide.", message: "Your talking character is ready. Watch it move, then decide." })}</p>
-          {job.preview && manifest.data ? <CompanionPackPlayer pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview.pack_url_base} state="idle" tier="auto" /> : null}
+          {job.preview && manifest.data ? <PackPreview companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview.pack_url_base} /> : null}
           {manifest.isError ? <p role="status" className="text-body text-muted-foreground">{i18n._({ id: "The finished character could not be shown yet. Wait a moment and reload this page.", message: "The finished character could not be shown yet. Wait a moment and reload this page." })}</p> : null}
           <div className="flex flex-wrap gap-3">
             <Button shape="pill" disabled={busy} onClick={() => void act(() => api.approveCompanionPackStage(companionId, "C"))}>{i18n._({ id: "Use this character", message: "Use this character" })}</Button>

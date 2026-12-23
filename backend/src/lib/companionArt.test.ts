@@ -6,7 +6,7 @@ import { createHouseholdCompanion } from "@/lib/householdCompanions";
 import { loadManifestOnly } from "@/lib/plugins";
 import { addTake, readStates, __parseStatesForTests, takePath } from "@/lib/companionStates";
 import { addVersion, readLook, updateSheet, setRest, versionPath } from "@/lib/companionLook";
-import { resolveCompanionStillFromCatalog, stackVideoModel, resolveCompanionClipFromStatus, resolveCompanionEdit, promptHash, COMPANION_MODEL_MISMATCH_LINE, __setCompanionArtStatusReadersForTests } from "@/lib/companionArt";
+import { resolveCompanionStillFromCatalog, stackVideoModel, resolveCompanionClipFromStatus, resolveCompanionEdit, promptHash, COMPANION_MODEL_MISMATCH_LINE, COMPANION_CLIP_MODEL_MISSING_LINE, __setCompanionArtStatusReadersForTests } from "@/lib/companionArt";
 import { startLookGeneration, startLookEdit, __clearCompanionLookJobsForTests } from "@/lib/companionLookJobs";
 import { startStateTakes, __clearCompanionTakeRunsForTests } from "@/lib/companionTakes";
 import { __setPicturesFetchForTests } from "@/lib/pictures/stack";
@@ -45,13 +45,17 @@ describe("companion art model resolution", () => {
 
   test("clip selects only picture-capable models and edit stays on Klein", () => {
     __resetFeatureLevelsForTests();
-    expect(resolveCompanionClipFromStatus(readyVideoStatusForTests())).toEqual({ model: "wan2.2-ti2v-5b-fastwan-mlx", quality: "quick" });
+    const refused = (fn: () => unknown) => { try { fn(); } catch (error) { expect((error as Error).message).toBe(COMPANION_CLIP_MODEL_MISSING_LINE); expect((error as { status?: number }).status).toBe(503); return; } throw new Error("expected refusal"); };
+    // An adult is never sent to the silent Wan maker (policy: Wan is in no adult path): no LTX-2.5, or LTX-2.5 without a picture start, is a refusal with the plain line.
+    refused(() => resolveCompanionClipFromStatus(readyVideoStatusForTests()));
+    refused(() => resolveCompanionClipFromStatus(readyVideoStatusForTests({ ltx25: "ready" }), "detailed"));
+    // The child-safe lane keeps the silent Quick model, whatever LTX-2.5 reports.
+    expect(resolveCompanionClipFromStatus(readyVideoStatusForTests(), "quick", false, "child")).toEqual({ model: "wan2.2-ti2v-5b-fastwan-mlx", quality: "quick" });
+    expect(resolveCompanionClipFromStatus(readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true }), "detailed", false, "teen")).toEqual({ model: "fastwan2-2-ti2v-5b-mlx-bf16", quality: "quick" });
     __resetFeatureLevelsForTests({ video: "boost" });
     expect(resolveCompanionClipFromStatus(readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true }), "detailed")).toEqual({ model: "ltx25-q8", quality: "detailed" });
-    // Teens and children are never sent to Detailed, even when the household default is Detailed. Since c4491124f (2026-11-06, the
-    // LTX-2.3 Detailed maker retired, Wan rejected) the quick clip on a Boost household is LTX-2.5 at quick quality.
+    // The quick clip on a Boost household is LTX-2.5 at quick quality (c4491124f, the LTX-2.3 Detailed maker retired, Wan rejected for adults).
     expect(resolveCompanionClipFromStatus(readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true }))).toEqual({ model: "ltx25-q8", quality: "quick" });
-    expect(resolveCompanionClipFromStatus(readyVideoStatusForTests({ ltx25: "ready" }), "detailed")).toEqual({ model: "fastwan2-2-ti2v-5b-mlx-bf16", quality: "quick" });
     expect(resolveCompanionEdit().model).toBeNull();
   });
 
@@ -73,7 +77,7 @@ describe("companion art model resolution", () => {
     const lookJobs = readFileSync(new URL("./companionLookJobs.ts", import.meta.url), "utf8");
     const takes = readFileSync(new URL("./companionTakes.ts", import.meta.url), "utf8");
     expect(lookJobs).not.toContain("QUICK_MODEL");
-    expect(takes).toMatch(/submitVideo\(\{[\s\S]{0,400}?model:\s*stackVideoModel\(art\)/);
+    expect(takes).toMatch(/submitVideo\(\{[\s\S]{0,800}?model:\s*stackVideoModel\(art!?\)/);
     expect(COMPANION_MODEL_MISMATCH_LINE).toBe("The picture came out different from the one chosen. Try again.");
   });
 
@@ -84,7 +88,7 @@ describe("companion art model resolution", () => {
     const v = addVersion(id, image, { source: "upload", label: "Source", width: 16, height: 16, from: null });
     __resetFeatureLevelsForTests(); writeChoiceSetting("engines.pictures.tier.standard", "ernie");
     const imageStatus = readyStatusForTests({ models: [{ id: "flux2-klein-4b", installed: true, available: true }, { id: "ernie-image-turbo", installed: true, available: true }] as never });
-    __setPictureStatusForTests(imageStatus); __setCompanionArtStatusReadersForTests({ picture: async () => imageStatus, video: async () => readyVideoStatusForTests() }); __setPictureStatusForTests(imageStatus);
+    __setPictureStatusForTests(imageStatus); __setCompanionArtStatusReadersForTests({ picture: async () => imageStatus, video: async () => readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true }) }); __setPictureStatusForTests(imageStatus);
     const calls: Array<{ kind: string; model?: string }> = [];
     __setPicturesFetchForTests((async (_input, init) => {
       if (init?.method === "POST" && String(_input).includes("/v1/images/generations")) { const body = JSON.parse(String(init.body)); calls.push({ kind: "generation", model: body.model }); return Response.json({ job: "pic-job", data: [] }, { status: 202 }); }
@@ -109,13 +113,13 @@ describe("companion art model resolution", () => {
       if (init?.method === "POST") { const body = JSON.parse(String(init.body)); calls.push({ kind: "video", model: body.model }); return Response.json({ job: "video-job", data: [] }, { status: 202 }); }
       return Response.json({ job: "video-job", state: "done", data: [{ model: "wan2.2-ti2v-5b-fastwan-mlx" }] });
     }) as typeof fetch);
-    const videoStatus = readyVideoStatusForTests();
+    const videoStatus = readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true });
     __setCompanionArtStatusReadersForTests({ picture: async () => imageStatus, video: async () => videoStatus });
     __resetFeatureLevelsForTests();
     const runId = await startStateTakes({ actor, companionId: id, states: ["idle"], count: 1 });
     expect(runId).toBeTruthy();
     await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(calls.find((call) => call.kind === "video")?.model).toBe("wan2.2-ti2v-5b-fastwan-mlx");
+    expect(calls.find((call) => call.kind === "video")?.model).toBe("ltx25-q8");
   });
 
   test("marks a take failed when the completed clip reports a different model", async () => {
@@ -125,7 +129,7 @@ describe("companion art model resolution", () => {
     const id = result.value.id, image = new Uint8Array(await sharp({ create: { width: 8, height: 8, channels: 4, background: "red" } }).png().toBuffer());
     const rest = addVersion(id, image, { source: "generated", label: "Rest", width: 8, height: 8, from: null }); setRest(id, rest.id); writeFileSync(join(root, id, "look", `${rest.id}.orig.png`), image);
     updateSheet(id, { views: { left: null, right: null, mouth: null }, card: { text: "red fox", species: "fox", colours: ["#CC3322"] }, key: media.key.default, state: "approved", approved_by: "Author", approved_at: new Date().toISOString() });
-    const videoStatus = readyVideoStatusForTests(); __setVideoStatusForTests(videoStatus); __setCompanionArtStatusReadersForTests({ picture: async () => readyStatusForTests(), video: async () => videoStatus });
+    const videoStatus = readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true }); __setVideoStatusForTests(videoStatus); __setCompanionArtStatusReadersForTests({ picture: async () => readyStatusForTests(), video: async () => videoStatus });
     const home = join(dataRoot, "companions");
     __setStackClientForTests({ mediaRoots: async () => ({ read: [home], write: [home] }), setMediaRoots: async () => ({ read: [home], write: [home] }), submitJob: async () => { throw new Error("unexpected finish should not run"); } } as never);
     __setVideosFetchForTests((async (_input, init) => init?.method === "POST" ? Response.json({ job: "mismatch-job", data: [] }, { status: 202 }) : Response.json({ job: "mismatch-job", state: "done", data: [{ model: "wrong-model" }] })) as typeof fetch);

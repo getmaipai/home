@@ -1,7 +1,9 @@
 import { afterAll, afterEach, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api, ApiError, type CompanionPackJob } from "@/lib/api";
+import { i18n } from "@lingui/core";
+import { __setPackSampleSpeakerForTests } from "@/lib/packSample";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 
 // The kit player is mocked so the test sees its props; the real player is checked in WebKit.
@@ -10,16 +12,16 @@ import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 const realKit = { ...await import("@maipai/ui/src/elements/companion-pack") };
 mock.module("@maipai/ui/src/elements/companion-pack", () => ({
   ...realKit,
-  CompanionPackPlayer: (props: { baseUrl: string; state: string }) => <div data-testid="pack-player" data-base={props.baseUrl} data-state={props.state} />,
+  CompanionPackPlayer: (props: { baseUrl: string; state: string; speech?: unknown }) => <div data-testid="pack-player" data-base={props.baseUrl} data-state={props.state} data-speech={props.speech ? "yes" : "no"} />,
 }));
 // Module mocks outlive the file in Bun: one process runs every file of a shard, so the real player goes back when this file ends.
 afterAll(() => { mock.module("@maipai/ui/src/elements/companion-pack", () => realKit); });
 const { PackSection } = await import("@/shell/pages/companionFlow/PackSection");
 
-const methods = ["health", "companionPackJob", "startCompanionPackJob", "approveCompanionPackStage", "cancelCompanionPackJob"] as const;
+const methods = ["companion", "health", "companionPackJob", "startCompanionPackJob", "approveCompanionPackStage", "cancelCompanionPackJob"] as const;
 const originals = Object.fromEntries(methods.map((key) => [key, api[key]]));
 const realFetch = globalThis.fetch;
-afterEach(() => { cleanup(); Object.assign(api, originals); globalThis.fetch = realFetch; });
+afterEach(() => { cleanup(); __setPackSampleSpeakerForTests(null); Object.assign(api, originals); globalThis.fetch = realFetch; });
 
 const READY = { kind: "none", pid: null, alive: true, availability: "ready" };
 const PAUSED = { kind: "failed", pid: null, alive: false, availability: "unavailable", cause: "memory", notice: { adult: "Picture making is paused. It starts again by itself.", teen: "t", child: "c", repairs_link: null } };
@@ -133,4 +135,48 @@ test("autoStart waits while pictures or video are paused", async () => {
   await waitFor(() => expect(btn(view, "Make a talking character").disabled).toBe(true));
   await new Promise((resolve) => setTimeout(resolve, 150));
   expect(calls.start).toEqual([]);
+});
+
+const waitingC = () => job({ status: "waiting_approval", waiting_for: "C", preview: { pack_url_base: "/p/", pack_json_url: "/p/pack.json", installed: false } }, 7);
+const withManifest = (manifest: unknown) => { globalThis.fetch = (async () => new Response(JSON.stringify(manifest), { status: 200, headers: { "content-type": "application/json" } })) as never; };
+const sampleCalls = () => { const spoken: Array<{ line: string; voice: string | undefined }> = []; let end: () => void = () => undefined; __setPackSampleSpeakerForTests((line, voice, onEnd) => { spoken.push({ line, voice }); end = onEnd; return { stop: () => undefined }; }); return { spoken, finish: () => end() }; };
+
+test("approval C offers Hear it when the pack has mouth shapes, speaks the fixed line in the companion's voice and plays the speak state, then returns to idle", async () => {
+  withManifest({ name: "pixar", mouth: { calm: { dir: "mouth/calm" } } });
+  api.companion = async () => ({ voice_value: "voice-9" }) as never;
+  const { spoken, finish } = sampleCalls();
+  const { view } = open(waitingC());
+  const hear = await waitFor(() => { const b = btn(view, "Hear it"); expect((b as HTMLButtonElement).disabled).toBe(false); return b; });
+  expect((await view.findByTestId("pack-player")).getAttribute("data-state")).toBe("idle");
+  fireEvent.click(hear);
+  expect(spoken).toEqual([{ line: "Hello, this is how I sound.", voice: "voice-9" }]);
+  await waitFor(() => expect(view.getByTestId("pack-player").getAttribute("data-state")).toBe("speak"));
+  act(() => finish());
+  await waitFor(() => expect(view.getByTestId("pack-player").getAttribute("data-state")).toBe("idle"));
+});
+
+test("approval C has no Hear it when the pack has no mouth shapes, and an empty {} manifest still renders the idle player", async () => {
+  withManifest({ name: "plain" });
+  const { view } = open(waitingC());
+  await view.findByTestId("pack-player");
+  expect(view.queryByText("Hear it")).toBeNull();
+  cleanup();
+  withManifest({});
+  const again = open(waitingC());
+  await again.view.findByText("Your talking character is ready. Watch it move, then decide.");
+  expect(again.view.queryByText("Hear it")).toBeNull();
+});
+
+test("the spoken line is fixed text from the catalog: a translated catalog changes it", async () => {
+  withManifest({ name: "pixar", mouth: { calm: { dir: "mouth/calm" } } });
+  api.companion = async () => ({ voice_value: "" }) as never;
+  const { spoken } = sampleCalls();
+  const before = i18n.locale;
+  i18n.load("zz", { "Hello, this is how I sound.": "Hola, así sueno yo.", "Hear it": "Escúchalo" }); i18n.activate("zz");
+  try {
+    const { view } = open(waitingC());
+    const hear = await waitFor(() => { const b = btn(view, "Escúchalo"); expect((b as HTMLButtonElement).disabled).toBe(false); return b; });
+    fireEvent.click(hear);
+    expect(spoken).toEqual([{ line: "Hola, así sueno yo.", voice: undefined }]);
+  } finally { i18n.activate(before); }
 });
