@@ -347,4 +347,21 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "person.notifications",
     honoured_by: ["home"],
   }),
+  // COMP-14: lib/noticeReadAloud.ts is the only reader.
+  SettingsKey.parse({
+    key: "notifications.read_aloud",
+    scope: "person",
+    selector: "select",
+    range: { options: ["off", "urgent", "all-brief"] },
+    default: "off",
+    label: "Read notices aloud",
+    help: "Your companion can say a short notice out loud on the screen or robot you used last. Never while you are talking, in quiet hours, or more than 3 times in 10 minutes.",
+    level: "basic",
+    lives_in: "person.notifications",
+    copy: {
+      does: "Reads a short notice aloud in your companion's voice on your own screen or robot.",
+      options: { off: "Nothing is read aloud.", urgent: "Only urgent notices are read aloud.", "all-brief": "Every short notice is read aloud." },
+    },
+    honoured_by: ["home"],
+  }),
 ];

@@ -17,6 +17,7 @@ import { openCalendarSessionFor, openReplyCheckClient } from "@/lib/accounts/ses
 import { sweepNowPlaying } from "@/lib/music/nowPlaying";
 import { startLiveArtSweep } from "@/lib/companionArtCheck";
 import { registerCompanionNotificationResolver } from "@/lib/companionsApp";
+import { registerNoticeReadAloud } from "@/lib/noticeReadAloud";
 import { reconcileInterruptedPackJobs } from "@/lib/companionPackMaker";
 import { reconcileInterruptedEditJobs } from "@/lib/imageEdit";
 import { sweepStalePresence } from "@/lib/handoff";
@@ -350,6 +351,7 @@ ensureCoreJob("packages.warm", "every:15m");
 // scheduled job could ever try to trigger() one.
 registerAllPackageNotificationTypes();
 registerCompanionNotificationResolver();
+registerNoticeReadAloud();
 // PROJECT-PKGTYPE-01: every bundled `kind: "project"` package's own
 // manifest + plan.json becomes a real, registered project type before
 // the first turn could ever offer start_project.

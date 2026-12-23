@@ -36,6 +36,10 @@ import { getSettingValueForPerson, getHouseholdSettingValue } from "@/lib/settin
 import { sendTelegramMessage } from "@/lib/telegramChannel";
 import { barkConfigured, sendBarkMessage } from "@/lib/barkChannel";
 import { speakerAgeBand } from "@/lib/ageBand";
+/** Installed at startup by noticeReadAloud, which imports this module (a direct import would be a cycle). */
+type NoticeSpeaker = (type: NotificationType, recipient: PersonRow, line: string, now: Date) => unknown;
+let noticeSpeaker: NoticeSpeaker | null = null;
+export function registerNoticeSpeaker(next: NoticeSpeaker | null): void { noticeSpeaker = next; }
 import { listActivePeople } from "@/lib/access";
 import { getNotificationType, type NotificationChannel, type NotificationType } from "@/lib/notificationTypes";
 import { issueDeviceCommand } from "@/lib/deviceCommands";
@@ -343,6 +347,7 @@ async function deliver(type: NotificationType, recipient: PersonRow, text: strin
       try { if (closedPushNeeded(pushDevices.length, null, now.getTime())) void sendClosedPush(recipient.id, pushDevice.deviceId, 1).catch((error) => console.warn(`[notifications] closed browser push failed: ${(error as Error).message}`)); }
       catch (error) { console.warn(`[notifications] closed browser push failed: ${(error as Error).message}`); }
     }
+    noticeSpeaker?.(type, recipient, text, now);
     if (channels.includes("robot")) {
       if (!BYPASS_NOTIFICATION_TYPES.has(type.id)) noteUnprompted(recipient.id);
       const robots = db.select({ id: devices.id }).from(devices)

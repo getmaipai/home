@@ -41,6 +41,7 @@
   "notifications.house.sound_event.telegram",
   "notifications.house.sound_event_alarm.telegram",
   "notifications.mail.reply_arrived.telegram",
+  "notifications.read_aloud",
   "notifications.remind.due.bark",
   "notifications.remind.due.telegram",
   "notifications.timer.done.bark",
