@@ -1949,6 +1949,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnContext.ts` | worryingConversation, effectiveBand, sensitiveAllowed, isReferenceUrl, referenceFields, asksHowKnown |
 | `backend/src/lib/turnEnd.ts` | scoreEdgePartial, UNFINISHED_BELOW, SENTENCE_END_COMMIT_S, isFinishedSentence, predictTurnEnd |
 | `backend/src/lib/turnErrorDetail.ts` | canReadErrorDetail, turnOwnerId, turnErrorDetail, turnErrorDetailFrom, missingTurnErrorDetail, statsForViewer |
+| `backend/src/lib/turnGate.ts` | RATE_LIMIT_RESPONSE, gateTurnRequest |
 | `backend/src/lib/turnMachine/backbone.ts` | BACKBONE_CHARS, EXTRA_READ_CHARS, __setBackboneWriterForTests, choosePrompt, parseChosen, overlapChoice |
 | `backend/src/lib/turnMachine/bareCompare.ts` | startBareCompare |
 | `backend/src/lib/turnMachine/blockEvents.ts` | acceptPackageBlocks, blockEventsFor |
@@ -1986,7 +1987,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/turnNext.ts` | reportedServedModel, answeredByFor, conversationPersona, mentionedConversationPersona, runTurnNext, runTurnNextStream |
 | `backend/src/lib/turnMachine/warmup.ts` | turnWarmupPrompt, turnWarmupRequest |
 | `backend/src/lib/turnMachine/whisperLine.ts` | WHISPER_LINE, WHISPER_MODE_LINE, whisperLineFor |
-| `backend/src/lib/turnRequest.ts` | evidenceSchema, presentSchema, askAnswerSchema, parseTurnExtras, parseSourceDirection |
+| `backend/src/lib/turnRequest.ts` | evidenceSchema, presentSchema, askAnswerSchema, parseTurnExtras, parseSourceDirection, turnRequestSchema |
 | `backend/src/lib/turnShared.ts` | validateTurnInput, judgeStatusAtInsert, deriveCrisisResources, identityLine, PRIVACY_SENTENCE, PHOTO_IDENTITY_SENTENCE |
 | `backend/src/lib/turnSignal.ts` | adviceOf, EVERYDAY_IMPERATIVES, carriesNoTask, COMMAND_CONFIDENCE, fallbackSignal, classifyTurnSignal |
 | `backend/src/lib/turnStats.ts` | firstTokenFromGenerations, buildTurnStats |
