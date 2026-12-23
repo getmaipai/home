@@ -32,6 +32,12 @@ const HEALTH_RE = /\b(allergen\w*|diagnos\w+|therap\w+|surgery|surgical|injur\w+
 // Money: a dollar amount, or a money word. No bare "5k" (a race), no "afford" ("can't afford a boat" is a wish), "owe" only with an amount or a money word.
 const MONEY_RE = /(\$\s?\d|\b\d[\d,.]*\s?(?:dollars|bucks|usd)\b|\bowe[sd]?\s+(?:\w+\s+){0,2}?(?:\$?\d|money|dollars|rent|taxes|tax|debt|loan)|\b(?:salary|salaries|debts?|loans?|mortgage|income|paycheck|bankrupt\w*|credit score|net worth|rent|budget|banks?|banking|taxes|tax|savings|laid off)\b)/i;
 
+/** MEM-09: the health or money reason for a bare line of text, or null. The same words the review hold uses, for a caller with no subject. */
+export function riskyTextReason(text: string, isHealth: (text: string) => boolean): "health" | "money" | null {
+  if (isHealth(text) || HEALTH_RE.test(text)) return "health";
+  return MONEY_RE.test(text) ? "money" : null;
+}
+
 export interface RiskInput {
   text: string;
   /** The named subject the model gave, or null. */

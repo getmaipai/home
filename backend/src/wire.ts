@@ -1020,6 +1020,8 @@ export interface NotificationDeliveryView {
   action?: { kind: "open_screen"; screen: string } | { kind: "open_conversation"; conversationId: string } | null;
   toast: boolean;
   sender: { name: string; companion_id: string } | null;
+  /** MEM-09: plain buttons a notice carries, each wired to its own route. */
+  actions?: Array<"follow_through_off" | "follow_through_mute">;
 }
 
 // GET /api/dashboard (SHELL-01): mirrors lib/dashboard.ts's own Dashboard/

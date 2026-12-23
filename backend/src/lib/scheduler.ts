@@ -339,7 +339,7 @@ type CoreJobHandler = (row: JobRow) => void | Promise<void | CoreJobIdle>;
  * activity row. Such a job also writes no "running" row up front, so a tick that does work records one finished row. */
 export type CoreJobIdle = { idle: true };
 const IDLE: CoreJobIdle = { idle: true };
-const QUIET_CORE_JOBS = new Set(["notifications.deliver_held", "robot.offers.tick", "memory.embedding_retry", "memory.judge", "memory.hindsight", "news.full_text.prefetch", "stack.image_jobs", "talent.history.refresh", "voice.whisper_samples", "ratings.sweep"]);
+const QUIET_CORE_JOBS = new Set(["notifications.deliver_held", "robot.offers.tick", "memory.embedding_retry", "memory.judge", "memory.hindsight", "memory.follow_through", "news.full_text.prefetch", "stack.image_jobs", "talent.history.refresh", "voice.whisper_samples", "ratings.sweep"]);
 let talentShowsDuePromise: Promise<void> | null = null;
 export function isQuietCoreJob(job: string): boolean { return QUIET_CORE_JOBS.has(job); }
 const PERSON_BUSY_WINDOW_MS = 90_000;
@@ -359,6 +359,11 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
     const dispatched = dispatchRobotOffers();
     const views = sweepLiveViews();
     return closed.length === 0 && dispatched.sent.length === 0 && views.length === 0 ? IDLE : undefined;
+  },
+  // MEM-09: hourly so a notice skipped for quiet hours goes out when they end; the lib sends at most one a day per person.
+  "memory.follow_through": async () => {
+    const { runFollowThroughSweep } = await import("@/lib/memoryFollowThrough");
+    return (await runFollowThroughSweep()) === 0 ? IDLE : undefined;
   },
   "memory.maintenance": () => {
     const result = runMaintenance();

@@ -428,6 +428,8 @@ export interface NotificationDeliveryView {
    * `true` - toasting is the least surprising default. */
   toast: boolean;
   sender: { name: string; companion_id: string } | null;
+  /** MEM-09: plain buttons a notice carries, each wired to its own route (follow_through_off, follow_through_mute). */
+  actions?: Array<"follow_through_off" | "follow_through_mute">;
 }
 
 /** A coding alert's session id, validated so a bad value never lands in a screen path. */
@@ -469,6 +471,7 @@ function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDe
     ...(summaryConversation ? { action: { kind: "open_conversation" as const, conversationId: summaryConversation } } : {}),
     toast: getNotificationType(row.typeId)?.toast ?? true,
     sender,
+    ...(row.typeId === "memory.follow_through" ? { actions: ["follow_through_off" as const, "follow_through_mute" as const] } : {}),
   };
 }
 

@@ -238,6 +238,7 @@ registerScheduleReconcile();
 registerScheduleRecheck();
 ensureCoreJob("schedules.reconcile", "every:5m");
 ensureCoreJob("memory.maintenance", "every:1d");
+ensureCoreJob("memory.follow_through", "every:1h");
 ensureCoreJob("talent.life.tick", "every:1d");
 ensureCoreJob("talent.history.refresh", "every:1d");
 ensureCoreJob("talent.shows.due", "every:15m");

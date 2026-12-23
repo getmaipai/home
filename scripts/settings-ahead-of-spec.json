@@ -20,6 +20,8 @@
   "integrations.reply_guard_unlinked",
   "integrations.undo_retention_days",
   "mail.muted_senders",
+  "memory.follow_through.enabled",
+  "memory.follow_through.muted",
   "mail.muted_threads",
   "mail.reply_alerts",
   "mail.reply_delivery",

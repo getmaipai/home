@@ -26,6 +26,13 @@ describe("noticeToFeedItem", () => {
   });
 });
 
+describe("MEM-09 follow-up notice", () => {
+  test("carries the turn-off and stop-asking buttons only when the server lists them", () => {
+    expect(noticeToFeedItem(notice({ typeId: "memory.follow_through", actions: ["follow_through_off", "follow_through_mute"] })).followThroughActions).toBe(true);
+    expect(noticeToFeedItem(notice({ typeId: "memory.follow_through" })).followThroughActions).toBeUndefined();
+  });
+});
+
 describe("mergeFeed", () => {
   test("sorts job rows and notices together, newest first", () => {
     const out = mergeFeed([job({ id: "picture:1", at: iso(5000) }), job({ id: "picture:2", at: iso(100) })], [notice({ id: "n1", createdAt: iso(2000) })]);

@@ -2,6 +2,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { muteSenderFromAlert, muteThreadFromAlert } from "@/lib/accounts/muteFromAlert";
 import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
+import { muteFollowThroughItem, turnOffFollowThrough } from "@/lib/memoryFollowThrough";
 import { listPending, listHistory, markRead, dismiss, dismissMany } from "@/lib/notifications";
 import { closedPushPublicKey, saveClosedPushDevice, removeClosedPushDevice, noteClosedPushPresence } from "@/lib/closedBrowserPush";
 import { isAdultRole } from "@/lib/audience";
@@ -51,6 +52,7 @@ const NotificationSchema = z.object({
   subjectTurnId: z.string().nullable(),
   subjectJobId: z.string().nullable().optional(),
   memoryIds: z.array(z.string()).nullable(),
+  actions: z.array(z.enum(["follow_through_off", "follow_through_mute"])).optional(),
   toast: z.boolean(),
 });
 
@@ -202,4 +204,32 @@ notificationsRoutes.openapi(dismissManyRoute, (c) => {
   // {error: string} body on failure, never a thrown Error.
   if (!result.ok) return c.json({ error: result.error }, 500);
   return c.json(result.value, 200);
+});
+
+const followThroughOffRoute = createRoute({
+  method: "post",
+  path: "/follow-through/off",
+  tags: ["Notifications"],
+  summary: "Turn off the gentle follow-up notices for the signed-in person",
+  middleware: [requireAuth] as const,
+  responses: { 200: { content: { "application/json": { schema: z.object({ enabled: z.literal(false) }) } }, description: "Switched off." }, ...errorResponses({ 401: "Not signed in" }) },
+});
+notificationsRoutes.openapi(followThroughOffRoute, (c) => { turnOffFollowThrough(c.get("person")); return c.json({ enabled: false as const }, 200); });
+
+const followThroughMuteRoute = createRoute({
+  method: "post",
+  path: "/{id}/follow-through/mute",
+  tags: ["Notifications"],
+  summary: "Stop asking about the thing one of the signed-in person's own follow-up notices was about",
+  middleware: [requireAuth] as const,
+  request: { params: IdParamSchema },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "Muted." },
+    ...errorResponses({ 400: "Cannot mute from this notice", 401: "Not signed in", 404: "No such notice of yours" }),
+  },
+});
+notificationsRoutes.openapi(followThroughMuteRoute, (c) => {
+  const result = muteFollowThroughItem(c.get("person"), c.req.valid("param").id);
+  if (result.ok) return c.json({ ok: true as const }, 200);
+  return result.status === 404 ? c.json({ error: result.error }, 404) : c.json({ error: result.error }, 400);
 });
