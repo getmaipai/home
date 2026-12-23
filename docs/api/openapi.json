@@ -49120,7 +49120,16 @@
                       "days_since_care": {
                         "type": "integer",
                         "minimum": 0,
-                        "description": "Whole days since someone last cared for the bot (a pat on the head). Omitted when the bot does not know."
+                        "description": "Whole days since someone last cared for the bot (a pat on the head, or a conversation when the rule counts one). Omitted when the bot does not know."
+                      },
+                      "last_care": {
+                        "type": "string",
+                        "enum": [
+                          "pet",
+                          "talk",
+                          "none"
+                        ],
+                        "description": "Which care the bot counted last: pet (a pat on the head), talk (a conversation), none (nothing counted yet). Omitted when the bot does not know. It lets the companion say why the mood is what it is."
                       },
                       "reason": {
                         "type": "string",
