@@ -20,6 +20,9 @@ import { voicePreviewPlayer, type VoicePreviewState } from "@/lib/voice/voicePre
 import { lookKey } from "@/shell/pages/companionFlow/CreateCharacterStep";
 import { flowErrorText } from "@/shell/pages/companionFlow/errors";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
+import { DestructiveConfirm } from "@maipai/ui/src/primitives/DestructiveConfirm";
+import { useMakingAvailability } from "@/apps/chat/useMakingAvailability";
+import { PackSection } from "@/shell/pages/companionFlow/PackSection";
 import { TryItChat } from "@/shell/pages/companionFlow/TryItChat";
 import { PersonalityHistory } from "@/shell/pages/companionFlow/PersonalityHistory";
 
@@ -70,6 +73,13 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
   const [describeBusy, setDescribeBusy] = useState(false);
   const [palette, setPalette] = useState<string[]>([]);
   const pictureInput = useRef<HTMLInputElement>(null);
+  // COMP-18: the picture that was just drafted from can also be brought to life. Only an image can start a character; a video frame only drafts words.
+  const [lifeFile, setLifeFile] = useState<File | null>(null);
+  const [lifeStill, setLifeStill] = useState<string | null>(null);
+  const [lifeBusy, setLifeBusy] = useState(false);
+  const [lifeAsking, setLifeAsking] = useState(false);
+  const pictures = useMakingAvailability("image"), clips = useMakingAvailability("video");
+  const lifeReason = pictures.reason ?? clips.reason;
   const [draftDials, setDraftDials] = useState<{ formality: CompanionEditable["formality"]; complexity: CompanionEditable["complexity"]; engagement: CompanionEditable["engagement"]; filler_density: CompanionEditable["filler_density"] } | null>(null);
   const [pins, setPins] = useState<{ dials: string[]; examples: string[] }>({ dials: [], examples: [] });
   const [pinError, setPinError] = useState("");
@@ -159,7 +169,21 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
       setPalette(draft?.palette ?? []);
       setPersonality("custom");
       if (draft?.display_name) setPreviewName(draft.display_name);
+      setLifeFile(file.type.startsWith("image/") ? file : null); setLifeStill(null); setLifeAsking(false);
     } catch (e) { setError({ text: flowErrorText(e), back: null }); } finally { setDescribeBusy(false); if (pictureInput.current) pictureInput.current.value = ""; }
+  }
+  /** One press: keep the picture as the starting picture, then the existing talking-character job starts from it (PackSection takes over). */
+  async function bringToLife() {
+    if (!lifeFile) return;
+    setLifeBusy(true); setLifeAsking(false); setError({ text: "", back: null });
+    try {
+      const form = new FormData(); form.append("image", lifeFile);
+      const added = await api.uploadCompanionLook(companionId, form);
+      if (!added?.id) throw new ApiError(i18n._({ id: "That picture could not be added. Try again.", message: "That picture could not be added. Try again." }), 422);
+      await api.setCompanionLookRest(companionId, added.id);
+      await client.invalidateQueries({ queryKey: lookKey(companionId) });
+      setLifeStill(added.id);
+    } catch (e) { setError({ text: flowErrorText(e), back: null }); } finally { setLifeBusy(false); }
   }
   async function draftPersonality() {
     setDescribeBusy(true); setError({ text: "", back: null });
@@ -213,6 +237,10 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
           <Button variant="secondary" shape="pill" disabled={!describe.trim() || describeBusy || loading} onClick={() => void draftPersonality()}>{describeBusy ? i18n._({ id: "Drafting", message: "Drafting" }) : i18n._({ id: "Draft", message: "Draft" })}</Button>
           <input ref={pictureInput} type="file" hidden aria-label={i18n._({ id: "Choose a picture or short video", message: "Choose a picture or short video" })} accept="image/png,image/jpeg,image/webp,video/mp4" onChange={(event) => { const file = event.target.files?.[0]; if (file) void draftFromPicture(file); }} />
           <Button variant="outline" shape="pill" disabled={describeBusy || loading} onClick={() => pictureInput.current?.click()}>{i18n._({ id: "Make from a picture", message: "Make from a picture" })}</Button>
+          {lifeFile && !lifeStill ? (
+            <Button shape="pill" disabled={lifeBusy || describeBusy || loading || Boolean(lifeReason)} title={lifeReason ?? undefined} onClick={() => look.data?.rest ? setLifeAsking(true) : void bringToLife()}>{lifeBusy ? i18n._({ id: "Adding the picture", message: "Adding the picture" }) : i18n._({ id: "Bring it to life", message: "Bring it to life" })}</Button>
+          ) : null}
+          {lifeAsking ? <DestructiveConfirm message={i18n._({ id: "Use this picture as the starting picture?", message: "Use this picture as the starting picture?" })} detail={i18n._({ id: "It replaces the current starting picture, and the animations made from the old one are made again.", message: "It replaces the current starting picture, and the animations made from the old one are made again." })} confirmLabel={i18n._({ id: "Use this picture", message: "Use this picture" })} busyLabel={i18n._({ id: "Adding the picture", message: "Adding the picture" })} cancelLabel={i18n._({ id: "Keep the current one", message: "Keep the current one" })} busy={lifeBusy} onConfirm={() => void bringToLife()} onCancel={() => setLifeAsking(false)} /> : null}
           {palette.length ? <div className="flex items-center gap-2" aria-label={i18n._({ id: "Colours from the picture", message: "Colours from the picture" })}>{palette.map((hex) => <span key={hex} role="img" aria-label={hex} title={hex} className="size-6 rounded-full border border-border bg-(--swatch)" style={{ "--swatch": hex } as CSSProperties} />)}</div> : null}
           <Input aria-label={i18n._({ id: "Tagline", message: "Tagline" })} maxLength={80} value={tagline} onChange={(event) => setTagline(event.target.value)} placeholder={i18n._({ id: "A short description", message: "A short description" })} />
           {draftDials ? <div className="flex flex-col gap-3">{(["formality", "complexity", "engagement", "filler_density"] as const).map((key) => {
@@ -231,6 +259,7 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
                 options: choices?.options ?? [{ value: selectedValue, label: i18n._({ id: "Loading voices", message: "Loading voices" }) }], ...(choices ? {} : { disabledReason: i18n._({ id: "Loading voices", message: "Loading voices" }) }) }] }]}
             busy={generating || loading} onSubmit={() => void generate()} />
         </DialogSection>
+        {lifeStill ? <PackSection companionId={companionId} stillId={lifeStill} autoStart /> : null}
         <DialogSection title={i18n._({ id: "Style", message: "Style" })}>
           <div className="flex flex-col gap-3">
             <p className="text-sm font-medium">{i18n._({ id: "Dials", message: "Dials" })}</p>

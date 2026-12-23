@@ -26,7 +26,7 @@ const PAUSED = { kind: "failed", pid: null, alive: false, availability: "unavail
 const names = ["source", "clips", "track", "shapes", "emotion", "assemble", "validate", "install"] as const;
 const job = (extra: Partial<CompanionPackJob> = {}, done = 0): CompanionPackJob => ({ job: "j1", status: "running", stage: "clips", waiting_for: null, error: null, still_id: "v-1", shapes: "photo", stages: names.map((name, i) => ({ name, status: i < done ? "done" : "pending", reasons: [], report: null, stack_jobs: [] })), ...extra });
 
-function open(current: CompanionPackJob | null, image: unknown = READY) {
+function open(current: CompanionPackJob | null, image: unknown = READY, extra: { autoStart?: boolean; stillId?: string | null } = {}) {
   const calls = { start: [] as unknown[], approve: [] as string[], cancel: 0 };
   api.health = async () => ({ brain: "stack", voice: "stack", ok: true, uptimeSeconds: 1, sidecars: [], engines: { chat: READY, embed: READY, background: READY, voice: READY, image, video: READY } }) as never;
   api.companionPackJob = async () => { if (!current) throw new ApiError("No pack job.", 404); return current; };
@@ -34,7 +34,7 @@ function open(current: CompanionPackJob | null, image: unknown = READY) {
   api.approveCompanionPackStage = async (_id, stage) => { calls.approve.push(stage); return job({}, 3); };
   api.cancelCompanionPackJob = async () => { calls.cancel++; current = job({ status: "cancelled" }); return current; };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const view = render(<QueryClientProvider client={client}><WakeWordPersonContext.Provider value={{ role: "adult", age_band: "adult" } as never}><PackSection companionId="hc-one" stillId="v-1" /></WakeWordPersonContext.Provider></QueryClientProvider>);
+  const view = render(<QueryClientProvider client={client}><WakeWordPersonContext.Provider value={{ role: "adult", age_band: "adult" } as never}><PackSection companionId="hc-one" stillId={extra.stillId === undefined ? "v-1" : extra.stillId} {...(extra.autoStart ? { autoStart: true } : {})} /></WakeWordPersonContext.Provider></QueryClientProvider>);
   return { view, calls };
 }
 type View = ReturnType<typeof open>["view"];
@@ -112,4 +112,25 @@ test("a refused start shows Home's reason", async () => {
 test("a finished job says Done", async () => {
   const { view } = open(job({ status: "done", stage: null }, 8));
   await view.findByText(/^Done\./);
+});
+
+test("autoStart makes the talking character by itself, once, when no job exists", async () => {
+  const { calls } = open(null, READY, { autoStart: true });
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: false }]));
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  expect(calls.start.length).toBe(1);
+});
+
+test("autoStart leaves a job that already exists alone", async () => {
+  const { view, calls } = open(job({ status: "running" }, 2), READY, { autoStart: true });
+  await view.findByRole("status");
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  expect(calls.start).toEqual([]);
+});
+
+test("autoStart waits while pictures or video are paused", async () => {
+  const { view, calls } = open(null, PAUSED, { autoStart: true });
+  await waitFor(() => expect(btn(view, "Make a talking character").disabled).toBe(true));
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  expect(calls.start).toEqual([]);
 });

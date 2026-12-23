@@ -1,5 +1,5 @@
 import { i18n } from "@lingui/core";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@maipai/ui/src/ui/button";
 import { CharacterTile } from "@maipai/ui/src/primitives/CharacterTile";
@@ -35,7 +35,7 @@ export function packPercent(job: CompanionPackJob): number {
 }
 
 /** The Talking character section of the Animate screen: make a talking pack from the approved look, with the owner's two checks along the way. */
-export function PackSection({ companionId, stillId, reasonId }: { companionId: string; stillId: string | null; reasonId?: string }) {
+export function PackSection({ companionId, stillId, reasonId, autoStart = false }: { companionId: string; stillId: string | null; reasonId?: string; autoStart?: boolean }) {
   const client = useQueryClient();
   const pictures = useMakingAvailability("image"), clips = useMakingAvailability("video");
   const [error, setError] = useState("");
@@ -57,6 +57,13 @@ export function PackSection({ companionId, stillId, reasonId }: { companionId: s
   const reason = pictures.reason ?? clips.reason;
   const blocked = pictures.disabled || clips.disabled;
   const make = (restart: boolean) => { if (stillId) void act(() => api.startCompanionPackJob(companionId, { still_id: stillId, restart })); };
+  // One button elsewhere (Bring it to life) has already asked for this: start once, only when nothing exists yet and the engines are ready.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!autoStart || autoStarted.current || !stillId || blocked || busy || !query.isFetched || query.isError || job !== null) return;
+    autoStarted.current = true; setStarted(true); make(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart, stillId, blocked, busy, query.isFetched, query.isError, job]);
   const open = started || (job !== null && job.status !== "cancelled");
   const waiting = job?.status === "waiting_approval" ? job.waiting_for : null;
   const percent = job ? packPercent(job) : 0;

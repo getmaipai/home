@@ -7,7 +7,7 @@ import { CompanionShellViewer } from "@/lib/companionShells";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { CompanionFlowPage } from "@/shell/pages/companionFlow/CompanionFlowPage";
 
-const methods = ["companionPersonalityVersions", "settingsValues", "people", "companions", "editCompanion", "createCompanion", "describeCompanion", "describeCompanionPicture", "saveCompanion", "createCompanionDraft", "companionLook", "generateCompanionLook", "companionLookJob", "uploadCompanionLook", "restyleCompanionLook", "prepareCompanionLook", "approveCompanionLook", "deleteCompanion", "updateCompanion", "cancelCompanionLookJob", "completeCompanionLook", "companionStates", "getCompanionLookStyles"] as const;
+const methods = ["uploadCompanionLook", "setCompanionLookRest", "startCompanionPackJob", "companionPackJob", "health", "companionPersonalityVersions", "settingsValues", "people", "companions", "editCompanion", "createCompanion", "describeCompanion", "describeCompanionPicture", "saveCompanion", "createCompanionDraft", "companionLook", "generateCompanionLook", "companionLookJob", "uploadCompanionLook", "restyleCompanionLook", "prepareCompanionLook", "approveCompanionLook", "deleteCompanion", "updateCompanion", "cancelCompanionLookJob", "completeCompanionLook", "companionStates", "getCompanionLookStyles"] as const;
 const originals = Object.fromEntries(methods.map((key) => [key, api[key]]));
 afterEach(() => { cleanup(); Object.assign(api, originals); });
 
@@ -52,6 +52,72 @@ test("making from a picture prefills editable controls and shows the colours", a
   expect((view.getByLabelText("formality") as HTMLElement).textContent).toContain("casual");
   expect(view.getByTitle("#FF8800")).toBeTruthy();
   expect(view.getAllByText("Pip").length).toBeGreaterThan(0);
+});
+
+const READY_ENGINE = { kind: "none", pid: null, alive: true, availability: "ready" };
+function bringSetup(options: { rest?: string | null } = {}) {
+  const harness = open({ path: "/companions/hc-one/create?step=3", ...(options.rest ? { lookData: look({ versions: [version(options.rest)], rest: options.rest }) } : {}) });
+  const calls = { upload: [] as FormData[], rest: [] as string[], start: [] as unknown[] };
+  api.health = async () => ({ brain: "stack", voice: "stack", ok: true, uptimeSeconds: 1, sidecars: [], engines: { chat: READY_ENGINE, embed: READY_ENGINE, background: READY_ENGINE, voice: READY_ENGINE, image: READY_ENGINE, video: READY_ENGINE } }) as never;
+  api.describeCompanionPicture = async () => ({ draft: { display_name: "Pip", tagline: "A bright little explorer", formality: "casual", complexity: "simple", engagement: "curious", filler_density: "frequent", palette: [] }, source: "model" }) as never;
+  api.uploadCompanionLook = async (_id, form) => { calls.upload.push(form); return { id: "v-new" }; };
+  api.setCompanionLookRest = async (_id, versionId) => { calls.rest.push(versionId); return { rest: versionId, sheet_reset: false }; };
+  api.companionPackJob = async () => { throw new ApiError("No pack job.", 404); };
+  api.startCompanionPackJob = async (_id, body) => { calls.start.push(body); return { job: "j1", status: "running", stage: "source", waiting_for: null, error: null, still_id: body.still_id, shapes: "photo", stages: [], clips: [], preview: null } as never; };
+  return { ...harness, calls };
+}
+const choose = (view: ReturnType<typeof open>["view"], file: File) => fireEvent.change(view.getByLabelText("Choose a picture or short video"), { target: { files: [file] } });
+
+test("Bring it to life appears only after a picture was drafted, and one press adds it, sets it as the starting picture and starts the talking character", async () => {
+  const { view, calls } = bringSetup();
+  await view.findByLabelText("Choose a picture or short video");
+  expect(view.queryByRole("button", { name: "Bring it to life" })).toBeNull();
+  choose(view, new File([new Uint8Array([1, 2])], "pip.png", { type: "image/png" }));
+  const button = await view.findByRole("button", { name: "Bring it to life" });
+  fireEvent.click(button);
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-new", restart: false }]));
+  expect(calls.rest).toEqual(["v-new"]);
+  expect((calls.upload[0]!.get("image") as File).name).toBe("pip.png");
+});
+
+test("a short video draft has no Bring it to life button, since only a picture can start a character", async () => {
+  const { view } = bringSetup();
+  await view.findByLabelText("Choose a picture or short video");
+  choose(view, new File([new Uint8Array([1])], "clip.mp4", { type: "video/mp4" }));
+  await waitFor(() => expect((view.getByLabelText("Tagline") as HTMLInputElement).value).toBe("A bright little explorer"));
+  expect(view.queryByRole("button", { name: "Bring it to life" })).toBeNull();
+});
+
+test("a companion that already has a starting picture asks before the new picture replaces it", async () => {
+  const { view, calls } = bringSetup({ rest: "v-old" });
+  await view.findByLabelText("Choose a picture or short video");
+  choose(view, new File([new Uint8Array([1, 2])], "pip.png", { type: "image/png" }));
+  fireEvent.click(await view.findByRole("button", { name: "Bring it to life" }));
+  expect(calls.upload.length).toBe(0);
+  fireEvent.click(await view.findByRole("button", { name: "Use this picture" }));
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-new", restart: false }]));
+});
+
+test("an empty {} reply from the upload shows a plain line and starts nothing", async () => {
+  const { view, calls } = bringSetup();
+  api.uploadCompanionLook = async () => ({}) as never;
+  await view.findByLabelText("Choose a picture or short video");
+  choose(view, new File([new Uint8Array([1, 2])], "pip.png", { type: "image/png" }));
+  fireEvent.click(await view.findByRole("button", { name: "Bring it to life" }));
+  await view.findByText("That picture could not be added. Try again.");
+  expect(calls.rest).toEqual([]);
+  expect(calls.start).toEqual([]);
+});
+
+test("a refused upload shows Home's reason and starts nothing", async () => {
+  const { view, calls } = bringSetup();
+  api.uploadCompanionLook = async () => { throw new ApiError("That picture did not pass the age check.", 422); };
+  await view.findByLabelText("Choose a picture or short video");
+  choose(view, new File([new Uint8Array([1, 2])], "pip.png", { type: "image/png" }));
+  fireEvent.click(await view.findByRole("button", { name: "Bring it to life" }));
+  await view.findByText("That picture did not pass the age check.");
+  expect(calls.rest).toEqual([]);
+  expect(calls.start).toEqual([]);
 });
 
 test("an empty {} reply from the picture draft still renders editable defaults", async () => {
