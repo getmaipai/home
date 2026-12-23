@@ -861,6 +861,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/contentPolicy/dataSchema.ts` | policyWord, lanesSchema, floorsSchema |
 | `backend/src/lib/continue/providers.ts` | mediaContinueRows |
 | `backend/src/lib/continue/registry.ts` | CONTINUE_BUDGET, registerContinueProvider, continueRows |
+| `backend/src/lib/conversationExport.ts` | EXPORT_MAX_BYTES, parseExportFormat, exportFilename, renderConversationExport, exportConversation |
 | `backend/src/lib/conversationHistory.ts` | shownPicturesIn, turnOwnerId, applyHeardPrefix, __temporaryReplyForTests, outcomesForConversation, recentPersonOutcomes |
 | `backend/src/lib/conversationOpening.ts` | THREAD_WINDOW_DAYS, MOOD_WINDOW_DAYS, dayPartAt, sinceLastAt, conversationOpening, renderConversationOpening |
 | `backend/src/lib/conversationTitle.ts` | DEFAULT_CHAT_TITLE, provisionalTitleFrom, ensureProvisionalTitle, refreshProvisionalTitle, cleanTitle, generateConversationTitle |
