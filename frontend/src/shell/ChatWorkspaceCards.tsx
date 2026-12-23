@@ -17,7 +17,7 @@ export function ChatWorkspaceCards({ person }: { person: Person }) {
   const [draft, setDraft] = useState("");
   const [applyPlan, setApplyPlan] = useState<ApplyPlan | null>(null);
   const view = useQuery({ queryKey: ["code-session", sessionId], queryFn: () => codeApi.view(sessionId!), enabled: adult && !!sessionId, retry: false, refetchInterval: (q) => q.state.data && isBusy(q.state.data.session.state) ? 1000 : 6000 });
-  const transcript = useQuery({ queryKey: ["code-messages", sessionId], queryFn: async () => (await codeApi.messagePage(sessionId!, undefined, 50)).messages, enabled: adult && !!sessionId, retry: false, refetchInterval: 1000 });
+  const transcript = useQuery({ queryKey: ["code-messages", sessionId, "tail"], queryFn: async () => (await codeApi.messagePage(sessionId!, undefined, 50)).messages, enabled: adult && !!sessionId, retry: false, refetchInterval: 1000 });
   if (!adult || !sessionId || !view.data) return null;
   const messages: CodeMessage[] = transcript.data ?? [];
   const waiting = messages.flatMap((message) => message.parts).reverse().find((part) => part.type === "approval" && part.status === "pending" || part.type === "question" && part.answered === undefined);

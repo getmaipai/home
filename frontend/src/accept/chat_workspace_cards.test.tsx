@@ -54,6 +54,17 @@ describe("chat workspace cards", () => {
     await waitFor(() => expect(apply).toHaveBeenCalledWith("session-a"));
   });
 
+  test("a transcript window held by the workspace tabs under the shared key does not break the cards", async () => {
+    codeApi.view = mock(async () => ({ session, coding_notice: null, waiting: null, requests: [], queued_messages: [], queued: [] })) as unknown as typeof codeApi.view;
+    codeApi.messagePage = mock(async (): Promise<CodeMessagePage> => ({ messages: [{ id: "m1", seq: 1, role: "agent", created_at: "2026-12-22T00:00:00Z", parts: [{ type: "question", request_id: "q-9", question: "Still works?", options: [] }] } as never], has_earlier: false })) as unknown as typeof codeApi.messagePage;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // The workspace tabs keep the transcript as a window object under ["code-messages", id]; the cards must not read that entry as a list.
+    client.setQueryData(["code-messages", "session-a"], { messages: [], hasEarlier: false });
+    act(() => setChatWorkspace("session-a"));
+    const view = render(<QueryClientProvider client={client}><ChatWorkspaceCards person={{ age_band: "adult" }} /></QueryClientProvider>);
+    expect(await view.findByText("Still works?")).toBeTruthy();
+  });
+
   test("nothing waiting and no attached session render nothing", async () => {
     codeApi.view = mock(async () => ({ session, coding_notice: null, waiting: null, requests: [], queued_messages: [], queued: [] })) as unknown as typeof codeApi.view;
     codeApi.messagePage = mock(async (): Promise<CodeMessagePage> => ({ messages: [], has_earlier: false })) as unknown as typeof codeApi.messagePage;

@@ -96,6 +96,8 @@ function lastUserText(messages: ChatModelRunOptions["messages"], includeQuote = 
 }
 
 export interface ChatModelAdapterDeps {
+  /** CODE-STEP6B: in a conversation that holds a coding workspace, plain text goes straight to the workspace queue. True means it was sent there, so the model turn never runs. */
+  workspaceSend?(text: string): Promise<boolean>;
   onDraftSent?(): void;
   onConnection?(state: { phase: "online" | "dropped" | "reconnecting" | "resumed"; attempt?: number; resumedTokens?: number }): void;
   onReplyState?(state: "waiting" | "responding" | "ready" | "error" | "idle"): void;
@@ -291,6 +293,10 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
         : undefined;
       const text = typedText || (documentPayloads.length > 0 ? "Please read the attached document." : audioAttachments.length > 0 ? "Please listen to the attached audio." : videoAttachment ? "What is in this video?" : undefined);
       if (!text && !imageAttached && documentPayloads.length === 0 && audioAttachments.length === 0) return;
+      if (typedText && !quote && !imageAttached && documentPayloads.length === 0 && audioAttachments.length === 0 && !videoAttachment && await deps.workspaceSend?.(typedText)) {
+        deps.onReplyState?.("idle");
+        return;
+      }
       deps.onReplyState?.("waiting");
       const provisionalSpeaker = deps.getSelectedSpeaker?.();
       if (provisionalSpeaker) yield { metadata: { custom: { answered_by: provisionalSpeaker } } };

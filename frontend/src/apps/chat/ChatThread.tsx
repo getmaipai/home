@@ -107,7 +107,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   const queryClient = useQueryClient();
   const [todoVisible, setTodoVisible] = useState(true);
   const [, setCommandNotice] = useState<string | null>(null);
-  const workspaceTranscript = useQuery({ queryKey: ["code-messages", workspaceSessionId], queryFn: async () => (await codeApi.messagePage(workspaceSessionId!, undefined, 50)).messages, enabled: ageBand === "adult" && Boolean(workspaceSessionId), refetchInterval: 1000 });
+  const workspaceTranscript = useQuery({ queryKey: ["code-messages", workspaceSessionId, "tail"], queryFn: async () => (await codeApi.messagePage(workspaceSessionId!, undefined, 50)).messages, enabled: ageBand === "adult" && Boolean(workspaceSessionId), refetchInterval: 1000 });
   const workspacePlan = useMemo(() => [...(workspaceTranscript.data ?? [])].reverse().flatMap((message) => message.parts).find((part) => part.type === "plan"), [workspaceTranscript.data]);
   const workspaceCommands = useMemo<ThreadSlashCommand[] | undefined>(() => {
     if (ageBand !== "adult" || temporary || !workspaceSessionId) return undefined;

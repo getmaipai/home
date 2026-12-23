@@ -3,6 +3,7 @@ import { i18n } from "@lingui/core";
 // thinking indicator, welcome, reasoning group, sources and message footer),
 // moved verbatim out of ChatPage.tsx (SHARED-THREAD-01). ChatThread.tsx
 // hands them to the kit Thread.
+import { ChatWorkspaceQueue } from "@/shell/ChatWorkspaceQueue";
 import { useMakingAvailability } from "@/apps/chat/useMakingAvailability";
 import { useReplyFeedbackForm } from "@/apps/chat/chatFeedbackDialog";
 import { starterGreeting } from "@/apps/chat/starterGreeting";
@@ -289,6 +290,7 @@ export function ChatMessageQueue() {
       ) : null}
       {backgroundRuns.length > 0 ? <BackgroundInbox runs={backgroundRuns} calm size="comfortable" /> : null}
       <ChatComputerStops />
+      <ChatWorkspaceQueue />
       {/* A model download is shown once, by the shell install strip at the bottom of the page, never here. */}
       <ChatQueueRow />
     </>

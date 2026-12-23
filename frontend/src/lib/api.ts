@@ -1559,6 +1559,15 @@ export const api = {
     request<Conversation>(`/api/conversations/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ companion_id: companionId }) }),
   setConversationWorkspace: (id: string, sessionId: string | null) =>
     request<Conversation>(`/api/conversations/${encodeURIComponent(id)}/workspace`, { method: "PUT", body: JSON.stringify({ session_id: sessionId }) }),
+  /** CODE-STEP6B: the conversation's own workspace queue (the routes check the person and the workspace). */
+  workspaceSend: (id: string, text: string) =>
+    request<{ turn_id?: string; tier?: string; queued_message_id?: string; position?: number }>(`/api/conversations/${encodeURIComponent(id)}/workspace/queue`, { method: "POST", body: JSON.stringify({ text }) }),
+  workspaceQueue: (id: string) =>
+    request<{ queued: { id: string; text: string }[]; waiting: { turn_id: string; line: unknown } | null }>(`/api/conversations/${encodeURIComponent(id)}/workspace/queue`),
+  workspaceCancel: (id: string, messageId: string) =>
+    request<{ ok: true }>(`/api/conversations/${encodeURIComponent(id)}/workspace/queue/${encodeURIComponent(messageId)}`, { method: "DELETE" }),
+  workspaceSendNow: (id: string, messageId: string) =>
+    request<{ ok: true }>(`/api/conversations/${encodeURIComponent(id)}/workspace/queue/${encodeURIComponent(messageId)}/now`, { method: "POST" }),
   setConversationPlacement: (id: string, placement: "chat" | "side") =>
     request<Conversation>(`/api/conversations/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ placement }) }),
   resumeConversation: (id: string) => request<Conversation>(`/api/conversations/${encodeURIComponent(id)}/resume`, { method: "POST" }),
