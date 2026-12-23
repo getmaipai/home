@@ -8,6 +8,7 @@ import {
 import { eq, and, isNull } from "drizzle-orm";
 import { conversationTurns, conversations } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
+import { originalSourceOf } from "@/lib/memoryVoice";
 import { newMemoryRecordId } from "@/lib/memoryId";
 import { MemoryRecord } from "@maipai/spec/gen/ts/memory-record.js";
 import { detectCredential, CREDENTIAL_SAFE_MESSAGE } from "@/lib/memoryContentPolicy";
@@ -31,7 +32,9 @@ function vectorToBuffer(vector: readonly number[]): Buffer {
 /** The companion of the conversation a turn-sourced record came from: a string,
  * null (a chat with no companion), or undefined when `source` is not a chat
  * turn (typed, imported, household), which no companion filter applies to. */
-export function companionOfSource(source: string): string | null | undefined {
+export function companionOfSource(rawSource: string): string | null | undefined {
+  // HOME-08: a memory promoted to a note keeps the turn it came from inside its pointer.
+  const source = originalSourceOf(rawSource);
   const row = db
     .select({ companionId: conversations.companionId })
     .from(conversationTurns)

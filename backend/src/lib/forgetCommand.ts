@@ -34,6 +34,7 @@ import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { db, sqlite } from "@/db";
 import { conversationTurns, memoryRecords } from "@/db/schema";
 import { forgetByIds } from "@/lib/memory";
+import { originalSourceOf, originalSourceSql, sourceIn } from "@/lib/memoryVoice";
 import { deleteEpisodesForTurns } from "@/lib/episodes";
 import { nextHlc } from "@/lib/hlc";
 import { tokenize } from "@/lib/text";
@@ -124,7 +125,7 @@ function activeRecordsOf(turnIds: string[]): RecordRow[] {
   return db
     .select({ id: memoryRecords.id, text: memoryRecords.text, source: memoryRecords.source })
     .from(memoryRecords)
-    .where(and(inArray(memoryRecords.source, turnIds), eq(memoryRecords.status, "active"), isNull(memoryRecords.deletedAt)))
+    .where(and(sourceIn(memoryRecords.source, turnIds), eq(memoryRecords.status, "active"), isNull(memoryRecords.deletedAt)))
     .all();
 }
 
@@ -169,7 +170,7 @@ function tombstone(actor: PersonRow, records: RecordRow[], turns: TurnRow[]): To
   if (forgotten.length === 0) return null;
   // Episodes go only once a record really went (the first review's
   // finding 7: a refusal must leave the transcript's episodes alone).
-  const sources = [...new Set(forgotten.map((r) => r.source))];
+  const sources = [...new Set(forgotten.map((r) => originalSourceOf(r.source)))];
   deleteEpisodesForTurns(sources);
   const unjudged = turns.filter((t) => sources.includes(t.id) && t.judgeStatus === null && t.source === "model").map((t) => t.id);
   const { swept, refused } = skipTurns(actor, unjudged);
@@ -225,7 +226,7 @@ function forgetTopic(actor: PersonRow, topic: string, topicWords: string[], curr
   const told = db
     .select({ id: memoryRecords.id, text: memoryRecords.text, source: memoryRecords.source, judgeStatus: conversationTurns.judgeStatus, turnSource: conversationTurns.source })
     .from(memoryRecords)
-    .innerJoin(conversationTurns, eq(memoryRecords.source, conversationTurns.id))
+    .innerJoin(conversationTurns, eq(originalSourceSql(memoryRecords.source), conversationTurns.id))
     .where(and(eq(conversationTurns.personId, actor.id), ne(conversationTurns.id, currentTurnId), eq(memoryRecords.status, "active"), isNull(memoryRecords.deletedAt)))
     .orderBy(desc(conversationTurns.createdAt))
     .all();
@@ -242,7 +243,7 @@ function forgetTopic(actor: PersonRow, topic: string, topicWords: string[], curr
     const whole = told.filter((r) => full(r.text));
     if (whole.length > 0) return whole;
     const some = told.filter((r) => partial(r.text));
-    return some.filter((r) => r.source === some[0]?.source);
+    return some.filter((r) => originalSourceOf(r.source) === originalSourceOf(some[0]?.source ?? ""));
   })();
   // The person's unjudged turns about the topic, by the same rule (the
   // judge would otherwise write the topic back after "Forgotten",
@@ -264,7 +265,7 @@ function forgetTopic(actor: PersonRow, topic: string, topicWords: string[], curr
   let done: Tombstoned | null = null;
   let refusedAll = false;
   if (chosen.length > 0) {
-    const turns: TurnRow[] = chosen.map((r) => ({ id: r.source, userText: "", judgeStatus: r.judgeStatus, source: r.turnSource }));
+    const turns: TurnRow[] = chosen.map((r) => ({ id: originalSourceOf(r.source), userText: "", judgeStatus: r.judgeStatus, source: r.turnSource }));
     done = tombstone(actor, chosen, turns);
     // A refusal is said at the end; the skips and the transcript still
     // happen (finding 8: a child's own unjudged turn about the dog was

@@ -65,6 +65,7 @@ import { maybeRememberCommitment, spokenSpeakerConfirmed } from "@/lib/openLoops
 import { getSettingValueForPerson } from "@/lib/settings";
 import { audienceBand } from "@/lib/audience";
 import { companionOfSource } from "@/lib/memoryIngestion";
+import { originalSourceOf, sourceIn } from "@/lib/memoryVoice";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { eq, and, or, isNull, isNotNull, notInArray, inArray, ne, asc, lt, desc, sql } from "drizzle-orm";
 import { hasEligibleClause, isEligibleClause } from "@/lib/turnSignal";
@@ -1256,10 +1257,10 @@ export function splitOwnWrites<C extends { record: { id: string; source: string 
   const fresh = candidates.filter((c) => !writtenIds.includes(c.record.id));
   if (hindsight) return { ownWrites: [], olderCandidates: fresh };
   const ownWrites = [
-    ...fresh.filter((c) => c.record.source === turnId),
+    ...fresh.filter((c) => originalSourceOf(c.record.source ?? "") === turnId),
     ...ownBySource.filter((row) => !fresh.some((c) => c.record.id === row.id)).map((row) => ({ record: row })),
   ];
-  return { ownWrites, olderCandidates: fresh.filter((c) => c.record.source !== turnId) };
+  return { ownWrites, olderCandidates: fresh.filter((c) => originalSourceOf(c.record.source ?? "") !== turnId) };
 }
 
 /** HINDSIGHT-LEARN-01: the second look's prompt. The same rules, no worked examples (a model shown one saves the example),
@@ -1974,7 +1975,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     const ownBySource = db
       .select({ id: memoryRecords.id, source: memoryRecords.source })
       .from(memoryRecords)
-      .where(and(eq(memoryRecords.source, turn.id), eq(memoryRecords.status, "active"), eq(memoryRecords.person, speaker.id)))
+      .where(and(sourceIn(memoryRecords.source, [turn.id]), eq(memoryRecords.status, "active"), eq(memoryRecords.person, speaker.id)))
       .all()
       .filter((row) => !writtenIds.includes(row.id));
     // memory-r2 D14: on a hindsight pass (opts.model set) rows from this turn are the first pass's facts, not the remember

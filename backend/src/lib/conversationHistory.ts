@@ -51,7 +51,7 @@ import { deleteAttachmentsForTurns } from "@/lib/attachments";
 import { trashFile } from "@/lib/libraryTrash";
 import { checkFolderFor } from "@/lib/chatFolders";
 import { db, sqlite } from "@/db";
-import { sealSavedProvenance } from "@/lib/memoryVoice";
+import { originalSourceOf, sealSavedProvenance, sourceIn } from "@/lib/memoryVoice";
 import { conversationTurns, conversations, codingSessions, people, memoryRecords, commands, openQuestions, relationships } from "@/db/schema";
 import { pruneTemporaryChatImages } from "@/lib/attachments";
 import { picturesWindowNote, storedImages } from "@/lib/chatImageNote";
@@ -2044,14 +2044,16 @@ export function savedFromTurnSource(turnId: string): string {
 function memoryIdsByTurn(turnIds: readonly string[]): Map<string, string[]> {
   // Only active records: one the person forgot (archived) no longer
   // belongs to the reply it came from (ELEMENTS-ADOPT-02 review).
-  const sources = [...turnIds, ...turnIds.map(savedFromTurnSource)];
-  const memRows =
-    turnIds.length > 0
-      ? db.select({ id: memoryRecords.id, source: memoryRecords.source }).from(memoryRecords).where(and(inArray(memoryRecords.source, sources), eq(memoryRecords.status, "active"))).all()
-      : [];
+  const memRows: { id: string; source: string }[] = [];
+  for (let i = 0; i < turnIds.length; i += 400) {
+    const chunk = turnIds.slice(i, i + 400);
+    const sources = [...chunk, ...chunk.map(savedFromTurnSource)];
+    memRows.push(...db.select({ id: memoryRecords.id, source: memoryRecords.source }).from(memoryRecords).where(and(sourceIn(memoryRecords.source, sources), eq(memoryRecords.status, "active"))).all());
+  }
   const byTurn = new Map<string, string[]>();
   for (const m of memRows) {
-    const turnId = m.source.startsWith(SAVED_FROM_TURN_PREFIX) ? m.source.slice(SAVED_FROM_TURN_PREFIX.length) : m.source;
+    const source = originalSourceOf(m.source);
+    const turnId = source.startsWith(SAVED_FROM_TURN_PREFIX) ? source.slice(SAVED_FROM_TURN_PREFIX.length) : source;
     const ids = byTurn.get(turnId) ?? [];
     ids.push(m.id);
     byTurn.set(turnId, ids);

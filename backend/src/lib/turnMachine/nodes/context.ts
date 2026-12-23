@@ -28,6 +28,8 @@ import { runSearchAssistShadow } from "@/lib/searchAssist/shadow";
 import { previousSearchAssistExchange } from "@/lib/searchAssist/history";
 import { runWeatherAssistShadow } from "@/lib/searchAssist/weatherAssist";
 import { recall, embedQueryForRecall, bumpUsage, list as listMemory } from "@/lib/memory";
+import { dropShownPointers, recallNoteItems } from "@/lib/notes/boundary";
+import { promotedNoteIdOf } from "@/lib/memoryVoice";
 import { getSynth } from "@/lib/synths";
 import { synthCard } from "@/lib/talent/life";
 import { buildProfileCard, profileItemFor } from "@/lib/memoryProfile";
@@ -582,7 +584,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // record recalled as a fact: one copy of a fact in the prompt, never two.
     const card = anonymous || memoryOff ? null : buildProfileCard(state.actor, now, { withholdSensitive, viewerCompanionId: conversation.companion_id ?? null });
     const cardLineIds = new Set((card?.lines ?? []).map((line) => line.id));
-    const matches = companionScoped
+    const eligible = companionScoped
       .filter((m) => m.forceInclude || m.score >= MEMORY_CONTEXT_MIN_SCORE)
       // THIN-0D: effectiveBand() treats an unidentified robot speaker as
       // the child band, so the household records it may see are the
@@ -590,8 +592,12 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       // band, which is not the speaker's).
       .filter((m) => !memoryOff && (!anonymous || m.record.child_disclosure === "child_ok"))
       // A fact already on the card is never injected again as a memory line.
-      .filter((m) => !cardLineIds.has(m.record.id))
-      .slice(0, MAX_MEMORY_SNIPPETS);
+      .filter((m) => !cardLineIds.has(m.record.id));
+    // HOME-08: a memory promoted to a note is a pointer, so the note is shown in its place; matching notes ride beside the memories,
+    // all inside the one MAX_MEMORY_SNIPPETS budget (notes never on a child, teen or unidentified turn: recallNoteItems).
+    const noteItems = recallNoteItems(state.actor, input.utterance, { ageBand, anonymous, memoryOff, withholdSensitive, surface: state.surface, sceneGate, voiceMatchDisagreed: state.voiceMatchDisagreed === true, queryVector: recallVector, include: eligible.map((m) => promotedNoteIdOf(m.record.source)).filter((id): id is string => id !== null) });
+    // A pointer memory gives way only to its note actually shown this turn; any other pointer recalls as the memory it is.
+    const matches = dropShownPointers(eligible, noteItems).slice(0, MAX_MEMORY_SNIPPETS - noteItems.length);
     // Every sliced match becomes a context item below, unconditionally
     // (no further filtering happens after this point) - so the matches
     // array itself is exactly "what reached the prompt," the same
@@ -610,8 +616,10 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
         // MEM-AUDIT-03: the injected line says whom the fact is about.
         about: aboutNameFor(r, state.actor),
         ...memoryCertainty(r.fact_confidence, r.created_at, now, ageBand, state.safety?.flagged === true),
+        ...(noteItems.length > 0 ? { recalledAs: "memory" as const } : {}),
       });
     }
+    items.push(...noteItems);
 
     // MEM-AUDIT-01: the card's own lines, after the memory items and ahead
     // of everything else in the block (the stable prefix's slot).

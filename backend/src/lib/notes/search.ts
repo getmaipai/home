@@ -1,11 +1,11 @@
-import { eq, notExists } from "drizzle-orm";
+import { and, desc, eq, notExists, or } from "drizzle-orm";
 import { db } from "@/db";
-import { noteChunks, noteEmbeddings } from "@/db/schema";
+import { noteChunks, noteEmbeddings, notes } from "@/db/schema";
 import { embed } from "@/lib/llm";
 import { bufferToVector, cosineSimilarity, vectorToBuffer } from "@/lib/memory";
 import { reciprocalRankFusion } from "@/lib/retrieval/rrf";
 import { listNotes, searchNotesLexical, type NoteResult } from "./store";
-import type { NotesActor } from "./access";
+import { visibleVaults, type NotesActor } from "./access";
 
 type Embedder = (texts: string[]) => Promise<unknown>;
 
@@ -42,6 +42,9 @@ function embedPayload(result: unknown): EmbedOk | null {
   return typeof payload.model === "string" && Array.isArray(payload.vectors) ? (payload as unknown as EmbedOk) : null;
 }
 
+/** Most embedding rows one search scores: a bound on the scan of a very large vault. */
+const EMBEDDING_SCAN_CAP = 5000;
+
 /** Hybrid notes search: lexical hits fused with vector hits via reciprocal
  * rank fusion. Without a queryVector the answer is exactly the lexical one. */
 export function searchNotes(
@@ -56,12 +59,18 @@ export function searchNotes(
 
   const allowed = listNotes(actor);
   const allowedById = new Map(allowed.map((n) => [n.id, n]));
-  const embeddingRows = db
+  // Only the actor's visible notes, newest note first, so another person's rows can never crowd the scan.
+  const vaultClauses = visibleVaults(actor).map((v) => and(eq(notes.vaultScope, v.scope), v.scope === "person" ? eq(notes.ownerPersonId, v.ownerPersonId!) : undefined));
+  const embeddingRows = vaultClauses.length === 0 ? [] : db
     .select({ chunkId: noteChunks.id, noteId: noteChunks.noteId, model: noteEmbeddings.model, vector: noteEmbeddings.vector })
     .from(noteEmbeddings)
     .innerJoin(noteChunks, eq(noteEmbeddings.chunkId, noteChunks.id))
-    .where(eq(noteEmbeddings.model, queryVector.model))
+    .innerJoin(notes, eq(noteChunks.noteId, notes.id))
+    .where(and(eq(noteEmbeddings.model, queryVector.model), or(...vaultClauses)))
+    .orderBy(desc(notes.mtime))
+    .limit(EMBEDDING_SCAN_CAP)
     .all();
+  if (embeddingRows.length >= EMBEDDING_SCAN_CAP) console.warn(`[notes] embedding scan cap of ${EMBEDDING_SCAN_CAP} rows reached; the oldest notes were not scored`);
 
   // One entry per note: its best chunk (highest cosine above zero).
   const bestByNote = new Map<string, { score: number; note: NoteResult }>();

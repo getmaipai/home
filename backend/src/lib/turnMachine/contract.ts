@@ -54,6 +54,8 @@ export interface ContextItem {
    * says it ("about Sage"): the record's subject's display name, else the
    * person it belongs to, else "the household". Set by nodes/context.ts. */
   about?: string;
+  /** HOME-08: where a recalled line came from, set only on a turn that recalled at least one note, so the model can say "from a note". */
+  recalledAs?: "memory" | "note";
   /** memory-r4 B2: a standing instruction from the person; the prompt repeats it next to their words. */
   standing?: boolean;
 }

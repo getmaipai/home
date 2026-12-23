@@ -107,12 +107,25 @@ export function indexNote(path: string, vault?: VaultRef): string {
   ensureVaultRepo(vaultRoot((globalThis as { __notesTestRoot?: string }).__notesTestRoot, vault));
   return indexFile(path, vault, new Set(), new Set());
 }
+// HOME-08 cost: every search used to read and hash every file of the vault. A vault whose files (path, size, mtime) and index row
+// count are unchanged since the last full pass is already indexed, so the pass is skipped: a stat per file instead of a read and a hash.
+const indexedSignature = new Map<string, string>();
+export function notesVaultSignature(files: string[], vault: VaultRef): string {
+  // ctime moves on every write and on a utimes call, so restoring an old mtime cannot hide a change. A file deleted since the
+  // listing (a concurrent undo) is left out; the full pass that follows handles it.
+  const stats = files.flatMap((path) => { try { const st = statSync(path); return [`${path}:${st.size}:${st.mtimeMs}:${st.ctimeMs}:${st.ino}`]; } catch { return []; } });
+  const count = (sqlite.query("SELECT count(*) AS n FROM notes WHERE vault_scope = ? AND owner_person_id IS ?").get(vault.scope, vault.scope === "person" ? vault.ownerPersonId ?? null : null) as { n: number }).n;
+  return `${count}|${stats.join("|")}`;
+}
 export function indexVault(vault: VaultRef): void {
   const root = (globalThis as { __notesTestRoot?: string }).__notesTestRoot;
   const dir = ensureVault(root, vault);
   const claimed = new Set<string>();
   const present = new Set<string>();
-  for (const path of markdownFiles(dir)) {
+  const files = markdownFiles(dir);
+  const signature = notesVaultSignature(files, vault);
+  if (indexedSignature.get(dir) === signature) return;
+  for (const path of files) {
     try { indexFile(path, vault, claimed, present); }
     catch (error) { console.warn(`[notes] skipped invalid file (${error instanceof Error ? error.message : "unknown error"})`); }
   }
@@ -121,6 +134,7 @@ export function indexVault(vault: VaultRef): void {
     removeIndex(row.id);
     db.delete(notes).where(eq(notes.id, row.id)).run();
   }
+  indexedSignature.set(dir, notesVaultSignature(files, vault));
 }
-export function rebuildIndex(vault: VaultRef): void { indexVault(vault); }
+export function rebuildIndex(vault: VaultRef): void { indexedSignature.delete(vaultRoot((globalThis as { __notesTestRoot?: string }).__notesTestRoot, vault)); indexVault(vault); }
 export function parseNote(raw: string): Parsed { return parse(raw); }

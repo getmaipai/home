@@ -27,7 +27,7 @@ import { deleteEpisodesForPerson, deleteEpisodesForTurns } from "@/lib/episodes"
 import { retireOrphanSubjects } from "@/lib/subjects";
 import { MemoryRecord } from "@maipai/spec/gen/ts/memory-record.js";
 import { canonicalKey, ingestMemory } from "@/lib/memoryIngestion";
-import { explicitSaveIds } from "@/lib/memoryVoice";
+import { explicitSaveIds, NOT_LIVE_POINTER_SQL, originalSourceOf, promotedNoteIdOf } from "@/lib/memoryVoice";
 import { getSettingValueForPerson, setValue } from "@/lib/settings";
 import { trigger } from "@/lib/notifications";
 import { memoryJudgeForgets } from "@/db/schema";
@@ -424,7 +424,7 @@ export function filterToCompanion<T extends { source: string; companionId?: stri
   if (viewerCompanionId === undefined || rows.length === 0) return rows;
   // PERCEPT-62: a person's fact that a bot heard is bound to that bot's companion when it is written; a companion-scope record is the companion's own life and has its own gate.
   rows = rows.filter((r) => r.scope === "companion" || !r.companionId || r.companionId === viewerCompanionId);
-  const sources = [...new Set(rows.map((r) => r.source))];
+  const sources = [...new Set(rows.map((r) => originalSourceOf(r.source)))];
   const owner = new Map<string, string | null>();
   for (let i = 0; i < sources.length; i += 400) {
     const chunk = sources.slice(i, i + 400);
@@ -436,7 +436,7 @@ export function filterToCompanion<T extends { source: string; companionId?: stri
       .all();
     for (const f of found) owner.set(f.turnId, f.companionId);
   }
-  return rows.filter((r) => !owner.has(r.source) || owner.get(r.source) === viewerCompanionId);
+  return rows.filter((r) => { const source = originalSourceOf(r.source); return !owner.has(source) || owner.get(source) === viewerCompanionId; });
 }
 
 export interface ListOptions {
@@ -1394,10 +1394,12 @@ export function supersede(
     return { ok: true, value: { old: same, created: same } };
   }
 
-  if (input.source?.startsWith("api:")) markTurnReviewed(old.source);
+  if (input.source?.startsWith("api:")) markTurnReviewed(originalSourceOf(old.source));
   // memory-r2 D7: a correction made in chat keeps the "saved" of the fact it replaces, so it does not start to fade.
   let newSource = input.source;
-  if (newSource && newSource !== old.source && !/^(api:|saved:|package:)/.test(newSource) && explicitSaveIds([{ id: old.id, source: old.source }]).has(old.id)) newSource = `saved:${newSource}`;
+  // HOME-08: a correction of a memory promoted to a note keeps the pointer (and the original source inside it).
+  if (promotedNoteIdOf(old.source)) newSource = old.source;
+  else if (newSource && newSource !== old.source && !/^(api:|saved:|package:)/.test(newSource) && explicitSaveIds([{ id: old.id, source: old.source }]).has(old.id)) newSource = `saved:${newSource}`;
 
   const created = remember(actor, {
     record_kind: old.recordKind as RememberInput["record_kind"],
@@ -1765,7 +1767,7 @@ export function runMaintenance(): { archived: number } {
   const expiredByValidTo = db
     .select({ id: memoryRecords.id, validTo: memoryRecords.validTo })
     .from(memoryRecords)
-    .where(and(eq(memoryRecords.status, "active"), isNotNull(memoryRecords.validTo), ne(memoryRecords.category, "event")))
+    .where(and(eq(memoryRecords.status, "active"), sql.raw(NOT_LIVE_POINTER_SQL), isNotNull(memoryRecords.validTo), ne(memoryRecords.category, "event")))
     .all()
     .filter((r) =>
       r.validTo!.length === 10
@@ -1787,7 +1789,7 @@ export function runMaintenance(): { archived: number } {
   const passedEvents = db
     .select({ id: memoryRecords.id, validTo: memoryRecords.validTo })
     .from(memoryRecords)
-    .where(and(eq(memoryRecords.status, "active"), eq(memoryRecords.category, "event"), isNotNull(memoryRecords.validTo)))
+    .where(and(eq(memoryRecords.status, "active"), sql.raw(NOT_LIVE_POINTER_SQL), eq(memoryRecords.category, "event"), isNotNull(memoryRecords.validTo)))
     .all()
     .filter((r) => {
       const endMs = validToEndMs(r.validTo);
@@ -1813,6 +1815,7 @@ export function runMaintenance(): { archived: number } {
       and(
         eq(memoryRecords.status, "active"),
         eq(memoryRecords.pinned, false),
+        sql.raw(NOT_LIVE_POINTER_SQL),
         eq(memoryRecords.category, "state"),
         isNull(memoryRecords.validTo),
         lt(memoryRecords.createdAt, stateCutoff),
@@ -1876,11 +1879,11 @@ export function supersedeInFavorOfExisting(oldId: string, existingId: string, cl
   const result = closeValidTo
     ? sqlite
         .query(
-          "UPDATE memory_records SET status = 'superseded', expired_at = ?, superseded_by = ?, valid_to = ?, hlc = ? WHERE id = ? AND status = 'active'",
+          `UPDATE memory_records SET status = 'superseded', expired_at = ?, superseded_by = ?, valid_to = ?, hlc = ? WHERE id = ? AND status = 'active' AND ${NOT_LIVE_POINTER_SQL}`,
         )
         .run(now, existingId, closeValidTo, nextHlc(), oldId)
     : sqlite
-        .query("UPDATE memory_records SET status = 'superseded', expired_at = ?, superseded_by = ?, hlc = ? WHERE id = ? AND status = 'active'")
+        .query(`UPDATE memory_records SET status = 'superseded', expired_at = ?, superseded_by = ?, hlc = ? WHERE id = ? AND status = 'active' AND ${NOT_LIVE_POINTER_SQL}`)
         .run(now, existingId, nextHlc(), oldId);
   return result.changes > 0;
 }

@@ -76,7 +76,11 @@ const SOURCE_LABEL: Record<Exclude<ContextItem["source"], "window" | "utterance"
  * fact bears on the message. `about` falls back to "the household" for
  * an item that reached here without one (a test-built item). */
 function renderMemoryLine(item: ContextItem): string {
+  // HOME-08: a recalled note says its date and "note", never whom it is about (a note is the person's own writing, not a fact about someone).
+  if (item.recalledAs === "note") return `(${[item.at ? item.at.slice(0, 10) : null, "note"].filter((p): p is string => p !== null).join(", ")}) ${item.text}`;
   const parts = [item.at ? item.at.slice(0, 10) : null, `about ${item.about ?? "the household"}`, item.certainty ? `certainty: ${item.certainty}` : null].filter((part): part is string => part !== null);
+  // HOME-08: a turn that recalled a note labels every recalled line "memory" or "note" inside the parentheses.
+  if (item.recalledAs) parts.push(item.recalledAs);
   return `(${parts.join(", ")}) ${item.text}`;
 }
 
