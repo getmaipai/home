@@ -26,6 +26,7 @@ import { UPTIME_TOOL_ID, runUptimeTool } from "@/lib/uptime/tool";
 import { PAPERLESS_TOOL_ID, runPaperlessTool } from "@/lib/paperless/tool";
 import { MEALIE_TOOL_ID, runMealieTool } from "@/lib/mealie/tool";
 import { SELF_KNOWLEDGE_TOOL_ID, runSelfKnowledgeTool } from "@/lib/selfKnowledgeTool";
+import { NOTES_TOOL_IDS, runNotesTool } from "@/lib/notes/tools";
 import { MAIL_TOOL_ID, runMailTool } from "@/lib/accounts/mailTool";
 import { CALENDAR_TOOL_ID, runCalendarTool } from "@/lib/accounts/calendarTool";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -697,6 +698,15 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     if (tool === SELF_KNOWLEDGE_TOOL_ID) {
       const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
       const outcome = await runSelfKnowledgeTool({ actor: state.actor, band: (isAdultBand(band) || isTeenBand(band) ? band : "child") as "adult" | "teen" | "child", args: args as Record<string, unknown>, callId });
+      outcomes.push(outcome);
+      if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
+      else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
+      continue;
+    }
+
+    if ((NOTES_TOOL_IDS as readonly string[]).includes(tool)) {
+      const foundConversation = state.conversationId ? (await import("@/lib/conversationHistory")).getConversation(state.actor, state.conversationId) : null;
+      const outcome = await runNotesTool({ actor: state.actor, tool, args: args as Record<string, unknown>, callId, turnId: state.turnId, surface: state.surface, ...(foundConversation?.ok ? { companionOf: foundConversation.value.companion_id } : {}) });
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });

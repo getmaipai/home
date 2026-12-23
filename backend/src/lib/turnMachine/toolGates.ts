@@ -44,6 +44,8 @@ import { mayUseClipVoices } from "@/lib/access";
 import { isDeviceConnected } from "@/lib/deviceCommands";
 import { getDeviceState } from "@/lib/deviceStates";
 import { isAdultRole, isChildBand, isTeenBand, isAdultBand } from "@/lib/audience";
+import { canReadNotes } from "@/lib/notes/access";
+import { NOTES_TOOL_IDS } from "@/lib/notes/tools";
 
 export interface TurnToolGateInput {
   conversationId?: string;
@@ -72,6 +74,8 @@ export interface TurnToolGateInput {
   /** MUSIC-STUDIO-EDIT: the newest band, album or song style card in the chat (left out: none). */
   musicObjectInThread?: () => MusicObjectRef | null;
 }
+
+const NOTES_INTENT_RE = /\b(?:note|notes|write\s+down|jot|journal|checklist|to-do\s+list|brain\s+dump|my\s+vault|remember\s+this)\b/i;
 
 interface LatchedToolGates {
   pictureEngineReady: boolean;
@@ -258,7 +262,8 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const assistantOk = !input.bare && !input.temporary && isAdultBand(input.band) && isAdultRole(input.actor.role) && input.surface === "chat";
   // PERCEPT-54: by structure alone (rule 1: the person's wording is never read): a non-bare turn that is not a child's. The tool answers only about the companion itself.
   const selfKnowledgeOk = !input.bare && !isChildBand(input.band);
-  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds, codeOk, lookNowOk, assistantOk, lookCameraOk, whoIsThatOk, identifyThingOk, investigateOk, selfKnowledgeOk, { paperlessOk, mealieOk }, { hasPicture: input.hasPictureInConversation === true || (input.imageCount ?? 0) > 0, songReference: musicBandOk, musicInConversation: musicEditOk || musicObjectRef !== null });
+  const notesOk = !isChildBand(input.band) && safeGate(() => canReadNotes({ id: input.actor.id, role: input.actor.role })) && NOTES_INTENT_RE.test(input.text);
+  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds, codeOk, lookNowOk, assistantOk, lookCameraOk, whoIsThatOk, identifyThingOk, investigateOk, selfKnowledgeOk, { paperlessOk, mealieOk, notesOk }, { hasPicture: input.hasPictureInConversation === true || (input.imageCount ?? 0) > 0, songReference: musicBandOk, musicInConversation: musicEditOk || musicObjectRef !== null });
   // FILM-ROUTING-02: one clip starts from one picture and refuses several (found 2026-11-12: the model kept choosing it for a commercial from four
   // photos). With several pictures attached and the film tool on offer, the single-clip tool is not offered, so the film tool is the video tool.
   const severalPictures = (input.imageCount ?? 0) > 1 && filmOk;

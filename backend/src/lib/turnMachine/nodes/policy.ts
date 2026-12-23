@@ -58,6 +58,8 @@ import { BROWSER_TOOL_ID, browserOutboundPrompt, browserSensitiveRefused } from 
 import { ASSISTANT_TOOL_ID, assistantVerdict } from "@/lib/assistant/tool";
 import { MAIL_TOOL_ID, mailEnvelopeFor } from "@/lib/accounts/mailTool";
 import { parseSendAllowlist, planMailWrite } from "@/lib/accounts/mailSend";
+import { NOTES_TOOL_IDS } from "@/lib/notes/tools";
+import { canReadNotes } from "@/lib/notes/access";
 import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
 import { resolveNamedRecipients, type ResolveNamedFailure } from "@/lib/accounts/contactsResolve";
 import { listAccounts } from "@/lib/accounts/store";
@@ -387,6 +389,12 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
   const plainRules: PlainRule[] = (() => { try { const rows = JSON.parse(String(getPersonSettingValue(state.actor, "approvals.plain_rules") ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
 
   for (const call of input.calls) {
+    if ((NOTES_TOOL_IDS as readonly string[]).includes(call.tool) && !canReadNotes({ id: state.actor.id, role: state.actor.role })) {
+      noteRefusal("not_available");
+      const notesRefusalProposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, callId: call.id ?? call.tool } };
+      entries.push({ proposal: notesRefusalProposal, decision: { allow: false, reason: "not_available" } });
+      continue;
+    }
     const connectorTool = call.tool.includes("__") ? (await approvedConnectorTools(turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) === "adult")).byWire.get(call.tool) : undefined;
     if (connectorTool) {
       const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);

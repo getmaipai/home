@@ -1,6 +1,7 @@
 import { and, desc, eq, gt, isNull, lt } from "drizzle-orm";
+import { createHash } from "node:crypto";
 import { db } from "@/db";
-import { toolUndo, scheduledJobs, lists } from "@/db/schema";
+import { toolUndo, scheduledJobs, lists, notes, noteChunks, noteLinks } from "@/db/schema";
 import { newToolUndoId } from "@/lib/id";
 import { cancelJob } from "@/lib/scheduler";
 import {
@@ -13,6 +14,10 @@ import { recordToolAudit } from "@/lib/toolAudit";
 import { nextHlc } from "@/lib/hlc";
 import type { CalendarUndo } from "@/lib/accounts/calendarSession";
 import type { PersonRow } from "@/types";
+import { readFileSync, writeFileSync, unlinkSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { indexVault } from "@/lib/notes/index";
+import { vaultPath, vaultRoot, type VaultScope } from "@/lib/notes/vault";
 
 export type UndoInverse =
   | { kind: "cancel_reminder"; id: string }
@@ -37,7 +42,9 @@ export type UndoInverse =
   /** CAL-WRITE-01: a calendar write's inverse. Async, so applyInverse returns false here and accounts/calWrite.ts runs it via session.applyUndo. */
   | { kind: "calendar_undo"; undo: CalendarUndo }
   /** MAIL-SEND-01b: a saved draft's inverse. Async, so applyInverse returns false here and accounts/mailSend.ts runs it via session.deleteDraft. */
-  | { kind: "mail_draft_undo"; accountId: string; draftId: string };
+  | { kind: "mail_draft_undo"; accountId: string; draftId: string }
+  | { kind: "note_create"; scope: VaultScope; ownerPersonId: string | null; path: string; title: string; noteId: string; contentHash: string }
+  | { kind: "note_append"; scope: VaultScope; ownerPersonId: string | null; path: string; title: string; previous: string; currentHash: string };
 
 /** How long an expired or used Undo row is kept before it is deleted (a late tap still gets "expired", not "none"). */
 const KEEP_AFTER_EXPIRY_MS = 60 * 60_000;
@@ -111,6 +118,46 @@ function mayTouchList(actor: PersonRow, listId: string): boolean {
 }
 
 function applyInverse(actor: PersonRow, inverse: UndoInverse, now: Date, runServiceCall?: (domain: string, service: string, data: Record<string, unknown>) => Promise<boolean>): boolean | Promise<boolean> {
+  if (inverse.kind === "note_create") {
+    const vault = { scope: inverse.scope, ownerPersonId: inverse.ownerPersonId } as const;
+    const path = vaultPath(undefined, vault, inverse.path);
+    if (!existsSync(path)) return false;
+    const current = readFileSync(path, "utf8");
+    if (createHash("sha256").update(current).digest("hex") !== inverse.contentHash) return false;
+    const dir = vaultRoot(undefined, vault);
+    // On a failed add or commit the note goes back on disk exactly as it was, the path leaves the index unstaged,
+    // and the vault is re-indexed so search finds it again. A throwing re-index must not hide the failure.
+    const restore = () => {
+      writeFileSync(path, current, "utf8");
+      try { Bun.spawnSync(["git", "reset", "-q", "--", inverse.path], { cwd: dir }); } catch {}
+      try { indexVault(vault); } catch {}
+    };
+    try { unlinkSync(path); indexVault(vault); } catch { restore(); return false; }
+    if (Bun.spawnSync(["git", "add", "-A"], { cwd: dir }).exitCode !== 0) { restore(); return false; }
+    const ok = Bun.spawnSync(["git", "-c", "user.name=MaiPai Home", "-c", "user.email=home@localhost", "commit", "--allow-empty", "-m", `undo: ${inverse.title}`, "--author", "MaiPai Home <home@localhost>"], { cwd: dir }).exitCode === 0;
+    if (!ok) restore();
+    return ok;
+  }
+  if (inverse.kind === "note_append") {
+    const vault = { scope: inverse.scope, ownerPersonId: inverse.ownerPersonId } as const;
+    const path = vaultPath(undefined, vault, inverse.path);
+    if (!existsSync(path)) return false;
+    if (createHash("sha256").update(readFileSync(path, "utf8")).digest("hex") !== inverse.currentHash) return false;
+    const beforeUndo = readFileSync(path, "utf8");
+    const dir = vaultRoot(undefined, vault);
+    // On a failed add or commit the pre-undo content returns to disk, the path leaves the index unstaged, and the
+    // vault is re-indexed. A throwing re-index must not hide the failure.
+    const restore = () => {
+      writeFileSync(path, beforeUndo, "utf8");
+      try { Bun.spawnSync(["git", "reset", "-q", "--", inverse.path], { cwd: dir }); } catch {}
+      try { indexVault(vault); } catch {}
+    };
+    try { writeFileSync(path, inverse.previous, "utf8"); indexVault(vault); } catch { restore(); return false; }
+    if (Bun.spawnSync(["git", "add", "-A"], { cwd: dir }).exitCode !== 0) { restore(); return false; }
+    const ok = Bun.spawnSync(["git", "-c", "user.name=MaiPai Home", "-c", "user.email=home@localhost", "commit", "--allow-empty", "-m", `undo: ${inverse.title}`, "--author", "MaiPai Home <home@localhost>"], { cwd: dir }).exitCode === 0;
+    if (!ok) restore();
+    return ok;
+  }
   if (inverse.kind === "house_restore") {
     if (!runServiceCall) return false;
     return (async () => {
