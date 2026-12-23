@@ -1277,6 +1277,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/memory.ts` | registerCompanionReadGate, registerCompanionWriteGate, canRead, validAt, EVENT_GRACE_DAYS, eventWithinGrace |
 | `backend/src/lib/memoryContentPolicy.ts` | CREDENTIAL_SAFE_MESSAGE, CREDENTIAL_REDACTION, detectCredential, hasDeclaredCredentialField, redactCredentials |
 | `backend/src/lib/memoryEvidence.ts` | EVIDENCE_MAX_CHARS, quoteIsInMessage, toolWriteEvidence |
+| `backend/src/lib/memoryFollowThrough.ts` | FOLLOW_THROUGH_TYPE, FOLLOW_THROUGH_REPEAT_DAYS, followThroughOn, pickFollowThroughItem, sendFollowThrough, turnOffFollowThrough |
 | `backend/src/lib/memoryForgotten.ts` | FORGOTTEN_MIN_COSINE, recordForgottenFact, recordForgottenText, isForgottenFact, clearForgottenFor |
 | `backend/src/lib/memoryFraming.ts` | MEMORY_SECTION_HEADER, MEMORY_TRUST_REMINDER, NOTHING_STORED_LINE |
 | `backend/src/lib/memoryId.ts` | newMemoryRecordId |
@@ -1286,7 +1287,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/memoryProfile.ts` | PROFILE_CARD_MAX_LINES, PROFILE_CARD_MAX_CHARS, STANDING_PREFIX, profileItemFor, profileCardRuleLine, isProfileCardCategory |
 | `backend/src/lib/memoryQuery.ts` | splitQueryClauses, mergeRecallMatches |
 | `backend/src/lib/memoryQuietAutoOff.ts` | QUIET_WINDOW_DAYS, QUIET_QUICK_DAYS, QUIET_MIN_DELETED, QUIET_OFF_MESSAGE, quietCounts, noteQuietForget |
-| `backend/src/lib/memoryReview.ts` | REVIEW_TTL_DAYS, riskReasonFor, holdForReview, expireReviewItems, listReview, acceptReview |
+| `backend/src/lib/memoryReview.ts` | REVIEW_TTL_DAYS, riskyTextReason, riskReasonFor, holdForReview, expireReviewItems, listReview |
 | `backend/src/lib/memoryReviewSwitch.ts` | reviewHoldEnabled, __setReviewHoldForTests |
 | `backend/src/lib/memoryRoom.ts` | readReclaim, runReclaim, capabilityView, readCapabilities, cannotRunJobs, cannotRunWhy |
 | `backend/src/lib/memoryShape.ts` | toMemoryRecord |

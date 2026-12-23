@@ -12222,6 +12222,16 @@
                           "type": "string"
                         }
                       },
+                      "actions": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "follow_through_off",
+                            "follow_through_mute"
+                          ]
+                        }
+                      },
                       "toast": {
                         "type": "boolean"
                       }
@@ -12334,6 +12344,16 @@
                         "nullable": true,
                         "items": {
                           "type": "string"
+                        }
+                      },
+                      "actions": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "follow_through_off",
+                            "follow_through_mute"
+                          ]
                         }
                       },
                       "toast": {
@@ -12457,6 +12477,16 @@
                       "nullable": true,
                       "items": {
                         "type": "string"
+                      }
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "follow_through_off",
+                          "follow_through_mute"
+                        ]
                       }
                     },
                     "toast": {
@@ -12815,6 +12845,119 @@
           },
           "500": {
             "description": "dismissMany() failed unexpectedly",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/follow-through/off": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Turn off the gentle follow-up notices for the signed-in person",
+        "responses": {
+          "200": {
+            "description": "Switched off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    }
+                  },
+                  "required": [
+                    "enabled"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/{id}/follow-through/mute": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Stop asking about the thing one of the signed-in person's own follow-up notices was about",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "notif-a1b2c3"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Muted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cannot mute from this notice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such notice of yours",
             "content": {
               "application/json": {
                 "schema": {
