@@ -294,6 +294,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/RobotCompanionChoices.tsx` | RobotCompanionChoices |
 | `frontend/src/apps/settings/RobotPasswordSection.tsx` | RobotPasswordRow, RobotPasswordSection |
 | `frontend/src/apps/settings/RobotSelfTests.tsx` | RobotSelfTests |
+| `frontend/src/apps/settings/RobotStatusHistory.tsx` | powerLine, RobotStatusHistory |
 | `frontend/src/apps/settings/RobotWifi.tsx` | RobotWifi |
 | `frontend/src/apps/settings/RoutingStatsSection.tsx` | RoutingStatsSection |
 | `frontend/src/apps/settings/SafetyChangesSection.tsx` | SafetyChangesSection |
@@ -1715,6 +1716,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotSoftware.ts` | compareSemver, robotSoftwareStatus, getRobotSoftware |
 | `backend/src/lib/robotSourceEvidence.ts` | DUPLEX_MAX_ALIGN_MS, MIN_AGREEING_SAMPLES, EMPTY_LOOKS_FOR_LOUDSPEAKER, SAME_PLACE_RAD, summarizeEvidence, makeEmptyDirections |
 | `backend/src/lib/robotSsh.ts` | RobotPasswordRotationError, ROTATE_COMMAND, readRobotHostKey, rotateRobotPassword |
+| `backend/src/lib/robotStatusHistory.ts` | ROBOT_HISTORY_KEEP_DAYS, ROBOT_HISTORY_SAMPLE_MS, ROBOT_HISTORY_ONLINE_MS, ROBOT_HISTORY_MAX_ROWS, noteRobotStateFrame, noteRobotCheckinStatus |
 | `backend/src/lib/robotTraceStages.ts` | ROBOT_STAGES |
 | `backend/src/lib/robotTurnTrace.ts` | turnTraceDir, timelineFile, turnTraceOn, startTurnTraceSweep, noteTurnWords, withoutWords |
 | `backend/src/lib/robotTvAssessment.ts` | assessTvSpeech |
