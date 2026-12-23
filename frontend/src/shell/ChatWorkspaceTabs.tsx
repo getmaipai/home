@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { memo, useCallback, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CodeMessage } from "@/apps/code/codeApi";
 import { codeApi } from "@/apps/code/codeApi";
@@ -7,7 +7,8 @@ import { useSessionStream } from "@/apps/code/useSessionStream";
 import { mergeMessages } from "@/apps/code/transcriptWindow";
 import { setChatWorkspaceTabs } from "./chatWorkspacePane";
 
-export function ChatWorkspaceTabs({ sessionId }: { sessionId: string }) {
+// Memoized: the shell page that hosts this re-renders on every published tabs array, and a fresh array per render would loop.
+export const ChatWorkspaceTabs = memo(function ChatWorkspaceTabs({ sessionId }: { sessionId: string }) {
   const queryClient = useQueryClient();
   const messages = useQuery({ queryKey: ["code-messages", sessionId], queryFn: async () => {
     const page = await codeApi.messagePage(sessionId, undefined, 50);
@@ -23,4 +24,4 @@ export function ChatWorkspaceTabs({ sessionId }: { sessionId: string }) {
     setChatWorkspaceTabs(sessionId, next);
   }, [panel.tabs, sessionId]);
   return null;
-}
+});
