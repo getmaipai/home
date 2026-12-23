@@ -21,6 +21,8 @@ const LONG_RUNNING: RegExp[] = [
   /^\/api\/(library\/uploads?|code\/import|conversations\/[^/]+\/workspace)\b/,
   // Searches that wait on the web.
   /^\/api\/(search\/(web-results|address)|setup\/search)\b/,
+  // Checks, restarts, scans and runs that wait on a machine, a model or the network (CHAT-15 call-site audit).
+  /^\/api\/(health-checks\/run|host\/(restart|engine\/restart|engines\/[^/]+\/restart)|engine-link\/host-key\/scan|price-watches\/[^/]+\/run|turn-schedules\/[^/]+\/run|files\/[^/]+\/recheck-audience|voice\/catalog\/select|talent\/synths\/[^/]+\/credits|setup\/plan|install\/plan|turn\/(prewarm|stream))\b/,
 ];
 
 export function isLongRunningPath(path: string): boolean {
