@@ -22,6 +22,7 @@
 // claim a regex would have to invent (RULES-AND-LEARNED-COMPONENTS.md's
 // "No hacky rules": understanding language is the model's job, and a
 // text reply here was never granted an action result to misrepresent).
+import { checkSelfClaims, selfClaimLogLine } from "@/lib/selfFacts";
 import { isQuestion } from "@/lib/askBackFatigue";
 import { analysisLead, assessReply, repairReply, repairTail, EMOJI_RE } from "@/lib/wellFormed";
 import { isCloserSentence } from "@/lib/guards";
@@ -794,7 +795,7 @@ function gateReasoning(input: OutputGateInput, band: AgeBand, actor: PersonRow, 
   return { reasoningOut: undefined, withheldFor: input.reasoningWithheldFor };
 }
 
-export const outputGateNode: Node<OutputGateInput, OutputGateOutput> = async (state, input) => {
+const outputGateInner: Node<OutputGateInput, OutputGateOutput> = async (state, input) => {
   // ENGINE-CONTRACT-03 (dev.md "U6 rerun ruling" (a)): checked on the
   // ORIGINAL text, before repairReply() below ever runs - that repair
   // assumes prose (a sentence terminator, balanced quotes) and reshapes
@@ -922,4 +923,14 @@ export const outputGateNode: Node<OutputGateInput, OutputGateOutput> = async (st
 
   const reasoning ={ emitted: reasoningOut !== undefined, withheld_for: withheldFor };
   return { outcome: { ok: true }, output: { refused: false, text: repaired, speech: speechOut, language: input.reply.language, sources: input.reply.sources, reasoningOut, reasoning } };
+};
+
+/** SELF-01: after the gate, a cheap list check on the delivered reply against this turn's self facts. It only logs counts and reason codes. */
+export const outputGateNode: Node<OutputGateInput, OutputGateOutput> = async (state, input, signal) => {
+  const result = await outputGateInner(state, input, signal);
+  if (!result.output.refused) {
+    const facts = state.context?.find((item) => item.id === "self-facts")?.text;
+    if (facts !== undefined) console.info(selfClaimLogLine(state.surface, checkSelfClaims(result.output.text, facts)));
+  }
+  return result;
 };

@@ -29,6 +29,7 @@ import type { PersonRow } from "@/types";
 import { promptSurfaceClassFor } from "@/lib/surfaceClass";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { companionVoiceBlock } from "@/lib/companionVoice";
+import { SELF_REPORT_RULES } from "@/lib/selfFacts";
 import { buildStablePrefix, BARE_SYSTEM_PROMPT, CONTINUATION_INSTRUCTION } from "@/lib/turnShared";
 import { redactCredentials } from "@/lib/memoryContentPolicy";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
@@ -306,6 +307,8 @@ export function contextToMessages(context: readonly ContextItem[], utterance: st
     userContent += `\n\nHow to answer this one: ${planLineForTurnMachine(plan, signal, promptSurfaceClass, persona.engagement)}`;
     // VOICE-OPENER-01: a short reaction or thinking sound may already have been spoken to the person, so the reply starts with its substance.
     if (promptSurfaceClass === "spoken") userContent += "\n\nA short reaction or thinking sound may already have been said aloud before your reply, so do not begin with one yourself (no Oh no, Hmm, Sure or Great as an opener); start with what you have to say.";
+    // SELF-01: the self facts are the only source for claims about yourself; the instruction sits outside the data wrapper.
+    if (context.some((item) => item.id === "self-facts")) userContent += `\n\n${SELF_REPORT_RULES}`;
     // ROBOT-VISION-01: the guidance for the camera block sits here, outside the untrusted data wrapper, so it is read as an instruction.
     if (context.some((item) => item.source === "camera")) userContent += "\n\nAbout the camera look above: it is all the robot knows about what it can see. Say only what it says, never claim to see more, name only the people listed as recognized and never name anyone else from how they look, and when it shows nothing or does not cover the question, say plainly that you cannot see that. Mention it only when it helps the answer.";
     // DUPLEX-06: the guidance sits outside the data wrapper too, so it is read as an instruction.

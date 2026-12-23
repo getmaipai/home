@@ -78,6 +78,8 @@ import { carriesCrisisSignal } from "@/lib/safety";
 import { librarySnapshotDate } from "@/lib/retrieval/referenceReader";
 import { resolvePageContext } from "@/lib/pageContext";
 import { listDevicesByKind, getDeviceById } from "@/lib/devices";
+import { renderSelfFactsBlock } from "@/lib/selfFacts";
+import { selfFactsForTurn } from "@/lib/selfFactsTurn";
 import { getRobotCheckin } from "@/lib/robotCheckin";
 import { getDeviceState } from "@/lib/deviceStates";
 import { robotMoodItems } from "@/lib/robotMood";
@@ -830,6 +832,11 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     if (song) {
       items.push({ id: "heard-song", text: heardSongContextLine(song, now.getTime()), source: "scene", subjects: [], disclosure: "child_ok" });
     }
+  }
+
+  // SELF-01: what the companion may say about itself this turn, each fact with its source and age. Every turn that reaches the model gets it.
+  if (!state.bare && !state.ephemeral) {
+    items.push({ id: "self-facts", text: renderSelfFactsBlock(selfFactsForTurn({ surface: state.surface, deviceId: state.deviceId, now: now.getTime(), asked: null })), source: "scene", subjects: [], disclosure: "child_ok" });
   }
 
   // DUPLEX-06: the part of the last spoken reply this person cut in on before hearing it, once, for the next turn only (memory only,
