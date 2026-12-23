@@ -92,7 +92,14 @@ describe("reaching the inbox and Scheduled", () => {
   test("the owner can open a task page from the shell", async () => {
     waiting = 0;
     start([]);
+    const view = open("/activity/tasks/errand-one");
+    expect(await view.findByRole("heading", { name: "Find a quiet kettle" })).toBeTruthy();
+  });
+
+  test("an older task link under reminders opens the same task page", async () => {
+    waiting = 0;
+    start([]);
     const view = open("/reminders/tasks/errand-one");
-    expect(await view.findByRole("heading", { name: "Task" })).toBeTruthy();
+    expect(await view.findByRole("heading", { name: "Find a quiet kettle" })).toBeTruthy();
   });
 });

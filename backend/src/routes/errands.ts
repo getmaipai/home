@@ -24,7 +24,9 @@ const rowSchema = z.object({
   call_sheet: z.object({ phone: z.string().nullable(), tel: z.string().nullable(), hours: z.string(), script: z.string(), outcome: z.string().nullable() }).nullable(),
   companion_id: z.string().nullable(),
 });
-const detailRowSchema = rowSchema.extend({ sources: z.array(z.object({ title: z.string(), url: z.string() })) });
+const questionSchema = z.object({ question: z.string(), asked_at: z.string(), answer: z.string().nullable(), answered_at: z.string().nullable() });
+// TASK-07: when each plan step finished (null while it has not) and every question the task asked, with its answer once given.
+const detailRowSchema = rowSchema.extend({ sources: z.array(z.object({ title: z.string(), url: z.string() })), step_times: z.array(z.string().nullable()), questions: z.array(questionSchema), updated_at: z.string() });
 const webSources = (row: ErrandRow) => row.found.filter((item) => item.url.startsWith("http://") || item.url.startsWith("https://")).map((item) => ({ title: item.title, url: item.url }));
 const view = (row: ErrandRow) => ({ id: row.id, goal: row.goal, status: row.status as "working", step: row.step, plan: row.planState?.steps ?? null, plan_progress: row.planState?.progress ?? null, result: row.result, question: row.question, choices: row.choices, link: row.link, error: row.error, call_sheet: row.callSheet ? { ...row.callSheet, tel: row.callSheet.phone ? `tel:${row.callSheet.phone}` : null } : null, created_at: row.createdAt, companion_id: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) ? row.companionId : null });
 const json = <T extends z.ZodTypeAny>(schema: T, description: string) => ({ content: { "application/json": { schema } }, description });
@@ -42,12 +44,11 @@ errandRoutes.openapi(createRoute({
 errandRoutes.openapi(createRoute({
   method: "get", path: "/{id}", tags: ["Errands"], summary: "One of my errands", middleware: [requireAuth] as const,
   request: { params: idParamSchema("id", "errand-abc123") },
-  responses: { 200: json(detailRowSchema, "The caller's own errand."), ...errorResponses({ 404: "No such errand" }), ...refusals },
+  responses: { 200: json(detailRowSchema, "The caller's own errand."), ...errorResponses({ 404: "No such errand, or not the caller's own (an owner or admin gets the same answer: rule 6a)" }), 401: refusals[401] },
 }), (context) => {
   const person = context.get("person");
-  if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
   const row = listErrands(person.id).find((item) => item.id === context.req.valid("param").id);
-  return row ? context.json({ ...view(row), sources: webSources(row) }, 200) : context.json({ error: "No errand like that." }, 404);
+  return row ? context.json({ ...view(row), sources: webSources(row), step_times: (row.planState?.steps ?? []).map((_, index) => row.planState?.step_done_at?.[index] ?? null), questions: row.planState?.asked ?? [], updated_at: row.updatedAt }, 200) : context.json({ error: "No errand like that." }, 404);
 });
 
 errandRoutes.openapi(createRoute({

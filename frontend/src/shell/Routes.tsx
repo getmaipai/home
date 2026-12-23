@@ -196,6 +196,8 @@ const SetupReviewPage = lazyNamed(loadSetupReviewPage, "SetupReviewPage");
 // MEDIA-POLISH-01: package app pages load on demand. They carry the schema interpreter, the kit Player and Media Chrome, which pushed
 // the Routes chunk past the 4 MiB service-worker precache ceiling (vite.config.ts, src/apps/setup/preview/bundle.test.ts).
 const loadRemindersPage = () => import("@/apps/reminders/RemindersPage").then((m) => ({ default: m.RemindersPage }));
+/** Task links sent before TASK-07 point at /reminders/tasks/:id; they open the task page under Activity. */
+function LegacyTaskRedirect() { const { id = "" } = useParams(); return <Navigate to={`/activity/tasks/${encodeURIComponent(id)}`} replace />; }
 const loadErrandTaskPage = () => import("@/apps/reminders/ErrandTaskPage").then((m) => ({ default: m.ErrandTaskPage }));
 const loadScheduledPage = () => import("@/apps/scheduled/ScheduledPage").then((m) => ({ default: m.ScheduledPage }));
 const RemindersPage = lazy(loadRemindersPage);
@@ -801,7 +803,8 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
           <Route path="household" element={<Navigate to="/reminders" replace />} />
           <Route path="household/coming-up" element={<Navigate to="/reminders" replace />} />
             <Route path="reminders" element={<Suspense fallback={<RouteFallback variant="list" />}><RemindersPage /></Suspense>} />
-            <Route path="reminders/tasks/:id" element={isOwnerOrAdminRole(person.role) || isAdultRole(person.role) ? <Suspense fallback={<RouteFallback variant="detail" />}><ErrandTaskPage /></Suspense> : <Navigate to="/" replace />} />
+            <Route path="activity/tasks/:id" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="detail" />}><ErrandTaskPage /></Suspense>} />
+            <Route path="reminders/tasks/:id" element={<LegacyTaskRedirect />} />
             <Route path="scheduled" element={<Suspense fallback={<RouteFallback variant="list" />}><ScheduledPage /></Suspense>} />
             <Route path="reminders/coming-up" element={<Navigate to="/reminders" replace />} />
             <Route path="notes" element={<Suspense fallback={<RouteFallback variant="list" />}><NotesPage person={person} /></Suspense>} />

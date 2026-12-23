@@ -65635,6 +65635,44 @@
                           "url"
                         ]
                       }
+                    },
+                    "step_times": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "nullable": true
+                      }
+                    },
+                    "questions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "question": {
+                            "type": "string"
+                          },
+                          "asked_at": {
+                            "type": "string"
+                          },
+                          "answer": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "answered_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "question",
+                          "asked_at",
+                          "answer",
+                          "answered_at"
+                        ]
+                      }
+                    },
+                    "updated_at": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -65652,7 +65690,10 @@
                     "created_at",
                     "call_sheet",
                     "companion_id",
-                    "sources"
+                    "sources",
+                    "step_times",
+                    "questions",
+                    "updated_at"
                   ]
                 }
               }
@@ -65668,18 +65709,8 @@
               }
             }
           },
-          "403": {
-            "description": "Errands are for adults.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "404": {
-            "description": "No such errand",
+            "description": "No such errand, or not the caller's own (an owner or admin gets the same answer: rule 6a)",
             "content": {
               "application/json": {
                 "schema": {

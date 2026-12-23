@@ -44,7 +44,7 @@ export function ErrandsView() {
       {query.data && rows.length === 0 ? <li className="py-3 text-muted-foreground">{i18n._({ id: "No errands yet. Home looks things up, asks you which, and never buys.", message: "No errands yet. Home looks things up, asks you which, and never buys." })}</li> : null}
       {rows.map((errand) => <li key={errand.id} className="grid gap-3 border-b py-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="m-0 min-w-0 break-words"><Link className="underline" to={`/reminders/tasks/${encodeURIComponent(errand.id)}`}>{errand.goal}</Link></p>
+          <p className="m-0 min-w-0 break-words"><Link className="underline" to={`/activity/tasks/${encodeURIComponent(errand.id)}`}>{errand.goal}</Link></p>
           <div className="flex items-center gap-2">
             <Badge variant={errand.status === "waiting" ? "secondary" : "outline"}>{stateLabel(errand)}</Badge>
             {errand.status === "working" || errand.status === "waiting" ? <Button variant="outline" disabled={act.busy} onClick={() => void act.run({ id: errand.id, action: "pause" })}>{i18n._({ id: "Pause", message: "Pause" })}</Button> : null}
@@ -58,7 +58,7 @@ export function ErrandsView() {
             <div><Button variant="outline" disabled={answer.busy} onClick={() => void answer.run({ id: errand.id, choice: index })}>{choice.title}</Button></div>
             {choice.detail ? <p className="m-0 text-supporting text-muted-foreground">{choice.detail}</p> : null}
           </div>)}
-          {errand.choices.length === 0 ? <Link className="underline" to={`/reminders/tasks/${encodeURIComponent(errand.id)}`}>{i18n._({ id: "Open task to answer", message: "Open task to answer" })}</Link> : null}
+          {errand.choices.length === 0 ? <Link className="underline" to={`/activity/tasks/${encodeURIComponent(errand.id)}`}>{i18n._({ id: "Open task to answer", message: "Open task to answer" })}</Link> : null}
         </div> : null}
         {errand.status === "done" && errand.link ? <a className="underline" href={errand.link} target="_blank" rel="noreferrer noopener">{i18n._({ id: "Open the page you picked", message: "Open the page you picked" })}</a> : null}
         {errand.call_sheet ? <div className="grid gap-2 rounded-md border p-3">

@@ -270,7 +270,7 @@ function errandItems(actor: PersonRow): ActivityItem[] {
   return listErrands(actor.id).filter((row) => isOpen(row.status)).map((row) => ({
     id: `errand:${row.id}`, source: "job" as const, state: row.status === "waiting" ? "attention" as const : row.status === "paused" ? "waiting" as const : "making" as const,
     title: oneLine(row.goal), line: row.status === "waiting" ? "This is waiting for your answer." : row.status === "paused" ? "Paused." : null,
-    percent: null, typicalMinutes: null, href: "/reminders", at: row.updatedAt,
+    percent: null, typicalMinutes: null, href: `/activity/tasks/${encodeURIComponent(row.id)}`, at: row.updatedAt,
     companion: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) ? { name: resolvePersona(row.companionId).display_name, companion_id: row.companionId } : null,
   }));
 }

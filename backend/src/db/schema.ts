@@ -3414,7 +3414,8 @@ export const errands = sqliteTable("errands", {
   provenance: text("provenance").notNull(),
   hlc: text("hlc").notNull(),
   companionId: text("companion_id"),
-  planState: text("plan_state", { mode: "json" }).$type<{ steps: string[]; progress: number; result: string | null } | null>(),
+  /** TASK-07: `step_done_at` and `asked` are additive JSON keys (no migration): when each step finished and every question with its answer. */
+  planState: text("plan_state", { mode: "json" }).$type<{ steps: string[]; progress: number; result: string | null; step_done_at?: string[]; asked?: { question: string; asked_at: string; answer: string | null; answered_at: string | null }[] } | null>(),
   result: text("result"),
 });
 

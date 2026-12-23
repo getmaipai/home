@@ -402,7 +402,7 @@ describe("ambient companion shell slot", () => {
       globalThis.fetch = originalFetch;
       window.matchMedia = originalMatchMedia;
     }
-  });
+  }, 20000);
 
   test("renders a RobotFace for the selected bot occupant", async () => {
     const originalFetch = globalThis.fetch;

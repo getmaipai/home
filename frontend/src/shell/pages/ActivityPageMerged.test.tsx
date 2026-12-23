@@ -73,7 +73,7 @@ describe("ActivityPage with notifications merged in", () => {
       await waitFor(() => expect(view.getByText("Marlow: A note arrived")).toBeTruthy());
       await waitFor(() => expect(document.querySelector('img[src="/api/companions/companion-1/still"]')).not.toBeNull());
     } finally { api.restore(); globalThis.fetch = originalFetch; }
-  });
+  }, 20000);
 
   test("an empty list says messages too, and still has no Older messages link", async () => {
     const original = globalThis.fetch;

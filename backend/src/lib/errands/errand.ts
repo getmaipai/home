@@ -183,7 +183,10 @@ export function answerTaskQuestion(personId: string, id: string, answer: string,
   const waitedMs = row.waitedMs + thisWait;
   // Only this wait is added: earlier ones already moved the deadline.
   const deadline = new Date(Date.parse(row.budget.deadline) + thisWait).toISOString();
-  return write(row, { status: "working", pendingAnswer: text, waitStartedAt: null, waitedMs, budget: { ...row.budget, deadline } });
+  const asked = row.planState?.asked ?? [];
+  const last = asked.length - 1;
+  const planState = row.planState && last >= 0 && asked[last]!.answer === null ? { ...row.planState, asked: asked.map((entry, index) => index === last ? { ...entry, answer: text, answered_at: now.toISOString() } : entry) } : row.planState;
+  return write(row, { status: "working", pendingAnswer: text, waitStartedAt: null, waitedMs, budget: { ...row.budget, deadline }, planState });
 }
 
 /** Slice 10: the person types how the call went. The hub dials nothing. */
@@ -224,7 +227,7 @@ async function buildCallSheet(row: ErrandRow, deps: ErrandDeps): Promise<CallShe
 }
 
 async function end(row: ErrandRow, status: "stopped" | "failed", error: string): Promise<void> {
-  if (write(row, { status, error, found: [] })) await trigger("errand.stopped", { link: `/reminders/tasks/${encodeURIComponent(row.id)}` }, { personId: row.personId });
+  if (write(row, { status, error, found: [] })) await trigger("errand.stopped", { link: `/activity/tasks/${encodeURIComponent(row.id)}` }, { personId: row.personId });
 }
 
 /** The model writes the search text, so check it before it leaves for the web. */
@@ -260,7 +263,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
       write(claimed, { planState: { steps, progress: 0, result: null }, step: "task_step" });
     } else if (claimed.step === "task_step") {
       const state = claimed.planState;
-      if (!state || state.progress >= state.steps.length) { if (write(claimed, { status: "done", step: "finish", result: state?.result ?? "Done." })) await trigger("errand.done", { link: `/reminders/tasks/${encodeURIComponent(claimed.id)}` }, { personId: claimed.personId }); return; }
+      if (!state || state.progress >= state.steps.length) { if (write(claimed, { status: "done", step: "finish", result: state?.result ?? "Done." })) await trigger("errand.done", { link: `/activity/tasks/${encodeURIComponent(claimed.id)}` }, { personId: claimed.personId }); return; }
       const current = state.steps[state.progress]!;
       let found = claimed.found;
       let result: string;
@@ -269,7 +272,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
         if (work.question?.trim()) {
           const question = work.question.trim().slice(0, 1000);
           if (gateText(claimed.personId, question).gate !== "passed") return end(claimed, "failed", "It could not write a question it can show you.");
-          if (write(claimed, { status: "waiting", question, pendingAnswer: null, waitStartedAt: (deps.now?.() ?? new Date()).toISOString() })) await trigger("errand.question", { link: claimed.companionId ? `/companions/${encodeURIComponent(claimed.companionId)}?tab=tasks` : "/companions?tab=tasks" }, { personId: claimed.personId });
+          if (write(claimed, { status: "waiting", question, pendingAnswer: null, waitStartedAt: (deps.now?.() ?? new Date()).toISOString(), planState: { ...state, asked: [...(state.asked ?? []), { question, asked_at: (deps.now?.() ?? new Date()).toISOString(), answer: null, answered_at: null }] } })) await trigger("errand.question", { link: claimed.companionId ? `/companions/${encodeURIComponent(claimed.companionId)}?tab=tasks` : "/companions?tab=tasks" }, { personId: claimed.personId });
           return;
         }
         if (work.search) {
@@ -291,7 +294,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
         if (parsed.question?.trim()) {
           const question = parsed.question.trim().slice(0, 1000);
           if (gateText(claimed.personId, question).gate !== "passed") return end(claimed, "failed", "It could not write a question it can show you.");
-          if (write(claimed, { status: "waiting", question, pendingAnswer: null, waitStartedAt: (deps.now?.() ?? new Date()).toISOString() })) await trigger("errand.question", { link: claimed.companionId ? `/companions/${encodeURIComponent(claimed.companionId)}?tab=tasks` : "/companions?tab=tasks" }, { personId: claimed.personId });
+          if (write(claimed, { status: "waiting", question, pendingAnswer: null, waitStartedAt: (deps.now?.() ?? new Date()).toISOString(), planState: { ...state, asked: [...(state.asked ?? []), { question, asked_at: (deps.now?.() ?? new Date()).toISOString(), answer: null, answered_at: null }] } })) await trigger("errand.question", { link: claimed.companionId ? `/companions/${encodeURIComponent(claimed.companionId)}?tab=tasks` : "/companions?tab=tasks" }, { personId: claimed.personId });
           return;
         }
         result = parsed.result;
@@ -299,7 +302,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
       if (gateText(claimed.personId, result).gate !== "passed") return end(claimed, "failed", "It could not write a result it can show you.");
       const progress = state.progress + 1;
       const notes = [...(state.result ? [state.result] : []), `${current}: ${result}`].join("\n");
-      write(claimed, { found, result: notes, planState: { ...state, progress, result: notes }, step: progress === state.steps.length ? "finish" : "task_step", pendingAnswer: null, question: null });
+      write(claimed, { found, result: notes, planState: { ...state, progress, result: notes, step_done_at: [...(state.step_done_at ?? []), (deps.now?.() ?? new Date()).toISOString()] }, step: progress === state.steps.length ? "finish" : "task_step", pendingAnswer: null, question: null });
     } else if (claimed.step === "finish" && claimed.planState) {
       const final = await completeBackground(await errandMessages(claimed.personId, [
         { role: "system", content: "Write one short, direct answer to the person's goal using only the completed step notes. Do not concatenate the notes. Mention uncertainty or gaps clearly. Take no action." },
@@ -314,7 +317,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
         if (report && gateText(claimed.personId, report).gate !== "passed") return end(claimed, "failed", "It could not write a result it can show you.");
         result = report ?? final.text;
       }
-      if (write(claimed, { status: "done", result, found: sources })) await trigger("errand.done", { link: `/reminders/tasks/${encodeURIComponent(claimed.id)}` }, { personId: claimed.personId });
+      if (write(claimed, { status: "done", result, found: sources })) await trigger("errand.done", { link: `/activity/tasks/${encodeURIComponent(claimed.id)}` }, { personId: claimed.personId });
     } else if (claimed.step === "look") {
       const searched = await guardedSearch(claimed, claimed.goal, person, deps);
       if (!searched) return;
@@ -333,7 +336,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
     } else if (claimed.step === "ask") {
       if (write(claimed, { status: "waiting" })) await trigger("errand.question", { link: claimed.companionId ? `/companions/${encodeURIComponent(claimed.companionId)}?tab=tasks` : "/companions?tab=tasks" }, { personId: claimed.personId });
     } else if (write(claimed, { status: "done", found: [], callSheet: await buildCallSheet(claimed, deps) })) {
-      await trigger("errand.done", { link: `/reminders/tasks/${encodeURIComponent(claimed.id)}` }, { personId: claimed.personId });
+      await trigger("errand.done", { link: `/activity/tasks/${encodeURIComponent(claimed.id)}` }, { personId: claimed.personId });
     }
   } catch (error) {
     console.error(`[errands] step ${claimed.step} failed: ${error instanceof Error ? error.message : "unknown"}`);

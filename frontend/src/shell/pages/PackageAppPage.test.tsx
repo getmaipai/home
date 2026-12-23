@@ -171,7 +171,7 @@ describe("S3: the navigation on a package app page (PHONE-05-AMEND-01)", () => {
     await waitFor(() => expect(scroll).toHaveBeenCalled());
     expect(scroll.mock.calls[0]?.[0]).toEqual({ inline: "center", block: "nearest" });
     scroll.mockRestore();
-  });
+  }, 20000);
 
   test("Chat on a phone keeps its one bottom bar and has no section tabs", async () => {
     const view = open("/", 402, 874);

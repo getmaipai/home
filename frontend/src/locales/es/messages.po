@@ -5198,6 +5198,11 @@ msgid "Back 10 seconds"
 msgstr "Retroceder 10 segundos"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:46
+msgid "Back to Activity"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/music/MusicPlayerBar.tsx:351
 msgid "Back to current line"
 msgstr ""
@@ -5207,11 +5212,6 @@ msgstr ""
 #, needs-review
 msgid "Back to draft"
 msgstr "Volver al borrador"
-
-#. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:25
-msgid "Back to errands"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:243
@@ -5355,7 +5355,7 @@ msgstr "Límite de almacenamiento de copias de seguridad (GB)"
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:292
+#: src/shell/Routes.tsx:294
 #, needs-review
 msgid "Backups"
 msgstr "Copias de seguridad"
@@ -6809,7 +6809,7 @@ msgstr "Charles"
 #: src/shell/pages/personAccessCopy.ts:7
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
-#: src/shell/Routes.tsx:662
+#: src/shell/Routes.tsx:664
 #, needs-review
 msgid "Chat"
 msgstr "Chat"
@@ -7031,7 +7031,7 @@ msgstr "Configuración del chat"
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:295
+#: src/shell/Routes.tsx:297
 #, needs-review
 msgid "Chat showcase"
 msgstr "Demo de chat"
@@ -8639,7 +8639,7 @@ msgstr "Comando"
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:293
+#: src/shell/Routes.tsx:295
 #, needs-review
 msgid "Commands"
 msgstr "Comandos"
@@ -9608,7 +9608,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "No se pudo eliminar esta voz. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:647
+#: src/shell/Routes.tsx:649
 #, needs-review
 msgid "Could not discard Incognito chats. Try again."
 msgstr "No se pudieron descartar los chats Incógnito. Inténtalo de nuevo."
@@ -10323,7 +10323,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:361
-#: src/shell/Routes.tsx:517
+#: src/shell/Routes.tsx:519
 #, needs-review
 msgid "Could not reach {name}. Try again."
 msgstr "No se pudo contactar a {name}. Inténtalo de nuevo."
@@ -11202,11 +11202,6 @@ msgstr "PIN o contraseña actual"
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:379
 msgid "Current price: {currency} {price}"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:31
-msgid "Current step"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -14244,7 +14239,7 @@ msgstr "Encuentra todo en tu hogar."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:310
-#: src/shell/Routes.tsx:517
+#: src/shell/Routes.tsx:519
 #, needs-review
 msgid "Find me"
 msgstr "Encuéntrame"
@@ -16278,8 +16273,8 @@ msgstr "Guarda lo que algunos descargados piden antes de comenzar."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:661
-#: src/shell/Routes.tsx:721
+#: src/shell/Routes.tsx:663
+#: src/shell/Routes.tsx:723
 #, needs-review
 msgid "Home"
 msgstr "Home"
@@ -18829,6 +18824,11 @@ msgid "It stops at once and needs a new code to connect again."
 msgstr "Se detiene al momento y necesita un código nuevo para volver a conectarse."
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:76
+msgid "It stops where it is. The pages it read are not kept."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AiJobCardView.tsx:24
 #, needs-review
 msgid "It takes {size}."
@@ -19052,6 +19052,7 @@ msgid "setting.storage.library.generated.mode.help"
 msgstr "Conservar generados, o avisar cuando el almacenamiento total esté lleno. Después de un día, eliminar los elementos más antiguos no fijados creados por Home. Los elementos fijados siempre permanecen."
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:79
 #: src/shell/pages/ActivityPage.tsx:239
 msgid "Keep going"
 msgstr ""
@@ -20356,7 +20357,7 @@ msgstr "Nivel: {toFixed} por ciento"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:664
+#: src/shell/Routes.tsx:666
 #, needs-review
 msgid "Library"
 msgstr "Biblioteca"
@@ -21250,7 +21251,7 @@ msgid "Loading synths"
 msgstr "Cargando compañías"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:29
+#: src/apps/reminders/ErrandTaskPage.tsx:51
 msgid "Loading task…"
 msgstr ""
 
@@ -22947,8 +22948,8 @@ msgstr ""
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:663
-#: src/shell/Routes.tsx:721
+#: src/shell/Routes.tsx:665
+#: src/shell/Routes.tsx:723
 #, needs-review
 msgid "Media"
 msgstr "Medios"
@@ -24431,7 +24432,7 @@ msgstr "Nueva alarma"
 #. js-lingui-explicit-id
 #: src/shell/chatSearch/ChatSearchResults.tsx:36
 #: src/shell/pages/ChatPage.tsx:1642
-#: src/shell/Routes.tsx:554
+#: src/shell/Routes.tsx:556
 #, needs-review
 msgid "New chat"
 msgstr "Chat nuevo"
@@ -27316,8 +27317,8 @@ msgid "Open {title}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:558
-#: src/shell/Routes.tsx:559
+#: src/shell/Routes.tsx:560
+#: src/shell/Routes.tsx:561
 msgid "Open a clip in the Studio first"
 msgstr ""
 
@@ -27333,7 +27334,7 @@ msgid "Open a song from your list, then choose Studio."
 msgstr "Abre una canción de tu lista y luego elige Estudio."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:556
+#: src/shell/Routes.tsx:558
 msgid "Open Activity"
 msgstr ""
 
@@ -27429,7 +27430,7 @@ msgid "Open in Studio"
 msgstr "Abrir en Estudio"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:555
+#: src/shell/Routes.tsx:557
 msgid "Open Library"
 msgstr ""
 
@@ -27490,13 +27491,13 @@ msgid "Open result"
 msgstr "Abrir resultado"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:41
+#: src/apps/reminders/ErrandTaskPage.tsx:69
 msgid "Open selected source"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/HousePage.tsx:46
-#: src/shell/Routes.tsx:557
+#: src/shell/Routes.tsx:559
 #, needs-review
 msgid "Open Settings"
 msgstr "Abrir Ajustes"
@@ -28081,7 +28082,7 @@ msgstr "Paul"
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:57
 #: src/apps/reminders/ErrandsView.tsx:50
-#: src/apps/reminders/ErrandTaskPage.tsx:27
+#: src/apps/reminders/ErrandTaskPage.tsx:50
 #: src/apps/scheduled/ScheduledPage.tsx:43
 #: src/apps/scheduled/ScheduledPage.tsx:44
 #: src/apps/scheduled/ScheduledPage.tsx:45
@@ -28246,7 +28247,7 @@ msgstr "Porcentaje del tamaño de texto normal. \"Predeterminado\" sigue tu elec
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:288
+#: src/shell/Routes.tsx:290
 #, needs-review
 msgid "Performance"
 msgstr "Rendimiento"
@@ -29070,7 +29071,7 @@ msgstr "Páginas de salud y medicina en lenguaje claro de la Biblioteca Nacional
 #: src/apps/chat/ChatThread.tsx:350
 #: src/apps/code/SessionTabs.tsx:106
 #: src/apps/code/useCodingPanel.tsx:34
-#: src/apps/reminders/ErrandTaskPage.tsx:31
+#: src/apps/reminders/ErrandTaskPage.tsx:53
 #: src/shell/ChatWorkspaceControls.tsx:42
 msgid "Plan"
 msgstr "Plan"
@@ -29085,11 +29086,6 @@ msgstr ""
 #, needs-review
 msgid "planned maintenance for {time}"
 msgstr "mantenimiento programado por {time}"
-
-#. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:42
-msgid "Planning"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:17
@@ -29815,6 +29811,11 @@ msgid "setting.chat.kv_cache_override.option_label.quantized"
 msgstr "Cuantizado"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:58
+msgid "Questions"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:53
 #, needs-review
 msgid "Questions and answers on cooking, repairs, gardens and computers."
@@ -30375,7 +30376,7 @@ msgstr "Rojo"
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
 #: src/shell/pages/MusicStudioView.tsx:201
-#: src/shell/Routes.tsx:559
+#: src/shell/Routes.tsx:561
 #, needs-review
 msgid "Redo"
 msgstr "Rehacer"
@@ -30963,7 +30964,7 @@ msgstr "Problemas de reparación"
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:290
+#: src/shell/Routes.tsx:292
 #, needs-review
 msgid "Repairs"
 msgstr "Reparaciones"
@@ -31408,7 +31409,7 @@ msgid "Restyle strength"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:40
+#: src/apps/reminders/ErrandTaskPage.tsx:68
 msgid "Result"
 msgstr ""
 
@@ -31424,7 +31425,7 @@ msgstr "Resultados copiados."
 #: src/apps/code/CodeThread.tsx:232
 #: src/apps/code/CodeThread.tsx:265
 #: src/apps/reminders/ErrandsView.tsx:51
-#: src/apps/reminders/ErrandTaskPage.tsx:28
+#: src/apps/reminders/ErrandTaskPage.tsx:49
 #: src/apps/scheduled/ScheduledPage.tsx:43
 #: src/apps/scheduled/ScheduledPage.tsx:44
 #: src/apps/scheduled/ScheduledPage.tsx:45
@@ -33432,7 +33433,7 @@ msgid "Semitones, -12 to 12. A negative number lowers the voice."
 msgstr "Semitonos, de -12 a 12. Un número negativo baja la voz."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:37
+#: src/apps/reminders/ErrandTaskPage.tsx:65
 #: src/shell/ChatWorkspaceCards.tsx:28
 #: src/shell/library/LibraryViewer.tsx:210
 #: src/shell/library/LibraryViewer.tsx:210
@@ -34050,7 +34051,7 @@ msgstr "Configurando tu IA"
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:47
-#: src/shell/Routes.tsx:721
+#: src/shell/Routes.tsx:723
 #, needs-review
 msgid "Settings"
 msgstr "Ajustes"
@@ -34373,7 +34374,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:623
+#: src/shell/Routes.tsx:625
 #, needs-review
 msgid "Show me around"
 msgstr "Muéstrame por dónde"
@@ -35210,7 +35211,6 @@ msgstr "Acciones de casa inteligente"
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:17
 #: src/apps/reminders/ErrandsView.tsx:36
-#: src/apps/reminders/ErrandTaskPage.tsx:23
 #: src/apps/reminders/PriceWatchesView.tsx:38
 #: src/apps/reminders/SmartListView.tsx:17
 #: src/apps/reminders/TaskSchedulesView.tsx:46
@@ -35649,7 +35649,7 @@ msgid "Source"
 msgstr "Fuente"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:32
+#: src/apps/reminders/ErrandTaskPage.tsx:57
 msgid "Sources"
 msgstr ""
 
@@ -36238,6 +36238,11 @@ msgid "Started {count, plural, one {# second} other {# seconds}} ago"
 msgstr "Empezó hace {count, plural, one {# segundo} other {# segundos}}"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:48
+msgid "Started {when}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:34
 msgid "Started the music check on {name}. It nods, listens, then dances if it hears a beat."
 msgstr ""
@@ -36385,7 +36390,7 @@ msgstr ""
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
-#: src/shell/Routes.tsx:291
+#: src/shell/Routes.tsx:293
 #, needs-review
 msgid "Status"
 msgstr "Estado"
@@ -36424,11 +36429,6 @@ msgstr "Tallos y herramientas"
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:16
 msgid "Step {current} of {total}"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:42
-msgid "Step {current} of {total}: {step}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -36517,7 +36517,7 @@ msgstr "Piedra"
 #: src/apps/chat/guidedSessionChip.tsx:60
 #: src/apps/clock/StopwatchTab.tsx:66
 #: src/apps/code/SessionView.tsx:188
-#: src/apps/reminders/ErrandTaskPage.tsx:29
+#: src/apps/reminders/ErrandTaskPage.tsx:51
 #: src/apps/scheduled/ScheduledPage.tsx:47
 #: src/apps/settings/PronunciationsEditor.tsx:68
 #: src/apps/settings/StackChanInstallDialog.tsx:146
@@ -36622,6 +36622,11 @@ msgid "Stop recording"
 msgstr "Detener grabación"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:80
+msgid "Stop task"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:222
 msgid "Stop these reply alerts?"
 msgstr ""
@@ -36629,6 +36634,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:222
 msgid "Stop this robot's installation."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:75
+msgid "Stop this task?"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -36732,7 +36742,7 @@ msgstr "Cronómetro en marcha"
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:287
+#: src/shell/Routes.tsx:289
 #, needs-review
 msgid "Storage"
 msgstr "Almacenamiento"
@@ -37183,7 +37193,6 @@ msgid "Tap to turn the sound on"
 msgstr "Toca para activar el sonido"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:23
 #: src/shell/pages/CompanionsPage.tsx:330
 #, needs-review
 msgid "Task"
@@ -37198,7 +37207,7 @@ msgid "Task list"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:29
+#: src/apps/reminders/ErrandTaskPage.tsx:51
 msgid "Task not found"
 msgstr ""
 
@@ -37878,7 +37887,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/shell/pages/UpdatesPage.tsx:276
 #: src/shell/pages/UpdatesPage.tsx:308
 #: src/shell/pages/UpdatesPage.tsx:311
-#: src/shell/Routes.tsx:517
+#: src/shell/Routes.tsx:519
 #: src/shell/sessionLockContext.tsx:124
 #, needs-review
 msgid "That did not work"
@@ -41468,7 +41477,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:452
-#: src/shell/Routes.tsx:339
+#: src/shell/Routes.tsx:341
 #, needs-review
 msgid "Turn trace"
 msgstr "Trazado de turnos"
@@ -41731,7 +41740,7 @@ msgid "Type what you want said. Add a tag like [sighs] where the voice should."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:36
+#: src/apps/reminders/ErrandTaskPage.tsx:64
 msgid "Type your answer"
 msgstr ""
 
@@ -41805,7 +41814,7 @@ msgstr "Entendió la solicitud"
 #: src/shell/pages/MusicLibrary.tsx:189
 #: src/shell/pages/MusicStudioView.tsx:148
 #: src/shell/pages/MusicStudioView.tsx:200
-#: src/shell/Routes.tsx:558
+#: src/shell/Routes.tsx:560
 #: src/shell/skip/SkipControls.tsx:22
 #, needs-review
 msgid "Undo"
@@ -42125,7 +42134,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:203
-#: src/shell/Routes.tsx:721
+#: src/shell/Routes.tsx:723
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""
@@ -42174,7 +42183,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:90
-#: src/shell/Routes.tsx:289
+#: src/shell/Routes.tsx:291
 #, needs-review
 msgid "Updates"
 msgstr "Actualizaciones"
@@ -42604,7 +42613,7 @@ msgstr ""
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:294
+#: src/shell/Routes.tsx:296
 #, needs-review
 msgid "Users"
 msgstr "Usuarios"
@@ -43283,7 +43292,6 @@ msgid "Waiting for the robot to report its networks."
 msgstr "Esperando a que el robot indique sus redes."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:33
 #: src/shell/pages/CompanionsPage.tsx:324
 #: src/shell/workStateWords.ts:14
 #, needs-review
@@ -44840,11 +44848,6 @@ msgid "Writing the MaiPai firmware. Do not unplug the StackChan."
 msgstr "Escribiendo el firmware de MaiPai. No desconectes el StackChan."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:42
-msgid "Writing the result"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/lib/draft/DraftControls.tsx:18
 msgid "Writing…"
 msgstr "Escribiendo…"
@@ -45384,7 +45387,7 @@ msgid "Your AI"
 msgstr "Tu IA"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:36
+#: src/apps/reminders/ErrandTaskPage.tsx:64
 #: src/shell/ChatWorkspaceCards.tsx:28
 msgid "Your answer"
 msgstr ""

@@ -65,6 +65,26 @@ describe("ActivityPage", () => {
     } finally { api.restore(); }
   });
 
+  test("a waiting task and a finished task open their own task page", async () => {
+    const api = mockActivity({ seenAt: null, dot: "none", items: [] });
+    const inner = globalThis.fetch;
+    const errand = (over: object) => ({ id: "errand-w", goal: "Find a kettle", status: "waiting", step: "task_step", plan: null, plan_progress: null, result: null, question: "Which size?", choices: [], sources: [], link: null, error: null, call_sheet: null, created_at: at(0), ...over });
+    globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => String(input).endsWith("/api/errands") ? Promise.resolve(Response.json([errand({}), errand({ id: "errand-d", goal: "Compare toasters", status: "done", question: null, result: "Done." })])) : inner(input, init)) as unknown as typeof fetch;
+    try {
+      const view = renderWithQueryClient(<MemoryRouter initialEntries={["/activity"]}><Routes><Route path="/activity" element={<ActivityPage />} /><Route path="/activity/tasks/:id" element={<p>Task page</p>} /></Routes></MemoryRouter>);
+      const needs = await view.findByRole("region", { name: "Needs you" });
+      await waitFor(() => expect(within(needs).getByText("Find a kettle")).toBeTruthy());
+      fireEvent.click(within(needs).getByRole("button", { name: "Open" }));
+      expect(await view.findByText("Task page")).toBeTruthy();
+      cleanup();
+      const again = renderWithQueryClient(<MemoryRouter initialEntries={["/activity"]}><Routes><Route path="/activity" element={<ActivityPage />} /><Route path="/activity/tasks/:id" element={<p>Task page</p>} /></Routes></MemoryRouter>);
+      const finished = await again.findByRole("region", { name: "Finished" });
+      await waitFor(() => expect(within(finished).getByText("Compare toasters")).toBeTruthy());
+      fireEvent.click(within(finished).getByRole("button", { name: "Open" }));
+      expect(await again.findByText("Task page")).toBeTruthy();
+    } finally { api.restore(); }
+  });
+
   test("shows the companion name on a companion started task", async () => {
     const api = mockActivity({ seenAt: null, dot: "attention", items: [item({ id: "errand:e1", source: "job", state: "attention", title: "Find a book", companion: { name: "Marlow", companion_id: "companion-1" } })] });
     try {

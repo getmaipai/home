@@ -31,5 +31,5 @@ test("a waiting errand shows its question and links to the task answer page when
   globalThis.fetch = mock(() => Promise.resolve(Response.json([waiting]))) as unknown as typeof fetch;
   const view = renderWithQueryClient(<MemoryRouter><ErrandsView /></MemoryRouter>);
   expect(await view.findByText("What time works for you?")).toBeTruthy();
-  expect(view.getByRole("link", { name: "Open task to answer" }).getAttribute("href")).toBe("/reminders/tasks/errand-1");
+  expect(view.getByRole("link", { name: "Open task to answer" }).getAttribute("href")).toBe("/activity/tasks/errand-1");
 });
