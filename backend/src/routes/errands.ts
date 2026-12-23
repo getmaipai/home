@@ -3,6 +3,7 @@ import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { isAdultRole } from "@/lib/audience";
 import { answerErrand, answerTaskQuestion, cancelErrand, createErrand, canControlErrand, listErrands, pauseErrand, readableErrand, recordCallOutcome, resumeErrand, type ErrandRow } from "@/lib/errands/errand";
+import { createErrandGrant, listErrandGrants, revokeErrandGrant } from "@/lib/errandGrants";
 import { LIVE_PERSONA_IDS } from "@/lib/personaIds";
 
 export const errandRoutes = apiRouter();
@@ -30,9 +31,10 @@ const rowSchema = z.object({
   /** True when the caller may pause, resume or stop it: its creator, or an owner for a household task. */
   can_control: z.boolean(),
 });
+const grantSchema = z.object({ id: z.string(), kind: z.literal("house_actions"), label: z.string(), scope: z.array(z.string()), uses_left: z.number(), uses_max: z.number(), expires_at: z.string(), state: z.enum(["live", "used_up", "expired", "revoked"]) });
 const questionSchema = z.object({ question: z.string(), asked_at: z.string(), answer: z.string().nullable(), answered_at: z.string().nullable() });
 // TASK-07: when each plan step finished (null while it has not) and every question the task asked, with its answer once given.
-const detailRowSchema = rowSchema.extend({ sources: z.array(z.object({ title: z.string(), url: z.string() })), step_times: z.array(z.string().nullable()), questions: z.array(questionSchema), step_actions: z.array(z.object({ step: z.number(), line: z.string(), read_back: z.string() })), page_reads: z.array(z.object({ step: z.number(), at: z.string(), where: z.string(), refused: z.string().nullable() })), updated_at: z.string() });
+const detailRowSchema = rowSchema.extend({ sources: z.array(z.object({ title: z.string(), url: z.string() })), step_times: z.array(z.string().nullable()), questions: z.array(questionSchema), step_actions: z.array(z.object({ step: z.number(), line: z.string(), read_back: z.string() })), page_reads: z.array(z.object({ step: z.number(), at: z.string(), where: z.string(), refused: z.string().nullable() })), house_grants: z.array(grantSchema), updated_at: z.string() });
 const webSources = (row: ErrandRow) => row.found.filter((item) => item.url.startsWith("http://") || item.url.startsWith("https://")).map((item) => ({ title: item.title, url: item.url }));
 const view = (row: ErrandRow, viewerId: string) => ({ household: row.visibility, mine: row.personId === viewerId, can_control: row.personId === viewerId || canControlErrand(viewerId, row), id: row.id, goal: row.goal, status: row.status as "working", step: row.step, plan: row.planState?.steps ?? null, plan_progress: row.planState?.progress ?? null, result: row.result, question: row.question, choices: row.choices, link: row.link, error: row.error, call_sheet: row.callSheet ? { ...row.callSheet, tel: row.callSheet.phone ? `tel:${row.callSheet.phone}` : null } : null, created_at: row.createdAt, companion_id: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) && row.personId === viewerId ? row.companionId : null });
 const json = <T extends z.ZodTypeAny>(schema: T, description: string) => ({ content: { "application/json": { schema } }, description });
@@ -54,7 +56,7 @@ errandRoutes.openapi(createRoute({
 }), (context) => {
   const person = context.get("person");
   const row = readableErrand(person.id, context.req.valid("param").id);
-  return row ? context.json({ ...view(row, person.id), sources: webSources(row), step_times: (row.planState?.steps ?? []).map((_, index) => row.planState?.step_done_at?.[index] ?? null), questions: row.planState?.asked ?? [], step_actions: row.planState?.acted ?? [], page_reads: (row.planState?.reads ?? []).map((item) => ({ step: item.step, at: item.at, where: item.where, refused: item.refused ?? null })), updated_at: row.updatedAt }, 200) : context.json({ error: "No errand like that." }, 404);
+  return row ? context.json({ ...view(row, person.id), sources: webSources(row), step_times: (row.planState?.steps ?? []).map((_, index) => row.planState?.step_done_at?.[index] ?? null), questions: row.planState?.asked ?? [], step_actions: row.planState?.acted ?? [], page_reads: (row.planState?.reads ?? []).map((item) => ({ step: item.step, at: item.at, where: item.where, refused: item.refused ?? null })), house_grants: row.personId === person.id ? listErrandGrants(person.id, row.id) : [], updated_at: row.updatedAt }, 200) : context.json({ error: "No errand like that." }, 404);
 });
 
 errandRoutes.openapi(createRoute({
@@ -106,3 +108,27 @@ for (const [action, summary, run] of [["pause", "Pause an errand", pauseErrand],
     return row ? context.json(view(row, person.id), 200) : context.json({ error: "No errand like that to change." }, 404);
   });
 }
+
+// HOME-03: what the person lets this free-form task do on the house, given at hand-off. Default none; adults only; revocable.
+errandRoutes.openapi(createRoute({
+  method: "post", path: "/{id}/house-grants", tags: ["Errands"], summary: "Let a task run named home scenes without asking", middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "errand-abc123"), body: { content: { "application/json": { schema: z.object({ scenes: z.array(z.string()).min(1).max(10), uses: z.number().int().optional(), expires_days: z.number().int().optional() }) } } } },
+  responses: { 201: json(grantSchema, "The grant."), ...errorResponses({ 400: "Not a usable grant", 404: "No such errand" }), ...refusals },
+}), (context) => {
+  const person = context.get("person");
+  if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
+  const body = context.req.valid("json");
+  const made = createErrandGrant({ person, errandId: context.req.valid("param").id, scope: body.scenes, ...(body.uses !== undefined ? { uses: body.uses } : {}), ...(body.expires_days !== undefined ? { expires_days: body.expires_days } : {}) });
+  if (made.ok) return context.json(made.grant, 201);
+  return context.json({ error: made.text }, made.reason === "no_errand" ? 404 : made.reason === "not_allowed" ? 403 : 400);
+});
+
+errandRoutes.openapi(createRoute({
+  method: "post", path: "/house-grants/{id}/revoke", tags: ["Errands"], summary: "Take back a house grant", middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "egrant-abc123") },
+  responses: { 200: json(z.object({ ok: z.literal(true) }), "Stopped."), ...errorResponses({ 404: "No such live grant" }), ...refusals },
+}), (context) => {
+  const person = context.get("person");
+  if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
+  return revokeErrandGrant(person.id, context.req.valid("param").id) ? context.json({ ok: true as const }, 200) : context.json({ error: "No live grant like that." }, 404);
+});

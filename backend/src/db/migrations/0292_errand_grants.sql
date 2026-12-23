@@ -1,0 +1,2 @@
+CREATE TABLE `errand_grants` (`id` text PRIMARY KEY NOT NULL, `person_id` text NOT NULL REFERENCES `people`(`id`) ON DELETE cascade, `errand_id` text NOT NULL REFERENCES `errands`(`id`) ON DELETE cascade, `kind` text NOT NULL, `scope` text NOT NULL, `uses_max` integer NOT NULL, `uses_left` integer NOT NULL, `expires_at` text NOT NULL, `revoked_at` text, `provenance` text NOT NULL, `hlc` text NOT NULL, `created_at` text NOT NULL, `updated_at` text NOT NULL);--> statement-breakpoint
+CREATE INDEX `errand_grants_errand_idx` ON `errand_grants` (`errand_id`);

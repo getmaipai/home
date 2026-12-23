@@ -3549,6 +3549,23 @@ export const taskGrants = sqliteTable("task_grants", {
   updatedAt: text("updated_at").notNull(),
 }, (t) => [index("task_grants_task_idx").on(t.taskId)]);
 
+/** HOME-03: what a person lets one free-form errand do on the house, without asking. `scope` is a JSON list of the scene names given at hand-off. */
+export const errandGrants = sqliteTable("errand_grants", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  errandId: text("errand_id").notNull().references(() => errands.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  scope: text("scope", { mode: "json" }).$type<string[]>().notNull(),
+  usesMax: integer("uses_max").notNull(),
+  usesLeft: integer("uses_left").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  revokedAt: text("revoked_at"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (t) => [index("errand_grants_errand_idx").on(t.errandId)]);
+
 /** TASK-05: one row per action a grant let a task do, in plain words, so the task page can list it and offer Undo. */
 export const taskGrantUses = sqliteTable("task_grant_uses", {
   id: text("id").primaryKey(),

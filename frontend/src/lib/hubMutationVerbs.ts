@@ -38,6 +38,7 @@ const COULD_NOT: Record<string, () => string> = {
   "make a code": () => i18n._({ id: "Could not make a code.", message: "Could not make a code." }),
   "unlink Telegram": () => i18n._({ id: "Could not unlink Telegram.", message: "Could not unlink Telegram." }),
   "start that errand": () => i18n._({ id: "Could not start that errand.", message: "Could not start that errand." }),
+  "stop allowing that": () => i18n._({ id: "Could not stop allowing that.", message: "Could not stop allowing that." }),
   "send your choice": () => i18n._({ id: "Could not send your choice.", message: "Could not send your choice." }),
   "change that errand": () => i18n._({ id: "Could not change that errand.", message: "Could not change that errand." }),
   "answer that errand": () => i18n._({ id: "Could not answer that errand.", message: "Could not answer that errand." }),

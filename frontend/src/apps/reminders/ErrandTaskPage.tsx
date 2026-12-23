@@ -10,6 +10,7 @@ import { Input } from "@maipai/ui/src/ui/input";
 import { api, type Errand } from "@/lib/api";
 import { formatRelative } from "@/lib/time";
 import { useHubMutation } from "@/lib/useHubMutation";
+import { notify } from "@/lib/notify";
 
 // TASK-07: one page per task at /activity/tasks/:id. It reads the one errand record (plan, step times, pages read, questions, result);
 // there is no second store. The runtime has no way to add an instruction to a running task, so there is no Steer control.
@@ -31,6 +32,7 @@ export function ErrandTaskPage() {
   const query = useQuery({ queryKey, queryFn: () => api.errand(id), refetchInterval: 15_000 });
   const refresh = async () => { await Promise.all([client.invalidateQueries({ queryKey }), client.invalidateQueries({ queryKey: ["errands"] }), client.invalidateQueries({ queryKey: ["activity-errands"] })]); };
   const action = useHubMutation({ verb: "change that errand", mutationFn: (kind: "pause" | "resume" | "cancel") => api.errandAction(id, kind), onSuccess: refresh });
+  const revoke = useHubMutation({ verb: "stop allowing that", mutationFn: (grantId: string) => api.revokeErrandHouseGrant(grantId), onSuccess: async () => { notify.success(i18n._({ id: "Stopped. This task will ask you before it acts on the house.", message: "Stopped. This task will ask you before it acts on the house." })); await refresh(); } });
   const [answer, setAnswer] = useState("");
   const [confirmStop, setConfirmStop] = useState(false);
   const reply = useHubMutation({ verb: "answer that errand", mutationFn: (body: { answer?: string; choice?: number }) => body.answer !== undefined ? api.answerTask(id, body.answer) : api.answerErrand(id, body.choice ?? 0), onSuccess: async () => { setAnswer(""); await refresh(); } });
@@ -51,6 +53,9 @@ export function ErrandTaskPage() {
           {task.can_control !== false && (task.status === "working" || task.status === "waiting") ? <Button variant="outline" disabled={action.busy} onClick={() => void action.run("pause")}>{i18n._({ id: "Pause", message: "Pause" })}</Button> : null}
           {task.can_control !== false && isOpen(task.status) ? <Button variant="outline" disabled={action.busy} onClick={() => setConfirmStop(true)}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null}</div></> : query.isLoading ? <p>{i18n._({ id: "Loading task…", message: "Loading task…" })}</p> : <p>{i18n._({ id: "Task not found", message: "Task not found" })}</p>}
       </div>
+      {task && task.mine !== false ? (Array.isArray(task.house_grants) ? task.house_grants : []).filter((grant) => grant.state === "live").map((grant) => <p key={grant.id} className="m-0 flex flex-wrap items-center gap-2">
+        <span>{i18n._({ id: "Can run: {scenes}.", message: "Can run: {scenes}.", values: { scenes: grant.scope.join(", ") } })}</span>
+        <Button variant="outline" disabled={revoke.busy} onClick={() => void revoke.run(grant.id)}>{i18n._({ id: "Stop allowing", message: "Stop allowing" })}</Button></p>) : null}
       {task && plan?.length ? <section><h2 className="m-0 text-section font-semibold">{i18n._({ id: "Plan", message: "Plan" })}</h2><ol className="mt-2 grid gap-2 pl-6">{plan.map((step, index) => {
         const doneAt = task.step_times?.[index];
         return <li key={`${index}-${step}`} className={stepState(task, index) === "Done" || index !== task.plan_progress ? "" : "font-medium"}>{step}<span className="block text-supporting text-muted-foreground">{i18n._({ id: stepState(task, index), message: stepState(task, index) })}{doneAt ? ` · ${formatRelative(doneAt)}` : ""}</span>{(task.step_actions ?? []).filter((entry) => entry.step === index).map((entry, at) => <span key={`acted-${at}`} className="block text-supporting text-muted-foreground">{entry.line}</span>)}{(task.page_reads ?? []).filter((entry) => entry.step === index).map((entry, at) => <span key={`read-${at}`} className="block text-supporting text-muted-foreground">{entry.refused ? i18n._({ id: "Did not read {where}", message: "Did not read {where}", values: { where: entry.where } }) : i18n._({ id: "Read {where}", message: "Read {where}", values: { where: entry.where } })}</span>)}</li>;

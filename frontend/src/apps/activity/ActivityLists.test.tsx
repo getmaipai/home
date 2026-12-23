@@ -71,6 +71,6 @@ test("an errand that is both in the errands list and in the activity feed shows 
     await waitFor(() => expect(view.getAllByText("Find a dishwasher").length).toBeGreaterThan(0));
     await new Promise((r) => setTimeout(r, 50));
     expect(view.getAllByText("Find a dishwasher").length).toBe(1);
-    expect(errorSpy.mock.calls.some((c) => String(c[0]).includes("same key"))).toBe(false);
+    expect(errorSpy.mock.calls.some((c: unknown[]) => String(c[0]).includes("same key"))).toBe(false);
   } finally { globalThis.fetch = original; console.error = originalError; }
 });

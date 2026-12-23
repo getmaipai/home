@@ -40,7 +40,8 @@ import type { Database } from "bun:sqlite";
 // COMP-03: companion_id on scheduled tasks, errands and watches
 // HOME-02: household errands (errands.household and the household_errands table)
 // HOME-09: goals and goal_reviews tables
-export const CURRENT_SCHEMA_VERSION = 234;
+// HOME-03: errand_grants table (what a person lets one free-form errand do on the house)
+export const CURRENT_SCHEMA_VERSION = 235;
 
 export class SchemaTooNewError extends Error {
   constructor(

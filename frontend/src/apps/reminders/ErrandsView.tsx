@@ -8,6 +8,8 @@ import { Input } from "@maipai/ui/src/ui/input";
 import { Textarea } from "@maipai/ui/src/ui/textarea";
 import { api, type Errand } from "@/lib/api";
 import { useHubMutation } from "@/lib/useHubMutation";
+import { notify } from "@/lib/notify";
+import { HouseScenePicker } from "@/apps/reminders/HouseScenePicker";
 
 export const ERRANDS_QUERY_KEY = ["errands"];
 
@@ -25,7 +27,16 @@ export function ErrandsView() {
   const query = useQuery({ queryKey: ERRANDS_QUERY_KEY, queryFn: api.errands, refetchInterval: 30_000 });
   const [goal, setGoal] = useState("");
   const done = () => void query.refetch();
-  const create = useHubMutation({ verb: "start that errand", mutationFn: () => api.createErrand(goal.trim()), onSuccess: () => { setGoal(""); done(); } });
+  const [scenes, setScenes] = useState<string[]>([]);
+  const create = useHubMutation({ verb: "start that errand", mutationFn: async () => {
+    const made = await api.createErrand(goal.trim());
+    if (scenes.length > 0 && made?.id) {
+      const granted = await api.grantErrandHouse(made.id, scenes).catch(() => null);
+      if (granted) notify.success(i18n._({ id: "Can run: {scenes}.", message: "Can run: {scenes}.", values: { scenes: granted.scope.join(", ") } }));
+      else notify.warning(i18n._({ id: "The task started, but I could not let it run those scenes. Open the task and try again.", message: "The task started, but I could not let it run those scenes. Open the task and try again." }));
+    }
+    return made;
+  }, onSuccess: () => { setGoal(""); setScenes([]); done(); } });
   const answer = useHubMutation({ verb: "send your choice", mutationFn: (input: { id: string; choice: number }) => api.answerErrand(input.id, input.choice), onSuccess: done });
   const act = useHubMutation({ verb: "change that errand", mutationFn: (input: { id: string; action: "pause" | "resume" | "cancel" }) => api.errandAction(input.id, input.action), onSuccess: done });
   const [outcomes, setOutcomes] = useState<Record<string, string>>({});
@@ -38,6 +49,7 @@ export function ErrandsView() {
     </header>
     <form className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-end" onSubmit={(event) => { event.preventDefault(); if (goal.trim().length >= 3) void create.run(undefined); }}>
       <label className="grid min-w-0 gap-1 sm:flex-1"><span>{i18n._({ id: "What should Home find out?", message: "What should Home find out?" })}</span><Input value={goal} maxLength={500} onChange={(event) => setGoal(event.target.value)} /></label>
+      <HouseScenePicker selected={scenes} onChange={setScenes} />
       <Button type="submit" disabled={create.busy || goal.trim().length < 3}>{i18n._({ id: "Start errand", message: "Start errand" })}</Button>
     </form>
     <ul className="m-0 list-none p-4">

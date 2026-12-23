@@ -71627,6 +71627,60 @@
                         ]
                       }
                     },
+                    "house_grants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "house_actions"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "scope": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "uses_left": {
+                            "type": "number"
+                          },
+                          "uses_max": {
+                            "type": "number"
+                          },
+                          "expires_at": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "live",
+                              "used_up",
+                              "expired",
+                              "revoked"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "label",
+                          "scope",
+                          "uses_left",
+                          "uses_max",
+                          "expires_at",
+                          "state"
+                        ]
+                      }
+                    },
                     "updated_at": {
                       "type": "string"
                     }
@@ -71654,6 +71708,7 @@
                     "questions",
                     "step_actions",
                     "page_reads",
+                    "house_grants",
                     "updated_at"
                   ]
                 }
@@ -72741,6 +72796,225 @@
           },
           "404": {
             "description": "No such errand",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/errands/{id}/house-grants": {
+      "post": {
+        "tags": [
+          "Errands"
+        ],
+        "summary": "Let a task run named home scenes without asking",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "errand-abc123"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scenes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "maxItems": 10
+                  },
+                  "uses": {
+                    "type": "integer"
+                  },
+                  "expires_days": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "scenes"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The grant.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "house_actions"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "scope": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "uses_left": {
+                      "type": "number"
+                    },
+                    "uses_max": {
+                      "type": "number"
+                    },
+                    "expires_at": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "live",
+                        "used_up",
+                        "expired",
+                        "revoked"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "label",
+                    "scope",
+                    "uses_left",
+                    "uses_max",
+                    "expires_at",
+                    "state"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a usable grant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Errands are for adults.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such errand",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/errands/house-grants/{id}/revoke": {
+      "post": {
+        "tags": [
+          "Errands"
+        ],
+        "summary": "Take back a house grant",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "egrant-abc123"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stopped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Errands are for adults.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such live grant",
             "content": {
               "application/json": {
                 "schema": {

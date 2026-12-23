@@ -4867,7 +4867,7 @@ msgid "Back 10 seconds"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:46
+#: src/apps/reminders/ErrandTaskPage.tsx:48
 msgid "Back to Activity"
 msgstr ""
 
@@ -5758,12 +5758,12 @@ msgid "setting.calendar.clash_alerts.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:66
+#: src/apps/reminders/ErrandsView.tsx:78
 msgid "Call {number}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:65
+#: src/apps/reminders/ErrandsView.tsx:77
 msgid "Call sheet"
 msgstr ""
 
@@ -5854,6 +5854,12 @@ msgid "Can keep copies on this device"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandsView.tsx:35
+#: src/apps/reminders/ErrandTaskPage.tsx:57
+msgid "Can run: {scenes}."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:64
 msgid "Can someone outside see what we say to MaiPai?"
 msgstr ""
@@ -5878,7 +5884,7 @@ msgstr ""
 #: src/apps/notes/NoteHistory.tsx:56
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
-#: src/apps/reminders/ErrandsView.tsx:52
+#: src/apps/reminders/ErrandsView.tsx:64
 #: src/apps/reminders/RemindersPage.tsx:198
 #: src/apps/scheduled/PersonalWatchRows.tsx:68
 #: src/apps/scheduled/PersonalWatchRows.tsx:107
@@ -8718,7 +8724,7 @@ msgid "Could not add that person. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:53
+#: src/lib/hubMutationVerbs.ts:54
 msgid "Could not add the row."
 msgstr ""
 
@@ -8748,7 +8754,7 @@ msgid "Could not add this voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:43
+#: src/lib/hubMutationVerbs.ts:44
 msgid "Could not answer that errand."
 msgstr ""
 
@@ -8789,12 +8795,12 @@ msgid "Could not be made"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:59
+#: src/lib/hubMutationVerbs.ts:60
 msgid "Could not bring the goal back."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:56
+#: src/lib/hubMutationVerbs.ts:57
 msgid "Could not bring the row back."
 msgstr ""
 
@@ -8839,7 +8845,7 @@ msgid "Could not change access. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:42
+#: src/lib/hubMutationVerbs.ts:43
 msgid "Could not change that errand."
 msgstr ""
 
@@ -8854,7 +8860,7 @@ msgid "Could not change the companion. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:63
+#: src/lib/hubMutationVerbs.ts:64
 msgid "Could not change the goal."
 msgstr ""
 
@@ -8874,7 +8880,7 @@ msgid "Could not change the pause setting."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:70
+#: src/lib/hubMutationVerbs.ts:71
 msgid "Could not change the price watch."
 msgstr ""
 
@@ -8884,7 +8890,7 @@ msgid "Could not change the robot's Wi-Fi. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:69
+#: src/lib/hubMutationVerbs.ts:70
 msgid "Could not change the schedule."
 msgstr ""
 
@@ -8929,7 +8935,7 @@ msgid "Could not check the newer version of this note."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:74
+#: src/lib/hubMutationVerbs.ts:75
 msgid "Could not check the price watch."
 msgstr ""
 
@@ -8993,12 +8999,12 @@ msgid "Could not delete the alarm."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:58
+#: src/lib/hubMutationVerbs.ts:59
 msgid "Could not delete the goal."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:71
+#: src/lib/hubMutationVerbs.ts:72
 msgid "Could not delete the price watch."
 msgstr ""
 
@@ -9008,27 +9014,27 @@ msgid "Could not delete the quick timer."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:72
+#: src/lib/hubMutationVerbs.ts:73
 msgid "Could not delete the reminder."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:44
+#: src/lib/hubMutationVerbs.ts:45
 msgid "Could not delete the routine."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:55
+#: src/lib/hubMutationVerbs.ts:56
 msgid "Could not delete the row."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:68
+#: src/lib/hubMutationVerbs.ts:69
 msgid "Could not delete the schedule."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:52
+#: src/lib/hubMutationVerbs.ts:53
 msgid "Could not delete the tracker."
 msgstr ""
 
@@ -9636,7 +9642,7 @@ msgid "Could not make that project. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:50
+#: src/lib/hubMutationVerbs.ts:51
 msgid "Could not make the tracker."
 msgstr ""
 
@@ -9661,7 +9667,7 @@ msgid "Could not make this your companion. Try again from the Synths list."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:60
+#: src/lib/hubMutationVerbs.ts:61
 msgid "Could not mark today done."
 msgstr ""
 
@@ -9721,7 +9727,7 @@ msgid "Could not open your library. Check that Home is running, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:49
+#: src/lib/hubMutationVerbs.ts:50
 msgid "Could not pause or resume the watch."
 msgstr ""
 
@@ -9775,7 +9781,7 @@ msgid "failure.tool.unavailable.verb"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:47
+#: src/lib/hubMutationVerbs.ts:48
 msgid "Could not read that watch."
 msgstr ""
 
@@ -9830,7 +9836,7 @@ msgid "Could not remove the voice model. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:64
+#: src/lib/hubMutationVerbs.ts:65
 msgid "Could not remove the watch."
 msgstr ""
 
@@ -9866,7 +9872,7 @@ msgid "Could not rename that place."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:51
+#: src/lib/hubMutationVerbs.ts:52
 msgid "Could not rename the tracker."
 msgstr ""
 
@@ -9966,7 +9972,7 @@ msgid "Could not run a backup."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:73
+#: src/lib/hubMutationVerbs.ts:74
 msgid "Could not run the schedule."
 msgstr ""
 
@@ -10002,7 +10008,7 @@ msgid "Could not save that answer. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:54
+#: src/lib/hubMutationVerbs.ts:55
 msgid "Could not save that cell."
 msgstr ""
 
@@ -10060,7 +10066,7 @@ msgid "Could not save the enrollment."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:57
+#: src/lib/hubMutationVerbs.ts:58
 msgid "Could not save the goal."
 msgstr ""
 
@@ -10095,7 +10101,7 @@ msgid "Could not save the voice matching setting. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:48
+#: src/lib/hubMutationVerbs.ts:49
 msgid "Could not save the watch."
 msgstr ""
 
@@ -10220,7 +10226,7 @@ msgid "Could not send your answer. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:41
+#: src/lib/hubMutationVerbs.ts:42
 msgid "Could not send your choice."
 msgstr ""
 
@@ -10270,7 +10276,7 @@ msgid "Could not start the camera"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:62
+#: src/lib/hubMutationVerbs.ts:63
 msgid "Could not start the review."
 msgstr ""
 
@@ -10290,13 +10296,18 @@ msgid "Could not start the training. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:46
+#: src/lib/hubMutationVerbs.ts:47
 msgid "Could not start watching."
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusComponents.tsx:114
 msgid "Could not stop {name}."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:41
+msgid "Could not stop allowing that."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -10322,7 +10333,7 @@ msgid "Could not take back the permission."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:61
+#: src/lib/hubMutationVerbs.ts:62
 msgid "Could not take back today's mark."
 msgstr ""
 
@@ -10357,7 +10368,7 @@ msgid "Could not unlink Telegram."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:65
+#: src/lib/hubMutationVerbs.ts:66
 msgid "Could not update reminders."
 msgstr ""
 
@@ -10370,12 +10381,12 @@ msgid "Could not update that project. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:66
+#: src/lib/hubMutationVerbs.ts:67
 msgid "Could not update the alarm."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:67
+#: src/lib/hubMutationVerbs.ts:68
 msgid "Could not update the reminder."
 msgstr ""
 
@@ -10385,7 +10396,7 @@ msgid "api.error.passkey_verify_failed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:45
+#: src/lib/hubMutationVerbs.ts:46
 msgid "Could not watch that price."
 msgstr ""
 
@@ -11568,12 +11579,12 @@ msgid "Did not bring in a folder"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:20
+#: src/apps/reminders/ErrandsView.tsx:22
 msgid "Did not finish"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:56
+#: src/apps/reminders/ErrandTaskPage.tsx:61
 msgid "Did not read {where}"
 msgstr ""
 
@@ -11818,7 +11829,7 @@ msgstr ""
 #: src/apps/people/FaceEnrollmentPage.tsx:603
 #: src/apps/reminders/ComingUpRow.tsx:43
 #: src/apps/reminders/ComingUpRow.tsx:58
-#: src/apps/reminders/ErrandsView.tsx:18
+#: src/apps/reminders/ErrandsView.tsx:20
 #: src/apps/reminders/TaskSchedulesView.tsx:96
 #: src/apps/settings/AddRobotSection.tsx:191
 #: src/apps/settings/AddRobotSection.tsx:255
@@ -12744,7 +12755,7 @@ msgid "setting.generation.picture_quick_model.option_label.ernie"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:37
+#: src/apps/reminders/ErrandsView.tsx:48
 #: src/apps/reminders/ListColumn.tsx:51
 msgid "Errands"
 msgstr ""
@@ -13221,7 +13232,7 @@ msgid "Falling"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:48
+#: src/apps/reminders/ErrandTaskPage.tsx:50
 #: src/shell/coreLabels.ts:9
 #: src/shell/pageHeaderTitle.tsx:97
 #: src/shell/pages/ActivityPage.tsx:30
@@ -16085,7 +16096,7 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:998
+#: src/lib/api.ts:999
 msgid "Home did not answer in time. Try again in a moment."
 msgstr ""
 
@@ -16492,7 +16503,7 @@ msgid "setting.robot.brightness.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:69
+#: src/apps/reminders/ErrandsView.tsx:81
 msgid "How did the call go?"
 msgstr ""
 
@@ -17841,7 +17852,7 @@ msgid "It stops at once and needs a new code to connect again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:77
+#: src/apps/reminders/ErrandTaskPage.tsx:82
 msgid "It stops where it is. The pages it read are not kept."
 msgstr ""
 
@@ -18066,7 +18077,7 @@ msgid "setting.storage.library.generated.mode.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:80
+#: src/apps/reminders/ErrandTaskPage.tsx:85
 #: src/shell/pages/ActivityPage.tsx:253
 msgid "Keep going"
 msgstr ""
@@ -18863,6 +18874,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:667
 msgid "setting.device.ambient.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/HouseScenePicker.tsx:26
+msgid "Let this task run these scenes while I'm away"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -20099,7 +20115,7 @@ msgid "Loading synths"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:52
+#: src/apps/reminders/ErrandTaskPage.tsx:54
 msgid "Loading task…"
 msgstr ""
 
@@ -22955,7 +22971,7 @@ msgid "Needs you"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:16
+#: src/apps/reminders/ErrandsView.tsx:18
 msgid "Needs your answer"
 msgstr ""
 
@@ -23671,7 +23687,7 @@ msgid "No engines are installed yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:44
+#: src/apps/reminders/ErrandsView.tsx:56
 msgid "No errands yet. Home looks things up, asks you which, and never buys."
 msgstr ""
 
@@ -23832,7 +23848,7 @@ msgid "No other voice"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:66
+#: src/apps/reminders/ErrandsView.tsx:78
 msgid "No phone number was found. Open the page to look for one."
 msgstr ""
 
@@ -26083,7 +26099,7 @@ msgid "Open result"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:70
+#: src/apps/reminders/ErrandTaskPage.tsx:75
 msgid "Open selected source"
 msgstr ""
 
@@ -26124,7 +26140,7 @@ msgid "Open task page"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:61
+#: src/apps/reminders/ErrandsView.tsx:73
 msgid "Open task to answer"
 msgstr ""
 
@@ -26149,7 +26165,7 @@ msgid "Open the note to read its new text."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:63
+#: src/apps/reminders/ErrandsView.tsx:75
 msgid "Open the page you picked"
 msgstr ""
 
@@ -26180,7 +26196,7 @@ msgid "Open your settings"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:67
+#: src/apps/reminders/ErrandsView.tsx:79
 msgid "Open: {hours}"
 msgstr ""
 
@@ -26623,8 +26639,8 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:57
 #: src/apps/goals/GoalItem.tsx:54
-#: src/apps/reminders/ErrandsView.tsx:50
-#: src/apps/reminders/ErrandTaskPage.tsx:51
+#: src/apps/reminders/ErrandsView.tsx:62
+#: src/apps/reminders/ErrandTaskPage.tsx:53
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
 #: src/apps/scheduled/ScheduledPage.tsx:45
@@ -26672,7 +26688,7 @@ msgstr ""
 #: src/apps/code/codeTranscript.ts:61
 #: src/apps/goals/GoalItem.tsx:12
 #: src/apps/reminders/DeviceSchedulesView.tsx:29
-#: src/apps/reminders/ErrandsView.tsx:17
+#: src/apps/reminders/ErrandsView.tsx:19
 #: src/apps/scheduled/PersonalWatchRows.tsx:53
 #: src/apps/scheduled/ScheduledPage.tsx:47
 #: src/apps/scheduled/ScheduledPage.tsx:50
@@ -27545,7 +27561,7 @@ msgstr ""
 #: src/apps/chat/ChatThread.tsx:350
 #: src/apps/code/SessionTabs.tsx:106
 #: src/apps/code/useCodingPanel.tsx:34
-#: src/apps/reminders/ErrandTaskPage.tsx:54
+#: src/apps/reminders/ErrandTaskPage.tsx:59
 msgid "Plan"
 msgstr ""
 
@@ -28240,7 +28256,7 @@ msgid "setting.chat.kv_cache_override.option_label.quantized"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:59
+#: src/apps/reminders/ErrandTaskPage.tsx:64
 msgid "Questions"
 msgstr ""
 
@@ -28510,7 +28526,7 @@ msgid "Read {price}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:56
+#: src/apps/reminders/ErrandTaskPage.tsx:61
 msgid "Read {where}"
 msgstr ""
 
@@ -29778,7 +29794,7 @@ msgid "Restyle strength"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:69
+#: src/apps/reminders/ErrandTaskPage.tsx:74
 msgid "Result"
 msgstr ""
 
@@ -29793,8 +29809,8 @@ msgstr ""
 #: src/apps/code/CodeThread.tsx:232
 #: src/apps/code/CodeThread.tsx:265
 #: src/apps/goals/GoalItem.tsx:54
-#: src/apps/reminders/ErrandsView.tsx:51
-#: src/apps/reminders/ErrandTaskPage.tsx:50
+#: src/apps/reminders/ErrandsView.tsx:63
+#: src/apps/reminders/ErrandTaskPage.tsx:52
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
 #: src/apps/scheduled/ScheduledPage.tsx:45
@@ -30761,7 +30777,7 @@ msgid "Save on the hub"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:72
+#: src/apps/reminders/ErrandsView.tsx:84
 msgid "Save outcome"
 msgstr ""
 
@@ -31730,7 +31746,7 @@ msgid "Semitones, -12 to 12. A negative number lowers the voice."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:66
+#: src/apps/reminders/ErrandTaskPage.tsx:71
 #: src/shell/ChatWorkspaceCards.tsx:28
 #: src/shell/library/LibraryViewer.tsx:210
 #: src/shell/library/LibraryViewer.tsx:210
@@ -33378,7 +33394,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:17
-#: src/apps/reminders/ErrandsView.tsx:36
+#: src/apps/reminders/ErrandsView.tsx:47
 #: src/apps/reminders/PriceWatchesView.tsx:38
 #: src/apps/reminders/SmartListView.tsx:17
 #: src/apps/reminders/TaskSchedulesView.tsx:48
@@ -33785,7 +33801,7 @@ msgid "Source"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:58
+#: src/apps/reminders/ErrandTaskPage.tsx:63
 msgid "Sources"
 msgstr ""
 
@@ -34242,7 +34258,7 @@ msgid "setting.voice.speculative_start.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:41
+#: src/apps/reminders/ErrandsView.tsx:53
 msgid "Start errand"
 msgstr ""
 
@@ -34332,7 +34348,7 @@ msgid "Started {count, plural, one {# second} other {# seconds}} ago"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:49
+#: src/apps/reminders/ErrandTaskPage.tsx:51
 msgid "Started {when}"
 msgstr ""
 
@@ -34593,7 +34609,7 @@ msgstr ""
 #: src/apps/chat/guidedSessionChip.tsx:60
 #: src/apps/clock/StopwatchTab.tsx:66
 #: src/apps/code/SessionView.tsx:188
-#: src/apps/reminders/ErrandTaskPage.tsx:52
+#: src/apps/reminders/ErrandTaskPage.tsx:54
 #: src/apps/settings/PronunciationsEditor.tsx:68
 #: src/apps/settings/StackChanInstallDialog.tsx:146
 #: src/apps/settings/VoiceBrowserSection.tsx:99
@@ -34657,6 +34673,11 @@ msgid "Stop all on {computer}"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:58
+msgid "Stop allowing"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:30
 msgid "Stop asking about this"
 msgstr ""
@@ -34689,7 +34710,7 @@ msgid "Stop recording"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:81
+#: src/apps/reminders/ErrandTaskPage.tsx:86
 msgid "Stop task"
 msgstr ""
 
@@ -34704,7 +34725,7 @@ msgid "Stop this robot's installation."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:76
+#: src/apps/reminders/ErrandTaskPage.tsx:81
 msgid "Stop this task?"
 msgstr ""
 
@@ -34724,7 +34745,7 @@ msgid "Stop translating"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:19
+#: src/apps/reminders/ErrandsView.tsx:21
 #: src/apps/reminders/PriceWatchesView.tsx:18
 #: src/apps/reminders/TaskSchedulesView.tsx:96
 #: src/apps/settings/ComputersAdmin.tsx:36
@@ -34748,6 +34769,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:195
 msgid "Stopped because you said no. Send a message to carry on another way."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:35
+msgid "Stopped. This task will ask you before it acts on the house."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -35299,7 +35325,7 @@ msgid "Task list"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:52
+#: src/apps/reminders/ErrandTaskPage.tsx:54
 msgid "Task not found"
 msgstr ""
 
@@ -37650,6 +37676,11 @@ msgid "The talking character could not be made. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandsView.tsx:36
+msgid "The task started, but I could not let it run those scenes. Open the task and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/TerminalPane.tsx:16
 msgid "The terminal closed."
 msgstr ""
@@ -39566,7 +39597,7 @@ msgid "Type what you want said. Add a tag like [sighs] where the voice should."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:65
+#: src/apps/reminders/ErrandTaskPage.tsx:70
 msgid "Type your answer"
 msgstr ""
 
@@ -41493,7 +41524,7 @@ msgid "What runs in the terminal"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:40
+#: src/apps/reminders/ErrandsView.tsx:51
 msgid "What should Home find out?"
 msgstr ""
 
@@ -42434,7 +42465,7 @@ msgid "Working on a stuck motor"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:15
+#: src/apps/reminders/ErrandsView.tsx:17
 msgid "Working on it"
 msgstr ""
 
@@ -43098,7 +43129,7 @@ msgid "Your Allow is recorded. You can switch back at any time."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:65
+#: src/apps/reminders/ErrandTaskPage.tsx:70
 #: src/shell/ChatWorkspaceCards.tsx:28
 msgid "Your answer"
 msgstr ""
