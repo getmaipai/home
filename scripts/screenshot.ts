@@ -46,6 +46,7 @@
 // `--chat-stats-review` runs one dedicated adult-only chat capture with the
 // advanced reply-details popover open, plus the normal chat accessibility
 // checks; it is intentionally separate from the ordinary matrix shots.
+import { isVisuallyHiddenBox } from "./a11yClip";
 import { writeDemoMusic } from "./seedMusic";
 import { chromium, firefox, webkit, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
 import { assistantStreamBody } from "../frontend/tests/assistantStreamBody";
@@ -1380,7 +1381,8 @@ async function visitRoute(context: BrowserContext, route: RouteSpec, viewport: V
 
     // Jesse, 2026-10-19: on a phone the floating menu button covered the start of nearly every page title
     // ("Library" read "ibrary"). No visible text may sit under it, on any page.
-    const underMenuButton = await page.evaluate(() => {
+    const measureUnderMenu = () => page.evaluate((hiddenBoxSource: string) => {
+      const hiddenBox = new Function(`return ${hiddenBoxSource}`)() as (box: { width: number; height: number; overflow: string; clip: string; clipPath: string; focused: boolean }) => boolean;
       const button = document.querySelector<HTMLElement>('[data-slot="mobile-menu-button"]');
       if (!button) return [] as string[];
       const box = button.getBoundingClientRect();
@@ -1393,6 +1395,10 @@ async function visitRoute(context: BrowserContext, route: RouteSpec, viewport: V
         if (!text || !parent || button.contains(parent) || parent.closest("script,style,[hidden],[aria-hidden='true'],[data-slot='mobile-nav-drawer']")) continue;
         const style = getComputedStyle(parent);
         if (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) === 0) continue;
+        // visually hidden (sr-only) text is not drawn: see scripts/a11yClip.ts
+        let clipped = false;
+        for (let up: Element | null = parent; up && up !== document.body; up = up.parentElement) { const r = up.getBoundingClientRect(); const cs = getComputedStyle(up); if (hiddenBox({ width: r.width, height: r.height, overflow: cs.overflow, clip: cs.clip, clipPath: cs.clipPath, focused: up.contains(document.activeElement) })) { clipped = true; break; } }
+        if (clipped) continue;
         const range = document.createRange();
         range.selectNodeContents(node);
         for (const rect of Array.from(range.getClientRects())) {
@@ -1403,8 +1409,14 @@ async function visitRoute(context: BrowserContext, route: RouteSpec, viewport: V
         }
       }
       return found;
-    });
-    for (const v of underMenuButton) violations.push(`text under the menu button: ${v}`);
+    }, isVisuallyHiddenBox.toString());
+    for (const v of await measureUnderMenu()) violations.push(`text under the menu button: ${v}`);
+    // The skip link is hidden until it has focus; focused, it is drawn text and must not sit on the menu button's label.
+    if (viewport.slug === "phone" && route.slug === "home") {
+      await page.evaluate(() => document.querySelector<HTMLElement>('a[href^="#"]')?.focus());
+      for (const v of await measureUnderMenu()) violations.push(`skip link focused, text under the menu button: ${v}`);
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    }
 
     // The phone header band takes body height on Chat (the workspace is one viewport tall): the composer must stay on screen.
     if (route.slug === "chat" && viewport.slug === "phone") {

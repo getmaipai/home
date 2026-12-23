@@ -26,7 +26,7 @@ function isEditable(element: Element | null): boolean {
 export function SkipToMainLink() {
   return <a
     href={`#${MAIN_LANDMARK_ID}`}
-    className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-[100] focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-foreground focus:ring-2 focus:ring-ring"
+    className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-16 focus:z-[100] focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-foreground focus:ring-2 focus:ring-ring"
     onClick={(event) => {
       const main = findMain();
       if (!main) return;
