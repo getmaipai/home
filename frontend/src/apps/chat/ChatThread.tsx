@@ -2,6 +2,7 @@ import { useChatDraft } from "./chatDrafts";
 import { i18n } from "@lingui/core";
 import { ChatWorkspaceCards } from "@/shell/ChatWorkspaceCards";
 import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
+import { ReplyAnnouncer } from "@/shell/ReplyAnnouncer";
 import { api } from "@/lib/api";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 import { useAssistantDataUI, useAssistantToolUI, useAui, useAuiState, type ToolCallMessagePartComponent } from "@assistant-ui/react";
@@ -299,6 +300,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
     >
       {TOOL_BINDINGS.map((binding) => <ElementBinding key={binding.toolName} binding={binding} />)}
       {DATA_BINDINGS.map((binding) => <DataElementBinding key={binding.name} binding={binding} />)}
+      <ReplyAnnouncer />
       <div className="flex justify-center">
         <ChatConnectionBanner />
       </div>

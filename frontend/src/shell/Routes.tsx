@@ -103,6 +103,7 @@ import { routeTitle } from "@/shell/routeHeader";
 import { formatTime, formatUnit } from "@/lib/format";
 import { installRoutePreloadListeners, registerRoutePreloaders, preloadRoute } from "@/lib/routePreload";
 import { RouteScrollReset } from "@/shell/RouteScrollReset";
+import { MainLandmarkFocus, SkipToMainLink } from "@/shell/ShellA11y";
 import { ChatShortcutReference } from "@/shell/pages/ChatShortcutReference";
 import { useActionCommands, runActionCommand } from "@/shell/commands/useActionCommands";
 import { SheetCoordinator } from "@/shell/sheetCoordinator";
@@ -358,7 +359,7 @@ function ShellInstallStrip({ person }: { person: Roster }) {
 // which needs to return `<ThemeProvider>` before anything inside it
 // can call a hook that reads from it.
 function RoutesInner({ person, onPersonChange, onSignedOut }: { person: Roster; onPersonChange: () => void | Promise<void>; onSignedOut: () => void }) {
-  return <SheetCoordinator><RouteScrollReset /><RoutesInnerContent person={person} onPersonChange={onPersonChange} onSignedOut={onSignedOut} /></SheetCoordinator>;
+  return <SheetCoordinator><SkipToMainLink /><RouteScrollReset /><MainLandmarkFocus /><RoutesInnerContent person={person} onPersonChange={onPersonChange} onSignedOut={onSignedOut} /></SheetCoordinator>;
 }
 
 function RoutesInnerContent({ person, onPersonChange, onSignedOut }: { person: Roster; onPersonChange: () => void | Promise<void>; onSignedOut: () => void }) {
