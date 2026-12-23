@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { cleanup } from "@testing-library/react";
+import { cleanup, waitFor } from "@testing-library/react";
 import { BackupsPage } from "@/shell/pages/BackupsPage";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import type { BackupInfo, PendingRestore, Roster } from "@/lib/api";
@@ -30,11 +30,12 @@ function makePerson(overrides: Partial<Roster> = {}): Roster {
   } as Roster;
 }
 
-function mockBackupsFetch(backups: BackupInfo[], initialPending: PendingRestore | null = null) {
+function mockBackupsFetch(backups: BackupInfo[], initialPending: PendingRestore | null = null, restoreCheck: unknown = { last: null }) {
   const originalFetch = globalThis.fetch;
   let pending = initialPending;
   const fetchMock = mock((input: RequestInfo | URL) => {
     const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
+    if (url.includes("/api/backups/restore-check")) return Promise.resolve(Response.json(restoreCheck));
     if (url.includes("/api/backups/restore/pending")) return Promise.resolve(Response.json({ pending }));
     if (url.endsWith("/api/backups/run")) return Promise.resolve(Response.json({ filename: "backup-new.tar.gz", createdAt: "2026-09-22T03:00:00.000Z", bytes: 1024 }));
     const stageMatch = url.match(/\/api\/backups\/([^/]+)\/restore$/);
@@ -69,5 +70,18 @@ describe("BackupsPage", () => {
       restore();
     }
   });
-
+  test("shows the last restore check as one line, and nothing for an empty {} reply", async () => {
+    const at = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    const first = mockBackupsFetch([], null, { last: { at, backup: "backup-a", ok: true, reason: "Passed" } });
+    try {
+      renderWithQueryClient(<BackupsPage person={makePerson()} />);
+      await waitFor(() => expect(document.body.textContent).toMatch(/Last restore check: .*3 days ago.*, passed/));
+    } finally { first.restore(); cleanup(); }
+    const empty = mockBackupsFetch([], null, {});
+    try {
+      renderWithQueryClient(<BackupsPage person={makePerson()} />);
+      await waitFor(() => expect(document.body.textContent).toContain("Back up now"));
+      expect(document.body.textContent).not.toContain("Last restore check");
+    } finally { empty.restore(); }
+  });
 });

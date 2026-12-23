@@ -140,7 +140,7 @@ export function partialMoveInProgress(fromBase: string, toBase: string): boolean
  *   roster has nobody who can sign in, which locks the family out of
  *   their own hub with no way back through the UI.
  */
-function verifyRestorable(path: string): void {
+export function verifyRestorable(path: string): void {
   let probe: Database;
   try {
     probe = new Database(path, { readonly: true });

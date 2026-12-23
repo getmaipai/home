@@ -94,3 +94,6 @@ backend/scripts/train/out/
 
 # Reviewed policy source data, not household records.
 !backend/src/lib/contentPolicy/data/
+
+# OPS-04: generated plain-words release notes (written at ship time into the live install, not committed).
+docs/releases/v*.md

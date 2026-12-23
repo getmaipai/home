@@ -27036,6 +27036,66 @@
         }
       }
     },
+    "/api/backups/restore-check": {
+      "get": {
+        "tags": [
+          "Backups"
+        ],
+        "summary": "The last restore check of the newest backup",
+        "responses": {
+          "200": {
+            "description": "last is null when the check has never run.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "last": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "at": {
+                          "type": "string"
+                        },
+                        "backup": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "backup",
+                        "ok",
+                        "reason"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "last"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not owner/admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/backups/targets/smb": {
       "put": {
         "tags": [

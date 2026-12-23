@@ -434,6 +434,8 @@ if (( tag_after )); then
   fi
   git tag -a "$next" -m "$next" "$sha" || die "could not create $next; check local Git tag state."
   gitnet push origin "$next" || die "could not push $next$( ((GITNET_TIMED_OUT)) && echo ' (GitHub did not answer in time)'); check Git access and retry."
+  # OPS-04: plain-words note for the Updates page; additive and failure-open (never blocks the ship).
+  ( bash "$(dirname "$0")/ship-notes.sh" "$latest" "$next" "$live/docs/releases" ) 2>&1 | tee -a "${log:-/dev/null}" >&2 || true
   publish="${publish_cmd//TAG/$next}"; publish="${publish//NOTES/$notes_args}"; eval "$publish" || die "published tag $next on GitHub, but the latest-release update failed; run the publish command again."
   echo "tagged $next at ${sha:0:7}"
 fi

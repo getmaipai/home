@@ -82,6 +82,7 @@ import { prefetchNewsText } from "@/lib/news/prefetch";
 import { prefetchNewsPictures } from "@/lib/news/prefetchPictures";
 import { runShelfTick, pruneShelf } from "@/lib/shelf/shelfJobs";
 import { withTimeout } from "@maipai/core/src/withTimeout";
+import { runRestoreCheck } from "@/lib/restoreCheck";
 import { markBusy, markIdle } from "@/lib/perfWatch";
 import { validTimeZone } from "@/lib/wallClock";
 import { turnActiveWithin } from "@/lib/turnActivity";
@@ -432,6 +433,8 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   "backup.run": async () => {
     await runBackupAndMirror();
   },
+  // SAFE-03: weekly restore check of the newest backup into a temp folder. Records its own result and never throws.
+  "backup.restore_check": async () => { await runRestoreCheck(); },
   // TOOLS-AUTO-01: a required or recommended tools part (SponsorSieve) installs itself after the speech models are present.
   "tools.install_planned": async () => { await installPlannedToolParts(); },
   // ACTION-UNDO-03: expired change-journal rows go away; the mail, events and contacts they describe never do.
@@ -636,6 +639,7 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
 // Keep model calls and heavy Stack work pending while a household turn is live or recent.
 // Delivery and time-critical jobs must remain runnable during turns.
 const DEFERRABLE_CORE_JOBS = new Set([
+  "backup.restore_check",
   "talent.life.tick",
   "talent.history.refresh",
   "talent.shows.due",
@@ -767,7 +771,7 @@ export function runDueJobs(
 // query returned it. A plain, exported function (not inlined into
 // runDueJobsUnguarded below) so the ordering rule itself is directly
 // testable without running real jobs.
-const LOW_PRIORITY_CORE_JOBS = new Set(["voice.whisper_samples", "memory.judge", "memory.hindsight", "memory.consolidate", "news.shelf.poll", "news.shelf.prune", "news.shelf.summaries", "news.full_text.prefetch", "ratings.sweep"]);
+const LOW_PRIORITY_CORE_JOBS = new Set(["backup.restore_check", "voice.whisper_samples", "memory.judge", "memory.hindsight", "memory.consolidate", "news.shelf.poll", "news.shelf.prune", "news.shelf.summaries", "news.full_text.prefetch", "ratings.sweep"]);
 export function sortDueJobsForPriority<T extends { job: string }>(rows: readonly T[]): T[] {
   return [...rows].sort((a, b) => Number(LOW_PRIORITY_CORE_JOBS.has(a.job)) - Number(LOW_PRIORITY_CORE_JOBS.has(b.job)));
 }

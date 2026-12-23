@@ -12,7 +12,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { api, type BackupInfo, type PendingRestore, type Roster } from "@/lib/api";
 import { formatBytes } from "@maipai/ui/src/format";
 import { errorLine } from "@/lib/hubReachability";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatRelativeLong } from "@/lib/format";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 
 interface BackupsSectionProps {
@@ -126,6 +126,7 @@ export function BackupsSection({ person, headed = true }: BackupsSectionProps) {
   const [running, setRunning] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busyFilename, setBusyFilename] = useState<string | null>(null);
+  const [check, setCheck] = useState<{ at: string; ok: boolean } | null>(null);
 
   // Only the household owner may stage or cancel a restore
   // (routes/backups.ts), so only they get those buttons. Reading the
@@ -151,6 +152,11 @@ export function BackupsSection({ person, headed = true }: BackupsSectionProps) {
       .then(setBackups)
       .catch((e: unknown) => setError(errorLine(e, i18n._({ id: "Could not load backups.", message: "Could not load backups." }))));
     if (canSeePending) {
+      // The last weekly restore check; any failure to read it just hides the line.
+      api
+        .restoreCheck()
+        .then((r) => setCheck(r?.last && typeof r.last.at === "string" ? { at: r.last.at, ok: r.last.ok === true } : null))
+        .catch(() => setCheck(null));
       api
         .pendingRestore()
         .then((r) => setPending(r.pending))
@@ -230,6 +236,14 @@ export function BackupsSection({ person, headed = true }: BackupsSectionProps) {
             </div>
           ) : null}
         </div>
+      ) : null}
+
+      {canSeePending && check ? (
+        <p className="text-body text-muted-foreground">
+          {check.ok
+            ? i18n._({ id: "Last restore check: {when}, passed", message: "Last restore check: {when}, passed", values: { when: formatRelativeLong(check.at) } })
+            : i18n._({ id: "Last restore check: {when}, failed", message: "Last restore check: {when}, failed", values: { when: formatRelativeLong(check.at) } })}
+        </p>
       ) : null}
 
       {backups === null ? (

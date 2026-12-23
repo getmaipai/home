@@ -1716,6 +1716,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/resourceDay.ts` | describeResourceDay, readResourceDay |
 | `backend/src/lib/resourceGovernor.ts` | __setGovernorTuningForTestsOnly, __resetGovernorTuningForTests, __stopAllGovernorsForTests, systemAvailableBytes, startResourceGovernor |
 | `backend/src/lib/responseShape.ts` | OLD_LOOK_S, REACTION_WINDOW, lengthTargetFor, detailBudgetFor, shapeFor, shapeHistory |
+| `backend/src/lib/restoreCheck.ts` | RESTORE_CHECK_JOB, RESTORE_CHECK_ROW, RESTORE_CHECK_STALE_DAYS, inspectNewestBackup, getRestoreCheck, restoreCheckConcern |
 | `backend/src/lib/restoreStaging.ts` | RestoreRefused, pendingRestore, cancelPendingRestore, moveDbSet, dbSetExists, partialMoveInProgress |
 | `backend/src/lib/result.ts` | refusal, refusalBody, conflictStatus |
 | `backend/src/lib/retrieval/articleClean.ts` | isPromoText, cleanArticleDocument |

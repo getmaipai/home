@@ -1226,6 +1226,18 @@ touch - so this script is the contract that skill is expected to call,
 the same way `scripts/check.sh` is a contract other tooling calls rather
 than something this session invented a second copy of.
 
+**The weekly restore check (SAFE-03).** The script above is the by-hand,
+boot-a-second-hub drill and is not in the ship path. The hub also runs a
+lighter check on its own: the deferrable core job `backup.restore_check`
+(`every:7d`, `backend/src/lib/restoreCheck.ts`) waits while a person is
+active, restores the newest local backup into a temp folder, opens it, and
+checks the data version, `quick_check`, the upgrade chain and the three
+core tables, then deletes the folder. It never touches the live data
+directory. The last result lives in the `backup_health` row
+`restore_check` (no new table; the JSON body is in `last_failure_message`),
+shows as one line on Settings, Backups, and becomes an admin-only item in
+`/api/settings/attention` when it failed or has not run for 14 days.
+
 **A code review (2026-09-06) found three issues, all fixed:**
 
 1. **`received_backups.device_id` references `devices.id` with no

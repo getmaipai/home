@@ -15,6 +15,7 @@ import { devices as devicesTable } from "@/db/schema";
 import { apiError } from "@/lib/apiErrorCopy";
 import { diskIsCritical } from "@/lib/storage";
 import { backupDir } from "@/lib/paths";
+import { getRestoreCheck } from "@/lib/restoreCheck";
 
 export const backupsRoutes = apiRouter();
 
@@ -192,6 +193,19 @@ backupsRoutes.openapi(targetsRoute, (c) => {
     200,
   );
 });
+
+const restoreCheckRoute = createRoute({
+  method: "get",
+  path: "/restore-check",
+  tags: ["Backups"],
+  summary: "The last restore check of the newest backup",
+  middleware: [requireRoleOrGrant(["owner", "admin"], "backups.run")] as const,
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ last: z.object({ at: z.string(), backup: z.string().nullable(), ok: z.boolean(), reason: z.string() }).nullable() }) } }, description: "last is null when the check has never run." },
+    ...errorResponses({ 403: "Not owner/admin" }),
+  },
+});
+backupsRoutes.openapi(restoreCheckRoute, (c) => c.json({ last: getRestoreCheck() }, 200));
 
 const setSmbTargetRoute = createRoute({
   method: "put",

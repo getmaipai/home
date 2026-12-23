@@ -21,6 +21,7 @@ function stripClause(raw: string): string {
     .replace(/\([^)]*\)/g, "")
     .replace(/`[^`]*`/g, "")
     .replace(ID, "")
+    .replace(/\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/g, "")
     .replace(FILE, "")
     .replace(/\b([a-z]+)_([a-z_]+)\b/g, (m) => m.replace(/_/g, " "))
     .replace(/,?\s+(?:see|in|from)\s*$/i, "")

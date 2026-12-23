@@ -1953,6 +1953,7 @@ export const api = {
     }),
   backups: () => request<BackupInfo[]>("/api/backups"),
   runBackup: () => request<BackupInfo>("/api/backups/run", { method: "POST" }),
+  restoreCheck: () => request<{ last: { at: string; backup: string | null; ok: boolean; reason: string } | null }>("/api/backups/restore-check"),
   // The plan's own "count fall-throughs... and decide on tier 2 from the
   // eval number" measurement (4.5), owner/admin only - aggregate counts,
   // not any one person's conversation content.

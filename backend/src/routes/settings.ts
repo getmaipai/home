@@ -46,6 +46,7 @@ import { cachedInstallStatus } from "@/lib/installStatus";
 import { cachedRoleHealth } from "@/lib/roleHealth";
 import { listBackups } from "@/lib/backup";
 import { backupCardState } from "@/lib/backupFreshness";
+import { restoreCheckConcern } from "@/lib/restoreCheck";
 import { SetupState } from "@maipai/spec/gen/ts/setup-state.js";
 import { setupState as setupStateTable } from "@/db/schema";
 import { speakerAgeBand } from "@/lib/ageBand";
@@ -124,6 +125,12 @@ const ATTENTION_COPY = {
   backupCardOldTitle: /*i18n*/ { id: "settings.attention.backup_card.old.title", message: "Your newest backup that is not on this computer is {days} days old." },
   backupCardOldLine: /*i18n*/ { id: "settings.attention.backup_card.old.line", message: "Run a backup now so a recent copy is safe away from this computer." },
   backupCardOldAction: /*i18n*/ { id: "settings.attention.backup_card.old.action", message: "Run a backup now" },
+  restoreCheckFailedTitle: /*i18n*/ { id: "settings.attention.restore_check.failed.title", message: "The last restore check failed." },
+  restoreCheckFailedLine: /*i18n*/ { id: "settings.attention.restore_check.failed.line", message: "{reason} Run a backup now so the next check has a good copy." },
+  restoreCheckStaleTitle: /*i18n*/ { id: "settings.attention.restore_check.stale.title", message: "Your backups have not been test-restored in {days} days." },
+  restoreCheckNeverTitle: /*i18n*/ { id: "settings.attention.restore_check.never.title", message: "Your backups have not been test-restored yet." },
+  restoreCheckStaleLine: /*i18n*/ { id: "settings.attention.restore_check.stale.line", message: "Home checks this once a week while nobody is using it. If it keeps missing, run a backup now." },
+  restoreCheckAction: /*i18n*/ { id: "settings.attention.restore_check.action", message: "Open backups" },
   backupsOpen: /*i18n*/ { id: "settings.attention.backups.open", message: "Set up backups" },
   backupsOne: /*i18n*/ { id: "settings.attention.backups.one", message: "1 backup" },
   backupsMany: /*i18n*/ { id: "settings.attention.backups.many", message: "{count} backups" },
@@ -206,6 +213,12 @@ settingsRoutes.openapi(attentionRoute, async (c) => {
   await source(() => backupCardState(), (card) => {
     if (card?.state === "none") items.push({ id: "backup-offmachine", kind: "missing", area: "backups", title: attentionCopy("backupCardNoneTitle"), line: attentionCopy("backupCardNoneLine"), action: { label: attentionCopy("backupCardNoneAction"), href: "/settings/backups?tab=storage" } });
     if (card?.state === "overdue") items.push({ id: "backup-offmachine", kind: "problem", area: "backups", title: attentionCopy("backupCardOldTitle", { days: card.days }), line: attentionCopy("backupCardOldLine"), action: { label: attentionCopy("backupCardOldAction"), href: "/settings/backups?tab=storage" } });
+  });
+  await source(() => restoreCheckConcern(), (concern) => {
+    if (!concern) return;
+    const href = "/settings/backups";
+    if (concern.kind === "failed") items.push({ id: "restore-check", kind: "problem", area: "backups", title: attentionCopy("restoreCheckFailedTitle"), line: attentionCopy("restoreCheckFailedLine", { reason: concern.reason }), action: { label: attentionCopy("restoreCheckAction"), href } });
+    else items.push({ id: "restore-check", kind: "problem", area: "backups", title: concern.days === null ? attentionCopy("restoreCheckNeverTitle") : attentionCopy("restoreCheckStaleTitle", { days: concern.days }), line: attentionCopy("restoreCheckStaleLine"), action: { label: attentionCopy("restoreCheckAction"), href } });
   });
   await source(() => ({ robots: listDevicesByKind("robot"), enabled: getHouseholdSettingValue("home.robots.enabled") === true }), ({ robots, enabled }) => {
     const connected = robots.filter((robot) => Boolean(robot.lastSeenAt));

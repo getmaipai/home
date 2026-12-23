@@ -289,6 +289,8 @@ ensureCoreJob("news.shelf.summaries", "every:15m");
 // comment), so this is a relative daily interval from whenever the job
 // first seeds, not a real nightly-window guarantee.
 ensureCoreJob("backup.run", "every:1d");
+// SAFE-03: a weekly restore of the newest backup into a temp folder; waits while a person is active.
+ensureCoreJob("backup.restore_check", "every:7d");
 // Step 9: the disk-full policy's own "then a Repairs item" half - see
 // lib/storage.ts's own header for why "caches first" needs no job at
 // all here (already automatic in lib/packageCache.ts). Every 1h, not
