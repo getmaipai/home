@@ -12,6 +12,7 @@ export const OVERSEERR_URL_KEY = "household.overseerr.url";
 export const OVERSEERR_API_KEY = "person.overseerr.api_key";
 export const FRIGATE_URL_KEY = "household.frigate.url";
 export const FRIGATE_LOGIN_KEY = "household.frigate.login";
+export const FRIGATE_NO_SIGNIN_KEY = "household.frigate.no_signin";
 export const FRIGATE_MQTT_URL_KEY = "household.frigate.mqtt_url";
 export const FRIGATE_MQTT_LOGIN_KEY = "household.frigate.mqtt_login";
 export const PADDY_URL_KEY = "household.paddy.url";
@@ -34,6 +35,7 @@ export const HOUSEHOLD_SERVICE_SETTINGS_KEYS: SettingsKey[] = [
   personSecret(OVERSEERR_API_KEY, "Your Overseerr key", "Your own API key from your Overseerr profile. Requests Home makes with it are yours, and a household admin still approves them in Overseerr."),
   address(FRIGATE_URL_KEY, "Frigate address", "The numeric address of your Frigate camera server on your home network, for example http://192.168.1.23:8971. Home reaches it only from this machine, only for adults, and only to read events and pictures."),
   SettingsKey.parse({ key: FRIGATE_LOGIN_KEY, scope: "household", selector: "text", default: "", label: "Frigate sign-in", help: "A Frigate user with the viewer role, written as name:password. Home signs in with it to watch camera events and read pictures. It cannot change anything in Frigate. Create one in Frigate under Settings, Users.", level: "advanced", secret: true, lives_in: "household.integrations", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: FRIGATE_NO_SIGNIN_KEY, scope: "household", selector: "boolean", default: false, label: "Frigate without sign-in", help: "Turn this on only when sign-in is turned off in Frigate itself. Home then watches camera events without a Frigate user. Anyone on your home network can do the same, so turning on sign-in in Frigate is safer.", level: "advanced", lives_in: "household.integrations", honoured_by: ["home"] }),
   address(FRIGATE_MQTT_URL_KEY, "Frigate events broker", "Optional, only for a household that already sends Frigate events to a broker. Use a broker login that can only read frigate/#."),
   SettingsKey.parse({ key: FRIGATE_MQTT_LOGIN_KEY, scope: "household", selector: "text", default: "", label: "Frigate broker sign-in", help: "The broker user name and password Home listens with, written as name:password. Leave it empty when your broker needs no sign-in.", level: "advanced", secret: true, lives_in: "household.integrations", honoured_by: ["home"] }),
   address(FAMILY_FILES_URL_KEY, "Family files address", "The numeric address of your WebDAV file server (for example the WebDAV Server package on your Synology) on your home network, like http://192.168.1.24:5005. Home reaches it only from this machine."),

@@ -13,11 +13,11 @@ const result = (req: any) => ({ source_id: req.source_id, at: new Date().toISOSt
 const frame = (topic: string, payload: unknown) => JSON.stringify({ topic, payload: JSON.stringify(payload) });
 const ev = (id: string, type: string, extra = {}) => ({ type, before: {}, after: { id, camera: "Front Door", label: "car", current_zones: [], entered_zones: [], top_score: .8, start_time: 100, ...extra } });
 
-function setup(opts: { frigateLogin?: string; role?: string; loginStatus?: number; mqttUrl?: string; connect?: any } = {}) {
+function setup(opts: { frigateLogin?: string; role?: string; loginStatus?: number; mqttUrl?: string; connect?: any; noSignIn?: boolean } = {}) {
   const { frigateLogin = "viewer:secret", role = "viewer", loginStatus = 200, mqttUrl = "" } = opts;
   const requests: any[] = []; const http: any[] = []; const catchups: number[] = [];
   const ingest = createFrigateIngest({
-    settings: () => ({ url: "http://192.168.1.23:8971", mqttUrl, login: "", frigateLogin }),
+    settings: () => ({ url: "http://192.168.1.23:8971", mqttUrl, login: "", frigateLogin, noSignIn: opts.noSignIn === true }),
     sessionHttp: async (path: string, init: any): Promise<FrigateHttpResult> => {
       http.push({ path, init });
       if (path === "/api/login") return loginStatus === 200 ? { ok: true, status: 200, text: "", headers: { "set-cookie": "frigate_token=abc; HttpOnly" }, truncated: false } : { ok: true, status: loginStatus, text: "", headers: {}, truncated: false };
@@ -113,4 +113,31 @@ test("lanFetch returns response headers only when asked", async () => {
   const without = await createLanFetch({ host: "192.168.1.23", port: 8971 }, { fetch })("/api/login", { method: "POST", body: "{}" });
   expect(withHeaders.ok && withHeaders.headers?.["set-cookie"]).toContain("frigate_token=abc");
   expect(without.ok && "headers" in without).toBe(false);
+});
+
+test("Frigate with its sign-in turned off (login 404): reported as auth_off, no socket, no silent fallback", async () => {
+  const x = setup({ loginStatus: 404 }); await wait();
+  expect(opened).toHaveLength(0); expect(x.http.map((h: any) => h.path)).toEqual(["/api/login"]);
+  expect(frigateIngestStatus()).toMatchObject({ source: "websocket", connected: false, problem: "auth_off" });
+});
+
+test("login 404 with the household's opt-in: watches without a cookie, reported as no_signin", async () => {
+  const x = setup({ loginStatus: 404, noSignIn: true }); await wait();
+  expect(opened).toHaveLength(1); expect(opened[0]!.headers.Cookie).toBeUndefined();
+  expect(frigateIngestStatus()).toMatchObject({ source: "websocket", connected: true, role: "viewer", problem: "no_signin" });
+  opened[0]!.onmessage?.({ data: frame("events", ev("e9", "new")) }); await wait(); expect(x.requests).toHaveLength(1);
+});
+
+test("no sign-in set but the household opted in: no login attempt, socket without a cookie", async () => {
+  const x = setup({ frigateLogin: "", noSignIn: true }); await wait();
+  expect(x.http.some((h: any) => h.path === "/api/login")).toBe(false); expect(opened).toHaveLength(1); expect(opened[0]!.headers.Cookie).toBeUndefined();
+  expect(frigateIngestStatus()).toMatchObject({ source: "websocket", problem: "no_signin" });
+});
+
+test("session: after a login 404, requests fail without the opt-in and go plain with it", async () => {
+  const mk = (allow: boolean) => { const calls: string[] = []; const session = createFrigateSession({ url: () => "http://192.168.1.23:8971", login: () => "viewer:secret", allowNoSignIn: () => allow, http: async (path) => { calls.push(path); return path === "/api/login" ? { ok: true, status: 404, text: "" } : { ok: true, status: 200, text: "[]" }; } }); return { session, calls }; };
+  const off = mk(false); const r1 = await off.session.request("/api/events");
+  expect(r1.status).toBe(404); expect(off.session.authOff()).toBe(true); expect(off.calls).toEqual(["/api/login"]);
+  const on = mk(true); const r2 = await on.session.request("/api/events");
+  expect(r2.status).toBe(200); expect(on.calls).toEqual(["/api/login", "/api/events"]);
 });

@@ -9,7 +9,7 @@ import { recognize as realRecognize } from "@/lib/perception/recognize";
 import { recordPlateVisit, lookupPlate, pruneUnlabeledPlates } from "@/lib/perception/plateMemory";
 import { addressLanFetch } from "@/lib/connectors/instances";
 import { getHouseholdSettingValue } from "@/lib/settings";
-import { FRIGATE_LOGIN_KEY, FRIGATE_MQTT_LOGIN_KEY, FRIGATE_MQTT_URL_KEY, FRIGATE_URL_KEY } from "@/settings/householdServiceKeys";
+import { FRIGATE_LOGIN_KEY, FRIGATE_NO_SIGNIN_KEY, FRIGATE_MQTT_LOGIN_KEY, FRIGATE_MQTT_URL_KEY, FRIGATE_URL_KEY } from "@/settings/householdServiceKeys";
 import { listCameraAlertRules } from "@/lib/perception/cameraAlertStore";
 import { evaluate, type AlertState } from "@/lib/perception/alertRules";
 import { trigger } from "@/lib/notifications";
@@ -39,7 +39,8 @@ const eventSchema = z.object({ type: z.string(), after: z.object({ id: z.string(
 const lprSchema = z.object({ type: z.literal("lpr"), id: z.string(), plate: z.string(), score: z.number().optional(), camera: z.string() }).passthrough();
 type EventState = { camera: string; label: string | null; subLabel: string | null; zones: Set<string>; plate: string | null; plateScore: number; topScore: number; lastRecognizedAt: number; endedAt: number; ended: boolean; pending: boolean; timer?: ReturnType<typeof setTimeout> };
 /** `login` is the optional MQTT broker sign-in; `frigateLogin` is the Frigate viewer sign-in (name:password) for the websocket and API. */
-export interface IngestSettings { url: string; mqttUrl: string; login?: string; frigateLogin?: string }
+/** `noSignIn`: the household opted in to watching a Frigate whose own sign-in is turned off; never assumed. */
+export interface IngestSettings { url: string; mqttUrl: string; login?: string; frigateLogin?: string; noSignIn?: boolean }
 export interface IngestDeps {
   connect?: (url: string, options: IClientOptions) => MqttClient;
   fetchPicture?: (camera: string) => Promise<Uint8Array | null>;
@@ -52,15 +53,15 @@ export interface IngestDeps {
   openSocket?: (url: string, headers: Record<string, string>) => SocketLike;
 }
 export type SocketLike = { send(data: string): void; close(): void; onopen?: (() => void) | null; onmessage?: ((event: { data: string }) => void) | null; onclose?: (() => void) | null; onerror?: (() => void) | null };
-let currentStatus: { source: "websocket" | "mqtt" | "off"; connected: boolean; role: string | null; problem: null | "login_refused" | "admin_login" | "unreachable" } = { source: "off", connected: false, role: null, problem: null };
+let currentStatus: { source: "websocket" | "mqtt" | "off"; connected: boolean; role: string | null; problem: null | "login_refused" | "admin_login" | "unreachable" | "auth_off" | "no_signin" } = { source: "off", connected: false, role: null, problem: null };
 export function frigateIngestStatus() { return { ...currentStatus }; }
 
 export function createFrigateIngest(deps: IngestDeps = {}) {
   const states = new Map<string, EventState>();
   const ring: RecognitionResult[] = [];
   const now = deps.now ?? Date.now;
-  const readSettings = deps.settings ?? (() => ({ url: String(getHouseholdSettingValue(FRIGATE_URL_KEY) ?? ""), mqttUrl: String(getHouseholdSettingValue(FRIGATE_MQTT_URL_KEY) ?? ""), login: String(getHouseholdSettingValue(FRIGATE_MQTT_LOGIN_KEY) ?? ""), frigateLogin: String(getHouseholdSettingValue(FRIGATE_LOGIN_KEY) ?? "") }));
-  const session = createFrigateSession({ url: () => readSettings().url, login: () => readSettings().frigateLogin ?? "", http: deps.sessionHttp });
+  const readSettings = deps.settings ?? (() => ({ url: String(getHouseholdSettingValue(FRIGATE_URL_KEY) ?? ""), mqttUrl: String(getHouseholdSettingValue(FRIGATE_MQTT_URL_KEY) ?? ""), login: String(getHouseholdSettingValue(FRIGATE_MQTT_LOGIN_KEY) ?? ""), frigateLogin: String(getHouseholdSettingValue(FRIGATE_LOGIN_KEY) ?? ""), noSignIn: getHouseholdSettingValue(FRIGATE_NO_SIGNIN_KEY) === true }));
+  const session = createFrigateSession({ url: () => readSettings().url, login: () => readSettings().frigateLogin ?? "", allowNoSignIn: () => readSettings().noSignIn === true, http: deps.sessionHttp });
   const getPicture = deps.fetchPicture ?? (async (camera: string) => { try { const r = await session.request(`/api/${encodeURIComponent(camera)}/latest.jpg?h=720`, { headers: { accept: "image/jpeg" } }); return r.ok && r.status && r.status >= 200 && r.status < 300 && !r.truncated ? r.bytes ?? new TextEncoder().encode(r.text ?? "") : null; } catch { return null; } });
   const getEvents = deps.fetchEventsAfter ?? (async (seconds) => {
     try { const r = await session.request(`/api/events?after=${Math.max(0, Math.floor(seconds))}&limit=50`, { headers: { accept: "application/json" } }); if (!r.ok || !r.status || r.status < 200 || r.status >= 300 || r.truncated) return []; const x = JSON.parse(r.text ?? ""); return Array.isArray(x) ? x : []; } catch { return []; }
@@ -104,18 +105,28 @@ export function createFrigateIngest(deps: IngestDeps = {}) {
   const onMessage = (_topic: string, payload: Buffer) => { const raw = parsePayload(payload); if (raw === null) return; if (_topic === "frigate/events") handle("events", raw); else if (_topic === "frigate/tracked_object_update") handle("tracked_object_update", raw); };
   const catchup = async () => { try { const rows = await getEvents(lastStartTimeSeen); for (const row of rows) feedEvent({ type: "new", before: {}, after: row }, true); } catch { warn("catchup_failed"); } };
   return {
-    start() { if (client || socket || stopped) return; pruneTimer = setInterval(() => { pruneUnlabeledPlates(now()); }, 86400000); pruneTimer.unref?.(); const cfg = readSettings(); if (!cfg.url) return; if (cfg.mqttUrl) { currentStatus = { source: "mqtt", connected: false, role: null, problem: null }; const options: IClientOptions = { reconnectPeriod: 1000, ...(cfg.login ? { username: cfg.login.split(":", 1)[0], password: cfg.login.slice(cfg.login.indexOf(":") + 1) } : {}) }; client = (deps.connect ?? mqtt.connect)(cfg.mqttUrl, options); client.on("connect", () => { currentStatus.connected = true; lastFailure = ""; client?.subscribe(["frigate/events", "frigate/tracked_object_update"]); if (connectedOnce) void catchup(); else connectedOnce = true; }); client.on("message", onMessage); client.on("error", () => warn("connection_failed")); client.on("close", () => { currentStatus.connected = false; if (!stopped) warn("connection_closed"); }); return; } if (!(cfg.frigateLogin ?? "")) { currentStatus = { source: "off", connected: false, role: null, problem: null }; return; } currentStatus = { source: "websocket", connected: false, role: null, problem: null }; void connectSocket(); },
+    start() { if (client || socket || stopped) return; pruneTimer = setInterval(() => { pruneUnlabeledPlates(now()); }, 86400000); pruneTimer.unref?.(); const cfg = readSettings(); if (!cfg.url) return; if (cfg.mqttUrl) { currentStatus = { source: "mqtt", connected: false, role: null, problem: null }; const options: IClientOptions = { reconnectPeriod: 1000, ...(cfg.login ? { username: cfg.login.split(":", 1)[0], password: cfg.login.slice(cfg.login.indexOf(":") + 1) } : {}) }; client = (deps.connect ?? mqtt.connect)(cfg.mqttUrl, options); client.on("connect", () => { currentStatus.connected = true; lastFailure = ""; client?.subscribe(["frigate/events", "frigate/tracked_object_update"]); if (connectedOnce) void catchup(); else connectedOnce = true; }); client.on("message", onMessage); client.on("error", () => warn("connection_failed")); client.on("close", () => { currentStatus.connected = false; if (!stopped) warn("connection_closed"); }); return; } if (!(cfg.frigateLogin ?? "") && !cfg.noSignIn) { currentStatus = { source: "off", connected: false, role: null, problem: null }; return; } currentStatus = { source: "websocket", connected: false, role: null, problem: null }; void connectSocket(); },
     async stop() { stopped = true; if (reconnectTimer) clearTimeout(reconnectTimer); if (pruneTimer) clearInterval(pruneTimer); pruneTimer = null; socket?.close(); socket = null; for (const s of states.values()) if (s.timer) clearTimeout(s.timer); if (client) await new Promise<void>(resolve => client!.end(true, {}, () => resolve())); client = null; currentStatus = { source: "off", connected: false, role: null, problem: null }; },
     recent() { return [...ring]; },
   };
-  async function connectSocket() { if (stopped) return; const target = session.guardedAddress(); if (!target) { currentStatus.problem = "unreachable"; schedule(); return; } const auth = await session.signIn(); if (!auth.ok || auth.status !== 200 || !session.cookie()) { currentStatus.problem = auth.status === 401 ? "login_refused" : "unreachable"; schedule(auth.status === 401 ? 300_000 : retry); return; } const role = await session.profile(); currentStatus.role = role; if (role === "admin") { currentStatus.problem = "admin_login"; warn("Frigate sign-in has the admin role; use a viewer user, Home only needs to watch."); } const wsUrl = `ws://${target.host}:${target.port}/ws`; const opener = deps.openSocket ?? ((u, headers) => new WebSocket(u, { headers } as any) as unknown as SocketLike); const s = opener(wsUrl, { Cookie: session.cookie()! }); socket = s; s.onopen = () => { retry = 1000; currentStatus.connected = true; s.send(JSON.stringify({ topic: "onConnect", message: "", retain: false })); if (connectedOnce) void catchup(); else connectedOnce = true; const timer = setTimeout(() => { if (socket === s) { s.close(); } }, 12 * 60 * 60 * 1000); timer.unref?.(); }; s.onmessage = e => { try { const frame = JSON.parse(String(e.data)); if (frame.topic !== "events" && frame.topic !== "tracked_object_update") return; handle(frame.topic, JSON.parse(frame.payload)); } catch {} }; const lost = () => { if (socket !== s) return; currentStatus.connected = false; socket = null; schedule(); }; s.onclose = lost; s.onerror = lost; }
+  async function connectSocket() { if (stopped) return; const target = session.guardedAddress(); if (!target) { currentStatus.problem = "unreachable"; schedule(); return; } const cfg = readSettings(); const headers: Record<string, string> = {};
+    if ((cfg.frigateLogin ?? "").includes(":")) {
+      const auth = await session.signIn();
+      if (session.authOff()) {
+        // Frigate answered 404 to /api/login: its authentication is turned off. Never fall back unless the household opted in.
+        if (!cfg.noSignIn) { currentStatus.problem = "auth_off"; warn("sign-in is turned off in Frigate (its login page answered 404); turn on authentication in Frigate, or turn on Frigate without sign-in in Settings"); schedule(300_000); return; }
+        currentStatus.problem = "no_signin"; warn("sign-in is turned off in Frigate; watching without sign-in because the household turned that on");
+      } else if (!auth.ok || auth.status !== 200 || !session.cookie()) { currentStatus.problem = auth.status === 401 ? "login_refused" : "unreachable"; schedule(auth.status === 401 ? 300_000 : retry); return; }
+      else headers.Cookie = session.cookie()!;
+    } else { currentStatus.problem = "no_signin"; warn("watching without a Frigate sign-in because the household turned that on"); }
+    const role = await session.profile(); currentStatus.role = role; if (role === "admin") { currentStatus.problem = "admin_login"; warn("Frigate sign-in has the admin role; use a viewer user, Home only needs to watch."); } const wsUrl = `ws://${target.host}:${target.port}/ws`; const opener = deps.openSocket ?? ((u, headers) => new WebSocket(u, { headers } as any) as unknown as SocketLike); const s = opener(wsUrl, headers); socket = s; s.onopen = () => { retry = 1000; currentStatus.connected = true; s.send(JSON.stringify({ topic: "onConnect", message: "", retain: false })); if (connectedOnce) void catchup(); else connectedOnce = true; const timer = setTimeout(() => { if (socket === s) { s.close(); } }, 12 * 60 * 60 * 1000); timer.unref?.(); }; s.onmessage = e => { try { const frame = JSON.parse(String(e.data)); if (frame.topic !== "events" && frame.topic !== "tracked_object_update") return; handle(frame.topic, JSON.parse(frame.payload)); } catch {} }; const lost = () => { if (socket !== s) return; currentStatus.connected = false; socket = null; schedule(); }; s.onclose = lost; s.onerror = lost; }
   function schedule(delay = retry) { if (stopped || reconnectTimer) return; reconnectTimer = setTimeout(() => { reconnectTimer = null; retry = Math.min(30_000, retry * 2); void connectSocket(); }, delay); reconnectTimer.unref?.(); }
 }
 
 let moduleIngest: ReturnType<typeof createFrigateIngest> | null = null;
 export function startFrigateIngestFromSettings(overrides: Partial<IngestDeps> = {}): () => Promise<void> {
-  const cfg = overrides.settings?.() ?? { url: String(getHouseholdSettingValue(FRIGATE_URL_KEY) ?? ""), mqttUrl: String(getHouseholdSettingValue(FRIGATE_MQTT_URL_KEY) ?? ""), login: String(getHouseholdSettingValue(FRIGATE_MQTT_LOGIN_KEY) ?? ""), frigateLogin: String(getHouseholdSettingValue(FRIGATE_LOGIN_KEY) ?? "") };
-  if (!cfg.url || (!cfg.mqttUrl && !cfg.frigateLogin)) return async () => undefined;
+  const cfg = overrides.settings?.() ?? { url: String(getHouseholdSettingValue(FRIGATE_URL_KEY) ?? ""), mqttUrl: String(getHouseholdSettingValue(FRIGATE_MQTT_URL_KEY) ?? ""), login: String(getHouseholdSettingValue(FRIGATE_MQTT_LOGIN_KEY) ?? ""), frigateLogin: String(getHouseholdSettingValue(FRIGATE_LOGIN_KEY) ?? ""), noSignIn: getHouseholdSettingValue(FRIGATE_NO_SIGNIN_KEY) === true };
+  if (!cfg.url || (!cfg.mqttUrl && !cfg.frigateLogin && !cfg.noSignIn)) return async () => undefined;
   moduleIngest = createFrigateIngest({ ...overrides, settings: () => cfg }); moduleIngest.start(); return async () => { await moduleIngest?.stop(); moduleIngest = null; };
 }
 let recentForTests: RecognitionResult[] | null = null;
