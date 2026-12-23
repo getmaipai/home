@@ -1,0 +1,80 @@
+import { eq, notExists } from "drizzle-orm";
+import { db } from "@/db";
+import { noteChunks, noteEmbeddings } from "@/db/schema";
+import { embed } from "@/lib/llm";
+import { bufferToVector, cosineSimilarity, vectorToBuffer } from "@/lib/memory";
+import { reciprocalRankFusion } from "@/lib/retrieval/rrf";
+import { listNotes, searchNotesLexical, type NoteResult } from "./store";
+import type { NotesActor } from "./access";
+
+type Embedder = (texts: string[]) => Promise<unknown>;
+
+/** Embeds every chunk that has no vector yet, up to `limit`. Idempotent:
+ * chunks already carrying a row in note_embeddings are skipped, so running
+ * it again after a success embeds nothing new. On a failed embedder call it
+ * writes nothing and reports 0. Returns how many chunks were embedded. */
+export async function embedPendingNoteChunks(embedder: Embedder = embed, limit = 32): Promise<number> {
+  const pending = db
+    .select({ chunkId: noteChunks.id, text: noteChunks.text })
+    .from(noteChunks)
+    .where(notExists(db.select().from(noteEmbeddings).where(eq(noteEmbeddings.chunkId, noteChunks.id))))
+    .orderBy(noteChunks.id)
+    .limit(limit)
+    .all();
+  if (!pending.length) return 0;
+
+  const result = await embedder(pending.map((p) => p.text));
+  if (!isEmbedOk(result)) return 0;
+
+  const rows = pending.map((p, i) => ({ chunkId: p.chunkId, model: result.model, vector: vectorToBuffer(result.vectors[i]!) }));
+  db.insert(noteEmbeddings).values(rows).run();
+  return rows.length;
+}
+
+interface EmbedOk { model: string; vectors: number[][] }
+function isEmbedOk(result: unknown): result is EmbedOk {
+  if (!result || typeof result !== "object") return false;
+  const r = result as Record<string, unknown>;
+  if (r.ok !== true) return false;
+  // The real embed() nests its payload under `value`; test embedders may
+  // return it flat. Accept either shape.
+  const payload = (r.value ?? r) as Record<string, unknown>;
+  return typeof payload.model === "string" && Array.isArray(payload.vectors);
+}
+
+/** Hybrid notes search: lexical hits fused with vector hits via reciprocal
+ * rank fusion. Without a queryVector the answer is exactly the lexical one. */
+export function searchNotes(
+  actor: NotesActor,
+  query: string,
+  opts?: { queryVector?: { vector: Float32Array; model: string }; limit?: number },
+): NoteResult[] {
+  const limit = opts?.limit ?? 10;
+  const lexical = searchNotesLexical(actor, query);
+  const queryVector = opts?.queryVector;
+  if (!queryVector) return lexical;
+
+  const allowed = listNotes(actor);
+  const allowedById = new Map(allowed.map((n) => [n.id, n]));
+  const embeddingRows = db
+    .select({ chunkId: noteChunks.id, noteId: noteChunks.noteId, model: noteEmbeddings.model, vector: noteEmbeddings.vector })
+    .from(noteEmbeddings)
+    .innerJoin(noteChunks, eq(noteEmbeddings.chunkId, noteChunks.id))
+    .where(eq(noteEmbeddings.model, queryVector.model))
+    .all();
+
+  // One entry per note: its best chunk (highest cosine above zero).
+  const bestByNote = new Map<string, { score: number; note: NoteResult }>();
+  for (const row of embeddingRows) {
+    const note = allowedById.get(row.noteId);
+    if (!note) continue;
+    const score = cosineSimilarity(queryVector.vector, bufferToVector(row.vector));
+    if (!(score > 0)) continue;
+    const prev = bestByNote.get(row.noteId);
+    if (!prev || score > prev.score) bestByNote.set(row.noteId, { score, note });
+  }
+  const vectorHits = [...bestByNote.values()].sort((a, b) => b.score - a.score).slice(0, 20);
+
+  const fused = reciprocalRankFusion([lexical, vectorHits.map((h) => h.note)], (item) => item.id);
+  return fused.slice(0, limit).map((f) => f.last);
+}
