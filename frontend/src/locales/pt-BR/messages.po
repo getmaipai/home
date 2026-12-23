@@ -33020,14 +33020,15 @@ msgid "Tempo in beats per minute"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:220
-msgid "setting.coding.person.terminal.label"
+#: src/apps/code/SessionView.tsx:194
+#: src/apps/code/TerminalPane.tsx:65
+#: src/shell/ChatWorkspaceTabs.tsx:27
+msgid "Terminal"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:194
-#: src/apps/code/TerminalPane.tsx:65
-msgid "Terminal"
+#: src/lib/settingCopy.generated.ts:220
+msgid "setting.coding.person.terminal.label"
 msgstr ""
 
 #. js-lingui-explicit-id
