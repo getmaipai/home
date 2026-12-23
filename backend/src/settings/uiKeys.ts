@@ -29,6 +29,26 @@ export const UI_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "person.chat",
     honoured_by: ["home"],
   }),
+  // CHAT-08: what the Return key does in the chat composer. Auto follows the
+  // device (a phone or touch screen adds a new line and only Send sends; a
+  // computer sends on Enter and Shift+Enter adds a line); the other two
+  // choices override either default. Typing with an input method never sends.
+  SettingsKey.parse({
+    key: "ui.enter_sends",
+    scope: "person",
+    selector: "select",
+    range: { options: ["auto", "on", "off"] },
+    default: "auto",
+    label: "Enter key sends",
+    help: "Choose what Enter does in the chat box. Auto sends on a computer and adds a new line on a phone.",
+    copy: {
+      does: "Decides whether Enter sends your message or starts a new line. Shift+Enter always adds a new line.",
+      option_labels: { auto: "Automatic", on: "Enter sends", off: "Enter adds a new line" },
+    },
+    level: "basic",
+    lives_in: "person.chat",
+    honoured_by: ["home"],
+  }),
   // FACE-02N: the on/off switch for FACE-02M's face-capture sounds. The
   // person at the screen is the one who hears them, so it is theirs
   // (person scope), and it is a plain boolean the generic settings
