@@ -100,6 +100,10 @@ import { scheduleConversationTitle } from "@/lib/conversationTitle";
 import { StreamGate, gateGrainFor } from "./nodes/outputGate";
 import { resolveTurnBudgetAndEngineModel, toolsOfferedStat } from "./budget";
 import { browserToolsFor } from "@/lib/stack/browserTool";
+import { captureDecisionFor, runCaptureDecision } from "@/lib/notes/captureTurn";
+import { cancelCaptureSession } from "@/lib/notes/captureSession";
+import { safetyNode } from "./nodes/safety";
+import type { CaptureDecision } from "@/lib/notes/captureSession";
 import { budgetWithTurnToolGates, calendarRoleOverride, mailRoleOverride } from "./toolGates";
 import { capabilityNote, hasAccountGap, type ReadyDeps, type ReadyInput } from "@/lib/accounts/integrationReady";
 import { INTEGRATIONS_REPLY_GUARD_UNLINKED_KEY } from "@/settings/integrationsUndoKeys";
@@ -543,6 +547,7 @@ interface BegunTurn {
   conversationId: string;
   offerContext?: { tool: string; action: string; count: number };
   approvalOfferReply?: string;
+  captureDecision?: CaptureDecision;
 }
 
 /** The prelude every caller shares (runTurnNext(), runTurnNextStream()):
@@ -999,6 +1004,15 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   const approvalOfferReply = approvalOffer && answeredCard === approvalOffer
     ? typedNo || (askAnswer && "approved" in askAnswer && !askAnswer.approved) ? "Okay, I'll keep asking." : "Okay, I won't ask before this anymore."
     : undefined;
+  // HOME-08 capture sessions: a brain dump over several turns is answered by code, one line a turn, until "save it" or "cancel".
+  let captureDecision = !approvalOfferReply && surface === "chat" && !temporary && !bare && opts.ephemeral !== true && !opts.background && opts.inbound !== true && !pendingAsk && !supersedes && !continuation && !(opts.images?.length) && !(opts.audio?.length)
+    ? captureDecisionFor({ conversationId: conversation.id, actor, band, text }) ?? undefined : undefined;
+  // The machine's safety node never runs for a capture turn, so its own deterministic floor runs here first. Anything but a plain pass
+  // (refuse, crisis, credential, flagged) drops the capture, ends the open session without saving, and the normal machine answers.
+  if (captureDecision) {
+    const plain = await safetyNode(state, { utterance: text }, opts.signal ?? new AbortController().signal).then((r) => r.output !== undefined && r.output.safety.action === "allow" && !r.output.safety.flagged && !r.output.crisis && !r.output.credentialBlock, () => false);
+    if (!plain) { cancelCaptureSession(conversation.id, actor.id); captureDecision = undefined; }
+  }
 
   // A code review (2026-09-22) caught this file running `safety` twice
   // on every ordinary turn - once here, untraced, to decide whether to
@@ -1067,8 +1081,8 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   try {
     const machineActor = createActor(turnMachine, { input: { turnState: state, abortSignal, preConfirmed } });
     // Answering the stop-asking offer is the whole turn: no model or tool runs for it.
-    if (!approvalOfferReply) machineActor.start();
-    return { ok: true, value: { lease, state, machineActor, abortSignal, startedAt, temporary, conversationId: conversation.id, ...(offerContext ? { offerContext } : {}), ...(approvalOfferReply ? { approvalOfferReply } : {}) } };
+    if (!approvalOfferReply && !captureDecision) machineActor.start();
+    return { ok: true, value: { lease, state, machineActor, abortSignal, startedAt, temporary, conversationId: conversation.id, ...(offerContext ? { offerContext } : {}), ...(approvalOfferReply ? { approvalOfferReply } : {}), ...(captureDecision ? { captureDecision } : {}) } };
   } catch (err) {
     lease.release();
     throw err;
@@ -1095,6 +1109,7 @@ function formSubmitText(text: string, opts: RunTurnNextOpts): string {
 async function finishTurn(begun: BegunTurn): Promise<TurnValue> {
   try {
     if (begun.approvalOfferReply) return buildTurnValue(begun.state, begun.startedAt, "confirm", begun.approvalOfferReply);
+    if (begun.captureDecision) return buildTurnValue(begun.state, begun.startedAt, "confirm", await runCaptureDecision({ decision: begun.captureDecision, conversationId: begun.conversationId, actor: begun.state.actor, text: begun.state.utterance, turnId: begun.state.turnId, surface: begun.state.surface }));
     const value = await runMachine(begun);
     const pending = getPendingAsk(begun.conversationId);
     if (pending?.kind === "confirm" && pending.queueAdvance && pending.writeQueue?.length && pending.actorId === begun.state.actor.id) {
