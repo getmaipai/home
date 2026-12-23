@@ -225,7 +225,7 @@ describe("DevicesSection", () => {
     try {
       const view = renderDetail("behaviour");
       expect(await view.findByRole("combobox", { name: "Controls" })).toHaveTextContent("Child controls");
-      expect(view.getByRole("combobox", { name: "Companion" })).toHaveTextContent("None (child controls)");
+      expect((view.getByRole("combobox", { name: "Companion" }) as HTMLInputElement).value).toBe("None (child controls)");
       expect(await view.findByRole("link", { name: "Set it in Settings, Home, General." })).toHaveAttribute("href", "/settings/household?tab=general");
     } finally { restore(); }
   });
