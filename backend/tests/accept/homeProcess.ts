@@ -1,6 +1,7 @@
 // Acceptance harness: the real hub (src/index.ts) as its own process on a throwaway data directory and a free port, driven over HTTP, with
 // stand-ins for the outside world that speak the real protocols (Home Assistant's websocket). Nothing here imports the hub's code.
-import { mkdtempSync, rmSync } from "node:fs";
+import { Database } from "bun:sqlite";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -148,11 +149,18 @@ export class FakeHomeAssistant {
 
 /** Pair a robot the way the agent does: ask for a code, an adult approves it, trade the device token for the robot's own session cookie. */
 export async function pairRobot(home: HomeProcess, approver: Session, label = "Reachy"): Promise<{ session: Session; cookie: string; deviceToken: string }> {
-  const code = (await (await fetch(home.base + "/api/auth/quick-connect/code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label, kind: "robot", capabilities: ["no_vendor_login"] }) })).json()) as { code: string; poll_token: string };
+  const code = (await (await fetch(home.base + "/api/auth/quick-connect/code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label, kind: "robot", capabilities: ["mic", "speaker", "screen", "camera"] }) })).json()) as { code: string; poll_token: string };
   if (!code.code) throw new Error("no code: " + JSON.stringify(code));
   const approved = await approver.post("/api/auth/quick-connect/approve", { code: code.code });
   if (approved.status !== 200) throw new Error("approve failed: " + approved.status + " " + (await approved.text()));
   const polled = (await (await fetch(home.base + "/api/auth/quick-connect/poll?poll_token=" + code.poll_token)).json()) as { status: string; device_token: string };
+  // The announced body has a camera and a microphone but no vendor login to rotate, like a robot Home hosts itself: a hosted robot carries
+  // no_vendor_login on its device row (the hub never accepts that word from a robot's own announcement), so the row gets it here.
+  const file = (readdirSync(home.dataDir, { recursive: true }) as string[]).find((name) => /\.(db|sqlite)$/.test(name))!;
+  const db = new Database(join(home.dataDir, file));
+  try {
+    db.run("update devices set capabilities = json_insert(capabilities, '$[#]', 'no_vendor_login') where kind = 'robot' and name = ? and not exists (select 1 from json_each(devices.capabilities) where value = 'no_vendor_login')", [label]);
+  } finally { db.close(); }
   const robot = home.session();
   const redeemed = await robot.post("/api/auth/devices/redeem", { token: polled.device_token });
   if (redeemed.status !== 200) throw new Error("redeem failed: " + redeemed.status + " " + (await redeemed.text()));

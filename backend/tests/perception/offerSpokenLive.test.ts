@@ -30,7 +30,7 @@ function rig(actor: PersonRow, deviceId: string) {
   const base = makeDuplexDeps(actor, ((...args: unknown[]) => {
     turns.push(args);
     return Promise.resolve({ ok: true, kind: "immediate", value: { reply: { text: "A dog is barking." }, conversation_id: "c" } });
-  }) as never, deviceId, (async (text: string) => { spoken.push(text); return { ok: false } as never; }) as never);
+  }) as never, deviceId, (async (text: string) => { spoken.push(text); return { ok: false } as never; }) as never, { judge: async () => ({ style: "conversation", could_be_for_me: "yes", name_use: "none", continues_exchange: "yes" }) });
   let finals: string[] = [];
   const deps: DuplexDeps = { ...base, transcribe: { push: () => finals.splice(0).map((text) => ({ type: "final" as const, text })) } };
   const sent: DuplexMessage[] = [];

@@ -80,7 +80,7 @@ async function household() {
   const owner = new TestClient();
   expect((await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
   const ownerRow = db.select().from(people).where(eq(people.displayName, "Sage")).get()! as PersonRow;
-  const { token, deviceId } = issueDeviceToken(ownerRow.id, "robot", "StackChan");
+  const { token, deviceId } = issueDeviceToken(ownerRow.id, "robot", "StackChan", ["no_vendor_login", "mic", "speaker", "screen", "camera"]);
   storeRobotCredential(deviceId, "192.0.2.10", "pollen", "a-freshly-rotated-password");
   const robot = new TestClient();
   expect((await robot.post("/api/auth/devices/redeem", { token })).status).toBe(200);

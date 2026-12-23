@@ -511,6 +511,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       .orderBy(desc(robotOffers.sentAt)).get();
     if (!row || Date.parse(row.expiresAt) <= Date.now() || spokenOffers.has(row.id)) return null;
     spokenOffers.add(row.id);
+    // The line the robot opens with is the robot speaking: the person's next words are a follow-up to it, not a stranger's, so the addressed gate must know.
+    if (addressed) { addressed.robotReplying(); addressed.robotReplied(row.nonPersonalLine); }
     return { offerId: row.id, line: row.nonPersonalLine };
   } : undefined;
   /** A notice Home sent this robot as plain text: said once, first, when the notify command woke it. */
