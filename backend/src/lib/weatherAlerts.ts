@@ -1,12 +1,13 @@
 // WEATHER-PORT-05: the one bounded, optional National Weather Service alerts lookup.
+import { createHash } from "node:crypto";
 import { tryConsume } from "@/lib/rateLimiter";
 import { HOME_USER_AGENT } from "@/lib/outbound";
 import { trigger } from "@/lib/notifications";
 import { getHouseholdSettingSource, getHouseholdSettingValue } from "@/lib/settings";
 import { householdHomeSkyInput } from "@/lib/places";
 import { db } from "@/db";
-import { devices, people } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { devices, people, spokenAlerts } from "@/db/schema";
+import { and, eq, lte } from "drizzle-orm";
 import { issueDeviceCommand, listRobotsPairedUnderPerson } from "@/lib/deviceCommands";
 import { quietHours } from "@/lib/notifications";
 import { speakerAgeBand } from "@/lib/ageBand";
@@ -14,7 +15,7 @@ import { evaluateSafety } from "@/lib/safety";
 import { weatherAlertDismissal } from "@/lib/sceneSuppression";
 import type { PersonRow } from "@/types";
 
-export interface WeatherAlert { id: string; event: string; headline: string; severity: string; area: string; ends: string | null }
+export interface WeatherAlert { id: string; event: string; headline: string; severity: string; area: string; ends: string | null; /** The event's own tracking code (office, kind, number), the same across every update of one alert. */ vtec?: string | null }
 export interface WeatherAlertsDeps { fetch?: typeof fetch; nowMs?: () => number }
 const BUCKET = "net:api.weather.gov";
 const PACE = { capacity: 1, refillPerSecond: 1 / 300 } as const;
@@ -25,7 +26,7 @@ let fetcher: typeof fetch | undefined;
 let pausedUntil = 0;
 let hasBackedOff = false;
 
-export function __resetWeatherAlertsForTests(): void { cache.clear(); pausedUntil = 0; hasBackedOff = false; spokenAlerts.clear(); }
+export function __resetWeatherAlertsForTests(): void { cache.clear(); pausedUntil = 0; hasBackedOff = false; }
 export function __setWeatherAlertsFetcherForTests(value: typeof fetch | null): void { fetcher = value ?? undefined; }
 
 function text(value: unknown): string { return typeof value === "string" ? value.trim().slice(0, 300) : ""; }
@@ -40,7 +41,9 @@ function alertsFrom(body: unknown): WeatherAlert[] {
     const id = text(featureRecord.id);
     const event = text(p.event); const headline = text(p.headline) || event;
     if (!id || !event || !headline) return [];
-    return [{ id, event, headline, severity: text(p.severity) || "Unknown", area: text(p.areaDesc), ends: text(p.ends) || text(p.expires) || null }];
+    const vtecList = (p.parameters as { VTEC?: unknown } | undefined)?.VTEC;
+    const vtec = Array.isArray(vtecList) ? text(vtecList[0]) : "";
+    return [{ id, event, headline, severity: text(p.severity) || "Unknown", area: text(p.areaDesc), ends: text(p.ends) || text(p.expires) || null, vtec: vtec || null }];
   });
 }
 
@@ -86,8 +89,6 @@ export function weatherAlertsEnabled(): boolean {
   return !!home && isUsAlertCoordinate(home.lat, home.lon);
 }
 
-const spokenAlerts = new Map<string, number>();
-const SPOKEN_ALERT_LIMIT = 500;
 const CHILD_ALERT_LINE = "There is a weather warning. Please go to a safe place and find a grown-up.";
 
 function alertTimePhrase(ends: string | null): string | null {
@@ -108,11 +109,19 @@ function robotLine(alert: WeatherAlert): string {
   return evaluateSafety(text, "child").flagged ? "A severe weather alert is in effect here." : text;
 }
 
+/** PROACTIVE-01: one alert is one event. The message id changes with every update, so it is never the key: the event's VTEC
+ * (office, kind, number) is, and without one the event name and area stand in. A new severity is a new row, so an upgrade speaks again. */
+export function alertEventKey(alert: WeatherAlert): string {
+  const parts = (alert.vtec ?? "").replace(/^\/|\/$/g, "").split(".");
+  if (parts.length >= 6) return parts.slice(2, 6).join(".");
+  return "event:" + createHash("sha256").update(`${alert.event.toLowerCase()}|${alert.area.toLowerCase()}`).digest("hex").slice(0, 16);   // a hash: the place never lands in storage
+}
+
+/** Said already, from the table: a restart or a new message id for the same event does not make the robot say it again. */
 function shouldSpeak(alert: WeatherAlert, robotId: string, severity: string, now: number): boolean {
-  for (const [key, expiry] of spokenAlerts) if (expiry <= now) spokenAlerts.delete(key);
-  const key = `${alert.id}\u0000${severity}\u0000${robotId}`;
-  if (spokenAlerts.has(key)) return false;
-  return true;
+  db.delete(spokenAlerts).where(lte(spokenAlerts.expiresAt, now)).run();
+  return !db.select().from(spokenAlerts)
+    .where(and(eq(spokenAlerts.eventKey, alertEventKey(alert)), eq(spokenAlerts.severity, severity), eq(spokenAlerts.robotId, robotId))).get();
 }
 
 async function announceSevereWeatherAlert(alert: WeatherAlert, severity: string): Promise<void> {
@@ -128,11 +137,9 @@ async function announceSevereWeatherAlert(alert: WeatherAlert, severity: string)
     if (severity !== "extreme" && quietHours(owner, now).active) continue;
     if (!shouldSpeak(alert, robot.id, severity, now.getTime())) continue;
     const text = band === "child" ? CHILD_ALERT_LINE : adultTeenLine;
-    const key = `${alert.id}\u0000${severity}\u0000${robot.id}`;
     issueDeviceCommand(robot.id, "announce", { text, urgent: severity === "extreme" });
-    if (spokenAlerts.size >= SPOKEN_ALERT_LIMIT) spokenAlerts.delete(spokenAlerts.keys().next().value!);
-    // This is intentionally in-memory: a restart may repeat an active alert once.
-    spokenAlerts.set(key, endsAt);
+    db.insert(spokenAlerts).values({ eventKey: alertEventKey(alert), severity, robotId: robot.id, spokenAt: now.getTime(), expiresAt: endsAt })
+      .onConflictDoNothing().run();
   }
 }
 
@@ -141,7 +148,7 @@ export async function notifySevereWeatherAlerts(alerts: readonly WeatherAlert[])
   for (const alert of alerts) {
     const severity = alert.severity.toLowerCase();
     if (!["extreme", "severe"].includes(severity)) continue;
-    await trigger("weather.alert", { event: alert.event, headline: alert.headline }, { repeatKey: alert.id });
+    await trigger("weather.alert", { event: alert.event, headline: alert.headline }, { repeatKey: alertEventKey(alert) });
     await announceSevereWeatherAlert(alert, severity);
   }
 }

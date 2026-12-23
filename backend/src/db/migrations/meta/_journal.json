@@ -2003,6 +2003,13 @@
       "when": 1799000000130,
       "tag": "0286_robot_pulse",
       "breakpoints": true
+    },
+    {
+      "idx": 287,
+      "version": "6",
+      "when": 1799000000140,
+      "tag": "0287_spoken_alerts",
+      "breakpoints": true
     }
   ]
 }

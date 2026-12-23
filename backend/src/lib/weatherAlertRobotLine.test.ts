@@ -67,6 +67,27 @@ describe("weather alert robot announcements", () => {
     expect(commands()).toHaveLength(initial + 3);
   });
 
+  test("a restart does not make the robot say the same alert again (PROACTIVE-01)", async () => {
+    await familyRobots();
+    await notifySevereWeatherAlerts([alert("Extreme")]);
+    const first = commands().length;
+    expect(first).toBe(3);
+    __resetWeatherAlertsForTests();      // the hub restarted: nothing is left in memory
+    await notifySevereWeatherAlerts([alert("Extreme")]);
+    expect(commands()).toHaveLength(first);
+  });
+
+  test("a new message id for the same event (an update) is not a new alert", async () => {
+    await familyRobots();
+    const vtec = "/O.NEW.KSEW.FA.W.0012.261223T1500Z-261224T0300Z/";
+    await notifySevereWeatherAlerts([alert("Extreme", { id: "msg-1", vtec })]);
+    const first = commands().length;
+    await notifySevereWeatherAlerts([alert("Extreme", { id: "msg-2", vtec: "/O.CON.KSEW.FA.W.0012.261223T1500Z-261224T0300Z/" })]);
+    expect(commands()).toHaveLength(first);
+    await notifySevereWeatherAlerts([alert("Extreme", { id: "msg-3", vtec: "/O.NEW.KSEW.FA.W.0013.261223T1800Z-261224T0300Z/" })]);
+    expect(commands().length).toBeGreaterThan(first);      // a different event number is a different alert
+  });
+
   test("self and household dismissals suppress only their affected robot owners", async () => {
     const robots = await familyRobots();
     dismiss({ kind: "weather_alert", scope: "self", personId: robots.adultRobot.personId, refId: "alert-robot-1", reason: "handled", now: Date.now(), untilOverrideMs: Date.now() + 60_000, byBand: "child", byConfirmedAdult: false });

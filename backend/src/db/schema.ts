@@ -3565,3 +3565,13 @@ export const trackerRows = sqliteTable("tracker_rows", {
   updatedAt: text("updated_at").notNull(),
   deletedAt: text("deleted_at"),
 }, (t) => [index("tracker_rows_tracker_idx").on(t.trackerId, t.position)]);
+
+/** PROACTIVE-01: what a robot has already said about a weather alert, so a restart or a new message id never makes it say it again.
+ * The key is the event (office, kind, number), not the message; a new severity is a new row. Rows go when the alert ends. */
+export const spokenAlerts = sqliteTable("spoken_alerts", {
+  eventKey: text("event_key").notNull(),
+  severity: text("severity").notNull(),
+  robotId: text("robot_id").notNull(),
+  spokenAt: integer("spoken_at").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+}, (table) => [primaryKey({ columns: [table.eventKey, table.severity, table.robotId] })]);
