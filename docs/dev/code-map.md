@@ -912,7 +912,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/engineCatalog.ts` | ENGINE_BINARIES, ENGINE_READY_MARKER, selectEngineBinary |
 | `backend/src/lib/engineIdentity.ts` | hostLabel, sanitizeEngineUrl, modelFileName, readEngineIdentity, formatEngineIdentity, identityIncomplete |
 | `backend/src/lib/enginePostLoadCheck.ts` | measureProcessMemoryBytes, runPostLoadCheck |
+| `backend/src/lib/engineReadiness.ts` | createReadinessBudget, runReadinessWithProof |
 | `backend/src/lib/engineStats.ts` | sampleEngineStats, getEngineStatsSamples |
+| `backend/src/lib/engineStructuredState.ts` | structuredProof, setStructuredProof, structuredAllowed, __resetStructuredProofForTests |
 | `backend/src/lib/entities.ts` | toEntity, listEntities, getEntity, createEntity, confirmTransition, updateEntity |
 | `backend/src/lib/episodes.ts` | replyIsAnAnswer, recordEpisodes, embedPendingEpisodes, deleteEpisodesForTurns, deleteEpisodesForPerson, listEpisodes |
 | `backend/src/lib/errands/errand.ts` | MAX_OPEN_ERRANDS, cleanPhone, realDeps, listErrands, isOpen, createErrand |
@@ -1794,7 +1796,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/shelf/shelfRead.ts` | __resetFloorMemoForTests, visibleFeedIds, feedIsOfferedTo, releaseShelfItems, releaseShelfItem |
 | `backend/src/lib/shelf/shelfStore.ts` | openShelfStore, sharedShelfStore, __resetSharedShelfStoreForTests |
 | `backend/src/lib/shipHealth.ts` | shipHealth |
-| `backend/src/lib/sidecars.ts` | blockedPortReason, stopBlockedPortHolder, blockedPortHolderAlive, __recordOwnedPortForTests, __blockPortForTests, __failEngineForTests |
+| `backend/src/lib/sidecars.ts` | recordedEnginePorts, listenerPids, classifyPortHolder, portHolderNote, blockedPortReason, stopBlockedPortHolder |
 | `backend/src/lib/sileroVad.ts` | getSileroStream, SileroVadStream |
 | `backend/src/lib/skills.ts` | listSkillIds, __resetSkillCacheForTests, loadSkill, loadAllSkills |
 | `backend/src/lib/smoke.ts` | setDenoLookupForTest, runDenoTestSmoke, runSmoke, runAllSmokeTests, getPackageStatus, allPackageStatuses |
