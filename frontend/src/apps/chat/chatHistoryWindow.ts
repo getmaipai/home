@@ -74,6 +74,45 @@ function merge(older: ConversationTurnWithMemoryIds[], newer: ConversationTurnWi
   return out;
 }
 
+/** CHAT-17: how many of the newest turns a follow poll reads. Small: an indexed page, not the chat. */
+export const FOLLOW_PAGE = 5;
+
+/** CHAT-17: the window's turns plus a poll's turns. Every turn once (the polled read of a turn wins), the window's order kept, new turns
+ * placed by creation time. */
+export function mergeFollowedTurns(existing: ConversationTurnWithMemoryIds[], polled: ConversationTurnWithMemoryIds[]): ConversationTurnWithMemoryIds[] {
+  const out = merge(existing, polled);
+  // Array.prototype.sort is stable, so turns sharing a millisecond keep the order they had.
+  return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+/** CHAT-17: one poll of an open chat for turns made elsewhere (another device). Reads the newest FOLLOW_PAGE turns and joins them to the
+ * window; when the chat grew by more than that since the last read, rebuilds the window the way a finished reply does. True when the
+ * window changed, so the thread should be rebuilt. A chat whose window was never loaded, and a failed read, change nothing. */
+export async function followChatWindow(conversationId: string): Promise<boolean> {
+  const window = windows.get(conversationId);
+  if (!window || window.rows.length === 0) return false;
+  try {
+    const page = await api.conversationTurnsPage(conversationId, { limit: FOLLOW_PAGE });
+    const current = windows.get(conversationId);
+    if (current !== window) return false;
+    const known = new Map(window.rows.map((row) => [row.id, row]));
+    const changedRows = page.turns.some((row) => {
+      const had = known.get(row.id);
+      return !had || JSON.stringify(had) !== JSON.stringify(row);
+    });
+    if (!changedRows) return false;
+    if (page.next_cursor !== null && !page.turns.some((row) => known.has(row.id))) {
+      await loadChatWindow(conversationId);
+      return true;
+    }
+    window.rows = mergeFollowedTurns(window.rows, page.turns);
+    changed();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The chat's turns for one rebuild of the thread: the newest page read now, joined to everything already in the window. */
 export async function loadChatWindow(conversationId: string): Promise<{ rows: ConversationTurnWithMemoryIds[]; newestIds: Set<string>; feedback: Map<string, FeedbackVerdict | null> }> {
   const newest = await api.conversationTurnsPage(conversationId, { limit: TURNS_PAGE });

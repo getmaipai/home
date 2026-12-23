@@ -34,7 +34,7 @@ test("companion tabs remain reachable at large text and keep the active tab in v
   expect(view.getByRole("tab", { name: "Customize" })).toBeTruthy();
   await waitFor(() => expect(view.getByRole("tab", { name: "Customize" }).getAttribute("data-state")).toBe("active"));
   const activeTab = view.getByRole("tab", { name: "Customize" });
-  expect(activeTab).toHaveAttribute("data-state", "active");
+  expect(activeTab.getAttribute("data-state")).toBe("active");
   expect(tabs.contains(activeTab)).toBe(true);
   expect(tabs.scrollLeft).toBeGreaterThanOrEqual(0);
   expect(tabs.scrollWidth).toBeGreaterThanOrEqual(tabs.clientWidth);

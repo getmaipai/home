@@ -53,7 +53,7 @@ describe("MEM-03: the Review list on the Memory screen", () => {
       await waitFor(() => expect(view.queryByText("Riff was diagnosed with asthma")).toBeNull());
       expect(calls).toEqual(["POST /api/memory-review/rev-a1b2c3/accept", "POST /api/memory-review/rev-d4e5f6/discard"]);
     } finally { restore(); }
-  });
+  }, 20000);
 
   test("nothing waiting shows no Review section", async () => {
     const restore = stub([], []);

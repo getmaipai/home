@@ -28850,7 +28850,7 @@ msgstr "Páginas de salud y medicina en lenguaje claro de la Biblioteca Nacional
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:56
-#: src/apps/chat/ChatThread.tsx:347
+#: src/apps/chat/ChatThread.tsx:350
 #: src/apps/code/SessionTabs.tsx:106
 #: src/apps/code/useCodingPanel.tsx:34
 #: src/apps/reminders/ErrandTaskPage.tsx:31
@@ -36916,8 +36916,8 @@ msgid "Task"
 msgstr "Tarea"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:345
-#: src/apps/chat/ChatThread.tsx:346
+#: src/apps/chat/ChatThread.tsx:348
+#: src/apps/chat/ChatThread.tsx:349
 #: src/apps/code/CodeThread.tsx:420
 #: src/apps/code/CodeThread.tsx:421
 msgid "Task list"
@@ -37724,7 +37724,7 @@ msgid "failure.prompt_limit.too_big.adult"
 msgstr "Ese mensaje es más grande de lo que puedo leer de una vez en este ordenador, así que no pude responderlo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:325
+#: src/apps/chat/ChatThread.tsx:328
 #, needs-review
 msgid "That message is no longer available. This chat is open at the end."
 msgstr "Ese mensaje ya no está disponible. Este chat se abre al final."
@@ -44337,7 +44337,7 @@ msgid "Working…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:123
+#: src/apps/chat/ChatThread.tsx:124
 msgid "Workspace status is unavailable."
 msgstr ""
 

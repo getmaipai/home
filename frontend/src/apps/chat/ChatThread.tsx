@@ -17,6 +17,7 @@ import { ChatColumnControlContext } from "@/apps/chat/chatColumnControl";
 import { AdminContext, ChatAgeBandContext, ChatViewerOwnershipContext } from "@/apps/chat/chatThreadContexts";
 import { messageForTurn } from "./chatTurnDeepLinkModel";
 import { earlierState, loadOlderTurns } from "@/apps/chat/chatHistoryWindow";
+import { useLiveChatFollow } from "@/apps/chat/useLiveChatFollow";
 import { useEarlierMessages } from "@/apps/chat/useEarlierMessages";
 import { useReplyFace } from "@/apps/chat/useReplyFace";
 import { ASK_MODE, pickedComposerMode, setComposerPick, subscribeComposerMode } from "@/apps/chat/chatComposerHint";
@@ -303,6 +304,8 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   const isStreaming = useAuiState((s) => s.thread.isRunning);
   const rebuildThread = useCallback(() => aui.threads.reloadMainThread(), [aui]);
   const earlier = useEarlierMessages(mainRemoteId, rootRef, isStreaming, originMessages.length, rebuildThread);
+  // CHAT-17: the same chat open on another device shows its new turns here within a few seconds.
+  useLiveChatFollow(mainRemoteId, temporary, isStreaming, rootRef, rebuildThread);
   const extraContext = useMemo(() => ({ rootRef, canUseIncognito, focusChatSearch, toggleSidebar, openSettings: onOpenSettings }), [canUseIncognito, focusChatSearch, onOpenSettings, toggleSidebar]);
   return (
     <div
