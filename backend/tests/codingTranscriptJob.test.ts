@@ -32,10 +32,12 @@ function fixture() {
 beforeEach(() => { resetDb(); setCodeTranscriptShadowForTest(null); setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true); });
 
 describe("the transcript shadow setting", () => {
-  test("is a household boolean, on by default in the registry (no admin write), with plain help, and drives the shadow flag", () => {
+  test("is a household boolean, off by default in the registry (the copy grew the hub process past many GB), with plain help, and drives the shadow flag", () => {
     const key = getRegistryKey("coding.transcript_shadow")!;
-    expect(key).toMatchObject({ scope: "household", selector: "boolean", default: true });
+    expect(key).toMatchObject({ scope: "household", selector: "boolean", default: false });
     expect(key.help).toContain("old messages are kept read-only");
+    expect(codeTranscriptShadow()).toBe(false);
+    setHouseholdSettingValue("coding.transcript_shadow", true);
     expect(codeTranscriptShadow()).toBe(true);
     setHouseholdSettingValue("coding.transcript_shadow", false);
     expect(codeTranscriptShadow()).toBe(false);
@@ -125,10 +127,12 @@ describe("the hub transcript job", () => {
   });
 });
 
-describe("the move is on by default and safe at scale", () => {
+describe("the move, once switched on, is safe at scale", () => {
+  beforeEach(() => { setHouseholdSettingValue("coding.transcript_shadow", true); });
   const sourceRows = () => db.select().from(codingMessages).all();
-  test("with no setting written, one tick moves one bounded batch, a second pass changes nothing, and coding_messages is untouched", () => {
+  test("with the setting on, one tick moves one bounded batch, a second pass changes nothing, and coding_messages is untouched", () => {
     fixture();
+    setHouseholdSettingValue("coding.transcript_shadow", true);
     const before = JSON.stringify(sourceRows());
     const job = createTranscriptMoveJob({ batch: 2 });
     expect(job.tick()).toBe("ran");
@@ -208,5 +212,15 @@ describe("the independent source-text check", () => {
     expect(bad.storedChecksum).not.toBe(bad.expectedChecksum);
     expect(bad.sourceTextChecksum).not.toBe(bad.storedTextChecksum);
     expect(db.select().from(toolAudit).all()[0]!.action).toContain("by=hub-job");
+  });
+});
+
+describe("the transcript job and memory (2026-12-23 leak guard)", () => {
+  test("a tick is skipped while the process holds more than 3 GB", () => {
+    setCodeTranscriptShadowForTest(true);
+    let ran = 0;
+    const job = createTranscriptMoveJob({ rss: () => 4 * 1024 ** 3, run: () => { ran++; throw new Error("must not run"); } });
+    expect(job.tick()).toBe("idle");
+    expect(ran).toBe(0);
   });
 });

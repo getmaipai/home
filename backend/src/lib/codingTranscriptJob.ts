@@ -1,5 +1,5 @@
 // Rule 12 steps 9 and 11: the hub-side job that walks the coding transcript move without anyone signed in. The household setting
-// `coding.transcript_shadow` is on by default; while it is on the job runs ONE bounded batch of runTranscriptMove per tick (first tick after a delay at boot, then every
+// `coding.transcript_shadow` is off by default (it grew the hub process past many GB on 2026-12-23); while it is on the job runs ONE bounded batch of runTranscriptMove per tick (first tick after a delay at boot, then every
 // 5 minutes), keeps the cursor in memory, and starts over after a full pass. When a full pass ends with no mismatch and no missing tail it
 // writes one "move complete" audit line and idles until the setting is switched off and on again or a new session appears. A pass that ends with a
 // mismatch, a missing tail or an error waits RETRY_AFTER_UNCLEAN_MS before the next pass, so one stuck session cannot write an audit row every tick.
@@ -16,6 +16,7 @@ import { DEFAULT_MOVE_BATCH, runTranscriptMove, writeTranscriptMoveNote, type Mo
 export const TRANSCRIPT_JOB_BY = "hub-job";
 export const TRANSCRIPT_JOB_DELAY_MS = 90_000;
 export const TRANSCRIPT_JOB_INTERVAL_MS = 5 * 60_000;
+export const RSS_CEILING_BYTES = 3 * 1024 ** 3;
 export const RETRY_AFTER_UNCLEAN_MS = 60 * 60_000;
 
 export interface TranscriptJobDeps {
@@ -29,6 +30,8 @@ export interface TranscriptJobDeps {
   run: (actor: PersonRow, opts: { after: string | null; limit: number; by: string }) => MoveRun;
   note: (actor: PersonRow, action: string) => void;
   batch: number;
+  /** Resident memory of this process in bytes; the job skips a tick while it is above RSS_CEILING_BYTES. */
+  rss: () => number;
 }
 export type TickResult = "off" | "idle" | "busy" | "no-actor" | "ran" | "completed" | "error";
 
@@ -46,7 +49,7 @@ const defaultBackfill = (): number => {
 };
 
 export function createTranscriptMoveJob(overrides: Partial<TranscriptJobDeps> = {}) {
-  const deps: TranscriptJobDeps = { shadowOn: codeTranscriptShadow, actor: defaultActor, sessionCount: defaultSessionCount, backfill: defaultBackfill, now: Date.now, run: runTranscriptMove, note: (actor, action) => { writeTranscriptMoveNote(actor, action); }, batch: DEFAULT_MOVE_BATCH, ...overrides };
+  const deps: TranscriptJobDeps = { rss: () => process.memoryUsage().rss, shadowOn: codeTranscriptShadow, actor: defaultActor, sessionCount: defaultSessionCount, backfill: defaultBackfill, now: Date.now, run: runTranscriptMove, note: (actor, action) => { writeTranscriptMoveNote(actor, action); }, batch: DEFAULT_MOVE_BATCH, ...overrides };
   let cursor: string | null = null;
   let pass = { batches: 0, sessions: 0, mismatches: 0, tailMissing: 0, errors: 0 };
   let completedAt: number | null = null; // the session count when the last pass finished clean
@@ -59,6 +62,7 @@ export function createTranscriptMoveJob(overrides: Partial<TranscriptJobDeps> = 
     running = true;
     try {
       if (!deps.shadowOn()) { fresh(); completedAt = null; retryAt = 0; return "off"; }
+      if (deps.rss() > RSS_CEILING_BYTES) { console.warn(`[perf] transcript move skipped: process rss ${Math.round(deps.rss() / 1048576)} MB is above the ${Math.round(RSS_CEILING_BYTES / 1048576)} MB ceiling`); return "idle"; }
       const actor = deps.actor();
       if (!actor) return "no-actor";
       if (completedAt !== null) {
@@ -69,7 +73,9 @@ export function createTranscriptMoveJob(overrides: Partial<TranscriptJobDeps> = 
         if (deps.now() < retryAt) return "idle";
         try { deps.backfill(); } catch { /* a failed backfill never stops the copy of the chats that exist */ }
       }
+      const rssBefore = deps.rss();
       const run = deps.run(actor, { after: cursor, limit: deps.batch, by: TRANSCRIPT_JOB_BY });
+      console.info(`[perf] transcript move tick rss ${Math.round(rssBefore / 1048576)} -> ${Math.round(deps.rss() / 1048576)} MB sessions=${run.sessionsSeen}`);
       if (!run.ran) return "off";
       pass.batches++; pass.sessions += run.sessionsSeen; pass.mismatches += run.mismatches; pass.tailMissing += run.tailMissing; pass.errors += run.errors;
       if (run.nextAfter) { cursor = run.nextAfter; return "ran"; }
