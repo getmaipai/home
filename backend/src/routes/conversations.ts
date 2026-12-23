@@ -43,6 +43,7 @@ import {
   forkConversationAtTurn,
   type ConversationOpResult,
 } from "@/lib/conversationHistory";
+import { exportConversation, parseExportFormat } from "@/lib/conversationExport";
 import { recallEpisodes } from "@/lib/episodes";
 import { ensureConversationTitleScheduled, ensureProvisionalTitle } from "@/lib/conversationTitle";
 import { embedQueryForRecall } from "@/lib/memory";
@@ -551,6 +552,18 @@ conversationsRoutes.get("/:id", requireAuth, async (c) => {
   const provisional = result.value.title == null ? ensureProvisionalTitle(result.value.id) : null;
   ensureConversationTitleScheduled(result.value.id);
   return c.json(provisional ? { ...result.value, title: provisional } : result.value);
+});
+
+conversationsRoutes.get("/:id/export", requireAuth, async (c) => {
+  const actor = c.get("person");
+  const format = parseExportFormat(c.req.query("format"));
+  if (!format) return c.json({ error: "Choose Markdown (md) or plain text (txt) for the export." }, 400);
+  const result = exportConversation(actor, c.req.param("id"), format);
+  if (!result.ok) return c.json({ error: result.error }, result.status);
+  c.header("Content-Type", result.value.contentType);
+  c.header("Content-Disposition", `attachment; filename="${result.value.filename}"`);
+  c.header("Cache-Control", "no-store");
+  return c.body(result.value.body);
 });
 
 conversationsRoutes.get("/:id/turns", requireAuth, async (c) => {

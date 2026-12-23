@@ -90,6 +90,7 @@ import { getIcon } from "@maipai/ui/src/icons";
 
 const ColumnOpenIcon = getIcon("panel-left-open");
 import { useChatHeaderData } from "@/apps/chat/chatHeaderData";
+import { downloadChatExport } from "@/apps/chat/chatExport";
 import { useCompanionAvatar, useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 import { companionBackgroundState } from "@/apps/chat/useCompanionHeader";
 import { companionImageUrl } from "@/apps/chat/companionImage";
@@ -102,6 +103,7 @@ const PinOffIcon = getIcon("pin-off");
 const HistoryIcon = getIcon("history");
 const ArchiveIcon = getIcon("archive");
 const MoreIcon = getIcon("more-horizontal");
+const DownloadIcon = getIcon("download");
 
 function ChatHeaderRename({ title, onRename, onDone, commitOnBlur = true }: { title: string; onRename: (title: string) => Promise<void>; onDone: () => void; commitOnBlur?: boolean }) {
   const [value, setValue] = useState(title);
@@ -233,6 +235,11 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     </Dialog>
   );
 
+  const exportItems = data.conversationExists === true && data.conversationId ? <>
+    <DropdownMenuItem onClick={() => void downloadChatExport(data.conversationId!, "md")}><DownloadIcon className="size-4" />{i18n._({ id: "Export chat as Markdown", message: "Export chat as Markdown" })}</DropdownMenuItem>
+    <DropdownMenuItem onClick={() => void downloadChatExport(data.conversationId!, "txt")}><DownloadIcon className="size-4" />{i18n._({ id: "Export chat as text", message: "Export chat as text" })}</DropdownMenuItem>
+  </> : null;
+
   const actions = (
     <>
       {trailing}
@@ -246,6 +253,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
           {workspaceItems}
           {data.pinnable ? <DropdownMenuItem onClick={() => void data.onPinChange(!data.pinned)}>{data.pinned ? <PinOffIcon className="size-4" /> : <PinIcon className="size-4" />}{data.pinned ? "Unpin" : "Pin"}</DropdownMenuItem> : null}
           <DropdownMenuItem onClick={() => void data.onArchive()}><ArchiveIcon className="size-4" />{i18n._({ id: "Archive", message: "Archive" })}</DropdownMenuItem>
+          {exportItems}
           <DropdownMenuItem variant="destructive" onClick={() => void data.onDelete()}><TrashIcon className="size-4" />{i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>
           {data.ttsAvailable ? <><DropdownMenuSeparator /><DropdownMenuCheckboxItem checked={data.autoReadReplies} onCheckedChange={data.onAutoReadRepliesChange}>{i18n._({ id: "Read replies aloud", message: "Read replies aloud" })}</DropdownMenuCheckboxItem></> : null}
         </DropdownMenuContent>
@@ -325,6 +333,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
               <DropdownMenuItem onClick={() => void data.onArchive()}>
                 <ArchiveIcon className="size-4" />
                 {i18n._({ id: "Archive", message: "Archive" })}</DropdownMenuItem>
+              {exportItems}
               <DropdownMenuItem variant="destructive" onClick={() => void data.onDelete()}>
                 <TrashIcon className="size-4" />
                 {i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>
