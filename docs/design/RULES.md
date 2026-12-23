@@ -712,6 +712,7 @@ R1. **A picture from a robot is looked at once and dropped.** The robot posts on
     queue. No route returns any of them, and no person, admin included, can read them; the history above is heard only through that robot. Logs carry counts
     and timings only, never a label, tag or detail. The one exception is the place records of the Place memory section below, which are
     records of a place and never a picture, a crop or a person.
+    **Amended (Owner-approved 2026-12-23):** an expression guess may also be one input, never the only one, to choosing a companion's body language or look-out step for that person; it is still never said, stored or sent.
 
     For each face in that picture the Stack may also estimate age, gender, race and expression. Each is a guess with a confidence,
     held per robot in this process's memory under the same 90 second limit, never written to disk, a stored turn (except a spoken
