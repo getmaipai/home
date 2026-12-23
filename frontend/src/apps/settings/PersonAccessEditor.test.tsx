@@ -157,7 +157,7 @@ describe("PeopleAccess", () => {
       expect(await view.findByText("What Marlow can use")).toBeTruthy();
       expect(view.getByRole("button", { name: "Edit name and PIN lock" })).toBeTruthy();
       expect(view.getByRole("button", { name: "Remove Marlow" })).toBeTruthy();
-      fireEvent.click(view.getByRole("button", { name: "Back to everyone" }));
+      fireEvent.click(view.getByRole("button", { name: "Back to users" }));
       expect(await view.findByRole("button", { name: "Nova, Child" })).toBeTruthy();
     } finally { s.restore(); }
   });
