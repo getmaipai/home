@@ -1804,6 +1804,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/secretPaths.ts` | protectSecretPath, protectExistingSecretPaths |
 | `backend/src/lib/secretThrottle.ts` | throttleCheck, throttleFail, throttleReset, __resetThrottleForTests, getClientIp |
 | `backend/src/lib/secrets.ts` | SECRETS_KEY_NAME, SECRETS_KEY_ENV, householdKeyBytes, encryptSecret, decryptSecret, __resetSecretsKeyCacheForTests |
+| `backend/src/lib/selfFacts.ts` | renderSelfFactsBlock, SELF_REPORT_RULES, checkSelfClaims, selfClaimLogLine |
+| `backend/src/lib/selfFactsTurn.ts` | selfFactsForTurn |
 | `backend/src/lib/selfKnowledge.ts` | selfQuestionKind, selfKnowledgeLine, defaultDocsRoot |
 | `backend/src/lib/selfKnowledgeLive.ts` | liveSelfKnowledgeLine |
 | `backend/src/lib/selfKnowledgeTool.ts` | SELF_KNOWLEDGE_TOOL_ID, selfKnowledgeToolSpec, runSelfKnowledgeTool |
