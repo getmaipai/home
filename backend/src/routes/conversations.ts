@@ -56,7 +56,7 @@ import { audienceBand } from "@/lib/audience";
 import { isNull } from "drizzle-orm";
 import { ensureWorkspaceConversationsFor } from "@/lib/codeWorkspaceConversations";
 import { CreateCodingSessionInput, CodingSessionError, createCodingSession } from "@/lib/codingSessions";
-import { queueFirstCodingMessage } from "@/lib/codingTurns";
+import { queueFirstCodingMessage, queuedMessages, sendMessage as sendCodingMessage, cancelQueuedMessage, sendNow as sendCodingNow, activeTurnOf, turnQueueLine } from "@/lib/codingTurns";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 import { isOwnerOrAdmin } from "@/lib/access";
 
@@ -612,6 +612,51 @@ conversationsRoutes.openapi(createWorkspaceRoute, async (c) => {
     if (e instanceof CodingSessionError) return c.json({ error: e.message }, e.code === "not_allowed" ? 403 : e.code === "not_found" ? 404 : e.code === "busy" ? 409 : 400);
     throw e;
   }
+});
+
+// CODE-STEP6: a workspace conversation's message queue. The rows stay in the one persistent queue (`coding_queued_messages`); these routes
+// resolve the conversation's own workspace session and reuse the same queue code, so order, limits, restart safety and draining are shared.
+const WQ_STATUS = { not_allowed: 403, not_found: 404, bad_input: 400, busy: 409 } as const;
+const wqErrors = errorResponses({ 400: "A bad message", 401: "Sign in first", 403: "Not allowed", 404: "Not found", 409: "No workspace here, or the queue is full" });
+const wqParams = z.object({ id: idParamSchema("id", "conv-example123").shape.id, message: z.string().regex(/^cqm-[a-z0-9]+$/) });
+type WqResolved = { person: PersonRow; sessionId: string } | { error: string; status: 404 | 409 };
+function workspaceSessionOf(actor: PersonRow, id: string): WqResolved {
+  const conversation = db.select().from(conversations).where(eq(conversations.id, id)).get();
+  if (!conversation || conversation.personId !== actor.id || conversation.status === "deleted" || isTemporaryConversation(id)) return { error: "Conversation not found.", status: 404 };
+  if (!conversation.codingSessionId) return { error: "This conversation has no workspace. Start one first.", status: 409 };
+  return { person: actor, sessionId: conversation.codingSessionId };
+}
+const wqFail = (e: unknown) => (e instanceof CodingSessionError ? { error: e.message, status: WQ_STATUS[e.code] } : null);
+const wqListRoute = createRoute({ method: "get", path: "/{id}/workspace/queue", tags: ["Conversations"], summary: "The workspace messages waiting in this conversation", middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "conv-example123") },
+  responses: { 200: { content: { "application/json": { schema: z.object({ queued: z.array(z.object({ id: z.string(), text: z.string() })), waiting: z.object({ turn_id: z.string(), line: z.unknown() }).nullable() }) } }, description: "The queue, oldest first." }, ...wqErrors } });
+conversationsRoutes.openapi(wqListRoute, (c) => {
+  const actor = c.get("person"); const r = workspaceSessionOf(actor, c.req.valid("param").id);
+  if ("error" in r) return c.json({ error: r.error }, r.status);
+  const turn = activeTurnOf(r.sessionId);
+  return c.json({ queued: queuedMessages(actor, r.sessionId), waiting: turn ? { turn_id: turn, line: turnQueueLine(actor, turn) } : null }, 200);
+});
+const wqAddRoute = createRoute({ method: "post", path: "/{id}/workspace/queue", tags: ["Conversations"], summary: "Send a message to this conversation's workspace: it starts a turn, or waits in the queue", middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "conv-example123"), body: { required: true, content: { "application/json": { schema: z.object({ text: z.string() }).strict() } } } },
+  responses: { 202: { content: { "application/json": { schema: z.object({ turn_id: z.string().optional(), tier: z.string().optional(), queued_message_id: z.string().optional(), position: z.number().optional() }) } }, description: "A turn started, or the message waits." }, ...wqErrors } });
+conversationsRoutes.openapi(wqAddRoute, (c) => {
+  const actor = c.get("person"); const r = workspaceSessionOf(actor, c.req.valid("param").id);
+  if ("error" in r) return c.json({ error: r.error }, r.status);
+  try { return c.json(sendCodingMessage(actor, r.sessionId, c.req.valid("json").text), 202); } catch (e) { const f = wqFail(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const wqCancelRoute = createRoute({ method: "delete", path: "/{id}/workspace/queue/{message}", tags: ["Conversations"], summary: "Take back a waiting workspace message", middleware: [requireAuth] as const,
+  request: { params: wqParams }, responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "Taken back." }, ...wqErrors } });
+conversationsRoutes.openapi(wqCancelRoute, (c) => {
+  const actor = c.get("person"); const p = c.req.valid("param"); const r = workspaceSessionOf(actor, p.id);
+  if ("error" in r) return c.json({ error: r.error }, r.status);
+  return cancelQueuedMessage(actor, r.sessionId, p.message) ? c.json({ ok: true as const }, 200) : c.json({ error: "That message is not waiting any more." }, 404);
+});
+const wqNowRoute = createRoute({ method: "post", path: "/{id}/workspace/queue/{message}/now", tags: ["Conversations"], summary: "Send a waiting workspace message ahead of the others", middleware: [requireAuth] as const,
+  request: { params: wqParams }, responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "The message leads the queue." }, ...wqErrors } });
+conversationsRoutes.openapi(wqNowRoute, (c) => {
+  const actor = c.get("person"); const p = c.req.valid("param"); const r = workspaceSessionOf(actor, p.id);
+  if ("error" in r) return c.json({ error: r.error }, r.status);
+  try { sendCodingNow(actor, r.sessionId, p.message); return c.json({ ok: true as const }, 200); } catch (e) { const f = wqFail(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 // PROJECTS-01a: converted to @hono/zod-openapi when touched; one field
