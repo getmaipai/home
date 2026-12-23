@@ -59,6 +59,7 @@ export async function parkSocialAsk(input: SocialAskInput): Promise<SocialAskOut
     speaker: input.evidence === "recognized" ? "recognized" : "unrecognized",
   });
   if (!made.ok) throw new Error(made.error);
+  if (!made.value) throw new Error("the ask was parked but no approval came back");
   return { kind: "parked", approval: made.value };
 }
 
