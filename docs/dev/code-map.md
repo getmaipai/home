@@ -215,6 +215,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/layout.tsx` | Stack |
 | `frontend/src/apps/code/useCodingPanel.tsx` | useCodingPanel |
 | `frontend/src/apps/code/useSelfEditConfirm.tsx` | useSelfEditConfirm |
+| `frontend/src/apps/memory/MemoryPage.tsx` | MemoryPage |
 | `frontend/src/apps/memory/PersonMemories.tsx` | OtherPersonMemories, OwnMemories |
 | `frontend/src/apps/notes/NoteHistory.tsx` | NoteHistory |
 | `frontend/src/apps/notes/NotesPage.tsx` | NotesPage |
@@ -349,7 +350,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/MediaHubFrame.tsx` | MediaHubFrame |
 | `frontend/src/shell/MediaPickerDialog.tsx` | SAY_PREFIX, SAY_MAX_LENGTH, thumbUrlFor, MediaPickerBody, StudioPickerBody |
 | `frontend/src/shell/MediaPlayerRegistration.tsx` | chaptersWithEnds, audioKindOfApp, MediaPlayerRegistration |
-| `frontend/src/shell/MemoriesRedirect.tsx` | MemoriesRedirect, LegacyProfileMemoriesRedirect |
+| `frontend/src/shell/MemoriesRedirect.tsx` | MemoriesRedirect, LegacyProfileMemoriesRedirect, MemoriesToMemory |
 | `frontend/src/shell/NotificationBell.tsx` | notificationLine, POLL_MS, NOTIFICATIONS_QUERY_KEY, NOTIFICATIONS_HISTORY_QUERY_KEY, useNotificationsQuery, usePendingNotificationCount |
 | `frontend/src/shell/PageHeading.tsx` | PageHeading |
 | `frontend/src/shell/RailProfile.tsx` | RailProfile |
