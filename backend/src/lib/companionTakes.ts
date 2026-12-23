@@ -13,6 +13,7 @@ import { videoDenial, VIDEO_DENIAL_LINE, VIDEO_NOT_HERE_LINE, refuseVideoPrompt,
 import { videoEngineReady, videoEngineStatus } from "@/lib/videos/ready";
 import { ltx25EndPictureReady, ltx25VideoReady, maxSecondsFor } from "@/lib/videos/quality";
 import { resolveCompanionClip, stackVideoModel, promptHash, reportedVideoModelMatches, reportedVideoQualityMatches, COMPANION_MODEL_MISMATCH_LINE } from "@/lib/companionArt";
+import { fullViewForJob } from "@/lib/stack/fullView";
 import { cancelOrDeleteVideo, fetchClip, getVideoJob, StackVideoError, submitVideo } from "@/lib/videos/stack";
 import { makingStateOf } from "@/lib/pictures/plainLine";
 import { takeClipSize } from "@/lib/companionClipSize";
@@ -23,7 +24,34 @@ import type { CompanionTake } from "@/lib/companionStates";
 
 export const TAKE_RUN_BUSY_LINE = "A clip is already being made for this companion. Wait for it or stop it.";
 export const TAKE_QUICK_NOT_READY_LINE = "Making a character's clips needs the standard video model. An admin can install it in Settings, Pictures and videos.";
-export const TAKE_RUN_TIMEOUT_LINE = "The video took too long. Try again.";
+export const TAKE_RUN_TIMEOUT_LINE = "This is taking too long and was stopped. Try again.";
+export const TAKE_UNREADABLE_LINE = "The video was made but could not be read back. Try again.";
+/** One take gets this long on the engine; past it the take fails, frees the engine and stops the run, so one stuck clip never holds the single video lane for minutes. */
+export const TAKE_BUDGET_MS = 8 * 60_000;
+/** A failure that ends the whole run (the pack job shows the line as its failed take), never a silent retry. */
+export class TakeStopError extends Error { constructor(message: string) { super(message); this.name = "TakeStopError"; } }
+export interface TakeClock { now(): number; sleep(ms: number): Promise<void> }
+const realClock: TakeClock = { now: () => Date.now(), sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) };
+/** A clip made through the generic door is an adult job: the Stack reports it done with no files unless the read asks for the full view, which only an adult owner gets. */
+export function takeJobView(viaDoor: boolean, actor: PersonRow): ReturnType<typeof fullViewForJob> { return viaDoor ? fullViewForJob("adult", actor) : undefined; }
+/** Polls one take's Stack job until it is done. Returns its clips, or null when the run was cancelled. Failed, cancelled and over-budget jobs throw; a done job with no readable clip throws at once. */
+export async function pollTakeJob(job: string, view: ReturnType<typeof fullViewForJob>, options: { clock?: TakeClock; budgetMs?: number; cancelled(): boolean; onRunning?(status: Awaited<ReturnType<typeof getVideoJob>>): void }): Promise<Awaited<ReturnType<typeof getVideoJob>>["data"] | null> {
+  const clock = options.clock ?? realClock, deadline = clock.now() + (options.budgetMs ?? TAKE_BUDGET_MS);
+  for (;;) {
+    if (options.cancelled()) return null;
+    if (clock.now() > deadline) throw new TakeStopError(TAKE_RUN_TIMEOUT_LINE);
+    const status = await getVideoJob(job, view);
+    if (status.state === "failed") throw new StackVideoError(500, status.code ?? "video_failed", status.error ?? "The video could not be made. Try again.", job);
+    if (status.state === "cancelled") throw Object.assign(new Error("The video was stopped. Try again."), { cancelled: true });
+    if (status.state === "done") { if (!status.data.length) throw new TakeStopError(TAKE_UNREADABLE_LINE); return status.data; }
+    options.onRunning?.(status);
+    await clock.sleep(TAKE_POLL_MS);
+  }
+}
+/** The finished clip's bytes; any read failure is the one plain line and stops the run. */
+export async function readTakeClip(job: string, view: ReturnType<typeof fullViewForJob>): Promise<Uint8Array> {
+  try { return await fetchClip(job, view); } catch { throw new TakeStopError(TAKE_UNREADABLE_LINE); }
+}
 export const TAKE_RETRY_WAIT_MS = 60_000;
 /** How often Home asks the engine about a running video job (a quick clip takes about 70 seconds; the old two second wait added up to two seconds per take). */
 export const TAKE_POLL_MS = 500;
@@ -225,6 +253,7 @@ async function runTakes(run: TakeRun, count: number, actor: PersonRow, motionOve
           if (!doorPlan) await legacyInputs();
           take = addTake(run.companionId, state, { source: "generated", seed, label: `Candidate ${index}`, model: art ? art.model : null, quality: art ? art.quality : "detailed", prompt_hash: promptHash(prompt), ...(run.packJob ? { pack_job: run.packJob } : {}) });
           let done: Awaited<ReturnType<typeof submitVideo>>["done"] = null;
+          let jobView: ReturnType<typeof fullViewForJob>;
           const maxAttempts = run.pack ? PACK_MEMORY_ATTEMPTS : 2;
           for (let attempt = 0; attempt < maxAttempts; attempt++) {
             try {
@@ -234,16 +263,11 @@ async function runTakes(run: TakeRun, count: number, actor: PersonRow, motionOve
               if (viaDoor) { submitted = { job: viaDoor.job, done: null }; clipSize = doorPlan!.sizeFor(viaDoor.level) ?? clipSize; }
               else { if (!art) await legacyInputs(); submitted = await legacySubmit(); }
               stackJob = submitted.job; run.stackJob = stackJob; done = submitted.done;
-              const deadline = Date.now() + 15 * 60_000;
-              while (!done) {
-                if (run.cancelled) break;
-                if (Date.now() > deadline) throw new Error(TAKE_RUN_TIMEOUT_LINE);
-                const status = await getVideoJob(stackJob);
-                if (status.state === "failed") throw new StackVideoError(500, status.code ?? "video_failed", status.error ?? "The video could not be made. Try again.", stackJob);
-                if (status.state === "cancelled") throw Object.assign(new Error("The video was stopped. Try again."), { cancelled: true });
-                if (status.state === "done") done = status.data;
-                else { const progress = Math.max(0, Math.min(99, status.progress)); run.label = progress === 0 && status.phase ? `Not started yet: ${status.phase}` : makingLabel; run.percent = Math.min(79, Math.round((run.takesMade / (run.states.length * count)) * 100 + progress / (run.states.length * count))); }
-                if (!done) await new Promise((resolve) => setTimeout(resolve, TAKE_POLL_MS));
+              // A clip made through the generic door is an adult job: the Stack reports it as done with no files unless Home asks for the full view.
+              jobView = takeJobView(!!viaDoor, actor);
+              if (!done) {
+                const polled = await pollTakeJob(stackJob, jobView, { cancelled: () => run.cancelled, onRunning: (status) => { const progress = Math.max(0, Math.min(99, status.progress)); run.label = progress === 0 && status.phase ? `Not started yet: ${status.phase}` : makingLabel; run.percent = Math.min(79, Math.round((run.takesMade / (run.states.length * count)) * 100 + progress / (run.states.length * count))); } });
+                if (polled) done = polled;
               }
               break;
             } catch (error) {
@@ -266,7 +290,7 @@ async function runTakes(run: TakeRun, count: number, actor: PersonRow, motionOve
           recordTakeModelReported(run.companionId, state, take.id, reported);
           run.phase = "finishing"; run.label = `Finishing the ${stateLabel(state)} animation${count > 1 ? ` (try ${index} of ${count})` : ""}`; run.percent = Math.min(99, run.percent + 1);
           const completedStackJob = stackJob!;
-          const clip = await fetchClip(completedStackJob);
+          const clip = await readTakeClip(completedStackJob, jobView);
           if (run.cancelled) { await cancelOrDeleteVideo(completedStackJob); break; }
           const sourcePath = takePath(run.companionId, state, take.id, "source.mp4")!;
           writeFileSync(sourcePath, clip);
@@ -283,6 +307,7 @@ async function runTakes(run: TakeRun, count: number, actor: PersonRow, motionOve
           engineFailure = isEngineFailure(error);
           if (engineFailure) consecutiveEngineFailures++; else consecutiveEngineFailures = 0;
           if (run.cancelled) break;
+          if (error instanceof TakeStopError) { run.error = error.message; run.state = "failed"; break; }
           if ((error as { cancelled?: boolean })?.cancelled) { run.error = error instanceof Error ? error.message : "The video was stopped. Try again."; run.state = "failed"; break; }
           if (engineShouldStop(error) || consecutiveEngineFailures >= 2) {
             run.error = error instanceof Error ? error.message : "The video could not continue. Try again in a few minutes.";

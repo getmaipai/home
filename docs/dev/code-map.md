@@ -873,7 +873,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionStandingWork.ts` | companionStandingWork |
 | `backend/src/lib/companionStates.ts` | TAKE_LIMIT_LINE, CLIP_MISSING_LINE, FINISH_POLL_MS, MEDIA_ROOT_REMOTE_LINE, keyframePath, keyframeMetaPath |
 | `backend/src/lib/companionSwitchCommand.ts` | parseCompanionSwitch |
-| `backend/src/lib/companionTakes.ts` | TAKE_RUN_BUSY_LINE, TAKE_QUICK_NOT_READY_LINE, TAKE_RUN_TIMEOUT_LINE, TAKE_RETRY_WAIT_MS, TAKE_POLL_MS, TAKE_NEGATIVE_PROMPT |
+| `backend/src/lib/companionTakes.ts` | TAKE_RUN_BUSY_LINE, TAKE_QUICK_NOT_READY_LINE, TAKE_RUN_TIMEOUT_LINE, TAKE_UNREADABLE_LINE, TAKE_BUDGET_MS, TakeStopError |
 | `backend/src/lib/companionTalkAnchors.ts` | TALK_ANCHORS_UNAVAILABLE, __setTalkAnchorCompletionForTests, padAnchor, detectTalkAnchors |
 | `backend/src/lib/companionTalkJobs.ts` | talkJobBusy, talkJobFor, startCompanionTalk, publicTalkJob, cancelTalkJob, clearCompanionTalkJobs |
 | `backend/src/lib/companionTalkMaker.ts` | TALK_SHAPES, TALK_KEEP, TALK_EYES, talkCropGeometry, makeTalkPicture, cutTalkCrop |

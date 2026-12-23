@@ -28,6 +28,7 @@ import { getStackClient } from "@/lib/stackEngine";
 import { prepareEditSource } from "@/lib/pictures/editSources";
 import { fetchPicture, servingPartFor } from "@/lib/pictures/stack";
 import { routeAudience } from "@/lib/pictures/audience";
+import { laneOf } from "@/lib/pictures/lane";
 import { pictureDenial, PICTURE_DENIAL_LINE } from "@/lib/pictures/policy";
 import { videoDenial, VIDEO_DENIAL_LINE } from "@/lib/videos/policy";
 import { pictureEngineReady, pictureEngineStatus, pictureNotReadyReason } from "@/lib/pictures/ready";
@@ -178,7 +179,7 @@ export interface PackDeps {
   clips: ClipMaker;
   checkArt(companionId: string, actor: PersonRow, assets: readonly FinishedAsset[], kind: CheckedKind, audience?: CompanionAudience): Promise<FinishedCheckResult>;
   /** Null when the image and video roles and the face tools are ready, else the plain reason. */
-  readiness(shapes?: PackShapes): Promise<{ status: 503; error: string } | null>;
+  readiness(shapes?: PackShapes, adult?: boolean): Promise<{ status: 503; error: string } | null>;
 }
 
 /** The clips through the existing take code (CMEDIA-STATES): one run at a time, polled until it settles. Takes are attributed by the pack job tag the take code writes, never by "new since before". */
@@ -205,23 +206,26 @@ export const TakeClipMaker: ClipMaker = {
   },
 };
 
+/** Whether the picture and video roles (and, for a photo, the face tools) are ready for this person's lane. An adult's clips are made by LTX-2.5, so an adult needs that model, not the quick one. */
+export async function packReadiness(shapes?: PackShapes, adult = false): Promise<{ status: 503; error: string } | null> {
+  if (!(await pictureEngineReady())) return { status: 503, error: pictureNotReadyReason(await pictureEngineStatus()) };
+  if (!(await videoEngineReady(adult))) return { status: 503, error: videoNotReadyReason(await videoEngineStatus()) || PACK_NO_VIDEO_LINE };
+  if (shapes === "stylised") return null; // the stylised path makes its mouth pictures with the picture edit and needs no face tools
+  // The face tools report on the image-tools status; their readiness never changes the image role itself.
+  try {
+    const client = getStackClient();
+    if (!client.talkFramesStatus || !faceToolsReady(await client.talkFramesStatus())) return { status: 503, error: PACK_NO_TALK_FRAMES_LINE };
+  } catch { return { status: 503, error: PACK_NO_TALK_FRAMES_LINE }; }
+  return null;
+}
+
 /** How long one talk-frames call waits for the engine (the Stack's own default is 120 s). */
 const TALK_WAIT_MS = 120_000;
 const defaultDeps: PackDeps = {
   ops: StackPackOps,
   clips: TakeClipMaker,
   checkArt: (companionId, actor, assets, kind, audience) => checkCompanionArt(companionId, actor, assets, kind, audience),
-  async readiness(shapes) {
-    if (!(await pictureEngineReady())) return { status: 503, error: pictureNotReadyReason(await pictureEngineStatus()) };
-    if (!(await videoEngineReady())) return { status: 503, error: videoNotReadyReason(await videoEngineStatus()) || PACK_NO_VIDEO_LINE };
-    if (shapes === "stylised") return null; // the stylised path makes its mouth pictures with the picture edit and needs no face tools
-    // The face tools report on the image-tools status; their readiness never changes the image role itself.
-    try {
-      const client = getStackClient();
-      if (!client.talkFramesStatus || !faceToolsReady(await client.talkFramesStatus())) return { status: 503, error: PACK_NO_TALK_FRAMES_LINE };
-    } catch { return { status: 503, error: PACK_NO_TALK_FRAMES_LINE }; }
-    return null;
-  },
+  readiness: (shapes, adult) => packReadiness(shapes, adult),
 };
 let deps: PackDeps = defaultDeps;
 export function __setPackDepsForTests(value: Partial<PackDeps> | null): void { deps = value ? { ...defaultDeps, ...value } : defaultDeps; }
@@ -351,7 +355,7 @@ export async function startPackJob(input: { actor: PersonRow; companionId: strin
   if (live.has(companionId) || starting.has(companionId)) return { ok: false, status: 409, error: PACK_BUSY_LINE };
   starting.add(companionId);
   try {
-    const notReady = await deps.readiness(shapes);
+    const notReady = await deps.readiness(shapes, laneOf(audience) === "adult");
     if (notReady) return { ok: false, status: notReady.status, error: notReady.error };
     if (live.has(companionId)) return { ok: false, status: 409, error: PACK_BUSY_LINE };
     let existing = readPackJob(companionId);
@@ -404,7 +408,7 @@ export async function approvePackStage(companionId: string, actor: PersonRow, st
   if (video) return { ok: false, status: 403, error: VIDEO_DENIAL_LINE[video] };
   starting.add(companionId);
   try {
-    const notReady = await deps.readiness(rec.shapes);
+    const notReady = await deps.readiness(rec.shapes, laneOf(audience) === "adult");
     if (notReady) return { ok: false, status: notReady.status, error: notReady.error };
     const fresh = readPackJob(companionId);
     if (!fresh || fresh.status !== "waiting_approval" || fresh.waiting_for !== stage) return { ok: false, status: 409, error: PACK_APPROVAL_NOT_WAITING_LINE };
