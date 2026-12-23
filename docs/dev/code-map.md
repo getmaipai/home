@@ -1627,6 +1627,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/priceWatch/readPrice.ts` | parseAmount, readPrice |
 | `backend/src/lib/priceWatch/watch.ts` | MAX_WATCHES, fetchPage, listWatches, checkWatch, createWatch, confirmWatch |
 | `backend/src/lib/privacy.ts` | platformConnections, pluginConnections, offlinePluginNames, privacyConnections, privacyPageData |
+| `backend/src/lib/proactive/followups.ts` | SAFETY_FOLLOW_UP_MAX, SAFETY_FOLLOW_UP_GAP_MS, materiallyChanged, followUpVerdict, ledgerAfterAnnounce |
+| `backend/src/lib/proactive/governor.ts` | SOURCE_TIERS, SPACING_MS, TURN_GAP_MS, tierOf, decide |
+| `backend/src/lib/proactive/inputs.ts` | nearestRobot, sceneInputFor, settingsInputFor, ownerOf |
 | `backend/src/lib/projects/assemblers.ts` | registerAssembler, getAssembler |
 | `backend/src/lib/projects/fromManifest.ts` | buildProjectTypeFromManifest |
 | `backend/src/lib/projects/gate.ts` | gateText |
