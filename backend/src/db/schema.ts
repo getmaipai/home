@@ -3365,6 +3365,12 @@ export const personalWatches = sqliteTable("personal_watches", {
   nextCheckAt: text("next_check_at").notNull(),
   authNoticeSentAt: text("auth_notice_sent_at"),
   notices: text("notices", { mode: "json" }).$type<{ finding: string; at: string }[]>().notNull(),
+  // TASK-10: the person's own words for what to check, a short title, how often it checks and how many notices a day it may send.
+  title: text("title"),
+  whatToCheck: text("what_to_check"),
+  everyHours: integer("every_hours").notNull().default(3),
+  dailyCap: integer("daily_cap").notNull().default(3),
+  lastCheckedAt: text("last_checked_at"),
 }, (table) => [index("personal_watches_person_idx").on(table.personId), index("personal_watches_due_idx").on(table.status, table.nextCheckAt)]);
 
 /** INBOUND-TELEGRAM-01: a Telegram account one adult linked to their own profile (the numeric id only). Never synced. */

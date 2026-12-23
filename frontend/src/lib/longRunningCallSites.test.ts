@@ -10,6 +10,11 @@ const MAY_WAIT = /generat|install|backup|restor|upload|import|download|transcri|
 
 /** Read by hand: each of these only reads or flips a small record, or has its own short timeout. */
 const REVIEWED_FAST = new Set<string>([
+  "/api/runtime-skills", // reads and writes small JSON files
+  "/api/runtime-skills/x", // same
+  "/api/runtime-skills/x/versions", // same
+  "/api/runtime-skills/x/versions/x", // same
+  "/api/runtime-skills/x/versions/x/restore", // same
   "/api/auth/totp/enroll", // creates a secret and a QR string
   "/api/companions/x/personality-versions/x/restore", // copies a small JSON file
   "/api/companions/x/remove", // deletes a folder of small files

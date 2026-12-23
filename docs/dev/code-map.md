@@ -240,6 +240,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/reminders/RoutineDraftView.tsx` | routineEntryText, RoutineDraftView |
 | `frontend/src/apps/reminders/SmartListView.tsx` | SmartListView |
 | `frontend/src/apps/reminders/TaskSchedulesView.tsx` | TaskSchedulesView |
+| `frontend/src/apps/scheduled/PersonalWatchRows.tsx` | PersonalWatchRows |
 | `frontend/src/apps/scheduled/ScheduledPage.tsx` | ScheduledPage |
 | `frontend/src/apps/settings/AddRobotSection.tsx` | AddRobotSection |
 | `frontend/src/apps/settings/AddVoiceBox.tsx` | AddVoiceBox |
@@ -1540,7 +1541,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/persona.ts` | personaFromManifest, PERSONAS, reloadPersonas, __reloadPersonasForTests, PERSONA_IDS, DEFAULT_PERSONA_ID |
 | `backend/src/lib/personaIds.ts` | LIVE_PERSONA_IDS, STARTING_PERSONA_ID |
 | `backend/src/lib/personaJudge.ts` | judgePersonaConsistency |
-| `backend/src/lib/personalWatches.ts` | addPersonalWatch, listPersonalWatches, removePersonalWatch, checkDuePersonalWatches |
+| `backend/src/lib/personalWatches.ts` | addPersonalWatch, listPersonalWatches, removePersonalWatch, pausePersonalWatch, updatePersonalWatch, lastNoticeAt |
 | `backend/src/lib/picturedRegions.ts` | parseBoxes, __setPicturedForTests, maskPictured |
 | `backend/src/lib/pictures/adapters.ts` | __resetAdapterCacheForTests, dropAdapterCache, allAdapters, adaptersFor, setAdapterEnabled, forgetAdapterPref |
 | `backend/src/lib/pictures/ageCheck.ts` | minorRefusalLine, uncheckedRefusalLine, VERDICT_SCHEMA, AGE_CHECK_SYSTEM_PROMPT, parseVerdict, MIN_ADULT_CONFIDENCE |
@@ -2121,6 +2122,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/waitedFor.ts` | waitedFor |
 | `backend/src/lib/wakewordAssets.ts` | WAKEWORD_SHARED_ASSETS, WAKEWORD_STOCK_DETECTOR, WAKEWORD_ALL_ASSETS, wakewordAssetPath, isWakewordAssetInstalled, areWakewordAssetsInstalled |
 | `backend/src/lib/wallClock.ts` | wallClockParts, wallClockMinutes, validTimeZone |
+| `backend/src/lib/watchDraft.ts` | WATCH_SOURCES, DEFAULT_EVERY_HOURS, DEFAULT_DAILY_CAP, watchFields, parseWatchDraft, draftWatch |
 | `backend/src/lib/watchDue.ts` | watchDue |
 | `backend/src/lib/watchNoticeAllowed.ts` | watchNoticeAllowed |
 | `backend/src/lib/weatherAdvice.ts` | weatherAdvice, adviceLine, adviceFromRecipeData, adviceChips |

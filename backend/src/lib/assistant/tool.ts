@@ -23,6 +23,7 @@ import { parsePlainRule } from "@/lib/plainRuleDecision";
 import { plainRuleDecision } from "@/lib/plainRuleDecision";
 import { addPersonalWatch, listPersonalWatches, removePersonalWatch } from "@/lib/personalWatches";
 import { parseWatchSentence } from "@/lib/parseWatchSentence";
+import { watchFields, type WatchFields } from "@/lib/watchDraft";
 
 export const ASSISTANT_TOOL_ID = "assistant";
 
@@ -35,15 +36,23 @@ const MODE_RULES: Record<string, { key: string; label: string }> = {
 const MAIL_RULE = "mail_recipients";
 const UNPROMPTED_RULE = "unprompted_messages";
 
-const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "schedule_list", "schedule_update", "watch_add", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "media_move", "rules_list", "rule_set", "rule_remove"] as const;
+const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "schedule_list", "schedule_update", "watch_add", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "media_move", "rules_list", "rule_set", "rule_remove"] as const;
 /** These ask the person first, on a card that names what will change. */
-const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "schedule_update", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "rule_set", "rule_remove"]);
+const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "schedule_update", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "rule_set", "rule_remove"]);
 const READS: ReadonlySet<string> = new Set(["status", "rules_list", "schedule_list"]);
 
 export type AssistantArgs = {
   action?: string; goal?: string; id?: string; choice?: number; answer?: string; text?: string; at?: string; time?: string; days?: number[];
   url?: string; below?: number; label?: string; screen?: string; rule?: string; value?: string; paused?: boolean; match?: string; message?: string;
+  /** watch_create: the draft the model has just told the person about. */
+  title?: string; what_to_check?: string; source?: string; about?: string; from?: string | null; every_hours?: number; daily_cap?: number;
 };
+
+/** The watch a watch_create call names, checked by the same rules as the screen, or null when it is not valid. */
+function watchDraftOf(args: AssistantArgs): WatchFields | null {
+  const parsed = watchFields.safeParse({ title: args.title, what_to_check: args.what_to_check, source: args.source, about: args.about, from: args.from, every_hours: args.every_hours, daily_cap: args.daily_cap });
+  return parsed.success ? parsed.data : null;
+}
 
 export function assistantToolSpec(): ToolSpec {
   return {
@@ -52,6 +61,7 @@ export function assistantToolSpec(): ToolSpec {
       "Only for these, not for anything you can answer or do now: an errand to keep looking into over time (errand_start goal; errand_answer id with choice or free-text answer), a request to run later or repeatedly (task_add text, at or time days 0=Sunday), " +
       "changing or holding one of your scheduled messages (schedule_list shows them; schedule_update with id or match, a part of its words, and message, time, days or paused true or false; or task_update, task_pause by id), " +
       "a price watch (watch_add url below; watch_confirm id), or a personal mail/calendar watch from the person's exact request (watch_words text; then personal_watch_confirm id), listed by status and stopped with personal_watch_stop id; " +
+      "a mail or calendar watch with its own title, sentence and schedule (watch_create title, what_to_check, source mail or calendar, about, from, every_hours 1 to 24, daily_cap; say the draft in your answer first; Home asks the person before it saves); " +
       "moving what is playing to another screen (media_move screen), what is running (status), stopping one (errand_stop, task_stop, watch_stop id), " +
       `or your permission rules (rules_list; rule_set rule value: ${Object.keys(MODE_RULES).join(", ")} take do, ask or never, ${MAIL_RULE} the whole address list, ${UNPROMPTED_RULE} off, quiet, normal or chatty; plain action words may be stored with allow, ask or block as value; rule_remove removes by action).`,
     args: {
@@ -62,6 +72,7 @@ export function assistantToolSpec(): ToolSpec {
         goal: { type: "string" }, id: { type: "string" }, choice: { type: "integer" }, answer: { type: "string" }, text: { type: "string" }, at: { type: "string" },
         time: { type: "string" }, days: { type: "array", items: { type: "integer" } }, url: { type: "string" }, below: { type: "number" },
         label: { type: "string" }, screen: { type: "string" }, rule: { type: "string" }, value: { type: "string" }, paused: { type: "boolean" }, match: { type: "string" }, message: { type: "string" },
+        title: { type: "string" }, what_to_check: { type: "string" }, source: { type: "string", enum: ["mail", "calendar"] }, about: { type: "string" }, from: { type: ["string", "null"] }, every_hours: { type: "integer" }, daily_cap: { type: "integer" },
       },
       additionalProperties: false,
     },
@@ -126,6 +137,10 @@ function confirmPrompt(actor: PersonRow, args: AssistantArgs): string | null {
   if (args.action === "watch_words") {
     const parsed = parseWatchSentence(args.text ?? "");
     return parsed ? `Start a personal ${parsed.source} watch for "${parsed.about}"${parsed.from ? ` from ${parsed.from}` : ""}? It will check during the day and notify only you.` : null;
+  }
+  if (args.action === "watch_create") {
+    const draft = watchDraftOf(args);
+    return draft ? `Start a ${draft.source} watch "${draft.title}": ${draft.what_to_check} It checks every ${draft.every_hours} hours during the day and sends at most ${draft.daily_cap} notice${draft.daily_cap === 1 ? "" : "s"} a day, only to you.` : null;
   }
   if (args.action === "personal_watch_confirm" || args.action === "personal_watch_stop") {
     const row = listPersonalWatches(actor.id).find((item) => item.id === id);
@@ -251,6 +266,12 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
       if (!parsed) return fail("I could not understand that watch request");
       const id = addPersonalWatch(actor.id, parsed);
       return id ? `Saved personal watch ${id} for ${parsed.source} about ${parsed.about}. Say status to list it, or ask me to stop that personal watch.` : fail("personal watches are for adults");
+    }
+    case "watch_create": {
+      const draft = watchDraftOf(args);
+      if (!draft) return fail("that watch is not complete");
+      const id = addPersonalWatch(actor.id, { source: draft.source, about: draft.about, from: draft.from, title: draft.title, whatToCheck: draft.what_to_check, everyHours: draft.every_hours, dailyCap: draft.daily_cap });
+      return id ? `Saved watch ${id}: ${draft.title}. It checks every ${draft.every_hours} hours during the day. Say status to list it.` : fail("personal watches are for adults");
     }
     case "personal_watch_confirm": return `Started your personal watch ${args.id ?? ""}.`;
     case "personal_watch_stop": return removePersonalWatch(actor.id, args.id ?? "") ? "Stopped that personal watch." : fail("there is no personal watch like that");

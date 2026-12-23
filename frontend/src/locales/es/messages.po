@@ -2800,6 +2800,7 @@ msgstr ""
 #: src/apps/memory/MemoryReview.tsx:62
 #: src/apps/notes/NoteSuggestions.tsx:63
 #: src/apps/reminders/RoutineDraftView.tsx:79
+#: src/apps/scheduled/PersonalWatchRows.tsx:106
 msgid "Accept"
 msgstr ""
 
@@ -3045,6 +3046,11 @@ msgstr "Añade un título."
 #, needs-review
 msgid "Add a voice"
 msgstr "Añadir una voz"
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:96
+msgid "Add a watch in words"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:136
@@ -6274,6 +6280,8 @@ msgstr ""
 #: src/apps/people/ProfileForm.tsx:200
 #: src/apps/reminders/ErrandsView.tsx:52
 #: src/apps/reminders/RemindersPage.tsx:198
+#: src/apps/scheduled/PersonalWatchRows.tsx:68
+#: src/apps/scheduled/PersonalWatchRows.tsx:107
 #: src/apps/settings/AddRobotSection.tsx:301
 #: src/apps/settings/AddVoiceForm.tsx:157
 #: src/apps/settings/AiLevelAccess.tsx:67
@@ -7100,6 +7108,16 @@ msgid "Check code from the engine computer"
 msgstr "Código de verificación desde el equipo del motor"
 
 #. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:35
+msgid "Check every (hours)"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:20
+msgid "Check every: pick a whole number of hours from 1 to 24."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/RepairsPage.tsx:126
 #, needs-review
 msgid "Check my computers again"
@@ -7171,6 +7189,11 @@ msgstr ""
 #, needs-review
 msgid "Check the connection"
 msgstr "Comprueba la conexión"
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:103
+msgid "Check the draft, change anything, then add it."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:23
@@ -7306,6 +7329,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:608
 msgid "setting.content.policy.chat.does"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:55
+msgid "Checks every {hours} hours during the day. Last checked: {checked}. Last notice: {notice}."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -8347,6 +8375,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:181
+#: src/apps/scheduled/PersonalWatchRows.tsx:101
 #: src/apps/settings/EngineLinkCredentialSection.tsx:288
 #: src/apps/settings/StackChanInstallDialog.tsx:153
 #: src/apps/setup/AwayFromHome.tsx:175
@@ -9408,7 +9437,7 @@ msgid "Could not change the pause setting."
 msgstr "No se pudo cambiar la configuración de pausa."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:51
+#: src/lib/hubMutationVerbs.ts:53
 msgid "Could not change the price watch."
 msgstr ""
 
@@ -9418,7 +9447,7 @@ msgid "Could not change the robot's Wi-Fi. Try again."
 msgstr "No se pudo cambiar el Wi-Fi del robot. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:50
+#: src/lib/hubMutationVerbs.ts:52
 msgid "Could not change the schedule."
 msgstr ""
 
@@ -9470,7 +9499,7 @@ msgid "Could not check the newer version of this note."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:55
+#: src/lib/hubMutationVerbs.ts:57
 msgid "Could not check the price watch."
 msgstr ""
 
@@ -9544,7 +9573,7 @@ msgid "Could not delete the alarm."
 msgstr "No se pudo eliminar la alarma."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:52
+#: src/lib/hubMutationVerbs.ts:54
 msgid "Could not delete the price watch."
 msgstr ""
 
@@ -9555,17 +9584,17 @@ msgid "Could not delete the quick timer."
 msgstr "No se pudo eliminar el temporizador rápido."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:53
+#: src/lib/hubMutationVerbs.ts:55
 msgid "Could not delete the reminder."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:42
+#: src/lib/hubMutationVerbs.ts:41
 msgid "Could not delete the routine."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:49
+#: src/lib/hubMutationVerbs.ts:51
 msgid "Could not delete the schedule."
 msgstr ""
 
@@ -10168,7 +10197,7 @@ msgid "Could not load your saved articles. Check that Home is running, then try 
 msgstr "No se pudieron cargar tus artículos guardados. Comprueba que Home está en marcha e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:51
+#: src/apps/scheduled/ScheduledPage.tsx:53
 msgid "Could not load your scheduled items. Check your connection and try again."
 msgstr ""
 
@@ -10291,6 +10320,11 @@ msgid "Could not open your library. Check that Home is running, then try again."
 msgstr "No se pudo abrir tu Biblioteca. Comprueba que Home está en marcha e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:46
+msgid "Could not pause or resume the watch."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:24
 msgid "Could not pause or resume this job."
 msgstr ""
@@ -10342,6 +10376,11 @@ msgstr "No pudimos llegar a Home. Revisa tu conexión e inténtalo de nuevo."
 #, needs-review
 msgid "failure.tool.unavailable.verb"
 msgstr "no pudo llegar a su servicio"
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:44
+msgid "Could not read that watch."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:49
@@ -10396,7 +10435,7 @@ msgid "Could not remove the voice model. Try again."
 msgstr "No se pudo quitar el modelo de voz. Vuelve a intentarlo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:45
+#: src/lib/hubMutationVerbs.ts:47
 msgid "Could not remove the watch."
 msgstr ""
 
@@ -10539,7 +10578,7 @@ msgid "Could not run a backup."
 msgstr "No se pudo ejecutar una copia de seguridad."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:54
+#: src/lib/hubMutationVerbs.ts:56
 msgid "Could not run the schedule."
 msgstr ""
 
@@ -10660,6 +10699,11 @@ msgstr "No se pudo guardar la tarea."
 #. js-lingui-explicit-id
 #: src/apps/people/VoiceEnrollmentBody.tsx:103
 msgid "Could not save the voice matching setting. Try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:45
+msgid "Could not save the watch."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -10864,7 +10908,7 @@ msgid "Could not start the training. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:44
+#: src/lib/hubMutationVerbs.ts:43
 msgid "Could not start watching."
 msgstr ""
 
@@ -10884,11 +10928,6 @@ msgstr "No se pudo detener eso. Inténtalo de nuevo."
 #. js-lingui-explicit-id
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:63
 msgid "Could not stop the training. Try again."
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:41
-msgid "Could not stop the watch."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -10924,7 +10963,7 @@ msgid "Could not unlink Telegram."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:46
+#: src/lib/hubMutationVerbs.ts:48
 #, needs-review
 msgid "Could not update reminders."
 msgstr "No se pudieron actualizar los recordatorios."
@@ -10939,13 +10978,13 @@ msgid "Could not update that project. Try again."
 msgstr "No se pudo actualizar ese proyecto. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:47
+#: src/lib/hubMutationVerbs.ts:49
 #, needs-review
 msgid "Could not update the alarm."
 msgstr "No se pudo actualizar la alarma."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:48
+#: src/lib/hubMutationVerbs.ts:50
 #, needs-review
 msgid "Could not update the reminder."
 msgstr "No se pudo actualizar el recordatorio."
@@ -10957,7 +10996,7 @@ msgid "api.error.passkey_verify_failed"
 msgstr "No se pudo verificar esta passkey. Inténtalo de nuevo o inicia sesión con tu PIN o contraseña."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:43
+#: src/lib/hubMutationVerbs.ts:42
 msgid "Could not watch that price."
 msgstr ""
 
@@ -11733,11 +11772,12 @@ msgstr "Grados Fahrenheit, como 72 F."
 #: src/apps/code/SessionRow.tsx:125
 #: src/apps/people/VoiceEnrollmentBody.tsx:105
 #: src/apps/reminders/ListMenu.tsx:38
-#: src/apps/scheduled/ScheduledPage.tsx:43
-#: src/apps/scheduled/ScheduledPage.tsx:44
+#: src/apps/scheduled/PersonalWatchRows.tsx:60
 #: src/apps/scheduled/ScheduledPage.tsx:45
 #: src/apps/scheduled/ScheduledPage.tsx:46
+#: src/apps/scheduled/ScheduledPage.tsx:47
 #: src/apps/scheduled/ScheduledPage.tsx:48
+#: src/apps/scheduled/ScheduledPage.tsx:50
 #: src/apps/settings/CameraAlertsSettings.tsx:48
 #: src/apps/settings/CommandsSection.tsx:203
 #: src/apps/settings/VoiceManagerSection.tsx:128
@@ -11770,6 +11810,7 @@ msgid "Delete {name}?"
 msgstr "¿Eliminar {name}?"
 
 #. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:60
 #: src/shell/pages/settings/RoutinesView.tsx:75
 msgid "Delete {title}"
 msgstr ""
@@ -11826,7 +11867,7 @@ msgid "Delete old copy"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:43
+#: src/apps/scheduled/ScheduledPage.tsx:45
 msgid "Delete schedule: {what}"
 msgstr ""
 
@@ -12757,6 +12798,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/RoutineDraftView.tsx:60
+#: src/apps/scheduled/PersonalWatchRows.tsx:99
 msgid "Draft it"
 msgstr ""
 
@@ -12947,6 +12989,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:122
+#: src/apps/scheduled/PersonalWatchRows.tsx:58
 #: src/apps/settings/CameraAlertsSettings.tsx:48
 #: src/apps/settings/VoiceManagerSection.tsx:126
 #: src/shell/library/LibraryViewer.tsx:114
@@ -12983,6 +13026,11 @@ msgstr "Editar {name}"
 #, needs-review
 msgid "Edit {name}’s profile"
 msgstr "Editar el perfil de {name}"
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:58
+msgid "Edit {title}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:138
@@ -14145,6 +14193,11 @@ msgid "Fill in at least one thing to change."
 msgstr "Rellena al menos un cambio."
 
 #. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:19
+msgid "Fill in the title, what to check and what to look for."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PodcastSegmentsPage.tsx:11
 msgid "Filler"
 msgstr ""
@@ -15051,6 +15104,11 @@ msgstr ""
 #, needs-review
 msgid "From"
 msgstr "Desde"
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:34
+msgid "From (optional)"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:417
@@ -16991,7 +17049,7 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr "Home no pudo activar la búsqueda de DuckDuckGo. Pulsa Omitir por ahora para continuar, o configura la búsqueda web más tarde en Ajustes."
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:967
+#: src/lib/api.ts:970
 msgid "Home did not answer in time. Try again in a moment."
 msgstr ""
 
@@ -18053,6 +18111,11 @@ msgstr "No pude enviar el formulario. Revisa tu conexión y envía el formulario
 #, needs-review
 msgid "failure.ask_form.other"
 msgstr "No pude enviar el formulario. Envíalo de nuevo en un momento."
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:82
+msgid "I could not turn that into a watch. Try saying it another way, like: tell me if the school emails about Friday."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:658
@@ -21524,6 +21587,11 @@ msgid "area.Look and ease"
 msgstr "Apariencia y comodidad"
 
 #. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:33
+msgid "Look for"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:70
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:72
 msgid "Look for new episodes"
@@ -24384,6 +24452,11 @@ msgid "setting.ui.look.help"
 msgstr "Neutral es el tema estándar en blanco y negro, igual que el tablero propio de shadcn; el resto son otros conjuntos de colores de shadcn; Azul marino es propio de MaiPai."
 
 #. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:48
+msgid "never"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:27
 #: src/apps/settings/CodingSettings.tsx:32
 #: src/apps/settings/CodingSettings.tsx:33
@@ -25184,12 +25257,12 @@ msgid "No music model"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:45
+#: src/apps/scheduled/ScheduledPage.tsx:47
 msgid "No next check shown"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:43
+#: src/apps/scheduled/ScheduledPage.tsx:45
 msgid "No next run"
 msgstr ""
 
@@ -25389,7 +25462,7 @@ msgid "No robots yet. An admin adds one in Settings, Home, Devices."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:48
+#: src/apps/scheduled/ScheduledPage.tsx:50
 #: src/shell/pages/settings/RoutinesView.tsx:21
 msgid "No run planned"
 msgstr ""
@@ -26212,7 +26285,7 @@ msgid "Nothing saved yet. Open an article and press Save to keep it here."
 msgstr "Aún no has guardado nada. Abre un artículo y pulsa Guardar para dejarlo aquí."
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:49
+#: src/apps/scheduled/ScheduledPage.tsx:51
 msgid "Nothing scheduled yet."
 msgstr ""
 
@@ -26279,6 +26352,16 @@ msgstr ""
 #, needs-review
 msgid "Nothing your family says is used to train anything."
 msgstr "Nada de lo que dice tu familia se usa para entrenar algo."
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:36
+msgid "Notices a day, at most"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:21
+msgid "Notices a day: pick a whole number from 1 to 10."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:894
@@ -28120,9 +28203,11 @@ msgstr "Paul"
 #: src/apps/chat/guidedSessionChip.tsx:57
 #: src/apps/reminders/ErrandsView.tsx:50
 #: src/apps/reminders/ErrandTaskPage.tsx:50
-#: src/apps/scheduled/ScheduledPage.tsx:43
-#: src/apps/scheduled/ScheduledPage.tsx:44
+#: src/apps/scheduled/PersonalWatchRows.tsx:59
+#: src/apps/scheduled/PersonalWatchRows.tsx:59
 #: src/apps/scheduled/ScheduledPage.tsx:45
+#: src/apps/scheduled/ScheduledPage.tsx:46
+#: src/apps/scheduled/ScheduledPage.tsx:47
 #: src/apps/settings/ReferenceLibrarySettings.tsx:277
 #: src/shell/pages/MusicStudioView.tsx:161
 #, needs-review
@@ -28169,8 +28254,9 @@ msgstr "Pausa las solicitudes de código hasta que reanudes. Esto no elimina cla
 #: src/apps/code/codeTranscript.ts:61
 #: src/apps/reminders/DeviceSchedulesView.tsx:29
 #: src/apps/reminders/ErrandsView.tsx:17
-#: src/apps/scheduled/ScheduledPage.tsx:45
-#: src/apps/scheduled/ScheduledPage.tsx:48
+#: src/apps/scheduled/PersonalWatchRows.tsx:53
+#: src/apps/scheduled/ScheduledPage.tsx:47
+#: src/apps/scheduled/ScheduledPage.tsx:50
 #: src/apps/settings/AssistantKeysSettings.tsx:69
 #: src/apps/settings/ReferenceLibrarySettings.tsx:89
 #: src/shell/pages/settings/RoutinesView.tsx:20
@@ -31488,9 +31574,11 @@ msgstr "Resultados copiados."
 #: src/apps/code/CodeThread.tsx:265
 #: src/apps/reminders/ErrandsView.tsx:51
 #: src/apps/reminders/ErrandTaskPage.tsx:49
-#: src/apps/scheduled/ScheduledPage.tsx:43
-#: src/apps/scheduled/ScheduledPage.tsx:44
+#: src/apps/scheduled/PersonalWatchRows.tsx:59
+#: src/apps/scheduled/PersonalWatchRows.tsx:59
 #: src/apps/scheduled/ScheduledPage.tsx:45
+#: src/apps/scheduled/ScheduledPage.tsx:46
+#: src/apps/scheduled/ScheduledPage.tsx:47
 #, needs-review
 msgid "Resume"
 msgstr "Reanudar"
@@ -31545,7 +31633,7 @@ msgstr "Retirado. El MaiPai Stack ahora decide qué motor hace cada tarea, así 
 #: src/apps/code/CodeThread.tsx:265
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/reminders/RemindersPage.tsx:203
-#: src/apps/scheduled/ScheduledPage.tsx:51
+#: src/apps/scheduled/ScheduledPage.tsx:53
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
 #: src/shell/GlobalMiniPlayer.tsx:167
@@ -32148,8 +32236,8 @@ msgid "Run microphone test"
 msgstr "Ejecutar prueba de micrófono"
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:43
 #: src/apps/scheduled/ScheduledPage.tsx:45
+#: src/apps/scheduled/ScheduledPage.tsx:47
 msgid "Run now"
 msgstr ""
 
@@ -32357,6 +32445,7 @@ msgstr ""
 #: src/apps/people/ProfileForm.tsx:194
 #: src/apps/people/ProfileForm.tsx:199
 #: src/apps/reminders/ListMenu.tsx:46
+#: src/apps/scheduled/PersonalWatchRows.tsx:67
 #: src/apps/settings/AiLevelAccess.tsx:68
 #: src/apps/settings/CodingSettings.tsx:143
 #: src/apps/settings/ComputersAdmin.tsx:155
@@ -32871,7 +32960,7 @@ msgstr "Programar mantenimiento"
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:39
 #: src/apps/reminders/SmartListView.tsx:14
-#: src/apps/scheduled/ScheduledPage.tsx:41
+#: src/apps/scheduled/ScheduledPage.tsx:43
 #: src/shell/coreLabels.ts:22
 #: src/shell/pages/status/StatusBoard.tsx:26
 #: src/shell/workStateWords.ts:24
@@ -36590,7 +36679,6 @@ msgstr "Piedra"
 #: src/apps/clock/StopwatchTab.tsx:66
 #: src/apps/code/SessionView.tsx:188
 #: src/apps/reminders/ErrandTaskPage.tsx:51
-#: src/apps/scheduled/ScheduledPage.tsx:47
 #: src/apps/settings/PronunciationsEditor.tsx:68
 #: src/apps/settings/StackChanInstallDialog.tsx:146
 #: src/apps/settings/VoiceBrowserSection.tsx:99
@@ -37567,6 +37655,11 @@ msgid "Tell me at or below"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:98
+msgid "Tell me if the school emails about Friday"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/reminders/TaskSchedulesView.tsx:62
 msgid "Tell me what is on my calendar today."
 msgstr ""
@@ -37871,7 +37964,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/apps/people/ProfileForm.tsx:191
 #: src/apps/people/VoiceEnrollmentBody.tsx:103
 #: src/apps/reminders/RemindersPage.tsx:203
-#: src/apps/scheduled/ScheduledPage.tsx:51
+#: src/apps/scheduled/ScheduledPage.tsx:53
 #: src/apps/settings/AddVoiceForm.tsx:106
 #: src/apps/settings/AddVoiceForm.tsx:154
 #: src/apps/settings/AssistantKeysSettings.tsx:78
@@ -40118,7 +40211,7 @@ msgid "There is nothing new to apply."
 msgstr "No hay nada nuevo que aplicar."
 
 #. js-lingui-explicit-id
-#: src/apps/scheduled/ScheduledPage.tsx:42
+#: src/apps/scheduled/ScheduledPage.tsx:44
 msgid "There is nothing scheduled here yet."
 msgstr ""
 
@@ -40926,6 +41019,7 @@ msgstr "Tiempo"
 #. js-lingui-explicit-id
 #: src/apps/chat/MusicCardView.tsx:106
 #: src/apps/reminders/RoutineDraftView.tsx:69
+#: src/apps/scheduled/PersonalWatchRows.tsx:31
 #: src/shell/pages/MusicComposer.tsx:303
 #: src/shell/pages/MusicComposer.tsx:304
 #: src/shell/pages/RepairsPage.tsx:67
@@ -43943,6 +44037,11 @@ msgstr "Aquí aparece lo que hace esta sesión."
 #, needs-review
 msgid "What to add"
 msgstr "Qué añadir"
+
+#. js-lingui-explicit-id
+#: src/apps/scheduled/PersonalWatchRows.tsx:32
+msgid "What to check"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicComposerMode.ts:140

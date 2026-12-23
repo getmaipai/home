@@ -13,6 +13,7 @@ const LONG_RUNNING: RegExp[] = [
   /^\/api\/reference\/(apply|plan|sets|search|preview|jobs)\b/,
   // Picture, video, film, song, voice and companion generation that waits for the engine.
   /^\/api\/(companions\/[^/]+\/(look|states|pack-job|backstory)|companions\/(describe|draft))\b/,
+  /^\/api\/runtime-skills\/try\b/,
   /^\/api\/(music|films|videos|image-edit|voiceover|media-subjects\/from-picture|pictures\/jobs\/[^/]+\/variation)\b/,
   /^\/api\/(voice\/(make|cloned|rank|span-text|hf-token)|voice-prints\/enroll|biometric-prints)\b/,
   // Transcription, captions and podcast processing.

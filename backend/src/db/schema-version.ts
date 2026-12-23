@@ -30,7 +30,8 @@ import type { Database } from "bun:sqlite";
 // CHAT-22: reply_feedback.flag_kinds
 // HOME-07: guided_sessions table
 // AUTO-04: scheduled_tasks.always_notify, last_result_hash, last_result_text, last_run_at, last_outcome
-export const CURRENT_SCHEMA_VERSION = 224;
+// TASK-10: personal_watches title, what_to_check, every_hours, daily_cap, paused_at
+export const CURRENT_SCHEMA_VERSION = 225;
 
 export class SchemaTooNewError extends Error {
   constructor(
