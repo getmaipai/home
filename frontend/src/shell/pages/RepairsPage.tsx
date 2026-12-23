@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { getIcon } from "@maipai/ui/src/icons";
@@ -105,7 +105,7 @@ export function RepairsPage({ person }: { person: Roster }) {
     try {
       await api.repairsChecks();
       await queryClient.invalidateQueries({ queryKey: ["repairs"] });
-      toast.success(i18n._({ id: "Home checked your computers and updated Health.", message: "Home checked your computers and updated Health." }));
+      notify.success(i18n._({ id: "Home checked your computers and updated Health.", message: "Home checked your computers and updated Health." }));
     } catch (error) {
       setProblem(errorLine(error, i18n._({ id: "Home couldn't check your computers. Check the engine connection, then try again.", message: "Home couldn't check your computers. Check the engine connection, then try again." })));
     }

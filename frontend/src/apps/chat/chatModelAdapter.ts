@@ -1045,7 +1045,7 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
           e instanceof ChatTurnError && e.code === REPLY_CUT_OFF_CODE
             ? e.message
           : hubDown
-            ? i18n._({ id: "One moment. Home will be back in about a minute.", message: "One moment. Home will be back in about a minute." })
+            ? i18n._({ id: "Home is not answering. It is likely restarting, so try again in about a minute.", message: "Home is not answering. It is likely restarting, so try again in about a minute." })
           : e instanceof AudioUploadError
             ? e.message
           : e instanceof ApiError && e.code === "unavailable"

@@ -3,7 +3,7 @@
 import { i18n } from "@lingui/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { useHubMutation } from "@/lib/useHubMutation";
 import { codeApi, type CodeSession } from "./codeApi";
 import { CODE_SESSIONS_KEY } from "./NewSession";
@@ -49,7 +49,7 @@ export function useSessionActions(currentId: string | undefined) {
       if (!done) return false;
       save(`maipai-${id}.md`, done.copy.transcript);
       if (done.copy.patch) save(`maipai-${id}.patch`, done.copy.patch);
-      toast(done.copy.patch
+      notify.info(done.copy.patch
         ? i18n._({ id: "Downloaded the transcript and the patch. Open the transcript to see how to apply it.", message: "Downloaded the transcript and the patch. Open the transcript to see how to apply it." })
         : i18n._({ id: "Downloaded the transcript. There is no patch; the transcript says why.", message: "Downloaded the transcript. There is no patch; the transcript says why." }));
       return true;
@@ -59,7 +59,7 @@ export function useSessionActions(currentId: string | undefined) {
       if (!(await remove.run(session))) { void refresh(); return false; }
       queryClient.setQueryData<CodeSession[]>(CODE_SESSIONS_KEY, (rows) => rows?.filter((row) => row.id !== session.id));
       if (session.id === currentId) navigate("/apps/code");
-      toast(i18n._({ id: "Deleted ‘{title}’. It stays in Trash for 30 days.", message: "Deleted ‘{title}’. It stays in Trash for 30 days.", values: { title: session.title } }), {
+      notify.info(i18n._({ id: "Deleted ‘{title}’. It stays in Trash for 30 days.", message: "Deleted ‘{title}’. It stays in Trash for 30 days.", values: { title: session.title } }), {
         action: { label: i18n._({ id: "Undo", message: "Undo" }), onClick: () => { void restore.run(session.id); } },
       });
       return true;

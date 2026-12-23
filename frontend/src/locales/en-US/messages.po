@@ -15053,13 +15053,13 @@ msgstr "Home could not start the Microsoft sign-in. Try again."
 #. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:137
 #: src/shell/pages/MusicComposer.tsx:213
-msgid "Home could not start the song. Check the request and try again."
-msgstr "Home could not start the song. Check the request and try again."
+msgid "Home could not start the song. Check what you entered and try again."
+msgstr "Home could not start the song. Check what you entered and try again."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicComposer.tsx:213
-msgid "Home could not start the sound. Check the request and try again."
-msgstr "Home could not start the sound. Check the request and try again."
+msgid "Home could not start the sound. Check what you entered and try again."
+msgstr "Home could not start the sound. Check what you entered and try again."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackAdminLink.tsx:54
@@ -15264,6 +15264,12 @@ msgstr "Home is checking that everything is ready."
 #: ../backend/src/lib/failureCopy.ts:226
 msgid "failure.composer.mode_change.more"
 msgstr "Home is getting ready for another job. Chat comes back by itself."
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatModelAdapter.ts:1048
+#: src/lib/hubReachability.ts:12
+msgid "Home is not answering. It is likely restarting, so try again in about a minute."
+msgstr "Home is not answering. It is likely restarting, so try again in about a minute."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:147
@@ -24294,12 +24300,6 @@ msgstr "One moment. Back soon."
 #: src/apps/chat/useChatAvailability.ts:120
 msgid "One moment. Back soon."
 msgstr "One moment. Back soon."
-
-#. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1048
-#: src/lib/hubReachability.ts:12
-msgid "One moment. Home will be back in about a minute."
-msgstr "One moment. Home will be back in about a minute."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:121
@@ -34066,6 +34066,11 @@ msgstr "That did not work"
 #: src/apps/chat/chatCodeCards.tsx:39
 msgid "That did not work. Open the session in Code and try again."
 msgstr "That did not work. Open the session in Code and try again."
+
+#. js-lingui-explicit-id
+#: src/lib/notify.ts:19
+msgid "That did not work. Try again."
+msgstr "That did not work. Try again."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/HostTuneStep.tsx:94

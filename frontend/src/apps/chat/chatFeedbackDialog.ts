@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
 import { useContext, useEffect } from "react";
 import { useAuiState } from "@assistant-ui/react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { api, type ReplyFeedback } from "@/lib/api";
 import { useFeedbackFormStore } from "@/apps/chat/chatActionBar";
 import { ChatAgeBandContext } from "@/apps/chat/chatThreadContexts";
@@ -59,7 +59,7 @@ export function useReplyFeedbackForm() {
       api
         .submitConversationFeedback(turnId, "down", reasons[0] ?? null, { reasons, note: trimmed ? trimmed : null })
         .then(() => update(turnId, { sent: true }))
-        .catch(() => toast.error(i18n._({ id: "Couldn't save feedback - try again.", message: "Couldn't save feedback - try again." })));
+        .catch(() => notify.problem(i18n._({ id: "Couldn't save feedback - try again.", message: "Couldn't save feedback - try again." })));
     },
   };
 }

@@ -7,9 +7,9 @@ import { localizedApiMessage } from "@/lib/apiErrorLines";
  * answer", used wherever the app used to print "Could not reach the hub".
  * A hub restarts for a minute or two during an update, so the line says that
  * and what happens next. */
-export const HUB_DOWN_LINE = "One moment. Home will be back in about a minute.";
+export const HUB_DOWN_LINE = "Home is not answering. It is likely restarting, so try again in about a minute.";
 /** HUB_DOWN_LINE in the person's language. */
-export const hubDownLine = (): string => i18n._({ id: "One moment. Home will be back in about a minute.", message: "One moment. Home will be back in about a minute." });
+export const hubDownLine = (): string => i18n._({ id: "Home is not answering. It is likely restarting, so try again in about a minute.", message: "Home is not answering. It is likely restarting, so try again in about a minute." });
 
 /** The hub itself did not answer: the request never got a response (refused,
  * dropped, no network), or a proxy in front of it said so (502, 504, or a 503

@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Card, CardContent, CardHeader, CardTitle } from "@maipai/ui/src/dashboard/components/ui/card";
 import { Button } from "@maipai/ui/src/ui/button";
 import { runMicTest, micTestText, type MicTestResult } from "@/lib/voice/micTest";
@@ -47,7 +47,7 @@ export function MicTestPage() {
             {safariTip ? <p className="text-sm text-muted-foreground">{SAFARI_ASK_TIP}</p> : null}
             <div className="flex flex-wrap gap-2">
               <Button onClick={start} disabled={running}>{running ? i18n._({ id: "Running...", message: "Running..." }) : i18n._({ id: "Run microphone test", message: "Run microphone test" })}</Button>
-              <Button variant="outline" disabled={results.length === 0} onClick={() => void copyText(micTestText(results)).then((ok) => toast(ok ? i18n._({ id: "Results copied.", message: "Results copied." }) : i18n._({ id: "Could not copy. Select the text instead.", message: "Could not copy. Select the text instead." })))}>{i18n._({ id: "Copy results", message: "Copy results" })}</Button>
+              <Button variant="outline" disabled={results.length === 0} onClick={() => void copyText(micTestText(results)).then((ok) => notify.info(ok ? i18n._({ id: "Results copied.", message: "Results copied." }) : i18n._({ id: "Could not copy. Select the text instead.", message: "Could not copy. Select the text instead." })))}>{i18n._({ id: "Copy results", message: "Copy results" })}</Button>
             </div>
             {running ? <p className="text-sm text-muted-foreground">{i18n._({ id: "Level: {toFixed} percent", message: "Level: {toFixed} percent", values: { toFixed: (peak * 100).toFixed(0) } })}</p> : null}
             <ol aria-label={i18n._({ id: "Microphone test results", message: "Microphone test results" })} className="flex flex-col gap-2">

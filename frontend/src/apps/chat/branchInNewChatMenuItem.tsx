@@ -2,7 +2,7 @@ import { i18n } from "@lingui/core";
 import { ActionBarMorePrimitive, useAuiState } from "@assistant-ui/react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api } from "@/lib/api";
 
@@ -24,7 +24,7 @@ export function BranchInNewChatMenuItem() {
       void queryClient.invalidateQueries({ queryKey: ["conversations"] });
       setSearchParams({ conversation: conversation.id });
     },
-    onError: () => toast.error(i18n._({ id: "Could not start a new chat from this reply.", message: "Could not start a new chat from this reply." })),
+    onError: () => notify.problem(i18n._({ id: "Could not start a new chat from this reply.", message: "Could not start a new chat from this reply." })),
   });
   return (
     <ActionBarMorePrimitive.Item

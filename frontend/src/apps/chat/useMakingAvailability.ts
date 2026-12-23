@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef } from "react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import type { EngineHealthEntry, Roster } from "@/lib/api";
 import { chatAvailability, type ChatAvailability } from "@/apps/chat/chatAvailability";
 import { useHealthQuery } from "@/apps/chat/useChatAvailability";
@@ -44,7 +44,7 @@ export const MAKING_BACK_LINE = {
 /** ENGINE-STATUS-MEDIA-01, owner's ruling 2026-10-29 (the "Interrupt" rung of the prominence ladder): when making comes back and
  * this screen still has a request waiting (a queued picture, a clip run), one dismissable kit toast says so, once. With nothing
  * waiting the controls simply turn normal again. The toast belongs to the screen: a person who left it gets none. */
-const showRecoveryToast = (line: string) => { toast(line, { id: `making-back:${line}`, dismissible: true }); };
+const showRecoveryToast = (line: string) => { notify.info(line, { id: `making-back:${line}`, dismissible: true }); };
 export function useMakingRecovery(making: MakingAvailability, waiting: boolean, line: string, notify: (line: string) => void = showRecoveryToast): void {
   const wasDown = useRef(false);
   useEffect(() => {

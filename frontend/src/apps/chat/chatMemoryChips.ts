@@ -2,7 +2,7 @@ import { i18n } from "@lingui/core";
 import { useContext } from "react";
 import { useAuiState } from "@assistant-ui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import type { MemoryChip } from "@maipai/ui/src/elements/memory-chips";
 import { api, type MemoryRecord } from "@/lib/api";
 import { forgetOneMemory } from "@/apps/chat/chatMemoryActions";
@@ -53,7 +53,7 @@ export function useReplyMemoryChips(): { chips: MemoryChip[]; onForget: (id: str
     onForget: (id) => {
       forgetOneMemory(turnId, id)
         .then(() => queryClient.invalidateQueries({ queryKey: OWN_MEMORIES_KEY }))
-        .catch(() => toast.error(i18n._({ id: "Couldn't forget that - try again.", message: "Couldn't forget that - try again." })));
+        .catch(() => notify.problem(i18n._({ id: "Couldn't forget that - try again.", message: "Couldn't forget that - try again." })));
     },
   };
 }

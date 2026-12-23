@@ -12,7 +12,7 @@ import { isMinor } from "@/lib/audience";
 import { currentLocationIfGranted } from "@/lib/currentLocation";
 import { Link, useLocation, useMatch, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { voiceFailureMessage, type VoiceFailureKind } from "@maipai/home-backend/src/lib/failureCopy";
 import { translateDescriptor } from "@/apps/chat/serverLines";
 import { AssistantRuntimeProvider, useAui, useAuiState, useLocalRuntime, useRemoteThreadListRuntime } from "@assistant-ui/react";
@@ -338,7 +338,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
         try {
           await api.setConversationSettings(conversationId, { read_aloud: value });
         } catch {
-          toast.error(i18n._({ id: "Could not save this chat's settings. Try again.", message: "Could not save this chat's settings. Try again." }));
+          notify.problem(i18n._({ id: "Could not save this chat's settings. Try again.", message: "Could not save this chat's settings. Try again." }));
         }
       });
   }, []);
@@ -378,7 +378,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
         try {
           await api.setConversationSettings(conversationId, { thinking: value });
         } catch {
-          toast.error(i18n._({ id: "Could not save this chat's settings. Try again.", message: "Could not save this chat's settings. Try again." }));
+          notify.problem(i18n._({ id: "Could not save this chat's settings. Try again.", message: "Could not save this chat's settings. Try again." }));
         }
       });
   }, [applyConversationThinking]);
@@ -490,7 +490,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
         // still uninstalled re-fire this every time, and without an id
         // sonner stacks a new toast per click instead of replacing the
         // one already showing.
-        onNotInstalled: () => toast.error(i18n._({ id: "Voice input needs a one-time download that hasn't finished on this hub yet.", message: "Voice input needs a one-time download that hasn't finished on this hub yet." }), { id: "stt-not-installed" }),
+        onNotInstalled: () => notify.problem(i18n._({ id: "Voice input needs a one-time download that hasn't finished on this hub yet.", message: "Voice input needs a one-time download that hasn't finished on this hub yet." }), { id: "stt-not-installed" }),
         // Unlike ChatPage.tsx's own dictation, no auto-send here yet -
         // the brief for this slice is "speech into the text box", not
         // the old page's own send-on-final behavior; a household member
@@ -530,7 +530,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
                 try {
                   await api.setConversationSettings(remoteId, { thinking: true });
                 } catch {
-                  toast.error(i18n._({ id: "Could not save this chat's settings. Try again.", message: "Could not save this chat's settings. Try again." }));
+                  notify.problem(i18n._({ id: "Could not save this chat's settings. Try again.", message: "Could not save this chat's settings. Try again." }));
                 }
               }
             } else if (!thinkingDirtyRef.current) {
@@ -993,7 +993,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
         const custom = aui.threadListItem().getState().custom;
         await aui.threadListItem().updateCustom({ ...custom, pinned: next });
       } catch {
-        toast.error(next ? "Could not pin this chat. Try again." : "Could not unpin this chat. Try again.");
+        notify.problem(next ? "Could not pin this chat. Try again." : "Could not unpin this chat. Try again.");
       }
     },
     onArchive: async () => {
@@ -1007,7 +1007,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     },
     onAutoReadRepliesChange: setAutoReadReplies,
     // A code review caught this: the vendored thread-list.aui.tsx's own
-    // rename/delete already toast on failure (`toast.error("Could not
+    // rename/delete already notify on failure (`notify.problem("Could not
     // rename/delete this chat. Try again.")`) - this header's own
     // actions are the same operations on the same runtime and need the
     // same feedback, not a silent no-op the person has no way to notice.
@@ -1015,7 +1015,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
       try {
         await aui.threadListItem.rename(next);
       } catch (error) {
-        toast.error(i18n._({ id: "Could not rename this chat. Try again.", message: "Could not rename this chat. Try again." }));
+        notify.problem(i18n._({ id: "Could not rename this chat. Try again.", message: "Could not rename this chat. Try again." }));
         throw error;
       }
     },
@@ -1023,7 +1023,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
       try {
         await aui.threadListItem.delete();
       } catch (error) {
-        if (!(error instanceof DeleteCancelled)) toast.error(i18n._({ id: "Could not delete this chat. Try again.", message: "Could not delete this chat. Try again." }));
+        if (!(error instanceof DeleteCancelled)) notify.problem(i18n._({ id: "Could not delete this chat. Try again.", message: "Could not delete this chat. Try again." }));
         return;
       }
       // The deleted conversation was the one open in this very header -
@@ -1306,7 +1306,7 @@ export function ChatPage({ person }: { person: Roster }) {
             await api.updateChatFolder(projectFolder.id, patch);
             await refreshProject();
           } catch (error) {
-            toast.error(i18n._({ id: "Could not update that project. Try again.", message: "Could not update that project. Try again." }));
+            notify.problem(i18n._({ id: "Could not update that project. Try again.", message: "Could not update that project. Try again." }));
             throw error;
           }
         }}
@@ -1316,7 +1316,7 @@ export function ChatPage({ person }: { person: Roster }) {
             await refreshProject();
             navigate("/chat/projects");
           } catch {
-            toast.error(i18n._({ id: "Could not update that project. Try again.", message: "Could not update that project. Try again." }));
+            notify.problem(i18n._({ id: "Could not update that project. Try again.", message: "Could not update that project. Try again." }));
           }
         }}
         onDelete={async () => {
@@ -1325,7 +1325,7 @@ export function ChatPage({ person }: { person: Roster }) {
             await refreshProject();
             navigate("/chat/projects");
           } catch {
-            toast.error(i18n._({ id: "Could not delete that project. Try again.", message: "Could not delete that project. Try again." }));
+            notify.problem(i18n._({ id: "Could not delete that project. Try again.", message: "Could not delete that project. Try again." }));
           }
         }}
       /></Suspense>,
@@ -1659,12 +1659,12 @@ export function ChatPage({ person }: { person: Roster }) {
       // Adults also see which step failed and the browser's own error, with a button that copies the details.
       const failure = lastMicFailure();
       const detail = !minor && kind.startsWith("microphone_") && failure
-        ? { description: micFailureLine(failure), duration: 20_000, action: { label: "Copy details", onClick: () => void copyMicDetails(failure).then((ok) => toast(ok ? i18n._({ id: "Details copied.", message: "Details copied." }) : i18n._({ id: "Could not copy. Select the text instead.", message: "Could not copy. Select the text instead." }))) } }
+        ? { description: micFailureLine(failure), duration: 20_000, action: { label: "Copy details", onClick: () => void copyMicDetails(failure).then((ok) => notify.info(ok ? i18n._({ id: "Details copied.", message: "Details copied." }) : i18n._({ id: "Could not copy. Select the text instead.", message: "Could not copy. Select the text instead." }))) } }
         : {};
-      const line = () => toast.error(translateDescriptor(voiceFailureMessage(kind, { minor, canOpenRepairs: isOwnerOrAdminRole(person.role) })), { id: "voice-problem", ...detail });
+      const line = () => notify.problem(translateDescriptor(voiceFailureMessage(kind, { minor, canOpenRepairs: isOwnerOrAdminRole(person.role) })), { id: "voice-problem", ...detail });
       if (kind !== "microphone_blocked") return line();
       // Diagnose only: the browser allows the mic here, so the failure is something else; say so once, never reopen.
-      void micGate.diagnose().then((ok) => { if (ok) toast.error(translateDescriptor(voiceFailureMessage("microphone_setup", { minor, canOpenRepairs: false })), { id: "voice-problem", ...detail }); });
+      void micGate.diagnose().then((ok) => { if (ok) notify.problem(translateDescriptor(voiceFailureMessage("microphone_setup", { minor, canOpenRepairs: false })), { id: "voice-problem", ...detail }); });
     },
     idleCloseMs: voiceOpenedByWake ? WAKE_SESSION_IDLE_CLOSE_MS : null,
     turnSchedulerRef,
@@ -1853,7 +1853,7 @@ export function ChatPage({ person }: { person: Roster }) {
                   {help.steps.length ? <ol className="list-decimal space-y-1 pl-5 text-sm">{help.steps.map((step) => <li key={step}>{step}</li>)}</ol> : null}
                   {micGate.problem !== "insecure" && micGate.problem !== "safari_ask" && lastMicFailure() ? <p className="break-words text-xs text-muted-foreground">{micFailureLine(lastMicFailure()!)}</p> : null}
                   <DialogFooter>
-                    {micGate.problem !== "insecure" && micGate.problem !== "safari_ask" && lastMicFailure() ? <Button variant="ghost" onClick={() => void copyMicDetails().then((ok) => toast(ok ? "Details copied." : "Could not copy. Select the text instead."))}>{i18n._({ id: "Copy details", message: "Copy details" })}</Button> : null}
+                    {micGate.problem !== "insecure" && micGate.problem !== "safari_ask" && lastMicFailure() ? <Button variant="ghost" onClick={() => void copyMicDetails().then((ok) => notify.info(ok ? "Details copied." : "Could not copy. Select the text instead."))}>{i18n._({ id: "Copy details", message: "Copy details" })}</Button> : null}
                     <Button variant="outline" onClick={micGate.dismiss}>{i18n._({ id: "Close", message: "Close" })}</Button>
                     <Button onClick={() => void micGate.request()}>{micGate.problem === "safari_ask" ? "Continue" : "Try again"}</Button>
                   </DialogFooter>

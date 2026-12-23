@@ -217,7 +217,7 @@ describe("MusicToolRender", () => {
     fireEvent.click(view.getByRole("button", { name: "Edit" }));
     fireEvent.change(view.getByLabelText("How should it change? For example: heavy metal"), { target: { value: "make it loud" } });
     fireEvent.click(view.getByRole("button", { name: "Remix" }));
-    expect(await view.findByRole("alert")).toHaveTextContent("The music model is busy. Check the request and try again.");
+    expect(await view.findByRole("alert")).toHaveTextContent("The music model is busy. Check what you entered and try again.");
   });
 
   test("a finished song polls until its cover arrives, then stops", async () => {

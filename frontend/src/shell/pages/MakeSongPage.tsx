@@ -134,7 +134,7 @@ export function Maker({ search, simple = false, admin = false, onMade }: { searc
     setMaking(true); setProblem("");
     musicApi.makeSong(makeSongBody({ idea: tags.length ? `${idea.trim()} Style: ${tags.join(", ")}.` : idea, lyrics, instrumental, title, length, bpm, key, styleId, bandId }))
       .then((card) => { if (onMade) { setIdea(""); setTags([]); onMade(card.id); } else navigate(songAddress(card.id)); })
-      .catch((error: unknown) => { const line = text(error, i18n._({ id: "Home could not start the song. Check the request and try again.", message: "Home could not start the song. Check the request and try again." })); setProblem(line); push(line); })
+      .catch((error: unknown) => { const line = text(error, i18n._({ id: "Home could not start the song. Check what you entered and try again.", message: "Home could not start the song. Check what you entered and try again." })); setProblem(line); push(line); })
       .finally(() => setMaking(false));
   };
 

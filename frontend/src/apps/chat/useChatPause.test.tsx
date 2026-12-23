@@ -156,7 +156,7 @@ describe("the hub itself did not answer", () => {
   const adapter: ChatModelAdapter = {
     async *run() {
       runs += 1;
-      if (!hubUp) throw new ChatTurnError("One moment. Home will be back in about a minute.", "hub_unreachable");
+      if (!hubUp) throw new ChatTurnError("Home is not answering. It is likely restarting, so try again in about a minute.", "hub_unreachable");
       yield { content: [{ type: "text", text: "Sunny." }] };
     },
   };
@@ -178,7 +178,7 @@ describe("the hub itself did not answer", () => {
     const view = renderWithQueryClient(<Harness />);
     fireEvent.change(view.getByRole("textbox", { name: "Message input" }), { target: { value: "make it a video" } });
     fireEvent.click(view.getByRole("button", { name: "Send message" }));
-    await waitFor(() => expect(view.container.textContent).toContain("One moment. Home will be back in about a minute."));
+    await waitFor(() => expect(view.container.textContent).toContain("Home is not answering. It is likely restarting, so try again in about a minute."));
     expect(view.container.textContent).not.toContain("Could not reach the hub");
     expect(runs).toBe(1);
     hubUp = true;

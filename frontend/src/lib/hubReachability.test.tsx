@@ -25,7 +25,7 @@ describe("errorLine", () => {
   test("says Home is restarting when the hub is down, and keeps the hub's own words when it answered", () => {
     expect(errorLine(new TypeError("Failed to fetch"))).toBe(HUB_DOWN_LINE);
     expect(errorLine(new ApiError("Wrong passcode", 401))).toBe("Wrong passcode");
-    expect(HUB_DOWN_LINE).toBe("One moment. Home will be back in about a minute.");
+    expect(HUB_DOWN_LINE).toBe("Home is not answering. It is likely restarting, so try again in about a minute.");
   });
 
   test("a restarting hub never shows the caller's fallback, an unrelated error does", () => {

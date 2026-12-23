@@ -9,7 +9,7 @@
 // the app keeps the browser's own behavior; here it never navigates away.
 import { useEffect } from "react";
 import { useAui } from "@assistant-ui/react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 
 export const DROP_HINT_ID = "chat-file-drop-hint";
 export const DROP_HINT = "Drop files to add them";
@@ -35,8 +35,8 @@ export function useChatFileDrop(): void {
   const aui = useAui();
   useEffect(() => {
     const tracker = createDragTracker(
-      () => { toast.message(DROP_HINT, { id: DROP_HINT_ID, duration: Infinity }); },
-      () => { toast.dismiss(DROP_HINT_ID); },
+      () => { notify.info(DROP_HINT, { id: DROP_HINT_ID, duration: Infinity }); },
+      () => { notify.dismiss(DROP_HINT_ID); },
     );
     const files = (e: DragEvent) => dragHasFiles(e.dataTransfer);
     const onEnter = (e: DragEvent) => { if (files(e)) tracker.enter(); };

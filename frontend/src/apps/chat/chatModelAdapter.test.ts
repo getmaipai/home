@@ -1977,7 +1977,7 @@ describe("createChatModelAdapter errors", () => {
     try {
       const { error } = await collect([fakeUserMessage("hi")]);
       expect(error).toBeInstanceOf(ChatTurnError);
-      expect((error as Error).message).toBe("One moment. Home will be back in about a minute.");
+      expect((error as Error).message).toBe("Home is not answering. It is likely restarting, so try again in about a minute.");
       expect(error).toMatchObject({ code: "hub_unreachable", turnId: undefined });
     } finally {
       env.restore();

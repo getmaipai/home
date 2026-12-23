@@ -9,7 +9,7 @@ import { createChatSpeechAdapter } from "@/apps/chat/chatSpeechAdapter";
 import { createSttDictationAdapter } from "@/lib/voice/sttDictationAdapter";
 import { createSttSocket } from "@/lib/voice/sttSocket";
 import { useVoiceAvailable } from "@/apps/chat/useChatAvailability";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { api, type Roster } from "@/lib/api";
 import { INCOGNITO_DISCARDED_EVENT } from "@/shell/incognitoContext";
 import { useAmbientPageContext } from "@/shell/pageContext";
@@ -54,7 +54,7 @@ export function useSideChat(person: Roster, companionId: string, incognito: bool
     createSocket: createSttSocket,
     turnSchedulerRef,
     sttInstalled: () => sttInstalled,
-    onNotInstalled: () => toast.error(i18n._({ id: "Voice input needs a one-time download that hasn't finished on this hub yet.", message: "Voice input needs a one-time download that hasn't finished on this hub yet." }), { id: "stt-not-installed" }),
+    onNotInstalled: () => notify.problem(i18n._({ id: "Voice input needs a one-time download that hasn't finished on this hub yet.", message: "Voice input needs a one-time download that hasn't finished on this hub yet." }), { id: "stt-not-installed" }),
     onFinalReady: () => { pendingSpokenRef.current = true; },
   }), [pendingSpokenRef, sttInstalled, turnSchedulerRef]);
   const speech = useMemo(() => createChatSpeechAdapter(), []);

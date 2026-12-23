@@ -2,7 +2,7 @@ import { i18n } from "@lingui/core";
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { getIcon } from "@maipai/ui/src/icons";
@@ -130,7 +130,7 @@ export function StoragePage({ person }: { person: Roster }) {
     try {
       const result = await api.clearPackageCache(source);
       await client.invalidateQueries({ queryKey: ["storage-package-cache"] });
-      toast.success(label ? i18n._({ id: "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from {source}.", message: "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from {source}.", values: { count: result.removed, size: formatBytes(result.bytes), source: label } }) : i18n._({ id: "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from all sources.", message: "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from all sources.", values: { count: result.removed, size: formatBytes(result.bytes) } }));
+      notify.success(label ? i18n._({ id: "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from {source}.", message: "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from {source}.", values: { count: result.removed, size: formatBytes(result.bytes), source: label } }) : i18n._({ id: "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from all sources.", message: "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from all sources.", values: { count: result.removed, size: formatBytes(result.bytes) } }));
       setClearAllOpen(false);
     } catch {
       setClearAllOpen(false);

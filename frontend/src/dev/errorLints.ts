@@ -9,6 +9,7 @@ const BASELINE_PATH = join(import.meta.dir, "error-lint-baseline.json");
 const CATEGORIES: ErrorCategory[] = ["toastError", "destructiveClass", "rawErrorMessage"];
 // The admin error indicator intentionally exposes raw tool details to admins. Chat turn errors use shipped parts and crisis copy.
 export const EXEMPT: Record<string, string> = {
+  "lib/notify.ts": "The one toast helper; it is the call every notice goes through.",
   "shell/pages/TurnErrorDetails.tsx": "Admin-only raw tool error details indicator.",
   "shell/pages/ChatPage.tsx": "Chat turn failures and shipped error parts are governed by RULES.md.",
   "apps/chat/ChatThread.tsx": "Chat turn errors render through the shipped chat Elements.",
@@ -30,7 +31,7 @@ function matches(source: string, regex: RegExp): string[] {
   return [...source.matchAll(regex)].map((match) => match[0]);
 }
 
-const TOAST_ERROR = /\btoast\.error\s*\(/g;
+const TOAST_ERROR = /\b(?:toast\.error|notify\.problem)\s*\(/g;
 const DESTRUCTIVE_CLASS = /className\s*=\s*(?:\{[^}]*\}|"[^"]*"|'[^']*')/gs;
 
 function destructiveMatches(source: string): string[] {
@@ -40,13 +41,13 @@ function destructiveMatches(source: string): string[] {
 function rawMessageMatches(source: string): string[] {
   const completeRegex = /error\s+instanceof\s+Error\s*\?\s*error\.message\s*:\s*[^,;)}]+/g;
   const completeMatches = matches(source, completeRegex);
-  const remaining = source.replace(completeRegex, "").replace(/\btoast\.[\w]+\s*\([^)]*\)/g, "");
+  const remaining = source.replace(completeRegex, "").replace(/\b(?:toast|notify)\.[\w]+\s*\([^)]*\)/g, "");
   const simpleMatches = matches(remaining, /\b(?:error|\w*[Ee]rror)\.message/g);
-  return completeMatches.filter(() => /\b(?:toast\.[\w]+|set\w*(?:Problem|Error|Message)|setFlow|push\s*\(|<[^>]+>)/.test(source))
+  return completeMatches.filter(() => /\b(?:(?:toast|notify)\.[\w]+|set\w*(?:Problem|Error|Message)|setFlow|push\s*\(|<[^>]+>)/.test(source))
     .concat(simpleMatches.filter((match) => {
       const index = remaining.indexOf(match);
       const before = remaining.slice(Math.max(0, index - 220), index);
-      return /\b(?:toast\.[\w]+|set\w*(?:Problem|Error|Message)|setFlow|push\s*\()/.test(before) || /<[^>]+>\s*\{?\s*$/.test(before);
+      return /\b(?:(?:toast|notify)\.[\w]+|set\w*(?:Problem|Error|Message)|setFlow|push\s*\()/.test(before) || /<[^>]+>\s*\{?\s*$/.test(before);
     }));
 }
 

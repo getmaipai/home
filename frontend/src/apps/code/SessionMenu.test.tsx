@@ -9,9 +9,10 @@ const errors: string[] = [];
 // Module mocks survive file boundaries in Bun. Preserve the callable toast API
 // and restore the exports so later pages can display and dismiss real toasts.
 const sonner = { ...await import("sonner") };
+const recordToast = (text: string, options?: { action?: { label: string; onClick: () => void } }) => { toasts.push({ text, ...(options?.action ? { action: options.action } : {}) }); };
 mock.module("sonner", () => ({
   ...sonner,
-  toast: Object.assign((text: string, options?: { action?: { label: string; onClick: () => void } }) => { toasts.push({ text, ...(options?.action ? { action: options.action } : {}) }); }, sonner.toast, { error: (text: string) => { errors.push(text); } }),
+  toast: Object.assign(recordToast, sonner.toast, { message: recordToast, error: (text: string) => { errors.push(text); } }),
   Toaster: () => null,
 }));
 afterAll(() => { mock.module("sonner", () => sonner); });

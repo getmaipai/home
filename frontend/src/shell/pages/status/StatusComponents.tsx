@@ -8,7 +8,7 @@ import { UptimeStrip } from "@maipai/ui/src/ui/uptime-strip";
 import { TooltipIconButton } from "@maipai/ui/src/elements/tooltip-icon-button";
 import { getIcon } from "@maipai/ui/src/icons";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { api, isOwnerOrAdminRole, request, type EngineComputerStatus as EngineComputerStatusData, type HealthStatus, type Roster, type EngineHealthEntry, type StatusHistory } from "@/lib/api";
 import { dayData, statusStripSummary } from "@/shell/pages/status/statusHistoryFormat";
@@ -91,7 +91,7 @@ export function StatusPartsBody({ person, health: initialHealth, maintenance = [
     setProblem("");
     try {
       await api.restartEngineRole(role);
-      toast.success(i18n._({ id: "{name} restarted.", message: "{name} restarted.", values: { name: row.label } }));
+      notify.success(i18n._({ id: "{name} restarted.", message: "{name} restarted.", values: { name: row.label } }));
       await query.refetch();
       setPendingRole(null);
     } catch (e) {
@@ -108,7 +108,7 @@ export function StatusPartsBody({ person, health: initialHealth, maintenance = [
     try {
       if (action === "stop") await api.stopEngineRole(role);
       else await api.startEngineRole(role);
-      toast.success(action === "stop" ? i18n._({ id: "{name} stopped.", message: "{name} stopped.", values: { name: row.label } }) : i18n._({ id: "{name} started.", message: "{name} started.", values: { name: row.label } }));
+      notify.success(action === "stop" ? i18n._({ id: "{name} stopped.", message: "{name} stopped.", values: { name: row.label } }) : i18n._({ id: "{name} started.", message: "{name} started.", values: { name: row.label } }));
       await query.refetch();
     } catch (e) {
       setProblem(errorLine(e, action === "stop" ? i18n._({ id: "Could not stop {name}.", message: "Could not stop {name}.", values: { name: row.label } }) : i18n._({ id: "Could not start {name}.", message: "Could not start {name}.", values: { name: row.label } })));

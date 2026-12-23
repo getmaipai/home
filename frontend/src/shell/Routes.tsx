@@ -31,7 +31,7 @@ import { useNotesAccess } from "@/apps/notes/useNotesAccess";
 const BROWSER_PATH = "/browser";
 const NOTES_PATH = "/notes";
 const MEMORY_PATH = "/memory";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { AudioSessionProvider } from "@/shell/audioSessionContext";
 import { MediaHostProvider, MediaLinkRedirect } from "@/shell/mediaHost";
 import { AdultLockProvider } from "@maipai/ui/src/elements/adult-lock";
@@ -513,7 +513,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     onAsk={(text) => {
       paneControlRef.current?.ask(text);
     }}
-    action={ambient.action ? <Button type="button" onClick={ambient.action.onClick}>{ambient.action.label}</Button> : ambient.kind === "bot" ? <>{findProblem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={findProblem} /> : null}<Button type="button" onClick={() => { setFindProblem(""); void api.findRobot(ambient.device.id).then(() => toast.success(ambient.online ? `${ambient.name} is chirping` : `Queued for when ${ambient.name} is back`)).catch(() => setFindProblem(i18n._({ id: "Could not reach {name}. Try again.", message: "Could not reach {name}. Try again.", values: { name: ambient.name } }))); }}>{i18n._({ id: "Find me", message: "Find me" })}</Button></> : undefined}
+    action={ambient.action ? <Button type="button" onClick={ambient.action.onClick}>{ambient.action.label}</Button> : ambient.kind === "bot" ? <>{findProblem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={findProblem} /> : null}<Button type="button" onClick={() => { setFindProblem(""); void api.findRobot(ambient.device.id).then(() => notify.success(ambient.online ? `${ambient.name} is chirping` : `Queued for when ${ambient.name} is back`)).catch(() => setFindProblem(i18n._({ id: "Could not reach {name}. Try again.", message: "Could not reach {name}. Try again.", values: { name: ambient.name } }))); }}>{i18n._({ id: "Find me", message: "Find me" })}</Button></> : undefined}
     listeningLine={wakeIndicator?.listening}
     onTurnOff={wakeIndicator?.onTurnOff}
     open={lastLine ? previewOpen : coarse ? (wakeIndicator ? true : previewOpen) : undefined}
@@ -643,7 +643,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
       // once more so its list cannot retain stale Incognito rows.
       void discardIncognitoThreads(person.id).then(() => {
         window.dispatchEvent(new Event(INCOGNITO_DISCARDED_EVENT));
-      }).catch(() => toast.error(i18n._({ id: "Could not discard Incognito chats. Try again.", message: "Could not discard Incognito chats. Try again." })));
+      }).catch(() => notify.problem(i18n._({ id: "Could not discard Incognito chats. Try again.", message: "Could not discard Incognito chats. Try again." })));
     }
   };
 

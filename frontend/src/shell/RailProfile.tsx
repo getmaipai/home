@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import RailProfileMenu, { type RailProfileMenuProps } from "@maipai/ui/src/dashboard/layouts/full/vertical/rail/RailProfileMenu";
 import { api, type Roster } from "@/lib/api";
 import { ROLE_LABELS } from "@/apps/people/roles";
@@ -60,7 +60,7 @@ export function RailProfile({
         api.logout().then(() => {
           queryClient.clear();
           onSignedOut();
-        }, () => toast.error(i18n._({ id: "Could not log out. Try again.", message: "Could not log out. Try again." })));
+        }, () => notify.problem(i18n._({ id: "Could not log out. Try again.", message: "Could not log out. Try again." })));
       }}
     />
   );

@@ -5,7 +5,7 @@ import { PageHeaderTitle } from "@/shell/pageHeaderTitle";
 import { PageHeading } from "@/shell/PageHeading";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { formatBytes } from "@maipai/ui/src/format";
 import { useIsPhoneLayout } from "@maipai/ui/src/dashboard/layouts/full/FullLayout";
 import { SectionSidebar, SectionSidebarDrawerSections, SectionSidebarShowButton, type SectionSidebarGroup, type SectionSidebarItem } from "@maipai/ui/src/primitives/SectionSidebar";
@@ -240,15 +240,15 @@ export function FilesPage({ person }: { person: Roster }) {
   const itemActions: ItemActions = useMemo(() => ({
     open: (item) => update({ file: item.id }, false),
     rename: (item) => { setRenameProblem(""); setRenaming(item); setRenameText(item.name); },
-    keep: (item) => { void actions.keep([item]).then((result) => result.refused.length ? setProblem(batchSentence(result, () => "", keepFailed)) : toast(i18n._({ id: "‘{name}’ is kept until you delete it.", message: "‘{name}’ is kept until you delete it.", values: { name: item.name } }))); },
+    keep: (item) => { void actions.keep([item]).then((result) => result.refused.length ? setProblem(batchSentence(result, () => "", keepFailed)) : notify.info(i18n._({ id: "‘{name}’ is kept until you delete it.", message: "‘{name}’ is kept until you delete it.", values: { name: item.name } }))); },
     share: (item) => setSharing([item]),
     trash: (item) => requestTrash([item]),
     recheck: (item) => {
-      toast(i18n._({ id: "Checking the picture. This can take a minute.", message: "Checking the picture. This can take a minute." }));
-      void actions.recheck(item.id).then(() => toast.success(i18n._({ id: "‘{name}’ is now marked all-ages.", message: "‘{name}’ is now marked all-ages.", values: { name: item.name } }))).catch((error: unknown) => setProblem(actions.reason(error)));
+      notify.info(i18n._({ id: "Checking the picture. This can take a minute.", message: "Checking the picture. This can take a minute." }));
+      void actions.recheck(item.id).then(() => notify.success(i18n._({ id: "‘{name}’ is now marked all-ages.", message: "‘{name}’ is now marked all-ages.", values: { name: item.name } }))).catch((error: unknown) => setProblem(actions.reason(error)));
     },
     adultMark: (item) => {
-      void api.libraryAdultMark(item.id, { action: "mark" }).then(() => actions.refresh()).then(() => toast.success(i18n._({ id: "‘{name}’ is locked.", message: "‘{name}’ is locked.", values: { name: item.name } }))).catch((error: unknown) => setProblem(actions.reason(error)));
+      void api.libraryAdultMark(item.id, { action: "mark" }).then(() => actions.refresh()).then(() => notify.success(i18n._({ id: "‘{name}’ is locked.", message: "‘{name}’ is locked.", values: { name: item.name } }))).catch((error: unknown) => setProblem(actions.reason(error)));
     },
     adultUnmark: (item) => setUnmarkItem(item),
   }), [actions, requestTrash, update]);
@@ -375,8 +375,8 @@ export function FilesPage({ person }: { person: Roster }) {
     if (trashView) {
       if (trash.isError) return loadError(i18n._({ id: "Home could not load your Trash. Check that Home is running, then try again.", message: "Home could not load your Trash. Check that Home is running, then try again." }), () => void trash.refetch());
       if (!trash.data) return <RouteSkeleton label={i18n._({ id: "Loading your files", message: "Loading your files" })} />;
-      return <LibraryTrash rows={trashRows} busy={busy} onRestore={(ids) => { setBusy(true); void actions.restore(ids).then((r) => toast(batchSentence(r, (n) => i18n._({ id: "{count, plural, one {File restored} other {# files restored}}", message: "{count, plural, one {File restored} other {# files restored}}", values: { count: n } }), restoreFailed))).finally(() => setBusy(false)); }}
-        onPurge={(ids) => { setBusy(true); void actions.purge(ids).then((r) => toast(batchSentence(r, (n) => i18n._({ id: "{count, plural, one {File deleted forever} other {# files deleted forever}}", message: "{count, plural, one {File deleted forever} other {# files deleted forever}}", values: { count: n } }), (count, reason) => i18n._({ id: "{count, plural, one {# could not be deleted: {reason}.} other {# could not be deleted: {reason}.}}", message: "{count, plural, one {# could not be deleted: {reason}.} other {# could not be deleted: {reason}.}}", values: { count, reason } })))).finally(() => setBusy(false)); }} />;
+      return <LibraryTrash rows={trashRows} busy={busy} onRestore={(ids) => { setBusy(true); void actions.restore(ids).then((r) => notify.info(batchSentence(r, (n) => i18n._({ id: "{count, plural, one {File restored} other {# files restored}}", message: "{count, plural, one {File restored} other {# files restored}}", values: { count: n } }), restoreFailed))).finally(() => setBusy(false)); }}
+        onPurge={(ids) => { setBusy(true); void actions.purge(ids).then((r) => notify.info(batchSentence(r, (n) => i18n._({ id: "{count, plural, one {File deleted forever} other {# files deleted forever}}", message: "{count, plural, one {File deleted forever} other {# files deleted forever}}", values: { count: n } }), (count, reason) => i18n._({ id: "{count, plural, one {# could not be deleted: {reason}.} other {# could not be deleted: {reason}.}}", message: "{count, plural, one {# could not be deleted: {reason}.} other {# could not be deleted: {reason}.}}", values: { count, reason } })))).finally(() => setBusy(false)); }} />;
     }
     if (list.isError && !list.isFetchNextPageError) return loadError(list.error instanceof ApiError && list.error.message ? list.error.message : i18n._({ id: "Home could not load your Library. Check that Home is running, then try again.", message: "Home could not load your Library. Check that Home is running, then try again." }), () => void list.refetch());
     if (list.isPending) return <RouteSkeleton label={i18n._({ id: "Loading your files", message: "Loading your files" })} />;
@@ -401,21 +401,21 @@ export function FilesPage({ person }: { person: Roster }) {
   const batchActions = (
     <>
       <Button type="button" variant="secondary" disabled={selectedItems.length === 0 || busy} onClick={() => { setBusy(true); void api.libraryDownloadZip(selectedItems.map((item) => item.id)).then((blob) => { const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = "library.zip"; link.click(); URL.revokeObjectURL(url); leaveSelection(); }).catch((error: unknown) => setProblem(error instanceof ApiError ? error.message : i18n._({ id: "The download could not be made. Check that Home is running, then try again.", message: "The download could not be made. Check that Home is running, then try again." }))).finally(() => setBusy(false)); }}>{i18n._({ id: "Download as zip", message: "Download as zip" })}</Button>
-      {selectedItems.some((item) => item.kind === "image" || item.kind === "video") ? <Button type="button" variant="secondary" disabled={selectedItems.length === 0 || busy} onClick={() => { const unfavorite = selectedItems.filter((item) => item.kind === "image" || item.kind === "video").every((item) => favoriteIds.has(item.id)); setBusy(true); void actions.favorite(selectedItems, !unfavorite).then((result) => { toast(batchSentence(result, (n) => `${n} ${unfavorite ? "unfavorited" : "favorited"}`, (n, reason) => `${n} could not be updated: ${reason}`)); leaveSelection(); }).finally(() => setBusy(false)); }}>{i18n._(favoriteIds.size === selectedItems.filter((item) => item.kind === "image" || item.kind === "video").length && favoriteIds.size > 0 ? { id: "Unfavorite", message: "Unfavorite" } : { id: "Favorite", message: "Favorite" })}</Button> : null}
+      {selectedItems.some((item) => item.kind === "image" || item.kind === "video") ? <Button type="button" variant="secondary" disabled={selectedItems.length === 0 || busy} onClick={() => { const unfavorite = selectedItems.filter((item) => item.kind === "image" || item.kind === "video").every((item) => favoriteIds.has(item.id)); setBusy(true); void actions.favorite(selectedItems, !unfavorite).then((result) => { notify.info(batchSentence(result, (n) => `${n} ${unfavorite ? "unfavorited" : "favorited"}`, (n, reason) => `${n} could not be updated: ${reason}`)); leaveSelection(); }).finally(() => setBusy(false)); }}>{i18n._(favoriteIds.size === selectedItems.filter((item) => item.kind === "image" || item.kind === "video").length && favoriteIds.size > 0 ? { id: "Unfavorite", message: "Unfavorite" } : { id: "Favorite", message: "Favorite" })}</Button> : null}
       {selectedItems.some((item) => item.kind === "image") ? <DropdownMenu>
         <DropdownMenuTrigger asChild><Button type="button" variant="secondary" disabled={selectedItems.length === 0 || busy}>{i18n._({ id: "Move to collection", message: "Move to collection" })}</Button></DropdownMenuTrigger>
-        <DropdownMenuContent align="start">{collections.length === 0 ? <DropdownMenuItem disabled>{i18n._({ id: "No collections available", message: "No collections available" })}</DropdownMenuItem> : collections.map((collection) => <DropdownMenuItem key={collection.id} onSelect={() => { setBusy(true); void actions.moveToCollection(selectedItems, collection.id).then((result) => { toast(batchSentence(result, (n) => `${n} added to collection`, (n, reason) => `${n} could not be added: ${reason}`)); leaveSelection(); }).finally(() => setBusy(false)); }}>{collection.title}</DropdownMenuItem>)}</DropdownMenuContent>
+        <DropdownMenuContent align="start">{collections.length === 0 ? <DropdownMenuItem disabled>{i18n._({ id: "No collections available", message: "No collections available" })}</DropdownMenuItem> : collections.map((collection) => <DropdownMenuItem key={collection.id} onSelect={() => { setBusy(true); void actions.moveToCollection(selectedItems, collection.id).then((result) => { notify.info(batchSentence(result, (n) => `${n} added to collection`, (n, reason) => `${n} could not be added: ${reason}`)); leaveSelection(); }).finally(() => setBusy(false)); }}>{collection.title}</DropdownMenuItem>)}</DropdownMenuContent>
       </DropdownMenu> : null}
       {canShare ? <Button type="button" variant="secondary" disabled={selectedItems.length === 0} onClick={() => setSharing(selectedItems)}>{i18n._({ id: "Share", message: "Share" })}</Button> : null}
       <Button type="button" variant="secondary" disabled={!selectedItems.some((item) => item.kind === "image" || item.kind === "video") || busy} onClick={() => {
         const chosen = selectedItems.filter((item) => item.kind === "image" || item.kind === "video");
         setBusy(true);
         void api.libraryContactSheet({ ids: chosen.map((item) => item.id), labels: "details" })
-          .then((made) => { toast(i18n._({ id: "Contact sheet saved to your Library", message: "Contact sheet saved to your Library" }), { action: { label: i18n._({ id: "Open", message: "Open" }), onClick: () => update({ file: made.id }) } }); leaveSelection(); })
+          .then((made) => { notify.info(i18n._({ id: "Contact sheet saved to your Library", message: "Contact sheet saved to your Library" }), { action: { label: i18n._({ id: "Open", message: "Open" }), onClick: () => update({ file: made.id }) } }); leaveSelection(); })
           .catch((error: unknown) => setProblem(error instanceof ApiError ? error.message : i18n._({ id: "The contact sheet could not be made. Check that Home is running, then try again.", message: "The contact sheet could not be made. Check that Home is running, then try again." })))
           .finally(() => setBusy(false));
       }}>{i18n._({ id: "Contact sheet", message: "Contact sheet" })}</Button>
-      <Button type="button" variant="secondary" disabled={selectedItems.length === 0 || busy} onClick={() => { setBusy(true); void actions.keep(selectedItems).then((result) => { toast(batchSentence(result, (n) => i18n._({ id: "{count, plural, one {# kept until you delete it} other {# kept until you delete them}}", message: "{count, plural, one {# kept until you delete it} other {# kept until you delete them}}", values: { count: n } }), keepFailed)); leaveSelection(); }).finally(() => setBusy(false)); }}>{i18n._({ id: "Keep", message: "Keep" })}</Button>
+      <Button type="button" variant="secondary" disabled={selectedItems.length === 0 || busy} onClick={() => { setBusy(true); void actions.keep(selectedItems).then((result) => { notify.info(batchSentence(result, (n) => i18n._({ id: "{count, plural, one {# kept until you delete it} other {# kept until you delete them}}", message: "{count, plural, one {# kept until you delete it} other {# kept until you delete them}}", values: { count: n } }), keepFailed)); leaveSelection(); }).finally(() => setBusy(false)); }}>{i18n._({ id: "Keep", message: "Keep" })}</Button>
       <Button type="button" variant="destructive" disabled={selectedItems.length === 0 || busy} onClick={() => requestTrash(selectedItems)}>{i18n._({ id: "Delete", message: "Delete" })}</Button>
     </>
   );
@@ -483,7 +483,7 @@ export function FilesPage({ person }: { person: Roster }) {
           <form onSubmit={(event) => {
             event.preventDefault();
             const target = renaming; if (!target) return;
-            void actions.rename(target.id, renameText).then(() => { setRenaming(null); toast.success(i18n._({ id: "Renamed.", message: "Renamed." })); }).catch((error: unknown) => setRenameProblem(actions.reason(error)));
+            void actions.rename(target.id, renameText).then(() => { setRenaming(null); notify.success(i18n._({ id: "Renamed.", message: "Renamed." })); }).catch((error: unknown) => setRenameProblem(actions.reason(error)));
           }}>
             <DialogHeader><DialogTitle>{i18n._({ id: "Rename file", message: "Rename file" })}</DialogTitle><DialogDescription>{i18n._({ id: "Leave it empty to go back to the name Home chose.", message: "Leave it empty to go back to the name Home chose." })}</DialogDescription></DialogHeader>
             {renameProblem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={renameProblem} /> : null}

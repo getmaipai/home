@@ -23,7 +23,7 @@ import { i18n } from "@lingui/core";
 import { createContext, useContext, useState, type ComponentProps, type ComponentType } from "react";
 import { DismissableLayer } from "radix-ui/internal";
 import { ComposerPrimitive, useAuiEvent } from "@assistant-ui/react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { useComposerAddAttachment } from "@assistant-ui/core/react";
 import { useQuery } from "@tanstack/react-query";
 import { ComposerAttachButton, ComposerMenu, ComposerMenuItem, ComposerMenuLabel } from "@maipai/ui/src/elements/composer";
@@ -165,7 +165,7 @@ export function attachmentAddErrorMessage(error: { reason: string; message: stri
 /** Shows the plain line for a refused file, once, as a toast. */
 function useAttachmentAddErrorToast(photosAllowed: boolean, modelCanReadPictures: boolean): void {
   useAuiEvent("composer.attachmentAddError", (error) => {
-    toast.error(attachmentAddErrorMessage(error, photosAllowed, modelCanReadPictures), { id: "composer-attachment-add-error" });
+    notify.problem(attachmentAddErrorMessage(error, photosAllowed, modelCanReadPictures), { id: "composer-attachment-add-error" });
   });
 }
 

@@ -210,7 +210,7 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
     if (blocker) { if (!making) push(blocker); return; }
     if (make === "voice") { voice.run(); return; }
     setMaking(true); setProblem("");
-    const failure = (error: unknown) => { const line = text(error, noun === "song" ? i18n._({ id: "Home could not start the song. Check the request and try again.", message: "Home could not start the song. Check the request and try again." }) : i18n._({ id: "Home could not start the sound. Check the request and try again.", message: "Home could not start the sound. Check the request and try again." })); setProblem(line); push(line); };
+    const failure = (error: unknown) => { const line = text(error, noun === "song" ? i18n._({ id: "Home could not start the song. Check what you entered and try again.", message: "Home could not start the song. Check what you entered and try again." }) : i18n._({ id: "Home could not start the sound. Check what you entered and try again.", message: "Home could not start the sound. Check what you entered and try again." })); setProblem(line); push(line); };
     if (recordKind) {
       const patch = recordKind === "band" ? { name: form.idea } : { title: form.idea };
       request<{ id: string }>(`/api/music/${COLLECTION[recordKind]}`, { method: "POST", body: JSON.stringify(recordBody(recordKind, patch)) })

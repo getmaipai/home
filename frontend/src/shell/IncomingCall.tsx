@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { i18n } from "@lingui/core";
 import { notificationLine, useNotificationsQuery } from "@/shell/NotificationBell";
 import { api, type NotificationDeliveryView, type Roster } from "@/lib/api";
@@ -27,7 +27,7 @@ export function IncomingCall({ person }: { person: Roster }) {
     const call = seen.current === null ? null : callFor(query.data, seen.current);
     seen.current = new Set([...(seen.current ?? []), ...query.data.map((item) => item.id)]);
     if (!call || !enabled) return;
-    toast(i18n._({ id: "MaiPai is calling", message: "MaiPai is calling" }), {
+    notify.info(i18n._({ id: "MaiPai is calling", message: "MaiPai is calling" }), {
       id: "incoming-call",
       description: notificationLine(call),
       duration: RING_MS,

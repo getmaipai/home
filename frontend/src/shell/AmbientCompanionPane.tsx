@@ -14,7 +14,7 @@ import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { Badge } from "@maipai/ui/src/elements/ui/badge";
 import { Button } from "@maipai/ui/src/elements/ui/button";
 import { formatRelative } from "@/lib/time";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { CompanionStage, type CompanionStageHistoryItem, type StageMode } from "@maipai/ui/src/elements/companion-stage";
 import { CompanionAvatar } from "@maipai/ui/src/elements/companion-avatar";
@@ -357,7 +357,7 @@ export function useAmbientCompanionPane({ person, companionName, companionId, av
     if (!bot || finding) return;
     setFinding(true);
     setPaneProblem("");
-    try { await api.findRobot(bot.id); toast.success(bot.online ? `${bot.name} is chirping` : `Queued for when ${bot.name} is back`); }
+    try { await api.findRobot(bot.id); notify.success(bot.online ? `${bot.name} is chirping` : `Queued for when ${bot.name} is back`); }
     catch { setPaneProblem(i18n._({ id: "Could not reach {name}. Try again.", message: "Could not reach {name}. Try again.", values: { name: bot.name } })); }
     finally { setFinding(false); }
   }, [bot, finding]);

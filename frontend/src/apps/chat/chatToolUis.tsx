@@ -2,7 +2,7 @@ import { i18n } from "@lingui/core";
 // The chat thread's tool-call renderers (spec sheet, artifact card, confirm,
 // project, tool timeline), moved verbatim out of ChatPage.tsx
 // (SHARED-THREAD-01). elementBindings.ts maps tool ids to these.
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { useMakingAvailability } from "@/apps/chat/useMakingAvailability";
 import { createElement, useCallback, useContext, useEffect, useState, type MutableRefObject, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
@@ -770,7 +770,7 @@ export const VideoToolRender: ToolCallMessagePartComponent<Record<string, never>
   // SPATIAL-05: Spatial sound in the clip's More menu, for a person who may edit (an adult). Disabled with its reason when the clip has no sound or making is not ready.
   const spatial = clip && card.can_edit === true ? spatialActionItems({
     hasSound: clip.has_sound === true, makingReason: making.reason, busy: spatialBusy,
-    onRun: (surround) => { setSpatialBusy(true); void videosApi.spatialSound(item.id, surround ? { surround: true } : {}).then(refresh).catch((error: unknown) => { toast.error(errorLine(error, "The sound could not be changed. Try again in a minute.")); }).finally(() => setSpatialBusy(false)); },
+    onRun: (surround) => { setSpatialBusy(true); void videosApi.spatialSound(item.id, surround ? { surround: true } : {}).then(refresh).catch((error: unknown) => { notify.problem(errorLine(error, "The sound could not be changed. Try again in a minute.")); }).finally(() => setSpatialBusy(false)); },
   }) : [];
   // REFVIDEO-STEPS-01: a video made from pictures shows its two steps in the shipped job card (one place for its progress, with its own Stop); the sheet picture stays beside it.
   if (item.phases && (status === "queued" || status === "generating")) {

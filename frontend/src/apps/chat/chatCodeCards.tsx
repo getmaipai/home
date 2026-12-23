@@ -5,7 +5,7 @@ import { i18n } from "@lingui/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DataMessagePartComponent } from "@assistant-ui/react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { getIcon } from "@maipai/ui/src/icons";
 import { TaskCard, type TaskCardState } from "@maipai/ui/src/elements/task-card";
 import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
@@ -36,7 +36,7 @@ function useRefresh(id: string): () => Promise<void> {
 }
 const parts = (messages: readonly CodeMessage[] | undefined): CodePart[] => (messages ?? []).flatMap((m) => m.parts);
 /** The hub's own sentence when it answered (a plain line otherwise), as a notice: the card itself keeps showing what is still true. */
-const failed = (error: unknown) => { toast.warning(errorLine(error, i18n._({ id: "That did not work. Open the session in Code and try again.", message: "That did not work. Open the session in Code and try again." }))); };
+const failed = (error: unknown) => { notify.warning(errorLine(error, i18n._({ id: "That did not work. Open the session in Code and try again.", message: "That did not work. Open the session in Code and try again." }))); };
 
 const taskState = (state: CodeState): TaskCardState => (state === "failed" ? "failed" : state === "needs_you" || state === "paused" || state === "queued" ? "waiting" : state === "working" || state === "starting" ? "working" : "done");
 
@@ -113,7 +113,7 @@ export const CodeActionsRender: DataMessagePartComponent<CodeSessionPart> = ({ d
   const actions: PendingAction[] = [];
   const run = (label: string, call: () => Promise<unknown>, variant: PendingAction["variant"] = "outline") => actions.push({ label, variant, onSelect: () => { void call().then(refresh, failed); } });
   if (onHub && session.changes.files > 0 && !isBusy(session.state)) {
-    run(i18n._({ id: "Apply", message: "Apply" }), async () => { const result = await codeApi.apply(data.session_id); if ("error" in result) toast.warning(result.error); }, "default");
+    run(i18n._({ id: "Apply", message: "Apply" }), async () => { const result = await codeApi.apply(data.session_id); if ("error" in result) notify.warning(result.error); }, "default");
     if (plan.data?.applied) run(i18n._({ id: "Undo", message: "Undo" }), () => codeApi.applyUndo(data.session_id));
   }
   if (isBusy(session.state) || session.state === "needs_you") run(i18n._({ id: "Stop", message: "Stop" }), () => codeApi.stop(data.session_id));

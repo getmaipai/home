@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { openedChat, takeCarry } from "./chatCarry";
 import { useAui, type RemoteThreadListAdapter } from "@assistant-ui/react";
 import { createAssistantStream } from "assistant-stream";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { createChatHistoryAdapter } from "@/apps/chat/chatHistoryAdapter";
 import { discardDraft } from "@/apps/chat/draftStore";
 import { api } from "@/lib/api";
@@ -193,7 +193,7 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
       try {
         await api.setConversationArchived(remoteId, true);
       } catch (error) {
-        toast.error(i18n._({ id: "Could not archive this chat. Try again.", message: "Could not archive this chat. Try again." }));
+        notify.problem(i18n._({ id: "Could not archive this chat. Try again.", message: "Could not archive this chat. Try again." }));
         onArchiveUnavailable?.(remoteId);
         throw error;
       }
@@ -202,7 +202,7 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
       try {
         await api.setConversationArchived(remoteId, false);
       } catch (error) {
-        toast.error(i18n._({ id: "Could not restore this chat. Try again.", message: "Could not restore this chat. Try again." }));
+        notify.problem(i18n._({ id: "Could not restore this chat. Try again.", message: "Could not restore this chat. Try again." }));
         throw error;
       }
     },
@@ -215,8 +215,8 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
       scheduleChatDelete(remoteId, choice === "delete", {
         send: (id, media, keepalive) => api.deleteConversation(id, { media, keepalive }),
         notify: (notice) => {
-          if (notice.failed) toast(i18n._({ id: "Could not delete this chat. It is back in your list.", message: "Could not delete this chat. It is back in your list." }));
-          else toast(i18n._({ id: "Chat deleted", message: "Chat deleted" }), { duration: notice.durationMs, action: { label: i18n._({ id: "Undo", message: "Undo" }), onClick: notice.undo } });
+          if (notice.failed) notify.warning(i18n._({ id: "Could not delete this chat. It is back in your list.", message: "Could not delete this chat. It is back in your list." }));
+          else notify.info(i18n._({ id: "Chat deleted", message: "Chat deleted" }), { duration: notice.durationMs, action: { label: i18n._({ id: "Undo", message: "Undo" }), onClick: notice.undo } });
         },
       });
     },
