@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { resetDb } from "../../tests/reset-db";
 import { db } from "@/db";
-import { deviceCommands, people } from "@/db/schema";
+import { people } from "@/db/schema";
+import { deviceCommandWebSocket } from "@/lib/deviceCommands";
+import { noteRobotTurn } from "@/lib/attentiveListening";
 import { createHostedRobot } from "@/lib/devices";
-import { notifySevereWeatherAlerts, __resetWeatherAlertsForTests } from "@/lib/weatherAlerts";
+import { notifySevereWeatherAlerts, __resetWeatherAlertsForTests, __setProposeDepsForTests } from "@/lib/weatherAlerts";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { owner } from "../../tests/support/testAuth";
 import { dismiss, __resetForTests } from "@/lib/sceneSuppression";
@@ -16,25 +18,42 @@ const alert = (severity: string, overrides: Record<string, unknown> = {}) => ({ 
 let householdOwner: import("@/types").PersonRow;
 let householdClient: import("../../tests/client").TestClient;
 beforeEach(async () => {
-  resetDb(); __resetWeatherAlertsForTests(); __resetForTests(); __resetRateLimiterForTests();
+  spoken = []; __setProposeDepsForTests({ sleep: async () => {}, writer: async () => { throw new Error("none"); } }); resetDb(); __resetWeatherAlertsForTests(); __resetForTests(); __resetRateLimiterForTests();
   const result = await owner(); householdOwner = result.row; householdClient = result.client;
   registerPackageNotificationTypes({ id: "weather", notifications: [{ id: "weather.alert", level: "time_sensitive", audience: "household", template: "{event}: {headline}", configurable: true, default_channels: ["in_app"] }] });
   setHouseholdSettingValue("weather.alerts", true);
+  setHouseholdSettingValue("home.robots.enabled", true);
 });
 afterEach(() => { __resetWeatherAlertsForTests(); __resetForTests(); setHouseholdSettingValue("weather.alerts", false); });
 
-function commands() { return db.select().from(deviceCommands).all().filter((row) => row.kind === "announce").map((row) => ({ deviceId: row.deviceId, ...JSON.parse(row.payload) as { text: string; urgent: boolean } })); }
+let spoken: { deviceId: string; text: string; urgent: boolean }[] = [];
+const commands = () => spoken;
+/** A live robot link that says "said" to every announce, as a robot that is awake and has someone in view. */
+function connect(id: string, present = true): void {
+  let handlers: ReturnType<typeof deviceCommandWebSocket>;
+  const ws = { readyState: 1, close: () => {}, send: (raw: string) => {
+    const event = JSON.parse(raw);
+    if (event.kind !== "announce") return;
+    spoken.push({ deviceId: id, text: event.payload.text, urgent: event.payload.urgent === true });
+    queueMicrotask(() => handlers.onMessage!({ data: JSON.stringify({ type: "ack", id: event.id, result: "said", heard_by_someone: true }) } as never, ws as never));
+  } };
+  handlers = deviceCommandWebSocket(id);
+  handlers.onOpen!(new Event("open"), ws as never);
+  if (present) noteRobotTurn(id, Date.now() - 60_000);
+}
 
 async function familyRobots() {
   await householdClient.post("/api/people", { displayName: "Poppy", role: "child", secret: "child-secret" });
   await householdClient.post("/api/people", { displayName: "Bramble", role: "teen" });
   const childRow = db.select().from(people).all().find((person) => person.displayName === "Poppy")!;
   const teenRow = db.select().from(people).all().find((person) => person.displayName === "Bramble")!;
-  return {
+  const robots = {
     adultRobot: createHostedRobot("Adult robot", householdOwner.id),
     childRobot: createHostedRobot("Child robot", childRow.id),
     teenRobot: createHostedRobot("Teen robot", teenRow.id),
   };
+  for (const robot of Object.values(robots)) connect(robot.id);
+  return robots;
 }
 
 describe("weather alert robot announcements", () => {
@@ -43,7 +62,7 @@ describe("weather alert robot announcements", () => {
     await notifySevereWeatherAlerts([alert("Extreme")]);
     expect(commands()).toHaveLength(3);
     expect(commands().find((command) => command.deviceId === robots.childRobot.id)).toEqual({ deviceId: robots.childRobot.id, text: "There is a weather warning. Please go to a safe place and find a grown-up.", urgent: true });
-    expect(commands().find((command) => command.deviceId === robots.adultRobot.id)?.text).toMatch(/^A tornado warning is in effect here until \d{1,2}:\d{2} (am|pm)\.$/);
+    expect(commands().find((command) => command.deviceId === robots.adultRobot.id)?.text).toMatch(/tornado warning in effect here until \d{1,2}:\d{2} (am|pm)/);
     expect(commands().every((command) => command.urgent)).toBe(true);
   });
 

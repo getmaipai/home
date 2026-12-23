@@ -19,6 +19,8 @@ export const SOURCE_TIERS: Readonly<Record<string, Tier>> = {
   "robot.battery": 3, "robot.battery_critical": 3, "task.result": 3, "reply.arrived": 3, "calendar.clash": 3, "rain.windows": 3,
   "morning.note": 4, "idea.noticed": 4, "remark.noticed": 4,
   "greeting.arrival": 5, "small_talk": 5, "checkin": 5,
+  // Person-state signals (stateLadder.ts STATE_SOURCES): danger is safety, a child past bedtime is time-bound, care and duration are ambient, mood is social.
+  "state.fall": 1, "state.child_late": 2, "state.silence": 2, "state.care": 4, "state.duration": 4, "state.social": 5,
 };
 /** Tiers 1 and 2 that the person set themselves (a timer, a reminder) count as `requested`, never against the dial. */
 const REQUESTED_SOURCES: ReadonlySet<string> = new Set(["timer.set", "reminder.set"]);

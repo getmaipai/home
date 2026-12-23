@@ -1702,6 +1702,27 @@ export const robotNotices = sqliteTable("robot_notices", {
   closedAt: text("closed_at"),
 }, (t) => [index("robot_notices_device_key_idx").on(t.deviceId, t.dedupeKey)]);
 
+// PROACT-03: what each robot said first, one row per telling the robot confirmed. It is the one "already told" memory
+// for every speak-first source (survives a restart), the last-8 opener list, and the "What it told you today" list.
+// It stores a yes or no for "someone was in view", never who (rule R1). Kept 7 days.
+export const proactiveItems = sqliteTable("proactive_items", {
+  id: text("id").primaryKey(),
+  deviceId: text("device_id").notNull().references(() => devices.id, { onDelete: "cascade" }),
+  source: text("source").notNull(),
+  fingerprint: text("fingerprint").notNull(),
+  stateKey: text("state_key").notNull(),
+  tier: integer("tier").notNull(),
+  telling: text("telling").notNull(),
+  intent: text("intent").notNull(),
+  opener: text("opener").notNull(),
+  precursor: text("precursor").notNull().default("none"),
+  label: text("label").notNull(),
+  heard: integer("heard", { mode: "boolean" }).notNull(),
+  saidAt: text("said_at").notNull(),
+  acknowledgedAt: text("acknowledged_at"),
+  dismissedAt: text("dismissed_at"),
+}, (t) => [index("proactive_items_device_fp_idx").on(t.deviceId, t.fingerprint), index("proactive_items_said_idx").on(t.saidAt)]);
+
 // ROBOT-CARD-01: the latest robot-reported state is a hub-local
 // projection, deliberately separate from the synced Device record.
 export const deviceStates = sqliteTable("device_states", {
@@ -3566,12 +3587,3 @@ export const trackerRows = sqliteTable("tracker_rows", {
   deletedAt: text("deleted_at"),
 }, (t) => [index("tracker_rows_tracker_idx").on(t.trackerId, t.position)]);
 
-/** PROACTIVE-01: what a robot has already said about a weather alert, so a restart or a new message id never makes it say it again.
- * The key is the event (office, kind, number), not the message; a new severity is a new row. Rows go when the alert ends. */
-export const spokenAlerts = sqliteTable("spoken_alerts", {
-  eventKey: text("event_key").notNull(),
-  severity: text("severity").notNull(),
-  robotId: text("robot_id").notNull(),
-  spokenAt: integer("spoken_at").notNull(),
-  expiresAt: integer("expires_at").notNull(),
-}, (table) => [primaryKey({ columns: [table.eventKey, table.severity, table.robotId] })]);

@@ -81,6 +81,8 @@
   "robot.overheard.enabled",
   "robot.overheard.window_seconds",
   "robot.perception.attributes",
+  "robot.proactive.speak",
+  "robot.proactive.wake_to_speak",
   "stack.engines.stt.smart_turn",
   "tools.assist.widened",
   "tools.house.mode",

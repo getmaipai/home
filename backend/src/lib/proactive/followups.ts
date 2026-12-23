@@ -19,11 +19,16 @@ export interface LedgerEntry {
   lastSaidAt: number | null;
   /** The short "it has ended" line was already said. */
   endedSaid: boolean;
+  /** Lines sent but missed (nobody looked or answered). They are not counted as said; one retry in other words is allowed. */
+  missed?: number;
+  lastMissedAt?: number | null;
 }
 
 export type Telling = "first" | "update" | "follow_up" | "ended";
 export type Verdict = { kind: "go"; telling: Telling; reason: string } | { kind: "drop"; reason: string };
 
+export const MISSED_RETRY_MAX = 1;
+export const MISSED_RETRY_GAP_MS = 5 * 60_000;
 export const SAFETY_FOLLOW_UP_MAX = 2;
 export const SAFETY_FOLLOW_UP_GAP_MS = 10 * 60_000;
 const TIER2_DAILY_CAP = 3;
@@ -33,6 +38,12 @@ const TIER3_FOLLOW_UP_MAX = 1;
 export function materiallyChanged(was: string, now: string): boolean { return was !== now; }
 
 export function followUpVerdict(item: Item, ledger: LedgerEntry | null, now: number, ctx: { tier: Tier; present: boolean }): Verdict {
+  const missed = ledger?.missed ?? 0;
+  if (ctx.tier >= 3 && ledger && ledger.saidCount === 0 && missed > 0) {
+    if (missed > MISSED_RETRY_MAX) return { kind: "drop", reason: "missed_cap" };
+    if (ledger.lastMissedAt != null && now - ledger.lastMissedAt < MISSED_RETRY_GAP_MS) return { kind: "drop", reason: "retry_gap" };
+    return { kind: "go", telling: "first", reason: "retry_other_words" };
+  }
   if (!ledger || ledger.saidCount === 0) return { kind: "go", telling: "first", reason: "first" };
   const changed = materiallyChanged(ledger.stateKey, item.stateKey);
   if (changed) {

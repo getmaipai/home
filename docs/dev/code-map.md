@@ -297,6 +297,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/RobotPasswordSection.tsx` | RobotPasswordRow, RobotPasswordSection |
 | `frontend/src/apps/settings/RobotSelfTests.tsx` | RobotSelfTests |
 | `frontend/src/apps/settings/RobotStatusHistory.tsx` | powerLine, positionLine, RobotStatusHistory |
+| `frontend/src/apps/settings/RobotToldToday.tsx` | toldLine, RobotToldToday |
 | `frontend/src/apps/settings/RobotWifi.tsx` | RobotWifi |
 | `frontend/src/apps/settings/RoutingStatsSection.tsx` | RoutingStatsSection |
 | `frontend/src/apps/settings/SafetyChangesSection.tsx` | SafetyChangesSection |
@@ -1628,10 +1629,16 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/priceWatch/readPrice.ts` | parseAmount, readPrice |
 | `backend/src/lib/priceWatch/watch.ts` | MAX_WATCHES, fetchPage, listWatches, checkWatch, createWatch, confirmWatch |
 | `backend/src/lib/privacy.ts` | platformConnections, pluginConnections, offlinePluginNames, privacyConnections, privacyPageData |
-| `backend/src/lib/proactive/followups.ts` | SAFETY_FOLLOW_UP_MAX, SAFETY_FOLLOW_UP_GAP_MS, materiallyChanged, followUpVerdict, ledgerAfterAnnounce |
+| `backend/src/lib/proactive/followups.ts` | MISSED_RETRY_MAX, MISSED_RETRY_GAP_MS, SAFETY_FOLLOW_UP_MAX, SAFETY_FOLLOW_UP_GAP_MS, materiallyChanged, followUpVerdict |
 | `backend/src/lib/proactive/governor.ts` | SOURCE_TIERS, SPACING_MS, TURN_GAP_MS, tierOf, decide |
 | `backend/src/lib/proactive/inputs.ts` | nearestRobot, sceneInputFor, settingsInputFor, ownerOf |
+| `backend/src/lib/proactive/ledger.ts` | recordSaid, ledgerFor, householdLedgerFor, acknowledge, dismissItem, recentOpeners |
+| `backend/src/lib/proactive/personState.ts` | readState |
 | `backend/src/lib/proactive/phrasing.ts` | INTENT_GUIDE, pickIntent, openerOf, OPENER_MEMORY, openerConflict, SAFETY_LINE_BANK |
+| `backend/src/lib/proactive/precursor.ts` | LOOK_BACK_WAIT_MS, PRECURSOR_BEAT_MS, pickPrecursor, PRECURSOR_GUIDE |
+| `backend/src/lib/proactive/propose.ts` | WAKE_SETTLE_MS, proactiveCounts, __resetProactiveCountsForTests, propose, acknowledgeItem |
+| `backend/src/lib/proactive/stateGate.ts` | STATE_REMARKS_ALLOWED |
+| `backend/src/lib/proactive/stateLadder.ts` | DANGER, stateStep, STATE_SOURCES |
 | `backend/src/lib/projects/assemblers.ts` | registerAssembler, getAssembler |
 | `backend/src/lib/projects/fromManifest.ts` | buildProjectTypeFromManifest |
 | `backend/src/lib/projects/gate.ts` | gateText |

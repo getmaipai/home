@@ -62,3 +62,57 @@ describe("tier 1 fixed bank", () => {
     expect(a).toContain("a tornado warning"); expect(a).not.toBe(b);
   });
 });
+
+import { shapeProblem } from "@/lib/proactive/phrasing";
+import { pickPrecursor, type PrecursorKind } from "@/lib/proactive/precursor";
+
+describe("a proactive line is never a bare word", () => {
+  test("Tea? is too short; a carrier sentence with the key word mid-line passes", () => {
+    expect(shapeProblem("Tea?", { tier: 4, key: "tea" })).toBe("too_short");
+    expect(shapeProblem("Hmm, I was about to make tea, want one?", { tier: 4, key: "tea" })).toBeNull();
+    expect(shapeProblem("Tea is on the way for you now", { tier: 4, key: "tea" })).toBe("key_at_edge");
+    expect(shapeProblem("Do you want some more tea", { tier: 4, key: "tea" })).toBe("key_at_edge");
+  });
+  test("tier 1 and 2 facts are not held to the short-line shape", () => {
+    expect(shapeProblem("Flood warning until 7.", { tier: 2 })).toBeNull();
+  });
+  test("a too-short model line is rewritten, then the plain line is said", async () => {
+    const calls: string[] = [];
+    const out = await writeLine({ persona: "p", intent: "heads_up", tier: 4, key: "tea", facts: {}, recentOpeners: [], plain: "I was about to make some tea, want one?", writer: async (s) => { calls.push(s); return "Tea?"; } });
+    expect(calls).toHaveLength(2); expect(calls[0]).toContain("5 to 9 words");
+    expect(out.text).toBe("I was about to make some tea, want one?");
+  });
+  test("a retry after a missed line may not start like the missed one", async () => {
+    const out = await writeLine({ persona: "p", intent: "heads_up", tier: 4, key: "tea", facts: {}, recentOpeners: [], avoid: ["hmm i was about"], plain: "Plain line about making some tea.", writer: async () => "Hmm, I was about to make tea, want one?" });
+    expect(out.text).toBe("Plain line about making some tea.");
+  });
+});
+
+describe("the human precursor", () => {
+  const base = { tier: 4 as const, facing: false, midConversation: false, far: false, busy: false, othersPresent: false, knowsName: true };
+  const none = { lastKinds: [] as PrecursorKind[], todayKinds: [] as PrecursorKind[] };
+  test("skipped when already facing, mid-conversation, or an urgent safety line", () => {
+    expect(pickPrecursor({ ...base, facing: true }, none, "s")).toEqual({ kind: "none", skipAll: true });
+    expect(pickPrecursor({ ...base, midConversation: true }, none, "s").skipAll).toBe(true);
+    expect(pickPrecursor({ ...base, tier: 1 }, none, "s")).toEqual({ kind: "none", skipAll: true });
+  });
+  test("crying or anger: body only, no vocal lead-in", () => {
+    expect(pickPrecursor({ ...base, crying: true }, none, "s")).toEqual({ kind: "none", skipAll: false });
+    expect(pickPrecursor({ ...base, angry: true }, none, "s").kind).toBe("none");
+  });
+  test("a far or busy person gets a word or their name; a long line gets a pre-sequence", () => {
+    const kinds = new Set<string>();
+    for (let i = 0; i < 12; i++) kinds.add(pickPrecursor({ ...base, far: true }, none, `seed${i}`).kind);
+    expect([...kinds].every((k) => ["name", "word", "none"].includes(k))).toBe(true);
+    expect(pickPrecursor({ ...base, longLine: true }, none, "x").kind === "pre_sequence" || pickPrecursor({ ...base, longLine: true }, none, "y").kind === "none").toBe(true);
+  });
+  test("never the same precursor twice in a row, and none above a third of the day", () => {
+    let last: PrecursorKind[] = []; const today: PrecursorKind[] = [];
+    for (let i = 0; i < 30; i++) {
+      const { kind } = pickPrecursor({ ...base, far: true }, { lastKinds: last, todayKinds: today }, `p${i}`);
+      if (kind !== "none") expect(kind).not.toBe(last[0]);
+      last = [kind, ...last].slice(0, 8); today.push(kind);
+    }
+    for (const k of ["name", "word"] as const) expect(today.filter((x) => x === k).length).toBeLessThanOrEqual(Math.ceil(30 / 3) + 1);
+  });
+});

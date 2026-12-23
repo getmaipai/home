@@ -175,8 +175,31 @@ export function sendEphemeralDeviceCommand(
   payload: DeviceCommandPayload,
   expiresInMs = DEVICE_COMMAND_RETENTION_MS,
 ): boolean {
+  return sendEphemeralCommandWithId(deviceId, kind, payload, expiresInMs) !== null;
+}
+
+/** PROACT-03: what a robot says in its ack of a spoken command. `result` is "said" or "refused:<reason>"; an older robot sends neither. */
+export interface CommandAckResult { result: string | null; heardBySomeone: boolean | null }
+const ackWaiters = new Map<string, { deviceId: string; done: (value: CommandAckResult | null) => void; timer: ReturnType<typeof setTimeout> }>();
+
+/** Like `sendEphemeralDeviceCommand` (live only, never replayed) and also reports the robot's own answer: `null` on timeout or a closed link. */
+export function sendEphemeralDeviceCommandForAck(deviceId: string, kind: DeviceCommandKind, payload: DeviceCommandPayload, timeoutMs = 20_000): Promise<CommandAckResult | null> | null {
+  const id = sendEphemeralCommandWithId(deviceId, kind, payload, timeoutMs);
+  if (id === null) return null;
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => { ackWaiters.delete(id); resolve(null); }, timeoutMs);
+    ackWaiters.set(id, { deviceId, done: resolve, timer });
+  });
+}
+
+function sendEphemeralCommandWithId(
+  deviceId: string,
+  kind: DeviceCommandKind,
+  payload: DeviceCommandPayload,
+  expiresInMs: number,
+): string | null {
   const connection = connections.get(deviceId);
-  if (!connection || connection.ws.readyState !== 1) return false;
+  if (!connection || connection.ws.readyState !== 1) return null;
   const issuedAt = new Date().toISOString();
   const hlc = nextHlc();
   const command = DeviceCommand.parse({
@@ -189,9 +212,9 @@ export function sendEphemeralDeviceCommand(
   }) as DeviceCommandShape;
   try {
     connection.ws.send(JSON.stringify({ type: "device-command", ...command }));
-    return true;
+    return command.id;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -376,6 +399,13 @@ export function deviceCommandWebSocket(deviceId: string, lastEventId?: string, s
         return;
       }
       if (isDeviceAck(message)) {
+        const waiter = ackWaiters.get(message.id);
+        if (waiter && waiter.deviceId === deviceId) {
+          clearTimeout(waiter.timer); ackWaiters.delete(message.id);
+          const raw = message as unknown as { result?: unknown; heard_by_someone?: unknown };
+          waiter.done({ result: typeof raw.result === "string" ? raw.result.slice(0, 40) : null, heardBySomeone: typeof raw.heard_by_someone === "boolean" ? raw.heard_by_someone : null });
+          return;
+        }
         const muted = message.state?.muted;
         if (!ackCommand(deviceId, message.id, muted)) {
           sendControl(connection, { type: "ack_rejected", id: message.id });

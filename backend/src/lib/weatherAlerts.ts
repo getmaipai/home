@@ -6,9 +6,10 @@ import { trigger } from "@/lib/notifications";
 import { getHouseholdSettingSource, getHouseholdSettingValue } from "@/lib/settings";
 import { householdHomeSkyInput } from "@/lib/places";
 import { db } from "@/db";
-import { devices, people, spokenAlerts } from "@/db/schema";
-import { and, eq, lte } from "drizzle-orm";
-import { issueDeviceCommand, listRobotsPairedUnderPerson } from "@/lib/deviceCommands";
+import { devices, people } from "@/db/schema";
+import { propose } from "@/lib/proactive/propose";
+import { eq } from "drizzle-orm";
+import { listRobotsPairedUnderPerson } from "@/lib/deviceCommands";
 import { quietHours } from "@/lib/notifications";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { evaluateSafety } from "@/lib/safety";
@@ -117,29 +118,27 @@ export function alertEventKey(alert: WeatherAlert): string {
   return "event:" + createHash("sha256").update(`${alert.event.toLowerCase()}|${alert.area.toLowerCase()}`).digest("hex").slice(0, 16);   // a hash: the place never lands in storage
 }
 
-/** Said already, from the table: a restart or a new message id for the same event does not make the robot say it again. */
-function shouldSpeak(alert: WeatherAlert, robotId: string, severity: string, now: number): boolean {
-  db.delete(spokenAlerts).where(lte(spokenAlerts.expiresAt, now)).run();
-  return !db.select().from(spokenAlerts)
-    .where(and(eq(spokenAlerts.eventKey, alertEventKey(alert)), eq(spokenAlerts.severity, severity), eq(spokenAlerts.robotId, robotId))).get();
-}
+/** The governor decides whether, when and where (presence, quiet hours, calls, nearest robot, dials, told once per event). A new
+ * message id or a restart is never a change: the fingerprint is the event, and only a new severity or an end time that moves earns an update. */
+let proposeDeps: Parameters<typeof propose>[1] = {};
+/** Test hook: a no-wait sleep and a fixed writer so a test does not sit through the wake settle. */
+export function __setProposeDepsForTests(deps: Parameters<typeof propose>[1]): void { proposeDeps = deps; }
 
 async function announceSevereWeatherAlert(alert: WeatherAlert, severity: string): Promise<void> {
   const now = new Date();
   const endsAt = alertTimePhrase(alert.ends) ? Date.parse(alert.ends!) : now.getTime() + 60 * 60_000;
-  const adultTeenLine = robotLine(alert);
+  const plain = robotLine(alert);
+  const time = alertTimePhrase(alert.ends);
+  const event = cleanEvent(alert.event);
   for (const robot of db.select({ id: devices.id, personId: devices.personId }).from(devices).where(eq(devices.kind, "robot")).all()) {
     const owner = db.select().from(people).where(eq(people.id, robot.personId)).get() as PersonRow | undefined;
     if (!owner || !listRobotsPairedUnderPerson(owner.id).includes(robot.id)) continue;
-    const band = speakerAgeBand(owner, now);
-    if (band === "child" && severity !== "extreme") continue;
     if (weatherAlertDismissal(alert.id, owner.id, now.getTime()) !== "none") continue;
-    if (severity !== "extreme" && quietHours(owner, now).active) continue;
-    if (!shouldSpeak(alert, robot.id, severity, now.getTime())) continue;
-    const text = band === "child" ? CHILD_ALERT_LINE : adultTeenLine;
-    issueDeviceCommand(robot.id, "announce", { text, urgent: severity === "extreme" });
-    db.insert(spokenAlerts).values({ eventKey: alertEventKey(alert), severity, robotId: robot.id, spokenAt: now.getTime(), expiresAt: endsAt })
-      .onConflictDoNothing().run();
+    await propose({
+      deviceId: robot.id, label: event.charAt(0).toUpperCase() + event.slice(1), plain, childLine: CHILD_ALERT_LINE,
+      what: time ? `a ${event} in effect here until ${time}` : `a ${event} in effect here`, key: event.split(" ")[0], facts: { event, ...(time ? { until: time } : {}) },
+      item: { source: severity === "extreme" ? "weather.extreme" : "weather.severe", fingerprint: `${alertEventKey(alert)}|${severity}`, stateKey: `${severity}|${Math.round(endsAt / 3_600_000)}`, expiresAt: endsAt },
+    }, proposeDeps);
   }
 }
 

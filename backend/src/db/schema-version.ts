@@ -36,7 +36,8 @@ import type { Database } from "bun:sqlite";
 // HOME-11: trackers and tracker_rows tables
 // ROBOT-PULSE-01: robot_status_history posture, docked, signal, power_critical, reason; robot_status_daily table
 // PROACTIVE-01: spoken_alerts table
-export const CURRENT_SCHEMA_VERSION = 230;
+// PROACT-03: proactive_items table (one record of what a robot said first); spoken_alerts folded into it and dropped
+export const CURRENT_SCHEMA_VERSION = 231;
 
 export class SchemaTooNewError extends Error {
   constructor(

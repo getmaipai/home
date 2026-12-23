@@ -1,0 +1,102 @@
+// PROACT-02: the one door for a source that wants a robot to speak first. `propose` gathers the scene, asks `decide`,
+// and acts on the answer: say now (wake cue, look, then the line), wait, show on screens only, ask first, or drop.
+// `said` is written to the ledger from the robot's own answer, never when the command is sent. Spoken lines go live
+// only (never replayed after a reconnect). Logs carry the action, the reason code and the tier; never the words.
+import { decide, type Decision, type Item } from "@/lib/proactive/governor";
+import { ownerOf, sceneInputFor, settingsInputFor } from "@/lib/proactive/inputs";
+import { acknowledge, householdLedgerFor, lastIntent, lastLowTierSaidAt, ledgerFor, precursorHistory, recentOpeners, recordMissed, recordSaid } from "@/lib/proactive/ledger";
+import { LOOK_BACK_WAIT_MS, pickPrecursor, type PrecursorKind } from "@/lib/proactive/precursor";
+import { openerOf, pickIntent, safetyLine, writeLine, type Intent, type Writer } from "@/lib/proactive/phrasing";
+import { sendEphemeralDeviceCommand, sendEphemeralDeviceCommandForAck } from "@/lib/deviceCommands";
+import { noteUnprompted } from "@/lib/unpromptedBudget";
+
+export interface Proposal {
+  deviceId: string;
+  item: Item;
+  /** Short noun for the "What it told you today" page, never the spoken words. */
+  label: string;
+  /** The plain fact line (also the `direct` line). */
+  plain: string;
+  /** Facts the companion may put in its own words. */
+  facts?: Record<string, string | number | boolean>;
+  /** A fixed, reviewed line for a child band. Without it a child band hears the plain line. */
+  childLine?: string;
+  /** The content word that must sit mid-sentence in a short line (tier 3 and up). */
+  key?: string;
+  /** Event name for the tier 1 bank slot. */
+  what?: string;
+}
+export interface Deps { now?: number; writer?: Writer; sleep?: (ms: number) => Promise<void>; ackTimeoutMs?: number }
+export interface Outcome { decision: Decision; sent: boolean; said: boolean }
+
+export const WAKE_SETTLE_MS = 2500;
+const stats = { say: 0, wait: 0, screen: 0, offer: 0, gesture: 0, drop: 0 };
+export function proactiveCounts(): Readonly<typeof stats> { return stats; }
+export function __resetProactiveCountsForTests(): void { for (const key of Object.keys(stats) as (keyof typeof stats)[]) stats[key] = 0; }
+
+async function defaultWriter(deviceId: string, band: "adult" | "teen" | "child"): Promise<Writer> {
+  const [{ robotCompanionOf, robotControlsOf }, { DEFAULT_PERSONA, adaptPersonaToBand, composePersonaPrompt, resolvePersona }, { complete }] = await Promise.all([import("@/lib/robotCompanion"), import("@/lib/persona"), import("@/lib/llm")]);
+  const persona = robotCompanionOf(deviceId);
+  const companion = persona ? resolvePersona(persona.id) : DEFAULT_PERSONA;
+  const system = composePersonaPrompt(adaptPersonaToBand(companion, robotControlsOf(deviceId)), "spoken");
+  void band;
+  return async (guide, facts) => {
+    const result = await complete("chat", [{ role: "system", content: `${system}\n${guide}` }, { role: "user", content: facts }], { max_tokens: 120 });
+    return result.ok && result.value.model !== "stub" ? result.value.text : "";
+  };
+}
+
+export async function propose(p: Proposal, deps: Deps = {}): Promise<Outcome> {
+  const now = deps.now ?? Date.now();
+  const owner = ownerOf(p.deviceId);
+  const done = (decision: Decision, sent = false, said = false): Outcome => { stats[decision.action]++; console.info(`[proactive] ${decision.action} ${decision.reason} tier=${decision.tier}`); return { decision, sent, said }; };
+  if (!owner) return done({ action: "drop", reason: "no_owner", tier: 5, wake: "none", duck: false, band: "adult", telling: "first", everyRobot: false });
+  const scene = sceneInputFor(p.deviceId, owner, now, lastLowTierSaidAt(p.deviceId));
+  const settings = settingsInputFor(p.deviceId, owner, now);
+  const ledger = (p.item.source.startsWith("weather.extreme") || ["safety.alarm", "safety.stove"].includes(p.item.source)) ? ledgerFor(p.deviceId, p.item.fingerprint, now) : householdLedgerFor(p.item.fingerprint, now);
+  const decision = decide(p.item, scene, ledger, settings);
+  if (decision.action !== "say") return done(decision);
+
+  // The words: a fixed reviewed line (tier 1 or a child band) or the companion's own, with an intent and the last 8 openers.
+  let text = p.plain; let intent: Intent = "direct"; let precursor: PrecursorKind = "none"; let bodyCue = false;
+  if (decision.tier === 1) text = decision.band === "child" && p.childLine ? p.childLine : safetyLine(owner.id, p.what ?? p.label.toLowerCase());
+  else if (decision.band === "child") text = p.childLine ?? p.plain;
+  else {
+    intent = pickIntent(decision.tier, { facing: scene.lastTurnAt != null && now - scene.lastTurnAt < 30_000, busy: false, afterTurn: scene.lastTurnAt != null && now - scene.lastTurnAt < 60_000, knowsPerson: true }, lastIntent(p.deviceId));
+    const facing = scene.lastTurnAt != null && now - scene.lastTurnAt < 30_000;
+    const history = precursorHistory(p.deviceId, now);
+    const chosen = pickPrecursor({ tier: decision.tier, facing, midConversation: false, far: false, busy: false, othersPresent: false, knowsName: false }, { lastKinds: history.lastKinds as PrecursorKind[], todayKinds: history.todayKinds as PrecursorKind[] }, `${p.deviceId}:${p.item.fingerprint}`);
+    precursor = chosen.kind; bodyCue = !chosen.skipAll && decision.tier >= 3;
+    const writer = deps.writer ?? await defaultWriter(p.deviceId, decision.band).catch(() => null);
+    const { evaluateSafety } = await import("@/lib/safety");
+    const written = writer ? await writeLine({ persona: "", intent, tier: decision.tier, key: p.key, precursor, facts: p.facts ?? {}, recentOpeners: recentOpeners(p.deviceId), plain: p.plain, writer, safe: (t) => !evaluateSafety(t, decision.band).flagged }) : { text: p.plain, intent: "direct" as Intent };
+    text = written.text; intent = written.intent;
+    if (intent === "direct") precursor = "none";
+  }
+
+  // Wake, look, then speak: the cue first, a short settle, then the line. Tier 1 speaks even with no face.
+  const sleep = deps.sleep ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms)));
+  if (decision.wake !== "none") {
+    sendEphemeralDeviceCommand(p.deviceId, "notify_gesture", { gesture: "perk" });
+    await sleep(WAKE_SETTLE_MS);
+  } else if (bodyCue) {
+    // The body leads: look up or turn, give the person a moment to look back, then the line.
+    sendEphemeralDeviceCommand(p.deviceId, "notify_gesture", { gesture: "perk" });
+    await sleep(LOOK_BACK_WAIT_MS);
+  }
+  const waiting = sendEphemeralDeviceCommandForAck(p.deviceId, "announce", { text, urgent: decision.wake === "now" || decision.tier === 1 }, deps.ackTimeoutMs ?? 20_000);
+  if (!waiting) return done({ ...decision, action: "wait", reason: "not_connected" });
+  const ack = await waiting;
+  // No ack, or a refusal such as `refused:asleep`: not said, the item stays waiting.
+  if (!ack) return done({ ...decision, action: "wait", reason: "no_ack" }, true, false);
+  if (ack.result && ack.result !== "said") return done({ ...decision, action: "wait", reason: ack.result.replace(/[^a-z_:]/g, "").slice(0, 30) || "refused" }, true, false);
+  const row = { deviceId: p.deviceId, source: p.item.source, fingerprint: p.item.fingerprint, stateKey: p.item.stateKey, tier: decision.tier, intent, opener: openerOf(text), precursor, label: p.label, now };
+  // A line nobody looked at or answered is unsaid: kept only so one retry in other words is allowed, never counted as spoken.
+  if (decision.tier >= 3 && ack.heardBySomeone === false) { recordMissed(row); return done({ ...decision, action: "wait", reason: "missed" }, true, false); }
+  recordSaid({ ...row, telling: decision.telling, heard: ack.heardBySomeone ?? scene.present });
+  if (decision.tier >= 3) noteUnprompted(owner.id, now);
+  return done(decision, true, true);
+}
+
+/** "ok, got it", a touch or a read mark on the matching bell notification. */
+export function acknowledgeItem(fingerprint: string, deviceId?: string): number { return acknowledge(fingerprint, deviceId); }
