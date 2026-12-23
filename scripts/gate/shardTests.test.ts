@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { balance, chooseShardCount, jobWrapArgs, DEFERRED_EXIT, devShedActive, discoverTests, failedFiles, failedTests, FlakeLedger, landingActive, familyYield, niceWrap, junitFileSeconds, parseStackBudget, parseSummary, pressureWaitMs, readShardLog, reserveWorkerSlot, run, sourceThrottleCap, workerSlotCount } from "./shardTests";
+import { balance, chooseShardCount, jobWrapArgs, DEFERRED_EXIT, devShedActive, discoverTests, failedFiles, failedTests, FlakeLedger, landingActive, familyYield, niceWrap, capWrap, junitFileSeconds, parseStackBudget, parseSummary, pressureWaitMs, readShardLog, reserveWorkerSlot, run, sourceThrottleCap, workerSlotCount } from "./shardTests";
 
 describe("balance", () => {
   test("every file lands in exactly one shard", () => {
@@ -607,5 +607,14 @@ describe("VOICE-FIRST-01: test workers give way to a person", () => {
     expect(niceWrap(["bun", "test"], {} as never).slice(3)).toEqual(["bun", "test"]);
     expect(niceWrap(["bun"], { MAIPAI_GATE_NICE: "99" } as never)[2]).toBe("19");
     expect(niceWrap(["bun", "test"], { MAIPAI_GATE_NICE: "0" } as never)).toEqual(["bun", "test"]);
+  });
+
+  test("capWrap runs a worker under the memory cap script; MAIPAI_TEST_CAP=off leaves it alone, and the script stops a hog", async () => {
+    const wrapped = capWrap(["bun", "test"], {} as never);
+    expect(wrapped[0]).toMatch(/scripts\/lib\/capped\.sh$/);
+    expect(wrapped.slice(1)).toEqual(["--", "bun", "test"]);
+    expect(capWrap(["bun", "test"], { MAIPAI_TEST_CAP: "off" } as never)).toEqual(["bun", "test"]);
+    const hog = Bun.spawn([wrapped[0] as string, "--max-mb", "300", "--", "bun", "-e", "const a=[];for(;;){a.push(new Uint8Array(50e6).fill(1));await Bun.sleep(100)}"], { stdout: "pipe", stderr: "pipe" });
+    expect(await hog.exited).toBe(137);
   });
 });

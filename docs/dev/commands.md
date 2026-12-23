@@ -8,6 +8,7 @@ checkout lease are in [dev-jobs.md](dev-jobs.md).
 
 From the repo root: `bun start` / `bun stop` / `bun restart` run the local app: the main checkout serves 8787 and `bun restart` there
 fast-forwards from origin first; a worktree leases a free 88xx port from `scripts/wt.sh port` (set `MAIPAI_MAIN_CHECKOUT=1` to take 8787). `bun test` in `backend/` or `frontend/`. `MAIPAI_TEST_NO_PORTS=1 bun test` (set automatically in Codex runs) skips the port-binding probe so tests that start no server run in a sandbox that forbids binding; a test that does start a server fails there by design.
+Test runs (`bun run test`, the gate, the shard workers) go through `scripts/lib/capped.sh`: a run whose process tree passes 12 percent of RAM (2 to 16 GB) is stopped with exit 137 and a message. `MAIPAI_TEST_MAX_RSS_MB` sets the cap, `MAIPAI_TEST_CAP=off` turns it off. For a bare `bun test` in a shell, prefix it with `scripts/lib/capped.sh --`.
 `bun run dev` starts a seeded hot-reload Home for this worktree (`scripts/dev.sh`, see its header); `bun run dev:stop` stops it.
 Land with `bash scripts/land.sh` (pushes the branch to the lander's queue; the lander runs the 15 s static check and fast-forwards
 `main`; `wt.sh land` hands off to it). `bash scripts/pipeline.sh status | start | stop` shows the queue and the last landings

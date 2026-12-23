@@ -33,6 +33,8 @@
 # watcher set GATE_HEAVY_HELD=1 themselves and never queue.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Every direct `bun test` below runs under the memory cap (stops a runaway test at 12 percent of RAM, 2 to 16 GB; MAIPAI_TEST_CAP=off disables).
+CAPPED="$PWD/scripts/lib/capped.sh"; [ "${MAIPAI_TEST_CAP:-}" = off ] && CAPPED=""
 GATE_COMMON_DIR="$(git rev-parse --git-common-dir)"
 case "$GATE_COMMON_DIR" in /*) ;; *) GATE_COMMON_DIR="$(cd "$GATE_COMMON_DIR" && pwd)" ;; esac
 GATE_HOME_ROOT="$(cd "$GATE_COMMON_DIR/.." && pwd)"
@@ -93,7 +95,7 @@ if [ "$BENCH_ONLY" = 1 ]; then
     [ -n "$budget_files" ] || continue
     echo "== bench lane: $ws bench-only assertions in gate files"
     # shellcheck disable=SC2086
-    (cd "$ws" && MAIPAI_BENCH=1 bun test $budget_files) || rc=1
+    (cd "$ws" && MAIPAI_BENCH=1 ${CAPPED:+"$CAPPED" --} bun test $budget_files) || rc=1
   done
   [ "$rc" = 0 ] && echo "== bench lane passed" || echo "== bench lane FAILED (see above); these tests are not gate tests, fix or rewrite them offline"
   exit "$rc"
@@ -585,7 +587,7 @@ NODE
   if [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then
     # A migration or table change that forgets the schema-version bump turned the watcher red three times on 2026-10-29 and 10-30.
     preflight_stage "pre: schema version matches the schema"
-    (cd backend && MAIPAI_TEST_NO_PORTS=1 bun test --timeout 60000 tests/schemaChain.test.ts >"${TMPDIR:-/tmp}/schema-chain.$$.log" 2>&1) || { cat "${TMPDIR:-/tmp}/schema-chain.$$.log"; rm -f "${TMPDIR:-/tmp}/schema-chain.$$.log"; return 1; }
+    (cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test --timeout 60000 tests/schemaChain.test.ts >"${TMPDIR:-/tmp}/schema-chain.$$.log" 2>&1) || { cat "${TMPDIR:-/tmp}/schema-chain.$$.log"; rm -f "${TMPDIR:-/tmp}/schema-chain.$$.log"; return 1; }
     rm -f "${TMPDIR:-/tmp}/schema-chain.$$.log"
   fi
 
@@ -604,7 +606,7 @@ NODE
   # CHECK-PRE-PACKAGES-01: every bundled package passes the loader's own check (a refused app vanishes at boot with no other sign). Always, not
   # path-scoped: a spec pin bump can refuse a package without touching backend/packages. About 1.4 s, no server.
   preflight_stage "pre: bundled packages load"
-  (cd backend && MAIPAI_TEST_NO_PORTS=1 bun test ./src/lib/bundledPackages.test.ts >/dev/null)
+  (cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test ./src/lib/bundledPackages.test.ts >/dev/null)
 
   # The typechecks are independent, so they run at once (about 170 s serial, the longest one alone in parallel).
   local -a tc_args=()
@@ -662,7 +664,7 @@ run_tests() {
   local dir="$1" root="$2" shards="$3"
   if [ "${MAIPAI_GATE_SHARDED:-1}" = 0 ]; then
     # The same 20 s per-test timeout scripts/gate/shardTests.ts passes (#216).
-    (cd "$dir" && bun test --timeout 20000)
+    (cd "$dir" && ${CAPPED:+"$CAPPED" --} bun test --timeout 20000)
   else
     GATE_FAILURE_LOG="$GATE_FAILURE_LOG" GATE_DIFF_BASE="${GATE_DIFF_BASE:-}" \
       MAIPAI_GATE_SHARD_PEAKS_DIR="$GATE_HOME_ROOT/data-scratch/gate-stats/shard-peaks" \

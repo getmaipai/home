@@ -214,6 +214,14 @@ export function niceWrap(args: string[], env = process.env): string[] {
   return [sysTool("nice", "/usr/bin", "/bin"), "-n", String(Math.min(19, Math.floor(level))), ...args];
 }
 
+/** The worker command, run under scripts/lib/capped.sh: a worker whose process tree passes 12 percent of RAM (2 to 16 GB) is stopped (exit 137)
+ * instead of taking the machine down (a runaway `bun test` reached 171 GB on 2026-12-22 and macOS ran out of application memory).
+ * MAIPAI_TEST_CAP=off turns it off; MAIPAI_TEST_MAX_RSS_MB sets the cap. */
+export function capWrap(args: string[], env = process.env): string[] {
+  if (env.MAIPAI_TEST_CAP === "off") return args;
+  return [join(import.meta.dir, "..", "lib", "capped.sh"), "--", ...args];
+}
+
 /** SOURCE THROTTLE (HOST-GUARD-09). On 2026-11-12 the file-event daemon grew about 45 GB in two hours while safety-test shards
  * ran (the mechanism is unproven; the host guard records the evidence). When its footprint grows 1 GB or more in 10 minutes the
  * guard writes the source-throttle flag, and while it is fresh (10 minutes) a run uses half the workers it would otherwise start.
@@ -568,7 +576,7 @@ export async function run(opts: RunOptions): Promise<number> {
     const logPath = join(scratch, `s${index}.log`);
     const junit = join(scratch, `s${index}.xml`);
     const args = ["test", "--timeout", String(TEST_TIMEOUT_MS), ...(opts.record ? [`--reporter=junit`, `--reporter-outfile=${junit}`] : []), ...(opts.extraArgs ?? []), ...shardFiles.map((f) => (f.startsWith("./") ? f : `./${f}`))];
-    const proc = Bun.spawn(niceWrap(["bun", ...args]), {
+    const proc = Bun.spawn(niceWrap(capWrap(["bun", ...args])), {
       cwd: dir,
       env: { ...process.env, TMPDIR: tmp },
       // Two sinks on one path each write from offset 0 and overwrite each
@@ -773,7 +781,7 @@ export async function run(opts: RunOptions): Promise<number> {
     if (firstFail || deferred) break;
     const slot = await reserveForSingleWorker();
     if (deferred) break;
-    const proc = Bun.spawn(["bun", "test", "--timeout", String(TEST_TIMEOUT_MS), file.startsWith("./") ? file : `./${file}`], {
+    const proc = Bun.spawn(capWrap(["bun", "test", "--timeout", String(TEST_TIMEOUT_MS), file.startsWith("./") ? file : `./${file}`]), {
       cwd: dir,
       env: process.env,
       stdout: "pipe",
@@ -819,7 +827,7 @@ export async function run(opts: RunOptions): Promise<number> {
     // " > " the failure line prints; the " > " form matched 0 tests and the
     // rerun exited 1, so a listed flake still went red (#216, 2026-10-16).
     const exactName = `^${entry.test.split(" > ").join(" ").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`;
-    const proc = Bun.spawn(["bun", "test", "--timeout", String(TEST_TIMEOUT_MS), entry.file, "-t", exactName], { cwd: dir, env: process.env, stdout: "pipe", stderr: "pipe" });
+    const proc = Bun.spawn(capWrap(["bun", "test", "--timeout", String(TEST_TIMEOUT_MS), entry.file, "-t", exactName]), { cwd: dir, env: process.env, stdout: "pipe", stderr: "pipe" });
     setSlotOwner(slot, proc.pid);
     const [stdout, stderr] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
     const rerunCode = await proc.exited;
@@ -846,7 +854,7 @@ export async function run(opts: RunOptions): Promise<number> {
     for (const [file, failure] of unlistedFiles) {
       const slot = await reserveForSingleWorker();
       if (deferred) break;
-      const proc = Bun.spawn(["bun", "test", "--timeout", String(TEST_TIMEOUT_MS), file.startsWith("./") ? file : `./${file}`], { cwd: dir, env: process.env, stdout: "pipe", stderr: "pipe" });
+      const proc = Bun.spawn(capWrap(["bun", "test", "--timeout", String(TEST_TIMEOUT_MS), file.startsWith("./") ? file : `./${file}`]), { cwd: dir, env: process.env, stdout: "pipe", stderr: "pipe" });
       setSlotOwner(slot, proc.pid);
       const [stdout, stderr] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
       const rerunCode = await proc.exited;
