@@ -134220,6 +134220,172 @@
         }
       }
     },
+    "/api/companions/describe-picture": {
+      "post": {
+        "tags": [
+          "Companions"
+        ],
+        "summary": "Draft a companion from a picture or one frame of a short video",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Editable draft; nothing is saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "draft": {
+                      "type": "object",
+                      "properties": {
+                        "display_name": {
+                          "type": "string"
+                        },
+                        "tagline": {
+                          "type": "string"
+                        },
+                        "formality": {
+                          "type": "string",
+                          "enum": [
+                            "casual",
+                            "neutral",
+                            "formal"
+                          ]
+                        },
+                        "complexity": {
+                          "type": "string",
+                          "enum": [
+                            "simple",
+                            "standard",
+                            "advanced"
+                          ]
+                        },
+                        "engagement": {
+                          "type": "string",
+                          "enum": [
+                            "brief",
+                            "balanced",
+                            "curious"
+                          ]
+                        },
+                        "filler_density": {
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "light",
+                            "frequent"
+                          ]
+                        },
+                        "palette": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 3
+                        }
+                      },
+                      "required": [
+                        "display_name",
+                        "tagline",
+                        "formality",
+                        "complexity",
+                        "engagement",
+                        "filler_density",
+                        "palette"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "model",
+                        "default"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "draft",
+                    "source"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No picture sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only adults can make a companion from a picture",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Not a PNG, JPEG, WebP picture or MP4 video",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A frame could not be read from the video",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/companions/draft": {
       "post": {
         "tags": [

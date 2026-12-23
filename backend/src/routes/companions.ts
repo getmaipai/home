@@ -53,6 +53,8 @@ import { isResearchingSynth, researchSince, researchSynth } from "@/lib/talent/r
 import { forgetByIds, list as listMemory } from "@/lib/memory";
 import { checkCompanionArt, collectLiveAssets } from "@/lib/companionArtCheck";
 import { extractKeyframes } from "@/lib/pictures/keyframes";
+import { draftFromPicture, draftPlainText } from "@/lib/companionPictureDraft";
+import { isAdultBand } from "@/lib/audience";
 import { routeAudience } from "@/lib/pictures/audience";
 import { pictureDenial, PICTURE_DENIAL_LINE } from "@/lib/pictures/policy";
 import sharp from "sharp";
@@ -1268,7 +1270,6 @@ const describeRoute = createRoute({ method: "post", path: "/describe", tags: ["C
   request: { body: { content: { "application/json": { schema: describeBody } } } },
   responses: { 200: { content: { "application/json": { schema: z.object({ draft: z.object({ display_name: z.string(), tagline: z.string(), formality: z.enum(["casual", "neutral", "formal"]), complexity: z.enum(["simple", "standard", "advanced"]), engagement: z.enum(["brief", "balanced", "curious"]), filler_density: z.enum(["none", "light", "frequent"]), behavior: z.array(z.string()).max(4) }), source: z.enum(["model", "default"]) }) } }, description: "Editable personality draft." }, 403: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Not available" } } });
 const draftLengthHint = /\b(?:words?|sentences?|paragraphs?|syllables?|length|short|shorter|brief|briefly|concise|long|longer|one-liners?)\b/i;
-const draftPlainText = (value: unknown, max: number, allowEmpty = false): value is string => typeof value === "string" && value.length <= max && (allowEmpty || value.trim().length > 0) && !/[\u0000-\u001f<>]/.test(value) && !/https?:\/\/|www\.|\b[\w.-]+\.[a-z]{2,}\b/i.test(value);
 const firstCapitalizedWord = (description: string) => description.match(/\b[A-Z][\p{L}\p{N}'’-]*/u)?.[0]?.slice(0, 40) ?? "New companion";
 companionsRoutes.openapi(describeRoute, async (c) => {
   if (!canMakeCompanion(c.get("person"))) return c.json({ error: COMPANION_BAND_LINE }, 403);
@@ -1286,6 +1287,30 @@ companionsRoutes.openapi(describeRoute, async (c) => {
     const draft = { display_name: name, tagline, formality: enumValues(raw.formality, ["casual", "neutral", "formal"] as const, fallback.formality), complexity: enumValues(raw.complexity, ["simple", "standard", "advanced"] as const, fallback.complexity), engagement: enumValues(raw.engagement, ["brief", "balanced", "curious"] as const, fallback.engagement), filler_density: enumValues(raw.filler_density, ["none", "light", "frequent"] as const, fallback.filler_density), behavior };
     return c.json({ draft, source: "model" as const }, 200);
   } catch { return c.json({ draft: fallback, source: "default" as const }, 200); }
+});
+
+// COMP-17: Make from a picture. Adults only; the picture (or one frame of an MP4) is read by the Stack's vision role and never stored.
+const PICTURE_DRAFT_IMAGE_BYTES = media.image.max_upload_bytes, PICTURE_DRAFT_VIDEO_BYTES = 50 * 1024 * 1024;
+const describePictureRoute = createRoute({ method: "post", path: "/describe-picture", tags: ["Companions"], summary: "Draft a companion from a picture or one frame of a short video", middleware: [requireAuth] as const,
+  request: { body: { content: { "multipart/form-data": { schema: z.object({ image: z.any() }) } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ draft: z.object({ display_name: z.string(), tagline: z.string(), formality: z.enum(["casual", "neutral", "formal"]), complexity: z.enum(["simple", "standard", "advanced"]), engagement: z.enum(["brief", "balanced", "curious"]), filler_density: z.enum(["none", "light", "frequent"]), palette: z.array(z.string()).max(3) }), source: z.enum(["model", "default"]) }) } }, description: "Editable draft; nothing is saved." }, ...errorResponses({ 400: "No picture sent", 401: "Not signed in", 403: "Only adults can make a companion from a picture", 413: "The file is too large", 415: "Not a PNG, JPEG, WebP picture or MP4 video", 422: "A frame could not be read from the video" }) } });
+companionsRoutes.openapi(describePictureRoute, async (c) => {
+  if (!isAdultBand(speakerAgeBand(c.get("person"), new Date()))) return c.json({ error: "Making a companion from a picture is for adults." }, 403);
+  const form = await c.req.parseBody(), file = form.image;
+  if (!(file instanceof File)) return c.json({ error: "Choose a picture or a short video to start from." }, 400);
+  if (file.size > PICTURE_DRAFT_VIDEO_BYTES || (file.type !== "video/mp4" && file.size > PICTURE_DRAFT_IMAGE_BYTES)) return c.json({ error: "That file is too large. Choose a picture under 20 MB or a video under 50 MB." }, 413);
+  const bytes = new Uint8Array(await file.arrayBuffer()), detected = await fileTypeFromBuffer(bytes);
+  if (!detected) return c.json({ error: "Use a PNG, JPEG or WebP picture, or an MP4 video." }, 415);
+  let image: Uint8Array;
+  if (["image/png", "image/jpeg", "image/webp"].includes(detected.mime)) {
+    if (bytes.length > PICTURE_DRAFT_IMAGE_BYTES) return c.json({ error: "That picture is over 20 MB. Choose a smaller one." }, 413);
+    image = bytes;
+  } else if (detected.mime === "video/mp4") {
+    const frames = await extractKeyframes(bytes, null, 3).catch(() => null), frame = frames?.[1] ?? frames?.[0];
+    if (!frame) return c.json({ error: "This computer could not read a frame from that video. Use a picture instead." }, 422);
+    image = frame;
+  } else return c.json({ error: "Use a PNG, JPEG or WebP picture, or an MP4 video." }, 415);
+  return c.json(await draftFromPicture(image), 200);
 });
 
 const draftRoute = createRoute({ method: "post", path: "/draft", tags: ["Companions"], summary: "Create a name-only companion draft", middleware: [requireAuth] as const, request: { body: { content: { "application/json": { schema: z.object({ name: z.string().trim().min(1).max(40) }) } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ id: z.string() }) } }, description: "Existing draft returned." }, 201: { content: { "application/json": { schema: z.object({ id: z.string() }) } }, description: "Draft created." }, ...errorResponses({ 400: "Invalid name", 403: "Not available" }) } });

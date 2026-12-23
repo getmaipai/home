@@ -7,7 +7,7 @@ import { CompanionShellViewer } from "@/lib/companionShells";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { CompanionFlowPage } from "@/shell/pages/companionFlow/CompanionFlowPage";
 
-const methods = ["companionPersonalityVersions", "settingsValues", "people", "companions", "editCompanion", "createCompanion", "describeCompanion", "saveCompanion", "createCompanionDraft", "companionLook", "generateCompanionLook", "companionLookJob", "uploadCompanionLook", "restyleCompanionLook", "prepareCompanionLook", "approveCompanionLook", "deleteCompanion", "updateCompanion", "cancelCompanionLookJob", "completeCompanionLook", "companionStates", "getCompanionLookStyles"] as const;
+const methods = ["companionPersonalityVersions", "settingsValues", "people", "companions", "editCompanion", "createCompanion", "describeCompanion", "describeCompanionPicture", "saveCompanion", "createCompanionDraft", "companionLook", "generateCompanionLook", "companionLookJob", "uploadCompanionLook", "restyleCompanionLook", "prepareCompanionLook", "approveCompanionLook", "deleteCompanion", "updateCompanion", "cancelCompanionLookJob", "completeCompanionLook", "companionStates", "getCompanionLookStyles"] as const;
 const originals = Object.fromEntries(methods.map((key) => [key, api[key]]));
 afterEach(() => { cleanup(); Object.assign(api, originals); });
 
@@ -42,6 +42,26 @@ function open(options: { path?: string; canCreate?: boolean; lookData?: Companio
   </Routes></MemoryRouter></CompanionShellViewer.Provider></WakeWordPersonContext.Provider></QueryClientProvider>);
   return { view, calls };
 }
+
+test("making from a picture prefills editable controls and shows the colours", async () => {
+  const { view } = open({ path: "/companions/hc-one/create?step=3" });
+  api.describeCompanionPicture = async () => ({ draft: { display_name: "Pip", tagline: "A bright little explorer", formality: "casual", complexity: "simple", engagement: "curious", filler_density: "frequent", palette: ["#112233", "#AABBCC", "#FF8800"] }, source: "model" });
+  const input = await view.findByLabelText("Choose a picture or short video");
+  fireEvent.change(input, { target: { files: [new File([new Uint8Array([1])], "pic.png", { type: "image/png" })] } });
+  await waitFor(() => expect((view.getByLabelText("Tagline") as HTMLInputElement).value).toBe("A bright little explorer"));
+  expect((view.getByLabelText("formality") as HTMLElement).textContent).toContain("casual");
+  expect(view.getByTitle("#FF8800")).toBeTruthy();
+  expect(view.getAllByText("Pip").length).toBeGreaterThan(0);
+});
+
+test("an empty {} reply from the picture draft still renders editable defaults", async () => {
+  const { view } = open({ path: "/companions/hc-one/create?step=3" });
+  api.describeCompanionPicture = async () => ({}) as never;
+  const input = await view.findByLabelText("Choose a picture or short video");
+  fireEvent.change(input, { target: { files: [new File([new Uint8Array([1])], "pic.png", { type: "image/png" })] } });
+  await waitFor(() => expect((view.getByLabelText("formality") as HTMLElement).textContent).toContain("neutral"));
+  expect((view.getByLabelText("Tagline") as HTMLInputElement).value).toBe("");
+});
 
 test("describing a personality fills editable name and tagline controls", async () => {
   const { view } = open({ path: "/companions/hc-one/create?step=3" });
