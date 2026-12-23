@@ -62,6 +62,8 @@ function extremeValueFor(key: SettingsKey, places: { household: string; person: 
       if ((key.range as { value_schema?: string } | undefined)?.value_schema === "tier-slot") return key.default;
       // COMP-16: the pronunciation list is a list of {word, say_as} pairs; a valid pair is written, so the key is still really set while the crisis overlay is checked.
       if ((key.range as { value_schema?: string } | undefined)?.value_schema === "pronunciations") return [{ word: "stressed", say_as: "stress ed" }];
+      // CODE-03: the sandbox allowlist is exact host names, one per line; a valid host is written so the key is still really set.
+      if (key.key === "coding.network_allowlist") return "example.com";
       return key.default === "" ? "stress-test-value" : `${key.default}-stressed`;
     case "person": {
       // Home Assistant's `range.multiple` shape selects every person;
