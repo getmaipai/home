@@ -44,9 +44,10 @@ describe("the look-out ladder", () => {
       expect(stateStep(input("cry_for_help", { lookout }, "high"))).toBe(5);
     }
   });
-  test("until the rule is amended, a state is never spoken about: capped at the room", () => {
+  test("with the remark switch off a state is capped at the room; on (RULES I17), an indirect line is allowed", () => {
     expect(stateStep(input("sad", { remarksAllowed: false }))).toBe(2);
-    expect(stateStep({ ...input("sad"), remarksAllowed: undefined })).toBe(2);
+    expect(stateStep({ ...input("sad"), remarksAllowed: undefined })).toBe(3);
+    expect(stateStep(input("sad", { band: "child" }))).toBeLessThanOrEqual(1);
   });
   test("every signal has a governor source with a tier, and danger is tier 1", () => {
     for (const source of Object.values(STATE_SOURCES)) expect(SOURCE_TIERS[source]).toBeDefined();
