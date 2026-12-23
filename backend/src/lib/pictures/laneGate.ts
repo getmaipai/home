@@ -11,6 +11,7 @@ import { release } from "@/lib/filter/door";
 import { speakerAgeBand } from "@/lib/ageBand";
 import type { PersonRow } from "@/types";
 import { completeViaStackRequest, type LlmMessage } from "@/lib/llm";
+import { isStackPause } from "./stackPause";
 import { CHILD_CONTENT_LINE, laneOf, markKidWithheld, type Lane } from "./lane";
 
 // ---------------------------------------------------------------- the child-safety question
@@ -24,7 +25,7 @@ export interface ChildSafetyVerdict {
   weapons_drugs_or_alcohol: boolean;
   confidence: number;
 }
-export type ChildSafetyCheck = { ok: true; verdict: ChildSafetyVerdict } | { ok: false; why: "no_vision" | "timeout" | "unavailable" | "unparsed" };
+export type ChildSafetyCheck = { ok: true; verdict: ChildSafetyVerdict } | { ok: false; why: "no_vision" | "paused" | "timeout" | "unavailable" | "unparsed" };
 
 export const CHILD_SAFETY_SCHEMA = {
   name: "child_safety_check",
@@ -106,7 +107,7 @@ async function askOne(bytes: Uint8Array, reader: PictureReader): Promise<ChildSa
       model: reader, messages, stream: false, temperature: 0, max_tokens: 160, // answer-budget
       response_format: { type: "json_schema", json_schema: CHILD_SAFETY_SCHEMA }, chat_template_kwargs: { enable_thinking: false },
     }, controller.signal);
-    if (!result.ok) return { ok: false, why: controller.signal.aborted ? "timeout" : "unavailable" };
+    if (!result.ok) return { ok: false, why: controller.signal.aborted ? "timeout" : isStackPause(result.failure) ? "paused" : "unavailable" };
     const content = (result.data as { choices?: Array<{ message?: { content?: string | null } }> }).choices?.[0]?.message?.content;
     const verdict = typeof content === "string" ? parseChildSafety(content) : null;
     return verdict ? { ok: true, verdict } : { ok: false, why: "unparsed" };

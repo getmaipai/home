@@ -25,6 +25,7 @@ import { __setChildSafetyRunnerForTests, type ChildSafetyCheck } from "@/lib/pic
 import {
   EMOTIONS, PACK_CLIP_STATES, PACK_NO_BOX_LINE, PACK_BAD_BOX_LINE, PACK_BAD_EYES_LINE, PACK_BOX_PHOTO_LINE, PACK_NO_EYES_LINE, STYLISED_LETTERS, StackPackOps, TALK_LETTERS, __clearPackJobsForTests, __setPackDepsForTests, cancelPackJob, packJobRunning, readPackJob, readPackJobReconciled, startPackJob, approvePackStage, waitPackJob, __setRenameForTests, PACK_EMPTY_LINE,
   type ClipMaker, type PackDeps, type PackJobStatus, type PackOpKind, type PackOpsClient,
+  PACK_STACK_MAKING_ROOM_LINE, PACK_STACK_PAUSED_LONG_LINE, __setPackPauseSleepForTests,
 } from "@/lib/companionPackMaker";
 import type { PersonRow } from "@/types";
 import { resetDb } from "./reset-db";
@@ -1004,5 +1005,98 @@ describe("the pack check runs the spec's JSON schema too (the first real pack us
     const problems = packFolderProblems(dir, bad).join("\n");
     expect(problems).toContain("schema:"); expect(problems).toMatch(/listen/); expect(problems).toMatch(/provenance/);
     rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe("a Stack that is only pausing does not close the job", () => {
+  const stylisedStart = () => startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "stylised", box: [400, 600, 200, 100], face_height_px: 700, eyes: { left: [[300, 300], [320, 296], [340, 300]], right: [[600, 300], [620, 296], [640, 300]] } } as never);
+  const pausedResult = { ok: false, reasons: ["The picture check is not ready."], unavailable: true, definite: false, transient: true } as never;
+  const sleeps: number[] = []; const seen: Array<{ status: string; reasons: string[] }> = [];
+  afterEach(() => { __setPackPauseSleepForTests(null); });
+  const fakeClock = () => { sleeps.length = 0; seen.length = 0; __setPackPauseSleepForTests(async (ms) => { sleeps.push(ms / 1000); const st = readPackJob(id)!.stages.shapes; seen.push({ status: st.status, reasons: st.reasons }); }); };
+  /** The check says "paused" for every mouth picture check until `until` calls have been answered. */
+  const pausingCheck = (f: Fakes, until: number) => { let n = 0; return async (_i: string, actor: PersonRow, assets: readonly { label: string }[], kind: any) => { for (const a of assets) f.checks.push({ label: a.label, actor: actor.id, kind }); if (assets.some((a) => a.label.startsWith("The mouth picture")) && ++n <= until) return pausedResult; return { ok: true, reasons: [], unavailable: false, definite: false, transient: false } as never; }; };
+
+  test("a pause that clears continues on its own, marks the step waiting with the plain line, and keeps every clip", async () => {
+    fakeClock(); const f = fakes(id); __setPackDepsForTests({ ...f.deps, checkArt: pausingCheck(f, 2) });
+    expect(await stylisedStart()).toMatchObject({ ok: true });
+    await runTo(null, "waiting_approval"); const clipsBefore = f.clips.calls; await approvePackStage(id, person("maker-owner"), "B");
+    const rec = await runTo(null, "waiting_approval");
+    expect(rec.waiting_for).toBe("C"); expect(rec.closed).toBe(false); expect(rec.stages.shapes.status).toBe("done");
+    expect(sleeps).toEqual([15, 30]); expect(seen.every((x) => x.status === "waiting" && x.reasons[0] === PACK_STACK_MAKING_ROOM_LINE)).toBe(true);
+    expect(f.clips.calls).toBe(clipsBefore); expect(rec.clips.length).toBeGreaterThan(4); expect(rec.stages.shapes.reasons).toEqual([]);
+  });
+
+  test("a pause past ten minutes stops with the clips kept, then Try again resumes from that step without making a clip", async () => {
+    fakeClock(); const f = fakes(id); __setPackDepsForTests({ ...f.deps, checkArt: pausingCheck(f, 1e9) });
+    await stylisedStart(); await runTo(null, "waiting_approval"); await approvePackStage(id, person("maker-owner"), "B");
+    const rec = await runTo(null, "failed"); const clips = rec.clips.map((c) => c.take), clipCalls = f.clips.calls;
+    expect(sleeps.slice(0, 3)).toEqual([15, 30, 60]); expect(sleeps.reduce((a, b) => a + b, 0)).toBe(600); expect(Math.max(...sleeps)).toBe(60);
+    expect(rec).toMatchObject({ closed: false, resumable: true, stage: "shapes", error: PACK_STACK_PAUSED_LONG_LINE }); expect(rec.stages.shapes.status).toBe("failed");
+    expect(rec.stages.clips.status).toBe("done"); expect(rec.stages.source.status).toBe("done");
+    expect(existsSync(join(householdCompanionFolder(id)!, "pack-job", "work", "source.png"))).toBe(true);
+    for (const c of rec.clips) expect(readStates(id).states[c.state as "idle"]!.takes.some((t) => t.id === c.take)).toBe(true);
+    expect((await (await get(`companions/${id}/pack-job`, owner)).json() as any).resumable).toBe(true);
+    __setPackDepsForTests(f.deps); // the Stack is back
+    expect(await stylisedStart()).toMatchObject({ ok: true, resumed: true });
+    const done = await runTo(null, "waiting_approval");
+    expect(done.waiting_for).toBe("C"); expect(done.clips.map((c) => c.take)).toEqual(clips); expect(f.clips.calls).toBe(clipCalls); expect(done.resumable).toBe(false);
+  });
+
+  test("a clips stage that runs out of patience keeps its finished clips and the retry only makes the rest", async () => {
+    fakeClock(); const f = fakes(id); let videoChecks = 0;
+    __setPackDepsForTests({ ...f.deps, checkArt: async (_i, actor, assets, kind) => { for (const a of assets) f.checks.push({ label: a.label, actor: actor.id, kind }); if (kind === "video" && ++videoChecks > 2) return pausedResult; return { ok: true, reasons: [], unavailable: false, definite: false, transient: false } as never; } });
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo" });
+    const rec = await runTo(null, "failed");
+    expect(rec).toMatchObject({ closed: false, resumable: true, stage: "clips" });
+    expect(rec.clips.map((c) => c.state)).toEqual(["idle", "idle"]); expect(rec.stages.clips.report).toEqual({ partial: true });
+    for (const c of rec.clips) expect(existsSync(takePath(id, c.state, c.take, "clip.h264.mp4")!)).toBe(true);
+    const kept = rec.clips.map((c) => c.take), callsBefore = f.clips.calls;
+    __setPackDepsForTests(f.deps);
+    expect(await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo" })).toMatchObject({ ok: true, resumed: true });
+    const done = await runTo(null, "waiting_approval");
+    expect(done.clips.slice(0, 2).map((c) => c.take)).toEqual(kept); expect(done.clips.filter((c) => !c.gesture).map((c) => c.state)).toEqual(["idle", "idle", "listening", "thinking", "speaking"]);
+    expect(f.clips.calls - callsBefore).toBe(PACK_CLIP_STATES.length - 1 + PACK_GESTURES.length); // not the two idle takes again
+  });
+
+  test("a real safety refusal closes as before, and is never waited on", async () => {
+    fakeClock(); const f = fakes(id);
+    __setPackDepsForTests({ ...f.deps, checkArt: async (_i, _a, assets) => (assets.some((a) => a.label === "The mouth picture D") ? { ok: false, reasons: ["Refused."], unavailable: false, definite: true, transient: false } as never : { ok: true, reasons: [], unavailable: false, definite: false } as never) });
+    await stylisedStart(); await runTo(null, "waiting_approval"); await approvePackStage(id, person("maker-owner"), "B");
+    const rec = await runTo(null, "failed");
+    expect(rec).toMatchObject({ closed: true }); expect(rec.resumable).toBeFalsy(); expect(sleeps).toEqual([]); expect(rec.clips).toEqual([]);
+    expect(existsSync(join(householdCompanionFolder(id)!, "pack-job", "work"))).toBe(false);
+  });
+
+  test("a check that could not run for another reason (no vision model, a refusal mixed in) is never waited on", async () => {
+    fakeClock(); const f = fakes(id);
+    const answers = [{ ok: false, reasons: ["No vision."], unavailable: true, definite: false, transient: false }, { ok: false, reasons: ["Refused."], unavailable: true, definite: true, transient: true }];
+    for (const answer of answers) {
+      __clearPackJobsForTests(); resetDb(); rmSync(root, { recursive: true, force: true }); __resetCompanionStatesForTests(); owner = addPerson("maker-owner", "owner"); id = setup();
+      const g = fakes(id); __setPackDepsForTests({ ...g.deps, checkArt: async (_i, _a, assets) => (assets.some((a) => a.label.startsWith("The mouth picture")) ? answer as never : { ok: true, reasons: [], unavailable: false, definite: false } as never) });
+      await stylisedStart(); await runTo(null, "waiting_approval"); await approvePackStage(id, person("maker-owner"), "B");
+      expect(await runTo(null, "failed")).toMatchObject({ closed: true });
+    }
+    expect(sleeps).toEqual([]); void f;
+  });
+
+  test("through the real check: a paused reader is waited out; a child's check that cannot run any other way fails closed", async () => {
+    fakeClock(); let ages = 0;
+    __setAgeCheckRunnerForTests(async (images) => images.map(() => (++ages <= 3 ? { ok: false, why: "paused" } as ImageCheck : okVerdict())));
+    const f = fakes(id); __setPackDepsForTests(real(f));
+    await stylisedStart(); await runTo(null, "waiting_approval");
+    expect(sleeps.length).toBeGreaterThan(0); expect(readPackJob(id)).toMatchObject({ closed: false });
+    // A child's companion: the child-safety answer is "unavailable" (not a pause): nothing is waited on, the job closes.
+    __clearPackJobsForTests(); resetDb(); rmSync(root, { recursive: true, force: true }); __resetCompanionStatesForTests(); owner = addPerson("maker-owner", "owner"); id = setup("all"); sleeps.length = 0;
+    __setAgeCheckRunnerForTests(async (images) => images.map(() => okVerdict())); __setChildSafetyRunnerForTests(async (images) => images.map(() => ({ ok: false, why: "unavailable" })) as never);
+    const g = fakes(id); __setPackDepsForTests(real(g));
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo" }); await waitPackJob(id);
+    expect(readPackJob(id)).toMatchObject({ status: "failed", closed: true }); expect(sleeps).toEqual([]);
+    // The same child lane with a paused child-safety reader: waited on, then it passes.
+    __clearPackJobsForTests(); resetDb(); rmSync(root, { recursive: true, force: true }); __resetCompanionStatesForTests(); owner = addPerson("maker-owner", "owner"); id = setup("all");
+    let kids = 0; __setChildSafetyRunnerForTests(async (images) => images.map(() => (++kids <= 2 ? { ok: false, why: "paused" } : cartoon)) as never);
+    const h = fakes(id); __setPackDepsForTests(real(h));
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo" }); await waitPackJob(id);
+    expect(sleeps.length).toBeGreaterThan(0); expect(readPackJob(id)).toMatchObject({ closed: false });
   });
 });

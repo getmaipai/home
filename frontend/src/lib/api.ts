@@ -521,13 +521,15 @@ export interface CompanionEditable {
 export type CompanionPackStageName = "source" | "clips" | "track" | "shapes" | "emotion" | "assemble" | "validate" | "install";
 export type CompanionPackJob = {
   job: string; status: "running" | "waiting_approval" | "failed" | "cancelled" | "done"; stage: string | null; waiting_for: "A" | "B" | "C" | null; error: string | null; interrupted?: boolean;
+  /** True after a failure that was only the Stack pausing too long: Try again continues from the failed step and keeps the finished clips. */
+  resumable?: boolean;
   still_id: string; shapes: "photo" | "stylised";
   /** At approval B: the idle, listening, thinking and speaking clips; empty at other times. */
   clips?: Array<{ state: string; take: string; url: string }>;
   /** At approval C: where the pack is served; may be absent on a Home that predates MAKER-D2. */
   preview?: { pack_url_base: string; pack_json_url: string; installed: boolean } | null;
   approvals?: Record<string, { by: string; at: string } | null>;
-  stages: Array<{ name: CompanionPackStageName; status: "pending" | "running" | "done" | "failed"; reasons: string[]; report: Record<string, unknown> | null; stack_jobs: string[] }>;
+  stages: Array<{ name: CompanionPackStageName; status: "pending" | "running" | "waiting" | "done" | "failed"; reasons: string[]; report: Record<string, unknown> | null; stack_jobs: string[] }>;
 };
 export type CompanionFields = Partial<Omit<CompanionEditable, "id" | "status" | "review" | "can_edit" | "can_set_audience" | "look" | "states" | "synth">>;
 export type CompanionUpdateFields = CompanionFields & { pins?: { dials: string[]; examples: string[] } };

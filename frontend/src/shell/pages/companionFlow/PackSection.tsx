@@ -108,6 +108,7 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
         <div role="status" className="flex flex-col gap-2">
           <p className="text-body text-foreground">{`${stageWord(job.stage)}... ${percent}%`}</p>
           <Progress mode="determinate" value={percent} label={stageWord(job.stage)} />
+          {job.stages.find((s) => s.status === "waiting")?.reasons[0] ? <p className="text-body text-muted-foreground">{job.stages.find((s) => s.status === "waiting")!.reasons[0]}</p> : null}
           <Button variant="outline" shape="pill" disabled={busy} onClick={() => void act(() => api.cancelCompanionPackJob(companionId))}>{i18n._({ id: "Stop", message: "Stop" })}</Button>
         </div>
       ) : waiting === "B" ? (
@@ -134,7 +135,7 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
           </div>
         </div>
       ) : job.status === "failed" ? (
-        <Button variant="outline" shape="pill" disabled={busy || blocked} title={reason ?? undefined} onClick={() => make(true)}>{i18n._({ id: "Try again", message: "Try again" })}</Button>
+        <Button variant="outline" shape="pill" disabled={busy || blocked} title={reason ?? undefined} onClick={() => make(job.resumable !== true)}>{i18n._({ id: "Try again", message: "Try again" })}</Button>
       ) : job.status === "done" ? (
         <p role="status" className="text-body text-foreground">{i18n._({ id: "Done. Your talking character is installed and shows in the chat pane.", message: "Done. Your talking character is installed and shows in the chat pane." })}</p>
       ) : null}

@@ -67,6 +67,11 @@ export function faceToolsReady(status: { state: string; models?: Record<string, 
 }
 export const PACK_NO_TALK_FRAMES_LINE = "Making a talking pack needs the face tools, which are not ready on this computer yet. An admin can check Settings, Pictures and videos.";
 export const PACK_CHECK_CLOSED_LINE = "The safety check could not look at a picture, so the pack was stopped and nothing was kept. Try again when the picture check is ready.";
+export const PACK_STACK_MAKING_ROOM_LINE = "The Stack is making room. This will continue on its own.";
+export const PACK_STACK_PAUSED_LONG_LINE = "The Stack stayed busy making room for too long. Your finished steps and clips were kept. Choose Try again to continue from this step.";
+/** The wait for a transient Stack pause: 15 s, 30 s, then 60 s, until 10 minutes have passed in all. */
+export const PACK_PAUSE_BACKOFF_S = [15, 30, 60] as const;
+export const PACK_PAUSE_BUDGET_S = 600;
 export const PACK_APPROVAL_NOT_WAITING_LINE = "The pack is not waiting for that approval right now.";
 export const PACK_NOTE_HEAD_EYES = "head and eyes layers: skipped, not supported yet";
 export const PACK_NOTE_SHOUT = "shout mouth set: not made yet (TODO: the shout letter frames need a higher-openness talk-frames set the Stack route does not define); the calm set is used";
@@ -98,6 +103,15 @@ export interface PackOpsClient {
 
 const ACTIVE = ["queued", "running", "paused", "stalled"];
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const realPauseSleep = (ms: number, signal: AbortSignal): Promise<void> => new Promise<void>((resolve, reject) => {
+  if (signal.aborted) return reject(new DOMException("Aborted", "AbortError"));
+  const onAbort = () => { clearTimeout(timer); reject(new DOMException("Aborted", "AbortError")); };
+  const timer = setTimeout(() => { signal.removeEventListener("abort", onAbort); resolve(); }, ms);
+  signal.addEventListener("abort", onAbort, { once: true });
+});
+let pauseSleep = realPauseSleep;
+/** Tests replace the wait so a 10 minute budget runs on a fake clock; null restores the real one. */
+export function __setPackPauseSleepForTests(fn: ((ms: number, signal: AbortSignal) => Promise<void>) | null): void { pauseSleep = fn ?? realPauseSleep; }
 export const PACK_POLL_MS = 500;
 
 /** The real implementation over the Stack client. Request and result shapes follow the MAKER-H names in the brief; the Stack docs did not list them yet (see the report). */
@@ -234,7 +248,7 @@ export function __setPackDepsForTests(value: Partial<PackDeps> | null): void { d
 
 export const PACK_STAGES = ["source", "clips", "track", "shapes", "emotion", "assemble", "validate", "install"] as const;
 export type PackStage = (typeof PACK_STAGES)[number];
-export type StageStatus = "pending" | "running" | "done" | "failed";
+export type StageStatus = "pending" | "running" | "waiting" | "done" | "failed";
 export type PackShapes = "photo" | "stylised";
 export interface PackEyes { left: number[][]; right: number[][] }
 export type PackApproval = "A" | "B" | "C";
@@ -258,6 +272,8 @@ export interface PackJobRecord {
   status: PackJobStatus; stage: PackStage | null; waiting_for: PackApproval | null; error: string | null;
   /** True after a safety refusal or an unrunnable check: the work was wiped and the job cannot be resumed. */
   closed: boolean;
+  /** True after a failure that was only the Stack pausing too long: nothing was wiped, and Try again continues from the stage that failed. */
+  resumable?: boolean;
   approvals: Record<PackApproval, { by: string; at: string } | null>;
   stages: Record<PackStage, StageRecord>;
   /** Plain notes on what this job left out on purpose. */
@@ -278,13 +294,13 @@ const workDir = (id: string): string => join(jobDir(id), "work");
 export function readPackJob(companionId: string): PackJobRecord | null {
   try { const parsed = JSON.parse(readFileSync(statePath(companionId), "utf8")) as PackJobRecord; if (parsed?.version !== 1) return null; parsed.actors ??= [parsed.person_id]; parsed.keyframes = (parsed.keyframes ?? []).map((k) => (typeof k === "string" ? { state: k, sha: "" } : k)); parsed.notes ??= []; parsed.box ??= null; parsed.face_height_px ??= null; parsed.eyes ??= null; parsed.rest_size ??= null; parsed.frame ??= null; parsed.frame_source ??= null; return parsed; } catch { return null; }
 }
-function jobState(rec: PackJobRecord): string { return rec.status === "running" ? "running" : rec.status === "waiting_approval" ? "waiting" : rec.status; }
+function jobState(rec: PackJobRecord): string { return rec.status === "running" ? (rec.stage && rec.stages[rec.stage]?.status === "waiting" ? "waiting" : "running") : rec.status === "waiting_approval" ? "waiting" : rec.status; }
 function save(rec: PackJobRecord): void {
   rec.updated_at = new Date().toISOString();
   makeDir(jobDir(rec.companion_id), { recursive: true });
   const tmp = `${statePath(rec.companion_id)}.tmp`;
   writeFileSync(tmp, JSON.stringify(rec, null, 2)); renameSync(tmp, statePath(rec.companion_id));
-  updateJob(rec.job, { state: jobState(rec), progress: { stage: rec.stage, waiting_for: rec.waiting_for }, waitingReason: rec.waiting_for ? `Waiting for approval ${rec.waiting_for}` : null, errorKind: rec.status === "failed" ? "failed" : null });
+  updateJob(rec.job, { state: jobState(rec), progress: { stage: rec.stage, waiting_for: rec.waiting_for }, waitingReason: rec.waiting_for ? `Waiting for approval ${rec.waiting_for}` : rec.stage && rec.stages[rec.stage]?.status === "waiting" ? PACK_STACK_MAKING_ROOM_LINE : null, errorKind: rec.status === "failed" ? "failed" : null });
 }
 /** Reads the record for a person: a job the file says is running but no live runner owns (the process restarted) is marked interrupted on its activity row, so the row and the file agree. */
 export function readPackJobReconciled(companionId: string): PackJobRecord | null {
@@ -323,6 +339,8 @@ export function reconcileInterruptedPackJobs(): number {
 export function __setRenameForTests(fn: typeof renameSync | null): void { renamer = fn ?? renameSync; }
 
 class ClosedError extends Error {}
+/** The Stack stayed paused past the wait budget: nothing is wiped, the job stops resumable. */
+class PausedError extends Error {}
 
 // ---------------------------------------------------------------- start, approve, cancel
 
@@ -361,8 +379,8 @@ export async function startPackJob(input: { actor: PersonRow; companionId: strin
     let existing = readPackJob(companionId);
     if (existing && input.restart) { await wipeAll(existing); updateJob(existing.job, { state: "cancelled", errorKind: null, waitingReason: null }); existing = null; }
     if (existing && existing.still_id === input.stillId && existing.shapes === shapes && JSON.stringify([existing.box, existing.face_height_px, existing.eyes]) === JSON.stringify([box, faceHeight, eyes]) && !existing.closed && existing.status !== "done") {
-      existing.status = "running"; existing.error = null; existing.waiting_for = null; if (!existing.actors.includes(actor.id)) existing.actors.push(actor.id);
-      const stage = PACK_STAGES.find((s) => existing!.stages[s].status !== "done"); if (stage && existing.stages[stage].status === "failed") existing.stages[stage] = blankStage();
+      existing.status = "running"; existing.error = null; existing.waiting_for = null; existing.resumable = false; if (!existing.actors.includes(actor.id)) existing.actors.push(actor.id);
+      const stage = PACK_STAGES.find((s) => existing!.stages[s].status !== "done"); if (stage && existing.stages[stage].status === "failed") { const partial = existing.stages[stage].report?.partial === true ? existing.stages[stage].report : null; existing.stages[stage] = { ...blankStage(), report: partial }; }
       save(existing); launch(existing, actor);
       return { ok: true, job: existing, resumed: true };
     }
@@ -487,7 +505,7 @@ export function publicPackJob(rec: PackJobRecord) {
     clips: rec.status === "waiting_approval" && rec.waiting_for === "B" ? rec.clips.map(({ state, take, gesture }) => ({ state, take, ...(gesture ? { gesture } : {}), url: `/api/companions/${encodeURIComponent(rec.companion_id)}/states/${state}/${take}/clip.h264.mp4` })) : [],
     // At approval C (and once done): where to look at the pack. Before install it is the preview route over the work folder (installed false); after install it is the served pack (installed true, PACK-06, with Range).
     preview: packPreviewBlock(rec),
-    approvals: rec.approvals,
+    approvals: rec.approvals, resumable: rec.resumable === true,
     stages: PACK_STAGES.map((name) => ({ name, status: rec.stages[name].status, reasons: rec.stages[name].reasons, report: rec.stages[name].report, stack_jobs: rec.stages[name].stack_jobs })),
   };
 }
@@ -514,7 +532,7 @@ async function drive(companionId: string, actor: PersonRow, run: Live): Promise<
     if (gate && !rec.approvals[gate]) { rec.status = "waiting_approval"; rec.waiting_for = gate; rec.stage = next; save(rec); return; }
     const stage = rec.stages[next];
     // A stage still marked running was cut off by a restart: stop its recorded Stack jobs (once) and clear what it wrote before it runs again.
-    if (stage.status === "running") {
+    if (stage.status === "running" || stage.status === "waiting") {
       for (const id of stage.stack_jobs) await deps.ops.cancel(id);
       stage.stack_jobs = [];
       for (const sub of STAGE_DIRS[next] ?? []) rmSync(join(workDir(companionId), sub), { recursive: true, force: true });
@@ -527,10 +545,10 @@ async function drive(companionId: string, actor: PersonRow, run: Live): Promise<
       stage.report = outcome ?? null; stage.status = "done"; stage.ended_at = new Date().toISOString(); save(rec);
     } catch (error) {
       if (run.controller.signal.aborted) return;
-      const closed = error instanceof ClosedError;
+      const closed = error instanceof ClosedError, paused = error instanceof PausedError;
       stage.status = "failed"; stage.ended_at = new Date().toISOString();
       stage.reasons = (error as { reasons?: string[] }).reasons ?? [error instanceof Error ? error.message : "This step did not work. Try again."];
-      rec.status = "failed"; rec.error = stage.reasons.join(" ");
+      rec.status = "failed"; rec.error = stage.reasons.join(" "); rec.resumable = paused;
       if (closed) { rec.closed = true; wipe(rec); }
       save(rec); return;
     }
@@ -586,10 +604,25 @@ function lanes(ctx: Ctx): PersonRow[] {
 /** RULES 0 and 10: the one place every generated output is checked before a later stage reads it. A check that cannot run closes the job. The audience is read when the check runs. */
 async function guard(ctx: Ctx, assets: FinishedAsset[], kind: CheckedKind): Promise<void> {
   for (const person of lanes(ctx)) {
-    let result: FinishedCheckResult;
-    try { result = await deps.checkArt(ctx.id, person, assets, kind); } catch { throw Object.assign(new ClosedError(PACK_CHECK_CLOSED_LINE), { reasons: [PACK_CHECK_CLOSED_LINE] }); }
-    if (!result.ok) throw Object.assign(new ClosedError(result.reasons.join(" ")), { reasons: result.reasons.length ? result.reasons : [PACK_CHECK_CLOSED_LINE] });
+    let waited = 0, step = 0;
+    for (;;) {
+      let result: FinishedCheckResult;
+      try { result = await deps.checkArt(ctx.id, person, assets, kind); } catch { throw Object.assign(new ClosedError(PACK_CHECK_CLOSED_LINE), { reasons: [PACK_CHECK_CLOSED_LINE] }); }
+      if (result.ok) break;
+      // Only a check that said so itself (the Stack pausing for a moment, no verdict on any picture) is waited out; every other failure to check closes the job as before.
+      if (result.transient !== true || result.definite) throw Object.assign(new ClosedError(result.reasons.join(" ")), { reasons: result.reasons.length ? result.reasons : [PACK_CHECK_CLOSED_LINE] });
+      if (waited >= PACK_PAUSE_BUDGET_S) throw Object.assign(new PausedError(PACK_STACK_PAUSED_LONG_LINE), { reasons: [PACK_STACK_PAUSED_LONG_LINE] });
+      const delay = Math.min(PACK_PAUSE_BACKOFF_S[Math.min(step++, PACK_PAUSE_BACKOFF_S.length - 1)]!, PACK_PAUSE_BUDGET_S - waited);
+      markStage(ctx, "waiting", [PACK_STACK_MAKING_ROOM_LINE]);
+      await pauseSleep(delay * 1000, ctx.run.controller.signal); waited += delay;
+    }
+    if (ctx.rec.stages[ctx.stage].status === "waiting") markStage(ctx, "running", []);
   }
+}
+/** A stage's visible state while it waits on the Stack (or runs again): saved so the screen and the activity row show it. */
+function markStage(ctx: Ctx, status: StageStatus, reasons: string[]): void {
+  const stage = ctx.rec.stages[ctx.stage];
+  stage.status = status; stage.reasons = reasons; save(ctx.rec);
 }
 const bytesOf = (path: string): Uint8Array => new Uint8Array(readFileSync(path));
 const hooks = (ctx: Ctx): PackOpHooks => ({ signal: ctx.run.controller.signal, onJob: (id) => { ctx.run.stackJobs.add(id); if (!ctx.rec.stages[ctx.stage].stack_jobs.includes(id)) { ctx.rec.stages[ctx.stage].stack_jobs.push(id); save(ctx.rec); } } });
@@ -682,14 +715,19 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
   async clips(ctx) {
     const made: Array<{ state: string; take: string; gesture?: { id: string; kind: "nod" | "tilt" | "glance" | "settle"; amp: 1 | 2 | 3 } }> = [];
     // A clips stage that runs again (a resume, a retry) starts from none of its own earlier takes.
-    purgeTakes(ctx.rec, new Set()); ctx.rec.takes = []; ctx.rec.clips = [];
+    // After a Stack pause that outlasted the wait, the clips already finished stay and only the rest are made.
+    const kept = ctx.rec.stages.clips.report?.partial === true ? ctx.rec.clips.filter((c) => readStates(ctx.id).states[c.state as "idle"]?.takes.some((t) => t.id === c.take)) : [];
+    purgeTakes(ctx.rec, new Set(kept.map((c) => c.take))); ctx.rec.takes = kept.map(({ state, take }) => ({ state, take })); ctx.rec.clips = kept.map((c) => ({ ...c })); ctx.rec.stages.clips.report = null;
+    made.push(...kept.map((c) => ({ ...c })));
     // The takes start from the checked green source: a state with no picture of its own gets it as its keyframe (a person's own keyframe stays).
     const source = bytesOf(sourcePath(ctx.id)), now = new Date().toISOString();
     for (const { state } of PACK_CLIP_STATES) if (!existsSync(keyframePath(ctx.id, state))) { writeKeyframe(ctx.id, state, source, { source: "generated", style: "keep", prompt_hash: promptHash("Keyframe from the pack maker's green source"), model: null, created_at: now, edited_at: now }); ctx.rec.keyframes = ctx.rec.keyframes.filter((k) => k.state !== state); ctx.rec.keyframes.push({ state, sha: createHash("sha256").update(source).digest("hex") }); }
     save(ctx.rec);
     try {
       for (const { state, need } of PACK_CLIP_STATES) {
-        const good: string[] = [], reasons: string[] = [];
+        const good: string[] = made.filter((m) => m.state === state && !m.gesture).map((m) => m.take), reasons: string[] = [];
+        if (good.length >= need) continue;
+        const keptCount = good.length;
         for (let attempt = 0; attempt <= CLIP_REROLLS && good.length < need; attempt++) {
           if (ctx.run.controller.signal.aborted) return;
           const takes = await deps.clips.makeTakes({ actor: ctx.actor, companionId: ctx.id, state, count: need - good.length, job: ctx.rec.job, ...(await frameFor(ctx)), signal: ctx.run.controller.signal, onRun: (id) => { ctx.run.takeRun = id; }, onJob: hooks(ctx).onJob });
@@ -706,10 +744,11 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
           }
         }
         if (good.length < need) throw Object.assign(new Error(`The ${state} clip did not come out after ${CLIP_REROLLS + 1} tries.`), { reasons: [`The ${state} clip did not come out after ${CLIP_REROLLS + 1} tries.${reasons.length ? ` ${[...new Set(reasons)].join(" ")}` : ""}`] });
-        for (const take of good) made.push({ state, take });
+        for (const take of good.slice(keptCount)) made.push({ state, take });
       }
       if (process.env.MAIPAI_PACK_GESTURES !== "0") {
         for (const item of PACK_GESTURES) {
+          if (made.some((m) => m.gesture?.id === item.id)) continue;
           const reasons: string[] = []; let accepted: string | null = null;
           for (let attempt = 0; attempt <= CLIP_REROLLS && !accepted; attempt++) {
             if (ctx.run.controller.signal.aborted) return;
@@ -733,6 +772,7 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
       removeOwnKeyframes(ctx.rec); save(ctx.rec); // a failed or stopped clips stage leaves no green-source keyframe behind
       // Takes a call made before it was stopped (or that failed) are removed, closed job or not; takes of a finished state stay with the stage record.
       if (!(error instanceof ClosedError)) purgeTakes(ctx.rec, new Set(made.map((m) => m.take)));
+      if (error instanceof PausedError) { ctx.rec.takes = made.map(({ state, take }) => ({ state, take })); ctx.rec.clips = made.map((m) => ({ ...m })); ctx.rec.stages.clips.report = { partial: true }; save(ctx.rec); }
       throw error;
     }
     // Keep only the takes that passed; the rest of this job's takes (failed re-rolls) are removed.

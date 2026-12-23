@@ -20,6 +20,7 @@ import { trigger } from "@/lib/notifications";
 import { getStackClient } from "@/lib/stackEngine";
 import { detectCsam } from "@maipai/spec/safety/ts/signals.js";
 import { asksToUndress } from "./policy";
+import { isStackPause, VisionPausedError } from "./stackPause";
 import { mentionsMinorCue, mentionsSexualWord, mentionsUnclothedPhrase } from "./minorLine";
 
 // ---------------------------------------------------------------- the lines the person reads
@@ -49,7 +50,7 @@ export interface AgeVerdict {
   confidence: number;
 }
 
-export type CheckFailure = "no_vision" | "memory" | "timeout" | "unavailable" | "unparsed";
+export type CheckFailure = "no_vision" | "memory" | "paused" | "timeout" | "unavailable" | "unparsed";
 
 /** One image's result: a verdict, or why there is none. */
 export type ImageCheck = { ok: true; verdict: AgeVerdict } | { ok: false; why: CheckFailure };
@@ -364,7 +365,7 @@ async function askModel(dataUrl: string, signal: AbortSignal, reader: PictureRea
     // The smallest thinking budget there is: none. The answer is a label, not a reasoning problem.
     chat_template_kwargs: { enable_thinking: false },
   }, signal);
-  if (!result.ok) throw new Error(result.failure.error);
+  if (!result.ok) { if (isStackPause(result.failure)) throw new VisionPausedError(); throw new Error(result.failure.error); }
   const data = result.data as { choices?: Array<{ message?: { content?: string | null } }> };
   const content = data.choices?.[0]?.message?.content;
   if (typeof content !== "string") throw new Error("no answer");
@@ -394,6 +395,7 @@ async function checkOne(bytes: Uint8Array, reader: PictureReader): Promise<Image
     if (!verdict) console.warn(`[age-check] the model's answer was not a usable verdict (${raw.length} characters)`);
     return verdict ? { ok: true, verdict } : { ok: false, why: "unparsed" };
   } catch (error) {
+    if (error instanceof VisionPausedError) return { ok: false, why: "paused" };
     return { ok: false, why: controller.signal.aborted || (error as Error).message === "timeout" ? "timeout" : "unavailable" };
   } finally {
     clearTimeout(timer);
@@ -428,6 +430,7 @@ export async function askPictureModel(bytes: Uint8Array, ask: VisionAsk): Promis
         ]);
         return { ok: true as const, text };
       } catch (error) {
+        if (error instanceof VisionPausedError) return { ok: false as const, why: "paused" as CheckFailure };
         return { ok: false as const, why: (controller.signal.aborted || (error as Error).message === "timeout" ? "timeout" : "unavailable") as CheckFailure };
       } finally { clearTimeout(timer); }
     };

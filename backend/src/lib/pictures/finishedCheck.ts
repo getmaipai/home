@@ -24,6 +24,8 @@ export interface FinishedCheckResult {
   unavailable: boolean;
   /** True when at least one asset got a real verdict that withholds it, whatever happened to the others. A sweep decides on this first: art that is clearly refused is not left alone because another file could not be looked at. */
   definite: boolean;
+  /** True only when nothing got a verdict that withholds, every missing answer was the Stack pausing for a moment (or memory pressure), and no file was missing: waiting and asking again is right. Never true for a check that could not run for any other reason. */
+  transient?: boolean;
 }
 
 const LANE_ORDER: readonly Lane[] = ["adult", "teen", "child"];
@@ -83,5 +85,8 @@ export async function checkFinishedAssets(input: FinishedCheckInput): Promise<Fi
     if (input.lane === "child" && childChecks.some((check) => !childSafetyOk(check))) reasons.push("Some artwork could not be confirmed safe for children. Replace it or keep the audience teen or adult.");
   }
   const unavailable = input.assets.some((asset) => !asset.bytes) || ageChecks.some((check) => !check.ok) || childChecks.some((check) => !check.ok);
-  return { ok: reasons.length === 0, reasons: [...new Set(reasons)], unavailable, definite };
+  const pausedWhy = (why: string) => why === "paused" || why === "memory";
+  const transient = reasons.length > 0 && unavailable && !definite && input.assets.length > 0 && input.assets.every((asset) => asset.bytes)
+    && ageChecks.every((check) => check.ok || pausedWhy(check.why)) && childChecks.every((check) => check.ok || pausedWhy(check.why));
+  return { ok: reasons.length === 0, reasons: [...new Set(reasons)], unavailable, definite, transient };
 }

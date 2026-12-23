@@ -134386,6 +134386,10 @@
                     "interrupted": {
                       "type": "boolean"
                     },
+                    "resumable": {
+                      "type": "boolean",
+                      "description": "True after a failure that was only the Stack pausing too long: finished steps and clips were kept and starting again without restart continues from the failed step."
+                    },
                     "still_id": {
                       "type": "string"
                     },
@@ -134515,6 +134519,7 @@
                             "enum": [
                               "pending",
                               "running",
+                              "waiting",
                               "done",
                               "failed"
                             ]
@@ -134556,6 +134561,7 @@
                     "waiting_for",
                     "error",
                     "interrupted",
+                    "resumable",
                     "still_id",
                     "shapes",
                     "box",
@@ -134681,6 +134687,10 @@
                     "interrupted": {
                       "type": "boolean"
                     },
+                    "resumable": {
+                      "type": "boolean",
+                      "description": "True after a failure that was only the Stack pausing too long: finished steps and clips were kept and starting again without restart continues from the failed step."
+                    },
                     "still_id": {
                       "type": "string"
                     },
@@ -134810,6 +134820,7 @@
                             "enum": [
                               "pending",
                               "running",
+                              "waiting",
                               "done",
                               "failed"
                             ]
@@ -134851,6 +134862,7 @@
                     "waiting_for",
                     "error",
                     "interrupted",
+                    "resumable",
                     "still_id",
                     "shapes",
                     "box",
@@ -134970,6 +134982,10 @@
                     "interrupted": {
                       "type": "boolean"
                     },
+                    "resumable": {
+                      "type": "boolean",
+                      "description": "True after a failure that was only the Stack pausing too long: finished steps and clips were kept and starting again without restart continues from the failed step."
+                    },
                     "still_id": {
                       "type": "string"
                     },
@@ -135099,6 +135115,7 @@
                             "enum": [
                               "pending",
                               "running",
+                              "waiting",
                               "done",
                               "failed"
                             ]
@@ -135140,6 +135157,7 @@
                     "waiting_for",
                     "error",
                     "interrupted",
+                    "resumable",
                     "still_id",
                     "shapes",
                     "box",
@@ -135257,6 +135275,10 @@
                     "interrupted": {
                       "type": "boolean"
                     },
+                    "resumable": {
+                      "type": "boolean",
+                      "description": "True after a failure that was only the Stack pausing too long: finished steps and clips were kept and starting again without restart continues from the failed step."
+                    },
                     "still_id": {
                       "type": "string"
                     },
@@ -135386,6 +135408,7 @@
                             "enum": [
                               "pending",
                               "running",
+                              "waiting",
                               "done",
                               "failed"
                             ]
@@ -135427,6 +135450,7 @@
                     "waiting_for",
                     "error",
                     "interrupted",
+                    "resumable",
                     "still_id",
                     "shapes",
                     "box",
