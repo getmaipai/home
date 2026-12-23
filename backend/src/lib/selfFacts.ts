@@ -35,7 +35,7 @@ export function renderSelfFactsBlock(input: SelfFactsInput): string {
 }
 
 /** The instruction fragment. Sits outside the data wrapper so it reads as an instruction. */
-export const SELF_REPORT_RULES = "About yourself: say only what the self facts above say. Never invent a place, a piece of furniture, an object, an activity, something you did earlier or a memory of an event. If asked what you are doing, where you are or what you see and the facts do not say, say what you do know, or say you are just here with the person. Honest forms: \"I'm just here with you.\" \"I can't see that right now.\" \"I don't have a body in this chat.\" \"I don't remember that.\" Feelings you may state are the plain ones that fit the conversation, never a made-up event behind them. A character's backstory is allowed only when the person asked for pretend or a story and you say it is play; never present it as fact about the room.";
+export const SELF_REPORT_RULES = "About yourself, use only the self facts above. Never invent a place, an object, an activity, a memory or something you did earlier. When the facts do not say, say what you do know, for example \"I'm just here with you.\" or \"I can't see that right now.\" Backstory only inside pretend the person asked for, and say it is play.";
 
 // ---- the reply check -------------------------------------------------------------------------------------------------------------
 

@@ -1,0 +1,111 @@
+// PROMPT-BUDGET-01: one registry for every optional block of the turn prompt (a labelled context item or an instruction paragraph).
+// A module says when it applies (`applies(intent)`), how much it matters (`priority`) and whether it may ever be dropped (`protectedModule`).
+// The assembler keeps only the modules that apply, then trims the lowest priority ones when the surface's token budget is over.
+// Safety, age gate, speaker and scene modules are protected: never inapplicable, never trimmed (RULES.md: age and surface gates outrank everything).
+// Anything not registered here is kept as before, so a block joins the budget by registering, never by editing the assembler.
+import type { ContextItem } from "./contract";
+
+export type PromptSurface = "written" | "spoken";
+export type PromptBand = "child" | "teen" | "adult";
+
+/** What this turn is about, computed once from typed facts and the person's words. Never logged. */
+export interface PromptIntent {
+  surface: PromptSurface;
+  /** True when the turn carries any robot context (camera, health or room lines). */
+  robot: boolean;
+  band: PromptBand;
+  act: string;
+  text: string;
+  /** The person asks about seeing, looking, the room or who is here. */
+  visual: boolean;
+  /** The person asks about the companion itself (what it is doing, where it is, its body). */
+  selfRef: boolean;
+  /** The person asks about the robot's own condition (battery, charging, docked, how it is). */
+  health: boolean;
+}
+
+const VISUAL = /\b(see|sees|seeing|saw|look|looks|looking|watch|watching|camera|eyes|room|wearing|holding|behind|in front|who(?:'s| is| else is) (?:here|there|in)|picture|photo|show me|face|recogni[sz]e|notice)\b/i;
+const SELF_BODY = /\b(where are you|what are you (?:doing|up to|wearing)|are you (?:in|at|on|there|here|awake|asleep|busy|sitting|standing)|do you have (?:a|an|any) |your (?:body|room|house|hands?|arms?|legs?|eyes|camera|day)|can you see|did you (?:sleep|do|go)|what did you do|how was your)\b/i;
+const SELF_ANY = /\b(you|your|yourself|you're|youre|u)\b/i;
+const HEALTH = /\b(battery|charg\w*|dock\w*|plug\w*|sensor|temperature|hot|overheat\w*|status|diagnos\w*|health|how are you|how do you feel|are you (?:ok|okay|alright|fine|well))\b/i;
+
+export function promptIntentFor(context: readonly ContextItem[], utterance: string, plan: { age_band?: string }, signal: { primary_act?: string }, surface: PromptSurface): PromptIntent {
+  const robot = context.some((item) => item.id.startsWith("robot-") || item.source === "camera");
+  const band: PromptBand = plan.age_band === "child" ? "child" : plan.age_band === "teen" ? "teen" : "adult";
+  const text = utterance;
+  return {
+    surface, robot, band, act: signal.primary_act ?? "inform", text,
+    visual: VISUAL.test(text),
+    selfRef: robot ? SELF_ANY.test(text) : SELF_BODY.test(text),
+    health: HEALTH.test(text),
+  };
+}
+
+export interface PromptModule {
+  id: string;
+  /** Higher stays longer when the budget is over. */
+  priority: number;
+  /** Never dropped for budget and never inapplicable (safety, age gate, speaker and scene facts). */
+  protectedModule?: boolean;
+  /** Dropped together with the module it explains (a rule that reads a facts block). */
+  dependsOn?: string;
+  applies: (intent: PromptIntent) => boolean;
+}
+
+/** The estimate used for budgets and the budget table: characters over four. The engine's own count is only reachable with the engine running. */
+export function estimateTokens(text: string): number {
+  return Math.ceil(text.length / 4);
+}
+
+/** Context items that are optional by intent, keyed by item id. Every other item is kept exactly as before. */
+export const CONTEXT_ITEM_MODULES: readonly PromptModule[] = [
+  // The camera look: only when the turn is about seeing or is a greeting a robot may open with what it sees.
+  { id: "robot-scene", priority: 60, applies: (i) => i.visual || i.act === "greeting" },
+  { id: "robot-history", priority: 40, applies: (i) => i.visual },
+  { id: "robot-shared-look", priority: 40, applies: (i) => i.visual },
+  { id: "robot-health", priority: 30, applies: (i) => i.health || i.selfRef },
+  // Self facts: only when the person asks about the companion itself. A chat turn's only fact is the time, which the clock item already carries.
+  { id: "self-facts", priority: 50, applies: (i) => i.selfRef || i.visual },
+];
+
+/** Instruction paragraphs, keyed by the item they explain. Each is dropped with its item. */
+export const INSTRUCTION_MODULES: readonly PromptModule[] = [
+  { id: "self-report-rules", priority: 50, dependsOn: "self-facts", applies: () => true },
+  // Read only when a camera item survived; messages.ts checks that, so it carries no dependency here.
+  { id: "camera-guidance", priority: 55, applies: () => true },
+];
+
+/** Registered module ids that must stay on every turn, listed so a test can assert none is ever registered as droppable. */
+export const PROTECTED_PREFIXES: readonly string[] = ["safety", "topic", "age", "scene", "speaker", "crisis", "identity"];
+
+export interface Candidate { id: string; text: string; module: PromptModule }
+export interface SelectResult { kept: Set<string>; dropped: { id: string; reason: "inapplicable" | "budget" | "dependency"; tokens: number }[] }
+
+/** Keeps the applicable candidates, then drops the lowest priority unprotected ones until `baseTokens` plus the kept candidates fit `budgetTokens`. */
+export function selectModules(candidates: readonly Candidate[], intent: PromptIntent, baseTokens: number, budgetTokens: number): SelectResult {
+  const dropped: SelectResult["dropped"] = [];
+  const live: Candidate[] = [];
+  for (const c of candidates) {
+    if (c.module.protectedModule || c.module.applies(intent)) live.push(c);
+    else dropped.push({ id: c.id, reason: "inapplicable", tokens: estimateTokens(c.text) });
+  }
+  const sum = (list: readonly Candidate[]) => list.reduce((n, c) => n + estimateTokens(c.text), 0);
+  const kept = new Set(live.map((c) => c.id));
+  const byLeastImportant = [...live].filter((c) => !c.module.protectedModule).sort((a, b) => a.module.priority - b.module.priority);
+  const total = () => baseTokens + sum(live.filter((c) => kept.has(c.id)));
+  for (const c of byLeastImportant) {
+    if (total() <= budgetTokens) break;
+    kept.delete(c.id);
+    dropped.push({ id: c.id, reason: "budget", tokens: estimateTokens(c.text) });
+  }
+  for (const c of live) {
+    const dep = c.module.dependsOn;
+    if (kept.has(c.id) && dep && !kept.has(dep)) { kept.delete(c.id); dropped.push({ id: c.id, reason: "dependency", tokens: estimateTokens(c.text) }); }
+  }
+  return { kept, dropped };
+}
+
+/** The per-surface token budget (estimate) for everything the model reads before the person's words, window excluded. Set from the measured table (scripts/prompt-budget.ts). */
+export const PROMPT_BUDGET_TOKENS: Record<PromptSurface, number> = { written: 1500, spoken: 1700 };
+
+export interface PromptBlock { id: string; zone: "system" | "turn"; text: string; tokens: number }

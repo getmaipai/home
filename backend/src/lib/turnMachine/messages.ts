@@ -30,7 +30,8 @@ import { promptSurfaceClassFor } from "@/lib/surfaceClass";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { companionVoiceBlock } from "@/lib/companionVoice";
 import { SELF_REPORT_RULES } from "@/lib/selfFacts";
-import { buildStablePrefix, BARE_SYSTEM_PROMPT, CONTINUATION_INSTRUCTION } from "@/lib/turnShared";
+import { buildStablePrefix, stablePrefixParts, BARE_SYSTEM_PROMPT, CONTINUATION_INSTRUCTION } from "@/lib/turnShared";
+import { CONTEXT_ITEM_MODULES, INSTRUCTION_MODULES, PROMPT_BUDGET_TOKENS, estimateTokens, promptIntentFor, selectModules, type Candidate, type PromptBlock, type SelectResult } from "./promptModules";
 import { redactCredentials } from "@/lib/memoryContentPolicy";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
 import { planLineForTurnMachine } from "@/lib/register";
@@ -233,7 +234,18 @@ function isStableContext(source: ContextItem["source"]): boolean {
  * prefix NEXT-CACHE-01 needed. The plan line follows labelled context
  * and precedes the raw words, as the approved CHAT-LATE-SYSTEM-01
  * verdict requires for every model and surface class. */
-export function contextToMessages(context: readonly ContextItem[], utterance: string, persona: Persona, plan: ReplyPlan, signal: TurnSignal, surfaceClass: SurfaceClass, pictures: readonly LlmImagePart[] = [], cutAfterMemory = false, topicBlock = "", identityName?: string, languageLine = "", scheduledPreviousResult?: string, person?: PersonRow, voiceAllowed = false): LlmMessage[] {
+export interface AssembledPrompt { messages: LlmMessage[]; blocks: PromptBlock[]; dropped: SelectResult["dropped"] }
+
+const INTERRUPTED_GUIDANCE = "About the part of your last reply the person did not hear: they cut in while you were speaking it. First decide which ONE case their words are, then follow only that case, and always say something. STOP: they asked you to stop, said goodbye or turned the subject down. Answer them and do not go back to what you were saying. SKIP: they want you to get to the point or move on. Give only the point or the next step, in one sentence, and do not repeat what they heard. FIX: they corrected you or gave new facts. Give a new, shorter answer and do not finish the old one. ABOUT: they asked about what you were saying. Answer in one short sentence, then carry on with your reply from where they stopped hearing it, in your own words. OTHER: they asked or said something unrelated. Answer only that, then add one statement (not a question) that you can finish what you were saying. Never repeat what they already heard.";
+const VOICE_OPENER_NOTE = "A short reaction may already have been said aloud, so do not open with one (no Oh no, Hmm, Sure, Great); start with your answer.";
+const CAMERA_GUIDANCE = "About the camera look above: say only what it says, name only the people listed as recognized and never name anyone else from how they look, and when it does not cover the question say you cannot see that. Mention it only when it helps.";
+
+export function contextToMessages(...args: Parameters<typeof assembleTurnPrompt>): LlmMessage[] {
+  return assembleTurnPrompt(...args).messages;
+}
+
+/** PROMPT-BUDGET-01: the one assembler. Optional blocks register in promptModules.ts; only those that apply to this turn are rendered, within the surface's token budget. `blocks` lists what was sent, for the budget table. */
+export function assembleTurnPrompt(context: readonly ContextItem[], utterance: string, persona: Persona, plan: ReplyPlan, signal: TurnSignal, surfaceClass: SurfaceClass, pictures: readonly LlmImagePart[] = [], cutAfterMemory = false, topicBlock = "", identityName?: string, languageLine = "", scheduledPreviousResult?: string, person?: PersonRow, voiceAllowed = false): AssembledPrompt {
   // VISION-02c: pictures ride with the person's raw words on the final
   // user message; the labelled text section never replaces the image parts.
   const windowItems = context.filter((item) => item.source === "window");
@@ -262,6 +274,8 @@ export function contextToMessages(context: readonly ContextItem[], utterance: st
   // prompt never promises a length the token budget can't back.
   const promptSurfaceClass: SurfaceClass = promptSurfaceClassFor(surfaceClass, plan.age_band);
 
+  const blocks: PromptBlock[] = [];
+  const addBlock = (id: string, zone: PromptBlock["zone"], text: string) => { if (text) blocks.push({ id, zone, text, tokens: estimateTokens(text) }); };
   const messages: LlmMessage[] = [];
   const stableContextLines = stable.length > 0 ? `\n\n${stable.map(renderContextLine).join("\n")}` : "";
   // PREFIX-ROLE-01 (dev.md "PREFIX-ROLE-01: moving the stable message's
@@ -275,7 +289,33 @@ export function contextToMessages(context: readonly ContextItem[], utterance: st
   // I18N-C1: the fixed language line closes the stable prefix (after the persona sections and the topic block), ahead of the stable context lines. turnNext.ts decides it once per turn; "" for every English locale and every turn that is not a written adult one, and a bare turn never reaches this function.
   // COMP-07 (RULES.md rule 14, second exception): the written chat voice block closes the instructions, rebuilt from this turn's companion. `voiceAllowed` is false for system-task turns; Code, search and tool calls never reach this function.
   const voice = voiceAllowed && surfaceClass === "written" && !persona.impression_brief && getHouseholdSettingValue("chat.companion_tone") === true ? companionVoiceBlock(persona) : null;
-  messages.push({ role: "system", content: `${buildStablePrefix(persona, promptSurfaceClass, topicBlock, identityName, person)}${languageLine ? `\n\n${languageLine}` : ""}${stableContextLines}${voice ? `\n\n${voice}` : ""}` });
+  const systemText = `${buildStablePrefix(persona, promptSurfaceClass, topicBlock, identityName, person)}${languageLine ? `\n\n${languageLine}` : ""}${stableContextLines}${voice ? `\n\n${voice}` : ""}`;
+  messages.push({ role: "system", content: systemText });
+  for (const part of stablePrefixParts(persona, promptSurfaceClass, identityName)) addBlock(part.id, "system", part.text);
+  addBlock("persona-impression", "system", persona.impression_brief ?? "");
+  addBlock("topic-block", "system", topicBlock);
+  addBlock("language-line", "system", languageLine);
+  addBlock("stable-context", "system", stableContextLines.trim());
+  addBlock("companion-tone", "system", voice ?? "");
+  // PROMPT-BUDGET-01: which optional blocks apply to this turn. Unregistered items keep their old behavior.
+  const intent = promptIntentFor(context, utterance, plan, signal, promptSurfaceClass === "written" ? "written" : "spoken");
+  const candidates: Candidate[] = [];
+  for (const item of volatile) {
+    const module = CONTEXT_ITEM_MODULES.find((m) => m.id === item.id);
+    if (module) candidates.push({ id: item.id, text: item.text, module });
+  }
+  const hasSelfFacts = candidates.some((c) => c.id === "self-facts");
+  const selfRules = INSTRUCTION_MODULES.find((m) => m.id === "self-report-rules")!;
+  const cameraRules = INSTRUCTION_MODULES.find((m) => m.id === "camera-guidance")!;
+  if (hasSelfFacts) candidates.push({ id: selfRules.id, text: SELF_REPORT_RULES, module: selfRules });
+  const registered = new Set(candidates.map((c) => c.id));
+  const baseTokens = estimateTokens(systemText) + volatile.filter((item) => !registered.has(item.id)).reduce((n, item) => n + estimateTokens(item.text), 0) + estimateTokens(utterance) + 120;
+  const selection = selectModules(candidates, intent, baseTokens, PROMPT_BUDGET_TOKENS[intent.surface]);
+  const keptItem = (item: ContextItem) => !registered.has(item.id) || selection.kept.has(item.id);
+  const dropped = [...selection.dropped];
+  const camera = volatile.some((item) => item.source === "camera" && keptItem(item));
+  if (camera) candidates.push({ id: cameraRules.id, text: CAMERA_GUIDANCE, module: cameraRules });
+
   // The window already alternates user/assistant/tool roles correctly
   // (buildConversationWindow()'s own job); this machine never rebuilds
   // that ordering, only replays the window's own roles verbatim.
@@ -291,12 +331,20 @@ export function contextToMessages(context: readonly ContextItem[], utterance: st
   const memoryBlock = promptSurfaceClass === "written" ? renderMemoryBlockWritten(memoryItems) : renderMemoryBlock(memoryItems);
   const memoryDataLines = episodeItems.map(renderDataContextLine);
   const dataLines = [
-    ...toolAndPageItems.map(renderDataContextLine),
-    ...otherDataItems.map(renderDataContextLine),
+    ...toolAndPageItems.filter(keptItem).map(renderDataContextLine),
+    ...otherDataItems.filter(keptItem).map(renderDataContextLine),
   ];
   const clockLines = clockItems.map(renderContextLine);
   let userContent = "Context for this turn (background data first; the person's words follow):";
   if (scheduledPreviousResult !== undefined) userContent += `\n\nThis is a recurring scheduled check. Its previously delivered result was:\n${scheduledPreviousResult}\nCompare the current facts with that result. If nothing materially changed, answer with exactly this machine-readable marker and no other text: <scheduled-unchanged>. If something changed, give the updated result normally. If you cannot tell whether anything changed, give a normal answer explaining the uncertainty.`;
+  addBlock("scheduled-check", "turn", scheduledPreviousResult !== undefined ? userContent : "");
+  addBlock("memory", "turn", memoryBlock ?? "");
+  addBlock("episodes", "turn", memoryDataLines.join("\n\n"));
+  if (!cutAfterMemory) {
+    for (const item of [...toolAndPageItems, ...otherDataItems].filter(keptItem)) addBlock(item.id, "turn", renderDataContextLine(item));
+    addBlock("clock", "turn", clockLines.join("\n"));
+    addBlock("opening", "turn", openingItems.map((item) => item.text).join("\n"));
+  }
   if (memoryBlock) userContent += `\n\n${memoryBlock}`;
   if (memoryDataLines.length > 0) userContent += `\n\nEarlier conversation records:\n${memoryDataLines.join("\n\n")}`;
   if (!cutAfterMemory && dataLines.length > 0) userContent += `\n\nOther labelled context:\n${dataLines.join("\n\n")}`;
@@ -304,22 +352,27 @@ export function contextToMessages(context: readonly ContextItem[], utterance: st
   // NAT-07b: one optional labelled block beside the clock, in the volatile message only (rule 4).
   if (!cutAfterMemory && openingItems.length > 0) userContent += `\n\nOpening this conversation:\n${openingItems.map((item) => item.text).join("\n")}`;
   if (!cutAfterMemory) {
-    userContent += `\n\nHow to answer this one: ${planLineForTurnMachine(plan, signal, promptSurfaceClass, persona.engagement)}`;
+    const planLine = planLineForTurnMachine(plan, signal, promptSurfaceClass, persona.engagement);
+    addBlock("plan-line", "turn", planLine);
+    userContent += `\n\nHow to answer this one: ${planLine}`;
     // VOICE-OPENER-01: a short reaction or thinking sound may already have been spoken to the person, so the reply starts with its substance.
-    if (promptSurfaceClass === "spoken") userContent += "\n\nA short reaction or thinking sound may already have been said aloud before your reply, so do not begin with one yourself (no Oh no, Hmm, Sure or Great as an opener); start with what you have to say.";
+    if (promptSurfaceClass === "spoken") addBlock("voice-opener", "turn", VOICE_OPENER_NOTE);
+    if (promptSurfaceClass === "spoken") userContent += `\n\n${VOICE_OPENER_NOTE}`;
     // SELF-01: the self facts are the only source for claims about yourself; the instruction sits outside the data wrapper.
-    if (context.some((item) => item.id === "self-facts")) userContent += `\n\n${SELF_REPORT_RULES}`;
+    if (selection.kept.has("self-report-rules")) { addBlock("self-report-rules", "turn", SELF_REPORT_RULES); userContent += `\n\n${SELF_REPORT_RULES}`; }
     // ROBOT-VISION-01: the guidance for the camera block sits here, outside the untrusted data wrapper, so it is read as an instruction.
-    if (context.some((item) => item.source === "camera")) userContent += "\n\nAbout the camera look above: it is all the robot knows about what it can see. Say only what it says, never claim to see more, name only the people listed as recognized and never name anyone else from how they look, and when it shows nothing or does not cover the question, say plainly that you cannot see that. Mention it only when it helps the answer.";
+    if (camera) { addBlock("camera-guidance", "turn", CAMERA_GUIDANCE); userContent += `\n\n${CAMERA_GUIDANCE}`; }
     // DUPLEX-06: the guidance sits outside the data wrapper too, so it is read as an instruction.
+    if (context.some((item) => item.source === "interrupted")) addBlock("interrupted-guidance", "turn", INTERRUPTED_GUIDANCE);
     if (context.some((item) => item.source === "interrupted")) userContent += "\n\nAbout the part of your last reply the person did not hear: they cut in while you were speaking it. First decide which ONE case their words are, then follow only that case, and always say something. STOP: they asked you to stop, said goodbye or turned the subject down. Answer them and do not go back to what you were saying. SKIP: they want you to get to the point or move on. Give only the point or the next step, in one sentence, and do not repeat what they heard. FIX: they corrected you or gave new facts. Give a new, shorter answer and do not finish the old one. ABOUT: they asked about what you were saying. Answer in one short sentence, then carry on with your reply from where they stopped hearing it, in your own words. OTHER: they asked or said something unrelated. Answer only that, then add one statement (not a question) that you can finish what you were saying. Never repeat what they already heard.";
     // memory-r4 B2: a standing instruction ("keep answers short") is repeated right before the words, where a long prompt keeps it in force.
     const standing = context.filter((item) => item.standing).map((item) => `- ${item.text.replace(STANDING_PREFIX, "")}`);
+    addBlock("standing", "turn", standing.join("\n"));
     if (standing.length > 0) userContent += `\n\nStanding instructions, obey them in this reply:\n${standing.join("\n")}`;
     userContent += `\n\nThe person's words:\n${utterance}`;
   }
   messages.push(pictures.length > 0 ? { role: "user", content: userContent, images: [...pictures] } : { role: "user", content: userContent });
-  return messages;
+  return { messages, blocks, dropped };
 }
 
 /** THIN-7C (bare mode): one plain system prompt, the window's own turns in

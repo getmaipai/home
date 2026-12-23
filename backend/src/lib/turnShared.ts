@@ -376,20 +376,28 @@ export function buildStablePrefix(persona: Persona = DEFAULT_PERSONA, surfaceCla
 }
 
 function stablePrefixBody(persona: Persona, surfaceClass: SurfaceClass, identityName?: string): string {
-  const body = stablePrefixCore(persona, surfaceClass, identityName);
+  const body = stablePrefixParts(persona, surfaceClass, identityName).map((p) => p.text).join(" ");
   return persona.impression_brief ? `${body} ${persona.impression_brief}` : body;
 }
 
-function stablePrefixCore(persona: Persona, surfaceClass: SurfaceClass, identityName?: string): string {
+/** PROMPT-BUDGET-01: the stable prefix as labelled parts (joined with one space, byte-identical to the former single string), so the prompt budget table can show what each part costs. */
+export function stablePrefixParts(persona: Persona, surfaceClass: SurfaceClass, identityName?: string): { id: string; text: string }[] {
   if (surfaceClass === "written") {
-    const base = `${identityLine(persona, identityName)} ${stableSuffixFor("written")} ${WRITTEN_ANSWER_GUIDANCE}`;
+    const parts = [
+      { id: "identity", text: identityLine(persona, identityName) },
+      { id: "surface-suffix", text: stableSuffixFor("written") },
+      { id: "written-guidance", text: WRITTEN_ANSWER_GUIDANCE },
+    ];
     const voiceSection = capSection(composePersonaPrompt(persona, "written"), MAX_WRITTEN_VOICE_SECTION_CHARS);
-    return voiceSection.length > 0 ? `${base} ${voiceSection}` : base;
+    return voiceSection.length > 0 ? [...parts, { id: "persona-voice", text: voiceSection }] : parts;
   }
-  const companionSection = capSection(composePersonaPrompt(persona, surfaceClass), MAX_COMPANION_SECTION_CHARS);
-  const rulesSection = capSection(INFORMATION_HANDLING_POLICY, MAX_RULES_SECTION_CHARS);
-  const naturalnessSection = capSection(NATURALNESS_POLICY, MAX_NATURALNESS_SECTION_CHARS);
-  return `${identityLine(persona, identityName)} ${stableSuffixFor(surfaceClass)} ${companionSection} ${rulesSection} ${naturalnessSection}`;
+  return [
+    { id: "identity", text: identityLine(persona, identityName) },
+    { id: "surface-suffix", text: stableSuffixFor(surfaceClass) },
+    { id: "persona-voice", text: capSection(composePersonaPrompt(persona, surfaceClass), MAX_COMPANION_SECTION_CHARS) },
+    { id: "information-rules", text: capSection(INFORMATION_HANDLING_POLICY, MAX_RULES_SECTION_CHARS) },
+    { id: "naturalness", text: capSection(NATURALNESS_POLICY, MAX_NATURALNESS_SECTION_CHARS) },
+  ];
 }
 
 // A `routing.patterns` entry is a literal string with at most one `*`
