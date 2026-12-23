@@ -2276,6 +2276,11 @@ msgid "A saved sound to start from. Pick it again to clear it."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:76
+msgid "A school letter, a medicine label or a timetable. The photo is read here and not kept."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2147
 msgid "setting.search.web_sources.option.ddgs"
 msgstr ""
@@ -2548,7 +2553,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/memory/MemoryReview.tsx:62
 #: src/apps/notes/NoteSuggestions.tsx:63
-#: src/apps/reminders/RoutineDraftView.tsx:82
+#: src/apps/reminders/RoutineDraftView.tsx:99
 #: src/apps/scheduled/PersonalWatchRows.tsx:106
 msgid "Accept"
 msgstr ""
@@ -2559,12 +2564,12 @@ msgid "Accept \"{text}\""
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:88
+#: src/apps/reminders/RoutineDraftView.tsx:105
 msgid "Accept all"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:82
+#: src/apps/reminders/RoutineDraftView.tsx:99
 msgid "Accept: {title}"
 msgstr ""
 
@@ -6667,6 +6672,11 @@ msgid "setting.search.wayback_fallback.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:92
+msgid "Check this date"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2179
 msgid "setting.status.internet_probe.enabled.label"
 msgstr ""
@@ -10656,7 +10666,7 @@ msgid "date unavailable"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:78
+#: src/apps/reminders/RoutineDraftView.tsx:95
 #: src/apps/settings/CameraAlertsSettings.tsx:57
 #: src/apps/settings/CameraAlertsSettings.tsx:57
 msgid "Days"
@@ -11205,7 +11215,7 @@ msgid "Describe a change"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:56
+#: src/apps/reminders/RoutineDraftView.tsx:65
 #: src/apps/reminders/TaskSchedulesView.tsx:54
 msgid "Describe a routine"
 msgstr ""
@@ -11287,7 +11297,7 @@ msgid "Describe what you want changed. The original stays."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:59
+#: src/apps/reminders/RoutineDraftView.tsx:68
 msgid "Describe your routine"
 msgstr ""
 
@@ -11512,7 +11522,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/memory/MemoryReview.tsx:65
-#: src/apps/reminders/RoutineDraftView.tsx:83
+#: src/apps/reminders/RoutineDraftView.tsx:100
 #: src/apps/settings/ReferenceLibrarySettings.tsx:232
 #: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
 msgid "Discard"
@@ -11524,7 +11534,7 @@ msgid "Discard \"{text}\""
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:89
+#: src/apps/reminders/RoutineDraftView.tsx:106
 msgid "Discard all"
 msgstr ""
 
@@ -11534,7 +11544,7 @@ msgid "Discard changes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:83
+#: src/apps/reminders/RoutineDraftView.tsx:100
 msgid "Discard: {title}"
 msgstr ""
 
@@ -11919,7 +11929,7 @@ msgid "Draft a reply: {item}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:62
+#: src/apps/reminders/RoutineDraftView.tsx:72
 #: src/apps/scheduled/PersonalWatchRows.tsx:99
 msgid "Draft it"
 msgstr ""
@@ -12669,7 +12679,7 @@ msgid "setting.generation.video.adult_adapters.option.allowed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:60
+#: src/apps/reminders/RoutineDraftView.tsx:69
 msgid "Every school morning at 7:15 remind Mia to pack her bag; Fridays also remind about library books."
 msgstr ""
 
@@ -13724,7 +13734,7 @@ msgid "setting.generation.picture_quick_model.option.ernie"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:74
+#: src/apps/reminders/RoutineDraftView.tsx:90
 msgid "For"
 msgstr ""
 
@@ -14072,6 +14082,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:417
 msgid "From 0:00"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:74
+#: src/apps/reminders/RoutineDraftView.tsx:75
+msgid "From a photo"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -21577,7 +21593,7 @@ msgid "Memory used by the whole system."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:76
+#: src/apps/reminders/RoutineDraftView.tsx:93
 msgid "Message"
 msgstr ""
 
@@ -21602,7 +21618,7 @@ msgid "setting.coding.person.message_minutes.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:76
+#: src/apps/reminders/RoutineDraftView.tsx:93
 msgid "Message of entry"
 msgstr ""
 
@@ -24340,7 +24356,7 @@ msgid "Nothing answered in the last 7 days."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:64
+#: src/apps/reminders/RoutineDraftView.tsx:80
 msgid "Nothing came back to review. Nothing was saved. Add the times and days and try again."
 msgstr ""
 
@@ -25493,6 +25509,11 @@ msgid "Only me"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:92
+msgid "Only on {date}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/reminders/TaskSchedulesView.tsx:68
 msgid "Only on one date"
 msgstr ""
@@ -26475,7 +26496,7 @@ msgid "Person"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:74
+#: src/apps/reminders/RoutineDraftView.tsx:90
 msgid "Person for entry"
 msgstr ""
 
@@ -37753,7 +37774,7 @@ msgid "This frees {size}. Models can be installed again, and caches rebuild when
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:67
+#: src/apps/reminders/RoutineDraftView.tsx:83
 msgid "This is a draft. Nothing is saved until you accept it. Change anything first."
 msgstr ""
 
@@ -38171,7 +38192,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmEditor.tsx:77
 #: src/apps/clock/AlarmEditor.tsx:78
-#: src/apps/reminders/RoutineDraftView.tsx:73
+#: src/apps/reminders/RoutineDraftView.tsx:89
 #: src/apps/reminders/TaskSchedulesView.tsx:67
 msgid "Time"
 msgstr ""
@@ -38182,7 +38203,7 @@ msgid "Time estimate unavailable"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:73
+#: src/apps/reminders/RoutineDraftView.tsx:89
 msgid "Time of entry"
 msgstr ""
 
@@ -38235,7 +38256,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/MusicCardView.tsx:106
-#: src/apps/reminders/RoutineDraftView.tsx:72
+#: src/apps/reminders/RoutineDraftView.tsx:88
 #: src/apps/scheduled/PersonalWatchRows.tsx:31
 #: src/shell/pages/MusicComposer.tsx:303
 #: src/shell/pages/MusicComposer.tsx:304
@@ -38250,7 +38271,7 @@ msgid "Title (optional)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:72
+#: src/apps/reminders/RoutineDraftView.tsx:88
 msgid "Title of entry"
 msgstr ""
 

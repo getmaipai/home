@@ -1,12 +1,14 @@
 // HOME-06: describe a routine in plain words, review the draft as editable rows, accept or discard. Drafting saves nothing;
 // accepting a row posts to the same /api/turn-schedules endpoint a hand-made task uses, so its limits and age rules apply.
 import { i18n } from "@lingui/core";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Checkbox } from "@maipai/ui/src/ui/checkbox";
 import { Input } from "@maipai/ui/src/ui/input";
 import { Textarea } from "@maipai/ui/src/ui/textarea";
 import { api, type RoutineEntry } from "@/lib/api";
+import { photoUploadsEnabledForBand } from "@/apps/chat/photoUploadAccess";
 import { useHubMutation } from "@/lib/useHubMutation";
 import { SCHEDULE_DAYS, dayName } from "./scheduleDays";
 import { GrantChecklist, NO_GRANTS, grantsBody, type GrantPick } from "./TaskGrants";
@@ -29,37 +31,51 @@ export function RoutineDraftView({ onChanged }: { onChanged: () => void }) {
   const [warnings, setWarnings] = useState<string[]>([]);
   const [empty, setEmpty] = useState(false);
   const [grantPick, setGrantPick] = useState<GrantPick>(NO_GRANTS);
-  const draft = useHubMutation({
-    verb: "draft the routine",
-    mutationFn: () => api.draftRoutine(words.trim()),
-    onSuccess: (result) => {
-      const entries = Array.isArray(result?.entries) ? result.entries : [];
-      setRows(entries.map((entry, key) => ({ ...entry, days: Array.isArray(entry.days) ? entry.days : [], message: entry.message ?? "", key })));
-      setWarnings(Array.isArray(result?.warnings) ? result.warnings : []);
-      setEmpty(entries.length === 0);
-    },
-  });
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 60_000 });
+  const personId = me.data?.id;
+  const settings = useQuery({ queryKey: ["settings-values", `person:${personId}`], queryFn: () => api.settingsValues(`person:${personId}`), enabled: Boolean(personId) });
+  const photoSetting = Array.isArray(settings.data) ? settings.data.find((setting) => setting.key === "chat.photo_uploads") : undefined;
+  // The same gate as chat uploads: an adult with the photo setting on. Anything not loaded yet or unknown hides the button.
+  const photosOn = me.data?.age_band === "adult" && photoUploadsEnabledForBand(me.data.age_band, photoSetting);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const showDraft = (result: { entries?: RoutineEntry[]; warnings?: string[] } | undefined) => {
+    const entries = Array.isArray(result?.entries) ? result.entries : [];
+    setRows(entries.map((entry, key) => ({ ...entry, days: Array.isArray(entry.days) ? entry.days : [], message: entry.message ?? "", key })));
+    setWarnings(Array.isArray(result?.warnings) ? result.warnings : []);
+    setEmpty(entries.length === 0);
+  };
+  const draft = useHubMutation({ verb: "draft the routine", mutationFn: () => api.draftRoutine(words.trim()), onSuccess: showDraft });
+  const photoDraft = useHubMutation({ verb: "draft the routine", mutationFn: (file: File) => api.draftRoutinePhoto(file), onSuccess: showDraft });
   const accept = useHubMutation({
     verb: "save the routine",
     mutationFn: async (chosen: Row[]) => {
       const saved: number[] = [];
       for (const row of chosen) {
         const days = row.days.map((day) => DAY_KEYS.indexOf(day) + 1).filter((day) => day > 0).sort();
-        try { await api.createTurnSchedule({ text: routineEntryText(row), time: row.time, days, ...(grantsBody(grantPick) ? { grants: grantsBody(grantPick) } : {}) }); saved.push(row.key); } catch (error) { if (saved.length === 0) throw error; break; }
+        // A row for one date (from a photo) is saved for that date only, the same as "Only on one date" by hand.
+        const when = row.date ? { once_at: new Date(`${row.date}T${row.time}`).toISOString() } : { time: row.time, days };
+        try { await api.createTurnSchedule({ text: routineEntryText(row), ...when, ...(grantsBody(grantPick) ? { grants: grantsBody(grantPick) } : {}) }); saved.push(row.key); } catch (error) { if (saved.length === 0) throw error; break; }
       }
       return saved;
     },
     onSuccess: (saved) => { setRows((current) => current.filter((row) => !saved.includes(row.key))); if (saved.length > 0) onChanged(); },
   });
   const change = (key: number, patch: Partial<RoutineEntry>) => setRows((current) => current.map((row) => row.key === key ? { ...row, ...patch } : row));
-  const busy = draft.busy || accept.busy;
+  const busy = draft.busy || photoDraft.busy || accept.busy;
   return <section className="grid gap-3 border-b p-4" aria-label={i18n._({ id: "Describe a routine", message: "Describe a routine" })}>
     <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); if (words.trim()) void draft.run(undefined); }}>
       <label className="grid gap-1">
         <span>{i18n._({ id: "Describe your routine", message: "Describe your routine" })}</span>
         <Textarea value={words} maxLength={1000} placeholder={i18n._({ id: "Every school morning at 7:15 remind Mia to pack her bag; Fridays also remind about library books.", message: "Every school morning at 7:15 remind Mia to pack her bag; Fridays also remind about library books." })} onChange={(event) => setWords(event.target.value)} />
       </label>
-      <div><Button type="submit" disabled={busy || !words.trim()}>{i18n._({ id: "Draft it", message: "Draft it" })}</Button></div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" disabled={busy || !words.trim()}>{i18n._({ id: "Draft it", message: "Draft it" })}</Button>
+        {photosOn ? <>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => fileInput.current?.click()}>{i18n._({ id: "From a photo", message: "From a photo" })}</Button>
+          <Input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/heic" className="sr-only" tabIndex={-1} aria-label={i18n._({ id: "From a photo", message: "From a photo" })} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void photoDraft.run(file); }} />
+          <span className="text-supporting text-muted-foreground">{i18n._({ id: "A school letter, a medicine label or a timetable. The photo is read here and not kept.", message: "A school letter, a medicine label or a timetable. The photo is read here and not kept." })}</span>
+        </> : null}
+      </div>
     </form>
     {empty ? <p role="status" className="m-0 text-muted-foreground">{i18n._({ id: "Nothing came back to review. Nothing was saved. Add the times and days and try again.", message: "Nothing came back to review. Nothing was saved. Add the times and days and try again." })}</p> : null}
     {warnings.map((warning) => <p key={warning} role="status" className="m-0 text-supporting text-muted-foreground">{warning}</p>)}
@@ -73,6 +89,7 @@ export function RoutineDraftView({ onChanged }: { onChanged: () => void }) {
             <label className="grid gap-1"><span>{i18n._({ id: "Time", message: "Time" })}</span><Input type="time" aria-label={i18n._({ id: "Time of entry", message: "Time of entry" })} value={row.time} onChange={(event) => change(row.key, { time: event.target.value })} /></label>
             <label className="grid gap-1"><span>{i18n._({ id: "For", message: "For" })}</span><Input aria-label={i18n._({ id: "Person for entry", message: "Person for entry" })} maxLength={60} value={row.person ?? ""} onChange={(event) => change(row.key, { person: event.target.value })} /></label>
           </div>
+          {row.date ? <p className="m-0 text-supporting text-muted-foreground">{i18n._({ id: "Only on {date}", message: "Only on {date}", values: { date: row.date } })}{row.check_date ? <> · <strong>{i18n._({ id: "Check this date", message: "Check this date" })}</strong></> : null}</p> : null}
           <label className="grid gap-1"><span>{i18n._({ id: "Message", message: "Message" })}</span><Input aria-label={i18n._({ id: "Message of entry", message: "Message of entry" })} maxLength={400} value={row.message} onChange={(event) => change(row.key, { message: event.target.value })} /></label>
           <fieldset className="m-0 flex flex-wrap gap-3 border-0 p-0">
             <legend className="mb-1">{i18n._({ id: "Days", message: "Days" })}</legend>

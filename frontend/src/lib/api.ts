@@ -52,7 +52,7 @@ export type TurnSchedule = { id: string; text: string; once_at: string | null; t
 export type TurnSchedules = { tasks: TurnSchedule[]; can_run: boolean };
 export type Errand = { id: string; goal: string; status: "working" | "waiting" | "paused" | "done" | "stopped" | "failed"; step: "look" | "compare" | "ask" | "finish"; plan: string[] | null; plan_progress: number | null; result: string | null; question: string | null; choices: { title: string; detail?: string; url: string }[]; sources: { title: string; url: string }[]; link: string | null; error: string | null; call_sheet: { phone: string | null; tel: string | null; hours: string; script: string; outcome: string | null } | null; created_at: string; companion_id?: string | null; step_times?: (string | null)[]; questions?: { question: string; asked_at: string; answer: string | null; answered_at: string | null }[]; updated_at?: string };
 export type PriceWatch = { id: string; url: string; label: string | null; below: number; currency: string | null; status: "confirming" | "watching" | "reached" | "stuck"; paused: boolean; price: number | null; checked_at: string | null; error: string | null; companion_id?: string | null };
-export type RoutineEntry = { title: string; message: string; days: string[]; time: string; person?: string; kind: "reminder" | "turn" };
+export type RoutineEntry = { title: string; message: string; days: string[]; time: string; person?: string; kind: "reminder" | "turn"; date?: string; check_date?: boolean };
 export type RoutineDraft = { entries: RoutineEntry[]; warnings: string[] };
 export type TaskGrantInput = { kind: string; uses?: number; expires_days?: number; scope_note?: string };
 export type TaskGrantKinds = { kinds: { kind: string; label: string; undoable: boolean }[]; default_uses: number; default_days: number };
@@ -1360,6 +1360,7 @@ export const api = {
   removePriceWatch: (id: string) => request<{ ok: boolean }>(`/api/price-watches/${encodeURIComponent(id)}`, { method: "DELETE" }),
   pausePriceWatch: (id: string, paused: boolean) => request<{ ok: true }>(`/api/price-watches/${encodeURIComponent(id)}/pause`, { method: "POST", body: JSON.stringify({ paused }) }),
   runPriceWatch: (id: string) => request<PriceWatch>(`/api/price-watches/${encodeURIComponent(id)}/run`, { method: "POST" }),
+  draftRoutinePhoto: (file: File) => { const form = new FormData(); form.append("file", file); return request<RoutineDraft>("/api/routines/draft-photo", { method: "POST", body: form }); },
   draftRoutine: (text: string) => request<RoutineDraft>("/api/routines/draft", { method: "POST", body: JSON.stringify({ text }) }),
   turnSchedules: () => request<TurnSchedules>("/api/turn-schedules"),
   createTurnSchedule: (body: TurnScheduleCreate) => request<TurnSchedule>("/api/turn-schedules", { method: "POST", body: JSON.stringify(body) }),

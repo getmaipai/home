@@ -92,3 +92,68 @@ test("the text a row saves", () => {
   expect(routineEntryText({ ...ENTRY, kind: "turn", message: "Read the weather." })).toBe("Read the weather. (for Mia)");
   expect(routineEntryText({ ...ENTRY, message: "x".repeat(600) }).length).toBe(500);
 });
+
+// HOME-06 photo half: "From a photo" is offered only when the person's photo uploads are on.
+function hubWithPhotos(photoDraft: unknown, uploadsOn = true) {
+  const calls: { url: string; init?: RequestInit }[] = [];
+  globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (url.includes("/api/chat-folders")) return Promise.resolve(Response.json([]));
+    if (url.includes("/api/auth/me")) return Promise.resolve(Response.json({ id: "p1", age_band: "adult" }));
+    if (url.includes("/api/settings?")) return Promise.resolve(Response.json([{ key: "chat.photo_uploads", value: uploadsOn, source: "self" }]));
+    if (url.includes("/api/routines/draft-photo")) return Promise.resolve(Response.json(photoDraft));
+    return Promise.resolve(Response.json({}));
+  }) as unknown as typeof fetch;
+  return calls;
+}
+const pickPhoto = (view: ReturnType<typeof renderWithQueryClient>) => {
+  fireEvent.click(view.getByRole("button", { name: "Describe a routine" }));
+  return view.findByLabelText("From a photo").then((input) => fireEvent.change(input, { target: { files: [new File([new Uint8Array([1, 2, 3])], "letter.png", { type: "image/png" })] } }));
+};
+
+test("the From a photo button is hidden when photo uploads are off or unknown", async () => {
+  hubWithPhotos({}, false);
+  const view = renderWithQueryClient(<TaskSchedulesView data={{ tasks: [], can_run: true }} onChanged={() => {}} />);
+  fireEvent.click(view.getByRole("button", { name: "Describe a routine" }));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(view.queryByLabelText("From a photo")).toBeNull();
+  cleanup();
+  fakeHub({});
+  const bare = renderWithQueryClient(<TaskSchedulesView data={{ tasks: [], can_run: true }} onChanged={() => {}} />);
+  fireEvent.click(bare.getByRole("button", { name: "Describe a routine" }));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(bare.queryByLabelText("From a photo")).toBeNull();
+});
+
+test("a photo is sent as a form, the draft shows rows, a flagged date says check this date, and nothing is saved", async () => {
+  const calls = hubWithPhotos({ entries: [{ ...ENTRY, title: "Trip", date: "2027-04-03", check_date: true, days: ["sat"] }], warnings: ["1 date was in the past, so it was left out."] });
+  const view = renderWithQueryClient(<TaskSchedulesView data={{ tasks: [], can_run: true }} onChanged={() => {}} />);
+  await pickPhoto(view);
+  await waitFor(() => expect(view.getByDisplayValue("Trip")).toBeTruthy());
+  expect(view.getByText("Check this date")).toBeTruthy();
+  expect(view.getByText(/in the past/)).toBeTruthy();
+  const sent = calls.find((c) => c.url.includes("/api/routines/draft-photo"))!;
+  expect(sent.init?.body).toBeInstanceOf(FormData);
+  expect(calls.some((c) => c.url.includes("/api/turn-schedules") && c.init?.method === "POST")).toBe(false);
+});
+
+test("accepting a dated row saves it for that one date", async () => {
+  const calls = hubWithPhotos({ entries: [{ ...ENTRY, title: "Trip", date: "2027-04-03", days: ["sat"] }], warnings: [] });
+  const view = renderWithQueryClient(<TaskSchedulesView data={{ tasks: [], can_run: true }} onChanged={() => {}} />);
+  await pickPhoto(view);
+  await waitFor(() => expect(view.getByDisplayValue("Trip")).toBeTruthy());
+  fireEvent.click(view.getByRole("button", { name: "Accept: Trip" }));
+  await waitFor(() => expect(calls.some((c) => c.url.includes("/api/turn-schedules") && c.init?.method === "POST")).toBe(true));
+  const body = JSON.parse(String(calls.find((c) => c.url.includes("/api/turn-schedules") && c.init?.method === "POST")!.init!.body)) as Record<string, unknown>;
+  expect(body.once_at).toBe(new Date("2027-04-03T07:15").toISOString());
+  expect(body.days).toBeUndefined();
+});
+
+test("an empty {} photo reply shows plain words and no rows", async () => {
+  hubWithPhotos({});
+  const view = renderWithQueryClient(<TaskSchedulesView data={{ tasks: [], can_run: true }} onChanged={() => {}} />);
+  await pickPhoto(view);
+  await waitFor(() => expect(view.getByText(/Nothing came back to review/)).toBeTruthy());
+  expect(view.queryByRole("button", { name: "Accept all" })).toBeNull();
+});
