@@ -5,12 +5,12 @@ import { eq } from "drizzle-orm";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 import { db } from "@/db";
-import { people } from "@/db/schema";
+import { people, settingsValues } from "@/db/schema";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { getDeviceState, getRobotMood, upsertDeviceState } from "@/lib/deviceStates";
 import { getDeviceById } from "@/lib/devices";
 import { __resetFamilyActivityForTests } from "@/lib/familyActivity";
-import { getDeviceSettingValue, setHouseholdSettingValue } from "@/lib/settings";
+import { __resetSettingsCacheForTests, getDeviceSettingValue, setHouseholdSettingValue } from "@/lib/settings";
 import { getRegistryKey } from "@/lib/settingsRegistry";
 import { contextNode } from "@/lib/turnMachine/nodes/context";
 import { withTurnDefaults } from "./turnMachine/turnStateDefaults";
@@ -47,7 +47,8 @@ describe("the care mood rule is a Home setting", () => {
     expect(getDeviceSettingValue(deviceId, "robot.mood.sad_after_days")).toBe(7);
     expect(getDeviceSettingValue(deviceId, "robot.mood.care")).toBe(true);
     expect(getDeviceSettingValue(deviceId, "robot.mood.neglect_below_plain")).toBe(false);
-    for (const key of ["robot.mood.care", "robot.mood.sad_after_days", "robot.mood.neglect_below_plain"]) {
+    expect(getDeviceSettingValue(deviceId, "robot.mood.care_from_talk")).toBe(true);
+    for (const key of ["robot.mood.care", "robot.mood.sad_after_days", "robot.mood.neglect_below_plain", "robot.mood.care_from_talk"]) {
       expect(getRegistryKey(key)).toMatchObject({ scope: "device", honoured_by: ["home", "bot"] });
     }
   });
@@ -72,6 +73,22 @@ describe("the reported mood", () => {
     expect(text).toContain("nobody has patted your head for 8 days");
     expect(text).toContain("no_care_days");
     expect(text).toContain("in your own words");
+  });
+
+  test("a conversation counts as care: the words say which care was last and that talking helps", async () => {
+    const { row, deviceId } = await robot();
+    upsertDeviceState(deviceId, { ...frame, mood: { level: "happy", reason: "cared_for", days_since_care: 0, sad_after_days: 7, last_care: "talk" } });
+    expect(await moodItem(row, "robot", deviceId, "how are you?")).toContain("someone talked with you today");
+    upsertDeviceState(deviceId, { ...frame, mood: { ...sad, last_care: "pet" } });
+    const text = await moodItem(row, "robot", deviceId, "why are you sad?");
+    expect(text).toContain("nobody has patted your head or talked with you for 8 days");
+    expect(text).toContain("A pat on the head or a conversation cheers you up");
+    // With the setting off, only pats are named.
+    db.insert(settingsValues).values({ scope: `device:${deviceId}`, key: "robot.mood.care_from_talk", value: JSON.stringify(false), setBy: null, hlc: "20261223T00000000000Z-test", source: "user", updatedAt: new Date().toISOString() }).run();
+    __resetSettingsCacheForTests();
+    const pats = await moodItem(row, "robot", deviceId, "why are you sad?");
+    expect(pats).toContain("nobody has patted your head for 8 days");
+    expect(pats).not.toContain("conversation");
   });
 
   test("reaches Home chat by the robot's name, with no device on the turn", async () => {

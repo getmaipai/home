@@ -679,7 +679,7 @@
     "selector": "boolean",
     "default": true,
     "label": "Mood from care",
-    "help": "The robot's resting face follows how it is cared for. A pat on the head cheers it up. Only shown for a robot that has a care mood.",
+    "help": "The robot's resting face follows how it is cared for. A pat on the head cheers it up, and so does talking with it. Only shown for a robot that has a care mood.",
     "copy": {
       "does": "Makes this robot look happy when cared for and sad when left alone a long time."
     },
@@ -701,9 +701,27 @@
     },
     "default": 7,
     "label": "Sad face after",
-    "help": "How many days with no pat on the head before this robot rests with a sad face. The first pat clears it.",
+    "help": "How many days with no care before this robot rests with a sad face. A pat on the head clears it, and so does a conversation when talking counts as care.",
     "copy": {
-      "does": "Sets how many days this robot can go without a pat on the head."
+      "does": "Sets how many days this robot can go without care."
+    },
+    "scope": "device",
+    "level": "basic",
+    "secret": false,
+    "lives_in": "robot.hello",
+    "honoured_by": [
+      "home",
+      "bot"
+    ]
+  },
+  {
+    "key": "robot.mood.care_from_talk",
+    "selector": "boolean",
+    "default": true,
+    "label": "Talking counts as care",
+    "help": "On by default: a conversation with this robot counts as care, like a pat on the head, a few times a day. Turn off to count only pats.",
+    "copy": {
+      "does": "Lets talking with this robot keep it from looking sad."
     },
     "scope": "device",
     "level": "basic",
