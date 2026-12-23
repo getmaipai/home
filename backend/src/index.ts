@@ -262,7 +262,7 @@ void import("@/lib/filter/ratingsSweep").then(({ runRatingsSweep }) => runRating
 // minute").
 ensureCoreJob("memory.embedding_retry", "every:1m");
 // HOME-08: edits made to a notes vault outside Home are caught by a debounced folder watcher plus an hourly hash sweep.
-// Rule 12 step 9: the transcript move job; it does nothing unless the household setting `coding.transcript_shadow` is on.
+// Rule 12 steps 9 and 11: the transcript move job; it runs while the household setting `coding.transcript_shadow` is on (the default).
 const transcriptMoveJob = startTranscriptMoveJob();
 let notesWatcher: { close(): void } | null = null;
 let notesWatcherClosed = false;

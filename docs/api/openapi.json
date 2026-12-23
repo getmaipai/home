@@ -79386,6 +79386,65 @@
         }
       }
     },
+    "/api/code/sessions/{id}/conversation": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "The chat that holds this session (old Code links redirect through it)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^csess-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The conversation that holds this session's workspace; one is made for a live session of an admitted adult that has none yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "conversation_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "conversation_id"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such session of yours, or it has no chat (a trashed session, another person's, or a child's)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/code/sessions/tiers": {
       "get": {
         "tags": [

@@ -14,6 +14,7 @@ import {
   CodingSessionError, createCodingSession, offeredCodingTiers, CreateCodingSessionInput, getCodingSession, listCodingSessions, setSessionMode, setSessionTier, codingSessionRefusal,
   CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened, requireCodingAccess, getSessionRow, listCodingEnvironments, DEFAULT_CODING_ENVIRONMENT_ID,
 } from "@/lib/codingSessions";
+import { workspaceConversationForSession } from "@/lib/codeWorkspaceConversations";
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { projectKeyOf } from "@/lib/codingProjectKey";
 import { getProjectNote, removeProjectNote, undoProjectNote } from "@/lib/codingProjectNotes";
@@ -103,6 +104,19 @@ codingSessionsRoutes.openapi(createR, async (c) => {
     if (!readiness.ready) return c.json({ error: readinessLineFor(readiness, isOwnerOrAdmin(person)) }, 409);
   }
   try { return c.json(createCodingSession(c.get("person"), c.req.valid("json")), 201); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+const conversationR = createRoute({
+  method: "get", path: "/{id}/conversation", tags: ["Code"], summary: "The chat that holds this session (old Code links redirect through it)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ conversation_id: z.string() }) } }, description: "The conversation that holds this session's workspace; one is made for a live session of an admitted adult that has none yet." },
+    ...errorResponses({ 401: "Not signed in", 404: "No such session of yours, or it has no chat (a trashed session, another person's, or a child's)" }),
+  },
+});
+codingSessionsRoutes.openapi(conversationR, (c) => {
+  const conversationId = workspaceConversationForSession(c.get("person"), c.req.valid("param").id);
+  return conversationId ? c.json({ conversation_id: conversationId }, 200) : c.json({ error: "That session has no chat. It may have been deleted." }, 404);
 });
 
 const listR = createRoute({

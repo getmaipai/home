@@ -232,7 +232,7 @@ function useBareCompareCanvas(target: CompareTarget | null) {
  * wiring table's remaining rows). `speakReplies: false` still holds -
  * no "stop speaking" control on screen yet. */
 
-function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: boolean, voiceOpen: boolean, onArtifactReady: (artifactId: string) => void, setDraftConversationId: (id: string | undefined) => void, retryWithCurrentCompanionRef: { current: boolean }, tryCompanionIdRef: { current: string | undefined }, voiceTimingShared: { sttMs: { current: number | undefined }; finalAt: { current: number | undefined }; turnId: { current: string | undefined }; socket: { current: SttSocket | null }; outcome: { current: SttTimingExtras | undefined } }, folderId?: string) {
+function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: boolean, voiceOpen: boolean, onArtifactReady: (artifactId: string) => void, setDraftConversationId: (id: string | undefined) => void, retryWithCurrentCompanionRef: { current: boolean }, tryCompanionIdRef: { current: string | undefined }, voiceTimingShared: { sttMs: { current: number | undefined }; finalAt: { current: number | undefined }; turnId: { current: string | undefined }; socket: { current: SttSocket | null }; outcome: { current: SttTimingExtras | undefined } }, folderId?: string, kindRef?: { current: "workspace" | undefined }) {
   const temporaryModeRef = useRef(temporaryNext);
   temporaryModeRef.current = temporaryNext;
   const voiceTurn = useChatVoiceTurnState();
@@ -440,7 +440,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
   // Send hold ChatThread keeps while that chat is opening.
   const [unopenableConversationId, setUnopenableConversationId] = useState<string | undefined>(undefined);
   const forgetUnopenableConversation = useCallback(() => setUnopenableConversationId(undefined), []);
-  const threadListAdapter = useMemo(() => createChatThreadListAdapter(person.display_name, { personId: person.id, incognito: temporaryNext, folderIdRef, onArchiveUnavailable, onSettingsLoaded: onConversationSettingsLoaded, onOpenFailed: setUnopenableConversationId }), [person.id, person.display_name, temporaryNext, onArchiveUnavailable, onConversationSettingsLoaded]);
+  const threadListAdapter = useMemo(() => createChatThreadListAdapter(person.display_name, { personId: person.id, incognito: temporaryNext, folderIdRef, kindRef, onArchiveUnavailable, onSettingsLoaded: onConversationSettingsLoaded, onOpenFailed: setUnopenableConversationId }), [person.id, person.display_name, temporaryNext, kindRef, onArchiveUnavailable, onConversationSettingsLoaded]);
   // SHELL-02 slice 6: the same real adapters ChatPage.tsx's composer
   // already uses - images plus, new here, text/Markdown files through
   // the shipped `SimpleTextAttachmentAdapter` (client-side only, no
@@ -1532,6 +1532,10 @@ export function ChatPage({ person }: { person: Roster }) {
   // `close` needed - the Details trigger lives inside the "More" menu
   // itself (`MessageDetailsMenuItem`), not the bar's own row, so it's
   // never exposed to `AssistantActionBar`'s own autohide unmount.
+  // Rule 12 step 11: the Code filter of the chat column. While on, the list holds coding-workspace chats only.
+  const [codeOnly, setCodeOnly] = useState(false);
+  const kindRef = useRef<"workspace" | undefined>(undefined);
+  kindRef.current = codeOnly ? "workspace" : undefined;
   const [openDetailsIds, setOpenDetailsIds] = useState<ReadonlySet<string>>(new Set());
   const toggleDetailsOpen = useCallback((turnId: string) => {
     setOpenDetailsIds((prev) => {
@@ -1557,7 +1561,7 @@ export function ChatPage({ person }: { person: Roster }) {
     setOpenArtifactId(null);
     setCompareTarget(null);
     imageEditor.close();
-  }, temporaryNext, voiceOpen, setOpenArtifactId, setDraftConversationId, retryWithCurrentCompanionRef, tryCompanionIdRef, voiceTimingShared, projectPage?.folderId);
+  }, temporaryNext, voiceOpen, setOpenArtifactId, setDraftConversationId, retryWithCurrentCompanionRef, tryCompanionIdRef, voiceTimingShared, projectPage?.folderId, kindRef);
   useEffect(() => {
     const askKey = askText ? `${routeLocation.key}:${askText}` : undefined;
     if (!askText || handledAsk.current === askKey) return;
@@ -1573,7 +1577,7 @@ export function ChatPage({ person }: { person: Roster }) {
   const threadListState = useChatThreadListState(runtime);
   const threadStatuses = useMemo(() => Object.fromEntries(threadListState.threadIds.flatMap((id) => {
     const item = threadListState.threadItems[id];
-    const custom = item?.custom as { coding_session_id?: string | null; coding_session_state?: string | null } | undefined;
+    const custom = item?.custom as { coding_session_id?: string | null; coding_session_state?: string | null; coding_session_unread?: boolean } | undefined;
     if (!custom?.coding_session_id || !custom.coding_session_state) return [];
     const state = custom.coding_session_state;
     const label = state === "working" || state === "running" ? i18n._({ id: "Working", message: "Working" })
@@ -1582,8 +1586,10 @@ export function ChatPage({ person }: { person: Roster }) {
       : state === "failed" ? i18n._({ id: "The agent stopped", message: "The agent stopped" })
       : i18n._({ id: "Ready", message: "Ready" });
     const tone = state === "working" || state === "running" ? "working" as const : state === "needs_you" ? "needs_you" as const : state === "done" ? "done" as const : state === "failed" ? "failed" as const : "neutral" as const;
-    return [[id, { label, tone }]];
+    // The unread dot of the Code list: a session that settled after it was last opened carries a dot before its state word.
+    return [[id, { label: custom.coding_session_unread === true ? `\u25CF ${label}` : label, tone }]];
   })), [threadListState]);
+  const showCodeFilter = !temporaryNext && (codeOnly || threadListState.threadIds.some((id) => Boolean((threadListState.threadItems[id]?.custom as { coding_session_id?: string | null } | undefined)?.coding_session_id)));
   const archivedChats = useMemo(() => temporaryNext ? [] : threadListState.archivedThreadIds.map((id) => ({ id, title: threadListState.threadItems[id]?.title ?? "" })), [threadListState, temporaryNext]);
   const hasThreads = threadListState.threadIds.length > 0;
   const isLoadingThreads = threadListState.isLoading;
@@ -1593,6 +1599,12 @@ export function ChatPage({ person }: { person: Roster }) {
   // CHAT-18: the list shows 30 chats and loads the next 30 near the bottom; a typed search reads them all.
   const reloadThreadList = useCallback(() => runtime.threads.reload(), [runtime]);
   useChatListPaging(threadListAdapter, reloadThreadList, column.search.trim() !== "");
+  // The Code filter asks the hub for a different list, so a change reloads it (the first render already loaded the unfiltered one).
+  const codeFilterSeen = useRef(false);
+  useEffect(() => {
+    if (!codeFilterSeen.current) { codeFilterSeen.current = true; return; }
+    void reloadThreadList();
+  }, [codeOnly, reloadThreadList]);
   // CHAT-19: a message found by the search box opens its chat, then scrolls to the message.
   const openSearchHit = (conversationId: string, messageId: string) => {
     requestMessageJump(messageId);
@@ -1601,6 +1613,12 @@ export function ChatPage({ person }: { person: Roster }) {
   };
   const threadSidebarBody = (
     <ThreadListRoot density="compact" tourId="chat.history">
+      {showCodeFilter ? (
+        <div data-slot="chat-code-filter" role="group" aria-label={i18n._({ id: "Show chats", message: "Show chats" })} className="flex items-center gap-1 px-2.5 pb-1">
+          <Button type="button" size="sm" variant={codeOnly ? "ghost" : "secondary"} aria-pressed={!codeOnly} onClick={() => setCodeOnly(false)}>{i18n._({ id: "All chats", message: "All chats" })}</Button>
+          <Button type="button" size="sm" variant={codeOnly ? "secondary" : "ghost"} aria-pressed={codeOnly} onClick={() => setCodeOnly(true)}>{i18n._({ id: "Code", message: "Code" })}</Button>
+        </div>
+      ) : null}
       <ThreadListItems density="compact" searchQuery={hasThreads ? column.search : ""} pinnable={!temporaryNext} projects={projects} groupLimit={5} statuses={threadStatuses} />
       {hasThreads ? <ChatSearchResults query={column.search} onOpen={openSearchHit} /> : null}
       {archivedChats.length > 0 ? (
@@ -1624,7 +1642,7 @@ export function ChatPage({ person }: { person: Roster }) {
           </CollapsibleContent>
         </Collapsible>
       ) : null}
-      {!isLoadingThreads && !hasThreads ? <p data-slot="chat-column-empty" className="px-2.5 py-2 text-sm text-muted-foreground">{i18n._({ id: "Your chats will show up here.", message: "Your chats will show up here." })}</p> : null}
+      {!isLoadingThreads && !hasThreads ? <p data-slot="chat-column-empty" className="px-2.5 py-2 text-sm text-muted-foreground">{codeOnly ? i18n._({ id: "No coding chats yet.", message: "No coding chats yet." }) : i18n._({ id: "Your chats will show up here.", message: "Your chats will show up here." })}</p> : null}
     </ThreadListRoot>
   );
   // Enter in the column's search opens the first match, pinned conversations first, the same order the list draws.

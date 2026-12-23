@@ -31,6 +31,8 @@ export interface ChatThreadListOptions {
   folderId?: string;
   /** A reused runtime can read the active project scope on each list reload. */
   folderIdRef?: { current: string | undefined };
+  /** Rule 12 step 11: the Code filter. While `current` is "workspace" the list asks the hub for coding-workspace chats only (newest activity first, pinned first, archived left out). Read on each reload. */
+  kindRef?: { current: "workspace" | undefined };
   /** Server-side search (conversationHistory.ts's own `listConversations`
    * already matches title AND message body, not just title) - the thread
    * list's own client-side filter is skipped when this is set, so a
@@ -146,7 +148,7 @@ export function needsTitleCatchUp(item: { remoteId?: string; title?: string; sta
   return !incognito && item.status === "regular" && Boolean(item.remoteId) && !item.title && messageCount > 0 && !isRunning;
 }
 
-function rememberCustom(remoteId: string, custom: { pinned?: boolean; folder_id?: string | null; coding_session_id?: string | null; coding_session_state?: string | null }) {
+function rememberCustom(remoteId: string, custom: { pinned?: boolean; folder_id?: string | null; coding_session_id?: string | null; coding_session_state?: string | null; coding_session_unread?: boolean }) {
   knownCustom.set(remoteId, custom);
   return { ...custom };
 }
@@ -172,7 +174,7 @@ export function threadListPagerOf(adapter: RemoteThreadListAdapter): ThreadListP
 }
 
 export function createChatThreadListAdapter(selfName: string, options: ChatThreadListOptions = {}): RemoteThreadListAdapter {
-  const { personId, query, folderId, folderIdRef, incognito = false, onArchiveUnavailable, onSettingsLoaded, onOpenFailed, titlePollMs = 3000, titlePollAttempts = 40 } = options;
+  const { personId, query, folderId, folderIdRef, kindRef, incognito = false, onArchiveUnavailable, onSettingsLoaded, onOpenFailed, titlePollMs = 3000, titlePollAttempts = 40 } = options;
   // Pages read beyond the first, kept so a reload (a new chat, a rename) shows the same depth the person scrolled to.
   const paging = { extraPages: 0, all: false, hasMore: false, busy: false };
   async function pagedRows() {
@@ -181,10 +183,11 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
     const rows: Awaited<ReturnType<typeof api.conversationListPage>>["items"] = [];
     let cursor: string | null = null;
     for (let page = 0; ; page++) {
-      const result = await api.conversationListPage({ person: personId, query, archived: "include", cursor, limit: THREAD_LIST_PAGE });
+      const workspaceOnly = kindRef?.current === "workspace";
+      const result = await api.conversationListPage({ person: personId, query, ...(workspaceOnly ? { kind: "workspace" as const } : { archived: "include" as const }), cursor, limit: THREAD_LIST_PAGE });
       // A chat that moved to the top while paging can show on two pages; the first (newest) read stands.
-      for (const row of result.items) if (!seen.has(row.id)) { seen.add(row.id); rows.push(row); }
-      cursor = result.next_cursor;
+      for (const row of result.items ?? []) if (!seen.has(row.id)) { seen.add(row.id); rows.push(row); }
+      cursor = result.next_cursor ?? null;
       if (!cursor || !(wantAll || page < paging.extraPages)) break;
     }
     paging.hasMore = cursor !== null;
@@ -219,7 +222,7 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
         remoteId: row.id,
         title: row.title ?? undefined,
         lastMessageAt: new Date(row.last_turn_at ?? row.created_at),
-        custom: rememberCustom(row.id, { pinned: row.pinned, folder_id: row.folder_id ?? null, coding_session_id: row.coding_session_id ?? null, coding_session_state: row.coding_session_state ?? null }),
+        custom: rememberCustom(row.id, { pinned: row.pinned, folder_id: row.folder_id ?? null, coding_session_id: row.coding_session_id ?? null, coding_session_state: row.coding_session_state ?? null, ...(row.coding_session_unread === true ? { coding_session_unread: true } : {}) }),
       })) };
     },
     async rename(remoteId, title) { await api.renameConversation(remoteId, title); },

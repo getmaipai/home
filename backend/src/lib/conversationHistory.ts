@@ -108,6 +108,7 @@ import type { SpeakerEvidence, PresentPerson } from "@/lib/turnShared";
 import type { AnswerBlock as AnswerBlockValue } from "@maipai/spec/gen/ts/answer-block.js";
 import { collectShownPictures, legacyGalleryBlock, type ShownPictures } from "@/lib/answerImages/gallery";
 import { codeTranscriptShadow, importCodingTranscript } from "@/lib/codingTranscriptImport";
+import { isUnread } from "@/lib/codingSessions";
 import { deletionFollowsConversation, trashWorkspaceSessionNow, workspaceSessionsInTrash } from "@/lib/codeDeletionFollows";
 
 /** GENUI-05 (no data debt): a stored turn's answer blocks. A turn written before GENUI-05 kept its pictures in the
@@ -1886,7 +1887,11 @@ function listAggregates(ids: readonly string[]): { byConversation: Map<string, {
 /** CONV-ARCHIVE-01: which shelved chats a listing carries. `exclude` (the
  * default, so every older caller is unchanged) hides them, `only` is the
  * archive view, `include` returns both with `archived` set on each row. */
-export interface ListConversationsOptions { archived?: "exclude" | "include" | "only"; placement?: "chat" | "side" | "all" }
+export interface ListConversationsOptions {
+  archived?: "exclude" | "include" | "only"; placement?: "chat" | "side" | "all";
+  /** Rule 12 step 11: `workspace` lists only the chats that hold a coding workspace (the Code filter), newest session activity first, pinned first. */
+  kind?: "workspace";
+}
 
 /** CHAT-18: the list is never read whole by a client that sends a `limit`; a client that sends none gets the newest
  * LEGACY_LIST_CAP chats in the same array shape as before. */
@@ -1941,6 +1946,21 @@ export function listConversationPage(
   // Rule 12 step 10: a chat whose workspace sits in the trash is in the trash with it, not in the list.
   const inTrash = workspaceSessionsInTrash(rows.map((row) => row.codingSessionId));
   if (inTrash.size) rows = rows.filter((row) => !row.codingSessionId || !inTrash.has(row.codingSessionId));
+  // The Code filter: workspace chats only, ordered by the session's own last activity, as the Code list is (a Code turn does not touch the chat's update time, and opening a new chat does).
+  // A workspace belongs to its owner alone (rule 12): another person's view of this list never carries one.
+  if (actor.id !== target) rows = rows.filter((row) => !row.codingSessionId);
+  const workspaceOnly = options.kind === "workspace";
+  const sessionById = new Map<string, { state: string; unread: boolean }>();
+  if (workspaceOnly) {
+    rows = rows.filter((row) => row.codingSessionId !== null);
+    const found = rows.length ? db.select().from(codingSessions).where(inArray(codingSessions.id, rows.map((row) => row.codingSessionId!))).all() : [];
+    const bySession = new Map(found.map((session) => [session.id, session]));
+    rows = rows.filter((row) => bySession.has(row.codingSessionId!)).map((row) => {
+      const session = bySession.get(row.codingSessionId!)!;
+      sessionById.set(session.id, { state: session.state, unread: isUnread(session) });
+      return { ...row, updatedAt: session.lastActivityAt };
+    });
+  }
   const normalizedQuery = query?.trim() ?? "";
   if (normalizedQuery) {
     // `%`/`_` are LIKE wildcards (a bare backslash isn't, without an
@@ -2035,7 +2055,8 @@ export function listConversationPage(
       (ownMinorView && (turn.safetyFlagged || turn.safetyAction === "refuse" || turn.crisisSignal))
       ? null
       : previewText(turn.userText);
-    return { ...toConversationSummary(r, agg.count, agg.last), coding_session_state: r.codingSessionId ? workspaceStates.get(r.codingSessionId) ?? null : null, preview };
+    const unread = workspaceOnly && r.codingSessionId ? sessionById.get(r.codingSessionId)?.unread === true : false;
+    return { ...toConversationSummary(r, agg.count, agg.last), coding_session_state: r.codingSessionId ? workspaceStates.get(r.codingSessionId) ?? null : null, ...(workspaceOnly ? { coding_session_unread: unread } : {}), preview };
   });
   return { ok: true, items, nextCursor };
 }
@@ -2242,9 +2263,10 @@ export function listConversationTurnsPage(
   const found = getConversation(actor, id);
   if (!found.ok) return found;
   const before = opts.before ? decodeTurnCursor(opts.before) : null;
-  // Rule 12 transcript shadow: keep coding_messages as the source of truth
-  // until the owner enables the importer flag.
-  const workspaceConversation = db.select({ codingSessionId: conversations.codingSessionId }).from(conversations).where(eq(conversations.id, id)).get();
+  // Rule 12 steps 9 and 11: a workspace chat opened before the hub job has moved its session shows its history all the same: the newest page
+  // copies that session's messages first (owner only, idempotent, coding_messages untouched). An older page never needs it. While the household
+  // turns the move off, the chat shows only what was already copied.
+  const workspaceConversation = opts.before ? undefined : db.select({ codingSessionId: conversations.codingSessionId }).from(conversations).where(eq(conversations.id, id)).get();
   if (codeTranscriptShadow() && workspaceConversation?.codingSessionId) importCodingTranscript(actor, workspaceConversation.codingSessionId);
 
   // Scoped to THIS conversation (a code review, 2026-09-05, found the

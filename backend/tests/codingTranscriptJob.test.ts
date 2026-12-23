@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { codingSessions, conversationTurns, people, toolAudit } from "@/db/schema";
+import { codingMessages, codingSessions, conversationTurns, conversations, people, toolAudit } from "@/db/schema";
 import { appendCodingMessage, type CodingPart } from "@/lib/codingTranscript";
 import { ensureWorkspaceConversation } from "@/lib/codeWorkspaceConversations";
 import { codeTranscriptShadow, setCodeTranscriptShadowForTest } from "@/lib/codingTranscriptImport";
@@ -32,10 +32,12 @@ function fixture() {
 beforeEach(() => { resetDb(); setCodeTranscriptShadowForTest(null); setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true); });
 
 describe("the transcript shadow setting", () => {
-  test("is a household boolean, off by default, with plain help, and drives the shadow flag", () => {
+  test("is a household boolean, on by default in the registry (no admin write), with plain help, and drives the shadow flag", () => {
     const key = getRegistryKey("coding.transcript_shadow")!;
-    expect(key).toMatchObject({ scope: "household", selector: "boolean", default: false });
-    expect(key.help).toContain("old messages stay untouched");
+    expect(key).toMatchObject({ scope: "household", selector: "boolean", default: true });
+    expect(key.help).toContain("old messages are kept read-only");
+    expect(codeTranscriptShadow()).toBe(true);
+    setHouseholdSettingValue("coding.transcript_shadow", false);
     expect(codeTranscriptShadow()).toBe(false);
     setHouseholdSettingValue("coding.transcript_shadow", true);
     expect(codeTranscriptShadow()).toBe(true);
@@ -46,7 +48,7 @@ describe("the transcript shadow setting", () => {
 
 describe("the hub transcript job", () => {
   test("does nothing while the setting is off", () => {
-    fixture();
+    fixture(); setHouseholdSettingValue("coding.transcript_shadow", false);
     const job = createTranscriptMoveJob({ batch: 1 });
     expect(job.tick()).toBe("off");
     expect(db.select().from(conversationTurns).all()).toHaveLength(0);
@@ -120,6 +122,69 @@ describe("the hub transcript job", () => {
     expect(handles[1]).toMatchObject({ kind: "interval", ms: 20 });
     handles[1]!.fn(); expect(calls).toHaveLength(2);
     job.close(); expect(handles.every((h) => h.cleared)).toBe(true);
+  });
+});
+
+describe("the move is on by default and safe at scale", () => {
+  const sourceRows = () => db.select().from(codingMessages).all();
+  test("with no setting written, one tick moves one bounded batch, a second pass changes nothing, and coding_messages is untouched", () => {
+    fixture();
+    const before = JSON.stringify(sourceRows());
+    const job = createTranscriptMoveJob({ batch: 2 });
+    expect(job.tick()).toBe("ran");
+    expect(db.select().from(conversationTurns).all()).toHaveLength(2); // two sessions of three: bounded
+    expect(job.tick()).toBe("completed");
+    const turns = JSON.stringify(db.select().from(conversationTurns).all());
+    expect(db.select().from(conversationTurns).all()).toHaveLength(3);
+    // a second full pass (setting off then on re-arms) is idempotent: same rows, same hlc stamps
+    setHouseholdSettingValue("coding.transcript_shadow", false); job.tick(); setHouseholdSettingValue("coding.transcript_shadow", true);
+    while (job.tick() === "ran") { /* finish the pass */ }
+    expect(JSON.stringify(db.select().from(conversationTurns).all())).toBe(turns);
+    expect(JSON.stringify(sourceRows())).toBe(before);
+  });
+  test("a session without a chat yet gets one at the start of a pass, and its messages move", () => {
+    admin = person("person-job-admin-aaaaaaaaaaaa");
+    db.insert(codingSessions).values({ id: "s-late", personId: admin.id, title: "late", repo: {}, environmentId: "local", mode: "ask", state: "idle", tier: "standard", network: { policy: "none", hosts: [] }, mounts: [], usage: { input_tokens: 0, output_tokens: 0 }, changes: { files: 0, additions: 0, deletions: 0 }, createdAt: now, lastActivityAt: now, provenance: "test", hlc: "1:0:test", updatedAt: now, deletedAt: null }).run();
+    msg("s-late", "user", { type: "text", text: "hello" }); msg("s-late", "agent", { type: "text", text: "hi" });
+    expect(db.select().from(conversationTurns).all()).toHaveLength(0);
+    const job = createTranscriptMoveJob({ batch: 50 });
+    expect(job.tick()).toBe("completed");
+    expect(db.select().from(conversationTurns).all().map((row) => row.id)).toEqual(["coding:s-late:1"]);
+  });
+  test("a child, a teen and a guest never get a workspace chat or transcript turns; only an admitted adult's own session moves", () => {
+    admin = person("person-job-admin-aaaaaaaaaaaa");
+    const child = db.insert(people).values({ id: "person-job-child-aaaaaaaaaaa", displayName: "c", role: "child", avatarSeed: "c", source: "local", createdAt: now, updatedAt: now, hlc: "1:0:test" }).returning().get() as PersonRow;
+    const teen = db.insert(people).values({ id: "person-job-teen-aaaaaaaaaaaa", displayName: "t", role: "teen", avatarSeed: "t", source: "local", createdAt: now, updatedAt: now, hlc: "1:0:test" }).returning().get() as PersonRow;
+    for (const [id, who] of [["s-own", admin], ["s-child", child], ["s-teen", teen]] as const) {
+      db.insert(codingSessions).values({ id, personId: who.id, title: id, repo: {}, environmentId: "local", mode: "ask", state: "idle", tier: "standard", network: { policy: "none", hosts: [] }, mounts: [], usage: { input_tokens: 0, output_tokens: 0 }, changes: { files: 0, additions: 0, deletions: 0 }, createdAt: now, lastActivityAt: now, provenance: "test", hlc: "1:0:test", updatedAt: now, deletedAt: null }).run();
+      appendCodingMessage({ sessionId: id, personId: who.id, role: "user", parts: [{ type: "text", text: `q ${id}` }] });
+      appendCodingMessage({ sessionId: id, personId: who.id, role: "agent", parts: [{ type: "text", text: `a ${id}` }] });
+    }
+    const job = createTranscriptMoveJob({ batch: 50 });
+    job.tick(); job.tick();
+    expect(db.select().from(conversationTurns).all().map((row) => row.id)).toEqual(["coding:s-own:1"]);
+    expect(db.select().from(conversations).all().map((row) => row.codingSessionId)).toEqual(["s-own"]);
+    expect(db.select().from(conversationTurns).all().every((row) => row.personId === admin.id)).toBe(true);
+  });
+  test("the audit rows hold counts and checksums only, never message text", () => {
+    fixture();
+    const job = createTranscriptMoveJob({ batch: 50 }); job.tick();
+    const lines = auditLines();
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.some((line) => line.includes("q s-a") || line.includes("a s-a"))).toBe(false);
+    expect(lines.every((line) => /^(run|move complete|by=)/.test(line) || line.startsWith("by=hub-job"))).toBe(true);
+  });
+  test("a pass that ends unclean waits before it starts again, so a stuck session cannot write an audit row every tick", () => {
+    fixture();
+    let clock = 1_000_000;
+    const job = createTranscriptMoveJob({ batch: 50, now: () => clock, run: (actor, opts) => ({ ...runTranscriptMove(actor, opts), mismatches: 1 }) });
+    expect(job.tick()).toBe("ran");
+    const rows = auditLines().length;
+    expect(job.tick()).toBe("idle"); expect(job.tick()).toBe("idle");
+    expect(auditLines()).toHaveLength(rows);
+    clock += 61 * 60_000;
+    expect(job.tick()).toBe("ran");
+    expect(auditLines().length).toBeGreaterThan(rows);
   });
 });
 

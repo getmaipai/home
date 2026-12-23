@@ -86,7 +86,7 @@ import type { SttStatusResponse } from "@maipai/spec/voice/ts/sttTypes.js";
 import type { SearchGroup, WebSearchResponse } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderSearch";
 export type { ChatSearchResult, ChatSearchMessage } from "@maipai/home-backend/src/lib/conversationSearchTypes";
 import type { ChatSearchResult } from "@maipai/home-backend/src/lib/conversationSearchTypes";
-export type ConversationSummary = ConversationSummaryWire & { coding_session_id: string | null; coding_session_state: string | null };
+export type ConversationSummary = ConversationSummaryWire & { coding_session_id: string | null; coding_session_state: string | null; /** Only on the Code filter's list: the session settled after the owner last opened it. */ coding_session_unread?: boolean };
 import type {
   Roster,
   TurnValue,
@@ -1651,15 +1651,16 @@ export const api = {
     return request<ConversationSummary[]>(`/api/conversations${suffix ? `?${suffix}` : ""}`);
   },
   /** CHAT-18: one cursor page of the list (30 a page, pinned first, then newest first). `next_cursor` is null on the last page. */
-  conversationListPage: (options: { person?: string; query?: string; archived?: "include" | "only"; placement?: "side" | "all"; cursor?: string | null; limit?: number } = {}) => {
+  conversationListPage: (options: { person?: string; query?: string; archived?: "include" | "only"; placement?: "side" | "all"; kind?: "workspace"; cursor?: string | null; limit?: number } = {}) => {
     const params = new URLSearchParams({ limit: String(options.limit ?? 30) });
     if (options.person) params.set("person", options.person);
     if (options.query) params.set("q", options.query);
     if (options.archived) params.set("archived", options.archived);
     if (options.placement) params.set("placement", options.placement);
+    if (options.kind) params.set("kind", options.kind);
     if (options.cursor) params.set("cursor", options.cursor);
     return request<{ items: ConversationSummary[]; next_cursor: string | null } | ConversationSummary[]>(`/api/conversations?${params.toString()}`)
-      .then((body) => (Array.isArray(body) ? { items: body, next_cursor: null } : body)); // a hub that does not page answers with the whole array
+      .then((body) => (Array.isArray(body) ? { items: body, next_cursor: null } : { items: body?.items ?? [], next_cursor: body?.next_cursor ?? null })); // a hub that does not page answers with the whole array; an empty {} is an empty page
   },
   // CHAT-19: the chat history search box, your own chats by title and message text.
   searchChats: (q: string, offset?: number) => {

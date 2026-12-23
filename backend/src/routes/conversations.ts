@@ -115,7 +115,9 @@ conversationsRoutes.get("/", requireAuth, async (c) => {
   const archived = c.req.query("archived");
   const requestedPlacement = c.req.query("placement");
   const placement = requestedPlacement === "side" || requestedPlacement === "all" ? requestedPlacement : "chat";
-  const options = { archived: archived === "include" || archived === "only" ? archived : "exclude", placement } as const;
+  const kind = c.req.query("kind");
+  if (kind !== undefined && kind !== "workspace") return c.json({ error: "The kind must be workspace. Leave it out to list every chat." }, 400);
+  const options = { archived: archived === "include" || archived === "only" ? archived : "exclude", placement, ...(kind === "workspace" ? { kind: "workspace" as const } : {}) } as const;
   // CHAT-18: with `limit` the answer is one cursor page, `{ items, next_cursor }` (the chat list asks for 30). Without it the
   // plain array of today, capped at the newest LEGACY_LIST_CAP chats.
   const limitParam = c.req.query("limit");

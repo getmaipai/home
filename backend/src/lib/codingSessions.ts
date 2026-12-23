@@ -20,6 +20,7 @@ import { codingFailureLine } from "@/lib/codingFailureCopy";
 import { appendCodingMessage, countWaitingReviews, lastErrorStopCode, listCodingMessages, listQuestionParts, replaceCodingMessageParts } from "@/lib/codingTranscript";
 import { pendingRequestsFor } from "@/lib/codingBridge";
 import { getHubName } from "@/lib/hubIdentity";
+import { mirrorSessionToConversation } from "@/lib/codeWorkspaceConversations";
 import { trigger } from "@/lib/notifications";
 import type { PersonRow } from "@/types";
 
@@ -292,6 +293,7 @@ export function renameSession(person: PersonRow, id: string, title: unknown): Co
   const parsed = CreateCodingSessionInput.shape.title.safeParse(title);
   if (!parsed.success) throw new CodingSessionError("bad_input", "A session name needs 1 to 120 characters. Type a name and try again.");
   updateSession(id, { title: parsed.data });
+  mirrorSessionToConversation(id, { title: parsed.data });
   return wire(getSessionRow(person.id, id)!);
 }
 
@@ -300,7 +302,7 @@ export function setSessionPinned(person: PersonRow, id: string, pinned: boolean)
   requireCodingAccess(person);
   const row = getSessionRow(person.id, id);
   if (!row) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
-  if (pinned !== (row.pinnedAt !== null)) updateSession(id, { pinnedAt: pinned ? new Date().toISOString() : null });
+  if (pinned !== (row.pinnedAt !== null)) { updateSession(id, { pinnedAt: pinned ? new Date().toISOString() : null }); mirrorSessionToConversation(id, { pinned }); }
   return wire(getSessionRow(person.id, id)!);
 }
 
@@ -310,7 +312,7 @@ export function setSessionArchived(person: PersonRow, id: string, archived: bool
   const row = getSessionRow(person.id, id);
   if (!row) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   if (archived && ["queued", "starting", "working", "needs_you"].includes(row.state)) throw new CodingSessionError("busy", "This session is still working or waiting for you. Stop it or answer it first, then archive it.");
-  if (archived !== (row.archivedAt !== null)) updateSession(id, { archivedAt: archived ? new Date().toISOString() : null });
+  if (archived !== (row.archivedAt !== null)) { updateSession(id, { archivedAt: archived ? new Date().toISOString() : null }); mirrorSessionToConversation(id, { archived }); }
   return wire(getSessionRow(person.id, id)!);
 }
 

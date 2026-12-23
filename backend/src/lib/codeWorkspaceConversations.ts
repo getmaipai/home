@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { codingSessions, conversations } from "@/db/schema";
 import { audienceBand } from "@/lib/audience";
@@ -44,6 +44,34 @@ export function ensureWorkspaceConversation(actor: PersonRow, sessionId: string)
     }
   }
   return false;
+}
+
+/**
+ * Rule 12 step 11: the conversation that holds an old coding session, for a deep link (`/apps/code/<id>` redirects through this). Owner only: the
+ * session must be this person's own and live (a trashed one is gone, as in the list), and the answer is the same null for an unknown id, someone
+ * else's session or a person who may not use Code, so ids cannot be probed. A live session of an admitted adult that has no chat yet gets its
+ * workspace chat first, so an old link never lands on nothing.
+ */
+export function workspaceConversationForSession(actor: PersonRow, sessionId: string): string | null {
+  const own = db.select({ id: codingSessions.id }).from(codingSessions)
+    .where(and(eq(codingSessions.id, sessionId), eq(codingSessions.personId, actor.id), isNull(codingSessions.deletedAt))).get();
+  if (!own) return null;
+  const find = () => db.select({ id: conversations.id }).from(conversations)
+    .where(and(eq(conversations.codingSessionId, sessionId), eq(conversations.personId, actor.id), ne(conversations.status, "deleted"), ne(conversations.mode, "temporary"))).get()?.id ?? null;
+  const found = find();
+  if (found) return found;
+  if (!ensureWorkspaceConversation(actor, sessionId)) return null;
+  return find();
+}
+
+/** Rule 12 step 11: a pin, an archive or a rename made on the old Code screen carries over to the session's chat, so the Code filter of the chat list shows the same order and hides what was archived. */
+export function mirrorSessionToConversation(sessionId: string, patch: { pinned?: boolean; archived?: boolean; title?: string }): void {
+  const set: Partial<typeof conversations.$inferInsert> = {};
+  if (patch.pinned !== undefined) set.pinned = patch.pinned;
+  if (patch.archived !== undefined) set.archived = patch.archived;
+  if (patch.title !== undefined) set.title = patch.title;
+  if (Object.keys(set).length === 0) return;
+  db.update(conversations).set({ ...set, hlc: nextHlc() }).where(and(eq(conversations.codingSessionId, sessionId), ne(conversations.status, "deleted"))).run();
 }
 
 /** Ensure every eligible live session for this admitted owner, isolating each row's transaction and failure. */
