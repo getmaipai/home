@@ -282,6 +282,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/PersonMore.tsx` | PersonCompanions, PersonMore, DeletionFilesNote |
 | `frontend/src/apps/settings/PlacesSection.tsx` | PlacesSection |
 | `frontend/src/apps/settings/PlainSection.tsx` | PlainSection |
+| `frontend/src/apps/settings/PronunciationsEditor.tsx` | PronunciationsEditor |
 | `frontend/src/apps/settings/ReferenceLibrarySettings.tsx` | referenceDownload, ReferenceLibrarySettings |
 | `frontend/src/apps/settings/RobotActions.tsx` | robotHasDance, RobotActions |
 | `frontend/src/apps/settings/RobotBody.tsx` | bodyHealthText, didPutDownCountIncrease, RobotBody |
@@ -1796,6 +1797,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/speculation.ts` | SPECULATIVE_START_KEY, SPECULATION_HOLD_MS, SPECULATION_MAX_WORDS, speculationRefusalCode, newSpeculationHold, speculationCounters |
 | `backend/src/lib/speechDictionary.ts` | speechDictionary |
 | `backend/src/lib/speechJobs.ts` | startSpeechJob, resumeSpeechJob |
+| `backend/src/lib/speechPronunciations.ts` | PRONUNCIATIONS_KEY, PRONUNCIATION_MAX_ENTRIES, PRONUNCIATION_MAX_WORD, PRONUNCIATION_MAX_SAY_AS, pronunciationsProblem, applyPronunciations |
 | `backend/src/lib/speechSounds.ts` | floorProblemsForSound, floorProblemsForStyle |
 | `backend/src/lib/speechStyle.ts` | resolveSpeechStyle, effectiveRate, pickWeighted, noteSpeechRule, speechRuleCounts, __resetSpeechRuleCountsForTests |
 | `backend/src/lib/spendCap.ts` | overSpendCap, minutesSpent, addSpend |
@@ -1926,7 +1928,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/trash/sweep.ts` | TRASH_SWEEP_MS, startTrashSweeper, stopTrashSweeper |
 | `backend/src/lib/triviaSource.ts` | runTrivia, checkedOpenTdbHost, __resetTriviaForTests |
 | `backend/src/lib/trustProxy.ts` | TRUST_PROXY |
-| `backend/src/lib/tts.ts` | plannedRecordedEngine, synthesizeSpeech, synthesizeRecordedSpeech |
+| `backend/src/lib/tts.ts` | plannedRecordedEngine, pronounceForHousehold, synthesizeSpeech, synthesizeRecordedSpeech |
 | `backend/src/lib/ttsCapabilities.ts` | readTtsTags, getTtsTags, __setTtsTagsForTests |
 | `backend/src/lib/turnActivity.ts` | withoutTurnLease, LISTENING_ACTIVE_WINDOW_MS, noteListeningActivity, DEFAULT_IDLE_WINDOW_MS, JUDGE_IDLE_WINDOW_MS, acquireTurnLease |
 | `backend/src/lib/turnCompletion.ts` | onTurnCompleted, turnCompleted |
