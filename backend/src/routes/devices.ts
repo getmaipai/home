@@ -52,6 +52,7 @@ import { robotSelfTestPartsFor } from "@/wire";
 import { RobotSelfTestResult } from "@maipai/spec/gen/ts/robot-self-test-result.js";
 import { forgetRobotHost } from "@/lib/robotHost";
 import { getRobotCheckin, recordRobotCheckin, type RobotCheckin } from "@/lib/robotCheckin";
+import { noteRobotCheckinStatus, noteRobotStateFrame } from "@/lib/robotStatusHistory";
 import { apiError } from "@/lib/apiErrorCopy";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { attentionFor, noteRobotSpoke } from "@/lib/attentiveListening";
@@ -228,6 +229,7 @@ devicesRoutes.openapi(updateMyStateRoute, (c) => {
   upsertDeviceState(device.id, c.req.valid("json"));
   // A robot that sends a mood has a care mood, whichever way it reports (state frame here, check-in below).
   if (c.req.valid("json").mood) addDeviceCapability(device.id, "care_mood");
+  noteRobotStateFrame(device.id, c.req.valid("json"));
   noteRobotPower(device.id, c.req.valid("json").power);
   noteRobotHealth(device.id, c.req.valid("json").health);
   dispatchRobotNoticesInBackground();
@@ -327,6 +329,7 @@ devicesRoutes.openapi(robotCheckinRoute, (c) => {
   if (!device) return c.json({ error: "Not signed in" }, 401);
   // body.device_id is the unit's MAC; the signed-in robot session decides which device this report belongs to.
   recordRobotCheckin(device.id, body, device.personId);
+  noteRobotCheckinStatus(device.id, body);
   // MOOD-01: a body that reports through its check-in sends its care mood here; reporting one is how it says it has one.
   if (recordRobotMood(device.id, (c.req.valid("json") as Record<string, unknown>).mood)) addDeviceCapability(device.id, "care_mood");
   ensureBoardClips(device.id);

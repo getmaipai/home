@@ -8,6 +8,9 @@ import { operatorSettingsView, setOperatorSetting } from "@/lib/operatorSettings
 import { DEFAULT_TURNS, MAX_TURNS, engineState, newsView, runCacheProbe, summaryView, turnsView } from "@/lib/operatorDiagnose";
 import { operatorEngineView, setOperatorEngine } from "@/lib/operatorEngine";
 import { tryConsume } from "@/lib/rateLimiter";
+import { listDevicesByKind } from "@/lib/devices";
+import { robotStatus } from "@/lib/robotStatusHistory";
+import { findRobot, historyAnswer, ROBOT_NOT_FOUND } from "@/routes/robotStatus";
 import type { AppEnv } from "@/types";
 import { specificsCheckCounters } from "@/lib/specificsCheck/counters";
 
@@ -73,6 +76,26 @@ operatorRoutes.post("/diagnose/cache-probe", async (c) => {
   const limited = slow(c as never); if (limited) return limited;
   const result = await runCacheProbe();
   return result.ok ? c.json({ calls: result.calls }) : refuseWith(c, result);
+});
+
+// ROBOT-HIST-01 (docs/dev/robot-status-history.md): a coding session reads a robot's status and history with the same diagnose key.
+operatorRoutes.get("/diagnose/robots", (c) => {
+  const limited = slow(c as never); if (limited) return limited;
+  return c.json({ robots: listDevicesByKind("robot").map((device) => robotStatus(device.id, device.name)) });
+});
+
+operatorRoutes.get("/diagnose/robots/:robot/status", (c) => {
+  const limited = slow(c as never); if (limited) return limited;
+  const device = findRobot(c.req.param("robot"));
+  return device ? c.json(robotStatus(device.id, device.name)) : c.json({ error: ROBOT_NOT_FOUND }, 404);
+});
+
+operatorRoutes.get("/diagnose/robots/:robot/history", (c) => {
+  const limited = slow(c as never); if (limited) return limited;
+  const device = findRobot(c.req.param("robot"));
+  if (!device) return c.json({ error: ROBOT_NOT_FOUND }, 404);
+  const answer = historyAnswer(device, c.req.query("since"), c.req.query("limit"));
+  return answer.ok ? c.json(answer.body) : c.json({ error: answer.error }, 400);
 });
 
 // SPLASH-KEY-01 (docs/dev/engine-key-api.md): an `engine` key chooses the chat engine and applies it, nothing else.

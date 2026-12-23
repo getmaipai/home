@@ -1975,6 +1975,13 @@
       "when": 1799000000090,
       "tag": "0282_watch_in_words",
       "breakpoints": true
+    },
+    {
+      "idx": 283,
+      "version": "6",
+      "when": 1799000000100,
+      "tag": "0283_robot_status_history",
+      "breakpoints": true
     }
   ]
 }

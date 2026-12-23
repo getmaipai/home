@@ -47,6 +47,7 @@ import { sampleEngineStats } from "@/lib/engineStats";
 import { startAllSidecars, registerGracefulExit } from "@/lib/sidecars";
 import { startRobotHosts } from "@/lib/robotHost";
 import { startRobotOfflineWatch } from "@/lib/robotOfflineWatch";
+import { startRobotStatusSweep } from "@/lib/robotStatusHistory";
 import { startTurnTraceSweep } from "@/lib/robotTurnTrace";
 import { startCareNotices } from "@/lib/careNotices";
 import { startHomeKeeperSync } from "@/lib/homeKeeper";
@@ -442,6 +443,7 @@ void startStackDeclaredFoldersSync(); // STORAGE-DECLARED-02: Home's folders for
 // ROBOT-HOST-01: hosted StackChan Bot apps register here (never throws; one failing host raises its own Repairs item).
 void startRobotHosts();
 startRobotOfflineWatch();
+startRobotStatusSweep();
 startTurnTraceSweep();
 startCareNotices(); // PERCEPT-37: sensors Home Assistant reports become notices for the adults an admin named.
 startHomeKeeperSync(); // HOME-KEEPER-01: what the root keeper saw, on Repairs.

@@ -1734,6 +1734,28 @@ export const deviceStates = sqliteTable("device_states", {
   reportedAt: text("reported_at").notNull(),
 });
 
+// ROBOT-HIST-01: what each robot reported over time (lib/robotStatusHistory.ts). One row when something changes (online, power,
+// health, sleep, version), one sample every five minutes, and one row when it goes quiet. Rows older than 30 days are dropped.
+// Telemetry like device_states: hub-local, never synced, no address or network name.
+export const robotStatusHistory = sqliteTable("robot_status_history", {
+  id: text("id").primaryKey(),
+  deviceId: text("device_id").notNull().references(() => devices.id, { onDelete: "cascade" }),
+  at: text("at").notNull(),
+  // The last time a report matching this row arrived; the newest row's value is the robot's last seen time across a restart.
+  seenUntil: text("seen_until").notNull(),
+  kind: text("kind").$type<"online" | "offline" | "change" | "sample">().notNull(),
+  online: integer("online", { mode: "boolean" }).notNull(),
+  powerState: text("power_state").$type<"plugged" | "battery" | "low" | "unknown">(),
+  volts: real("volts"),
+  powerLow: integer("power_low", { mode: "boolean" }),
+  batteryLevel: real("battery_level"),
+  healthState: text("health_state").$type<"ok" | "warn" | "failed" | "unknown">(),
+  healthNote: text("health_note"),
+  activity: text("activity"),
+  agentVersion: text("agent_version"),
+  firmwareVersion: text("firmware_version"),
+}, (table) => [index("robot_status_history_device_at_idx").on(table.deviceId, table.at)]);
+
 // Long-lived per-device credentials (lib/deviceTokens.ts, ported from the
 // archived legacy hub's deviceToken.ts, principle 8): a native/TV client
 // trades one of these for a session cookie on whichever address answers,
