@@ -87,6 +87,8 @@ export interface Persona {
   filler_density: "none" | "light" | "frequent";
   /** SPEECH-STYLE-01: spoken-only sounds this companion adds (a rate, weighted master-list ids, household custom entries); absent means it speaks exactly as written. Read by voiceCues.ts. */
   speech_style?: NonNullable<import("@maipai/spec/gen/ts/manifest.js").PackageManifest["companion"]>["speech_style"];
+  /** COMP-19: one word from the closed list in the spec (vocab/speech-flavors.json) for how written replies sound; absent is plain. Read only by companionVoice.ts. */
+  speech_flavor?: NonNullable<import("@maipai/spec/gen/ts/manifest.js").PackageManifest["companion"]>["speech_flavor"];
   /** NAT-06: how this companion says a clock time aloud; absent is plain. Read by speechTextFor() as the normalizer's timeStyle (loose maps to plain). */
   clock_style?: "formal" | "plain" | "loose";
   /** NAT-06: how often a hedge appears when the evidence's certainty band is below sure; absent is medium. */
@@ -133,7 +135,7 @@ export function personaFromManifest(id: string, manifest: import("@maipai/spec/g
   if (manifest.kind !== "companion" || !manifest.companion || (!allowDraft && manifest.companion.status && manifest.companion.status !== "ready")) return null;
   const c = manifest.companion;
   const audience = companionAudienceOf(c.audience, manifest.min_role);
-  return { id, display_name: c.display_name, ...(c.tagline !== undefined ? { tagline: c.tagline } : {}), audience, floor: companionFloor(audience), formality: c.formality, complexity: c.complexity, engagement: c.engagement, filler_density: c.filler_density, ...(c.speech_style ? { speech_style: c.speech_style } : {}), ...(c.clock_style ? { clock_style: c.clock_style } : {}), ...(c.hedging ? { hedging: c.hedging } : {}), ...(c.social ? { social: c.social } : {}), examples: c.examples, examples_by_band: { ...(c.examples_child ? { child: c.examples_child } : {}), ...(c.examples_teen ? { teen: c.examples_teen } : {}), ...(c.examples_adult ? { adult: c.examples_adult } : {}) }, behavior: c.behavior, status_phrases: c.status_phrases, ...(c.presence ? { presence: c.presence } : {})};
+  return { id, display_name: c.display_name, ...(c.tagline !== undefined ? { tagline: c.tagline } : {}), audience, floor: companionFloor(audience), formality: c.formality, complexity: c.complexity, engagement: c.engagement, filler_density: c.filler_density, ...(c.speech_style ? { speech_style: c.speech_style } : {}), ...(c.speech_flavor ? { speech_flavor: c.speech_flavor } : {}), ...(c.clock_style ? { clock_style: c.clock_style } : {}), ...(c.hedging ? { hedging: c.hedging } : {}), ...(c.social ? { social: c.social } : {}), examples: c.examples, examples_by_band: { ...(c.examples_child ? { child: c.examples_child } : {}), ...(c.examples_teen ? { teen: c.examples_teen } : {}), ...(c.examples_adult ? { adult: c.examples_adult } : {}) }, behavior: c.behavior, status_phrases: c.status_phrases, ...(c.presence ? { presence: c.presence } : {})};
 }
 function loadPersonaCatalog(): Persona[] {
   const out: Persona[] = [];

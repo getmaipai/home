@@ -42,7 +42,7 @@ function readReal(id: string): Manifest | null {
 }
 // LINK-01 (docs/design/linked-companions-2026-12-22.md): a person's companion is a link to one synth, stored as companions/<id>/link.json.
 // `read` returns the resolved manifest for a link, so every reader that takes a companion id works unchanged.
-const PERSONA_OVERRIDE_KEYS = ["display_name", "pronouns", "tagline", "backstory", "interests", "formality", "complexity", "engagement", "filler_density", "clock_style", "hedging", "social", "behavior", "examples", "examples_child", "examples_teen", "examples_adult", "look_prompt"] as const;
+const PERSONA_OVERRIDE_KEYS = ["display_name", "pronouns", "tagline", "backstory", "interests", "formality", "complexity", "engagement", "filler_density", "clock_style", "hedging", "social", "speech_flavor", "behavior", "examples", "examples_child", "examples_teen", "examples_adult", "look_prompt"] as const;
 export type { LinkRecord };
 function linkPath(id: string): string | null { const dir = folder(id); return dir ? join(dir, "link.json") : null; }
 export function readLink(id: string): LinkRecord | null {
@@ -282,7 +282,7 @@ export function createHouseholdCompanion(input: Companion, author: CompanionAuth
 }
 export function updateHouseholdCompanion(id: string, patch: Partial<Companion>, by?: CompanionAuthor): WriteResult {
   const current = read(id); if (!current?.companion) return { ok: false, error: "That household companion could not be found." };
-  const allowed = ["display_name", "pronouns", "tagline", "backstory", "interests", "formality", "complexity", "engagement", "filler_density", "clock_style", "hedging", "social", "behavior", "examples", "examples_child", "examples_teen", "examples_adult", "voice_id", "look_prompt", "speech_style"] as const;
+  const allowed = ["display_name", "pronouns", "tagline", "backstory", "interests", "formality", "complexity", "engagement", "filler_density", "clock_style", "hedging", "social", "behavior", "examples", "examples_child", "examples_teen", "examples_adult", "voice_id", "look_prompt", "speech_style", "speech_flavor"] as const;
   const fields = Object.fromEntries(allowed.filter((key) => Object.hasOwn(patch, key)).map((key) => [key, patch[key]]));
   return write({ ...current, companion: { ...current.companion, ...fields } }, by);
 }

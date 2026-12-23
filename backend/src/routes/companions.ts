@@ -664,6 +664,7 @@ const fields = z.object({
   formality: z.enum(["casual", "neutral", "formal"]).optional(), complexity: z.enum(["simple", "standard", "advanced"]).optional(), engagement: z.enum(["brief", "balanced", "curious"]).optional(), filler_density: z.enum(["none", "light", "frequent"]).optional(),
   clock_style: z.enum(["formal", "plain", "loose"]).optional(), hedging: z.enum(["low", "medium", "high"]).optional(),
   humor: z.enum(["low", "medium", "high"]).optional(), warmth: z.enum(["low", "medium", "high"]).optional(), initiative: z.enum(["low", "medium", "high"]).optional(),
+  speech_flavor: personalitySaveSchema.shape.speech_flavor,
   behavior: z.array(z.string()).optional(), examples: z.array(z.string()).optional(), examples_child: z.array(z.string()).optional(), examples_teen: z.array(z.string()).optional(), examples_adult: z.array(z.string()).optional(), voice_id: z.string().optional(), look_prompt: z.string().optional(),
   // SPEECH-STYLE-03: the spoken-sounds style an adult picks in the form; the floor runs over every custom entry when it is saved (householdCompanions.write).
   speech_style: z.object({

@@ -6,7 +6,7 @@ import { join } from "node:path";
 // one writer, which calls recordPersonalityVersion; there is no second write path for a restore.
 
 /** The fields that make up a personality version. The name, the look prompt, the audience and the status are not part of it. */
-export const PERSONALITY_VERSION_KEYS = ["tagline", "backstory", "formality", "complexity", "engagement", "filler_density", "clock_style", "hedging", "social", "behavior", "examples", "examples_child", "examples_teen", "examples_adult", "voice_id", "speech_style"] as const;
+export const PERSONALITY_VERSION_KEYS = ["tagline", "backstory", "formality", "complexity", "engagement", "filler_density", "clock_style", "hedging", "social", "behavior", "examples", "examples_child", "examples_teen", "examples_adult", "voice_id", "speech_style", "speech_flavor"] as const;
 export const PERSONALITY_VERSIONS_KEPT = 20;
 const FILE = "personality-versions.json";
 

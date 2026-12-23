@@ -25,6 +25,7 @@ import { useMakingAvailability } from "@/apps/chat/useMakingAvailability";
 import { PackSection } from "@/shell/pages/companionFlow/PackSection";
 import { TryItChat } from "@/shell/pages/companionFlow/TryItChat";
 import { PersonalityHistory } from "@/shell/pages/companionFlow/PersonalityHistory";
+import { isSpeechFlavor, SPEECH_FLAVOR_DEFAULT, SpeechFlavorPicker, type SpeechFlavor } from "@/shell/pages/companionFlow/SpeechFlavorPicker";
 
 const PERSONALITIES: () => Array<{ id: CompanionPersonality; label: string }> = () => ([
   { id: "friendly", label: i18n._({ id: "Friendly", message: "Friendly" }) }, { id: "funny", label: i18n._({ id: "Funny", message: "Funny" }) }, { id: "calm", label: i18n._({ id: "Calm", message: "Calm" }) },
@@ -81,6 +82,8 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
   const pictures = useMakingAvailability("image"), clips = useMakingAvailability("video");
   const lifeReason = pictures.reason ?? clips.reason;
   const [draftDials, setDraftDials] = useState<{ formality: CompanionEditable["formality"]; complexity: CompanionEditable["complexity"]; engagement: CompanionEditable["engagement"]; filler_density: CompanionEditable["filler_density"] } | null>(null);
+  // COMP-19: null until the saved word is read or one is picked; nothing is sent while it is null, so an untouched companion keeps its record as it is.
+  const [flavor, setFlavor] = useState<SpeechFlavor | null>(null);
   const [pins, setPins] = useState<{ dials: string[]; examples: string[] }>({ dials: [], examples: [] });
   const [pinError, setPinError] = useState("");
   // SPEECH-STYLE-03: the spoken sounds (rate, master-list picks, one household-written filler). Adults only; a minor's form never shows them.
@@ -108,6 +111,7 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
     setNotes(behavior.join(" ").slice(0, NOTES_MAX));
     setBackstory(text.slice(0, BACKSTORY_MAX));
     setTagline(data.tagline ?? "");
+    setFlavor(isSpeechFlavor(data.speech_flavor) ? data.speech_flavor : null);
     setPins(data.synth?.pins ?? { dials: [], examples: [] });
     setSpeechRate(data.speech_style?.rate ?? "");
     setSpeechSounds((data.speech_style?.sounds ?? []).map((sound) => sound.id));
@@ -198,7 +202,7 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
   }
   /** What Save writes and what Try it sends unsaved: one builder, so the practice chat is the personality that would be saved. */
   function personalityBody(): CompanionDraftPersonality {
-    return { voice_id: selectedValue, personality, ...(notes.trim() ? { style_notes: notes.trim() } : {}), ...(backstory.trim() ? { backstory: backstory.trim() } : {}), ...(personality === "custom" && tagline.trim() ? { tagline: tagline.trim() } : {}), ...(personality === "custom" && draftDials ? { ...draftDials, behavior: notes.split(/\s*\n\s*/).filter(Boolean).slice(0, 4) } : {}) };
+    return { voice_id: selectedValue, personality, ...(flavor ? { speech_flavor: flavor } : {}), ...(notes.trim() ? { style_notes: notes.trim() } : {}), ...(backstory.trim() ? { backstory: backstory.trim() } : {}), ...(personality === "custom" && tagline.trim() ? { tagline: tagline.trim() } : {}), ...(personality === "custom" && draftDials ? { ...draftDials, behavior: notes.split(/\s*\n\s*/).filter(Boolean).slice(0, 4) } : {}) };
   }
   async function save() {
     setError({ text: "", back: null }); setSaving(true);
@@ -250,6 +254,7 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
           <ToggleGroup type="single" variant="chip" wrap value={personality} onValueChange={(next) => { if (next) setPersonality(next as CompanionPersonality); }} aria-label={i18n._({ id: "Personality", message: "Personality" })}>
             {PERSONALITIES().map((item) => <ToggleGroupItem key={item.id} value={item.id}>{item.label}</ToggleGroupItem>)}
           </ToggleGroup>
+          <SpeechFlavorPicker value={flavor ?? SPEECH_FLAVOR_DEFAULT} onChange={setFlavor} disabled={loading || saving} />
           {/* ONE-COMPOSER-2026-11-13: the notes are the kit composer; the voice is a chip in it (it was a Select), and the notes seed the backstory. */}
           <PromptBar label={i18n._({ id: "Personality notes", message: "Personality notes" })} value={notes} onValueChange={setNotes} maxLength={NOTES_MAX} layout="chat" shape="pill" accent="create" mode="notes"
             modes={[{ id: "notes", label: i18n._({ id: "Personality", message: "Personality" }), icon: "heart", tools: ["clear"],

@@ -125776,6 +125776,19 @@
                       "high"
                     ]
                   },
+                  "speech_flavor": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "warm",
+                      "playful",
+                      "dry",
+                      "gentle",
+                      "upbeat",
+                      "calm",
+                      "formal"
+                    ]
+                  },
                   "behavior": {
                     "type": "array",
                     "items": {
@@ -128380,6 +128393,19 @@
                       "low",
                       "medium",
                       "high"
+                    ]
+                  },
+                  "speech_flavor": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "warm",
+                      "playful",
+                      "dry",
+                      "gentle",
+                      "upbeat",
+                      "calm",
+                      "formal"
                     ]
                   },
                   "behavior": {
@@ -132045,6 +132071,19 @@
                       "maxLength": 120
                     },
                     "maxItems": 4
+                  },
+                  "speech_flavor": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "warm",
+                      "playful",
+                      "dry",
+                      "gentle",
+                      "upbeat",
+                      "calm",
+                      "formal"
+                    ]
                   }
                 },
                 "required": [

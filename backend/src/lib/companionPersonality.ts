@@ -1,3 +1,4 @@
+import vocab from "@maipai/spec/vocab/speech-flavors.json" with { type: "json" };
 import { evaluateSafety, forOutput, carriesCrisisSignal } from "@/lib/safety";
 import type { AgeBand } from "@/lib/ageBand";
 import { z } from "@hono/zod-openapi";
@@ -65,7 +66,7 @@ export function tastesNote(companionId: string): string {
 
 /** The typed personality fields one save writes, from the screen's choices. The save route and the draft Try it use this one function, so a draft is judged exactly as a save would be. */
 /** The personality the screen sends: the save route and the draft Try it read this one shape. */
-export const personalitySaveSchema = z.object({ voice_id: z.string().min(1).max(120).optional(), personality: z.enum(["friendly", "funny", "calm", "professional", "playful", "custom"]), style_notes: z.string().max(300).optional(), backstory: z.string().max(400).optional(), tagline: z.string().trim().min(1).max(80).optional(), formality: z.enum(["casual", "neutral", "formal"]).optional(), complexity: z.enum(["simple", "standard", "advanced"]).optional(), engagement: z.enum(["brief", "balanced", "curious"]).optional(), filler_density: z.enum(["none", "light", "frequent"]).optional(), behavior: z.array(z.string().trim().min(1).max(120)).max(4).optional() });
+export const personalitySaveSchema = z.object({ voice_id: z.string().min(1).max(120).optional(), personality: z.enum(["friendly", "funny", "calm", "professional", "playful", "custom"]), style_notes: z.string().max(300).optional(), backstory: z.string().max(400).optional(), tagline: z.string().trim().min(1).max(80).optional(), formality: z.enum(["casual", "neutral", "formal"]).optional(), complexity: z.enum(["simple", "standard", "advanced"]).optional(), engagement: z.enum(["brief", "balanced", "curious"]).optional(), filler_density: z.enum(["none", "light", "frequent"]).optional(), behavior: z.array(z.string().trim().min(1).max(120)).max(4).optional(), speech_flavor: z.enum(Object.keys(vocab.flavors) as [keyof typeof vocab.flavors, ...Array<keyof typeof vocab.flavors>]).optional() });
 export type PersonalitySaveBody = z.infer<typeof personalitySaveSchema>;
 export function personalityFieldsFromSave(original: { display_name: string; formality?: unknown; complexity?: unknown; engagement?: unknown; filler_density?: unknown }, body: PersonalitySaveBody, band: AgeBand) {
   const preset = body.personality === "custom" ? null : COMPANION_PERSONALITIES[body.personality];
@@ -75,6 +76,7 @@ export function personalityFieldsFromSave(original: { display_name: string; form
   return {
     ...(preset ? { formality: preset.dials.formality, complexity: preset.dials.complexity, engagement: preset.dials.engagement, filler_density: preset.dials.filler_density, clock_style: preset.dials.clock_style, hedging: preset.dials.hedging, social: { humor: preset.dials.humor, warmth: preset.dials.warmth, initiative: preset.dials.initiative } } : {}), ...(body.voice_id !== undefined ? { voice_id: body.voice_id } : {}), behavior: cleanStyleNotes(body.style_notes),
     ...(body.personality === "custom" ? { formality: body.formality ?? original.formality, complexity: body.complexity ?? original.complexity, engagement: body.engagement ?? original.engagement, filler_density: body.filler_density ?? original.filler_density } : {}),
+    ...(body.speech_flavor ? { speech_flavor: body.speech_flavor } : {}),
     ...(body.backstory !== undefined ? { backstory: body.backstory.trim() } : {}),
     ...(body.behavior ? { behavior: body.behavior } : {}),
     ...(body.tagline ? { tagline: body.tagline } : preset ? { tagline: preset.tagline.replaceAll("{name}", original.display_name).slice(0, 80), examples: general.length >= 3 ? general : checkedLines(fallback!.general, band), examples_child: child.length >= 2 ? child : checkedLines(fallback!.child, "child"), examples_teen: teen.length >= 2 ? teen : checkedLines(fallback!.teen, "teen"), examples_adult: adult.length >= 2 ? adult : checkedLines(fallback!.adult, "adult") } : body.personality === "custom" && body.backstory ? { tagline: backstoryTagline(body.backstory) } : {}),

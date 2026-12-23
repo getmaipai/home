@@ -147,3 +147,35 @@ test("the voice is a chip in the composer, and its button writes the backstory f
   await waitFor(() => expect(calls.saved.length).toBe(1));
   expect((calls.saved[0] as { voice_id: string }).voice_id).not.toBe("default");
 });
+
+// COMP-19: "How it talks", one closed list of eight words with an example each; plain until picked, saved with the record, no free text.
+test("How it talks lists the eight spec words with an example each, plain is on, and nothing is sent until one is picked", async () => {
+  const { view, calls } = open();
+  await view.findByRole("radio", { name: "Friendly" });
+  const group = view.getByRole("radiogroup", { name: "How it talks" });
+  expect(group.querySelectorAll("[role=radio]").length).toBe(8);
+  for (const name of ["Plain Sure.", "Warm Glad to.", "Playful Ooh, fun.", "Dry Noted.", "Gentle Take your time.", "Upbeat Great!", "Calm All good.", "Formal Certainly."]) expect(view.getByRole("radio", { name })).toBeTruthy();
+  expect(chip(view, "Plain Sure.").getAttribute("aria-checked")).toBe("true");
+  expect(group.querySelector("input[type=text], textarea")).toBeNull();
+  await act(async () => { fireEvent.click(button(view, "Save Synth")); });
+  await waitFor(() => expect(calls.saved.length).toBe(1));
+  expect(calls.saved[0]).not.toHaveProperty("speech_flavor");
+});
+
+test("picking a flavor sends it on Save and on the Try it draft, and a saved flavor is shown on reopen", async () => {
+  const { view, calls } = open();
+  await view.findByRole("radio", { name: "Friendly" });
+  fireEvent.click(chip(view, "Dry Noted."));
+  expect(chip(view, "Dry Noted.").getAttribute("aria-checked")).toBe("true");
+  await act(async () => { fireEvent.click(button(view, "Save Synth")); });
+  await waitFor(() => expect(calls.saved.length).toBe(1));
+  expect((calls.saved[0] as { speech_flavor?: string }).speech_flavor).toBe("dry");
+  cleanup();
+  const again = open(saved({ status: "ready", speech_flavor: "gentle" }));
+  await waitFor(() => expect(chip(again.view, "Gentle Take your time.").getAttribute("aria-checked")).toBe("true"));
+});
+
+test("a saved flavor outside the list reads as plain", async () => {
+  const { view } = open(saved({ speech_flavor: "talks like a pirate" }));
+  await waitFor(() => expect(chip(view, "Plain Sure.").getAttribute("aria-checked")).toBe("true"));
+});
