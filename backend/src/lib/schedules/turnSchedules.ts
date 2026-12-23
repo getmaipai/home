@@ -13,6 +13,7 @@ import { scheduleActor, type SchedulePerson } from "./guard";
 import { HUB_FIRE_JOB, nextRunOf, queueHubRun } from "./executor";
 import { defaultZone, recordOf, type TaskRow } from "./store";
 import { LIVE_PERSONA_IDS } from "@/lib/personaIds";
+import { revokeGrantsForTask } from "@/lib/taskGrants";
 
 export const TURN_TEXT_MAX = 500;
 
@@ -167,5 +168,6 @@ export function cancelTurnSchedule(personId: string, taskId: string, now: Date =
   if (!row) return false;
   const stamp = now.toISOString();
   db.update(scheduledTasks).set({ deletedAt: stamp, enabled: false, updatedAt: stamp, hlc: nextHlc() }).where(eq(scheduledTasks.id, taskId)).run();
+  revokeGrantsForTask(taskId, now);
   return true;
 }

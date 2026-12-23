@@ -9,6 +9,7 @@ import { Textarea } from "@maipai/ui/src/ui/textarea";
 import { api, type RoutineEntry } from "@/lib/api";
 import { useHubMutation } from "@/lib/useHubMutation";
 import { SCHEDULE_DAYS, dayName } from "./scheduleDays";
+import { GrantChecklist, NO_GRANTS, grantsBody, type GrantPick } from "./TaskGrants";
 
 const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const TEXT_MAX = 500;
@@ -27,6 +28,7 @@ export function RoutineDraftView({ onChanged }: { onChanged: () => void }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [empty, setEmpty] = useState(false);
+  const [grantPick, setGrantPick] = useState<GrantPick>(NO_GRANTS);
   const draft = useHubMutation({
     verb: "draft the routine",
     mutationFn: () => api.draftRoutine(words.trim()),
@@ -43,7 +45,7 @@ export function RoutineDraftView({ onChanged }: { onChanged: () => void }) {
       const saved: number[] = [];
       for (const row of chosen) {
         const days = row.days.map((day) => DAY_KEYS.indexOf(day) + 1).filter((day) => day > 0).sort();
-        try { await api.createTurnSchedule({ text: routineEntryText(row), time: row.time, days }); saved.push(row.key); } catch (error) { if (saved.length === 0) throw error; break; }
+        try { await api.createTurnSchedule({ text: routineEntryText(row), time: row.time, days, ...(grantsBody(grantPick) ? { grants: grantsBody(grantPick) } : {}) }); saved.push(row.key); } catch (error) { if (saved.length === 0) throw error; break; }
       }
       return saved;
     },
@@ -63,6 +65,7 @@ export function RoutineDraftView({ onChanged }: { onChanged: () => void }) {
     {warnings.map((warning) => <p key={warning} role="status" className="m-0 text-supporting text-muted-foreground">{warning}</p>)}
     {rows.length > 0 ? <>
       <p className="m-0 text-supporting text-muted-foreground">{i18n._({ id: "This is a draft. Nothing is saved until you accept it. Change anything first.", message: "This is a draft. Nothing is saved until you accept it. Change anything first." })}</p>
+      <GrantChecklist pick={grantPick} onChange={setGrantPick} />
       <ul className="m-0 grid list-none gap-3 p-0">
         {rows.map((row) => <li key={row.key} className="grid gap-2 border-b pb-3">
           <div className="flex flex-wrap items-end gap-2">

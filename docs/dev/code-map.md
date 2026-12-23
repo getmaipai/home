@@ -239,6 +239,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/reminders/RemindersPage.tsx` | RemindersPage |
 | `frontend/src/apps/reminders/RoutineDraftView.tsx` | routineEntryText, RoutineDraftView |
 | `frontend/src/apps/reminders/SmartListView.tsx` | SmartListView |
+| `frontend/src/apps/reminders/TaskGrants.tsx` | NO_GRANTS, grantsBody, GrantChecklist, TaskGrantsList |
 | `frontend/src/apps/reminders/TaskSchedulesView.tsx` | TaskSchedulesView |
 | `frontend/src/apps/scheduled/PersonalWatchRows.tsx` | PersonalWatchRows |
 | `frontend/src/apps/scheduled/ScheduledPage.tsx` | ScheduledPage |
@@ -578,7 +579,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/contactsDav.ts` | ICLOUD_CARDDAV_PRESET, FASTMAIL_CARDDAV_PRESET, GOOGLE_CARDDAV_PRESET, carddavPresetFor, parseVCard, classifyContactsError |
 | `backend/src/lib/accounts/contactsMatch.ts` | normalizePhone, normalizeEmail, emailDomain, normalizeName, normalizeAddress, findDuplicateGroups |
 | `backend/src/lib/accounts/contactsPlan.ts` | cardView, diffPatch, updateItem, noteItem, mergeItem, deleteItem |
-| `backend/src/lib/accounts/contactsResolve.ts` | contactsAccountFor, findContacts, resolveNamedRecipients |
+| `backend/src/lib/accounts/contactsResolve.ts` | contactsAccountFor, findContacts, resolveNamedRecipients, allKnownContacts |
 | `backend/src/lib/accounts/contactsSession.ts` | ContactsError, CONTACTS_FIND_MAX, matchesName |
 | `backend/src/lib/accounts/contactsSnapshot.ts` | CONTACTS_BOOK_RESTORE, exportAddressBook, vcardExportText, journaledContactsWrite, contactsBookRestoreRunner, restoreContactsBook |
 | `backend/src/lib/accounts/contactsTool.ts` | CONTACTS_WRITE_ACTIONS, contactsEffect, contactsWriteAllowed, decideContactsWrite, emailCandidates, candidateItems |
@@ -1910,6 +1911,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/talent/studio.ts` | speakableText, splitAtWord, renderLines, layout, mixEpisode |
 | `backend/src/lib/talent/types.ts` | OutlineSchema, LineSchema, SegmentScriptSchema |
 | `backend/src/lib/talent/writer.ts` | TalentWriteError, __setTalentWriterSafetyForTests, __setTalentWriterMinorCheckForTests, OUTLINE_PROMPT, SEGMENT_PROMPT, checkText |
+| `backend/src/lib/taskGrants.ts` | GRANT_KINDS, NEVER_GRANTABLE, DEFAULT_GRANT_USES, DEFAULT_GRANT_DAYS, MAX_GRANT_USES, MAX_GRANT_DAYS |
 | `backend/src/lib/taskProgress.ts` | taskProgress |
 | `backend/src/lib/telegramChannel.ts` | telegramConfigured, __setTelegramTimeoutMsForTests, sendTelegramMessage |
 | `backend/src/lib/templateCovers.ts` | TEMPLATE_COVER_IDS, templateCoverUrl |

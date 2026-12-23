@@ -222,7 +222,7 @@ export interface RunTurnNextOpts {
   ephemeral?: boolean;
   // ACT-POLICY-ALLOWLIST-01: an unattended (scheduled or background) turn; rides onto TurnState.background so the policy node refuses every tool that is not on the read list or granted.
   /** `readonlyBrief` is set only by the morning note (MN1): mail and calendar reads, nothing else. No route or client can set it. */
-  background?: { grants: () => readonly string[]; readonlyBrief?: boolean; scheduledPreviousResult?: string };
+  background?: { grants: () => readonly string[]; readonlyBrief?: boolean; scheduledPreviousResult?: string; /** TASK-05: the scheduled task this run belongs to, so a grant given to it can clear a write step. */ taskId?: string };
   /** A message from outside the home (docs/plans/inbound-telegram-wiring-2026-12-16.md). Only the receiver sets it; no route can. */
   inbound?: boolean;
 }

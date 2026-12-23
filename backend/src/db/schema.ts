@@ -3487,3 +3487,35 @@ export const guidedSessions = sqliteTable("guided_sessions", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 }, (t) => [uniqueIndex("guided_sessions_one_open_idx").on(t.conversationId).where(sql`state IN ('running', 'paused')`)]);
+
+/** TASK-05: what a person lets one scheduled task do without asking. One row per kind; `uses_left` counts down, `expires_at` ends it, `revoked_at` stops it at once. */
+export const taskGrants = sqliteTable("task_grants", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  taskId: text("task_id").notNull().references(() => scheduledTasks.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  usesMax: integer("uses_max").notNull(),
+  usesLeft: integer("uses_left").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  scopeNote: text("scope_note").notNull(),
+  revokedAt: text("revoked_at"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (t) => [index("task_grants_task_idx").on(t.taskId)]);
+
+/** TASK-05: one row per action a grant let a task do, in plain words, so the task page can list it and offer Undo. */
+export const taskGrantUses = sqliteTable("task_grant_uses", {
+  id: text("id").primaryKey(),
+  grantId: text("grant_id").notNull().references(() => taskGrants.id, { onDelete: "cascade" }),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  taskId: text("task_id").notNull(),
+  kind: text("kind").notNull(),
+  summary: text("summary").notNull(),
+  turnId: text("turn_id"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (t) => [index("task_grant_uses_task_idx").on(t.taskId)]);

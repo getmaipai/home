@@ -856,6 +856,11 @@ msgid "notification.alarm.due"
 msgstr "{labelled, select, no {Alarm} other {Alarm: {task}}}"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:74
+msgid "{left} of {max} uses left, until {date}"
+msgstr "{left} of {max} uses left, until {date}"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/TryItChat.tsx:45
 msgid "{left} of {total} practice messages left"
 msgstr "{left} of {total} practice messages left"
@@ -2529,7 +2534,7 @@ msgstr "Accent not stated"
 #. js-lingui-explicit-id
 #: src/apps/memory/MemoryReview.tsx:62
 #: src/apps/notes/NoteSuggestions.tsx:63
-#: src/apps/reminders/RoutineDraftView.tsx:79
+#: src/apps/reminders/RoutineDraftView.tsx:82
 #: src/apps/scheduled/PersonalWatchRows.tsx:106
 msgid "Accept"
 msgstr "Accept"
@@ -2540,12 +2545,12 @@ msgid "Accept \"{text}\""
 msgstr "Accept \"{text}\""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:85
+#: src/apps/reminders/RoutineDraftView.tsx:88
 msgid "Accept all"
 msgstr "Accept all"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:79
+#: src/apps/reminders/RoutineDraftView.tsx:82
 msgid "Accept: {title}"
 msgstr "Accept: {title}"
 
@@ -3546,6 +3551,11 @@ msgid "All time"
 msgstr "All time"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:65
+msgid "All used"
+msgstr "All used"
+
+#. js-lingui-explicit-id
 #: src/apps/people/VoiceEnrollmentBody.tsx:83
 msgid "All voice samples deleted."
 msgstr "All voice samples deleted."
@@ -3606,6 +3616,11 @@ msgstr "Allow robot gesture sensing"
 #: src/lib/settingCopy.generated.ts:1848
 msgid "setting.robot.live_view.enabled.label"
 msgstr "Allow robot live view"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:83
+msgid "Allow these"
+msgstr "Allow these"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2033
@@ -5588,6 +5603,11 @@ msgstr "Buttons at least 48 pixels across."
 #: src/apps/settings/WithoutAsking.tsx:45
 msgid "buying"
 msgstr "buying"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:44
+msgid "Buying, moving money, writing to someone new, deleting and acting for someone else always ask you first."
+msgstr "Buying, moving money, writing to someone new, deleting and acting for someone else always ask you first."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:146
@@ -8498,7 +8518,7 @@ msgid "Could not add this voice. Try again."
 msgstr "Could not add this voice. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:40
+#: src/lib/hubMutationVerbs.ts:43
 msgid "Could not answer that errand."
 msgstr "Could not answer that errand."
 
@@ -8554,12 +8574,12 @@ msgid "Could not cancel the restore."
 msgstr "Could not cancel the restore."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:17
+#: src/lib/hubMutationVerbs.ts:20
 msgid "Could not cancel the schedule."
 msgstr "Could not cancel the schedule."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:14
+#: src/lib/hubMutationVerbs.ts:17
 msgid "Could not cancel the task."
 msgstr "Could not cancel the task."
 
@@ -8579,7 +8599,7 @@ msgid "Could not change access. Try again."
 msgstr "Could not change access. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:39
+#: src/lib/hubMutationVerbs.ts:42
 msgid "Could not change that errand."
 msgstr "Could not change that errand."
 
@@ -8609,7 +8629,7 @@ msgid "Could not change the pause setting."
 msgstr "Could not change the pause setting."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:53
+#: src/lib/hubMutationVerbs.ts:56
 msgid "Could not change the price watch."
 msgstr "Could not change the price watch."
 
@@ -8619,17 +8639,17 @@ msgid "Could not change the robot's Wi-Fi. Try again."
 msgstr "Could not change the robot's Wi-Fi. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:52
+#: src/lib/hubMutationVerbs.ts:55
 msgid "Could not change the schedule."
 msgstr "Could not change the schedule."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:18
+#: src/lib/hubMutationVerbs.ts:21
 msgid "Could not change the timer."
 msgstr "Could not change the timer."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:19
+#: src/lib/hubMutationVerbs.ts:22
 msgid "Could not change this chat's companion."
 msgstr "Could not change this chat's companion."
 
@@ -8664,7 +8684,7 @@ msgid "Could not check the newer version of this note."
 msgstr "Could not check the newer version of this note."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:57
+#: src/lib/hubMutationVerbs.ts:60
 msgid "Could not check the price watch."
 msgstr "Could not check the price watch."
 
@@ -8684,7 +8704,7 @@ msgid "Could not clear the note."
 msgstr "Could not clear the note."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:20
+#: src/lib/hubMutationVerbs.ts:23
 msgid "Could not complete engine setup."
 msgstr "Could not complete engine setup."
 
@@ -8723,32 +8743,32 @@ msgid "Could not delete that project. Try again."
 msgstr "Could not delete that project. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:25
+#: src/lib/hubMutationVerbs.ts:28
 msgid "Could not delete the alarm."
 msgstr "Could not delete the alarm."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:54
+#: src/lib/hubMutationVerbs.ts:57
 msgid "Could not delete the price watch."
 msgstr "Could not delete the price watch."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:26
+#: src/lib/hubMutationVerbs.ts:29
 msgid "Could not delete the quick timer."
 msgstr "Could not delete the quick timer."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:55
+#: src/lib/hubMutationVerbs.ts:58
 msgid "Could not delete the reminder."
 msgstr "Could not delete the reminder."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:41
+#: src/lib/hubMutationVerbs.ts:44
 msgid "Could not delete the routine."
 msgstr "Could not delete the routine."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:51
+#: src/lib/hubMutationVerbs.ts:54
 msgid "Could not delete the schedule."
 msgstr "Could not delete the schedule."
 
@@ -8768,7 +8788,7 @@ msgid "Could not delete this chat. Try again."
 msgstr "Could not delete this chat. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:23
+#: src/lib/hubMutationVerbs.ts:26
 msgid "Could not delete this job."
 msgstr "Could not delete this job."
 
@@ -8803,7 +8823,7 @@ msgid "Could not dismiss that repair."
 msgstr "Could not dismiss that repair."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:15
+#: src/lib/hubMutationVerbs.ts:18
 msgid "Could not download this session."
 msgstr "Could not download this session."
 
@@ -9319,7 +9339,7 @@ msgid "Could not log out. Try again."
 msgstr "Could not log out. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:35
+#: src/lib/hubMutationVerbs.ts:38
 msgid "Could not make a code."
 msgstr "Could not make a code."
 
@@ -9405,12 +9425,12 @@ msgid "Could not open your library. Check that Home is running, then try again."
 msgstr "Could not open your library. Check that Home is running, then try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:46
+#: src/lib/hubMutationVerbs.ts:49
 msgid "Could not pause or resume the watch."
 msgstr "Could not pause or resume the watch."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:24
+#: src/lib/hubMutationVerbs.ts:27
 msgid "Could not pause or resume this job."
 msgstr "Could not pause or resume this job."
 
@@ -9459,7 +9479,7 @@ msgid "failure.tool.unavailable.verb"
 msgstr "could not reach its service"
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:44
+#: src/lib/hubMutationVerbs.ts:47
 msgid "Could not read that watch."
 msgstr "Could not read that watch."
 
@@ -9514,7 +9534,7 @@ msgid "Could not remove the voice model. Try again."
 msgstr "Could not remove the voice model. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:47
+#: src/lib/hubMutationVerbs.ts:50
 msgid "Could not remove the watch."
 msgstr "Could not remove the watch."
 
@@ -9620,7 +9640,7 @@ msgid "Could not revoke that."
 msgstr "Could not revoke that."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:27
+#: src/lib/hubMutationVerbs.ts:30
 msgid "Could not revoke the link key."
 msgstr "Could not revoke the link key."
 
@@ -9645,7 +9665,7 @@ msgid "Could not run a backup."
 msgstr "Could not run a backup."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:56
+#: src/lib/hubMutationVerbs.ts:59
 msgid "Could not run the schedule."
 msgstr "Could not run the schedule."
 
@@ -9660,7 +9680,7 @@ msgid "Could not save {key}. Check your connection and try again."
 msgstr "Could not save {key}. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:28
+#: src/lib/hubMutationVerbs.ts:31
 msgid "Could not save access."
 msgstr "Could not save access."
 
@@ -9670,7 +9690,7 @@ msgid "Could not save Home's default voice. Try again."
 msgstr "Could not save Home's default voice. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:29
+#: src/lib/hubMutationVerbs.ts:32
 msgid "Could not save how the call went."
 msgstr "Could not save how the call went."
 
@@ -9719,12 +9739,12 @@ msgid "Could not save the AI companions setting. Check your connection and try a
 msgstr "Could not save the AI companions setting. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:30
+#: src/lib/hubMutationVerbs.ts:33
 msgid "Could not save the alarm."
 msgstr "Could not save the alarm."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:21
+#: src/lib/hubMutationVerbs.ts:24
 msgid "Could not save the Bark settings."
 msgstr "Could not save the Bark settings."
 
@@ -9734,12 +9754,17 @@ msgid "Could not save the enrollment."
 msgstr "Could not save the enrollment."
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:16
+msgid "Could not save the permission."
+msgstr "Could not save the permission."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/PronunciationsEditor.tsx:45
 msgid "Could not save the pronunciations. Try again."
 msgstr "Could not save the pronunciations. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:31
+#: src/lib/hubMutationVerbs.ts:34
 msgid "Could not save the quick timer."
 msgstr "Could not save the quick timer."
 
@@ -9749,7 +9774,7 @@ msgid "Could not save the routine."
 msgstr "Could not save the routine."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:16
+#: src/lib/hubMutationVerbs.ts:19
 msgid "Could not save the task."
 msgstr "Could not save the task."
 
@@ -9759,7 +9784,7 @@ msgid "Could not save the voice matching setting. Try again."
 msgstr "Could not save the voice matching setting. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:45
+#: src/lib/hubMutationVerbs.ts:48
 msgid "Could not save the watch."
 msgstr "Could not save the watch."
 
@@ -9818,7 +9843,7 @@ msgid "Could not save those changes. Check your connection and try again."
 msgstr "Could not save those changes. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:32
+#: src/lib/hubMutationVerbs.ts:35
 msgid "Could not save your appearance."
 msgstr "Could not save your appearance."
 
@@ -9874,7 +9899,7 @@ msgid "Could not send that. Try again."
 msgstr "Could not send that. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:22
+#: src/lib/hubMutationVerbs.ts:25
 msgid "Could not send the Bark test."
 msgstr "Could not send the Bark test."
 
@@ -9884,7 +9909,7 @@ msgid "Could not send your answer. Try again."
 msgstr "Could not send your answer. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:38
+#: src/lib/hubMutationVerbs.ts:41
 msgid "Could not send your choice."
 msgstr "Could not send your choice."
 
@@ -9899,7 +9924,7 @@ msgid "Could not sign out that device."
 msgstr "Could not sign out that device."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:33
+#: src/lib/hubMutationVerbs.ts:36
 msgid "Could not skip the next alarm."
 msgstr "Could not skip the next alarm."
 
@@ -9924,7 +9949,7 @@ msgid "Could not start setup. Try again."
 msgstr "Could not start setup. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:37
+#: src/lib/hubMutationVerbs.ts:40
 msgid "Could not start that errand."
 msgstr "Could not start that errand."
 
@@ -9949,7 +9974,7 @@ msgid "Could not start the training. Try again."
 msgstr "Could not start the training. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:43
+#: src/lib/hubMutationVerbs.ts:46
 msgid "Could not start watching."
 msgstr "Could not start watching."
 
@@ -9976,12 +10001,17 @@ msgid "Could not stop. Try again."
 msgstr "Could not stop. Try again."
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:14
+msgid "Could not take back the permission."
+msgstr "Could not take back the permission."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotSelfTests.tsx:29
 msgid "Could not test that part. Reload the page and try again."
 msgstr "Could not test that part. Reload the page and try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:34
+#: src/lib/hubMutationVerbs.ts:37
 msgid "Could not test the connection."
 msgstr "Could not test the connection."
 
@@ -9991,17 +10021,22 @@ msgid "Could not unarchive this session. Try again."
 msgstr "Could not unarchive this session. Try again."
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:15
+msgid "Could not undo that."
+msgstr "Could not undo that."
+
+#. js-lingui-explicit-id
 #: src/apps/code/useCodingPanel.tsx:27
 msgid "Could not undo that. Try again."
 msgstr "Could not undo that. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:36
+#: src/lib/hubMutationVerbs.ts:39
 msgid "Could not unlink Telegram."
 msgstr "Could not unlink Telegram."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:48
+#: src/lib/hubMutationVerbs.ts:51
 msgid "Could not update reminders."
 msgstr "Could not update reminders."
 
@@ -10014,12 +10049,12 @@ msgid "Could not update that project. Try again."
 msgstr "Could not update that project. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:49
+#: src/lib/hubMutationVerbs.ts:52
 msgid "Could not update the alarm."
 msgstr "Could not update the alarm."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:50
+#: src/lib/hubMutationVerbs.ts:53
 msgid "Could not update the reminder."
 msgstr "Could not update the reminder."
 
@@ -10029,7 +10064,7 @@ msgid "api.error.passkey_verify_failed"
 msgstr "Could not verify this passkey. Try again, or sign in with your PIN or password."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:42
+#: src/lib/hubMutationVerbs.ts:45
 msgid "Could not watch that price."
 msgstr "Could not watch that price."
 
@@ -10425,14 +10460,14 @@ msgid "date unavailable"
 msgstr "date unavailable"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:75
+#: src/apps/reminders/RoutineDraftView.tsx:78
 #: src/apps/settings/CameraAlertsSettings.tsx:57
 #: src/apps/settings/CameraAlertsSettings.tsx:57
 msgid "Days"
 msgstr "Days"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:69
+#: src/apps/reminders/TaskSchedulesView.tsx:71
 msgid "Days (none means every day)"
 msgstr "Days (none means every day)"
 
@@ -10440,6 +10475,11 @@ msgstr "Days (none means every day)"
 #: src/lib/settingCopy.generated.ts:2174
 msgid "setting.storage.library.trash_days.label"
 msgstr "Days to keep Library Trash"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:42
+msgid "Days until this stops"
+msgstr "Days until this stops"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:149
@@ -10830,13 +10870,13 @@ msgid "Delete song"
 msgstr "Delete song"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:93
-#: src/apps/reminders/TaskSchedulesView.tsx:105
+#: src/apps/reminders/TaskSchedulesView.tsx:97
+#: src/apps/reminders/TaskSchedulesView.tsx:111
 msgid "Delete task"
 msgstr "Delete task"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:93
+#: src/apps/reminders/TaskSchedulesView.tsx:97
 msgid "Delete task: {what}"
 msgstr "Delete task: {what}"
 
@@ -10866,7 +10906,7 @@ msgid "Delete this session?"
 msgstr "Delete this session?"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:100
+#: src/apps/reminders/TaskSchedulesView.tsx:106
 msgid "Delete this task?"
 msgstr "Delete this task?"
 
@@ -10953,8 +10993,8 @@ msgid "Describe a change"
 msgstr "Describe a change"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:54
-#: src/apps/reminders/TaskSchedulesView.tsx:52
+#: src/apps/reminders/RoutineDraftView.tsx:56
+#: src/apps/reminders/TaskSchedulesView.tsx:54
 msgid "Describe a routine"
 msgstr "Describe a routine"
 
@@ -11035,7 +11075,7 @@ msgid "Describe what you want changed. The original stays."
 msgstr "Describe what you want changed. The original stays."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:57
+#: src/apps/reminders/RoutineDraftView.tsx:59
 msgid "Describe your routine"
 msgstr "Describe your routine"
 
@@ -11260,7 +11300,7 @@ msgstr "Directs vision work to its selected package."
 
 #. js-lingui-explicit-id
 #: src/apps/memory/MemoryReview.tsx:65
-#: src/apps/reminders/RoutineDraftView.tsx:80
+#: src/apps/reminders/RoutineDraftView.tsx:83
 #: src/apps/settings/ReferenceLibrarySettings.tsx:232
 #: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
 msgid "Discard"
@@ -11272,7 +11312,7 @@ msgid "Discard \"{text}\""
 msgstr "Discard \"{text}\""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:86
+#: src/apps/reminders/RoutineDraftView.tsx:89
 msgid "Discard all"
 msgstr "Discard all"
 
@@ -11282,7 +11322,7 @@ msgid "Discard changes"
 msgstr "Discard changes"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:80
+#: src/apps/reminders/RoutineDraftView.tsx:83
 msgid "Discard: {title}"
 msgstr "Discard: {title}"
 
@@ -11419,7 +11459,7 @@ msgstr "Don't notify me about shares from"
 #: src/apps/reminders/ComingUpRow.tsx:43
 #: src/apps/reminders/ComingUpRow.tsx:58
 #: src/apps/reminders/ErrandsView.tsx:18
-#: src/apps/reminders/TaskSchedulesView.tsx:92
+#: src/apps/reminders/TaskSchedulesView.tsx:96
 #: src/apps/settings/AddRobotSection.tsx:191
 #: src/apps/settings/AddRobotSection.tsx:255
 #: src/apps/settings/AddRobotSection.tsx:272
@@ -11662,7 +11702,7 @@ msgid "Draft a reply: {item}"
 msgstr "Draft a reply: {item}"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:60
+#: src/apps/reminders/RoutineDraftView.tsx:62
 #: src/apps/scheduled/PersonalWatchRows.tsx:99
 msgid "Draft it"
 msgstr "Draft it"
@@ -12372,7 +12412,7 @@ msgstr "Every child protection applies, whichever companion is chosen."
 
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmRecordRow.tsx:11
-#: src/apps/reminders/TaskSchedulesView.tsx:22
+#: src/apps/reminders/TaskSchedulesView.tsx:23
 msgid "Every day"
 msgstr "Every day"
 
@@ -12412,7 +12452,7 @@ msgid "setting.generation.video.adult_adapters.option.allowed"
 msgstr "Every saved video style can be picked."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:58
+#: src/apps/reminders/RoutineDraftView.tsx:60
 msgid "Every school morning at 7:15 remind Mia to pack her bag; Fridays also remind about library books."
 msgstr "Every school morning at 7:15 remind Mia to pack her bag; Fridays also remind about library books."
 
@@ -12609,6 +12649,11 @@ msgstr "Everything, with pictures"
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:223
 msgid "Examples"
 msgstr "Examples"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:65
+msgid "Expired"
+msgstr "Expired"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:134
@@ -13436,7 +13481,7 @@ msgid "setting.generation.picture_quick_model.option.ernie"
 msgstr "Follows your words closely."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:71
+#: src/apps/reminders/RoutineDraftView.tsx:74
 msgid "For"
 msgstr "For"
 
@@ -15530,7 +15575,7 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go on, or set up web search later in Settings."
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:970
+#: src/lib/api.ts:975
 msgid "Home did not answer in time. Try again in a moment."
 msgstr "Home did not answer in time. Try again in a moment."
 
@@ -17444,7 +17489,7 @@ msgstr "Keep installing"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:42
-#: src/apps/reminders/TaskSchedulesView.tsx:104
+#: src/apps/reminders/TaskSchedulesView.tsx:110
 #: src/apps/settings/AssistantKeysSettings.tsx:118
 #: src/apps/settings/AwaySessionsSection.tsx:50
 #: src/apps/settings/ConnectedAccounts.tsx:200
@@ -17522,7 +17567,7 @@ msgid "setting.ui.rail_expanded.label"
 msgstr "Keep the menu open"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:73
+#: src/apps/reminders/TaskSchedulesView.tsx:75
 msgid "Keep the result in a project"
 msgstr "Keep the result in a project"
 
@@ -20983,6 +21028,11 @@ msgid "setting.reference.update.max_mbps.help"
 msgstr "Maximum speed used for automatic reference library updates."
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:67
+msgid "May do without asking"
+msgstr "May do without asking"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:42
 msgid "May read Home's data"
 msgstr "May read Home's data"
@@ -21166,7 +21216,7 @@ msgid "Memory used by the whole system."
 msgstr "Memory used by the whole system."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:73
+#: src/apps/reminders/RoutineDraftView.tsx:76
 msgid "Message"
 msgstr "Message"
 
@@ -21191,7 +21241,7 @@ msgid "setting.coding.person.message_minutes.label"
 msgstr "Message minutes"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:73
+#: src/apps/reminders/RoutineDraftView.tsx:76
 msgid "Message of entry"
 msgstr "Message of entry"
 
@@ -21664,6 +21714,11 @@ msgstr "Most recently added first."
 #: src/lib/settingCopy.generated.ts:1044
 msgid "setting.host.guard.max_reboots_per_12h.label"
 msgstr "Most restarts per 12 hours"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:41
+msgid "Most times it may do this"
+msgstr "Most times it may do this"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:691
@@ -23153,7 +23208,7 @@ msgid "No problems"
 msgstr "No problems"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:77
+#: src/apps/reminders/TaskSchedulesView.tsx:79
 msgid "No project"
 msgstr "No project"
 
@@ -23389,7 +23444,7 @@ msgid "setting.music.dj.option.off"
 msgstr "No talking between songs."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:85
+#: src/apps/reminders/TaskSchedulesView.tsx:88
 msgid "No tasks yet."
 msgstr "No tasks yet."
 
@@ -23868,7 +23923,7 @@ msgid "Nothing answered in the last 7 days."
 msgstr "Nothing answered in the last 7 days."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:62
+#: src/apps/reminders/RoutineDraftView.tsx:64
 msgid "Nothing came back to review. Nothing was saved. Add the times and days and try again."
 msgstr "Nothing came back to review. Nothing was saved. Add the times and days and try again."
 
@@ -24053,6 +24108,11 @@ msgstr "Nothing yet. Tell the agent what to do."
 #: src/shell/pages/PrivacyPage.tsx:102
 msgid "Nothing your family says is used to train anything."
 msgstr "Nothing your family says is used to train anything."
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:68
+msgid "Nothing. It asks you before it changes anything."
+msgstr "Nothing. It asks you before it changes anything."
 
 #. js-lingui-explicit-id
 #: src/apps/scheduled/PersonalWatchRows.tsx:36
@@ -24602,7 +24662,7 @@ msgstr "on"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:29
-#: src/apps/reminders/TaskSchedulesView.tsx:92
+#: src/apps/reminders/TaskSchedulesView.tsx:96
 #: src/apps/settings/RobotBody.tsx:213
 #: src/apps/settings/RobotBody.tsx:214
 #: src/apps/settings/SafetyChangesSection.tsx:13
@@ -24954,7 +25014,7 @@ msgid "Only if an adult sets it up on purpose, for a specific app or device you 
 msgstr "Only if an adult sets it up on purpose, for a specific app or device you choose."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:66
+#: src/apps/reminders/TaskSchedulesView.tsx:68
 msgid "Only on one date"
 msgstr "Only on one date"
 
@@ -25925,7 +25985,7 @@ msgid "Person"
 msgstr "Person"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:71
+#: src/apps/reminders/RoutineDraftView.tsx:74
 msgid "Person for entry"
 msgstr "Person for entry"
 
@@ -27181,7 +27241,7 @@ msgid "Project actions"
 msgstr "Project actions"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:75
+#: src/apps/reminders/TaskSchedulesView.tsx:77
 msgid "Project for the result"
 msgstr "Project for the result"
 
@@ -29763,7 +29823,7 @@ msgid "Save Synth"
 msgstr "Save Synth"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:82
+#: src/apps/reminders/TaskSchedulesView.tsx:85
 msgid "Save task"
 msgstr "Save task"
 
@@ -30581,7 +30641,7 @@ msgid "See what changes first. You can undo it."
 msgstr "See what changes first. You can undo it."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:48
+#: src/apps/reminders/TaskSchedulesView.tsx:50
 msgid "See what was made for you"
 msgstr "See what was made for you"
 
@@ -32327,7 +32387,7 @@ msgstr "Smart home actions"
 #: src/apps/reminders/ErrandsView.tsx:36
 #: src/apps/reminders/PriceWatchesView.tsx:38
 #: src/apps/reminders/SmartListView.tsx:17
-#: src/apps/reminders/TaskSchedulesView.tsx:46
+#: src/apps/reminders/TaskSchedulesView.tsx:48
 msgid "SMART LIST"
 msgstr "SMART LIST"
 
@@ -33193,7 +33253,7 @@ msgid "Start errand"
 msgstr "Start errand"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:56
+#: src/apps/reminders/TaskSchedulesView.tsx:58
 msgid "Start from"
 msgstr "Start from"
 
@@ -33662,7 +33722,7 @@ msgstr "Stop training"
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:19
 #: src/apps/reminders/PriceWatchesView.tsx:18
-#: src/apps/reminders/TaskSchedulesView.tsx:92
+#: src/apps/reminders/TaskSchedulesView.tsx:96
 #: src/apps/settings/ComputersAdmin.tsx:36
 #: src/shell/pages/CompanionsPage.tsx:324
 #: src/shell/pages/CompanionsPage.tsx:339
@@ -34131,8 +34191,19 @@ msgstr "Take a quick tour"
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:264
+#: src/apps/reminders/TaskGrants.tsx:78
 msgid "Take back"
 msgstr "Take back"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:78
+msgid "Take back: {what}"
+msgstr "Take back: {what}"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:65
+msgid "Taken back"
+msgstr "Taken back"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:215
@@ -34195,7 +34266,7 @@ msgstr "Task not found"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:45
-#: src/apps/reminders/TaskSchedulesView.tsx:47
+#: src/apps/reminders/TaskSchedulesView.tsx:49
 #: src/shell/AmbientCompanionPane.tsx:383
 #: src/shell/pages/CompanionsPage.tsx:342
 #: src/shell/pages/CompanionsPage.tsx:347
@@ -34203,7 +34274,7 @@ msgid "Tasks"
 msgstr "Tasks"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:50
+#: src/apps/reminders/TaskSchedulesView.tsx:52
 msgid "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching."
 msgstr "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching."
 
@@ -34436,7 +34507,7 @@ msgid "Tell me if the school emails about Friday"
 msgstr "Tell me if the school emails about Friday"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:62
+#: src/apps/reminders/TaskSchedulesView.tsx:64
 msgid "Tell me what is on my calendar today."
 msgstr "Tell me what is on my calendar today."
 
@@ -37049,7 +37120,7 @@ msgid "This frees {size}. Models can be installed again, and caches rebuild when
 msgstr "This frees {size}. Models can be installed again, and caches rebuild when needed."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:65
+#: src/apps/reminders/RoutineDraftView.tsx:67
 msgid "This is a draft. Nothing is saved until you accept it. Change anything first."
 msgstr "This is a draft. Nothing is saved until you accept it. Change anything first."
 
@@ -37107,6 +37178,11 @@ msgstr "This MaiPai Home itself."
 #: src/apps/settings/AddVoiceForm.tsx:152
 msgid "This makes a new voice based on the recording. It is not a copy of the voice."
 msgstr "This makes a new voice based on the recording. It is not a copy of the voice."
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:35
+msgid "This may do without asking"
+msgstr "This may do without asking"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastTimeSaved.tsx:28
@@ -37457,8 +37533,8 @@ msgstr "Tile size"
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmEditor.tsx:77
 #: src/apps/clock/AlarmEditor.tsx:78
-#: src/apps/reminders/RoutineDraftView.tsx:70
-#: src/apps/reminders/TaskSchedulesView.tsx:65
+#: src/apps/reminders/RoutineDraftView.tsx:73
+#: src/apps/reminders/TaskSchedulesView.tsx:67
 msgid "Time"
 msgstr "Time"
 
@@ -37468,7 +37544,7 @@ msgid "Time estimate unavailable"
 msgstr "Time estimate unavailable"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:70
+#: src/apps/reminders/RoutineDraftView.tsx:73
 msgid "Time of entry"
 msgstr "Time of entry"
 
@@ -37516,7 +37592,7 @@ msgstr "Timing"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/MusicCardView.tsx:106
-#: src/apps/reminders/RoutineDraftView.tsx:69
+#: src/apps/reminders/RoutineDraftView.tsx:72
 #: src/apps/scheduled/PersonalWatchRows.tsx:31
 #: src/shell/pages/MusicComposer.tsx:303
 #: src/shell/pages/MusicComposer.tsx:304
@@ -37531,7 +37607,7 @@ msgid "Title (optional)"
 msgstr "Title (optional)"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RoutineDraftView.tsx:69
+#: src/apps/reminders/RoutineDraftView.tsx:72
 msgid "Title of entry"
 msgstr "Title of entry"
 
@@ -38420,6 +38496,7 @@ msgstr "Understood the request"
 #: src/apps/chat/chatThreadListAdapter.ts:275
 #: src/apps/code/ActivityTab.tsx:57
 #: src/apps/code/sessionActions.ts:63
+#: src/apps/reminders/TaskGrants.tsx:89
 #: src/apps/settings/AutoLocksSection.tsx:73
 #: src/apps/settings/UndoHistorySection.tsx:83
 #: src/lib/draft/DraftControls.tsx:24
@@ -38467,6 +38544,11 @@ msgstr "Undo the last apply"
 #: src/apps/code/SessionTabs.tsx:96
 msgid "Undo the last save"
 msgstr "Undo the last save"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:89
+msgid "Undo: {what}"
+msgstr "Undo: {what}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/UndoHistorySection.tsx:79
@@ -40150,6 +40232,11 @@ msgid "What it can do"
 msgstr "What it can do"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:85
+msgid "What it did without asking"
+msgstr "What it did without asking"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2652
 msgid "area.What it may do without asking"
 msgstr "What it may do without asking"
@@ -40195,7 +40282,7 @@ msgid "What should Home find out?"
 msgstr "What should Home find out?"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:61
+#: src/apps/reminders/TaskSchedulesView.tsx:63
 msgid "What should it do?"
 msgstr "What should it do?"
 
@@ -40249,6 +40336,11 @@ msgstr "What this robot spends its time doing. Hang out means it stays near you,
 #: src/apps/code/ActivityTab.tsx:66
 msgid "What this session does shows here."
 msgstr "What this session does shows here."
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskGrants.tsx:66
+msgid "What this task may do without asking"
+msgstr "What this task may do without asking"
 
 #. js-lingui-explicit-id
 #: src/shell/MediaPickerDialog.tsx:122

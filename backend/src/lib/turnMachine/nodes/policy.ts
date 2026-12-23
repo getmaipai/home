@@ -71,6 +71,8 @@ import { loadHouseRegistries } from "@/lib/house/cache";
 import { effectivePermissions } from "@/lib/permissions";
 import { isChildBand, isTeenBand } from "@/lib/audience";
 import { neverAlone } from "@/lib/neverAlone";
+import { attachUseTurn, claimGrant, grantKindFor, markGranted } from "@/lib/taskGrants";
+import { allKnownContacts } from "@/lib/accounts/contactsResolve";
 
 export interface PolicyInput {
   calls: readonly ToolCall[];
@@ -415,7 +417,22 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       entries.push({ proposal: placeholderProposal(call.tool, call), decision: { allow: false, reason: "background_not_allowed" } });
       continue;
     }
-    if (state.background) {
+    // TASK-05: a grant the person gave this task at hand-off clears one write call without the card. claimGrant holds every condition
+    // (adult, no outside content, not never-alone, live grant with uses left) and counts the use down; anything else falls through unchanged.
+    let grantedYes = false;
+    if (state.background?.taskId !== undefined && grantKindFor(call.tool, (call.args ?? {}) as Record<string, unknown>) !== null) {
+      const claim = await claimGrant({
+        personId: state.actor.id, taskId: state.background.taskId, tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>,
+        band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), tainted: runTaint(state.context, state.conversationTaint).untrusted,
+        knownRecipients: (addresses) => allKnownContacts(state.actor, addresses),
+      });
+      if (claim.ok) {
+        grantedYes = true;
+        markGranted(state, String(call.id ?? call.tool));
+        if (state.turnId) attachUseTurn(claim.useId, state.turnId);
+      }
+    }
+    if (state.background && !grantedYes) {
       const unattendedArgs = (call.args ?? {}) as Record<string, unknown>;
       const action = typeof unattendedArgs.action === "string" ? unattendedArgs.action : "";
       const unattendedMailSend = call.tool === MAIL_TOOL_ID && action === "send";
@@ -698,7 +715,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       }
       const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
       // Only the call the speaker just said yes to (same tool, same arguments, an id the engine built as resumed:) skips the card.
-      const resumedYes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
+      const resumedYes = grantedYes || (String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args));
       // Only the words the person typed ground an address: the utterance and the window's user turns, never the roster or a memory.
       const typedTexts = [state.utterance, ...state.context.filter((item) => item.source === "window" && item.id.split("-")[1] === "user").map((item) => item.text)];
       // CONTACTS-RESOLVE-01: a recipient with no "@" is a name the person typed, and code looks it up in their own address
@@ -861,7 +878,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       const mode: BrakeMode = rawMode === "do" || rawMode === "never" ? rawMode : "ask";
       // Only the call the speaker just said yes to (same tool, same arguments, an id the engine built as resumed:) runs without asking again.
       const resumedYes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
-      const planned = planHouseCall({ actor: state.actor, band, args, tainted, approved: resumedYes, registry, permissions, mode });
+      const planned = planHouseCall({ actor: state.actor, band, args, tainted, approved: resumedYes || grantedYes, registry, permissions, mode });
       const action = safeHouseAction(args.action);
       const hardRefusal = planned.kind === "refuse" && (planned.reason === "unknown_speaker" || planned.reason === "mode_never");
       if (planned.kind === "refuse" && !hardRefusal) {
@@ -1141,7 +1158,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
               ? `Change ${itemCount} items?`
               : `Go ahead and ${manifest.display.toLowerCase()}?`;
           // FORM-CHAT-HUB-01: a form the person already submitted carries its own yes, so the same ask is not raised twice.
-          if (resumedForm) {
+          if (resumedForm || grantedYes) {
             entries.push({ proposal, decision: { allow: true } });
             continue;
           }
@@ -1161,7 +1178,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
         continue;
       }
-      if (!isPreConfirmed && (gate.kind === "ask_self" || writtenDecision === "ask")) {
+      if (!isPreConfirmed && !grantedYes && (gate.kind === "ask_self" || writtenDecision === "ask")) {
         if (denyMemoHit(proposal, call)) continue;
         parkDenyMemo(call, args);
         noteRefusal("confirm_needed");

@@ -117,6 +117,8 @@ export const newTranscriptId = (): string => `transcript-${randomSuffix(10)}`;
 export const newTranscriptRevisionId = (): string => `trev-${randomSuffix(10)}`;
 export const newIntegrationId = (): string => `integ-${randomSuffix(10)}`;
 export const newScheduledTaskId = (): string => `sched-${randomSuffix(10)}`;
+export const newTaskGrantId = (): string => `tgrant-${randomSuffix(10)}`;
+export const newTaskGrantUseId = (): string => `tguse-${randomSuffix(10)}`;
 export const newCaptionTrackId = (): string => `caption-${randomSuffix(10)}`;
 
 /** Matches spec/schemas/chat-folder.schema.json's `^folder-[a-z0-9]{6,}$`

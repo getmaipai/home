@@ -157,6 +157,33 @@
           "offlinePlugins"
         ]
       },
+      "TaskGrantInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "uses": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "expires_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "scope_note": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
       "TurnScheduleCreate": {
         "type": "object",
         "properties": {
@@ -186,6 +213,13 @@
           },
           "always_notify": {
             "type": "boolean"
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskGrantInput"
+            },
+            "maxItems": 4
           }
         },
         "required": [
@@ -62837,6 +62871,413 @@
           },
           "503": {
             "description": "The model is not reachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/turn-schedules/grant-kinds": {
+      "get": {
+        "tags": [
+          "ScheduledJobs"
+        ],
+        "summary": "What a task may be allowed to do without asking",
+        "responses": {
+          "200": {
+            "description": "The closed list, with the defaults.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kinds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "undoable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "label",
+                          "undoable"
+                        ]
+                      }
+                    },
+                    "default_uses": {
+                      "type": "number"
+                    },
+                    "default_days": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "kinds",
+                    "default_uses",
+                    "default_days"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in to see this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/turn-schedules/{id}/grants": {
+      "get": {
+        "tags": [
+          "ScheduledJobs"
+        ],
+        "summary": "The grants and grant history of one of my tasks",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Own task only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "grants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "uses_left": {
+                            "type": "number"
+                          },
+                          "uses_max": {
+                            "type": "number"
+                          },
+                          "expires_at": {
+                            "type": "string"
+                          },
+                          "scope_note": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "live",
+                              "used_up",
+                              "expired",
+                              "revoked"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "label",
+                          "uses_left",
+                          "uses_max",
+                          "expires_at",
+                          "scope_note",
+                          "state"
+                        ]
+                      }
+                    },
+                    "uses": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "grant_id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string"
+                          },
+                          "undo_id": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "grant_id",
+                          "kind",
+                          "summary",
+                          "at",
+                          "undo_id"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "grants",
+                    "uses"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in to see this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ScheduledJobs"
+        ],
+        "summary": "Let one of my tasks do something without asking",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskGrantInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "uses_left": {
+                      "type": "number"
+                    },
+                    "uses_max": {
+                      "type": "number"
+                    },
+                    "expires_at": {
+                      "type": "string"
+                    },
+                    "scope_note": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "live",
+                        "used_up",
+                        "expired",
+                        "revoked"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "label",
+                    "uses_left",
+                    "uses_max",
+                    "expires_at",
+                    "scope_note",
+                    "state"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "That cannot be allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in to change a task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/turn-schedules/{id}/grants/{grantId}": {
+      "delete": {
+        "tags": [
+          "ScheduledJobs"
+        ],
+        "summary": "Take back what a task may do without asking",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "grantId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in to change a task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such grant of yours",
             "content": {
               "application/json": {
                 "schema": {

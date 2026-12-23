@@ -186,7 +186,7 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
   const { resolvePersona } = await import("@/lib/persona");
   const resolved = row.companionId ? resolvePersona(row.companionId) : null;
   const savedCompanion = row.companionId === null ? undefined : resolved?.id === row.companionId ? row.companionId : null;
-  const result = await (deps.runTurn ?? runTurnNext)(person, "chat", what.text, { ...(folderChat ?? {}), backgroundCompanionId: savedCompanion, background: { grants: () => [], ...(previousResult !== undefined ? { scheduledPreviousResult: previousResult } : {}) } });
+  const result = await (deps.runTurn ?? runTurnNext)(person, "chat", what.text, { ...(folderChat ?? {}), backgroundCompanionId: savedCompanion, background: { grants: () => [], taskId: row.id, ...(previousResult !== undefined ? { scheduledPreviousResult: previousResult } : {}) } });
   recordSpend(person.id, { modelCalls: 1 });
   if (!result.ok) {
     recordRun("failed");

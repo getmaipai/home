@@ -29,6 +29,7 @@ import { SELF_KNOWLEDGE_TOOL_ID, runSelfKnowledgeTool } from "@/lib/selfKnowledg
 import { NOTES_TOOL_IDS, runNotesTool } from "@/lib/notes/tools";
 import { GUIDED_STEP_TOOL_ID, runGuidedStepTool } from "@/lib/guidedSessionTool";
 import { MAIL_TOOL_ID, runMailTool } from "@/lib/accounts/mailTool";
+import { wasGranted } from "@/lib/taskGrants";
 import { CALENDAR_TOOL_ID, runCalendarTool } from "@/lib/accounts/calendarTool";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { CODE_TOOL_ID, runCodeTool } from "@/lib/coding/chatTool";
@@ -750,7 +751,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     // MAIL-READ-01: the read-only mail tool; the run object carries the lookup budget and the stub map across calls in one turn.
     // MAIL-SEND-01b: a draft or send runs with this turn's write options (the person's yes, the brake context, the turn to undo).
     if (tool === MAIL_TOOL_ID) {
-      const outcome = await runMailTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state, write: { approved: callId.startsWith("resumed:"), context: state.context, conversationTaint: state.conversationTaint, turnId: state.turnId } });
+      const outcome = await runMailTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state, write: { approved: callId.startsWith("resumed:") || wasGranted(state, callId), context: state.context, conversationTaint: state.conversationTaint, turnId: state.turnId } });
       // ACCT-TAINT-02: a mail read stamps the chat, so the bits outlive this run
       // and the next turn's brake sees account text still in view.
       if (state.conversationId) {
@@ -781,7 +782,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     // its own gate again, parks its own asks and marks the chat's taint rows the way the account tools do.
     const householdTool = householdToolFor(tool);
     if (householdTool !== undefined) {
-      const { outcome, parked } = await householdTool.run({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state, context: state.context, ...(state.conversationTaint ? { conversationTaint: state.conversationTaint } : {}), turnId: state.turnId, approved: callId.startsWith("resumed:") });
+      const { outcome, parked } = await householdTool.run({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state, context: state.context, ...(state.conversationTaint ? { conversationTaint: state.conversationTaint } : {}), turnId: state.turnId, approved: callId.startsWith("resumed:") || wasGranted(state, callId) });
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
@@ -796,7 +797,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     if (tool === CALENDAR_TOOL_ID) {
       const rawMode = getHouseholdSettingValue("tools.remind.mode");
       const mode = rawMode === "ask" || rawMode === "never" ? rawMode : "do";
-      const { outcome, parked } = await runCalendarTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state, deps: { mode, context: state.context, conversationTaint: state.conversationTaint, turnId: state.turnId } });
+      const { outcome, parked } = await runCalendarTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state, deps: { mode, context: state.context, conversationTaint: state.conversationTaint, turnId: state.turnId, granted: wasGranted(state, callId) } });
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
@@ -822,7 +823,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
 
     if (tool === HOUSE_TOOL_ID) {
       const tainted = runTaint(state.context, state.conversationTaint).untrusted;
-      const outcome = await runHouseTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, tainted, approved: callId.startsWith("resumed:") });
+      const outcome = await runHouseTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, tainted, approved: callId.startsWith("resumed:") || wasGranted(state, callId) });
       outcomes.push(outcome);
       if (outcome.status === "succeeded") {
         toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });

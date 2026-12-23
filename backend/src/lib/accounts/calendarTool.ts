@@ -59,6 +59,8 @@ export type CalendarToolDeps = {
   context?: readonly { source: string }[];
   conversationTaint?: RunTaint;
   turnId?: string;
+  /** TASK-05: a grant the person gave the running task already cleared this write, so it needs no card. */
+  granted?: boolean;
   now?: () => Date;
 };
 
@@ -427,7 +429,7 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
         const result: CalendarWriteOutcome = await perform({
           session, personId: actor.id, band, ...(deps.turnId === undefined ? {} : { turnId: deps.turnId }),
           stepId: newConversationTurnId(), op, shared, hasGuests: false, actor: writeActor,
-          context: deps.context ?? [], mode: deps.mode ?? "do", approved: resumed,
+          context: deps.context ?? [], mode: deps.mode ?? "do", approved: resumed || deps.granted === true,
         });
         if (result.status === "done") {
           used.writes += 1;

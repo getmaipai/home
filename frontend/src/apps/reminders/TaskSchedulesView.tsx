@@ -14,6 +14,7 @@ import { formatDate } from "@/lib/format";
 import { TASK_PRESETS, presetLabel } from "./taskPresets";
 import { RoutineDraftView } from "./RoutineDraftView";
 import { SCHEDULE_DAYS, dayName } from "./scheduleDays";
+import { GrantChecklist, NO_GRANTS, TaskGrantsList, grantsBody, type GrantPick } from "./TaskGrants";
 
 const DAYS = SCHEDULE_DAYS;
 
@@ -32,12 +33,13 @@ export function TaskSchedulesView({ data, onChanged, presets = false }: { data: 
   const [pending, setPending] = useState<TurnSchedule | null>(null);
   const [folderId, setFolderId] = useState("none");
   const [describing, setDescribing] = useState(false);
+  const [grantPick, setGrantPick] = useState<GrantPick>(NO_GRANTS);
   const folders = useQuery({ queryKey: ["chat-folders", "mine"], queryFn: () => api.chatFolders(undefined, { scope: "mine" }), retry: false });
   const projects = Array.isArray(folders.data) ? folders.data : [];
   const create = useHubMutation({
     verb: "save the task",
-    mutationFn: () => api.createTurnSchedule({ ...(date ? { text: text.trim(), once_at: new Date(`${date}T${time}`).toISOString() } : { text: text.trim(), time, days }), ...(folderId !== "none" ? { folder_id: folderId } : {}) }),
-    onSuccess: () => { setText(""); setDate(""); setDays([]); setFolderId("none"); onChanged(); },
+    mutationFn: () => api.createTurnSchedule({ ...(date ? { text: text.trim(), once_at: new Date(`${date}T${time}`).toISOString() } : { text: text.trim(), time, days }), ...(folderId !== "none" ? { folder_id: folderId } : {}), ...(grantsBody(grantPick) ? { grants: grantsBody(grantPick) } : {}) }),
+    onSuccess: () => { setText(""); setDate(""); setDays([]); setFolderId("none"); setGrantPick(NO_GRANTS); onChanged(); },
   });
   const cancel = useHubMutation({ verb: "cancel the task", mutationFn: (id: string) => api.cancelTurnSchedule(id), onSuccess: () => { setPending(null); onChanged(); } });
   const rows = data?.tasks ?? [];
@@ -79,11 +81,13 @@ export function TaskSchedulesView({ data, onChanged, presets = false }: { data: 
           </SelectContent>
         </Select>
       </div> : null}
+      <GrantChecklist pick={grantPick} onChange={setGrantPick} />
       <div><Button type="submit" disabled={create.busy || !text.trim()}>{i18n._({ id: "Save task", message: "Save task" })}</Button></div>
     </form>
     <ul className="m-0 list-none p-4">
       {data && rows.length === 0 ? <li className="py-3 text-muted-foreground">{i18n._({ id: "No tasks yet.", message: "No tasks yet." })}</li> : null}
-      {rows.map((task) => <li key={task.id} className="flex flex-col gap-3 border-b py-4 sm:flex-row sm:items-center sm:justify-between">
+      {rows.map((task) => <li key={task.id} className="flex flex-col gap-3 border-b py-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="m-0 break-words">{task.text}</p>
           <p className="m-0 text-supporting text-muted-foreground">{whenLabel(task)}</p>
@@ -92,6 +96,8 @@ export function TaskSchedulesView({ data, onChanged, presets = false }: { data: 
           <Badge variant={task.state === "active" ? "secondary" : "outline"}>{task.state === "active" ? i18n._({ id: "On", message: "On" }) : task.state === "done" ? i18n._({ id: "Done", message: "Done" }) : i18n._({ id: "Stopped", message: "Stopped" })}</Badge>
           <Button variant="outline" disabled={cancel.busy} aria-label={i18n._({ id: "Delete task: {what}", message: "Delete task: {what}", values: { what: task.text } })} onClick={() => setPending(task)}>{i18n._({ id: "Delete task", message: "Delete task" })}</Button>
         </div>
+        </div>
+        {task.state === "active" ? <TaskGrantsList taskId={task.id} /> : null}
       </li>)}
     </ul>
     <AlertDialog open={pending !== null} onOpenChange={(open) => { if (!open) setPending(null); }}>

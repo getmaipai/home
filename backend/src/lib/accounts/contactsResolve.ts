@@ -165,3 +165,14 @@ function candidatesFor(rows: readonly ContactSummary[]): string[] {
     return redactor.redact(raw).replace(/\s+/g, " ").trim().slice(0, CANDIDATE_MAX);
   });
 }
+
+/** TASK-05: true only when every address is held by a contact in this person's own address book (an exact, case-blind match). Anything unreadable is false. */
+export async function allKnownContacts(actor: { id: string }, addresses: readonly string[], deps?: ContactsResolveDeps): Promise<boolean> {
+  if (addresses.length === 0) return false;
+  for (const address of addresses) {
+    const wanted = address.trim().toLowerCase();
+    const found = await findContacts(actor, wanted, deps);
+    if (!found.ok || !found.rows.some((row) => row.emails.some((email) => email.trim().toLowerCase() === wanted))) return false;
+  }
+  return true;
+}

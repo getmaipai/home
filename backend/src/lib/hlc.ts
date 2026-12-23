@@ -60,6 +60,8 @@ export const HLC_BEARING_TABLES = [
   "linked_accounts",
   "mail_local_rules",
   "guided_sessions",
+  "task_grants",
+  "task_grant_uses",
   "status_events",
   "status_notes",
   "maintenance_windows",

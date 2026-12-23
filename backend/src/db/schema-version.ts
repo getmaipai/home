@@ -32,7 +32,8 @@ import type { Database } from "bun:sqlite";
 // AUTO-04: scheduled_tasks.always_notify, last_result_hash, last_result_text, last_run_at, last_outcome
 // TASK-10: personal_watches title, what_to_check, every_hours, daily_cap, paused_at
 // ROBOT-HIST-01: robot_status_history table
-export const CURRENT_SCHEMA_VERSION = 226;
+// TASK-05: task_grants and task_grant_uses tables
+export const CURRENT_SCHEMA_VERSION = 227;
 
 export class SchemaTooNewError extends Error {
   constructor(
