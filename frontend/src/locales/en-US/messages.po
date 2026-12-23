@@ -2499,6 +2499,7 @@ msgstr "Accent not stated"
 #. js-lingui-explicit-id
 #: src/apps/memory/MemoryReview.tsx:62
 #: src/apps/notes/NoteSuggestions.tsx:63
+#: src/apps/reminders/RoutineDraftView.tsx:79
 msgid "Accept"
 msgstr "Accept"
 
@@ -2506,6 +2507,16 @@ msgstr "Accept"
 #: src/apps/memory/MemoryReview.tsx:61
 msgid "Accept \"{text}\""
 msgstr "Accept \"{text}\""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:85
+msgid "Accept all"
+msgstr "Accept all"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:79
+msgid "Accept: {title}"
+msgstr "Accept: {title}"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2488
@@ -10307,13 +10318,14 @@ msgid "date unavailable"
 msgstr "date unavailable"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:75
 #: src/apps/settings/CameraAlertsSettings.tsx:57
 #: src/apps/settings/CameraAlertsSettings.tsx:57
 msgid "Days"
 msgstr "Days"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:64
+#: src/apps/reminders/TaskSchedulesView.tsx:69
 msgid "Days (none means every day)"
 msgstr "Days (none means every day)"
 
@@ -10704,13 +10716,13 @@ msgid "Delete song"
 msgstr "Delete song"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:88
-#: src/apps/reminders/TaskSchedulesView.tsx:100
+#: src/apps/reminders/TaskSchedulesView.tsx:93
+#: src/apps/reminders/TaskSchedulesView.tsx:105
 msgid "Delete task"
 msgstr "Delete task"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:88
+#: src/apps/reminders/TaskSchedulesView.tsx:93
 msgid "Delete task: {what}"
 msgstr "Delete task: {what}"
 
@@ -10740,7 +10752,7 @@ msgid "Delete this session?"
 msgstr "Delete this session?"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:95
+#: src/apps/reminders/TaskSchedulesView.tsx:100
 msgid "Delete this task?"
 msgstr "Delete this task?"
 
@@ -10827,6 +10839,12 @@ msgid "Describe a change"
 msgstr "Describe a change"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:54
+#: src/apps/reminders/TaskSchedulesView.tsx:52
+msgid "Describe a routine"
+msgstr "Describe a routine"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicWorkspacePage.tsx:151
 msgid "Describe a sound"
 msgstr "Describe a sound"
@@ -10901,6 +10919,11 @@ msgstr "Describe the task, for example: fix the failing test in the thermostat c
 #: src/shell/pages/ChatPage.tsx:1846
 msgid "Describe what you want changed. The original stays."
 msgstr "Describe what you want changed. The original stays."
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:57
+msgid "Describe your routine"
+msgstr "Describe your routine"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:145
@@ -11118,6 +11141,7 @@ msgstr "Directs vision work to its selected package."
 
 #. js-lingui-explicit-id
 #: src/apps/memory/MemoryReview.tsx:65
+#: src/apps/reminders/RoutineDraftView.tsx:80
 #: src/apps/settings/ReferenceLibrarySettings.tsx:232
 #: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
 msgid "Discard"
@@ -11129,9 +11153,19 @@ msgid "Discard \"{text}\""
 msgstr "Discard \"{text}\""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:86
+msgid "Discard all"
+msgstr "Discard all"
+
+#. js-lingui-explicit-id
 #: src/apps/notes/NotesPage.tsx:208
 msgid "Discard changes"
 msgstr "Discard changes"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:80
+msgid "Discard: {title}"
+msgstr "Discard: {title}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
@@ -11266,7 +11300,7 @@ msgstr "Don't notify me about shares from"
 #: src/apps/reminders/ComingUpRow.tsx:43
 #: src/apps/reminders/ComingUpRow.tsx:58
 #: src/apps/reminders/ErrandsView.tsx:18
-#: src/apps/reminders/TaskSchedulesView.tsx:87
+#: src/apps/reminders/TaskSchedulesView.tsx:92
 #: src/apps/settings/AddRobotSection.tsx:191
 #: src/apps/settings/AddRobotSection.tsx:255
 #: src/apps/settings/AddRobotSection.tsx:272
@@ -11507,6 +11541,11 @@ msgstr "Draft a reply"
 #: src/shell/pages/ActivityPage.tsx:27
 msgid "Draft a reply: {item}"
 msgstr "Draft a reply: {item}"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:60
+msgid "Draft it"
+msgstr "Draft it"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DraftTestCasesSection.tsx:26
@@ -12232,6 +12271,11 @@ msgstr "Every saved style can be picked."
 #: src/lib/settingCopy.generated.ts:1024
 msgid "setting.generation.video.adult_adapters.option.allowed"
 msgstr "Every saved video style can be picked."
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:58
+msgid "Every school morning at 7:15 remind Mia to pack her bag; Fridays also remind about library books."
+msgstr "Every school morning at 7:15 remind Mia to pack her bag; Fridays also remind about library books."
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionList.tsx:38
@@ -13230,6 +13274,11 @@ msgstr "Follows your settings"
 #: src/lib/settingCopy.generated.ts:983
 msgid "setting.generation.picture_quick_model.option.ernie"
 msgstr "Follows your words closely."
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:71
+msgid "For"
+msgstr "For"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:269
@@ -15299,7 +15348,7 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go on, or set up web search later in Settings."
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:956
+#: src/lib/api.ts:958
 msgid "Home did not answer in time. Try again in a moment."
 msgstr "Home did not answer in time. Try again in a moment."
 
@@ -17172,7 +17221,7 @@ msgstr "Keep installing"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:42
-#: src/apps/reminders/TaskSchedulesView.tsx:99
+#: src/apps/reminders/TaskSchedulesView.tsx:104
 #: src/apps/settings/AssistantKeysSettings.tsx:118
 #: src/apps/settings/AwaySessionsSection.tsx:50
 #: src/apps/settings/ConnectedAccounts.tsx:200
@@ -17250,7 +17299,7 @@ msgid "setting.ui.rail_expanded.label"
 msgstr "Keep the menu open"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:68
+#: src/apps/reminders/TaskSchedulesView.tsx:73
 msgid "Keep the result in a project"
 msgstr "Keep the result in a project"
 
@@ -20853,6 +20902,11 @@ msgid "Memory used by the whole system."
 msgstr "Memory used by the whole system."
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:73
+msgid "Message"
+msgstr "Message"
+
+#. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:214
 msgid "Message {n} is waiting"
 msgstr "Message {n} is waiting"
@@ -20871,6 +20925,11 @@ msgstr "Message MaiPai from Telegram"
 #: src/lib/settingCopy.generated.ts:209
 msgid "setting.coding.person.message_minutes.label"
 msgstr "Message minutes"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:73
+msgid "Message of entry"
+msgstr "Message of entry"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:138
@@ -22797,7 +22856,7 @@ msgid "No problems"
 msgstr "No problems"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:72
+#: src/apps/reminders/TaskSchedulesView.tsx:77
 msgid "No project"
 msgstr "No project"
 
@@ -23033,7 +23092,7 @@ msgid "setting.music.dj.option.off"
 msgstr "No talking between songs."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:80
+#: src/apps/reminders/TaskSchedulesView.tsx:85
 msgid "No tasks yet."
 msgstr "No tasks yet."
 
@@ -23509,6 +23568,11 @@ msgstr "Notes key. "
 #: src/shell/pages/ActivityPage.tsx:167
 msgid "Nothing answered in the last 7 days."
 msgstr "Nothing answered in the last 7 days."
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:62
+msgid "Nothing came back to review. Nothing was saved. Add the times and days and try again."
+msgstr "Nothing came back to review. Nothing was saved. Add the times and days and try again."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/StoragePage.tsx:211
@@ -24224,7 +24288,7 @@ msgstr "on"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:29
-#: src/apps/reminders/TaskSchedulesView.tsx:87
+#: src/apps/reminders/TaskSchedulesView.tsx:92
 #: src/apps/settings/RobotBody.tsx:213
 #: src/apps/settings/RobotBody.tsx:214
 #: src/apps/settings/SafetyChangesSection.tsx:13
@@ -24570,7 +24634,7 @@ msgid "Only if an adult sets it up on purpose, for a specific app or device you 
 msgstr "Only if an adult sets it up on purpose, for a specific app or device you choose."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:61
+#: src/apps/reminders/TaskSchedulesView.tsx:66
 msgid "Only on one date"
 msgstr "Only on one date"
 
@@ -25529,6 +25593,11 @@ msgstr "Performance"
 #: src/shell/pages/StoragePage.tsx:193
 msgid "Person"
 msgstr "Person"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:71
+msgid "Person for entry"
+msgstr "Person for entry"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:118
@@ -26769,7 +26838,7 @@ msgid "Project actions"
 msgstr "Project actions"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:70
+#: src/apps/reminders/TaskSchedulesView.tsx:75
 msgid "Project for the result"
 msgstr "Project for the result"
 
@@ -29285,7 +29354,7 @@ msgid "Save Synth"
 msgstr "Save Synth"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:77
+#: src/apps/reminders/TaskSchedulesView.tsx:82
 msgid "Save task"
 msgstr "Save task"
 
@@ -30102,7 +30171,7 @@ msgid "See what changes first. You can undo it."
 msgstr "See what changes first. You can undo it."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:47
+#: src/apps/reminders/TaskSchedulesView.tsx:48
 msgid "See what was made for you"
 msgstr "See what was made for you"
 
@@ -31828,7 +31897,7 @@ msgstr "Smart home actions"
 #: src/apps/reminders/ErrandTaskPage.tsx:23
 #: src/apps/reminders/PriceWatchesView.tsx:38
 #: src/apps/reminders/SmartListView.tsx:17
-#: src/apps/reminders/TaskSchedulesView.tsx:45
+#: src/apps/reminders/TaskSchedulesView.tsx:46
 msgid "SMART LIST"
 msgstr "SMART LIST"
 
@@ -32694,7 +32763,7 @@ msgid "Start errand"
 msgstr "Start errand"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:51
+#: src/apps/reminders/TaskSchedulesView.tsx:56
 msgid "Start from"
 msgstr "Start from"
 
@@ -33143,7 +33212,7 @@ msgstr "Stop training"
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:19
 #: src/apps/reminders/PriceWatchesView.tsx:18
-#: src/apps/reminders/TaskSchedulesView.tsx:87
+#: src/apps/reminders/TaskSchedulesView.tsx:92
 #: src/apps/settings/ComputersAdmin.tsx:36
 #: src/shell/pages/CompanionsPage.tsx:324
 #: src/shell/pages/CompanionsPage.tsx:339
@@ -33657,7 +33726,7 @@ msgstr "Task not found"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:45
-#: src/apps/reminders/TaskSchedulesView.tsx:46
+#: src/apps/reminders/TaskSchedulesView.tsx:47
 #: src/shell/AmbientCompanionPane.tsx:383
 #: src/shell/pages/CompanionsPage.tsx:342
 #: src/shell/pages/CompanionsPage.tsx:347
@@ -33665,7 +33734,7 @@ msgid "Tasks"
 msgstr "Tasks"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:49
+#: src/apps/reminders/TaskSchedulesView.tsx:50
 msgid "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching."
 msgstr "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching."
 
@@ -33893,7 +33962,7 @@ msgid "Tell me at or below"
 msgstr "Tell me at or below"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:57
+#: src/apps/reminders/TaskSchedulesView.tsx:62
 msgid "Tell me what is on my calendar today."
 msgstr "Tell me what is on my calendar today."
 
@@ -36469,6 +36538,11 @@ msgid "This frees {size}. Models can be installed again, and caches rebuild when
 msgstr "This frees {size}. Models can be installed again, and caches rebuild when needed."
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:65
+msgid "This is a draft. Nothing is saved until you accept it. Change anything first."
+msgstr "This is a draft. Nothing is saved until you accept it. Change anything first."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotWifi.tsx:65
 msgid "This is my own home network"
 msgstr "This is my own home network"
@@ -36867,7 +36941,8 @@ msgstr "Tile size"
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmEditor.tsx:77
 #: src/apps/clock/AlarmEditor.tsx:78
-#: src/apps/reminders/TaskSchedulesView.tsx:60
+#: src/apps/reminders/RoutineDraftView.tsx:70
+#: src/apps/reminders/TaskSchedulesView.tsx:65
 msgid "Time"
 msgstr "Time"
 
@@ -36875,6 +36950,11 @@ msgstr "Time"
 #: src/apps/settings/ReferenceLibrarySettings.tsx:28
 msgid "Time estimate unavailable"
 msgstr "Time estimate unavailable"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:70
+msgid "Time of entry"
+msgstr "Time of entry"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ComingUpRow.tsx:22
@@ -36920,6 +37000,7 @@ msgstr "Timing"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/MusicCardView.tsx:106
+#: src/apps/reminders/RoutineDraftView.tsx:69
 #: src/shell/pages/MusicComposer.tsx:303
 #: src/shell/pages/MusicComposer.tsx:304
 #: src/shell/pages/RepairsPage.tsx:67
@@ -36931,6 +37012,11 @@ msgstr "Title"
 #: src/shell/pages/MakeSongPage.tsx:166
 msgid "Title (optional)"
 msgstr "Title (optional)"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/RoutineDraftView.tsx:69
+msgid "Title of entry"
+msgstr "Title of entry"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CameraAlertsSettings.tsx:58
@@ -39548,7 +39634,7 @@ msgid "What should Home find out?"
 msgstr "What should Home find out?"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/TaskSchedulesView.tsx:56
+#: src/apps/reminders/TaskSchedulesView.tsx:61
 msgid "What should it do?"
 msgstr "What should it do?"
 

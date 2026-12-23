@@ -12,10 +12,10 @@ import { api, type TurnSchedule, type TurnSchedules } from "@/lib/api";
 import { useHubMutation } from "@/lib/useHubMutation";
 import { formatDate } from "@/lib/format";
 import { TASK_PRESETS, presetLabel } from "./taskPresets";
+import { RoutineDraftView } from "./RoutineDraftView";
+import { SCHEDULE_DAYS, dayName } from "./scheduleDays";
 
-/** ISO weekday 1 (Monday) to 7, with a short name from the reader's own locale (5 January 2026 was a Monday). */
-const DAYS = [1, 2, 3, 4, 5, 6, 7];
-const dayName = (day: number): string => formatDate(new Date(2026, 0, 4 + day).toISOString(), { weekday: "short" });
+const DAYS = SCHEDULE_DAYS;
 
 function whenLabel(task: TurnSchedule): string {
   if (task.once_at) return formatDate(task.once_at, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -31,6 +31,7 @@ export function TaskSchedulesView({ data, onChanged, presets = false }: { data: 
   const [days, setDays] = useState<number[]>([]);
   const [pending, setPending] = useState<TurnSchedule | null>(null);
   const [folderId, setFolderId] = useState("none");
+  const [describing, setDescribing] = useState(false);
   const folders = useQuery({ queryKey: ["chat-folders", "mine"], queryFn: () => api.chatFolders(undefined, { scope: "mine" }), retry: false });
   const projects = Array.isArray(folders.data) ? folders.data : [];
   const create = useHubMutation({
@@ -47,6 +48,10 @@ export function TaskSchedulesView({ data, onChanged, presets = false }: { data: 
       <a className="text-supporting underline" href="/made">{i18n._({ id: "See what was made for you", message: "See what was made for you" })}</a>
     </header>
     {data && !data.can_run ? <p className="m-0 border-b px-4 py-3 text-muted-foreground">{i18n._({ id: "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching.", message: "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching." })}</p> : null}
+    <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+      <Button type="button" variant="outline" size="sm" aria-expanded={describing} onClick={() => setDescribing((open) => !open)}>{i18n._({ id: "Describe a routine", message: "Describe a routine" })}</Button>
+    </div>
+    {describing ? <RoutineDraftView onChanged={onChanged} /> : null}
     {presets ? <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
       <span className="text-supporting text-muted-foreground">{i18n._({ id: "Start from", message: "Start from" })}</span>
       {TASK_PRESETS.map((preset) => <Button key={preset.id} type="button" variant="outline" size="sm" onClick={() => { setText(preset.text); setTime(preset.time); setDays(preset.days); setDate(""); }}>{presetLabel(preset.id)}</Button>)}
