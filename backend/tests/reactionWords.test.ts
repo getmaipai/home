@@ -68,8 +68,9 @@ describe("limits", () => {
 });
 
 describe("the robot route", () => {
-  test("off by default: nothing is transcribed or kept", async () => {
-    const { robot, deviceId } = await household();
+  test("switched off: nothing is transcribed or kept (rule D1 ships it on for an adult's robot, an off choice wins)", async () => {
+    const { row, robot, deviceId } = await household();
+    expect(setValue(row, `device:${deviceId}`, ROBOT_FOLLOW_REACTIONS_KEY, false).ok).toBe(true);
     noteMediaSound(deviceId, "music_tv");
     __setReactionTranscriberForTests(async () => { throw new Error("transcribed"); });
     expect((await send(robot)).status).toBe(403);
