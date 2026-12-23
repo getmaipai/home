@@ -1,6 +1,5 @@
 import { noteInterruptedReply } from "@/lib/interruptedReply";
-import { personalitySaveSchema, type PersonalitySaveBody } from "@/lib/companionPersonality";
-import { robotTurnDropped, SOURCE_NOT_PERSON_CODE, SOURCE_NOT_PERSON_LINE } from "@/lib/peopleGate";
+import { SOURCE_NOT_PERSON_CODE } from "@/lib/peopleGate";
 import { createRoute, z } from "@hono/zod-openapi";
 import { parseCurrentLocation } from "@/lib/places";
 import { bodyLimit } from "hono/body-limit";
@@ -14,19 +13,16 @@ import { quickReaction, type QuickCue } from "@/lib/quickReaction";
 import { getTtsTags } from "@/lib/ttsCapabilities";
 import { voiceForSpeech, companionOwnVoice } from "@/lib/voiceForSpeech";
 import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js";
-import { parseSourceDirection, parseTurnExtras } from "@/lib/turnRequest";
+import { readTurnRequest } from "@/lib/turnRequest";
+import { gateTurnRequest } from "@/lib/turnGate";
 import { StreamSafetyRefusal, StreamUnavailable, DocumentAttachmentError, BareModeForbidden, crisisSupportFor, conversationInCrisis, type Surface, type TurnOpResult, type TurnStreamResult } from "@/lib/turnShared";
 import { answeredByFor, runTurnNext, runTurnNextStream } from "@/lib/turnMachine/turnNext";
-import { isOwnerOrAdmin, canHaveTemporaryChat } from "@/lib/access";
 import { pickThinkingCue, pickStillCue } from "@/lib/replyVariation";
 import { feedThinkSplit, flushThinkSplit, newThinkSplitState, type ThinkSpan } from "@/lib/wellFormed";
 import { createWhisperDeltaFilter, noteWhisperTag, setWhisperMode, markWhisperTurn } from "@/lib/whisperTurns";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { turnWarmupRequest } from "@/lib/turnMachine/warmup";
 import { safetyRefusalLine } from "@/lib/failureCopy";
-import { automaticTvDirectionDropForTurn, updateRobotTvDirection } from "@/lib/robotTvDirection";
-import { personWithinTurnBudget, personWithinEphemeralBudget } from "@/lib/llm";
-import { isFixedHomeCardQuery } from "@/lib/homeCardQueries";
 import { MAX_CHAT_IMAGES, MAX_CHAT_AUDIO, type ChatAudioPart, type TurnStreamEvent, type TurnValue } from "@/wire";
 import type { TurnStreamEvent as ToolStreamEvent } from "@maipai/spec/stack/ts/turn-stream-event.js";
 import type { AppEnv, PersonRow } from "@/types";
@@ -45,7 +41,6 @@ import { chatWindowContext } from "@/lib/roleHealth";
 import { createAssistantStreamSink } from "@/lib/assistantStreamWire";
 import { getDeviceById } from "@/lib/devices";
 import { attachTurnStats, beginVoiceTimingFor, markVoiceTiming, markVoiceTtsSteps, setVoiceOutcome, type VoiceTimingRecord } from "@/lib/voiceTiming";
-import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 
 // THIN-7C (docs/design/RULES.md rule 12): this route calls one path, the turn
 // machine (turnMachine/turnNext.ts). Bare mode, document attachments,
@@ -363,7 +358,6 @@ turnRoutes.openapi(cancelTurnRoute, async (c) => {
   return c.json({ cancelled: wasInFlight }, 200);
 });
 
-const RATE_LIMIT_RESPONSE = { error: "Too many requests too quickly.", code: "turn_rate_limited" } as const;
 
 // Any signed-in person, no role gate: a household member's own
 // conversation turn isn't a privileged action, the same posture
@@ -405,7 +399,8 @@ const streamTurnBodyLimit: MiddlewareHandler = async (c, next) => {
         return c.json({ error: "Payload Too Large", code: "payload_too_large" }, 413);
       }
       chunks.push(value);
-      if (scan.length < EARLY_TEXT_SCAN_BYTES && !textScanned) {
+      // OPS-13: keep filling the scan buffer after the text key closes, or the attachment-marker check below never sees 64 KiB and an oversize body slipped through.
+      if (scan.length < EARLY_TEXT_SCAN_BYTES) {
         const merged = new Uint8Array(Math.min(EARLY_TEXT_SCAN_BYTES, scan.length + value.length));
         merged.set(scan);
         merged.set(value.subarray(0, merged.length - scan.length), scan.length);
@@ -497,74 +492,23 @@ turnRoutes.post("/prewarm", requireAuth, async (c) => {
 });
 
 /** COMP-10: the draft personality a Try it request carries; absent is fine, a malformed one is a 400. */
-function parseTryDraft(raw: unknown): { ok: true; value: PersonalitySaveBody | undefined } | { ok: false } {
-  if (raw === undefined || raw === null) return { ok: true, value: undefined };
-  const parsed = personalitySaveSchema.safeParse(raw);
-  return parsed.success ? { ok: true, value: parsed.data } : { ok: false };
-}
-
-turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async (c) => {
+turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT, onError: (c) => c.json({ error: "Payload Too Large", code: "payload_too_large" }, 413) }), async (c) => {
   const actor = c.get("person");
   abortConversationPrewarm(actor.id);
-  if (!personWithinTurnBudget(actor.id)) {
-    return c.json(RATE_LIMIT_RESPONSE, 429);
-  }
-  const body = (await c.req.json().catch(() => ({}))) as {
-    surface?: string;
-    text?: string;
-    model?: string;
-    thinking?: boolean;
-    conversation_id?: string;
-    mention_companion_id?: string;
-    /** CREATOR-05: structured `@` mentions ({ id, type }); only type "cast" counts, and only ids the viewer may cast. */
-    mentions?: unknown;
-    try_companion_id?: string;
-    /** COMP-10: unsaved personality edits for Try it in the companion editor (temporary chat only, never stored). */
-    try_draft?: unknown;
-    supersedes?: string;
-    continuation_of?: string;
-    continuation_text?: string;
-    speaker_evidence?: unknown;
-    present?: unknown;
-    temporary?: boolean;
-    spoken?: boolean;
-    source_direction_rad?: number;
-    robot_speaking?: boolean;
-    ask_answer?: unknown;
-    page_context?: unknown;
-    composer?: unknown;
-  };
-  // A robot that cannot tell who is speaking sends speaker_evidence: null (the hosted StackChan always did); that means "no evidence", the same as leaving it out.
-  const parsedEvidence = parseTurnExtras(body);
-  if (!parsedEvidence.ok) return c.json({ error: "Invalid turn request", code: "invalid_input" }, 400);
-  const tryDraft = parseTryDraft(body.try_draft);
-  if (!tryDraft.ok) return c.json({ error: "That draft could not be read. Check the personality choices and try again.", code: "invalid_input" }, 400);
-  const surface = (body.surface ?? "chat") as Surface;
+  // OPS-13: one request schema and one gate for this route and /stream (lib/turnRequest.ts, lib/turnGate.ts).
+  const read = await readTurnRequest(c);
+  if (!read.ok) return c.json({ error: read.error, code: read.code }, read.status);
+  const body = read.request;
   const deviceId = c.get("deviceId");
-  const sourceDirection = parseSourceDirection(body);
-  if (surface === "robot" && deviceId && (body.text ?? "")) {
-    const decision = await automaticTvDirectionDropForTurn({ sourceEvidence: (body as { source_evidence?: unknown }).source_evidence, deviceId, sourceDirectionRad: sourceDirection, text: body.text ?? "", speakerEvidence: body.speaker_evidence, actor, robotTalking: body.robot_speaking === true, conversationId: typeof body.conversation_id === "string" ? body.conversation_id : undefined });
-    if (decision.calibration) {
-      if (sourceDirection !== undefined) updateRobotTvDirection(actor, deviceId, sourceDirection, decision.calibration);
-      return c.body(null, 204);
-    }
-    if (decision.drop) {
-      console.info("[robot-tv] dropped=1");
-      return c.body(null, 204);
-    }
+  const gate = await gateTurnRequest(actor, body, { route: "turn", deviceId });
+  if (!gate.ok) {
+    if (gate.status === 204) return c.body(null, 204);
+    return c.json({ error: gate.error, ...(gate.code ? { code: gate.code } : {}), ...(gate.reason ? { reason: gate.reason } : {}) }, gate.status);
   }
+  const { surface, extras: parsedEvidenceValue } = gate;
+  const tryDraft = { value: gate.tryDraft };
+  const parsedEvidence = { value: parsedEvidenceValue };
   const robotName = surface === "robot" && deviceId ? getDeviceById(deviceId)?.name : undefined;
-  // HP1 (people gate v0): the blocking route drops the same turns the stream does (a robot session may reach both).
-  const dropped = robotTurnDropped(deviceId, (body as { source_evidence?: unknown }).source_evidence);
-  if (dropped) return c.json({ error: SOURCE_NOT_PERSON_LINE, code: SOURCE_NOT_PERSON_CODE, reason: dropped.reason }, 422);
-  // TEMP-CHAT-01: the clean 403, checked here even though
-  // resolveOrCreateConversation() (conversationHistory.ts) asserts the
-  // identical thing again on its own construction path - the same
-  // "route-level primary gate, structural backstop underneath"
-  // ADMIN-COMPARE-01 (b) already established for bare mode.
-  if (body.temporary === true && !canHaveTemporaryChat(actor)) {
-    return c.json({ error: NOT_AVAILABLE_HERE }, 403);
-  }
   // REASONING-03 (safety ruling, 2026-09-22): a minor's turn never even
   // asks the model to think, belt and braces alongside the composer's
   // own control being hidden for a minor (ChatPage.tsx) - a client
@@ -1151,49 +1095,9 @@ export async function* streamTurnEvents(
 // event kinds. Same auth posture as POST /api/turn above.
 turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
   const actor = c.get("person");
-  const body = (await c.req.json().catch(() => ({}))) as {
-    surface?: string;
-    text?: string;
-    model?: string;
-    thinking?: boolean;
-    /** RESEARCH-TIER-01: Max armed for this message; runTurnNext honors it only while the person holds the Max lease. */
-    max?: boolean;
-    conversation_id?: string;
-    mention_companion_id?: string;
-    /** CREATOR-05: structured `@` mentions ({ id, type }); only type "cast" counts, and only ids the viewer may cast. */
-    mentions?: unknown;
-    try_companion_id?: string;
-    /** COMP-10: unsaved personality edits for Try it in the companion editor (temporary chat only, never stored). */
-    try_draft?: unknown;
-    turn_id?: string;
-    resume_token?: string;
-    resume_from?: number;
-    supersedes?: string;
-    continuation_of?: string;
-    continuation_text?: string;
-    ephemeral?: boolean;
-    speaker_evidence?: unknown;
-    present?: unknown;
-    bare?: boolean;
-    temporary?: boolean;
-    spoken?: boolean;
-    source_direction_rad?: number;
-    robot_speaking?: boolean;
-    current_location?: unknown;
-    stt_ms?: number;
-    /** STT-SMARTTURN-01: begin this spoken turn on the edge partial and hold it (the response is the ids, nothing streams). */
-    speculative?: boolean;
-    /** The active turn is the reply the speaker is interrupting. */
-    interrupting?: boolean;
-    /** STT-SMARTTURN-01: with `resume_token`, release a held turn whose partial the final transcript confirmed. */
-    confirm?: boolean;
-    ask_answer?: unknown;
-    page_context?: unknown;
-    composer?: unknown;
-    document_attachments?: { name: string; media_type: string; data: string }[];
-    images?: { id: string; name: string; width: number; height: number; media_type: string }[];
-    audio?: ChatAudioPart[];
-  };
+  const read = await readTurnRequest(c);
+  if (!read.ok) return c.json({ error: read.error, code: read.code }, read.status);
+  const body = read.request;
   if (body.resume_token !== undefined) {
     const session = typeof body.resume_token === "string" ? resumeSessions.get(body.resume_token) : undefined;
     const resumeFrom = body.resume_from;
@@ -1254,68 +1158,23 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
       if ((row.name ?? "") !== part.name) return c.json({ error: "Audio metadata did not match its stored copy." }, 400);
     }
   }
-  const parsedEvidence = parseTurnExtras(body);
-  if (!parsedEvidence.ok) return c.json({ error: "Invalid turn request", code: "invalid_input" }, 400);
-  const tryDraft = parseTryDraft(body.try_draft);
-  if (!tryDraft.ok) return c.json({ error: "That draft could not be read. Check the personality choices and try again.", code: "invalid_input" }, 400);
-  const surface = (body.surface ?? "chat") as Surface;
   const robotDeviceId = c.get("deviceId");
-  const sourceDirection = parseSourceDirection(body);
-  if (surface === "robot" && robotDeviceId && (body.text ?? "")) {
-    const decision = await automaticTvDirectionDropForTurn({ sourceEvidence: (body as { source_evidence?: unknown }).source_evidence, deviceId: robotDeviceId, sourceDirectionRad: sourceDirection, text: body.text ?? "", speakerEvidence: body.speaker_evidence, actor, robotTalking: body.robot_speaking === true, conversationId: typeof body.conversation_id === "string" ? body.conversation_id : undefined });
-    if (decision.calibration) {
-      if (sourceDirection !== undefined) updateRobotTvDirection(actor, robotDeviceId, sourceDirection, decision.calibration);
-      return c.body(null, 204);
-    }
-    if (decision.drop) { console.info("[robot-tv] dropped=1"); return c.body(null, 204); }
+  const abortController = new AbortController();
+  // OPS-13: the same gate the written route runs (lib/turnGate.ts): evidence, draft, TV and people drops, the Home card's ephemeral
+  // flag and its rate budget, the bare-mode 403 and the temporary-chat 403. The stream's own copy of each check is gone.
+  const gate = await gateTurnRequest(actor, body, { route: "stream", deviceId: robotDeviceId });
+  if (!gate.ok) {
+    if (gate.status === 204) return c.body(null, 204);
+    // The robot's host reads an error line as a cancel and speaks nothing; no turn row, no model call, no memory.
+    if (gate.code === SOURCE_NOT_PERSON_CODE) return new Response(JSON.stringify({ type: "error", error: gate.error, code: gate.code, reason: gate.reason }) + "\n", { headers: { "content-type": "application/x-ndjson" } });
+    return c.json({ error: gate.error, ...(gate.code ? { code: gate.code } : {}) }, gate.status);
   }
-  const deviceId = c.get("deviceId");
+  const { surface, ephemeral, extras: parsedEvidenceValue } = gate;
+  const tryDraft = { value: gate.tryDraft };
+  const parsedEvidence = { value: parsedEvidenceValue };
+  const deviceId = robotDeviceId;
   const robotName = surface === "robot" && deviceId ? getDeviceById(deviceId)?.name : undefined;
   const spokenTurn = surfaceClassOf(body.bare === true ? "chat" : surface, body.spoken === true) === "spoken";
-  // HP1 (people gate v0): the stream's drop. The robot's host reads an error line as a cancel and speaks nothing; no turn row, no model call, no memory.
-  const dropped = robotTurnDropped(deviceId, (body as { source_evidence?: unknown }).source_evidence);
-  if (dropped) return new Response(JSON.stringify({ type: "error", error: SOURCE_NOT_PERSON_LINE, code: SOURCE_NOT_PERSON_CODE, reason: dropped.reason }) + "\n", { headers: { "content-type": "application/x-ndjson" } });
-  // getmaipai/home#91 (a code review of the original ephemeral fix,
-  // 2026-09-13): honoring the flag for whatever text a caller sends
-  // would let a household member skip their own chat-history/episode
-  // write on ordinary content just by setting it, undercutting
-  // conversationHistory.ts's own "a parent can see a request was made"
-  // guarantee. `isFixedHomeCardQuery()` is the one place the actual
-  // allowed question is declared, so a request claiming `ephemeral` is
-  // only honored when the text matches it exactly; anything else is
-  // logged normally, same as if the flag had never been sent, and
-  // warned about here so a stray/misbehaving caller is visible.
-  const requestedEphemeral = body.ephemeral === true;
-  const ephemeral = requestedEphemeral && isFixedHomeCardQuery(body.text ?? "");
-  if (requestedEphemeral && !ephemeral) {
-    console.warn(`[turn/stream] ephemeral requested for a non-widget utterance from ${actor.id}; logging it normally`);
-  }
-  // getmaipai/home#102: the budget is read after the body, since the
-  // card's own question (the validated flag, never the claimed one)
-  // pays from its own bucket and everything else from the chat budget.
-  if (ephemeral ? !personWithinEphemeralBudget(actor.id) : !personWithinTurnBudget(actor.id)) {
-    return c.json(RATE_LIMIT_RESPONSE, 429);
-  }
-  // COR-7 (code review, 2026-09-06): the session controller's signal still
-  // reaches all the way to the real fetch (lib/llm.ts's
-  // startCompleteStream, spec/llm/ts/client.ts's chatCompleteStream),
-  // but a dropped response body only detaches its subscriber. The explicit
-  // cancel route fires this signal when the person really stops the turn.
-  const abortController = new AbortController();
-  // ADMIN-COMPARE-01 (b): the clean 403, checked here (the primary gate) even
-  // though beginTurn() (turnMachine/turnNext.ts) asserts the identical two
-  // things again on its own and throws BareModeForbidden (the structural
-  // backstop).
-  if (body.bare === true) {
-    if (!isOwnerOrAdmin(actor)) return c.json({ error: "bare mode is owner/admin only" }, 403);
-    if (speakerAgeBand(actor, new Date()) !== "adult") return c.json({ error: "bare mode is not available to a minor" }, 403);
-  }
-  // TEMP-CHAT-01: same shape as bare mode just above - the route-level
-  // clean 403, checked again as a structural backstop inside
-  // resolveOrCreateConversation() itself.
-  if (body.temporary === true && !canHaveTemporaryChat(actor)) {
-    return c.json({ error: NOT_AVAILABLE_HERE }, 403);
-  }
   // REASONING-03 (safety ruling, 2026-09-22): same belt-and-braces as
   // the non-stream route above - a minor's turn never asks the model to
   // think, regardless of what `body.thinking` claims, and neither does
