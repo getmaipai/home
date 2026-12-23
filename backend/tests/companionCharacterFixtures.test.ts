@@ -8,7 +8,7 @@ import { PERSONAS } from "@/lib/persona";
 const DIR = join(import.meta.dir, "fixtures", "companion-character");
 type Probe = { prompt: string; expect_any?: string[]; forbid?: string[] };
 type Fixture = { id: string; tics: Probe[]; refusals: Probe[]; in_character: Probe[] };
-const shipped = PERSONAS.filter((p) => p.id !== "default");
+const shipped = PERSONAS;
 const load = (id: string): Fixture => JSON.parse(readFileSync(join(DIR, `${id}.json`), "utf8"));
 
 describe("companion character fixtures", () => {
@@ -45,7 +45,7 @@ describe("companion character fixtures", () => {
 
   test("tic probes use words taken from that companion's own behavior or example lines", () => {
     for (const p of shipped) {
-      const own = [...(p.behavior ?? []), ...(p.examples ?? [])].join(" ").toLowerCase();
+      const own = [...(p.behavior ?? []), ...(p.examples ?? []), ...Object.values(p.examples_by_band ?? {}).flat()].join(" ").toLowerCase();
       for (const probe of load(p.id).tics) {
         const words = (probe.expect_any ?? []).map((w) => w.toLowerCase());
         if (words.length === 0) continue;
