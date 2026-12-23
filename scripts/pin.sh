@@ -137,9 +137,9 @@ PY
     pin_file=backend/src/lib/botReleasePin.json; add_changed "$pin_file"
     if ((dry_run)); then
       printf 'Would change:\n'; printf '  %s\n' "${changed[@]}"
-      print_cmd "$gh_cmd release view v$value -R getmaipai/bot --json assets"; print_cmd "resolve assets and update $pin_file"
+      print_cmd "$gh_cmd release view v$value -R getmaipai/stackchan --json assets"; print_cmd "resolve assets and update $pin_file"
     else
-      release_json="$(run_cmd "$gh_cmd" release view "v$value" -R getmaipai/bot --json assets)" || die "release v$value is missing or could not be read; check GitHub access and retry."
+      release_json="$(run_cmd "$gh_cmd" release view "v$value" -R getmaipai/stackchan --json assets)" || die "release v$value is missing or could not be read; check GitHub access and retry."
       if ! PIN_FILE="$pin_file" PIN_VERSION="$value" PIN_RELEASE="$release_json" python3 - <<'PY'
 import json, os, subprocess
 path, version = os.environ["PIN_FILE"], os.environ["PIN_VERSION"]

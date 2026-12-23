@@ -493,8 +493,8 @@ describe("GET /api/updates, with a configured Stack", () => {
 // is paired, and one honest row per paired robot.
 describe("robot update rows", () => {
   const HOME_URL = "https://api.github.com/repos/getmaipai/home/releases/latest";
-  const BOT_URL = "https://api.github.com/repos/getmaipai/bot/releases/latest";
-  const release = (tag: string) => ({ tag_name: tag, html_url: `https://github.com/getmaipai/bot/releases/tag/${tag}`, body: "notes", assets: [] });
+  const BOT_URL = "https://api.github.com/repos/getmaipai/stackchan/releases/latest";
+  const release = (tag: string) => ({ tag_name: tag, html_url: `https://github.com/getmaipai/stackchan/releases/tag/${tag}`, body: "notes", assets: [] });
 
   /** A fake GitHub keyed by URL; records every URL asked for. */
   function fakeGitHub(answers: Record<string, { status: number; body: unknown } | "network-error">) {

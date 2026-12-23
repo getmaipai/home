@@ -41,7 +41,7 @@ interface ReleaseTarget {
   limitKey: string;
 }
 const APP_TARGET: ReleaseTarget = { rowId: "app", repo: "getmaipai/home", limitKey: "updates:github-release-check" };
-const BOT_TARGET: ReleaseTarget = { rowId: "bot", repo: "getmaipai/bot", limitKey: "updates:github-release-check:bot" };
+const BOT_TARGET: ReleaseTarget = { rowId: "bot", repo: "getmaipai/stackchan", limitKey: "updates:github-release-check:bot" };
 const NO_RELEASE_MESSAGE = "no release has been published yet";
 const githubApiUrl =(repo: string) => `https://api.github.com/repos/${repo}/releases/latest`;
 
