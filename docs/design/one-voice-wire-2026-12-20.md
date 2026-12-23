@@ -43,3 +43,17 @@ Keeping two permanent voice wires duplicates behavior and leaves StackChan and R
 ## Where to read more
 
 See [the duplex session implementation](../../backend/src/lib/duplexSession.ts) for message definitions.
+
+## Messages the robot sends Home on the duplex wire
+
+Every robot-to-Home JSON message `routes/voiceDuplex.ts` handles is named here; `tests/robotOverheardWire.test.ts` fails when a new one is not. Raw microphone frames are binary PCM s16le, 16 kHz mono. Every message is additive: an old Home ignores an unknown type.
+
+| Message | Meaning |
+|---|---|
+| `hello` | Opens the call: endpoint, device, and optional `woke` (`wake_word`, `antenna`, `stare`) |
+| `woke` | The robot saw a held look during the call (`woke: "stare"`) |
+| `overheard` | `{type, started_ms_ago, ended_ms_ago}`: the next `(started - ended)` ms of microphone frames are a clip kept in the robot's memory before it was looked at; Home treats it as the first utterance (OVERHEARD-01) |
+| `trace` | A stage the robot reports for a trace id Home gave it |
+| `played` | How many milliseconds of a reply generation the robot played |
+| `direction` | Bearing of the voice in radians |
+| `evidence` | One "what I see" sample |

@@ -5,11 +5,23 @@ export type AddressedVerdict = "answer" | "notice" | "offer" | "ignore";
 export type AddressedReason =
   | "name_address" | "name_about" | "follow_up" | "dismissal" | "name_no_face" | "face_could_be"
   | "judge_to" | "judge_about" | "judge_broadcast" | "judge_not_for_me" | "judge_could_be" | "judge_unsure"
-  | "judge_failed_name" | "judge_failed" | "follow_up_judge" | "judge_name_unheard" | "woke";
+  | "judge_failed_name" | "judge_failed" | "follow_up_judge" | "judge_name_unheard" | "woke"
+  | "overheard_answer" | "overheard_ask" | "overheard_drop" | "overheard_blocked";
 export interface AddressedDecision { verdict: AddressedVerdict; reason: AddressedReason; closeWindow?: boolean; judged?: boolean }
 export interface RecentLine { role: "heard" | "robot"; text: string; atMs: number; directionRad?: number; /** Step 4b: a heard line the robot did not answer (ignored or only offered), a dismissal aside. */ broadcast?: true; /** True when the robot looked where this line came from and saw no face. */ noFaceAtVoice?: boolean }
 export interface JudgeReading { style: "conversation" | "broadcast"; could_be_for_me: "yes" | "no" | "unsure"; name_use: "to" | "about" | "none"; /** Step 4b: asked only inside the follow-up window. */ continues_exchange?: "yes" | "no" | "unsure" }
+/** OVERHEARD-01: this line is a clip the robot kept in memory before it was looked at, not live speech. */
+export interface OverheardInfo {
+  /** Whole seconds between the end of the speech and the look. */
+  secondsBeforeLook: number;
+  /** A household person's voice was matched (enrolled or met at home). */
+  speakerKnown: boolean;
+  /** That person is an adult. A child, or a voice nobody matched, faces the strict test: seen facing the robot at the voice. */
+  speakerAdult: boolean;
+}
 export interface AddressedInput {
+  /** Set only for an overheard clip; the gate then decides answer, ask or drop, and never uses the wake or the follow-up window. */
+  overheard?: OverheardInfo;
   text: string;
   /** The robot's name and nicknames, for example ["Reachy"]. */
   names: string[];
@@ -39,7 +51,7 @@ export interface AddressedInput {
   /** Step 4b: set by the caller to override the computed value. */
   broadcastNearby?: boolean;
 }
-export interface JudgeContext { /** Step 4b: true when the robot spoke within the follow-up window. */ inFollowUp?: boolean; text: string; names: string[]; nameHeard: boolean; lines: { role: "heard" | "robot"; text: string; secondsAgo: number }[] }
+export interface JudgeContext { /** OVERHEARD-01: the line was kept in the robot's memory and the person looked at the robot this many seconds after it ended. */ overheard?: { secondsBeforeLook: number }; /** Step 4b: true when the robot spoke within the follow-up window. */ inFollowUp?: boolean; text: string; names: string[]; nameHeard: boolean; lines: { role: "heard" | "robot"; text: string; secondsAgo: number }[] }
 /** Returns null on a timeout or unreadable output. */
 export type AddressedJudge = (ctx: JudgeContext) => Promise<JudgeReading | null>;
 
@@ -242,7 +254,7 @@ export function judgeContextFor(input: AddressedInput): JudgeContext {
     .map((line) => ({ role: line.role, text: line.text, secondsAgo: Math.round((input.nowMs - line.atMs) / 1000) }))
     .slice(-12);
   const inFollowUp = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < input.followUpMs;
-  return { ...(inFollowUp ? { inFollowUp } : {}), text: input.text, names: nameVariants(input.names), nameHeard: nameUse(input.text, input.names) !== "none", lines };
+  return { ...(inFollowUp ? { inFollowUp } : {}), ...(input.overheard ? { overheard: { secondsBeforeLook: input.overheard.secondsBeforeLook } } : {}), text: input.text, names: nameVariants(input.names), nameHeard: nameUse(input.text, input.names) !== "none", lines };
 }
 
 const STYLES = new Set(["conversation", "broadcast"]);
@@ -288,6 +300,29 @@ export function decideFromJudge(input: AddressedInput, reading: JudgeReading | n
   // The judge read the robot's name spoken to it in a spelling the rules do not know: offer, never ignore.
   if (!nameHeard && normalized.name_use === "to" && normalized.style === "conversation" && input.loudspeakerSuspected !== true) return { verdict: "offer", reason: "judge_name_unheard", judged: true };
   return nameHeard ? { verdict: "offer", reason: "judge_unsure", judged: true } : { verdict: "ignore", reason: "judge_unsure", judged: true };
+}
+
+/**
+ * OVERHEARD-01: what to do with a clip the robot kept in memory and a person then looked at it. A clear question or request is
+ * answered, an unclear one is asked about, anything else is dropped without a word. Strict speakers (a child, or a voice nobody
+ * matched) are answered only when the robot saw them facing it at the voice, the test a normal wake faces; otherwise a clear
+ * question only asks. The judge failing never answers.
+ */
+export function decideOverheard(input: AddressedInput, reading: JudgeReading | null): AddressedDecision {
+  const overheard = input.overheard;
+  const strict = !(overheard?.speakerKnown === true && overheard.speakerAdult === true);
+  const answer = (reason: "overheard_answer", judged: boolean): AddressedDecision =>
+    strict && input.faceAtVoice !== true ? { verdict: "offer", reason: "overheard_ask", judged } : { verdict: "answer", reason, judged };
+  if (input.loudspeakerSuspected === true) return { verdict: "ignore", reason: "overheard_drop" };
+  const use = nameUse(input.text, input.names);
+  if (use === "address") return answer("overheard_answer", false);
+  if (use === "about") return { verdict: "notice", reason: "name_about" };
+  const normalized = normalizeReading(reading);
+  if (normalized === null) return { verdict: "ignore", reason: "overheard_drop", judged: true };
+  if (normalized.style === "broadcast" && input.faceAtVoice !== true) return { verdict: "ignore", reason: "overheard_drop", judged: true };
+  if (normalized.could_be_for_me === "yes") return answer("overheard_answer", true);
+  if (normalized.could_be_for_me === "unsure" && !strict) return { verdict: "offer", reason: "overheard_ask", judged: true };
+  return { verdict: "ignore", reason: "overheard_drop", judged: true };
 }
 
 /** The cues that fired for this line, in reporting order. */

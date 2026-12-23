@@ -110,11 +110,8 @@ export function attentionSettings(deviceId: string): AttentionSettings {
   };
 }
 
-/** The route's one call: read the settings and the hub's own context, decide, and remember nothing but the spoke time. */
-export function attentionFor(deviceId: string, frame: AttentionFrame, now = Date.now()): AttentionDecision {
+function contextFor(deviceId: string, frame: Pick<AttentionFrame, "speaker_person_id">, now: number): { ctx: AttentionContext; quietPerson: PersonRow | null } {
   const device = getDeviceById(deviceId);
-  if (frame.face_count > 0) faceSeen.set(deviceId, now);
-  if (frame.spoke || frame.robot_speaking) turnSeen.set(deviceId, now);
   const speakerId = frame.speaker_person_id ?? null;
   const speaker = speakerId ? db.select().from(people).where(eq(people.id, speakerId)).get() ?? null : null;
   // Quiet hours follow the speaker; an unknown voice follows the person this robot belongs to.
@@ -128,7 +125,29 @@ export function attentionFor(deviceId: string, frame: AttentionFrame, now = Date
     inCall: callInProgress(deviceId),
     budgetSpent: quietPerson ? unpromptedSpent(quietPerson.id, now) : false,
   };
+  return { ctx, quietPerson };
+}
+
+/** The route's one call: read the settings and the hub's own context, decide, and remember nothing but the spoke time. */
+export function attentionFor(deviceId: string, frame: AttentionFrame, now = Date.now()): AttentionDecision {
+  if (frame.face_count > 0) faceSeen.set(deviceId, now);
+  if (frame.spoke || frame.robot_speaking) turnSeen.set(deviceId, now);
+  const { ctx, quietPerson } = contextFor(deviceId, frame, now);
   const decision = decideAttention(frame, attentionSettings(deviceId), attentionStateFor(deviceId), ctx, now);
   if (decision.speak && decision.reason === "addressed" && quietPerson) noteUnprompted(quietPerson.id, now);
   return decision;
+}
+
+/**
+ * OVERHEARD-01: the silence reasons that hold for a clip the robot kept in memory, read from the same context as attention (quiet hours
+ * of the speaker or the robot's person, media playing, a call, the person's "may address me" switch). Null means the clip may be judged.
+ * The clip never bypasses these; it only adds a way to start the turn.
+ */
+export function overheardSilenceReason(deviceId: string, speakerPersonId: string | null, now = Date.now()): AttentionReason | null {
+  const { ctx } = contextFor(deviceId, { speaker_person_id: speakerPersonId }, now);
+  if (ctx.inCall) return "in_call";
+  if (ctx.quiet) return "quiet_hours";
+  if (ctx.media) return "media";
+  if (!ctx.mayAddress) return "not_allowed";
+  return null;
 }

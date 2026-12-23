@@ -3,8 +3,8 @@
 // has, bounds the judge call, and logs one line per decision with no words in it. Step 2 adds what the robot saw while the line was
 // spoken: the face reading for this line, whether the robot looked there, and whether that direction has been found empty before.
 // Step 3 runs each decision through the offer state and returns the body cues.
-import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke } from "@/lib/attentiveListening";
-import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeReading, type RecentLine } from "@/lib/robotAddressed";
+import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke, overheardSilenceReason } from "@/lib/attentiveListening";
+import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, decideOverheard, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeReading, type OverheardInfo, type RecentLine } from "@/lib/robotAddressed";
 import { makeEmptyDirections, type EvidenceSummary } from "@/lib/robotSourceEvidence";
 import { getDeviceSettingValue } from "@/lib/settings";
 import { labelFromNextLine, type PendingDecision } from "@/lib/robotAddressedLabels";
@@ -40,7 +40,7 @@ export interface AddressedGateOptions {
 
 /** `voicePrint` is the speaker embedding of this turn, held in memory only (rule A6). It becomes a cue about where the line came from
  * ("a voice heard before", or a learned media voice); it carries no name and never changes what a child may do, only whether the robot answers. */
-export interface AddressedGateInput { text: string; directionRad?: number; faceAtVoice?: boolean; evidence?: EvidenceSummary; voicePrint?: number[] }
+export interface AddressedGateInput { /** OVERHEARD-01: the line is a clip the robot kept before the look. `speakerId` is the matched household person, when there is one. */ overheard?: OverheardInfo & { speakerId?: string | null }; text: string; directionRad?: number; faceAtVoice?: boolean; evidence?: EvidenceSummary; voicePrint?: number[] }
 
 /** The addressed decision after the offer state: the text to answer when an offer was accepted, and the body cues to send. */
 export type GateDecision = AddressedDecision & { answerText?: string; cues?: RobotCueMessage[]; offer?: OfferLineResult["reason"] };
@@ -119,6 +119,21 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     return { verdict: "answer", reason: "woke" };
   };
 
+  /** The same silence gates a normal wake faces (quiet hours, media, a call, may-address), then the judge, bounded like any other. */
+  const decideClip = async (input: AddressedGateInput, addressedInput: AddressedInput): Promise<AddressedDecision> => {
+    let blocked: ReturnType<typeof overheardSilenceReason> = null;
+    try { blocked = overheardSilenceReason(options.deviceId, input.overheard?.speakerId ?? null, now()); } catch { blocked = null; }
+    if (blocked !== null) return { verdict: "ignore", reason: "overheard_blocked" };
+    if (nameUse(addressedInput.text, addressedInput.names) !== "none" || addressedInput.loudspeakerSuspected === true || !judge) return decideOverheard(addressedInput, null);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const raced = await Promise.race([
+      judge(judgeContextFor(addressedInput)).then((reading) => decideOverheard(addressedInput, reading), () => decideOverheard(addressedInput, null)),
+      new Promise<AddressedDecision>((resolve) => { timer = setTimeout(() => resolve(decideOverheard(addressedInput, null)), timeoutMs); }),
+    ]);
+    if (timer !== undefined) clearTimeout(timer);
+    return raced;
+  };
+
   const followUpFor = (): number => {
     const base = attentionSettings(options.deviceId).followUpMs;
     if (!tuning()) return base;
@@ -135,6 +150,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       followUpMs: followUpFor(),
     };
     if (typeof input.directionRad === "number") built.directionRad = input.directionRad;
+    if (input.overheard) built.overheard = { secondsBeforeLook: input.overheard.secondsBeforeLook, speakerKnown: input.overheard.speakerKnown, speakerAdult: input.overheard.speakerAdult };
     if (typeof answeredDirectionRad === "number") built.answeredDirectionRad = answeredDirectionRad;
     if (input.evidence !== undefined && input.evidence.samples > 0) {
       empty.note(input.directionRad, input.evidence);
@@ -208,6 +224,8 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       const startedMs = Date.now();
       labelPrevious(input.text);
       const addressedInput = inputFor(input);
+      // OVERHEARD-01: a clip is never the first line after a wake and never a follow-up; the wake stays for what the person says next.
+      if (input.overheard) return finish(input, addressedInput, await decideClip(input, addressedInput), startedMs);
       const settled = decideWoke(addressedInput) ?? decideByRules(addressedInput);
       if (settled) return finish(input, addressedInput, settled, startedMs);
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -223,6 +241,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       const startedMs = Date.now();
       labelPrevious(input.text);
       const addressedInput = inputFor(input);
+      if (input.overheard) return finish(input, addressedInput, decideOverheard(addressedInput, null), startedMs);
       return finish(input, addressedInput, decideWoke(addressedInput) ?? decideByRules(addressedInput) ?? decideFromJudge(addressedInput, null), startedMs);
     },
     prefetch(text: string, directionRad?: number): void {

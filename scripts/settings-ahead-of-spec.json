@@ -77,6 +77,8 @@
   "podcasts.skip.sponsor.default",
   "podcasts.skip.sponsor.shows",
   "podcasts.watch.interval_min",
+  "robot.overheard.enabled",
+  "robot.overheard.window_seconds",
   "robot.perception.attributes",
   "stack.engines.stt.smart_turn",
   "tools.assist.widened",

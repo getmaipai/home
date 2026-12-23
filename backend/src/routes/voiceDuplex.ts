@@ -9,6 +9,7 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
 import { registerClipLink } from "@/lib/music/dialogueClips";
 import { noteDuplexConnection } from "@/lib/duplexUsage";
+import { OVERHEARD_MAX_CLIP_MS } from "@/settings/robotOverheardKeys";
 
 export const voiceDuplexRoutes = apiRouter();
 
@@ -101,6 +102,15 @@ export function createDuplexSocket(
         if (record.type === "woke") {
           // Look to wake: the robot saw somebody hold a look at it during this conversation. The setting decides.
           if (record.woke === "stare") deps.stareWoke?.();
+          return;
+        }
+        if (record.type === "overheard") {
+          // OVERHEARD-01: the next (started - ended) ms of audio frames are a clip the robot kept before the look. Unreadable: ignored, no frames expected.
+          const started = record.started_ms_ago;
+          const ended = record.ended_ms_ago;
+          if (typeof started !== "number" || typeof ended !== "number" || !Number.isFinite(started) || !Number.isFinite(ended)) return;
+          if (ended < 0 || started <= ended || started > OVERHEARD_MAX_CLIP_MS) return;
+          ensureSession().overheard({ startedMsAgo: started, endedMsAgo: ended });
           return;
         }
         if (record.type === "trace") {

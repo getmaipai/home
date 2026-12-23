@@ -265,18 +265,29 @@ export type DuplexDeps = {
   robotCommand?(text: string): RobotCommandOutcome | null;
   /** A robot that can turn: "look over here" sends it the command before the reply starts. */
   turnOnRequest?: boolean;
-  /** Safety pass before any direction based suppression. */
-  utteranceGate?(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null }): GateResult;
-  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null }): Promise<GateResult>;
+  /** Safety pass before any direction based suppression. `overheard` is set when the line is a clip the robot kept before it was looked at. */
+  utteranceGate?(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: OverheardTurn }): GateResult;
+  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: OverheardTurn }): Promise<GateResult>;
+  /** OVERHEARD-01: whether this robot may start a turn from a clip it kept before a look (switch on, window not passed, a judge to read it). */
+  overheard?: { accept(clip: { startedMsAgo: number; endedMsAgo: number }): boolean };
   /** True when the hub wants the robot's evidence samples: the session asks for them once, at its start. */
   wantEvidence?(): boolean;
   /** The person stopped speaking: ask for the picture that goes with what they said. True sends the body a "look". */
   askForPicture?(): boolean;
 };
 
+/** OVERHEARD-01: the first utterance of a turn is a clip the robot kept in memory; whole seconds between its end and the look. */
+export type OverheardTurn = { secondsBeforeLook: number };
+/** Longest the first words of a clip may take to come back after its last sample, counted in live audio. */
+const OVERHEARD_GRACE_S = 2.5;
+/** Silence fed after a clip, so the transcriber ends the utterance as it would after a person stopped talking. */
+const OVERHEARD_PAD_S = 0.8;
+
 export type DuplexSession = {
   /** One 20 ms mic frame. */
   audio(pcm: Int16Array): void;
+  /** OVERHEARD-01: the next `(started - ended)` ms of audio frames are a clip kept before the look, not live sound. */
+  overheard(clip: { startedMsAgo: number; endedMsAgo: number }): void;
   direction(rad: number): void;
   /** One "what I see" sample from the robot, carried to the gate with the line being spoken. */
   evidence(sample: unknown): void;
@@ -382,6 +393,12 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let clipSamples = 0;
   let utteranceDirections: number[] = [];
   let utteranceEvidence: unknown[] = [];
+  /** OVERHEARD-01: samples still to come that belong to a clip, whether it is taken (fed to the transcriber) or not (swallowed). */
+  let clipSkip = 0;
+  let clipTaken = false;
+  /** The clip being taken, until its first final, an unheard result, or OVERHEARD_GRACE_S of live audio after its last sample. */
+  let clipTurn: OverheardTurn | null = null;
+  let clipGraceSamples = 0;
   /** Wall clock second of the previous speechEnd, the fallback start of an utterance. */
   let lastSpeechEndAt: number | null = null;
 
@@ -771,7 +788,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
    * when a reply was already active: the remark is reported and nothing else
    * changes, so the reply keeps playing and no turn starts.
    */
-  function handleFinal(text: string, ignored: boolean, gated = false) {
+  function handleFinal(text: string, ignored: boolean, gated = false, overheard: OverheardTurn | null = null) {
     const direction = medianDirection(utteranceDirections);
     if (direction !== undefined) lastDirectionRad = direction;
     utteranceDirections = [];
@@ -779,7 +796,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     utteranceEvidence = [];
     if (!gated) note(openTrace(), "transcribed", { count: text.length });
     const heardTrace = hearTrace;
-    const input = { text, clip: clipSoFar(), evidence, traceId: heardTrace, ...(direction === undefined ? {} : { directionRad: direction }) };
+    const input = { text, clip: clipSoFar(), evidence, traceId: heardTrace, ...(overheard ? { overheard } : {}), ...(direction === undefined ? {} : { directionRad: direction }) };
     const dropped = (reason: string): void => { note(heardTrace, "dropped", { reason }); if (hearTrace === heardTrace) hearTrace = null; };
     if (!gated && deps.safetyFirstGate) {
       void deps.safetyFirstGate(input).then((result) => {
@@ -788,17 +805,17 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         if (heardTrace) tellRobot(heardTrace);
         if (applied.drop) {
           dropped("gate");
-          send({ type: "transcript", role: "user", text, final: true });
+          if (!overheard) send({ type: "transcript", role: "user", text, final: true }); // a dropped clip leaves nothing on the robot's screen
           lastFinalAt = null; lastFinalText = null; paused = false; setState("listening");
-        } else handleFinal(applied.text, ignored, true);
-      }).catch(() => { if (closed) return; if (heardTrace) tellRobot(heardTrace, false); handleFinal(text, ignored, true); });
+        } else handleFinal(applied.text, ignored, true, overheard);
+      }).catch(() => { if (closed) return; if (heardTrace) tellRobot(heardTrace, false); handleFinal(text, ignored, true, overheard); });
       return;
     }
-    const gateResult = !gated ? deps.utteranceGate?.({ text, evidence, traceId: heardTrace, ...(direction === undefined ? {} : { directionRad: direction }) }) : undefined;
+    const gateResult = !gated ? deps.utteranceGate?.({ text, evidence, traceId: heardTrace, ...(overheard ? { overheard } : {}), ...(direction === undefined ? {} : { directionRad: direction }) }) : undefined;
     const applied = applyGate(gateResult, text);
     if (applied.drop) {
       dropped("gate");
-      send({ type: "transcript", role: "user", text, final: true });
+      if (!overheard) send({ type: "transcript", role: "user", text, final: true });
       lastFinalAt = null;
       lastFinalText = null;
       if (paused) paused = false;
@@ -806,7 +823,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       return;
     }
     if (applied.text !== text) {
-      handleFinal(applied.text, ignored, true);
+      handleFinal(applied.text, ignored, true, overheard);
       return;
     }
     const active = replyActive();
@@ -898,7 +915,43 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   }
 
   let sawFrame = false;
+  /** OVERHEARD-01: a clip is fed to the transcriber like live sound, then a little silence ends its utterance. Live audio follows as usual. */
   function audio(pcm: Int16Array) {
+    if (closed) return;
+    if (clipSkip > 0) {
+      const take = Math.min(pcm.length, clipSkip);
+      clipSkip -= take;
+      if (clipTaken) {
+        frame(take === pcm.length ? pcm : pcm.subarray(0, take));
+        if (clipSkip === 0) {
+          const silence = new Int16Array(320);
+          for (let spent = 0; spent < OVERHEARD_PAD_S * SAMPLE_RATE && !closed; spent += silence.length) frame(silence);
+          clipTaken = false;
+        }
+      }
+      if (take < pcm.length) audio(pcm.subarray(take));
+      return;
+    }
+    if (clipTurn !== null) {
+      clipGraceSamples += pcm.length;
+      if (clipGraceSamples > OVERHEARD_GRACE_S * SAMPLE_RATE) clipTurn = null;
+    }
+    frame(pcm);
+  }
+
+  function overheard(clip: { startedMsAgo: number; endedMsAgo: number }) {
+    if (closed) return;
+    const samples = Math.round(((clip.startedMsAgo - clip.endedMsAgo) * SAMPLE_RATE) / 1000);
+    if (!(samples > 0) || clipSkip > 0) return;
+    let accepted = false;
+    try { accepted = !replyActive() && !voiced && deps.overheard?.accept(clip) === true; } catch { accepted = false; }
+    clipSkip = samples;
+    clipTaken = accepted;
+    clipGraceSamples = 0;
+    clipTurn = accepted ? { secondsBeforeLook: Math.max(0, Math.round(clip.endedMsAgo / 1000)) } : null;
+  }
+
+  function frame(pcm: Int16Array) {
     if (closed) return;
     // The audio clock carries the frame length forward, so a burst of frames
     // still spaces its ticks apart, and a late frame pulls the clock up to the
@@ -929,11 +982,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           speechStartedAt = deps.now();
           speechEndedAt = null;
           deps.onSpeech?.();
-          // A fresh utterance starts a fresh clip for the gate.
+          // A fresh utterance starts a fresh clip for the gate. What the robot saw and heard just before a look is kept for the clip's line.
           clipChunks = [];
           clipSamples = 0;
-          utteranceDirections = [];
-          utteranceEvidence = [];
+          if (clipTurn === null) { utteranceDirections = []; utteranceEvidence = []; }
           note(openTrace(), "speech_started");
           // Prime the prompt cache mid-speech so the first token is cheap.
           deps.warm?.();
@@ -956,6 +1008,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           break;
         }
         case "unheard": {
+          clipTurn = null;
           note(hearTrace, "not_heard");
           hearTrace = null;
           if (replyActive() || deps.now() - lastEngagedAt > UNHEARD_ENGAGED_S) break;
@@ -965,16 +1018,18 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         }
         case "final": {
           const active = replyActive();
+          const fromClip = clipTurn;
+          clipTurn = null;
           if (active && deps.gate) {
             // Grade the overlap first, then apply whatever the gate decided.
             const gate = deps.gate;
             const input = { clip: clipSoFar(), text: event.text, sustainedMs: sustainedMsOfUtterance() };
             void runGate(gate, input).then((verdict) => {
-              if (!closed) handleFinal(event.text, verdict === "ignore");
+              if (!closed) handleFinal(event.text, verdict === "ignore", false, fromClip);
             });
             break;
           }
-          handleFinal(event.text, false);
+          handleFinal(event.text, false, false, fromClip);
           break;
         }
       }
@@ -1108,7 +1163,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     // A failing setting read must not break the session.
   }
 
-  return { audio, direction, evidence, played, robotTrace, tick, close };
+  return { audio, overheard, direction, evidence, played, robotTrace, tick, close };
 }
 
 /** Circular median in the room frame; angles are unwrapped around the first sample. */
