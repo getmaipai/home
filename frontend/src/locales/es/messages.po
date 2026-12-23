@@ -5125,9 +5125,9 @@ msgid "Back to My creations"
 msgstr "Volver a Mis creaciones"
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:162
-#: src/apps/notes/NotesPage.tsx:170
-#: src/apps/notes/NotesPage.tsx:172
+#: src/apps/notes/NotesPage.tsx:164
+#: src/apps/notes/NotesPage.tsx:182
+#: src/apps/notes/NotesPage.tsx:184
 msgid "Back to notes"
 msgstr ""
 
@@ -5158,6 +5158,11 @@ msgstr "Volver a Configuración"
 #, needs-review
 msgid "Back to tasks"
 msgstr "Volver a tareas"
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:34
+msgid "Back to the note"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioView.tsx:162
@@ -6157,6 +6162,7 @@ msgstr ""
 #: src/apps/code/ProjectFolder.tsx:33
 #: src/apps/code/SessionTabs.tsx:34
 #: src/apps/memory/PersonMemories.tsx:120
+#: src/apps/notes/NoteHistory.tsx:56
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
 #: src/apps/reminders/ErrandsView.tsx:52
@@ -7010,6 +7016,11 @@ msgstr "Comprueba que Home está en marcha y conectado. Luego, apaga y enciende 
 #, needs-review
 msgid "Check that Home is running, then reload this page."
 msgstr "Comprueba que Home está en ejecución y recarga esta página."
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:37
+msgid "Check that Home is running, then try again."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:406
@@ -9090,7 +9101,7 @@ msgid "Copy your key now"
 msgstr "Copia tu clave ahora"
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:120
+#: src/apps/notes/NotesPage.tsx:122
 msgid "Copy your text somewhere safe, then press Reload."
 msgstr ""
 
@@ -9296,7 +9307,7 @@ msgid "Could not check the connection."
 msgstr "No se pudo comprobar la conexión."
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:120
+#: src/apps/notes/NotesPage.tsx:122
 msgid "Could not check the newer version of this note."
 msgstr ""
 
@@ -9751,6 +9762,11 @@ msgid "Could not load the face models"
 msgstr "No se pudieron cargar los modelos faciales"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:37
+msgid "Could not load the history of this note."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:103
 msgid "Could not load the history."
 msgstr "No se pudo cargar el historial."
@@ -9941,7 +9957,7 @@ msgid "Could not load your memories."
 msgstr "No se pudieron cargar tus memorias."
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:136
+#: src/apps/notes/NotesPage.tsx:138
 msgid "Could not load your notes. Check that Home is running, then try again."
 msgstr ""
 
@@ -10054,8 +10070,13 @@ msgid "Could not open that file. Pick it again, or open another file."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:70
+#: src/apps/notes/NotesPage.tsx:72
 msgid "Could not open that note."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:45
+msgid "Could not open that version."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -10258,6 +10279,11 @@ msgid "Could not restore that memory. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:25
+msgid "Could not restore that version."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/chat/chatThreadListAdapter.ts:202
 #, needs-review
 msgid "Could not restore this chat. Try again."
@@ -10436,7 +10462,7 @@ msgid "Could not save this chat's settings. Try again."
 msgstr "No se pudieron guardar los ajustes de este chat. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:107
+#: src/apps/notes/NotesPage.tsx:109
 msgid "Could not save this note."
 msgstr ""
 
@@ -12056,7 +12082,7 @@ msgid "Discard"
 msgstr "Descartar"
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:180
+#: src/apps/notes/NotesPage.tsx:192
 msgid "Discard changes"
 msgstr ""
 
@@ -15303,8 +15329,13 @@ msgid "Go back to {tag}?"
 msgstr "¿Volver a {tag}?"
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:70
+#: src/apps/notes/NotesPage.tsx:72
 msgid "Go back to the list and pick it again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:25
+msgid "Go back to the note, reload it, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -15788,6 +15819,8 @@ msgid "Hint"
 msgstr "Pista"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:33
+#: src/apps/notes/NotesPage.tsx:171
 #: src/shell/AmbientCompanionPane.tsx:393
 #, needs-review
 msgid "History"
@@ -16884,7 +16917,7 @@ msgid "area.Household"
 msgstr "Hogar"
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:153
+#: src/apps/notes/NotesPage.tsx:155
 #: src/apps/settings/SafetyChangesSection.tsx:64
 #: src/apps/settings/UsersSection.tsx:190
 #, needs-review
@@ -16919,7 +16952,7 @@ msgid "setting.news.lists.teen.option_label.feeds-household"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:162
+#: src/apps/notes/NotesPage.tsx:164
 msgid "Household note"
 msgstr ""
 
@@ -18559,7 +18592,7 @@ msgid "Keep draft"
 msgstr "Guardar borrador"
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:180
+#: src/apps/notes/NotesPage.tsx:192
 msgid "Keep editing"
 msgstr ""
 
@@ -19335,7 +19368,7 @@ msgid "setting.person.quiet_hours.to.help"
 msgstr "Dejar sin configurar para heredar las horas silenciosas del hogar. Un padre configura esto para un niño; los adolescentes pueden configurar los suyos."
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:179
+#: src/apps/notes/NotesPage.tsx:191
 #: src/apps/people/ProfileForm.tsx:70
 #: src/apps/people/ProfileForm.tsx:81
 #: src/apps/people/ProfileForm.tsx:97
@@ -19350,7 +19383,7 @@ msgid "setting.media.budget.exempt_bedtime_audio.does"
 msgstr "Excluye música y audiolibros de los minutos diarios de medios."
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:180
+#: src/apps/notes/NotesPage.tsx:192
 msgid "Leaving…"
 msgstr ""
 
@@ -20777,6 +20810,11 @@ msgid "Loading the history"
 msgstr "Cargando el historial"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:36
+msgid "Loading the history…"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:56
 #, needs-review
 msgid "Loading the privacy page"
@@ -20891,7 +20929,7 @@ msgid "Loading your library"
 msgstr "Cargando tu Biblioteca"
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:135
+#: src/apps/notes/NotesPage.tsx:137
 msgid "Loading your notes…"
 msgstr ""
 
@@ -22790,7 +22828,7 @@ msgid "setting.content.own_ceiling.web.option.PG"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:152
+#: src/apps/notes/NotesPage.tsx:154
 #: src/shell/pages/FilesPage.tsx:451
 #, needs-review
 msgid "Mine"
@@ -23965,7 +24003,7 @@ msgid "New name for this place"
 msgstr "Nuevo nombre para este lugar"
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:148
+#: src/apps/notes/NotesPage.tsx:150
 msgid "New note"
 msgstr ""
 
@@ -24516,7 +24554,7 @@ msgid "No files yet."
 msgstr "Aún no hay archivos."
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:139
+#: src/apps/notes/NotesPage.tsx:141
 msgid "No household notes yet. Press New note to write one the whole home can read."
 msgstr ""
 
@@ -24592,12 +24630,12 @@ msgid "No note yet. The agent saves one when it learns something worth keeping a
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:138
+#: src/apps/notes/NotesPage.tsx:140
 msgid "No notes match “{query}”. Try another word, or clear the search."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:140
+#: src/apps/notes/NotesPage.tsx:142
 msgid "No notes yet. Press New note to write one, or ask your companion to save something for you."
 msgstr ""
 
@@ -24797,6 +24835,11 @@ msgstr "No se han indicado redes guardadas."
 #, needs-review
 msgid "No saved online data."
 msgstr "No hay datos guardados en línea."
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:38
+msgid "No saved versions yet. Each save of this note adds one here."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionList.tsx:38
@@ -25399,8 +25442,8 @@ msgid "Not yet"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:170
-#: src/apps/notes/NotesPage.tsx:172
+#: src/apps/notes/NotesPage.tsx:182
+#: src/apps/notes/NotesPage.tsx:184
 #: src/shell/pages/status/StatusBoard.tsx:133
 #, needs-review
 msgid "Note"
@@ -25408,9 +25451,9 @@ msgstr "Nota"
 
 #. js-lingui-explicit-id
 #: src/apps/code/useCodingPanel.tsx:35
-#: src/apps/notes/NotesPage.tsx:27
-#: src/apps/notes/NotesPage.tsx:141
-#: src/apps/notes/NotesPage.tsx:176
+#: src/apps/notes/NotesPage.tsx:28
+#: src/apps/notes/NotesPage.tsx:143
+#: src/apps/notes/NotesPage.tsx:188
 #: src/shell/coreLabels.ts:18
 msgid "Notes"
 msgstr ""
@@ -25421,7 +25464,7 @@ msgid "setting.access.notes.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:27
+#: src/apps/notes/NotesPage.tsx:28
 msgid "Notes are not available for you. They are for the adults in your home, and an admin can switch them on. Ask an admin if you need them."
 msgstr ""
 
@@ -26523,7 +26566,7 @@ msgid "Only {owner} can change this file."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:166
+#: src/apps/notes/NotesPage.tsx:176
 msgid "Only an admin can change household notes. Copy the text into one of your own notes to change it."
 msgstr ""
 
@@ -26807,7 +26850,7 @@ msgid "Open my Home"
 msgstr "Abrir mi Home"
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:177
+#: src/apps/notes/NotesPage.tsx:189
 msgid "Open note"
 msgstr ""
 
@@ -26975,13 +27018,18 @@ msgid "Opened a pull request"
 msgstr "Se abrió una solicitud de cambios"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:44
+msgid "Opening that version…"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PackageAppPage.tsx:334
 #, needs-review
 msgid "Opening the app"
 msgstr "Abriendo la app"
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:172
+#: src/apps/notes/NotesPage.tsx:184
 msgid "Opening the note…"
 msgstr ""
 
@@ -27850,7 +27898,7 @@ msgid "Pick a model set. Downloads resume if interrupted."
 msgstr "Elige un conjunto de modelos. Las descargas se reanudan si se interrumpen."
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:173
+#: src/apps/notes/NotesPage.tsx:185
 msgid "Pick a note on the left to read or edit it, or press New note to start one."
 msgstr ""
 
@@ -27923,6 +27971,11 @@ msgstr "Elige una voz. Pulsa reproducir para oírla decir una frase."
 #, needs-review
 msgid "setting.notifications.file_shared.muted_senders.help"
 msgstr "Elige a cualquier persona del hogar cuyos archivos compartidos no quieras que generen notificaciones. Seguirás recibiendo notificaciones sobre los de los demás."
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:45
+msgid "Pick it again from the list."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicWorkspacePage.tsx:153
@@ -28806,7 +28859,7 @@ msgid "setting.ease.word_help.help"
 msgstr "Toca una palabra para ver su significado en palabras sencillas. \"Predeterminado\" sigue tu elección de facilidad de uso."
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:107
+#: src/apps/notes/NotesPage.tsx:109
 msgid "Press Save to try again; your text is still here."
 msgstr ""
 
@@ -30556,6 +30609,7 @@ msgid "Restarting…"
 msgstr "Reiniciando…"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:56
 #: src/apps/settings/BackupsSection.tsx:272
 #: src/shell/library/LibraryTrash.tsx:43
 #: src/shell/pages/TrashPage.tsx:63
@@ -30604,9 +30658,24 @@ msgid "Restore this backup"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:50
+msgid "Restore this version"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:56
+msgid "Restore this version?"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:451
 msgid "Restoring a backup? You can do that on the next screen."
 msgstr "¿Quieres restaurar una copia de seguridad? Puedes hacerlo en la siguiente pantalla."
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:56
+msgid "Restoring…"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:936
@@ -31605,6 +31674,11 @@ msgid "Save task"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:170
+msgid "Save the note to see its history."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:103
 #, needs-review
 msgid "Save this key somewhere other than this computer."
@@ -31730,6 +31804,11 @@ msgstr "Lugar guardado"
 #: src/apps/code/ActivityTab.tsx:33
 msgid "Saved the changes to the folder"
 msgstr "Se guardaron los cambios en la carpeta"
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:39
+msgid "Saved versions"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/BarkSettings.tsx:34
@@ -32199,8 +32278,8 @@ msgid "Search lines"
 msgstr "Buscar líneas"
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:147
-#: src/apps/notes/NotesPage.tsx:147
+#: src/apps/notes/NotesPage.tsx:149
+#: src/apps/notes/NotesPage.tsx:149
 msgid "Search notes"
 msgstr ""
 
@@ -39018,7 +39097,7 @@ msgid "There is no MaiPai account, and no MaiPai server between your hub and any
 msgstr "No hay cuenta de MaiPai, ni servidor de MaiPai entre tu hub y cualquier otra cosa."
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:128
+#: src/apps/notes/NotesPage.tsx:130
 msgid "There is no note called “{title}” yet. Press New note to write it."
 msgstr ""
 
@@ -39398,12 +39477,17 @@ msgid "This move cannot start yet"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:166
+#: src/apps/notes/NoteHistory.tsx:51
+msgid "This note cannot be changed, so an old version cannot be restored. Copy the text into one of your own notes instead."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:176
 msgid "This note comes from a read-only source. Copy the text into one of your own notes to change it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:179
+#: src/apps/notes/NotesPage.tsx:191
 msgid "This note has changes that are not saved. Leaving now throws them away."
 msgstr ""
 
@@ -40219,7 +40303,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/ProjectFolder.tsx:36
-#: src/apps/notes/NotesPage.tsx:136
+#: src/apps/notes/NoteHistory.tsx:37
+#: src/apps/notes/NotesPage.tsx:138
 #: src/apps/people/FaceEnrollmentPage.tsx:111
 #: src/apps/people/FaceEnrollmentPage.tsx:690
 #: src/apps/settings/AutoLocksSection.tsx:77
@@ -41001,7 +41086,7 @@ msgid "Untitled band"
 msgstr "Banda sin título"
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:162
+#: src/apps/notes/NotesPage.tsx:164
 msgid "Untitled note"
 msgstr ""
 
@@ -41656,6 +41741,11 @@ msgstr "Versión {number}"
 #: src/shell/pages/EnginesPage.tsx:68
 msgid "Version {tag}"
 msgstr "Versión {tag}"
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:43
+msgid "Version preview"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:215
@@ -43384,7 +43474,7 @@ msgid "Whole word"
 msgstr "Palabra completa"
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:151
+#: src/apps/notes/NotesPage.tsx:153
 msgid "Whose notes"
 msgstr ""
 
@@ -44379,6 +44469,11 @@ msgid "Your current PIN or password is not right. Try again."
 msgstr "Tu PIN o contraseña actual no es correcto. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NoteHistory.tsx:56
+msgid "Your current text stays in history."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2607
 #, needs-review
 msgid "area.Your data"
@@ -44512,7 +44607,7 @@ msgid "Your new version is waiting, number {position} in line"
 msgstr "Tu nueva versión está esperando, número {position} en la cola"
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:162
+#: src/apps/notes/NotesPage.tsx:164
 msgid "Your note"
 msgstr ""
 
@@ -44522,7 +44617,7 @@ msgid "setting.notifications.brief.ready.telegram.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:177
+#: src/apps/notes/NotesPage.tsx:189
 msgid "Your notes"
 msgstr ""
 

@@ -20632,6 +20632,329 @@
         }
       }
     },
+    "/api/notes/{id}/history": {
+      "get": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "List a note's saved versions",
+        "description": "The note's own commits in its vault, newest first, at most 50: a short id, the time and the one-line message. File content is never listed.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "note-a1b2c3"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved versions, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "versions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "commit": {
+                            "type": "string",
+                            "description": "Short version id"
+                          },
+                          "time": {
+                            "type": "string",
+                            "description": "When it was saved, ISO 8601"
+                          },
+                          "message": {
+                            "type": "string",
+                            "description": "The one-line save message"
+                          }
+                        },
+                        "required": [
+                          "commit",
+                          "time",
+                          "message"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "versions"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Notes are not available for this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Note not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/{id}/history/{commit}": {
+      "get": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Read one old version of a note",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The note's stable id"
+            },
+            "required": true,
+            "description": "The note's stable id",
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "A version id from the history list (7 to 40 hex characters)"
+            },
+            "required": true,
+            "description": "A version id from the history list (7 to 40 hex characters)",
+            "name": "commit",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "That version's title and text.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "time": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": "string",
+                      "description": "The note text of that version, read only"
+                    }
+                  },
+                  "required": [
+                    "commit",
+                    "time",
+                    "title",
+                    "body"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The version id is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Notes are not available for this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Note or version not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/{id}/restore": {
+      "post": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Restore an old version of a note",
+        "description": "Writes the old version as a new save through the editor's save path: one new commit, one audit row, one undo receipt, and the older commits stay. A stale hash answers 409 and changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "note-a1b2c3"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "commit": {
+                    "type": "string",
+                    "description": "The version id to restore"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "description": "The hash the note had when it was opened"
+                  }
+                },
+                "required": [
+                  "commit",
+                  "hash"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Restored as a new save.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "hash": {
+                      "type": "string",
+                      "description": "The new sha256 hex digest, to send with the next save"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "hash"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The version id is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Notes are not available, the note is read only, or household notes need an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Note or version not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The note changed since it was opened",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The note could not be written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/chat-folders": {
       "get": {
         "tags": [

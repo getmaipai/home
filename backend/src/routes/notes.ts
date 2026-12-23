@@ -7,6 +7,7 @@ import { listNotes, readNote } from "@/lib/notes/store";
 import { canWriteNote, createNoteFromEditor, noteBodyOf, NOTE_BODY_MAX, NOTE_TITLE_MAX, saveNoteFromEditor } from "@/lib/notes/tools";
 import { searchNotes } from "@/lib/notes/search";
 import { importNotesFolder } from "@/lib/notes/importer";
+import { noteHistory, noteVersion, restoreNoteVersion } from "@/lib/notes/history";
 
 export const notesRoutes = apiRouter();
 
@@ -153,4 +154,63 @@ notesRoutes.openapi(createRouteDef, (c) => {
   const result = createNoteFromEditor(c.get("person"), body);
   if (!result.ok) return c.json({ error: result.error }, result.status as 400 | 403 | 500);
   return c.json({ id: result.id, hash: result.hash }, 201);
+});
+
+const commitParamSchema = z.object({ id: z.string().describe("The note's stable id"), commit: z.string().describe("A version id from the history list (7 to 40 hex characters)") });
+const historyRoute = createRoute({
+  method: "get",
+  path: "/{id}/history",
+  tags: ["Notes"],
+  summary: "List a note's saved versions",
+  description: "The note's own commits in its vault, newest first, at most 50: a short id, the time and the one-line message. File content is never listed.",
+  middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "note-a1b2c3") },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ versions: z.array(z.object({ commit: z.string().describe("Short version id"), time: z.string().describe("When it was saved, ISO 8601"), message: z.string().describe("The one-line save message") })) }) } }, description: "Saved versions, newest first." },
+    ...errorResponses({ 401: "Sign in first", 403: "Notes are not available for this person", 404: "Note not found" }),
+  },
+});
+notesRoutes.openapi(historyRoute, (c) => {
+  const result = noteHistory(notesActorOf(c.get("person")), c.req.valid("param").id);
+  if (!result.ok) return c.json({ error: result.error }, result.status as 403 | 404);
+  return c.json({ versions: result.value }, 200);
+});
+
+const versionRoute = createRoute({
+  method: "get",
+  path: "/{id}/history/{commit}",
+  tags: ["Notes"],
+  summary: "Read one old version of a note",
+  middleware: [requireAuth] as const,
+  request: { params: commitParamSchema },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ commit: z.string(), time: z.string(), title: z.string(), body: z.string().describe("The note text of that version, read only") }) } }, description: "That version's title and text." },
+    ...errorResponses({ 400: "The version id is not valid", 401: "Sign in first", 403: "Notes are not available for this person", 404: "Note or version not found" }),
+  },
+});
+notesRoutes.openapi(versionRoute, (c) => {
+  const { id, commit } = c.req.valid("param");
+  const result = noteVersion(notesActorOf(c.get("person")), id, commit);
+  if (!result.ok) return c.json({ error: result.error }, result.status as 400 | 403 | 404);
+  return c.json(result.value, 200);
+});
+
+const restoreRoute = createRoute({
+  method: "post",
+  path: "/{id}/restore",
+  tags: ["Notes"],
+  summary: "Restore an old version of a note",
+  description: "Writes the old version as a new save through the editor's save path: one new commit, one audit row, one undo receipt, and the older commits stay. A stale hash answers 409 and changes nothing.",
+  middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "note-a1b2c3"), body: { content: { "application/json": { schema: z.object({ commit: z.string().describe("The version id to restore"), hash: z.string().describe("The hash the note had when it was opened") }) } } } },
+  responses: {
+    200: { content: { "application/json": { schema: savedSchema } }, description: "Restored as a new save." },
+    ...errorResponses({ 400: "The version id is not valid", 401: "Sign in first", 403: "Notes are not available, the note is read only, or household notes need an admin", 404: "Note or version not found", 409: "The note changed since it was opened", 500: "The note could not be written" }),
+  },
+});
+notesRoutes.openapi(restoreRoute, (c) => {
+  const body = c.req.valid("json");
+  const result = restoreNoteVersion(c.get("person"), c.req.valid("param").id, body.commit, body.hash);
+  if (!result.ok) return c.json({ error: result.error }, result.status as 400 | 403 | 404 | 409 | 500);
+  return c.json({ id: result.id, hash: result.hash }, 200);
 });

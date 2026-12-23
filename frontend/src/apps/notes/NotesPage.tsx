@@ -14,6 +14,7 @@ import { SplitView } from "@maipai/ui/src/primitives/SplitView";
 import { api, ApiError, isOwnerOrAdminRole, type NoteDetail, type NoteSummary, type Roster } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
 import { PageSkeleton } from "@maipai/ui/src/primitives/PageSkeleton";
+import { NoteHistory } from "./NoteHistory";
 import { useNotesAccess } from "./useNotesAccess";
 
 type Scope = "person" | "household";
@@ -39,6 +40,7 @@ export function NotesPage({ person }: { person: Roster }) {
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
   const [linkProblem, setLinkProblem] = useState<string | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
   const draftRef = useRef<Draft | null>(null);
   draftRef.current = draft;
@@ -59,7 +61,7 @@ export function NotesPage({ person }: { person: Roster }) {
 
   const load = useCallback(async (id: string) => {
     const mine = ++openCounter.current;
-    setOpening(true); setOpenError(null);
+    setOpening(true); setOpenError(null); setShowHistory(false);
     try {
       const note: NoteDetail = await api.note(id);
       if (mine !== openCounter.current) return;
@@ -77,9 +79,9 @@ export function NotesPage({ person }: { person: Roster }) {
     if (current && current.saveState !== "saved" && current.writable) setPending(() => go); else go();
   }, []);
   const open = (id: string) => leaveThen(() => { void load(id); });
-  const close = () => leaveThen(() => { openCounter.current += 1; setDraft(null); setOpening(false); setOpenError(null); });
+  const close = () => leaveThen(() => { openCounter.current += 1; setShowHistory(false); setDraft(null); setOpening(false); setOpenError(null); });
   const startNew = () => leaveThen(() => {
-    openCounter.current += 1; setOpening(false); setOpenError(null);
+    openCounter.current += 1; setOpening(false); setOpenError(null); setShowHistory(false);
     const target: Scope = scope === "household" && canWriteHousehold ? "household" : "person";
     setScope(target);
     setDraft({ key: NEW_KEY, scope: target, title: "", body: "", hash: "", writable: true, saveState: "unsaved", conflict: false });
@@ -161,9 +163,19 @@ export function NotesPage({ person }: { person: Roster }) {
   const detailPane = draft ? (
     <DetailPane title={draft.title.trim() || i18n._({ id: "Untitled note", message: "Untitled note" })} subtitle={draft.scope === "household" ? i18n._({ id: "Household note", message: "Household note" }) : i18n._({ id: "Your note", message: "Your note" })} onClose={close} closeLabel={i18n._({ id: "Back to notes", message: "Back to notes" })}>
       <div className="p-3">
-        <NoteEditor title={draft.title} value={draft.body} onTitleChange={(title) => edit({ title })} onChange={(body) => edit({ body })} onSave={() => void save()}
-          saveState={draft.saveState} errorMessage={draft.error} readOnly={!draft.writable} conflict={draft.conflict} onReload={reload} onKeepMine={() => void keepMine()} onOpenLink={openLink} />
-        {!draft.writable ? <p className="text-muted-foreground mt-2 text-supporting">{draft.scope === "household" ? i18n._({ id: "Only an admin can change household notes. Copy the text into one of your own notes to change it.", message: "Only an admin can change household notes. Copy the text into one of your own notes to change it." }) : i18n._({ id: "This note comes from a read-only source. Copy the text into one of your own notes to change it.", message: "This note comes from a read-only source. Copy the text into one of your own notes to change it." })}</p> : null}
+        {showHistory && draft.key !== NEW_KEY ? <NoteHistory noteId={draft.key} hash={draft.hash} writable={draft.writable} onBack={() => setShowHistory(false)} onRestored={() => { setShowHistory(false); void load(draft.key); void refreshLists(); }} /> : (
+          <>
+            {draft.key !== NEW_KEY ? (
+              <div className="mb-2 flex items-center justify-end gap-2">
+                {draft.saveState !== "saved" ? <span className="text-muted-foreground text-supporting">{i18n._({ id: "Save the note to see its history.", message: "Save the note to see its history." })}</span> : null}
+                <Button type="button" variant="secondary" disabled={draft.saveState !== "saved"} onClick={() => setShowHistory(true)}>{i18n._({ id: "History", message: "History" })}</Button>
+              </div>
+            ) : null}
+            <NoteEditor title={draft.title} value={draft.body} onTitleChange={(title) => edit({ title })} onChange={(body) => edit({ body })} onSave={() => void save()}
+              saveState={draft.saveState} errorMessage={draft.error} readOnly={!draft.writable} conflict={draft.conflict} onReload={reload} onKeepMine={() => void keepMine()} onOpenLink={openLink} />
+            {!draft.writable ? <p className="text-muted-foreground mt-2 text-supporting">{draft.scope === "household" ? i18n._({ id: "Only an admin can change household notes. Copy the text into one of your own notes to change it.", message: "Only an admin can change household notes. Copy the text into one of your own notes to change it." }) : i18n._({ id: "This note comes from a read-only source. Copy the text into one of your own notes to change it.", message: "This note comes from a read-only source. Copy the text into one of your own notes to change it." })}</p> : null}
+          </>
+        )}
       </div>
     </DetailPane>
   ) : openError ? (
