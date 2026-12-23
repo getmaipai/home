@@ -88,6 +88,7 @@
   "video.end_anchor",
   "voice.duplex",
   "voice.duplex_partner_gate",
+  "voice.pronunciations",
   "voice.spoken_commitments",
   "voice.tone_hints"
 ]

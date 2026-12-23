@@ -10,6 +10,7 @@ import { api, type ResolvedSetting, type StackVoice } from "@/lib/api";
 import { householdVoicesApi, inspiredLevelLabel, type HouseholdVoice } from "@/lib/householdVoicesApi";
 import { playableVoices, presetNameForVoice, voiceDisplayName } from "@/lib/voice/voiceBrowserRows";
 import { voicePreviewPlayer, type VoicePreviewState } from "@/lib/voice/voicePreviewPlayer";
+import { PronunciationsEditor } from "@/apps/settings/PronunciationsEditor";
 import { AddVoiceBox } from "@/apps/settings/AddVoiceBox";
 import { AddVoiceForm } from "@/apps/settings/AddVoiceForm";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
@@ -130,6 +131,7 @@ export function VoiceManagerSection() {
           })}</ul>
         </div>}
       </AsyncState>}
+    <PronunciationsEditor />
     <Dialog open={editing !== null} onOpenChange={(open) => { if (!open && !editBusy) setEditing(null); }}>
       <DialogContent variant="flow" size="xl" scroll="viewport">
         <DialogHeader>

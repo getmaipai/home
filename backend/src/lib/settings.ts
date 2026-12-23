@@ -221,6 +221,11 @@ export function validateSelectorValue(keyDef: SettingsKey, value: unknown): Sett
         if (problems.length > 0) return { ok: false, status: 400, error: problems.join(" ") };
         break;
       }
+      if (range?.value_schema === "pronunciations") {
+        const problem = pronunciationsProblem(value);
+        if (problem) return { ok: false, status: 400, error: problem };
+        break;
+      }
       if (range?.value_schema === "part-order") {
         if (!Array.isArray(value) || value.some((id) => typeof id !== "string" || id.length === 0 || id.length > 120) || new Set(value).size !== value.length) return { ok: false, status: 400, error: "An order is a list of model ids, each at most once." };
         break;
@@ -341,6 +346,7 @@ export function validateSelectorValue(keyDef: SettingsKey, value: unknown): Sett
 // pattern Roster/TurnValue/ConversationTurnRow already use (2026-09-04
 // code review, shell/kit/Chat slice); re-exported here since this is
 // where callers already look for it.
+import { pronunciationsProblem } from "@/lib/speechPronunciations";
 import type { ResolvedSetting } from "@/wire";
 import type { Result } from "@/lib/result";
 export type { ResolvedSetting } from "@/wire";

@@ -204,6 +204,20 @@ export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "household.ai_advanced",
     honoured_by: ["home"],
   }),
+  // COMP-16: the household's pronunciation fixes, edited in Settings, Voices. Applied to spoken text only (lib/speechPronunciations.ts).
+  SettingsKey.parse({
+    key: "voice.pronunciations",
+    scope: "household",
+    selector: "text",
+    range: { value_schema: "pronunciations" },
+    default: [],
+    label: "Pronunciations",
+    help: "Words Home says wrong, and how to say them instead. For example, say Nguyen as win. Only spoken replies change; written text stays as it is.",
+    // Expert only so the generic settings areas do not draw a box for a list; Settings, Voices draws its own editor.
+    level: "expert",
+    lives_in: "household.voice_pronunciations",
+    honoured_by: ["home"],
+  }),
   // VOICE-MATCH-01: a person's own opt-in to compare their voice with their own recorded samples (spec 0.1.400).
   SettingsKey.parse({
     key: "person.voice.match",

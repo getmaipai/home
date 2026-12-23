@@ -6,6 +6,8 @@
 import { getTtsTags } from "@/lib/ttsCapabilities";
 import { sanitizeSpeechTags } from "@/lib/voiceCues";
 import { toSpokenText } from "@/lib/spokenText";
+import { applyPronunciations, pronunciationsProblem, PRONUNCIATIONS_KEY, type Pronunciation } from "@/lib/speechPronunciations";
+import { getHouseholdSettingValue } from "@/lib/settings";
 import { getOfferedVoices, resolveVoice } from "@/lib/voiceResolve";
 import { fillMissingVoiceText, householdVoiceSpeech, readClonedVoiceClip, whisperDefaultVoiceSpeech, whisperVoiceSpeech } from "@/lib/clonedVoices";
 import { ensureDefaultWhisperSample, ensureWhisperSample } from "@/lib/whisperSample";
@@ -93,11 +95,20 @@ async function prewarmVoice(voiceUrl: string): Promise<void> {
   if (result.ok) await result.value.stream.cancel().catch(() => undefined);
 }
 
+/** COMP-16: the household's fixes applied to final spoken text. An unreadable list is empty: speech never fails over a pronunciation. */
+export function pronounceForHousehold(text: string): string {
+  try {
+    const list = getHouseholdSettingValue(PRONUNCIATIONS_KEY);
+    return Array.isArray(list) && pronunciationsProblem(list) === null ? applyPronunciations(text, list as Pronunciation[]) : text;
+  } catch { return text; }
+}
+
 export async function synthesizeSpeech(rawText: string, voiceUrl?: string, opts: { normalize?: boolean; whisper?: boolean } = {}): Promise<TtsOpResult> {
   const resolveStarted = performance.now();
   // REG-02: a bracketed tag the active engine does not advertise is dropped here, the last step before the engine, so "[laugh]" is never read aloud.
   const taggedText = typeof rawText === "string" ? sanitizeSpeechTags(rawText, await getTtsTags()) : rawText;
-  const text = typeof taggedText === "string" && opts.normalize !== false ? toSpokenText(taggedText) : taggedText;
+  // COMP-16: the household's pronunciation fixes are the last change to the spoken text, after normalizing, so a replacement is never expanded again.
+  const text = typeof taggedText === "string" && opts.normalize !== false ? pronounceForHousehold(toSpokenText(taggedText)) : taggedText;
   if (typeof text !== "string" || text.trim().length === 0) {
     return { ok: false, status: 400, code: "invalid_input", error: "text must be a non-empty string" };
   }
@@ -156,7 +167,7 @@ export async function synthesizeRecordedSpeech(rawText: string, voiceUrl?: strin
     if (!clip || !transcript?.trim()) return await fallback();
     const status = await waitForRecordedSpeech();
     if (!status?.available || !status.ready || !status.installed) return await fallback();
-    const text = opts.normalize === false ? rawText : toSpokenText(rawText);
+    const text = opts.normalize === false ? rawText : pronounceForHousehold(toSpokenText(rawText));
     const submitted = await submitRecordedSpeech(text, clip.bytes, clip.mimeType, transcript);
     const audio = await fetchRecordedSpeech(submitted.job, submitted.done ? submitted.data : null);
     if (!audio || !audio.bytes.length) return await fallback();
