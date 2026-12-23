@@ -80502,6 +80502,321 @@
         }
       }
     },
+    "/api/code/transcript-move": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Compare coding transcripts with their conversation turns, counts only (owner or admin)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read-only. Per session: messages, turns, matching, tail missing, mismatched.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shadow": {
+                      "type": "boolean",
+                      "description": "True while the shadow period is on."
+                    },
+                    "sessionsSeen": {
+                      "type": "number"
+                    },
+                    "messages": {
+                      "type": "number"
+                    },
+                    "expectedTurns": {
+                      "type": "number"
+                    },
+                    "turns": {
+                      "type": "number"
+                    },
+                    "matching": {
+                      "type": "number"
+                    },
+                    "tailMissing": {
+                      "type": "number"
+                    },
+                    "mismatched": {
+                      "type": "number"
+                    },
+                    "partsBytes": {
+                      "type": "number"
+                    },
+                    "sourceChecksum": {
+                      "type": "string"
+                    },
+                    "expectedChecksum": {
+                      "type": "string"
+                    },
+                    "storedChecksum": {
+                      "type": "string"
+                    },
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "sessionId": {
+                            "type": "string"
+                          },
+                          "messages": {
+                            "type": "number"
+                          },
+                          "expectedTurns": {
+                            "type": "number"
+                          },
+                          "turns": {
+                            "type": "number"
+                          },
+                          "matching": {
+                            "type": "number"
+                          },
+                          "tailMissing": {
+                            "type": "number"
+                          },
+                          "mismatched": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "sessionId",
+                          "messages",
+                          "expectedTurns",
+                          "turns",
+                          "matching",
+                          "tailMissing",
+                          "mismatched"
+                        ]
+                      }
+                    },
+                    "nextAfter": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Pass as `after` to read the next page; null at the end."
+                    },
+                    "audit": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string"
+                          },
+                          "decision": {
+                            "type": "string"
+                          },
+                          "line": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "at",
+                          "decision",
+                          "line"
+                        ]
+                      },
+                      "description": "The newest transcript-move audit rows: the counts each run or undo recorded."
+                    }
+                  },
+                  "required": [
+                    "shadow",
+                    "sessionsSeen",
+                    "messages",
+                    "expectedTurns",
+                    "turns",
+                    "matching",
+                    "tailMissing",
+                    "mismatched",
+                    "partsBytes",
+                    "sourceChecksum",
+                    "expectedChecksum",
+                    "storedChecksum",
+                    "sessions",
+                    "nextAfter",
+                    "audit"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner or an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Run one bounded batch of the transcript move while the shadow period is on (owner or admin)",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "after": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ran=false with a plain reason when the shadow period is off. Otherwise the batch counts; the same counts are written as one audit row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ran": {
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "sessionsSeen": {
+                      "type": "number"
+                    },
+                    "sessionsImported": {
+                      "type": "number"
+                    },
+                    "messages": {
+                      "type": "number"
+                    },
+                    "turnsBefore": {
+                      "type": "number"
+                    },
+                    "turnsAfter": {
+                      "type": "number"
+                    },
+                    "sourceChecksum": {
+                      "type": "string"
+                    },
+                    "storedChecksumBefore": {
+                      "type": "string"
+                    },
+                    "storedChecksumAfter": {
+                      "type": "string"
+                    },
+                    "expectedChecksum": {
+                      "type": "string"
+                    },
+                    "mismatches": {
+                      "type": "number"
+                    },
+                    "tailMissing": {
+                      "type": "number"
+                    },
+                    "errors": {
+                      "type": "number"
+                    },
+                    "nextAfter": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "auditId": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "ran",
+                    "sessionsSeen",
+                    "sessionsImported",
+                    "messages",
+                    "turnsBefore",
+                    "turnsAfter",
+                    "sourceChecksum",
+                    "storedChecksumBefore",
+                    "storedChecksumAfter",
+                    "expectedChecksum",
+                    "mismatches",
+                    "tailMissing",
+                    "errors",
+                    "nextAfter",
+                    "auditId"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner or an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/code/import/browse": {
       "get": {
         "tags": [
