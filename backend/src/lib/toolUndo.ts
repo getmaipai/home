@@ -1,7 +1,7 @@
 import { and, desc, eq, gt, isNull, lt } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { db } from "@/db";
-import { toolUndo, scheduledJobs, lists, notes, noteChunks, noteLinks } from "@/db/schema";
+import { toolUndo, scheduledJobs, lists, notes, noteChunks, noteLinks, noteProposals } from "@/db/schema";
 import { newToolUndoId } from "@/lib/id";
 import { cancelJob } from "@/lib/scheduler";
 import {
@@ -44,7 +44,9 @@ export type UndoInverse =
   /** MAIL-SEND-01b: a saved draft's inverse. Async, so applyInverse returns false here and accounts/mailSend.ts runs it via session.deleteDraft. */
   | { kind: "mail_draft_undo"; accountId: string; draftId: string }
   | { kind: "note_create"; scope: VaultScope; ownerPersonId: string | null; path: string; title: string; noteId: string; contentHash: string }
-  | { kind: "note_append"; scope: VaultScope; ownerPersonId: string | null; path: string; title: string; previous: string; currentHash: string };
+  | { kind: "note_append"; scope: VaultScope; ownerPersonId: string | null; path: string; title: string; previous: string; currentHash: string }
+  /** HOME-08: a pending note edit proposal the assistant stored. Undo withdraws it while it is still pending; a decided one stays. */
+  | { kind: "note_proposal"; proposalId: string };
 
 /** How long an expired or used Undo row is kept before it is deleted (a late tap still gets "expired", not "none"). */
 const KEEP_AFTER_EXPIRY_MS = 60 * 60_000;
@@ -158,6 +160,9 @@ function applyInverse(actor: PersonRow, inverse: UndoInverse, now: Date, runServ
     if (!ok) restore();
     return ok;
   }
+  if (inverse.kind === "note_proposal") {
+    return db.delete(noteProposals).where(and(eq(noteProposals.id, inverse.proposalId), eq(noteProposals.status, "pending"))).returning({ id: noteProposals.id }).all().length === 1;
+  }
   if (inverse.kind === "house_restore") {
     if (!runServiceCall) return false;
     return (async () => {
@@ -261,6 +266,13 @@ export function runUndo(
     if (readOnly) {
       db.update(toolUndo).set({ usedAt: null }).where(eq(toolUndo.id, undoId)).run();
       return { ok: false, status: 409, error: READ_ONLY_MESSAGE };
+    }
+  }
+  if (inverse.kind === "note_proposal") {
+    const proposal = db.select({ status: noteProposals.status }).from(noteProposals).where(eq(noteProposals.id, inverse.proposalId)).get();
+    if (proposal?.status === "stale") {
+      db.update(toolUndo).set({ inverseJson: JSON.stringify({ kind: "spent" }) }).where(eq(toolUndo.id, undoId)).run();
+      return { ok: false, status: 409, error: "That suggestion is out of date because the note changed. Reject it from Suggestions in Notes." };
     }
   }
   const applied = applyInverse(actor, inverse, now, runServiceCall);

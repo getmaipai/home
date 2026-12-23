@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { NoteEditor } from "@maipai/ui/src/elements/note-editor";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
+import { Badge } from "@maipai/ui/src/ui/badge";
 import { Chip } from "@maipai/ui/src/primitives/Chip";
 import { DetailPane } from "@maipai/ui/src/primitives/DetailPane";
 import { DestructiveConfirm } from "@maipai/ui/src/primitives/DestructiveConfirm";
@@ -15,6 +16,7 @@ import { api, ApiError, isOwnerOrAdminRole, type NoteDetail, type NoteSummary, t
 import { errorLine } from "@/lib/hubReachability";
 import { PageSkeleton } from "@maipai/ui/src/primitives/PageSkeleton";
 import { NoteHistory } from "./NoteHistory";
+import { NoteSuggestions } from "./NoteSuggestions";
 import { useNotesAccess } from "./useNotesAccess";
 
 type Scope = "person" | "household";
@@ -41,6 +43,7 @@ export function NotesPage({ person }: { person: Roster }) {
   const [openError, setOpenError] = useState<string | null>(null);
   const [linkProblem, setLinkProblem] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
   const draftRef = useRef<Draft | null>(null);
   draftRef.current = draft;
@@ -49,6 +52,7 @@ export function NotesPage({ person }: { person: Roster }) {
   useEffect(() => { const id = setTimeout(() => setQuery(typed.trim()), SEARCH_DELAY_MS); return () => clearTimeout(id); }, [typed]);
 
   const list = useQuery({ queryKey: ["notes", "list"], queryFn: () => api.notes(), enabled: allowed, retry: false });
+  const suggestions = useQuery({ queryKey: ["notes", "proposals"], queryFn: () => api.noteProposals(), enabled: allowed, retry: false });
   const found = useQuery({ queryKey: ["notes", "search", query], queryFn: () => api.notesSearch(query), enabled: allowed && query !== "", retry: false });
   const forbidden = list.error instanceof ApiError && list.error.status === 403;
 
@@ -61,7 +65,7 @@ export function NotesPage({ person }: { person: Roster }) {
 
   const load = useCallback(async (id: string) => {
     const mine = ++openCounter.current;
-    setOpening(true); setOpenError(null); setShowHistory(false);
+    setOpening(true); setOpenError(null); setShowHistory(false); setShowSuggestions(false);
     try {
       const note: NoteDetail = await api.note(id);
       if (mine !== openCounter.current) return;
@@ -79,9 +83,10 @@ export function NotesPage({ person }: { person: Roster }) {
     if (current && current.saveState !== "saved" && current.writable) setPending(() => go); else go();
   }, []);
   const open = (id: string) => leaveThen(() => { void load(id); });
-  const close = () => leaveThen(() => { openCounter.current += 1; setShowHistory(false); setDraft(null); setOpening(false); setOpenError(null); });
+  const close = () => leaveThen(() => { openCounter.current += 1; setShowHistory(false); setShowSuggestions(false); setDraft(null); setOpening(false); setOpenError(null); });
+  const openSuggestions = () => leaveThen(() => { openCounter.current += 1; setDraft(null); setOpening(false); setOpenError(null); setShowHistory(false); setShowSuggestions(true); });
   const startNew = () => leaveThen(() => {
-    openCounter.current += 1; setOpening(false); setOpenError(null); setShowHistory(false);
+    openCounter.current += 1; setOpening(false); setOpenError(null); setShowHistory(false); setShowSuggestions(false);
     const target: Scope = scope === "household" && canWriteHousehold ? "household" : "person";
     setScope(target);
     setDraft({ key: NEW_KEY, scope: target, title: "", body: "", hash: "", writable: true, saveState: "unsaved", conflict: false });
@@ -133,7 +138,8 @@ export function NotesPage({ person }: { person: Roster }) {
   if (access === undefined) return <PageSkeleton />;
   if (!allowed || forbidden) return <NotAllowed />;
 
-  const detailOpen = draft !== null || opening || openError !== null;
+  const suggestionCount = suggestions.data?.proposals.length ?? 0;
+  const detailOpen = draft !== null || opening || openError !== null || showSuggestions;
   const listBody = list.isLoading || (query && found.isLoading) ? <p className="text-muted-foreground p-4 text-supporting">{i18n._({ id: "Loading your notes…", message: "Loading your notes…" })}</p>
     : list.isError || found.isError ? <EmptyState icon="alert-triangle" text={i18n._({ id: "Could not load your notes. Check that Home is running, then try again.", message: "Could not load your notes. Check that Home is running, then try again." })} actionLabel={i18n._({ id: "Try again", message: "Try again" })} onAction={() => { void list.refetch(); if (query) void found.refetch(); }} />
     : !visible.length ? <EmptyState icon="square-pen"
@@ -155,12 +161,22 @@ export function NotesPage({ person }: { person: Roster }) {
           <Chip size="touch" selected={scope === "household"} onClick={() => setScope("household")}>{i18n._({ id: "Household", message: "Household" })}</Chip>
         </div>
       ) : null}
+      {suggestionCount > 0 || showSuggestions ? (
+        <Button type="button" variant="secondary" onClick={openSuggestions}>
+          {i18n._({ id: "Suggestions", message: "Suggestions" })}
+          <Badge aria-label={i18n._({ id: "{count} waiting", message: "{count} waiting", values: { count: suggestionCount } })}>{suggestionCount}</Badge>
+        </Button>
+      ) : null}
       {linkProblem ? <p role="alert" className="text-supporting m-0">{linkProblem}</p> : null}
       {listBody}
     </div>
   );
 
-  const detailPane = draft ? (
+  const detailPane = showSuggestions ? (
+    <DetailPane title={i18n._({ id: "Suggestions", message: "Suggestions" })} subtitle={i18n._({ id: "Changes your companion suggested", message: "Changes your companion suggested" })} onClose={close} closeLabel={i18n._({ id: "Back to notes", message: "Back to notes" })}>
+      <div className="p-3"><NoteSuggestions onBack={close} onOpenNote={(id) => { setShowSuggestions(false); void load(id); }} /></div>
+    </DetailPane>
+  ) : draft ? (
     <DetailPane title={draft.title.trim() || i18n._({ id: "Untitled note", message: "Untitled note" })} subtitle={draft.scope === "household" ? i18n._({ id: "Household note", message: "Household note" }) : i18n._({ id: "Your note", message: "Your note" })} onClose={close} closeLabel={i18n._({ id: "Back to notes", message: "Back to notes" })}>
       <div className="p-3">
         {showHistory && draft.key !== NEW_KEY ? <NoteHistory noteId={draft.key} hash={draft.hash} writable={draft.writable} onBack={() => setShowHistory(false)} onRestored={() => { setShowHistory(false); void load(draft.key); void refreshLists(); }} /> : (

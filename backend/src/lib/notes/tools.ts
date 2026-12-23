@@ -15,17 +15,18 @@ import { embed } from "@/lib/llm";
 import { ensureVault, ensureVaultRepo, isVaultReadOnly, READ_ONLY_MESSAGE, vaultPath, type VaultRef } from "./vault";
 import { recordToolAudit } from "@/lib/toolAudit";
 import { recordUndo, type UndoInverse } from "@/lib/toolUndo";
+import { proposeNoteEdit } from "./proposals";
 
-export const NOTES_TOOL_IDS = ["notes_search", "notes_read", "notes_list", "notes_create", "notes_append", "notes_capture"] as const;
+export const NOTES_TOOL_IDS = ["notes_search", "notes_read", "notes_list", "notes_create", "notes_append", "notes_capture", "notes_propose_edit"] as const;
 export const NOTES_TOOL_ID = "notes";
 const actionArgs: Record<string, Record<string, unknown>> = {
   notes_search: { query: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 30 } }, notes_read: { ref: { type: "string" } }, notes_list: {},
   notes_create: { title: { type: "string" }, body: { type: "string" }, vault: { type: "string", enum: ["person", "household"] }, child_disclosure: { type: "string", enum: ["adult_only", "teen_ok", "child_ok"] } },
-  notes_append: { ref: { type: "string" }, text: { type: "string" }, expected_hash: { type: "string" } }, notes_capture: { items: { type: "array", items: { type: "string" } }, topic: { type: "string" }, kind: { type: "string", enum: ["journal", "gratitude", "maintenance_log"] }, entry: { type: "string" }, text: { type: "string" }, vault: { type: "string", enum: ["person", "household"] } },
+  notes_append: { ref: { type: "string" }, text: { type: "string" }, expected_hash: { type: "string" } }, notes_propose_edit: { ref: { type: "string" }, new_body: { type: "string" }, summary: { type: "string" } }, notes_capture: { items: { type: "array", items: { type: "string" } }, topic: { type: "string" }, kind: { type: "string", enum: ["journal", "gratitude", "maintenance_log"] }, entry: { type: "string" }, text: { type: "string" }, vault: { type: "string", enum: ["person", "household"] } },
 };
 export function notesToolsFor(actor: NotesActor): ToolSpec[] {
   if (!canReadNotes(actor)) return [];
-  return NOTES_TOOL_IDS.map((id) => ({ id, description: id === "notes_search" ? "Search your own and visible household notes." : id === "notes_append" ? "Use notes append for notes the person explicitly asks to keep or retrieve. Pass expected_hash as the hash line notes_read returned for the note, so a changed note conflicts instead of being overwritten." : `Use ${id.replaceAll("_", " ")} for notes the person explicitly asks to keep or retrieve.`, args: { type: "object", required: Object.keys(actionArgs[id]!).filter((key) => !["limit", "vault", "child_disclosure"].includes(key)), properties: actionArgs[id], additionalProperties: false } }));
+  return NOTES_TOOL_IDS.map((id) => ({ id, description: id === "notes_search" ? "Search your own and visible household notes." : id === "notes_propose_edit" ? "Use notes propose edit to suggest a change to an existing note. It never changes the note: it stores your suggestion (ref is the note title or id, new_body the full new text, summary one line on what changes) for the person to accept or reject in Notes." : id === "notes_append" ? "Use notes append for notes the person explicitly asks to keep or retrieve. Pass expected_hash as the hash line notes_read returned for the note, so a changed note conflicts instead of being overwritten." : `Use ${id.replaceAll("_", " ")} for notes the person explicitly asks to keep or retrieve.`, args: { type: "object", required: Object.keys(actionArgs[id]!).filter((key) => !["limit", "vault", "child_disclosure"].includes(key)), properties: actionArgs[id], additionalProperties: false } }));
 }
 function actorRef(actor: PersonRow): NotesActor { const companionOf = (actor as PersonRow & { companionOf?: string | null }).companionOf; return { id: actor.id, role: actor.role, ...(companionOf ? { companionOf } : {}) }; }
 function vaultFor(actor: PersonRow, scope: "person" | "household"): VaultRef { return scope === "household" ? { scope } : { scope, ownerPersonId: (actor as PersonRow & { companionOf?: string | null }).companionOf || actor.id }; }
@@ -113,6 +114,7 @@ export async function runNotesTool(input: { actor: PersonRow; companionOf?: stri
     const rows = searchNotes(actor, query, { ...(queryVector ? { queryVector } : {}), limit }); return fail(rows.length ? rows.map((n) => `${n.title}${n.heading ? `, ${n.heading}` : ""}: ${n.snippet}`).join("\n") : "No matching notes."); }
   if (action === "list") { const rows = listNotes(actor); return fail(rows.length ? rows.map((n) => `${n.title} [${n.scope}] (${n.id})`).join("\n") : "No notes."); }
   if (action === "read") { const n = noteByRef(actor, String(input.args.ref ?? "")); return fail(n ? `${n.title}\nhash: ${createHash("sha256").update(n.content).digest("hex")}\n${n.content}` : "Note not found."); }
+  if (action === "propose_edit") return fail(proposeNoteEdit({ actor: input.actor, companionOf: input.companionOf, args: input.args, turnId: input.turnId }));
   if (action !== "create" && action !== "append" && action !== "capture") return fail("Unknown notes action.");
   if (input.companionOf && action !== "capture") return fail("A companion can capture a new note for its person; direct edits need a proposal path that is outside this slice.");
   const scope = input.args.vault === "household" ? "household" : "person";

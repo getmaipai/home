@@ -218,6 +218,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/memory/MemoryPage.tsx` | MemoryPage |
 | `frontend/src/apps/memory/PersonMemories.tsx` | OtherPersonMemories, OwnMemories |
 | `frontend/src/apps/notes/NoteHistory.tsx` | NoteHistory |
+| `frontend/src/apps/notes/NoteSuggestions.tsx` | NoteSuggestions |
 | `frontend/src/apps/notes/NotesPage.tsx` | NotesPage |
 | `frontend/src/apps/people/FaceEnrollmentBody.tsx` | canViewFaceEnrollment, FaceEnrollmentBody |
 | `frontend/src/apps/people/FaceEnrollmentPage.tsx` | FaceEnrollmentPage |
@@ -1394,6 +1395,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/notes/history.ts` | HISTORY_MAX, BAD_COMMIT_TEXT, isCommitId, noteHistory, noteVersion, restoreNoteVersion |
 | `backend/src/lib/notes/importer.ts` | IMPORT_MAX_FILES, IMPORT_MAX_BYTES, importNotesFolder |
 | `backend/src/lib/notes/index.ts` | indexNote, notesVaultSignature, indexVault, rebuildIndex, parseNote |
+| `backend/src/lib/notes/proposals.ts` | PROPOSAL_BODY_MAX, PROPOSAL_SUMMARY_MAX, PENDING_PER_AUTHOR_MAX, STALE_TEXT, proposeNoteEdit, listProposals |
 | `backend/src/lib/notes/search.ts` | embedPendingNoteChunks, searchNotes |
 | `backend/src/lib/notes/store.ts` | listNotes, readNote, searchNotesLexical |
 | `backend/src/lib/notes/tools.ts` | NOTES_TOOL_IDS, NOTES_TOOL_ID, notesToolsFor, commit, disclosureOf, titleValue |

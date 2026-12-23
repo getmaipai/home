@@ -538,6 +538,7 @@ msgid "{count} voices"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:167
 #: src/shell/pages/ActivityPage.tsx:176
 msgid "{count} waiting"
 msgstr ""
@@ -2464,6 +2465,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceLibraryBrowser.tsx:216
 msgid "Accent not stated"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteSuggestions.tsx:63
+msgid "Accept"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -4634,9 +4640,11 @@ msgid "Back to My creations"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:164
-#: src/apps/notes/NotesPage.tsx:182
-#: src/apps/notes/NotesPage.tsx:184
+#: src/apps/notes/NotesPage.tsx:176
+#: src/apps/notes/NotesPage.tsx:180
+#: src/apps/notes/NotesPage.tsx:198
+#: src/apps/notes/NotesPage.tsx:200
+#: src/apps/notes/NoteSuggestions.tsx:35
 msgid "Back to notes"
 msgstr ""
 
@@ -5999,6 +6007,11 @@ msgid "Changes you can undo"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:176
+msgid "Changes your companion suggested"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioView.tsx:171
 msgid "Changing the sound"
 msgstr ""
@@ -6348,6 +6361,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/notes/NoteHistory.tsx:37
+#: src/apps/notes/NoteSuggestions.tsx:38
 msgid "Check that Home is running, then try again."
 msgstr ""
 
@@ -8248,7 +8262,7 @@ msgid "Copy your key now"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:122
+#: src/apps/notes/NotesPage.tsx:127
 msgid "Copy your text somewhere safe, then press Reload."
 msgstr ""
 
@@ -8290,6 +8304,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:38
 msgid "Could not answer that errand."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteSuggestions.tsx:24
+msgid "Could not apply this suggestion."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -8439,7 +8458,7 @@ msgid "Could not check the connection."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:122
+#: src/apps/notes/NotesPage.tsx:127
 msgid "Could not check the newer version of this note."
 msgstr ""
 
@@ -8898,6 +8917,11 @@ msgid "Could not load the robots."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NoteSuggestions.tsx:38
+msgid "Could not load the suggestions."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:151
 msgid "Could not load the synths. Check your connection and try again."
 msgstr ""
@@ -9018,7 +9042,7 @@ msgid "Could not load your memories."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:138
+#: src/apps/notes/NotesPage.tsx:144
 msgid "Could not load your notes. Check that Home is running, then try again."
 msgstr ""
 
@@ -9119,7 +9143,7 @@ msgid "Could not open that file. Pick it again, or open another file."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:72
+#: src/apps/notes/NotesPage.tsx:76
 msgid "Could not open that note."
 msgstr ""
 
@@ -9220,6 +9244,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/PermissionSheet.tsx:46
 msgid "Could not read what this session allows. Check your connection, then open the sheet again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteSuggestions.tsx:24
+msgid "Could not reject this suggestion."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9480,7 +9509,7 @@ msgid "Could not save this chat's settings. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:109
+#: src/apps/notes/NotesPage.tsx:114
 msgid "Could not save this note."
 msgstr ""
 
@@ -10946,7 +10975,7 @@ msgid "Discard"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:192
+#: src/apps/notes/NotesPage.tsx:208
 msgid "Discard changes"
 msgstr ""
 
@@ -13886,7 +13915,7 @@ msgid "Go back to {tag}?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:72
+#: src/apps/notes/NotesPage.tsx:76
 msgid "Go back to the list and pick it again."
 msgstr ""
 
@@ -14340,7 +14369,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/notes/NoteHistory.tsx:33
-#: src/apps/notes/NotesPage.tsx:171
+#: src/apps/notes/NotesPage.tsx:187
 #: src/shell/AmbientCompanionPane.tsx:393
 msgid "History"
 msgstr ""
@@ -15301,7 +15330,8 @@ msgid "area.Household"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:155
+#: src/apps/notes/NotesPage.tsx:161
+#: src/apps/notes/NoteSuggestions.tsx:42
 #: src/apps/settings/SafetyChangesSection.tsx:64
 #: src/apps/settings/UsersSection.tsx:190
 msgid "Household"
@@ -15333,7 +15363,7 @@ msgid "setting.news.lists.teen.option_label.feeds-household"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:164
+#: src/apps/notes/NotesPage.tsx:180
 msgid "Household note"
 msgstr ""
 
@@ -16825,7 +16855,7 @@ msgid "Keep draft"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:192
+#: src/apps/notes/NotesPage.tsx:208
 msgid "Keep editing"
 msgstr ""
 
@@ -17508,7 +17538,7 @@ msgid "setting.person.quiet_hours.to.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:191
+#: src/apps/notes/NotesPage.tsx:207
 #: src/apps/people/ProfileForm.tsx:70
 #: src/apps/people/ProfileForm.tsx:81
 #: src/apps/people/ProfileForm.tsx:97
@@ -17521,7 +17551,7 @@ msgid "setting.media.budget.exempt_bedtime_audio.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:192
+#: src/apps/notes/NotesPage.tsx:208
 msgid "Leaving…"
 msgstr ""
 
@@ -18794,6 +18824,11 @@ msgid "Loading styles"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NoteSuggestions.tsx:37
+msgid "Loading suggestions…"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CompanionFlowPage.tsx:22
 #: src/shell/pages/companionFlow/CompanionFlowPage.tsx:23
 #: src/shell/pages/CompanionsPage.tsx:224
@@ -18929,7 +18964,7 @@ msgid "Loading your library"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:137
+#: src/apps/notes/NotesPage.tsx:143
 msgid "Loading your notes…"
 msgstr ""
 
@@ -20670,7 +20705,7 @@ msgid "setting.content.own_ceiling.web.option.PG"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:154
+#: src/apps/notes/NotesPage.tsx:160
 #: src/shell/pages/FilesPage.tsx:451
 msgid "Mine"
 msgstr ""
@@ -21740,7 +21775,7 @@ msgid "New name for this place"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:150
+#: src/apps/notes/NotesPage.tsx:156
 msgid "New note"
 msgstr ""
 
@@ -22247,7 +22282,7 @@ msgid "No files yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:141
+#: src/apps/notes/NotesPage.tsx:147
 msgid "No household notes yet. Press New note to write one the whole home can read."
 msgstr ""
 
@@ -22317,12 +22352,12 @@ msgid "No note yet. The agent saves one when it learns something worth keeping a
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:140
+#: src/apps/notes/NotesPage.tsx:146
 msgid "No notes match “{query}”. Try another word, or clear the search."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:142
+#: src/apps/notes/NotesPage.tsx:148
 msgid "No notes yet. Press New note to write one, or ask your companion to save something for you."
 msgstr ""
 
@@ -22615,6 +22650,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:27
 msgid "api.error.no_such_session"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteSuggestions.tsx:39
+msgid "No suggestions are waiting. When your companion suggests a change to a note, it appears here and the note stays as it is until you accept."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -23059,17 +23099,17 @@ msgid "Not yet"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:182
-#: src/apps/notes/NotesPage.tsx:184
+#: src/apps/notes/NotesPage.tsx:198
+#: src/apps/notes/NotesPage.tsx:200
 #: src/shell/pages/status/StatusBoard.tsx:133
 msgid "Note"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/useCodingPanel.tsx:35
-#: src/apps/notes/NotesPage.tsx:28
-#: src/apps/notes/NotesPage.tsx:143
-#: src/apps/notes/NotesPage.tsx:188
+#: src/apps/notes/NotesPage.tsx:30
+#: src/apps/notes/NotesPage.tsx:149
+#: src/apps/notes/NotesPage.tsx:204
 #: src/shell/coreLabels.ts:18
 msgid "Notes"
 msgstr ""
@@ -23080,7 +23120,7 @@ msgid "setting.access.notes.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:28
+#: src/apps/notes/NotesPage.tsx:30
 msgid "Notes are not available for you. They are for the adults in your home, and an admin can switch them on. Ask an admin if you need them."
 msgstr ""
 
@@ -23311,6 +23351,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1125
 msgid "setting.mail.reply_delivery.option_label.now"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteSuggestions.tsx:48
+msgid "Now"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -24091,7 +24136,12 @@ msgid "Only {owner} can change this file."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:176
+#: src/apps/notes/NoteSuggestions.tsx:65
+msgid "Only an admin can apply a suggestion to a household note."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:192
 msgid "Only an admin can change household notes. Copy the text into one of your own notes to change it."
 msgstr ""
 
@@ -24351,7 +24401,7 @@ msgid "Open my Home"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:189
+#: src/apps/notes/NotesPage.tsx:205
 msgid "Open note"
 msgstr ""
 
@@ -24443,6 +24493,16 @@ msgid "setting.ui.reasoning_open.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NoteSuggestions.tsx:59
+msgid "Open the note"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteSuggestions.tsx:25
+msgid "Open the note to read its new text."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:63
 msgid "Open the page you picked"
 msgstr ""
@@ -24514,7 +24574,7 @@ msgid "Opening the app"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:184
+#: src/apps/notes/NotesPage.tsx:200
 msgid "Opening the note…"
 msgstr ""
 
@@ -25307,7 +25367,7 @@ msgid "Pick a model set. Downloads resume if interrupted."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:185
+#: src/apps/notes/NotesPage.tsx:201
 msgid "Pick a note on the left to read or edit it, or press New note to start one."
 msgstr ""
 
@@ -26179,7 +26239,7 @@ msgid "setting.ease.word_help.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:109
+#: src/apps/notes/NotesPage.tsx:114
 msgid "Press Save to try again; your text is still here."
 msgstr ""
 
@@ -27042,6 +27102,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:35
 msgid "Refused"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteSuggestions.tsx:64
+msgid "Reject"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -28745,7 +28810,7 @@ msgid "Save task"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:170
+#: src/apps/notes/NotesPage.tsx:186
 msgid "Save the note to see its history."
 msgstr ""
 
@@ -29286,8 +29351,8 @@ msgid "Search lines"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:149
-#: src/apps/notes/NotesPage.tsx:149
+#: src/apps/notes/NotesPage.tsx:155
+#: src/apps/notes/NotesPage.tsx:155
 msgid "Search notes"
 msgstr ""
 
@@ -32837,9 +32902,21 @@ msgid "setting.generation.styles.adult_only.option.restricted"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NoteSuggestions.tsx:52
+msgid "Suggested"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/ReferencePage.tsx:50
 #: src/shell/reader/SearchBox.tsx:38
 msgid "Suggested articles"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:166
+#: src/apps/notes/NotesPage.tsx:176
+#: src/apps/notes/NoteSuggestions.tsx:34
+msgid "Suggestions"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -35517,7 +35594,7 @@ msgid "There is no MaiPai account, and no MaiPai server between your hub and any
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:130
+#: src/apps/notes/NotesPage.tsx:135
 msgid "There is no note called “{title}” yet. Press New note to write it."
 msgstr ""
 
@@ -35861,12 +35938,17 @@ msgid "This note cannot be changed, so an old version cannot be restored. Copy t
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:176
+#: src/apps/notes/NoteSuggestions.tsx:45
+msgid "This note changed after the suggestion was made, so it cannot be applied. Open the note to read the new text."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:192
 msgid "This note comes from a read-only source. Copy the text into one of your own notes to change it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:191
+#: src/apps/notes/NotesPage.tsx:207
 msgid "This note has changes that are not saved. Leaving now throws them away."
 msgstr ""
 
@@ -36606,7 +36688,8 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/ProjectFolder.tsx:36
 #: src/apps/notes/NoteHistory.tsx:37
-#: src/apps/notes/NotesPage.tsx:138
+#: src/apps/notes/NotesPage.tsx:144
+#: src/apps/notes/NoteSuggestions.tsx:38
 #: src/apps/people/FaceEnrollmentPage.tsx:111
 #: src/apps/people/FaceEnrollmentPage.tsx:690
 #: src/apps/settings/AutoLocksSection.tsx:77
@@ -36644,6 +36727,11 @@ msgstr ""
 #: src/shell/skip/AdDetailsSheet.tsx:96
 #: src/shell/skip/SkipPrepStatus.tsx:33
 msgid "Try again"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NoteSuggestions.tsx:25
+msgid "Try again in a moment."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -37305,7 +37393,7 @@ msgid "Untitled band"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:164
+#: src/apps/notes/NotesPage.tsx:180
 msgid "Untitled note"
 msgstr ""
 
@@ -39480,7 +39568,7 @@ msgid "Whole word"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:153
+#: src/apps/notes/NotesPage.tsx:159
 msgid "Whose notes"
 msgstr ""
 
@@ -40513,7 +40601,7 @@ msgid "Your new version is waiting, number {position} in line"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:164
+#: src/apps/notes/NotesPage.tsx:180
 msgid "Your note"
 msgstr ""
 
@@ -40523,7 +40611,7 @@ msgid "setting.notifications.brief.ready.telegram.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/notes/NotesPage.tsx:189
+#: src/apps/notes/NotesPage.tsx:205
 msgid "Your notes"
 msgstr ""
 

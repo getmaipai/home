@@ -1181,6 +1181,8 @@ export interface ActivityListView { items: ActivityItemView[]; seenAt: string | 
 export interface NoteSummary { id: string; title: string; scope: "person" | "household"; path: string; snippet: string }
 export interface NoteVersionEntry { commit: string; time: string; message: string }
 export interface NoteVersion { commit: string; time: string; title: string; body: string }
+/** HOME-08 review queue: one suggested edit to a note, with the note's text now beside the suggested text. */
+export interface NoteProposal { id: string; note_id: string | null; note_title: string; scope: "person" | "household"; summary: string; author_name: string; status: "pending" | "stale"; created_at: string; current_body: string; proposed_body: string; changed: boolean; can_accept: boolean }
 export interface NoteDetail { id: string; title: string; scope: "person" | "household"; path: string; content: string; body: string; writable: boolean; hash: string }
 export interface MadeItem { id: string; title: string; origin: "task" | "errand"; created_at: string; open: { conversation_id: string; turn_id: string } | { errand_id: string } }
 export interface HouseholdActivityView { people: Array<{ person: string; running: number; waiting: number; failed: number }> }
@@ -1261,6 +1263,9 @@ export const api = {
   noteHistory: (id: string) => request<{ versions: NoteVersionEntry[] }>(`/api/notes/${encodeURIComponent(id)}/history`),
   noteVersion: (id: string, commit: string) => request<NoteVersion>(`/api/notes/${encodeURIComponent(id)}/history/${encodeURIComponent(commit)}`),
   restoreNote: (id: string, input: { commit: string; hash: string }) => request<{ id: string; hash: string }>(`/api/notes/${encodeURIComponent(id)}/restore`, { method: "POST", body: JSON.stringify(input) }),
+  noteProposals: () => request<{ proposals: NoteProposal[] }>("/api/notes/proposals"),
+  acceptNoteProposal: (id: string) => request<{ id: string; hash: string }>(`/api/notes/proposals/${encodeURIComponent(id)}/accept`, { method: "POST", body: JSON.stringify({}) }),
+  rejectNoteProposal: (id: string) => request<{ id: string }>(`/api/notes/proposals/${encodeURIComponent(id)}/reject`, { method: "POST", body: JSON.stringify({}) }),
   createNote: (note: { title: string; body: string; vault: "person" | "household" }) => request<{ id: string; hash: string }>("/api/notes", { method: "POST", body: JSON.stringify(note) }),
   errands: () => request<Errand[]>("/api/errands"),
   errand: (id: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}`),

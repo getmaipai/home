@@ -19980,6 +19980,306 @@
         }
       }
     },
+    "/api/notes/proposals": {
+      "get": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "List note suggestions waiting for review",
+        "description": "Your own pending suggestions, plus the household ones for an admin. At most 50, newest first.",
+        "responses": {
+          "200": {
+            "description": "Suggestions waiting for a decision.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "proposals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The suggestion's id"
+                          },
+                          "note_id": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The note it is about, or null when that note is gone"
+                          },
+                          "note_title": {
+                            "type": "string",
+                            "description": "The note's title"
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "person",
+                              "household"
+                            ],
+                            "description": "Whose vault holds the note"
+                          },
+                          "summary": {
+                            "type": "string",
+                            "description": "One line on what the suggestion changes"
+                          },
+                          "author_name": {
+                            "type": "string",
+                            "description": "Who or what made the suggestion"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "stale"
+                            ],
+                            "description": "stale means the note changed after the suggestion was made"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "description": "When it was made, ISO 8601"
+                          },
+                          "current_body": {
+                            "type": "string",
+                            "description": "The note's text now, without front matter"
+                          },
+                          "proposed_body": {
+                            "type": "string",
+                            "description": "The suggested new text"
+                          },
+                          "changed": {
+                            "type": "boolean",
+                            "description": "True when the note changed since the suggestion, so it can no longer be accepted"
+                          },
+                          "can_accept": {
+                            "type": "boolean",
+                            "description": "False for a household note when this person is not an admin, or when the note changed"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "note_id",
+                          "note_title",
+                          "scope",
+                          "summary",
+                          "author_name",
+                          "status",
+                          "created_at",
+                          "current_body",
+                          "proposed_body",
+                          "changed",
+                          "can_accept"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "proposals"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Notes are not available for this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/proposals/{id}/accept": {
+      "post": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Accept a note suggestion",
+        "description": "Applies the suggestion through the editor's save path: one commit, one undo receipt, one audit row. If the note changed since the suggestion was made, nothing is applied and the answer is 409.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "proposal-a1b2c3"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "hash": {
+                      "type": "string",
+                      "description": "The note's new sha256 hex digest"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "hash"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Notes are not available, the note is read only, or a household note needs an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Suggestion not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The note changed since the suggestion, or it was already decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The note could not be written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/proposals/{id}/reject": {
+      "post": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Reject a note suggestion",
+        "description": "Drops the suggestion. The note is not touched.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "proposal-a1b2c3"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Notes are not available for this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Suggestion not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It was already decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notes": {
       "get": {
         "tags": [
