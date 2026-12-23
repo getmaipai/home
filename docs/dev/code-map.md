@@ -210,6 +210,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/SessionTabs.tsx` | ChangesTab, FilesTab, NotesTab, PlanTab |
 | `frontend/src/apps/code/SessionView.tsx` | SessionView |
 | `frontend/src/apps/code/TerminalPane.tsx` | terminalSocketUrl, TerminalPane |
+| `frontend/src/apps/code/UnattendedTab.tsx` | UnattendedTab |
 | `frontend/src/apps/code/codeShared.tsx` | codeErrorLine, pollDelay, CodeComposerContexts |
 | `frontend/src/apps/code/layout.tsx` | Stack |
 | `frontend/src/apps/code/useCodingPanel.tsx` | useCodingPanel |
