@@ -1630,6 +1630,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/proactive/followups.ts` | SAFETY_FOLLOW_UP_MAX, SAFETY_FOLLOW_UP_GAP_MS, materiallyChanged, followUpVerdict, ledgerAfterAnnounce |
 | `backend/src/lib/proactive/governor.ts` | SOURCE_TIERS, SPACING_MS, TURN_GAP_MS, tierOf, decide |
 | `backend/src/lib/proactive/inputs.ts` | nearestRobot, sceneInputFor, settingsInputFor, ownerOf |
+| `backend/src/lib/proactive/phrasing.ts` | INTENT_GUIDE, pickIntent, openerOf, OPENER_MEMORY, openerConflict, SAFETY_LINE_BANK |
 | `backend/src/lib/projects/assemblers.ts` | registerAssembler, getAssembler |
 | `backend/src/lib/projects/fromManifest.ts` | buildProjectTypeFromManifest |
 | `backend/src/lib/projects/gate.ts` | gateText |
