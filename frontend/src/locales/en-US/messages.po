@@ -24982,7 +24982,7 @@ msgid "off"
 msgstr "off"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/replyLanguage.tsx:93
+#: src/apps/chat/replyLanguage.tsx:96
 #: src/apps/clock/AlarmRecordRow.tsx:50
 #: src/apps/settings/CloseAppsSettings.tsx:96
 #: src/apps/settings/CloseAppsSettings.tsx:97
@@ -34778,7 +34778,7 @@ msgid "Stop training"
 msgstr "Stop training"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/replyLanguage.tsx:72
+#: src/apps/chat/replyLanguage.tsx:74
 msgid "Stop translating"
 msgstr "Stop translating"
 
@@ -39065,13 +39065,13 @@ msgid "setting.music.lyrics_translate.label"
 msgstr "Translate lyrics"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/replyLanguage.tsx:86
-#: src/apps/chat/replyLanguage.tsx:86
+#: src/apps/chat/replyLanguage.tsx:89
+#: src/apps/chat/replyLanguage.tsx:89
 msgid "Translate replies"
 msgstr "Translate replies"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/replyLanguage.tsx:91
+#: src/apps/chat/replyLanguage.tsx:94
 msgid "Translate to"
 msgstr "Translate to"
 
@@ -39081,7 +39081,7 @@ msgid "Translated"
 msgstr "Translated"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/replyLanguage.tsx:71
+#: src/apps/chat/replyLanguage.tsx:73
 msgid "Translating to {language}"
 msgstr "Translating to {language}"
 

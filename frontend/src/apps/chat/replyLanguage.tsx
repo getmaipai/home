@@ -66,13 +66,16 @@ const CloseIcon = getIcon("x");
 export function replyLanguageChip(context: ReplyLanguageValue | null | undefined): ReactNode {
   if (!context?.available || !context.language) return null;
   const name = replyLanguageLabel(context.language);
+  // On a phone the composer row has no room for the words: the pressed Translate button already says it is on, and its menu turns it off.
   return (
-    <Badge variant="outline" data-slot="reply-language-chip">
-      {i18n._({ id: "Translating to {language}", message: "Translating to {language}", values: { language: name } })}
-      <Button type="button" variant="ghost" size="icon-xs" aria-label={i18n._({ id: "Stop translating", message: "Stop translating" })} onClick={() => context.setLanguage(null)}>
-        <CloseIcon aria-hidden="true" />
-      </Button>
-    </Badge>
+    <span className="hidden sm:contents" data-slot="reply-language-chip-wrap">
+      <Badge variant="outline" data-slot="reply-language-chip">
+        {i18n._({ id: "Translating to {language}", message: "Translating to {language}", values: { language: name } })}
+        <Button type="button" variant="ghost" size="icon-xs" aria-label={i18n._({ id: "Stop translating", message: "Stop translating" })} onClick={() => context.setLanguage(null)}>
+          <CloseIcon aria-hidden="true" />
+        </Button>
+      </Badge>
+    </span>
   );
 }
 

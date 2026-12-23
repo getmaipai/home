@@ -8,6 +8,10 @@ const value = (language: ReplyLanguageTag | null, available = true) => ({ langua
 const html = (node: React.ReactNode) => renderToStaticMarkup(<>{node}</>);
 
 describe("HOME-12 translation chip", () => {
+  test("the chip is hidden below the small breakpoint, so a phone composer does not scroll sideways", () => {
+    expect(html(replyLanguageChip(value("es")))).toMatch(/<span[^>]*class="[^"]*hidden sm:contents[^"]*"/);
+  });
+
   test("shows a plain 'Translating to Spanish' chip while on", () => {
     expect(html(replyLanguageChip(value("es")))).toContain("Translating to Spanish");
   });
