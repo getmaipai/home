@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { i18n } from "@lingui/core";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -212,7 +213,7 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
           <Button variant="secondary" shape="pill" disabled={!describe.trim() || describeBusy || loading} onClick={() => void draftPersonality()}>{describeBusy ? i18n._({ id: "Drafting", message: "Drafting" }) : i18n._({ id: "Draft", message: "Draft" })}</Button>
           <input ref={pictureInput} type="file" hidden aria-label={i18n._({ id: "Choose a picture or short video", message: "Choose a picture or short video" })} accept="image/png,image/jpeg,image/webp,video/mp4" onChange={(event) => { const file = event.target.files?.[0]; if (file) void draftFromPicture(file); }} />
           <Button variant="outline" shape="pill" disabled={describeBusy || loading} onClick={() => pictureInput.current?.click()}>{i18n._({ id: "Make from a picture", message: "Make from a picture" })}</Button>
-          {palette.length ? <div className="flex items-center gap-2" aria-label={i18n._({ id: "Colours from the picture", message: "Colours from the picture" })}>{palette.map((hex) => <span key={hex} role="img" aria-label={hex} title={hex} className="size-6 rounded-full border border-border" style={{ backgroundColor: hex }} />)}</div> : null}
+          {palette.length ? <div className="flex items-center gap-2" aria-label={i18n._({ id: "Colours from the picture", message: "Colours from the picture" })}>{palette.map((hex) => <span key={hex} role="img" aria-label={hex} title={hex} className="size-6 rounded-full border border-border bg-(--swatch)" style={{ "--swatch": hex } as CSSProperties} />)}</div> : null}
           <Input aria-label={i18n._({ id: "Tagline", message: "Tagline" })} maxLength={80} value={tagline} onChange={(event) => setTagline(event.target.value)} placeholder={i18n._({ id: "A short description", message: "A short description" })} />
           {draftDials ? <div className="flex flex-col gap-3">{(["formality", "complexity", "engagement", "filler_density"] as const).map((key) => {
             const options = key === "formality" ? ["casual", "neutral", "formal"] : key === "complexity" ? ["simple", "standard", "advanced"] : key === "engagement" ? ["brief", "balanced", "curious"] : ["none", "light", "frequent"];
