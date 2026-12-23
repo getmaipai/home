@@ -1,17 +1,24 @@
 // CHAT-07: failed lists refill themselves when Home is back, with no tap on "Try again".
 // Back means two signals: the browser says it is online again ("online" event), or the shared
-// health read starts succeeding (a fresh value lands on the ["health"] query). Either signal
-// refetches every query currently sitting in error state; queries that are not in error are left alone.
+// health read lands a fresh success (the ["health"] query). Either signal refetches, once per
+// 2 second window, every query sitting in error because Home was unreachable; queries that are
+// healthy, or that failed with an answer from Home, are left alone (no refetch storm).
 import type { QueryClient } from "@tanstack/react-query";
+import { isHubUnreachable } from "@/lib/hubReachability";
 
 const HEALTH_KEY = ["health"];
+const WINDOW_MS = 2_000;
 
 export function wireRetryWhenBack(client: QueryClient): void {
   if (typeof window === "undefined") return;
 
+  let lastRound = Number.NEGATIVE_INFINITY;
   const refetchErrored = (): void => {
+    const now = Date.now();
+    if (now - lastRound < WINDOW_MS) return;
+    lastRound = now;
     void client.refetchQueries({
-      predicate: (query) => query.state.status === "error",
+      predicate: (query) => query.state.status === "error" && isHubUnreachable(query.state.error),
     });
   };
 
