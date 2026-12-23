@@ -97,5 +97,6 @@
   "voice.duplex_partner_gate",
   "voice.pronunciations",
   "voice.spoken_commitments",
-  "voice.tone_hints"
+  "voice.tone_hints",
+  "voice.wait_ms"
 ]

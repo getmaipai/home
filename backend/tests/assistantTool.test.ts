@@ -40,6 +40,26 @@ describe("CHAT-ASSIST-01", () => {
     expect((await run(me, { action: "status" })).result?.reply?.text).toContain("robot vacuum");
   });
 
+  test("a spoken turn from the voice screen is offered the assistant tool, starts a task, and the tool says the result arrives in Activity", async () => {
+    const me = owner();
+    const { setHouseholdSettingValue } = await import("@/lib/settings");
+    setHouseholdSettingValue("chat.model_id", "qwen3-8b-instruct-q4-k-m");
+    const { useDefaultScriptedStack } = await import("./stackFixture");
+    const { withStub } = await import("./turnMachine/toolHarness");
+    const { runTurnNext } = await import("@/lib/turnMachine/turnNext");
+    useDefaultScriptedStack();
+    const call = [{ id: "voice-task", name: ASSISTANT_TOOL_ID, args: JSON.stringify({ action: "errand_start", goal: "Research how to reduce attic heat" }) }];
+    let offered: string[] = [];
+    const toolTexts: string[] = [];
+    await withStub({ calls: (q) => { offered = (q.tools ?? []).map((t) => t.function.name); for (const m of q.messages ?? []) if (m.role === "tool") toolTexts.push(String(m.content)); return offered.includes(ASSISTANT_TOOL_ID) && toolTexts.length === 0 ? call : undefined; }, reply: () => "Started." }, () => runTurnNext(me, "chat", "research how to reduce attic heat for me", { spoken: true }));
+    delete process.env.MAIPAI_LLAMA_SERVER_URL;
+    const { __resetLlmSupervisorForTests } = await import("@/lib/llmSupervisor");
+    __resetLlmSupervisorForTests();
+    useDefaultScriptedStack();
+    expect({ offered: offered.includes(ASSISTANT_TOOL_ID), started: listErrands(me.id).length }).toEqual({ offered: true, started: 1 });
+    expect((await run(me, { action: "errand_start", goal: "Find a quiet robot vacuum" })).result?.reply?.text ?? "").toContain("Activity");
+  });
+
   test("a real chat turn starts a free-form errand and its read-only steps finish with a written answer", async () => {
     const me = owner();
     const { setHouseholdSettingValue } = await import("@/lib/settings");

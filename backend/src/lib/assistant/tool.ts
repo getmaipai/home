@@ -224,7 +224,7 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
       if (!args.goal?.trim()) return fail("there is no goal to work on");
       if (row === "refused") return fail("Home can't take that on");
       if (row === "full") return fail("there are already 10 errands open");
-      return `Started the errand "${row.goal}". Home works on it in the background and sends a notification when it has choices.`;
+      return `Started the errand "${row.goal}". Home works on it in the background. Say it has started and that the result will arrive in Activity; Home sends a notification when it has choices.`;
     }
     case "errand_answer": {
       const row = args.answer !== undefined ? answerTaskQuestion(actor.id, args.id ?? "", args.answer) : answerErrand(actor.id, args.id ?? "", args.choice ?? -1);

@@ -90,6 +90,9 @@ export class SentenceSpeechScheduler implements SpeechSource {
   /** The thread message this reply voices, set by whoever starts the turn, so a screen can tell which message the voice belongs to. */
   messageId?: string;
   private heardFineAtStop?: number;
+  /** HOME-12: every sentence handed in, with its track, so a stopped reply can be continued from the sentence it stopped in. */
+  private readonly queued: Array<{ text: string; cue: boolean; track: { entry?: ScheduledSentence } }> = [];
+  private unplayedAtStop?: string[];
   private endedNaturally = false;
   private cutOff = false;
   // AUDIO-SESSION-01: the reply's voice is one registration with the shell's audio session, taken at the first sentence.
@@ -184,6 +187,10 @@ export class SentenceSpeechScheduler implements SpeechSource {
     return heard;
   }
 
+  /** HOME-12: after stop(), the spoken sentences that had not finished playing, starting with the one the person cut in on (the
+   * filler cue never counts). Empty before a stop and when every handed-in sentence had played. */
+  unplayedSentences(): string[] { return this.unplayedAtStop ? [...this.unplayedAtStop] : []; }
+
   /** True while the voice is paused (the person started talking over it) and the reply has not been stopped. */
   isPaused(): boolean { return this.paused && !this.stopped; }
 
@@ -277,6 +284,7 @@ export class SentenceSpeechScheduler implements SpeechSource {
       resolveThis = resolve;
     });
     const track: { entry?: ScheduledSentence; id: number; cue?: boolean; first?: boolean; predecessorHead?: Promise<void>; releaseHead?: () => void } = { id: this.sentenceCount++, ...(meta?.cue ? { cue: true } : {}) };
+    this.queued.push({ text, cue: meta?.cue === true, track });
     track.predecessorHead = this.headTail;
     this.headTail = new Promise<void>((resolve) => { track.releaseHead = resolve; });
     if (!this.firstSentenceRecorded && !meta?.cue) { this.firstSentenceRecorded = true; track.first = true; this.firstEnqueueAt.set(track, performance.now()); this.firstTiming = { enqueue_ms: 0, ctx_enqueue: this.audioContext.state }; this.onFirstSentenceTiming?.({ ...this.firstTiming }); }
@@ -505,6 +513,8 @@ export class SentenceSpeechScheduler implements SpeechSource {
     if (this.stopped) return;
     this.heardEndAtStop = this.heardVisibleEnd();
     this.heardFineAtStop = this.heardVisibleEndFine();
+    const now = this.audioContext.currentTime;
+    this.unplayedAtStop = this.queued.filter((item) => !item.cue && !(item.track.entry?.complete && item.track.entry.endTime <= now)).map((item) => item.text);
     this.cutOff = !this.endedNaturally;
     const wasPaused = this.paused || this.pauseSuspendTimer !== null || this.pauseSuspensionPending || this.pauseHasCompleted || this.audioContext.state === "suspended";
     const mustResume = this.audioContext.state === "suspended";

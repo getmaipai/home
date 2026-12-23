@@ -52,7 +52,7 @@ function controlledSocket() {
 
 const SettingsIcon = getIcon("settings");
 
-function Harness({ open, onOpenChange, onProblem = () => {}, isSpeaking, speakingEndedAt, speechFailed = 0, fixture, sentTexts, idleCloseMs, voiceBargeIn = true, activeTurn = { turnId: "turn-test", heardVisibleEnd: () => 23 }, cancelRun = () => {}, stopScheduler = () => {}, pauseScheduler = () => {}, resumeScheduler = () => {}, onReady, onVoiceTiming, socketFactory, socketConnections, captureCalls, dropConnections = [], doubleDropConnections = [], dropWhileSpeaking = false, retryDelays, installationNotice = false, speculation, traceUtterances }: { open: boolean; onOpenChange: (open: boolean) => void; onProblem?: (kind: string) => void; isSpeaking: boolean; speakingEndedAt: number; speechFailed?: number; fixture: readonly SttFixtureStep[] | ((connection: number) => readonly SttFixtureStep[]); sentTexts: string[]; idleCloseMs?: number | null; voiceBargeIn?: boolean; activeTurn?: { turnId: string; heardVisibleEnd: () => number } | null; cancelRun?: () => void; stopScheduler?: () => void; pauseScheduler?: () => void; resumeScheduler?: () => void; onReady?: () => void; onVoiceTiming?: (timing: { sttMs: number; phase?: "final" | "playback"; bargePauseMs?: number; bargeGateBlockedMs?: number; bargeSinceReplyMs?: number; bargePaused?: boolean }) => void; socketFactory?: (handlers: SttSocketHandlers) => ReturnType<typeof createMockSttSocket>; socketConnections?: number[]; captureCalls?: number[]; dropConnections?: number[]; doubleDropConnections?: number[]; dropWhileSpeaking?: boolean; retryDelays?: [number, number]; installationNotice?: boolean; speculation?: { getConversationId: () => string | undefined; pendingRef: { current: { turnId: string; resumeToken: string; conversationId: string } | null } }; traceUtterances?: number }) {
+function Harness({ open, onOpenChange, onProblem = () => {}, isSpeaking, speakingEndedAt, speechFailed = 0, fixture, sentTexts, idleCloseMs, voiceBargeIn = true, activeTurn = { turnId: "turn-test", heardVisibleEnd: () => 23 }, cancelRun = () => {}, stopScheduler = () => {}, pauseScheduler = () => {}, resumeScheduler = () => {}, onReady, onVoiceTiming, socketFactory, socketConnections, captureCalls, dropConnections = [], doubleDropConnections = [], dropWhileSpeaking = false, retryDelays, installationNotice = false, speculation, traceUtterances, unplayed = [], resumeReply }: { unplayed?: string[]; resumeReply?: (sentences: string[]) => void; open: boolean; onOpenChange: (open: boolean) => void; onProblem?: (kind: string) => void; isSpeaking: boolean; speakingEndedAt: number; speechFailed?: number; fixture: readonly SttFixtureStep[] | ((connection: number) => readonly SttFixtureStep[]); sentTexts: string[]; idleCloseMs?: number | null; voiceBargeIn?: boolean; activeTurn?: { turnId: string; heardVisibleEnd: () => number } | null; cancelRun?: () => void; stopScheduler?: () => void; pauseScheduler?: () => void; resumeScheduler?: () => void; onReady?: () => void; onVoiceTiming?: (timing: { sttMs: number; phase?: "final" | "playback"; bargePauseMs?: number; bargeGateBlockedMs?: number; bargeSinceReplyMs?: number; bargePaused?: boolean }) => void; socketFactory?: (handlers: SttSocketHandlers) => ReturnType<typeof createMockSttSocket>; socketConnections?: number[]; captureCalls?: number[]; dropConnections?: number[]; doubleDropConnections?: number[]; dropWhileSpeaking?: boolean; retryDelays?: [number, number]; installationNotice?: boolean; speculation?: { getConversationId: () => string | undefined; pendingRef: { current: { turnId: string; resumeToken: string; conversationId: string } | null } }; traceUtterances?: number }) {
   const adapter: ChatModelAdapter = {
     async *run({ messages }) {
       const last = messages[messages.length - 1];
@@ -69,7 +69,7 @@ function Harness({ open, onOpenChange, onProblem = () => {}, isSpeaking, speakin
   const activeTurnRef = useRef<{ turnId: string; heardVisibleEnd: () => number } | null>(activeTurn);
   const firstSocketHandlers = useRef<SttSocketHandlers | null>(null);
   activeTurnRef.current = activeTurn;
-  turnSchedulerRef.current = { stop: stopScheduler, pause: pauseScheduler, resume: resumeScheduler, duck: () => {}, unduck: () => {}, readLevel: () => 0, playedMs: () => 1234 } as unknown as SentenceSpeechScheduler;
+  turnSchedulerRef.current = { stop: stopScheduler, pause: pauseScheduler, resume: resumeScheduler, duck: () => {}, unduck: () => {}, readLevel: () => 0, playedMs: () => 1234, unplayedSentences: () => unplayed } as unknown as SentenceSpeechScheduler;
   const connectionCount = useRef(0);
   const session = useLiveVoiceSession({
     composer: runtime.thread.composer,
@@ -91,6 +91,7 @@ function Harness({ open, onOpenChange, onProblem = () => {}, isSpeaking, speakin
     idleCloseMs,
     speculation,
     traceUtterances,
+    resumeReply,
     createSocket: (handlers) => {
       if (socketFactory) return socketFactory(handlers);
       const connection = connectionCount.current++;
@@ -1010,6 +1011,57 @@ describe("live voice session", () => {
     await waitFor(() => expect(sent).toEqual(["wait which one is it"]), { timeout: 1800 });
     expect(cancel).toHaveBeenCalledWith("turn-test", 23); expect(stop).toHaveBeenCalled();
     cancel.mockRestore();
+  });
+  describe("HOME-12 continue after an interruption", () => {
+    async function cutIn(unplayed: string[], resumeReply: (s: string[]) => void, sent: string[]) {
+      const stop = mock(); const cancel = spyOn(api, "cancelTurn").mockResolvedValue({ cancelled: true });
+      const socket = controlledSocket();
+      const props = { open: true, onOpenChange: () => {}, speakingEndedAt: 0, fixture: [] as SttFixtureStep[], sentTexts: sent, stopScheduler: stop, socketFactory: socket.createSocket, unplayed, resumeReply };
+      const view = render(<Harness {...props} isSpeaking={false} />);
+      await waitFor(() => expect(view.getByText("Listening")).toBeTruthy());
+      act(() => view.rerender(<Harness {...props} isSpeaking={true} />));
+      await waitFor(() => expect(view.getByText("Speaking")).toBeTruthy());
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      act(() => socket.send({ t: "vad", speaking: true, rms: 0.1 }));
+      act(() => socket.send({ t: "partial", v: "wait hold on" }));
+      await waitFor(() => expect(stop).toHaveBeenCalled(), { timeout: 2500 }); // the pause deadline: real words, no final yet, so the reply stops
+      act(() => socket.send({ t: "vad", speaking: false, rms: 0 }));
+      return { socket, cancel, stop };
+    }
+    test("saying go on after the stop resumes the unplayed sentences and sends no turn", async () => {
+      const resume = mock(); const sent: string[] = [];
+      const { socket, cancel } = await cutIn(["Second one.", "Third one."], resume, sent);
+      act(() => socket.send({ t: "final", v: "Go on." }));
+      await waitFor(() => expect(resume).toHaveBeenCalledWith(["Second one.", "Third one."]));
+      expect(sent).toEqual([]);
+      cancel.mockRestore();
+    }, 10_000);
+    test("two quiet seconds after the stop resume the reply from the sentence it stopped in", async () => {
+      const resume = mock(); const sent: string[] = [];
+      const { cancel } = await cutIn(["Second one."], resume, sent);
+      await new Promise((resolve) => setTimeout(resolve, 1700));
+      expect(resume).not.toHaveBeenCalled();
+      await waitFor(() => expect(resume).toHaveBeenCalledWith(["Second one."]), { timeout: 1500 });
+      expect(sent).toEqual([]);
+      cancel.mockRestore();
+    }, 12_000);
+    test("a real new request after the stop drops the old reply and is the next turn", async () => {
+      const resume = mock(); const sent: string[] = [];
+      const { socket, cancel } = await cutIn(["Second one."], resume, sent);
+      act(() => socket.send({ t: "final", v: "what time is it" }));
+      await waitFor(() => expect(sent).toEqual(["what time is it"]));
+      await new Promise((resolve) => setTimeout(resolve, 2300));
+      expect(resume).not.toHaveBeenCalled();
+      cancel.mockRestore();
+    }, 12_000);
+    test("with nothing left unplayed there is nothing to resume", async () => {
+      const resume = mock(); const sent: string[] = [];
+      const { socket, cancel } = await cutIn([], resume, sent);
+      act(() => socket.send({ t: "final", v: "go on" }));
+      await waitFor(() => expect(sent).toEqual(["go on"]));
+      expect(resume).not.toHaveBeenCalled();
+      cancel.mockRestore();
+    }, 10_000);
   });
   test("the reaction mm-hm over the reply neither pauses nor cancels nor sends; she plays on", async () => {
     const pause = mock(); const resume = mock(); const stop = mock(); const cancel = spyOn(api, "cancelTurn").mockResolvedValue({ cancelled: true });

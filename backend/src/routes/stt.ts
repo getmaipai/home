@@ -31,6 +31,8 @@ import { createHearState, decideSoundEvent } from "@/lib/hear";
 import { notifySoundEvent } from "@/lib/hearNotify";
 import { ambientAllowedFor, DEVICE_AMBIENT_KEY, HOUSE_AMBIENT_ENABLED_KEY } from "@/settings/ambientKeys";
 import { listenForVoiceTone } from "@/lib/voiceToneHeard";
+import { parseVoiceWaitMs, withVoiceWait } from "@/lib/voiceWait";
+import { VOICE_WAIT_KEY } from "@/settings/voiceKeys";
 
 export const sttRoutes = apiRouter();
 
@@ -87,10 +89,12 @@ sttRoutes.get(
           if (ended) return;
           // Edge partials carry the unfinished marker used by speculative start.
           const base = { ...SESSION_CONFIG, turnEnd: scoreEdgePartial };
-          const config = endpointer
-            ? { ...base, silenceTimeoutS: 0.4, endpointing: { endpointer, holdS: 0.8 } }
-            : base;
           const person = c.get("person");
+          // HOME-12: the person's own wait length scales the end-of-speech timers; Normal leaves them as they were.
+          const waitMs = parseVoiceWaitMs(getPersonSettingValue(person, VOICE_WAIT_KEY));
+          const config = withVoiceWait(endpointer
+            ? { ...base, silenceTimeoutS: 0.4, endpointing: { endpointer, holdS: 0.8 } }
+            : base, waitMs);
           const shouldCaptureClip = person.role !== "child" && person.role !== "guest" ? () => getPersonSettingValue(person, "person.voice.match") === true && countLiveVoicePrintsForPerson(person.id) > 0 : undefined;
           const toneEnabled = (isRobot && deviceId ? robotHearsTone(deviceId) : getHouseholdSettingValue("voice.tone_hints") === true) && isStackConfigured();
           const captureClip = shouldCaptureClip || toneEnabled ? () => toneEnabled || shouldCaptureClip?.() === true : undefined;

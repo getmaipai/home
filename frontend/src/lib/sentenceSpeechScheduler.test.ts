@@ -161,6 +161,20 @@ describe("sentence speech scheduler", () => {
     expect(scheduler.heardVisibleEndFine()).toBe(midSecond);
   });
 
+  test("HOME-12: after a stop, unplayedSentences starts at the sentence that was playing and skips the filler cue", async () => {
+    const context = new FakeAudioContext();
+    const scheduler = new SentenceSpeechScheduler(context as unknown as AudioContext, async () => new Response(new Uint8Array(44)));
+    scheduler.enqueueSentence("Let me think.", { cue: true });
+    scheduler.enqueueSentence("First sentence.", { visibleEnd: 10 });
+    scheduler.enqueueSentence("Second sentence.", { visibleEnd: 30 });
+    scheduler.enqueueSentence("Third sentence.", { visibleEnd: 50 });
+    await settle(); await settle(); await settle(); await settle(); await settle();
+    expect(scheduler.unplayedSentences()).toEqual([]);
+    context.currentTime = 5; // the cue played 0 to 2, the first sentence 2 to 4, the second is playing
+    scheduler.stop();
+    expect(scheduler.unplayedSentences()).toEqual(["Second sentence.", "Third sentence."]);
+  });
+
   test("a sentence arriving in small buffers counts as heard by its estimated length, not by its first buffer", () => {
     const context = new FakeAudioContext();
     const scheduler = new SentenceSpeechScheduler(context as unknown as AudioContext, async () => new Response(new Uint8Array(44)));

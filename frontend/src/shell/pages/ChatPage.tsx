@@ -769,7 +769,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
     },
   });
 
-  return { runtime, threadListAdapter, photoUploadsEnabled, imagePartsAvailable, unopenableConversationId, forgetUnopenableConversation, connection, setConnection, thinking, setThinking, thinkingModeVisible, thinkingModeCapability, bareMode, setBareMode, autoReadReplies, setAutoReadReplies: setConversationAutoReadReplies, ttsAvailable, packageScope, setPackageScope, temporaryNext, turnSchedulerRef, liveVoiceActiveRef, pendingSpeechRef, pendingSpeculationRef, visibleConversationIdRef, activeTurnRef, askAnswerRef, isSpeaking, speakingEndedAt, speechFailed, dictationLevelMeter };
+  return { runtime, threadListAdapter, photoUploadsEnabled, imagePartsAvailable, unopenableConversationId, forgetUnopenableConversation, connection, setConnection, thinking, setThinking, thinkingModeVisible, thinkingModeCapability, bareMode, setBareMode, autoReadReplies, setAutoReadReplies: setConversationAutoReadReplies, ttsAvailable, packageScope, setPackageScope, temporaryNext, turnSchedulerRef, liveVoiceActiveRef, pendingSpeechRef, pendingSpeculationRef, visibleConversationIdRef, activeTurnRef, askAnswerRef, isSpeaking, speakingEndedAt, speechFailed, voiceTurnSpeakingChange: voiceTurn.onSpeakingChange, dictationLevelMeter };
 }
 
 /** Mounted inside AssistantRuntimeProvider only for its side effect: a
@@ -1552,7 +1552,7 @@ export function ChatPage({ person }: { person: Roster }) {
   // inside useChatRuntime) left a previous thread's artifact
   // canvas open over the newly-loaded one - the panel has to close on
   // the same signal the phone/tablet Sheet already does.
-  const { runtime, threadListAdapter, photoUploadsEnabled, imagePartsAvailable, unopenableConversationId, forgetUnopenableConversation, connection, setConnection, thinking, setThinking, thinkingModeVisible, thinkingModeCapability, bareMode, setBareMode, autoReadReplies, setAutoReadReplies, ttsAvailable, packageScope, setPackageScope, turnSchedulerRef, liveVoiceActiveRef, pendingSpeechRef, pendingSpeculationRef, visibleConversationIdRef, activeTurnRef, askAnswerRef, isSpeaking, speakingEndedAt, speechFailed, dictationLevelMeter } = useChatRuntime(person, () => {
+  const { runtime, threadListAdapter, photoUploadsEnabled, imagePartsAvailable, unopenableConversationId, forgetUnopenableConversation, connection, setConnection, thinking, setThinking, thinkingModeVisible, thinkingModeCapability, bareMode, setBareMode, autoReadReplies, setAutoReadReplies, ttsAvailable, packageScope, setPackageScope, turnSchedulerRef, liveVoiceActiveRef, pendingSpeechRef, pendingSpeculationRef, visibleConversationIdRef, activeTurnRef, askAnswerRef, isSpeaking, speakingEndedAt, speechFailed, voiceTurnSpeakingChange, dictationLevelMeter } = useChatRuntime(person, () => {
     setSheetOpen(false);
     setOpenArtifactId(null);
     setCompareTarget(null);
@@ -1694,6 +1694,7 @@ export function ChatPage({ person }: { person: Roster }) {
     speculation: { getConversationId: () => visibleConversationIdRef.current ?? undefined, pendingRef: pendingSpeculationRef },
     cancelRun: runtime.thread.cancelRun,
     voiceBargeIn: true,
+    onSpeakingChange: voiceTurnSpeakingChange,
     isSpeaking,
     speakingEndedAt,
     speechFailed,

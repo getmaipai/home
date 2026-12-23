@@ -43,8 +43,13 @@ import { createVoiceTrace, type VoiceTrace } from "@/lib/voice/voiceTrace";
 import { browserFamily, createEchoGate, type EchoGate } from "@/lib/voice/echoGate";
 import { isOwnEcho, isOwnEchoTurn, normalizeOwnEchoTranscript } from "@/lib/voice/ownEcho";
 import { BARGE_IDLE, nextBargeState, type BargeEvent, type BargeState } from "@/apps/chat/voiceBargeMachine";
+import { isContinuePhrase, RESUME_SILENCE_MS, usableNote, type ResumeNote } from "@/apps/chat/voiceResume";
 
 export interface LiveVoiceSessionProps {
+  /** HOME-12: the page's speaking signal, used when a stopped reply carries on from where it stopped. */
+  onSpeakingChange?: (speaking: boolean) => void;
+  /** HOME-12: speaks the unplayed sentences of a reply the person cut in on and then went quiet or said "go on". Default: a new scheduler on the shared reply refs. */
+  resumeReply?: (sentences: string[]) => void;
   composer: { setText: (text: string) => void; send: () => void };
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -155,7 +160,7 @@ function normalizedTranscript(text: string): string {
   return normalizeOwnEchoTranscript(text);
 }
 
-export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, idleCloseMs = null, turnSchedulerRef, liveVoiceActiveRef, pendingSpeechRef, activeTurnRef, speculation, cancelRun, voiceBargeIn = false, isSpeaking, speakingEndedAt, speechFailed = 0, retryDelays = [0, 1500], installationNotice = false, createSocket = createSttSocket, startCapture = startMicCapture, onVoiceTiming, voiceTimingSocketRef, traceUtterances = 0, createGate = createEchoGate }: LiveVoiceSessionProps) {
+export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, idleCloseMs = null, turnSchedulerRef, liveVoiceActiveRef, pendingSpeechRef, activeTurnRef, speculation, cancelRun, voiceBargeIn = false, onSpeakingChange, resumeReply, isSpeaking, speakingEndedAt, speechFailed = 0, retryDelays = [0, 1500], installationNotice = false, createSocket = createSttSocket, startCapture = startMicCapture, onVoiceTiming, voiceTimingSocketRef, traceUtterances = 0, createGate = createEchoGate }: LiveVoiceSessionProps) {
   const [mode, setMode] = useState<VoiceMode>("connecting");
   const [amplitude, setAmplitude] = useState(0);
   const [muted, setMuted] = useState(false);
@@ -278,6 +283,29 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
     clearPauseDeadline();
     pauseDeadlineRef.current = setTimeout(resolvePauseByDeadline, PAUSE_DEADLINE_MS);
   };
+  // HOME-12: what a reply the person cut in on still had to say, and the quiet timer that carries it on.
+  const resumeNoteRef = useRef<ResumeNote | null>(null);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearResume = () => { resumeNoteRef.current = null; if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current); resumeTimerRef.current = null; };
+  const resumeFromNote = () => {
+    const note = usableNote(resumeNoteRef.current, Date.now());
+    clearResume();
+    if (!note || modeRef.current !== "listening") return;
+    trace("resume_after_cut_in", { sentences: note.sentences.length });
+    if (resumeReply) { resumeReply(note.sentences); return; }
+    const scheduler = new SentenceSpeechScheduler();
+    turnSchedulerRef.current = scheduler;
+    scheduler.onFirstAudio = () => onSpeakingChange?.(true);
+    scheduler.onEnded = () => onSpeakingChange?.(false);
+    for (const sentence of note.sentences) scheduler.enqueueSentence(sentence);
+    scheduler.finish();
+  };
+  const armResumeTimer = () => {
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = null;
+    if (!resumeNoteRef.current) return;
+    resumeTimerRef.current = setTimeout(() => { resumeTimerRef.current = null; if (activeSpeechRef.current) return; resumeFromNote(); }, RESUME_SILENCE_MS);
+  };
   /** The thin layer: step the pure machine, then run what it asks for. */
   const runBarge = (event: BargeEvent) => {
     const step = nextBargeState(bargeRef.current, event);
@@ -286,7 +314,7 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
       switch (effect.k) {
         case "pause": pauseWithDeadline(); break;
         case "resume": restoreVoice(); break;
-        case "stop_reply": interrupt("voice"); break;
+        case "stop_reply": interrupt("voice"); if (event.t === "deadline") armResumeTimer(); break;
         case "clear_duck": if (duckTimerRef.current) { clearTimeout(duckTimerRef.current); duckTimerRef.current = null; } break;
         case "clear_overlap_timer": if (overlapPauseTimerRef.current) clearTimeout(overlapPauseTimerRef.current); overlapPauseTimerRef.current = null; break;
         case "clear_false_timer": if (falseInterruptionTimerRef.current) clearTimeout(falseInterruptionTimerRef.current); falseInterruptionTimerRef.current = null; break;
@@ -384,7 +412,11 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
       const heard = scheduler && typeof scheduler.heardVisibleEndFine === "function" ? scheduler.heardVisibleEndFine() : active.heardVisibleEnd();
       void api.cancelTurn(active.turnId, heard).catch(() => {});
     }
+    const wasSpeaking = isReplySpeaking();
     turnSchedulerRef.current?.stop();
+    // HOME-12: a cut-in on a reply that was being spoken keeps the sentences not yet played, so the reply can carry on.
+    const left = reason === "voice" && wasSpeaking ? turnSchedulerRef.current?.unplayedSentences?.() ?? [] : [];
+    resumeNoteRef.current = left.length > 0 ? { sentences: left, stoppedAt: Date.now() } : null;
     cancelRun();
     if (!voiceBargeIn) setListenGeneration((value) => value + 1);
     setCurrentMode("listening");
@@ -595,6 +627,7 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
               // she spoke was the "blip" the owner heard: the microphone hears her own reply, that sound lasts as long as the reply, and
               // the pause came before any transcript could say whose voice it was. Her words in a partial (two real words that are not
               // her own) pause her; the final decides the rest (Jesse, 2026-10-30: she pauses only once the sound is clearly speech).
+              if (resumeTimerRef.current) { clearTimeout(resumeTimerRef.current); resumeTimerRef.current = null; }
               runBarge({ t: "sound_start", live: voiceBargeIn && !mutedRef.current && isReplySpeaking() });
             } else {
               activeSpeechRef.current = false;
@@ -619,6 +652,7 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
                 }, REACTION_PAUSE_MS);
               }
               runBarge({ t: "sound_end" });
+              if (resumeNoteRef.current && modeRef.current === "listening") armResumeTimer();
             }
             break;
           case "final": {
@@ -648,10 +682,21 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
               if (speculativeOutcomeRef.current === "armed" || speculativeOutcomeRef.current === "echo") speculativeOutcomeRef.current = "armed";
               break;
             }
+            // HOME-12: she was cut in on and stopped. Quiet, a bare reaction or "go on" carries her on from the sentence she stopped in; anything else is a new turn.
+            if (resumeNoteRef.current && modeRef.current === "listening") {
+              if (!normalized || isReaction(normalized, text) || isContinuePhrase(text)) {
+                speechStartedAtRef.current = -1;
+                resumeFromNote();
+                traceRef.current?.endUtterance();
+                discardSpeculation();
+                break;
+              }
+            }
+            clearResume();
             if (normalized) lastAcceptedCutInAtRef.current = nowMs;
             speechStartedAtRef.current = -1;
             if (voiceBargeIn && isReplySpeaking() && !mutedRef.current) {
-              if (!normalized || isReaction(normalized, text)) {
+              if (!normalized || isReaction(normalized, text) || (bargeRef.current.paused && isContinuePhrase(text))) {
                 // Only noise or a bare reaction: carry on speaking.
                 runBarge({ t: "final_reaction", words: normalized ? normalized.split(" ").length : 0 });
                 if (speculationRef.current) { discardSpeculation(); speculativeOutcomeRef.current = "discarded"; }
@@ -789,6 +834,7 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
     if (scheduler && traceRef.current && !scheduler.onTrace) scheduler.onTrace = (event, extra) => trace(event, extra);
     trace("mode", { mode: isSpeaking ? "speaking" : modeRef.current, speaking: isSpeaking });
     if (isSpeaking) {
+      clearResume();
       const wasSpeaking = modeRef.current === "speaking";
       if (!wasSpeaking) { echoGateRef.current?.replyStarted(); replyStartedAtRef.current = performance.now(); replyStartedPerfRef.current = replyStartedAtRef.current; }
       modeRef.current = "speaking";
@@ -826,7 +872,7 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
   // guarantee VOICE-01's future barge-in will build on.
   useEffect(() => {
     liveVoiceActiveRef.current = open;
-    if (!open) { clearPauseDeadline(); turnSchedulerRef.current?.stop(); cancelReaction(); discardSpeculation(); traceRef.current?.close(); traceRef.current = null; }
+    if (!open) { clearPauseDeadline(); clearResume(); turnSchedulerRef.current?.stop(); cancelReaction(); discardSpeculation(); traceRef.current?.close(); traceRef.current = null; }
     return () => {
       liveVoiceActiveRef.current = false;
     };

@@ -75,7 +75,18 @@ export const VOICE_PRESET_NAMES = [
   "estelle",
 ] as const;
 
+/** HOME-12: how long Home waits after the last spoken word before it answers, in milliseconds. "1200" is the long-standing behavior. */
+export const VOICE_WAIT_KEY = "voice.wait_ms";
+export const VOICE_WAIT_DEFAULT_MS = 1200;
+
 export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
+  SettingsKey.parse({
+    key: VOICE_WAIT_KEY, scope: "person", selector: "select", range: { options: ["800", "1200", "2500", "4000"] }, default: String(VOICE_WAIT_DEFAULT_MS),
+    label: "How long Home waits for you to finish",
+    help: "How long Home waits after your last word before it answers. A longer wait suits slower speakers and long pauses.",
+    copy: { does: "How long Home waits after your last word before it answers.", option_labels: { "800": "Quick", "1200": "Normal", "2500": "Patient", "4000": "Very patient" } },
+    level: "basic", lives_in: "person.voice", honoured_by: ["home"],
+  }),
   SettingsKey.parse({ key: "voice.tone_hints", scope: "household", selector: "boolean", default: false, label: "Voice tone hints", help: "Lets Home use a brief, private guess about how a spoken line sounded to shape that reply. On for an adult's robot; on other devices an admin turns it on.", level: "advanced", lives_in: "household.ai_advanced", honoured_by: ["home"] }),
   SettingsKey.parse({
     key: "tts.voice_id",
