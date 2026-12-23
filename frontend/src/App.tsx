@@ -1,4 +1,4 @@
-import { Fragment, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes as RouterRoutes, Route, Navigate, useLocation } from "react-router-dom";
 import { I18nProvider, useLingui } from "@lingui/react";
@@ -15,6 +15,7 @@ import { ErrorBoundary } from "@maipai/ui/src/primitives/ErrorBoundary";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
 import { TooltipProvider } from "@maipai/ui/src/ui/tooltip";
 import { api } from "@/lib/api";
+import { resetSignedOut, setSignedOutHandler } from "@/lib/signedOut";
 import { nextMediaOwner, reconcileKept, setMediaOwner } from "@/lib/offlineMedia";
 import { SessionLockGate } from "@/shell/sessionLockContext";
 import { PreviewRuntime } from "@/apps/setup/preview/PreviewRuntime";
@@ -91,7 +92,7 @@ export function App() {
   function loadPerson() {
     return api
       .me()
-      .then((me) => { restoreQueryCache(queryClient, me.id); setPerson(me); setMediaOwnerId((previous) => nextMediaOwner(previous, { person: me })); })
+      .then((me) => { resetSignedOut(); restoreQueryCache(queryClient, me.id); setPerson(me); setMediaOwnerId((previous) => nextMediaOwner(previous, { person: me })); })
       .catch((error) => { setPerson(null); setMediaOwnerId((previous) => nextMediaOwner(previous, { error })); });
   }
 
@@ -115,6 +116,19 @@ export function App() {
     document.addEventListener("visibilitychange", beat);
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", beat); };
   }, [person?.id]);
+
+  // CHAT-15: a 401 anywhere in the api client ends here. Only a person who is signed in can lose a session; the router then sends
+  // them to sign-in remembering the page they were on.
+  const signedInRef = useRef(false);
+  signedInRef.current = Boolean(person);
+  useEffect(() => {
+    setSignedOutHandler(() => {
+      if (!signedInRef.current) return false;
+      setPerson(null);
+      return true;
+    });
+    return () => setSignedOutHandler(null);
+  }, []);
 
   useEffect(() => {
     if (__SETUP_PREVIEW__) setPerson(null);

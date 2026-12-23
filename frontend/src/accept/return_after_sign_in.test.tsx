@@ -27,3 +27,8 @@ test("only a plain in-app path is returned to", () => {
   expect(pathAfterSignIn({ from: "/sign-in" })).toBe("/");
   expect(pathAfterSignIn({ from: "/chat?conversation=c1" })).toBe("/chat?conversation=c1");
 });
+
+test("a backslash path is not an in-app path", () => {
+  expect(pathAfterSignIn({ from: "/\\evil.example" })).toBe("/");
+  expect(pathAfterSignIn({ from: "/sign-in?x=1" })).toBe("/");
+});

@@ -1,5 +1,8 @@
 import { clearChatDrafts } from "@/apps/chat/chatDrafts";
 import { isDeviceRevoked, removeAllOfflineMedia } from "@/lib/offlineMedia";
+import { isLongRunningPath } from "@/lib/longRunningPaths";
+import { i18n } from "@lingui/core";
+import { handleSignedOut, isSignInCall } from "@/lib/signedOut";
 import { takeEarlyMe } from "@/lib/earlyMe";
 import { clearQueryCache } from "@/lib/queryPersist";
 import type { StatusAppsWire, AppRow as AppRowWire } from "@maipai/home-backend/src/wire";
@@ -938,6 +941,19 @@ function withTimeout(timeoutMs: number | undefined): { signal: AbortSignal | und
   };
 }
 
+/** CHAT-15: an ordinary call gives up after this long. Streams, uploads and long jobs opt out (`timeoutMs: 0`, a FormData or Blob body, their own signal, or a path in lib/longRunningPaths.ts). */
+const DEFAULT_TIMEOUT_MS = 30_000;
+
+const HOME_DID_NOT_ANSWER = () => i18n._({ id: "Home did not answer in time. Try again in a moment.", message: "Home did not answer in time. Try again in a moment." });
+
+function effectiveTimeout(path: string, asked: number | undefined, init: RequestInit): number | undefined {
+  if (asked !== undefined) return asked > 0 ? asked : undefined;
+  if (init.signal || isLongRunningPath(path)) return undefined;
+  const body = init.body;
+  if (body instanceof FormData || body instanceof Blob || body instanceof ReadableStream) return undefined;
+  return DEFAULT_TIMEOUT_MS;
+}
+
 function isAbortError(err: unknown): boolean {
   return err instanceof DOMException && err.name === "AbortError";
 }
@@ -977,7 +993,8 @@ export interface NotesFolder { scope: "household" | "person"; ownerPersonId: str
 export async function request<T>(path: string, init?: RequestInit & { timeoutMs?: number }): Promise<T> {
   // An explicit sign-out discards the copies (a shared browser). An expired session never does.
   if (path === "/api/auth/logout") { clearChatDrafts(); clearQueryCache(); endAdultUnlock(); await removeAllOfflineMedia(); }
-  const { timeoutMs, ...rest } = init ?? {};
+  const { timeoutMs: askedTimeoutMs, ...rest } = init ?? {};
+  const timeoutMs = effectiveTimeout(path, askedTimeoutMs, rest);
   const { signal, clear } = withTimeout(timeoutMs);
   try {
     const res = await fetch(path, {
@@ -999,6 +1016,7 @@ export async function request<T>(path: string, init?: RequestInit & { timeoutMs?
     const body = parsed?.value && typeof parsed.value === "object" && !Array.isArray(parsed.value) ? parsed.value as Record<string, unknown> : {};
     if (!res.ok) {
       if (isDeviceRevoked(res.status, body)) await removeAllOfflineMedia();
+      if (res.status === 401 && !isSignInCall(path)) handleSignedOut();
       throw new ApiError(typeof body.error === "string" ? body.error : res.statusText, res.status, typeof body.code === "string" ? body.code : undefined, typeof body.next === "string" ? body.next : undefined, typeof body.retryAfter === "number" ? body.retryAfter : undefined, body.fields && typeof body.fields === "object" ? body.fields as Record<string, string> : undefined, Array.isArray(body.reasons) ? (body.reasons as unknown[]).filter((reason): reason is string => typeof reason === "string") : undefined, Array.isArray(body.missing_keyframes) ? (body.missing_keyframes as unknown[]).filter((state): state is string => typeof state === "string") : undefined, body.go_back_to === "look" || body.go_back_to === "animations" ? body.go_back_to : undefined, typeof body.existing_id === "string" ? body.existing_id : undefined, typeof body.reason_code === "string" ? body.reason_code : undefined, body.answer_state === "answered" || body.answer_state === "expired" ? body.answer_state : undefined);
     }
     if (parsed === undefined) {
@@ -1009,7 +1027,7 @@ export async function request<T>(path: string, init?: RequestInit & { timeoutMs?
     return parsed.value as T;
   } catch (err) {
     if (isAbortError(err)) {
-      throw new ApiError(`Timed out after ${(timeoutMs ?? 0) / 1000}s`, 0, "timeout");
+      throw new ApiError(HOME_DID_NOT_ANSWER(), 0, "timeout");
     }
     throw err;
   } finally {
@@ -1063,6 +1081,7 @@ async function rawStreamPost(
       signal,
     });
     if (!res.ok) {
+      if (res.status === 401) handleSignedOut();
       const parsed = await res.json().catch(() => ({}));
       throw new ApiError(parsed.error ?? res.statusText, res.status, parsed.code, undefined, undefined, undefined, Array.isArray(parsed.reasons) ? (parsed.reasons as unknown[]).filter((reason): reason is string => typeof reason === "string") : undefined, undefined, undefined, undefined, undefined, parsed.answer_state === "answered" || parsed.answer_state === "expired" ? parsed.answer_state : undefined);
     }

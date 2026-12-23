@@ -15201,6 +15201,11 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/api.ts:947
+msgid "Home did not answer in time. Try again in a moment."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:126
 msgid "Home does not censor content in code. The AI model decides what it will answer or create, including pictures, videos, songs, and companion media. Home still applies account access, age and surface availability, and technical limits."
 msgstr ""
@@ -40734,6 +40739,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/ActivityTab.tsx:25
 msgid "You went back to a checkpoint"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/signedOut.ts:42
+msgid "You were signed out. Sign in again to continue."
 msgstr ""
 
 #. js-lingui-explicit-id
