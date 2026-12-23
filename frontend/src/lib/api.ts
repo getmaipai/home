@@ -2140,6 +2140,8 @@ export const api = {
   // SKILLS-PAGE-01: every installed plugin, skill and project package this
   // person may use, with whether their written chat offers it today.
   skills: () => request<SkillRow[]>("/api/plugins/skills"),
+  /** MEM-05: why quiet saving is off, when it turned itself off. */
+  memoryQuietStatus: () => request<{ autoOffAt: string | null; message: string | null }>("/api/memory/quiet-status"),
   // STORE-SHARE-01: my own Library - files I own, plus files shared with
   // me, each listed once under its real owner (owner_person_id), never
   // the recipient - a shared file's usage counts against the owner only.

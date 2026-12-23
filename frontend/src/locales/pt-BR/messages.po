@@ -3372,8 +3372,8 @@ msgid "setting.mail.reply_delivery.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:171
-#: src/shell/pages/settings/SettingsSectionContent.tsx:171
+#: src/shell/pages/settings/SettingsSectionContent.tsx:172
+#: src/shell/pages/settings/SettingsSectionContent.tsx:172
 msgid "Alert me when MaiPai is closed"
 msgstr ""
 
@@ -5366,7 +5366,7 @@ msgid "Browser permission was denied. Allow notifications for this site in brows
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:45
+#: src/shell/pages/settings/SettingsSectionContent.tsx:46
 msgid "Browser permission was not granted, so alerts are off."
 msgstr ""
 
@@ -10861,7 +10861,7 @@ msgid "setting.network.lan_exposure.option.lan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:54
+#: src/shell/pages/settings/SettingsSectionContent.tsx:55
 msgid "Devices on your home network will be able to reach Home."
 msgstr ""
 
@@ -14430,7 +14430,7 @@ msgstr ""
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
 #: src/shell/Routes.tsx:661
-#: src/shell/Routes.tsx:722
+#: src/shell/Routes.tsx:721
 msgid "Home"
 msgstr ""
 
@@ -15239,12 +15239,12 @@ msgid "settings.attention.install.running.line"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:55
+#: src/shell/pages/settings/SettingsSectionContent.tsx:56
 msgid "Home will restart after this is saved. {reach} Continue?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:49
+#: src/shell/pages/settings/SettingsSectionContent.tsx:50
 msgid "Home will restart after this is saved. Devices will use maipai.local:{port}. Continue?"
 msgstr ""
 
@@ -16294,7 +16294,7 @@ msgid "Incognito can't turn on partway through a chat. Start a new chat to go in
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:170
+#: src/shell/pages/settings/SettingsSectionContent.tsx:171
 msgid "Incognito is on, so places cannot be added or renamed until you turn it off."
 msgstr ""
 
@@ -20387,7 +20387,7 @@ msgstr ""
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
 #: src/shell/Routes.tsx:662
-#: src/shell/Routes.tsx:722
+#: src/shell/Routes.tsx:721
 msgid "Media"
 msgstr ""
 
@@ -20519,7 +20519,7 @@ msgid "Memories for {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:174
+#: src/shell/pages/settings/SettingsSectionContent.tsx:175
 #: src/shell/pages/status/StatusComponents.tsx:29
 #: src/shell/pages/status/StatusComponents.tsx:146
 msgid "Memory"
@@ -22136,8 +22136,8 @@ msgid "No cap set"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:51
-#: src/shell/pages/settings/SettingsSectionContent.tsx:57
+#: src/shell/pages/settings/SettingsSectionContent.tsx:52
+#: src/shell/pages/settings/SettingsSectionContent.tsx:58
 msgid "No change was made."
 msgstr ""
 
@@ -24229,7 +24229,7 @@ msgid "setting.network.lan_exposure.option.loopback"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:54
+#: src/shell/pages/settings/SettingsSectionContent.tsx:55
 msgid "Only this computer will be able to reach Home."
 msgstr ""
 
@@ -29816,7 +29816,7 @@ msgid "Sending…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:171
+#: src/shell/pages/settings/SettingsSectionContent.tsx:172
 msgid "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text."
 msgstr ""
 
@@ -30010,7 +30010,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:69
-#: src/shell/pages/settings/SettingsSectionContent.tsx:112
+#: src/shell/pages/settings/SettingsSectionContent.tsx:113
 msgid "Set up away access"
 msgstr ""
 
@@ -30290,7 +30290,7 @@ msgstr ""
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:47
-#: src/shell/Routes.tsx:722
+#: src/shell/Routes.tsx:721
 msgid "Settings"
 msgstr ""
 
@@ -33185,7 +33185,7 @@ msgid "Teens and adults"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:34
+#: src/shell/pages/settings/SettingsSectionContent.tsx:35
 msgid "Teens and children"
 msgstr ""
 
@@ -35718,7 +35718,7 @@ msgid "This browser cannot run the Equalizer because Web Audio is unavailable. U
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:44
+#: src/shell/pages/settings/SettingsSectionContent.tsx:45
 msgid "This browser cannot show system alerts."
 msgstr ""
 
@@ -36892,6 +36892,11 @@ msgid "Turn trace"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/QuietSavingOffNotice.tsx:11
+msgid "Turned off because you kept deleting what I learned. Turn it back on any time."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2445
 msgid "setting.reason.set_by_guardian.child.off"
 msgstr ""
@@ -37460,7 +37465,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:203
-#: src/shell/Routes.tsx:722
+#: src/shell/Routes.tsx:721
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""
@@ -38677,7 +38682,7 @@ msgid "settings.attention.search.ready"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:105
+#: src/shell/pages/settings/SettingsSectionContent.tsx:106
 msgid "Web search rules"
 msgstr ""
 

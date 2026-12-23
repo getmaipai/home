@@ -27,6 +27,7 @@ import { ClockCardRenderer } from "@/shell/pages/settings/ClockCardRenderer";
 import type { PlaceAdapter } from "@maipai/ui/src/settings/LocationField";
 import { useClosedPushSettings } from "./ClosedPushSettings";
 import { Switch } from "@maipai/ui/src/ui/switch";
+import { QuietSavingOffNotice } from "@/shell/pages/settings/QuietSavingOffNotice";
 
 /** SEARXNG-SET-05: the keys the Web search block above the Search cards draws itself, so the cards never repeat them. */
 const WEB_SEARCH_BLOCK_KEYS = ["search.searxng_url", "search.web_sources", "search.ddgs_for_minors"];
@@ -171,7 +172,7 @@ export function SettingsSectionContent(props: SectionContentProps) {
 {keysCard(card, viewer, props, returnPath, places)}{card.group === "person.notifications" && viewer.selfId === person.id ? <><ItemGroup variant="card">{["owner", "admin", "adult"].includes(viewer.role) ? <Item size="setting"><ItemContent><ItemTitle>{i18n._({ id: "Alert me when MaiPai is closed", message: "Alert me when MaiPai is closed" })}</ItemTitle><ItemDescription clamp={false}>{i18n._({ id: "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text.", message: "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text." })}</ItemDescription>{closedPush.message ? <ItemDescription clamp={false} role="status">{closedPush.message}</ItemDescription> : null}</ItemContent><Switch aria-label={i18n._({ id: "Alert me when MaiPai is closed", message: "Alert me when MaiPai is closed" })} checked={closedPush.enabled} disabled={closedPush.busy} onCheckedChange={() => void closedPush.toggle()} /></Item> : null}</ItemGroup><TelegramLink /><BarkSettings personId={person.id} canSetServer={viewer.role === "owner" || viewer.role === "admin"} /><CameraAlertsSettings role={viewer.role} /></> : null}</div>;
       })}
       {section.trail_view && (section.view_tab === undefined || section.view_tab === props.tab) ? <SettingsView view={section.trail_view} {...viewProps} /> : null}
-      {section.id === "data" && (props.tab === undefined || props.tab === "data") ? <><SettingsRenderer scope="person" scopeValue={`person:${person.id}`} honouredBy="home" only={["person.memory"]} includeKeys={["memory.learn_from_chats", "chat.talk_preferences"]} titleOverrides={{ "person.memory": i18n._({ id: "Memory", message: "Memory" }) }} beforeChange={beforeSettingChange} />{canViewFaceEnrollment(person, person) ? <KitCard><FaceEnrollmentBody profile={person} viewer={person} /></KitCard> : null}</> : null}
+      {section.id === "data" && (props.tab === undefined || props.tab === "data") ? <><SettingsRenderer scope="person" scopeValue={`person:${person.id}`} honouredBy="home" only={["person.memory"]} includeKeys={["memory.learn_from_chats", "chat.talk_preferences"]} titleOverrides={{ "person.memory": i18n._({ id: "Memory", message: "Memory" }) }} beforeChange={beforeSettingChange} /><QuietSavingOffNotice />{canViewFaceEnrollment(person, person) ? <KitCard><FaceEnrollmentBody profile={person} viewer={person} /></KitCard> : null}</> : null}
     </div>
   );
 }

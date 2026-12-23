@@ -31,7 +31,7 @@ import { explicitSaveIds, NOT_LIVE_POINTER_SQL, originalSourceOf, promotedNoteId
 import { getSettingValueForPerson, setValue } from "@/lib/settings";
 import { trigger } from "@/lib/notifications";
 import { recordForgottenFact, clearForgottenFor } from "@/lib/memoryForgotten";
-import { memoryJudgeForgets } from "@/db/schema";
+import { noteQuietForget } from "@/lib/memoryQuietAutoOff";
 import type { PersonRow, MemoryRecordRow } from "@/types";
 import type { Result } from "@/lib/result";
 
@@ -1640,16 +1640,7 @@ export function forgetByIds(actor: PersonRow, ids: string[]): BatchForgetOutcome
     deleteEpisodesForTurns(sourceTurns);
     sqlite.query("DELETE FROM open_questions WHERE kind = 'thread' AND subject_id = ?").run(id);
     outcomes.push({ id, deleted: true });
-    if (learnedByJudge) {
-      const cutoff = new Date(Date.now() - 14 * 86_400_000).toISOString();
-      db.insert(memoryJudgeForgets).values({ id, personId: actor.id, forgottenAt: new Date().toISOString() }).onConflictDoNothing().run();
-      db.delete(memoryJudgeForgets).where(and(eq(memoryJudgeForgets.personId, actor.id), lt(memoryJudgeForgets.forgottenAt, cutoff))).run();
-      const recent = db.select({ n: sql<number>`count(*)` }).from(memoryJudgeForgets).where(and(eq(memoryJudgeForgets.personId, actor.id), sql`${memoryJudgeForgets.forgottenAt} >= ${cutoff}`)).get()!;
-      if (recent.n >= 3 && getSettingValueForPerson(actor.id, "memory.learn_from_chats") !== false) {
-        setValue(actor, `person:${actor.id}`, "memory.learn_from_chats", false);
-        void trigger("memory.quiet_off", {}, { personId: actor.id });
-      }
-    }
+    if (learnedByJudge) noteQuietForget(actor, { id, savedAt: found.value.createdAt }); // MEM-05: quiet saving switches itself off when its facts keep being deleted
     // Step 3a: the entity and the edges this record brought go with it
     // when nothing else keeps them (subjects.ts has the rule).
     retireOrphanSubjects([{ subjectId: found.value.subjectId }]);

@@ -3378,8 +3378,8 @@ msgid "setting.mail.reply_delivery.does"
 msgstr "Alert as replies arrive, or keep them until 8 in the morning."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:171
-#: src/shell/pages/settings/SettingsSectionContent.tsx:171
+#: src/shell/pages/settings/SettingsSectionContent.tsx:172
+#: src/shell/pages/settings/SettingsSectionContent.tsx:172
 msgid "Alert me when MaiPai is closed"
 msgstr "Alert me when MaiPai is closed"
 
@@ -5372,7 +5372,7 @@ msgid "Browser permission was denied. Allow notifications for this site in brows
 msgstr "Browser permission was denied. Allow notifications for this site in browser settings, then try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:45
+#: src/shell/pages/settings/SettingsSectionContent.tsx:46
 msgid "Browser permission was not granted, so alerts are off."
 msgstr "Browser permission was not granted, so alerts are off."
 
@@ -10867,7 +10867,7 @@ msgid "setting.network.lan_exposure.option.lan"
 msgstr "Devices on your home network can connect."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:54
+#: src/shell/pages/settings/SettingsSectionContent.tsx:55
 msgid "Devices on your home network will be able to reach Home."
 msgstr "Devices on your home network will be able to reach Home."
 
@@ -14436,7 +14436,7 @@ msgstr "Holds what some downloads ask for before they start."
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
 #: src/shell/Routes.tsx:661
-#: src/shell/Routes.tsx:722
+#: src/shell/Routes.tsx:721
 msgid "Home"
 msgstr "Home"
 
@@ -15245,12 +15245,12 @@ msgid "settings.attention.install.running.line"
 msgstr "Home will finish setting up when it can."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:55
+#: src/shell/pages/settings/SettingsSectionContent.tsx:56
 msgid "Home will restart after this is saved. {reach} Continue?"
 msgstr "Home will restart after this is saved. {reach} Continue?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:49
+#: src/shell/pages/settings/SettingsSectionContent.tsx:50
 msgid "Home will restart after this is saved. Devices will use maipai.local:{port}. Continue?"
 msgstr "Home will restart after this is saved. Devices will use maipai.local:{port}. Continue?"
 
@@ -16300,7 +16300,7 @@ msgid "Incognito can't turn on partway through a chat. Start a new chat to go in
 msgstr "Incognito can't turn on partway through a chat. Start a new chat to go incognito."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:170
+#: src/shell/pages/settings/SettingsSectionContent.tsx:171
 msgid "Incognito is on, so places cannot be added or renamed until you turn it off."
 msgstr "Incognito is on, so places cannot be added or renamed until you turn it off."
 
@@ -20403,7 +20403,7 @@ msgstr "Mealie API token"
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
 #: src/shell/Routes.tsx:662
-#: src/shell/Routes.tsx:722
+#: src/shell/Routes.tsx:721
 msgid "Media"
 msgstr "Media"
 
@@ -20535,7 +20535,7 @@ msgid "Memories for {name}"
 msgstr "Memories for {name}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:174
+#: src/shell/pages/settings/SettingsSectionContent.tsx:175
 #: src/shell/pages/status/StatusComponents.tsx:29
 #: src/shell/pages/status/StatusComponents.tsx:146
 msgid "Memory"
@@ -22152,8 +22152,8 @@ msgid "No cap set"
 msgstr "No cap set"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:51
-#: src/shell/pages/settings/SettingsSectionContent.tsx:57
+#: src/shell/pages/settings/SettingsSectionContent.tsx:52
+#: src/shell/pages/settings/SettingsSectionContent.tsx:58
 msgid "No change was made."
 msgstr "No change was made."
 
@@ -24245,7 +24245,7 @@ msgid "setting.network.lan_exposure.option.loopback"
 msgstr "Only this computer can connect."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:54
+#: src/shell/pages/settings/SettingsSectionContent.tsx:55
 msgid "Only this computer will be able to reach Home."
 msgstr "Only this computer will be able to reach Home."
 
@@ -29832,7 +29832,7 @@ msgid "Sending…"
 msgstr "Sending…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:171
+#: src/shell/pages/settings/SettingsSectionContent.tsx:172
 msgid "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text."
 msgstr "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text."
 
@@ -30026,7 +30026,7 @@ msgstr "Set the household default for sponsor segments in podcast episodes."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:69
-#: src/shell/pages/settings/SettingsSectionContent.tsx:112
+#: src/shell/pages/settings/SettingsSectionContent.tsx:113
 msgid "Set up away access"
 msgstr "Set up away access"
 
@@ -30306,7 +30306,7 @@ msgstr "Setting up your AI"
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:47
-#: src/shell/Routes.tsx:722
+#: src/shell/Routes.tsx:721
 msgid "Settings"
 msgstr "Settings"
 
@@ -33201,7 +33201,7 @@ msgid "Teens and adults"
 msgstr "Teens and adults"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:34
+#: src/shell/pages/settings/SettingsSectionContent.tsx:35
 msgid "Teens and children"
 msgstr "Teens and children"
 
@@ -35734,7 +35734,7 @@ msgid "This browser cannot run the Equalizer because Web Audio is unavailable. U
 msgstr "This browser cannot run the Equalizer because Web Audio is unavailable. Use a browser with Web Audio support."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:44
+#: src/shell/pages/settings/SettingsSectionContent.tsx:45
 msgid "This browser cannot show system alerts."
 msgstr "This browser cannot show system alerts."
 
@@ -36908,6 +36908,11 @@ msgid "Turn trace"
 msgstr "Turn trace"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/QuietSavingOffNotice.tsx:11
+msgid "Turned off because you kept deleting what I learned. Turn it back on any time."
+msgstr "Turned off because you kept deleting what I learned. Turn it back on any time."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2445
 msgid "setting.reason.set_by_guardian.child.off"
 msgstr "Turned off by {admin}."
@@ -37476,7 +37481,7 @@ msgstr "Update all ({count})"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:203
-#: src/shell/Routes.tsx:722
+#: src/shell/Routes.tsx:721
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr "Update available"
@@ -38693,7 +38698,7 @@ msgid "settings.attention.search.ready"
 msgstr "Web search ready"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:105
+#: src/shell/pages/settings/SettingsSectionContent.tsx:106
 msgid "Web search rules"
 msgstr "Web search rules"
 

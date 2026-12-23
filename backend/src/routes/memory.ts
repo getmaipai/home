@@ -26,6 +26,7 @@ import type { AppEnv, PersonRow } from "@/types";
 import { db } from "@/db";
 import { conversationTurns, memoryRecords, devices } from "@/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
+import { quietAutoOffState } from "@/lib/memoryQuietAutoOff";
 import { savedFromTurnSource } from "@/lib/conversationHistory";
 
 // apiRouter()'s OpenAPIHono extends Hono, so every plain `.post()`/`.get()`
@@ -236,6 +237,9 @@ memoryRoutes.openapi(memoryPageRoute, (c): ReturnType<typeof memoryPageRoute ext
   if ("error" in page) return c.json({ error: page.error }, 400) as any;
   return c.json({ records: withDeviceNames(page.records), total: page.total, next_cursor: page.nextCursor }) as any;
 });
+
+// MEM-05: Memory settings read this to say quiet saving turned itself off (the caller's own state only).
+memoryRoutes.get("/quiet-status", requireAuth, (c) => c.json(quietAutoOffState(c.get("person").id)));
 
 memoryRoutes.get("/export", requireAuth, async (c) => {
   const actor = c.get("person");

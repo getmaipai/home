@@ -10,7 +10,7 @@ import { judgeTurn } from "@/lib/memoryJudge";
 import { resetDb } from "../reset-db";
 import { TestClient } from "../client";
 
-// MEM-05, driven through the real memory route: deleting three things the judge learned from chat inside 14 days
+// MEM-05, driven through the real memory route: deleting five things the judge learned from chat within a week of saving them
 // switches chat saving off for that person, a notice says so, and the setting turns it back on.
 let client: TestClient;
 let personId = "";
@@ -40,8 +40,8 @@ async function forget(ids: string[]) {
   expect(response.status, await response.clone().text()).toBe(200);
 }
 
-test("three learned deletions switch chat saving off and tell the person; turning it on saves again", async () => {
-  const ids = await Promise.all([learned("Sage likes cedar"), learned("Sage keeps bees"), learned("Sage grows mint")]);
+test("five learned deletions switch chat saving off and tell the person; turning it on saves again", async () => {
+  const ids = await Promise.all([learned("Sage likes cedar"), learned("Sage keeps bees"), learned("Sage grows mint"), learned("Sage owns a kayak"), learned("Sage reads maps")]);
   expect(saving()).not.toBe(false);
   await forget(ids);
   expect(saving()).toBe(false);
@@ -55,11 +55,11 @@ test("three learned deletions switch chat saving off and tell the person; turnin
   expect(saving()).toBe(true);
 });
 
-test("two learned deletions, or deleting typed-in memories, leave saving on", async () => {
-  const two = await Promise.all([learned("Sage has a cat"), learned("Sage rides trains")]);
+test("four learned deletions, or deleting typed-in memories, leave saving on", async () => {
+  const two = await Promise.all([learned("Sage has a cat"), learned("Sage rides trains"), learned("Sage plays oboe"), learned("Sage bakes rye")]);
   await forget(two);
   expect(saving()).not.toBe(false);
-  const typed = ["one", "two", "three"].map((word) => {
+  const typed = ["one", "two", "three", "four", "five", "six"].map((word) => {
     const result = remember(actor(), { text: `Typed in by hand: ${word}`, category: "fact", tier: "durable", scope: "person", person: personId, source: "saved:manual", importance: 0.6 });
     if (!result.ok) throw new Error(result.error);
     return result.value.id;

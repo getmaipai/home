@@ -433,6 +433,9 @@ export const memoryJudgeForgets = sqliteTable("memory_judge_forgets", {
   id: text("id").primaryKey(),
   personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
   forgottenAt: text("forgotten_at").notNull(),
+  // MEM-05: when the quiet-saved fact was saved (no text), and the row kind: 'forget', 'auto_off' (saving was switched off) or 'reset' (the person turned it back on).
+  savedAt: text("saved_at"),
+  kind: text("kind").notNull().default("forget"),
 }, (table) => [index("memory_judge_forgets_person_time").on(table.personId, table.forgottenAt)]);
 
 // MEM-07: what a forgotten fact leaves behind so quiet extraction cannot

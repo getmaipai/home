@@ -507,6 +507,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/settings/HouseSettings.tsx` | HouseSettings |
 | `frontend/src/shell/pages/settings/MediaCardViews.tsx` | STYLES_CARD_KEYS, MediaKidsView, MediaPicturesView, MediaVideosView, MediaMusicView, MediaStylesView |
 | `frontend/src/shell/pages/settings/PersonMultiSelect.tsx` | PersonMultiSelect |
+| `frontend/src/shell/pages/settings/QuietSavingOffNotice.tsx` | QuietSavingOffNotice |
 | `frontend/src/shell/pages/settings/RoutinesView.tsx` | RoutinesView |
 | `frontend/src/shell/pages/settings/SettingField.tsx` | SettingField |
 | `frontend/src/shell/pages/settings/SettingsAreaPage.tsx` | SettingsAreaPage |
@@ -1277,6 +1278,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/memoryLexical.ts` | rareTermMatches |
 | `backend/src/lib/memoryProfile.ts` | PROFILE_CARD_MAX_LINES, PROFILE_CARD_MAX_CHARS, STANDING_PREFIX, profileItemFor, profileCardRuleLine, isProfileCardCategory |
 | `backend/src/lib/memoryQuery.ts` | splitQueryClauses, mergeRecallMatches |
+| `backend/src/lib/memoryQuietAutoOff.ts` | QUIET_WINDOW_DAYS, QUIET_QUICK_DAYS, QUIET_MIN_DELETED, QUIET_OFF_MESSAGE, quietCounts, noteQuietForget |
 | `backend/src/lib/memoryRoom.ts` | readReclaim, runReclaim, capabilityView, readCapabilities, cannotRunJobs, cannotRunWhy |
 | `backend/src/lib/memoryShape.ts` | toMemoryRecord |
 | `backend/src/lib/memoryVoice.ts` | PROMOTED_SOURCE_PREFIX, promotedSource, promotedNoteIdOf, originalSourceOf, originalSourceSql, sourceIn |
