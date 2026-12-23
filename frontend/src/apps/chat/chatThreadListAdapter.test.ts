@@ -2,6 +2,7 @@ import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { toast } from "sonner";
 import { conversationNeedsResume, createChatThreadListAdapter, discardIncognitoThreads, needsTitleCatchUp, resumeClosedConversation, setPendingChatFolder, takeCreatedChatFolder } from "@/apps/chat/chatThreadListAdapter";
 import { api } from "@/lib/api";
+import { flushPendingChatDeletes } from "@/apps/chat/chatDeleteUndo";
 import { offerCarry, withdrawCarry } from "@/apps/chat/chatCarry";
 import type { ThreadMessage } from "@assistant-ui/react";
 
@@ -94,7 +95,12 @@ describe("saved conversations", () => {
     expect((await reloaded.fetch(a.remoteId)).title).toBe("Garden");
     expect((await reloaded.list()).threads.map((row) => row.remoteId)).toEqual([a.remoteId, b.remoteId]);
     await reloaded.delete(b.remoteId);
+    // Hidden at once, before any request; the hub delete follows when the page is left.
     expect((await createChatThreadListAdapter("Nova").list()).threads.map((row) => row.remoteId)).toEqual([a.remoteId]);
+    expect(saved.has(b.remoteId)).toBe(true);
+    flushPendingChatDeletes();
+    await Promise.resolve();
+    expect(saved.has(b.remoteId)).toBe(false);
   });
 
   test("the automatic title is the model's topic title from the server, never the first message cut off, and is not written back", async () => {
@@ -133,7 +139,7 @@ describe("saved conversations", () => {
     globalThis.fetch = mock(async () => Response.json({ error: "Cannot save" }, { status: 500 })) as unknown as typeof fetch;
     const adapter = createChatThreadListAdapter("Nova");
     await expect(adapter.rename("conv-example123", "Garden")).rejects.toThrow();
-    await expect(adapter.delete("conv-example123")).rejects.toThrow();
+    // CHAT-06: a delete is sent after the Undo window, so a refusal is handled there (chatDeleteUndo.test.ts).
   });
 
   test("archive and unarchive persist through the hub, and the list reports archived chats with their status", async () => {

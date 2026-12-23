@@ -57,7 +57,9 @@ import type { Conversation } from "@maipai/spec/gen/ts/conversation.js";
 import { createChatModelAdapter } from "@/apps/chat/chatModelAdapter";
 import { consumeSupersedes, setPendingSupersedes } from "@/apps/chat/chatEditSupersedes";
 import { consumeComposerHint } from "@/apps/chat/chatComposerHint";
-import { createChatThreadListAdapter, needsTitleCatchUp, resumeClosedConversation, setPendingChatFolder } from "@/apps/chat/chatThreadListAdapter";
+import { List } from "@maipai/ui/src/primitives/List";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@maipai/ui/src/ui/collapsible";
+import { CHAT_DELETE_RESTORED_EVENT, createChatThreadListAdapter, needsTitleCatchUp, resumeClosedConversation, setPendingChatFolder } from "@/apps/chat/chatThreadListAdapter";
 import { clearSubmittedFeedback, createChatFeedbackAdapter } from "@/apps/chat/chatActionBar";
 import { ChatActorContext } from "@/apps/chat/chatMemoryActions";
 import { useMemoryStatusPoll } from "@/apps/chat/chatMemoryState";
@@ -951,7 +953,8 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
   useEffect(() => {
     const reloadThreads = () => void aui.threads.reload();
     window.addEventListener(INCOGNITO_DISCARDED_EVENT, reloadThreads);
-    return () => window.removeEventListener(INCOGNITO_DISCARDED_EVENT, reloadThreads);
+    window.addEventListener(CHAT_DELETE_RESTORED_EVENT, reloadThreads);
+    return () => { window.removeEventListener(INCOGNITO_DISCARDED_EVENT, reloadThreads); window.removeEventListener(CHAT_DELETE_RESTORED_EVENT, reloadThreads); };
   }, [aui]);
   // Incognito shows a generic companion in the header: no selected id, no picker list, no remembered name.
   useSetChatHeaderData(incognitoHeaderCompanion(incognito && !trying, {
@@ -1577,6 +1580,7 @@ export function ChatPage({ person }: { person: Roster }) {
     const tone = state === "working" || state === "running" ? "working" as const : state === "needs_you" ? "needs_you" as const : state === "done" ? "done" as const : state === "failed" ? "failed" as const : "neutral" as const;
     return [[id, { label, tone }]];
   })), [threadListState]);
+  const archivedChats = useMemo(() => temporaryNext ? [] : threadListState.archivedThreadIds.map((id) => ({ id, title: threadListState.threadItems[id]?.title ?? "" })), [threadListState, temporaryNext]);
   const hasThreads = threadListState.threadIds.length > 0;
   const isLoadingThreads = threadListState.isLoading;
   const [newChatTick, setNewChatTick] = useState(0);
@@ -1585,6 +1589,21 @@ export function ChatPage({ person }: { person: Roster }) {
   const threadSidebarBody = (
     <ThreadListRoot density="compact" tourId="chat.history">
       <ThreadListItems density="compact" searchQuery={hasThreads ? column.search : ""} pinnable={!temporaryNext} projects={projects} groupLimit={5} statuses={threadStatuses} />
+      {archivedChats.length > 0 ? (
+        <Collapsible data-slot="chat-archived">
+          <CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm">{i18n._({ id: "Archived ({count})", message: "Archived ({count})", values: { count: archivedChats.length } })}</Button></CollapsibleTrigger>
+          <CollapsibleContent>
+            <List
+              items={archivedChats}
+              getKey={(item) => item.id}
+              renderItem={(item) => item.title || i18n._({ id: "New chat", message: "New chat" })}
+              onSelect={(item) => void runtime.threads.switchToThread(item.id)}
+              label={i18n._({ id: "Archived chats", message: "Archived chats" })}
+              renderAction={(item) => <Button type="button" variant="ghost" size="sm" aria-label={i18n._({ id: "Restore {name}", message: "Restore {name}", values: { name: item.title || i18n._({ id: "New chat", message: "New chat" }) } })} onClick={() => void runtime.threads.getItemById(item.id).unarchive()}>{i18n._({ id: "Restore", message: "Restore" })}</Button>}
+            />
+          </CollapsibleContent>
+        </Collapsible>
+      ) : null}
       {!isLoadingThreads && !hasThreads ? <p data-slot="chat-column-empty" className="px-2.5 py-2 text-sm text-muted-foreground">{i18n._({ id: "Your chats will show up here.", message: "Your chats will show up here." })}</p> : null}
     </ThreadListRoot>
   );

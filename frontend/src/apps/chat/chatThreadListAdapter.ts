@@ -9,9 +9,12 @@ import { createChatHistoryAdapter } from "@/apps/chat/chatHistoryAdapter";
 import { discardDraft } from "@/apps/chat/draftStore";
 import { api } from "@/lib/api";
 import { askDeleteMedia } from "@/apps/chat/chatDeleteMedia";
+import { CHAT_DELETE_RESTORED_EVENT, isChatDeletePending, scheduleChatDelete } from "@/apps/chat/chatDeleteUndo";
 import type { Conversation } from "@maipai/spec/gen/ts/conversation.js";
 
 /** The person backed out of the delete dialog: callers treat it as "nothing happened". */
+export { CHAT_DELETE_RESTORED_EVENT };
+
 export class DeleteCancelled extends Error {}
 
 export interface ChatThreadListOptions {
@@ -155,7 +158,7 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
       const rows = incognito ? await api.incognitoConversationList(personId) : await api.conversationList(personId, query, "include");
       if (incognito) for (const row of rows) incognitoThreadIds.add(row.id);
       const activeFolderId = folderIdRef?.current ?? folderId;
-      return { threads: rows.filter((row) => row.surface === "chat" && (!activeFolderId || (row.folder_id === activeFolderId && !row.archived))).map((row) => ({
+      return { threads: rows.filter((row) => row.surface === "chat" && !isChatDeletePending(row.id) && (!activeFolderId || (row.folder_id === activeFolderId && !row.archived))).map((row) => ({
         status: row.archived ? ("archived" as const) : ("regular" as const),
         remoteId: row.id,
         title: row.title ?? undefined,
@@ -208,7 +211,14 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
       const count = await api.conversationMediaCount(remoteId).catch(() => ({ images: 0, videos: 0 }));
       const choice = count.images + count.videos > 0 ? await askDeleteMedia(count) : "keep";
       if (choice === "cancel") throw new DeleteCancelled();
-      await api.deleteConversation(remoteId, { media: choice === "delete" });
+      // CHAT-06: the chat leaves the list now; the hub delete goes out after the Undo window (or on page leave).
+      scheduleChatDelete(remoteId, choice === "delete", {
+        send: (id, media, keepalive) => api.deleteConversation(id, { media, keepalive }),
+        notify: (notice) => {
+          if (notice.failed) toast(i18n._({ id: "Could not delete this chat. It is back in your list.", message: "Could not delete this chat. It is back in your list." }));
+          else toast(i18n._({ id: "Chat deleted", message: "Chat deleted" }), { duration: notice.durationMs, action: { label: i18n._({ id: "Undo", message: "Undo" }), onClick: notice.undo } });
+        },
+      });
     },
     async initialize(threadId) {
       // Issue #163 / the persistence-boundary design (docs/plans/

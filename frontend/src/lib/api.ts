@@ -1664,8 +1664,8 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ mode }),
     }),
-  deleteConversation: (id: string, opts: { media?: boolean } = {}) =>
-    request<{ ok: true }>(`/api/conversations/${encodeURIComponent(id)}${opts.media ? "?media=1" : ""}`, { method: "DELETE" }),
+  deleteConversation: (id: string, opts: { media?: boolean; keepalive?: boolean } = {}) =>
+    request<{ ok: true }>(`/api/conversations/${encodeURIComponent(id)}${opts.media ? "?media=1" : ""}`, { method: "DELETE", ...(opts.keepalive ? { keepalive: true } : {}) }),
   conversationMediaCount: (id: string) => request<{ images: number; videos: number }>(`/api/conversations/${encodeURIComponent(id)}/media-count`),
   batchDeleteConversations: (ids: string[]) =>
     request<{ deleted: number }>("/api/conversations/batch-delete", { method: "POST", body: JSON.stringify({ ids }) }),

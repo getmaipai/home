@@ -1,3 +1,4 @@
+import { flushPendingChatDeletes } from "@/apps/chat/chatDeleteUndo";
 import { afterEach, beforeEach, describe, expect, jest, mock, test } from "bun:test";
 import type { ReactElement } from "react";
 import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
@@ -404,9 +405,9 @@ describe("ChatPage (SHELL-02's slice 2: the thread list)", () => {
     { id: "conv-search-other", title: "Shopping list", surface: "chat", created_at: "2026-10-05T10:00:00Z", pinned: false },
   ];
 
-  function stubSearchRows() {
+  function stubSearchRows(extra: Array<Record<string, unknown>> = []) {
     const original = globalThis.fetch;
-    const rows = searchRows.map((row) => ({ ...row }));
+    const rows = [...searchRows.map((row) => ({ ...row })), ...extra] as typeof searchRows;
     const calls: Array<{ url: string; method?: string; body?: string }> = [];
     globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -434,9 +435,9 @@ describe("ChatPage (SHELL-02's slice 2: the thread list)", () => {
     return view.getByRole("searchbox", { name: "Search chats" });
   }
 
-  async function searchPage(incognito = false) {
+  async function searchPage(incognito = false, extra: Array<Record<string, unknown>> = []) {
     if (incognito) writeIncognitoCache(true);
-    const fetch = stubSearchRows();
+    const fetch = stubSearchRows(extra);
     const view = renderPage(
       <MemoryRouter initialEntries={["/chat"]}>
         <ConversationLocation />
@@ -638,7 +639,22 @@ describe("ChatPage (SHELL-02's slice 2: the thread list)", () => {
       const row = view.getByText("Garden today").closest('[data-slot="aui_thread-list-item"]')!;
       fireEvent.pointerDown(within(row as HTMLElement).getByRole("button", { name: "More options" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
       fireEvent.click(await view.findByRole("menuitem", { name: "Delete" }));
+      // CHAT-06: hidden at once, the hub delete waits out the Undo window (and goes out when the page is left).
+      await waitFor(() => expect(view.queryByText("Garden today")).toBeNull());
+      expect(view.calls.some((call) => call.method === "DELETE")).toBe(false);
+      flushPendingChatDeletes();
       await waitFor(() => expect(view.calls.some((call) => call.method === "DELETE" && call.url.includes("conv-search-today"))).toBe(true));
+    } finally { view.restore(); }
+  });
+
+  test("CHAT-06: archived chats stay out of the history, show under Archived, and Restore sends the unarchive", async () => {
+    const view = await searchPage(false, [{ ...searchRows[0], id: "conv-archived-1", title: "Old taxes", archived: true }]);
+    try {
+      expect(view.queryByText("Old taxes")).toBeNull();
+      fireEvent.click(await view.findByRole("button", { name: /Archived \(1\)/ }));
+      expect(await view.findByText("Old taxes")).toBeTruthy();
+      fireEvent.click(view.getByRole("button", { name: "Restore Old taxes" }));
+      await waitFor(() => expect(view.calls.some((call) => call.method === "PATCH" && call.url.includes("conv-archived-1") && call.body === JSON.stringify({ archived: false }))).toBe(true));
     } finally { view.restore(); }
   });
 

@@ -4694,6 +4694,16 @@ msgid "Archived"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/ChatPage.tsx:1594
+msgid "Archived ({count})"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/ChatPage.tsx:1601
+msgid "Archived chats"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2491
 msgid "area.Are the fans and temperatures fine?"
 msgstr ""
@@ -4867,7 +4877,7 @@ msgid "Asked to run"
 msgstr "Pidió ejecutar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1743
+#: src/shell/pages/ChatPage.tsx:1762
 #, needs-review
 msgid "Asking the bare model…"
 msgstr "Preguntando al modelo base…"
@@ -5356,14 +5366,14 @@ msgid "Bands could not be loaded. Open this page again."
 msgstr "No se pudieron cargar las bandas. Abre esta página de nuevo."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1917
+#: src/shell/pages/ChatPage.tsx:1936
 #, needs-review
 msgid "Bare mode is on"
 msgstr "Modo base activado"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:915
-#: src/shell/pages/ChatPage.tsx:1741
+#: src/shell/pages/ChatPage.tsx:1760
 #, needs-review
 msgid "Bare model"
 msgstr "Modelo básico"
@@ -6241,8 +6251,8 @@ msgstr ""
 #: src/shell/components/DataTableRowActions.tsx:53
 #: src/shell/pages/ActivityPage.tsx:226
 #: src/shell/pages/ActivityPage.tsx:251
-#: src/shell/pages/ChatPage.tsx:1795
-#: src/shell/pages/ChatPage.tsx:1811
+#: src/shell/pages/ChatPage.tsx:1814
+#: src/shell/pages/ChatPage.tsx:1830
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
 #: src/shell/pages/CompanionsPage.tsx:197
 #: src/shell/pages/FilesPage.tsx:492
@@ -6740,7 +6750,7 @@ msgstr "Charles"
 #: src/shell/AmbientCompanionPane.tsx:388
 #: src/shell/coreLabels.ts:8
 #: src/shell/pageHeaderTitle.tsx:96
-#: src/shell/pages/ChatPage.tsx:1865
+#: src/shell/pages/ChatPage.tsx:1884
 #: src/shell/pages/CompanionsPage.tsx:172
 #: src/shell/pages/CompanionsPage.tsx:178
 #: src/shell/pages/CompanionsPage.tsx:183
@@ -6826,6 +6836,11 @@ msgstr "Comandos de chat"
 #, needs-review
 msgid "setting.chat.context_size_override.label"
 msgstr "Sobrescribir tamaño de contexto del chat"
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatThreadListAdapter.ts:219
+msgid "Chat deleted"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:70
@@ -6950,11 +6965,11 @@ msgid "setting.access.tier.max.option.chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1206
-#: src/shell/pages/ChatPage.tsx:1612
-#: src/shell/pages/ChatPage.tsx:1612
-#: src/shell/pages/ChatPage.tsx:2022
-#: src/shell/pages/ChatPage.tsx:2022
+#: src/shell/pages/ChatPage.tsx:1209
+#: src/shell/pages/ChatPage.tsx:1631
+#: src/shell/pages/ChatPage.tsx:1631
+#: src/shell/pages/ChatPage.tsx:2041
+#: src/shell/pages/ChatPage.tsx:2041
 #, needs-review
 msgid "Chat settings"
 msgstr "Configuración del chat"
@@ -8273,7 +8288,7 @@ msgstr ""
 #: src/apps/setup/AwayFromHome.tsx:175
 #: src/shell/AmbientCompanionPane.tsx:308
 #: src/shell/AmbientCompanionPane.tsx:310
-#: src/shell/pages/ChatPage.tsx:1837
+#: src/shell/pages/ChatPage.tsx:1856
 #: src/shell/pages/MusicSongDetails.tsx:128
 #: src/shell/pages/status/StatusBoard.tsx:114
 #: src/shell/pages/status/StatusBoard.tsx:133
@@ -8656,7 +8671,7 @@ msgid "Compare"
 msgstr "Comparar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2050
+#: src/shell/pages/ChatPage.tsx:2069
 #, needs-review
 msgid "Compare with the bare model"
 msgstr "Comparar con el modelo base"
@@ -9066,9 +9081,9 @@ msgstr "Conversación con {name}"
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:387
-#: src/shell/pages/ChatPage.tsx:1616
-#: src/shell/pages/ChatPage.tsx:2019
-#: src/shell/pages/ChatPage.tsx:2022
+#: src/shell/pages/ChatPage.tsx:1635
+#: src/shell/pages/ChatPage.tsx:2038
+#: src/shell/pages/ChatPage.tsx:2041
 #, needs-review
 msgid "Conversations"
 msgstr "Conversaciones"
@@ -9118,7 +9133,7 @@ msgid "Copy"
 msgstr "Copiar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1836
+#: src/shell/pages/ChatPage.tsx:1855
 #: src/shell/pages/TurnErrorDetails.tsx:94
 #, needs-review
 msgid "Copy details"
@@ -9244,7 +9259,7 @@ msgid "Could not archive that memory. Check your connection and try again."
 msgstr "No se pudo archivar esa memoria. Revisa tu conexión e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadListAdapter.ts:193
+#: src/apps/chat/chatThreadListAdapter.ts:196
 #, needs-review
 msgid "Could not archive this chat. Try again."
 msgstr "No pudimos archivar este chat. Inténtalo de nuevo."
@@ -9420,7 +9435,7 @@ msgid "Could not continue this side chat. Try again."
 msgstr "No se pudo continuar esta conversación lateral. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1642
+#: src/shell/pages/ChatPage.tsx:1661
 #: src/shell/pages/MicTestPage.tsx:50
 #, needs-review
 msgid "Could not copy. Select the text instead."
@@ -9447,7 +9462,7 @@ msgstr "No se pudo eliminar ese comando."
 #. js-lingui-explicit-id
 #: src/apps/chat/chatProjects.tsx:91
 #: src/apps/chat/chatProjects.tsx:173
-#: src/shell/pages/ChatPage.tsx:1324
+#: src/shell/pages/ChatPage.tsx:1327
 #: src/shell/pages/ProjectsPage.tsx:127
 #, needs-review
 msgid "Could not delete that project. Try again."
@@ -9492,7 +9507,12 @@ msgid "Could not delete the voice sample."
 msgstr "No se pudo eliminar la muestra de voz."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1022
+#: src/apps/chat/chatThreadListAdapter.ts:218
+msgid "Could not delete this chat. It is back in your list."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/ChatPage.tsx:1025
 #, needs-review
 msgid "Could not delete this chat. Try again."
 msgstr "No se pudo eliminar este chat. Inténtalo de nuevo."
@@ -10335,7 +10355,7 @@ msgid "Could not rename that place."
 msgstr "No se pudo cambiar el nombre de ese lugar. Vuelve a intentarlo."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1014
+#: src/shell/pages/ChatPage.tsx:1017
 #, needs-review
 msgid "Could not rename this chat. Try again."
 msgstr "No se pudo renombrar este chat. Inténtalo de nuevo."
@@ -10379,7 +10399,7 @@ msgid "Could not restore that version."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadListAdapter.ts:202
+#: src/apps/chat/chatThreadListAdapter.ts:205
 #, needs-review
 msgid "Could not restore this chat. Try again."
 msgstr "No pudimos restaurar este chat. Inténtalo de nuevo."
@@ -10559,9 +10579,9 @@ msgid "Could not save the voice matching setting. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:338
-#: src/shell/pages/ChatPage.tsx:378
-#: src/shell/pages/ChatPage.tsx:530
+#: src/shell/pages/ChatPage.tsx:340
+#: src/shell/pages/ChatPage.tsx:380
+#: src/shell/pages/ChatPage.tsx:532
 #, needs-review
 msgid "Could not save this chat's settings. Try again."
 msgstr "No se pudieron guardar los ajustes de este chat. Inténtalo de nuevo."
@@ -10822,8 +10842,8 @@ msgstr "No se pudieron actualizar los recordatorios."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatProjects.tsx:102
-#: src/shell/pages/ChatPage.tsx:1305
-#: src/shell/pages/ChatPage.tsx:1315
+#: src/shell/pages/ChatPage.tsx:1308
+#: src/shell/pages/ChatPage.tsx:1318
 #: src/shell/pages/ProjectsPage.tsx:192
 #, needs-review
 msgid "Could not update that project. Try again."
@@ -11684,7 +11704,7 @@ msgid "Delete all samples"
 msgstr "Eliminar todas las muestras"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1797
+#: src/shell/pages/ChatPage.tsx:1816
 #, needs-review
 msgid "Delete chat and {media}"
 msgstr "Eliminar chat y {media}"
@@ -11751,7 +11771,7 @@ msgid "Delete this alarm?"
 msgstr "¿Eliminar esta alarma?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1791
+#: src/shell/pages/ChatPage.tsx:1810
 #, needs-review
 msgid "Delete this chat?"
 msgstr "¿Eliminar este chat?"
@@ -11872,7 +11892,7 @@ msgid "Describe it, pick a sound, press Make. Your songs, bands and albums stay 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1809
+#: src/shell/pages/ChatPage.tsx:1828
 #, needs-review
 msgid "Describe the changes to this {kind}"
 msgstr "Describe los cambios para este {kind}"
@@ -11938,7 +11958,7 @@ msgid "Describe the task, for example: fix the failing test in the thermostat co
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1807
+#: src/shell/pages/ChatPage.tsx:1826
 #, needs-review
 msgid "Describe what you want changed. The original stays."
 msgstr "Describe lo que quieres cambiar. El original se queda."
@@ -12010,7 +12030,7 @@ msgid "Details"
 msgstr "Detalles"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1642
+#: src/shell/pages/ChatPage.tsx:1661
 #, needs-review
 msgid "Details copied."
 msgstr "Detalles copiados."
@@ -12276,7 +12296,7 @@ msgid "setting.tools.timer.mode.option_label.do"
 msgstr "Hacer"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2038
+#: src/shell/pages/ChatPage.tsx:2057
 #: src/shell/pages/FilesPage.tsx:205
 #, needs-review
 msgid "Document"
@@ -12371,7 +12391,7 @@ msgstr "No me notifiques sobre compartidos de"
 #: src/shell/pages/ActivityPage.tsx:198
 #: src/shell/pages/ActivityPage.tsx:201
 #: src/shell/pages/AllAppsPage.tsx:118
-#: src/shell/pages/ChatPage.tsx:1574
+#: src/shell/pages/ChatPage.tsx:1577
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:97
 #: src/shell/pages/MadePage.tsx:41
 #: src/shell/pages/settings/SettingsAreaPage.tsx:267
@@ -13378,7 +13398,7 @@ msgid "setting.synths.real_people.option.all"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1918
+#: src/shell/pages/ChatPage.tsx:1937
 #, needs-review
 msgid "Every reply in this conversation is the bare model - no persona, routing, packages, or quality guards."
 msgstr "Cada respuesta en esta conversación es del modelo base. Sin personaje, enrutamiento, paquetes ni controles de calidad."
@@ -14505,7 +14525,7 @@ msgid "For example: D minor"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1809
+#: src/shell/pages/ChatPage.tsx:1828
 #, needs-review
 msgid "For example: make it night time, add a red hat"
 msgstr "Por ejemplo: hazlo de noche, añade un sombrero rojo"
@@ -15614,7 +15634,7 @@ msgid "setting.music.library_sort.option.creator"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1732
+#: src/shell/pages/ChatPage.tsx:1751
 #, needs-review
 msgid "Guard:"
 msgstr "Control:"
@@ -18735,7 +18755,7 @@ msgid "Keep"
 msgstr "Conservar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1796
+#: src/shell/pages/ChatPage.tsx:1815
 #, needs-review
 msgid "Keep {media}"
 msgstr "Conservar {media}"
@@ -22024,7 +22044,7 @@ msgid "Make Inspired voice"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1812
+#: src/shell/pages/ChatPage.tsx:1831
 #, needs-review
 msgid "Make it"
 msgstr "Hazlo"
@@ -22913,7 +22933,7 @@ msgstr "El acceso al micrófono no está disponible. Revisa el permiso de tu nav
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:310
-#: src/shell/pages/ChatPage.tsx:1824
+#: src/shell/pages/ChatPage.tsx:1843
 #, needs-review
 msgid "Microphone help"
 msgstr "Ayuda del micrófono"
@@ -23169,7 +23189,7 @@ msgid "area.Model per job"
 msgstr "Modelo por trabajo"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1734
+#: src/shell/pages/ChatPage.tsx:1753
 #, needs-review
 msgid "Model:"
 msgstr "Modelo:"
@@ -23973,7 +23993,7 @@ msgstr "Necesita configuración"
 #: src/apps/code/codeTranscript.ts:59
 #: src/shell/pages/ActivityPage.tsx:154
 #: src/shell/pages/ActivityPage.tsx:155
-#: src/shell/pages/ChatPage.tsx:1573
+#: src/shell/pages/ChatPage.tsx:1576
 #: src/shell/pages/CompanionsPage.tsx:344
 #: src/shell/pages/CompanionsPage.tsx:347
 #: src/shell/pages/CompanionsPage.tsx:347
@@ -24125,7 +24145,9 @@ msgid "New alarm"
 msgstr "Nueva alarma"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1603
+#: src/shell/pages/ChatPage.tsx:1599
+#: src/shell/pages/ChatPage.tsx:1602
+#: src/shell/pages/ChatPage.tsx:1622
 #: src/shell/Routes.tsx:554
 #, needs-review
 msgid "New chat"
@@ -27440,13 +27462,13 @@ msgid "Other tools"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2051
+#: src/shell/pages/ChatPage.tsx:2070
 #, needs-review
 msgid "Our reply beside the same model with no routing, packages, persona or guards"
 msgstr "Nuestra respuesta junto al mismo modelo sin enrutamiento, paquetes, personaje ni controles"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1720
+#: src/shell/pages/ChatPage.tsx:1739
 #, needs-review
 msgid "Ours"
 msgstr "Nuestro"
@@ -27693,7 +27715,7 @@ msgid "Password"
 msgstr "Contraseña"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2020
+#: src/shell/pages/ChatPage.tsx:2039
 #, needs-review
 msgid "Past conversations"
 msgstr "Conversaciones anteriores"
@@ -27923,7 +27945,7 @@ msgid "setting.care.person_sensors.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1735
+#: src/shell/pages/ChatPage.tsx:1754
 #, needs-review
 msgid "Persona in effect:"
 msgstr "Personaje activo:"
@@ -29835,7 +29857,7 @@ msgstr ""
 #: src/apps/setup/AwayFromHome.tsx:139
 #: src/apps/setup/CheckGrid.tsx:31
 #: src/apps/setup/SetupWizard.tsx:476
-#: src/shell/pages/ChatPage.tsx:1576
+#: src/shell/pages/ChatPage.tsx:1579
 #: src/shell/pages/companionFlow/AnimateStep.tsx:31
 #: src/shell/pages/CompanionsPage.tsx:257
 #: src/shell/pages/EnginesPage.tsx:26
@@ -30221,7 +30243,7 @@ msgid "Remix and edit"
 msgstr "Remezclar y editar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1806
+#: src/shell/pages/ChatPage.tsx:1825
 #, needs-review
 msgid "Remix this {kind}"
 msgstr "Remezclar este {kind}"
@@ -30914,6 +30936,7 @@ msgstr "Reiniciando…"
 #: src/apps/notes/NoteHistory.tsx:56
 #: src/apps/settings/BackupsSection.tsx:272
 #: src/shell/library/LibraryTrash.tsx:43
+#: src/shell/pages/ChatPage.tsx:1602
 #: src/shell/pages/TrashPage.tsx:63
 #, needs-review
 msgid "Restore"
@@ -30929,6 +30952,11 @@ msgstr ""
 #, needs-review
 msgid "Restore {n}"
 msgstr "Restaurar {n}"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/ChatPage.tsx:1602
+msgid "Restore {name}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/RestoreFlow.tsx:59
@@ -31628,7 +31656,7 @@ msgid "Route taken"
 msgstr "Ruta seguida"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1728
+#: src/shell/pages/ChatPage.tsx:1747
 #, needs-review
 msgid "Route:"
 msgstr "Ruta:"
@@ -31663,7 +31691,7 @@ msgid "Rows per page:"
 msgstr "Filas por página:"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1731
+#: src/shell/pages/ChatPage.tsx:1750
 #, needs-review
 msgid "Rules fired:"
 msgstr "Reglas activadas:"
@@ -31710,7 +31738,7 @@ msgid "Run the test"
 msgstr "Ejecutar la prueba"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1726
+#: src/shell/pages/ChatPage.tsx:1745
 #, needs-review
 msgid "Rung:"
 msgstr "Nivel:"
@@ -32562,8 +32590,8 @@ msgid "Search by name, accent or tone"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1613
-#: src/shell/pages/ChatPage.tsx:2022
+#: src/shell/pages/ChatPage.tsx:1632
+#: src/shell/pages/ChatPage.tsx:2041
 #, needs-review
 msgid "Search chats"
 msgstr "Buscar chats"
@@ -33905,7 +33933,7 @@ msgid "Show archived ({count})"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1904
+#: src/shell/pages/ChatPage.tsx:1923
 #, needs-review
 msgid "Show conversations"
 msgstr "Mostrar conversaciones"
@@ -37838,7 +37866,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:265
 #: src/apps/code/codeTranscript.ts:63
-#: src/shell/pages/ChatPage.tsx:1575
+#: src/shell/pages/ChatPage.tsx:1578
 msgid "The agent stopped"
 msgstr ""
 
@@ -38002,7 +38030,7 @@ msgid "The backup from {backupDate} will replace everything in MaiPai Home the n
 msgstr "La copia de seguridad de {backupDate} reemplazará todo en MaiPai Home la próxima vez que se inicie. Todavía no ha cambiado nada. Reinicia MaiPai Home para terminar{value}."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1746
+#: src/shell/pages/ChatPage.tsx:1765
 #, needs-review
 msgid "The bare reply was refused by the same safety pass a real turn uses."
 msgstr "La respuesta base fue rechazada por la misma revisión de seguridad que usa un turno real."
@@ -38192,7 +38220,7 @@ msgid "setting.music.dj.does"
 msgstr "El DJ habla entre canciones."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2039
+#: src/shell/pages/ChatPage.tsx:2058
 #, needs-review
 msgid "The document from this reply"
 msgstr "El documento de esta respuesta"
@@ -39586,7 +39614,7 @@ msgid "setting.coding.thinking_budget.label"
 msgstr "Tokens de pensamiento por petición"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1733
+#: src/shell/pages/ChatPage.tsx:1752
 #, needs-review
 msgid "Thinking:"
 msgstr "Pensando:"
@@ -39677,7 +39705,7 @@ msgid "failure.prompt_limit.carry_offer.minor"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1792
+#: src/shell/pages/ChatPage.tsx:1811
 #, needs-review
 msgid "This chat made {media}. Delete them too, or keep them in your Library? Deleted files wait in Trash for 30 days."
 msgstr "Este chat creó {media}. ¿Los eliminas también o los conservas en tu Biblioteca? Los archivos eliminados esperan en la Papelera durante 30 días."
@@ -40524,7 +40552,7 @@ msgid "Tour targets not found"
 msgstr "No se encontraron objetivos de la visita"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1725
+#: src/shell/pages/ChatPage.tsx:1744
 #, needs-review
 msgid "Trace"
 msgstr "Trazas"
@@ -41271,6 +41299,7 @@ msgstr "Entendió la solicitud"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:117
+#: src/apps/chat/chatThreadListAdapter.ts:219
 #: src/apps/code/ActivityTab.tsx:57
 #: src/apps/code/sessionActions.ts:63
 #: src/apps/settings/AutoLocksSection.tsx:73
@@ -42497,7 +42526,7 @@ msgid "Voice cloning will no longer be able to use this token."
 msgstr "La clonación de voz ya no podrá usar este token."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1846
+#: src/shell/pages/ChatPage.tsx:1865
 #, needs-review
 msgid "Voice conversation"
 msgstr "Conversación por voz"
@@ -42520,7 +42549,7 @@ msgid "Voice index file (optional)"
 msgstr "Archivo de índice de la voz (opcional)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:490
+#: src/shell/pages/ChatPage.tsx:492
 #: src/shell/useSideChat.tsx:57
 #, needs-review
 msgid "Voice input needs a one-time download that hasn't finished on this hub yet."
@@ -44091,7 +44120,7 @@ msgstr "Trabajó durante {seconds, plural, one {# segundo} other {# segundos}}, 
 #: src/apps/settings/CodingSettings.tsx:75
 #: src/shell/pages/ActivityPage.tsx:161
 #: src/shell/pages/ActivityPage.tsx:162
-#: src/shell/pages/ChatPage.tsx:1572
+#: src/shell/pages/ChatPage.tsx:1575
 #: src/shell/pages/CompanionsPage.tsx:324
 #: src/shell/pages/CompanionsPage.tsx:339
 #: src/shell/pages/CompanionsPage.tsx:344
@@ -44858,7 +44887,7 @@ msgid "Your character will appear here"
 msgstr "Tu personaje aparecerá aquí"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1588
+#: src/shell/pages/ChatPage.tsx:1607
 #, needs-review
 msgid "Your chats will show up here."
 msgstr "Tus chats aparecerán aquí."
