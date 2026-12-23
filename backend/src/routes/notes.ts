@@ -5,6 +5,7 @@ import { requireAuth } from "@/middleware/auth";
 import { canReadNotes, type NotesActor } from "@/lib/notes/access";
 import { listNotes, readNote } from "@/lib/notes/store";
 import { searchNotes } from "@/lib/notes/search";
+import { importNotesFolder } from "@/lib/notes/importer";
 
 export const notesRoutes = apiRouter();
 
@@ -84,4 +85,29 @@ notesRoutes.openapi(readRoute, (c) => {
   if (!note) return c.json({ error: "Note not found." }, 404);
   const hash = createHash("sha256").update(note.content).digest("hex");
   return c.json({ id: note.id, title: note.title, scope: note.scope, path: note.path, content: note.content, hash }, 200);
+});
+const importRoute = createRoute({
+  method: "post",
+  path: "/import",
+  tags: ["Notes"],
+  summary: "Import a folder of markdown notes",
+  description: "Copies the markdown files of a folder inside the person's projects folder into their vault (or the household vault for an admin). Never overwrites a note; one undo covers the whole import.",
+  middleware: [requireAuth] as const,
+  request: { body: { content: { "application/json": { schema: z.object({ source: z.string().describe("Folder path inside your projects folder, such as \"my-notes\""), scope: z.enum(["person", "household"]).default("person").describe("Whose vault receives the notes") }) } } } },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({
+      imported: z.number().int().describe("How many notes were added"),
+      skipped: z.array(z.object({ path: z.string(), reason: z.string() })).describe("Files left out, with the reason (first 500)"),
+      skipped_total: z.number().int().describe("How many files were left out in all"),
+      collisions: z.array(z.object({ from: z.string(), to: z.string() })).describe("Files renamed because a note already had the name"),
+      undo_id: z.string().nullable().describe("The undo receipt for this import, or null when nothing was added"),
+    }) } }, description: "What the import did." },
+    ...errorResponses({ 400: "The folder path is not valid", 401: "Sign in first", 403: "This person may not import, or the folder is not allowed", 404: "The folder is not there" }),
+  },
+});
+notesRoutes.openapi(importRoute, (c) => {
+  const body = c.req.valid("json");
+  const result = importNotesFolder(notesActorOf(c.get("person")), { sourceDir: body.source, scope: body.scope });
+  if (!result.ok) return c.json({ error: result.error }, result.status as 400 | 403 | 404);
+  return c.json({ imported: result.imported, skipped: result.skipped, skipped_total: result.skippedTotal, collisions: result.collisions, undo_id: result.undoId }, 200);
 });

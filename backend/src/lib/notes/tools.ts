@@ -29,7 +29,7 @@ export function notesToolsFor(actor: NotesActor): ToolSpec[] {
 }
 function actorRef(actor: PersonRow): NotesActor { const companionOf = (actor as PersonRow & { companionOf?: string | null }).companionOf; return { id: actor.id, role: actor.role, ...(companionOf ? { companionOf } : {}) }; }
 function vaultFor(actor: PersonRow, scope: "person" | "household"): VaultRef { return scope === "household" ? { scope } : { scope, ownerPersonId: (actor as PersonRow & { companionOf?: string | null }).companionOf || actor.id }; }
-function commit(dir: string, title: string): void {
+export function commit(dir: string, title: string): void {
   ensureVaultRepo(dir);
   const run = (args: string[]) => { const p = Bun.spawnSync(["git", ...args], { cwd: dir, stdout: "ignore", stderr: "pipe" }); if (p.exitCode !== 0) throw new Error(new TextDecoder().decode(p.stderr).trim() || "note commit failed"); };
   run(["add", "-A"]); run(["-c", "user.name=MaiPai Home", "-c", "user.email=home@localhost", "commit", "--allow-empty", "-m", `note: ${title}`, "--author", "MaiPai Home <home@localhost>"]);
@@ -37,11 +37,11 @@ function commit(dir: string, title: string): void {
 /** The three disclosure values the notes index accepts. Anything else becomes adult_only so a crafted value can never
  * carry newlines into the front matter and forge extra fields. */
 const DISCLOSURE_VALUES = ["adult_only", "teen_ok", "child_ok"] as const;
-function disclosureOf(value: unknown): (typeof DISCLOSURE_VALUES)[number] {
+export function disclosureOf(value: unknown): (typeof DISCLOSURE_VALUES)[number] {
   const single = String(value ?? "").split(/[\r\n]+/)[0]!.trim();
   return (DISCLOSURE_VALUES as readonly string[]).includes(single) ? single as (typeof DISCLOSURE_VALUES)[number] : "adult_only";
 }
-function frontMatter(title: string, body: string, id = randomUUID(), disclosure: unknown = "adult_only"): string { return `---\nid: ${id}\ntitle: ${title.replace(/[\r\n]/g, " ")}\nchild_disclosure: ${disclosureOf(disclosure)}\n---\n${body.trim()}\n`; }
+export function frontMatter(title: string, body: string, id = randomUUID(), disclosure: unknown = "adult_only"): string { return `---\nid: ${id}\ntitle: ${title.replace(/[\r\n]/g, " ")}\nchild_disclosure: ${disclosureOf(disclosure)}\n---\n${body.trim()}\n`; }
 function noteByRef(actor: NotesActor, ref: string) { return readNote(actor, ref); }
 function writeNote(input: { actor: PersonRow; vault: VaultRef; title: string; body: string; name: string; turnId?: string; previous?: string; label?: string }): string {
   if (isVaultReadOnly(undefined, input.vault)) throw new Error(READ_ONLY_MESSAGE);
