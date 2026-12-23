@@ -181,10 +181,10 @@ html.incognito body[class*="style-"] .aui-root.aui-thread-root {
  * border), 30px controls, 32px Send, no vertical inset, tighter side insets;
  * three lines are about 140px and the 160px field cap about 210px. */
 [data-slot="chat-pane"] {
-  --composer-compact-row-height: 50px;
+  --composer-compact-row-height: 3.125rem;
   --composer-compact-control-size: 28px;
   --composer-compact-send-size: 30px;
-  --composer-compact-text-size: 13px;
+  --composer-compact-text-size: 0.8125rem;
   --composer-compact-inset-y: 0px;
   --composer-compact-inset-start: 10px;
   --composer-compact-inset-end: 8px;
@@ -192,6 +192,12 @@ html.incognito body[class*="style-"] .aui-root.aui-thread-root {
   --composer-compact-border: var(--shell-composer-border);
   --composer-compact-border-focus: var(--shell-composer-border-focus);
 }
+
+/* CHAT-24: the composer row height and text size above are rem, so they grow with the Text size setting (the icon buttons stay put so the row fits 375px) (the root font size). The settings column and
+ * its menu labels get the room the larger text needs instead of truncating. */
+html[data-ease-text="120"] { --settings-column-width: 280px; }
+html[data-ease-text="140"] { --settings-column-width: 328px; }
+html[data-ease-text="160"] { --settings-column-width: 376px; }
 
 /* UI-SCALE-01: control geometry belongs to the shared kit scale. */
 body {
@@ -210,7 +216,7 @@ body {
 /* A text field under 16px makes iOS Safari zoom the page when it takes focus; on a touch screen the composer types at 16px. */
 @media (pointer: coarse) {
   [data-slot="chat-pane"] {
-    --composer-compact-text-size: 16px;
+    --composer-compact-text-size: 1rem;
   }
 }
 

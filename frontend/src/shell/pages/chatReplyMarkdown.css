@@ -29,7 +29,7 @@ html[data-pro-look] [data-slot="chat-pane"] {
   --composer-compact-border: transparent;
   --composer-compact-border-focus: color-mix(in oklab, var(--foreground) 18%, transparent);
   --composer-compact-radius: var(--radius-pill);
-  --composer-compact-text-size: 14px;
+  --composer-compact-text-size: 0.875rem;
 }
 
 html.dark[data-pro-look] [data-slot="chat-pane"] {
@@ -51,6 +51,6 @@ html[data-pro-look] [data-slot="aui_user-message-root"] .aui-user-message-conten
    screen keeps the 16px composer text whatever the look says. */
 @media (pointer: coarse) {
   html[data-pro-look] [data-slot="chat-pane"] {
-    --composer-compact-text-size: 16px;
+    --composer-compact-text-size: 1rem;
   }
 }

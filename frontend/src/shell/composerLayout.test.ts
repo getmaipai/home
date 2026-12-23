@@ -46,13 +46,14 @@ describe("composer in Home (ELT-COMPOSER-KIT-01)", () => {
     expect(block).not.toMatch(/(^|\n)\s*(width|height|min-height|padding|display|border-radius|grid-template-areas)\s*:/);
   });
 
-  test("COMPACT-02: the empty row is 50px (a 48px field, the touch floor), with 28px controls, a 30px Send and 13px text", () => {
-    const value = (name: string) => tokens.match(new RegExp(`${name}:\\s*(\\d+)px`))?.[1];
-    expect(value("--composer-compact-row-height")).toBe("50");
-    expect(value("--composer-compact-control-size")).toBe("28");
-    expect(value("--composer-compact-send-size")).toBe("30");
-    expect(value("--composer-compact-text-size")).toBe("13");
-    expect(value("--composer-compact-inset-y")).toBe("0");
+  test("COMPACT-02 and CHAT-24: the empty row is 50px (3.125rem, a 48px field, the touch floor) at the standard text size, with 28px controls, a 30px Send and 13px text; the row and the text are rem so large text grows them", () => {
+    const px = (name: string) => tokens.match(new RegExp(`${name}:\\s*(\\d+)px`))?.[1];
+    const rem = (name: string) => Number(tokens.match(new RegExp(`${name}:\\s*([\\d.]+)rem`))?.[1]) * 16;
+    expect(rem("--composer-compact-row-height")).toBe(50);
+    expect(px("--composer-compact-control-size")).toBe("28");
+    expect(px("--composer-compact-send-size")).toBe("30");
+    expect(rem("--composer-compact-text-size")).toBe(13);
+    expect(px("--composer-compact-inset-y")).toBe("0");
   });
 
   test("the Add menu and the text field pass no sizing class to kit parts", () => {
