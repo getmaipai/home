@@ -46,7 +46,10 @@ export function worryingConversation(signal: TurnSignal, subjects: readonly (Sub
 
 
 export function effectiveBand(surface: Surface, actor: PersonRow, speakerEvidence: SpeakerEvidence | null | undefined, now: Date, deviceId?: string): { band: AgeBand; basis: "identified_profile" | "unknown_speaker_default" } {
-  const unknownRobot = surface === "robot" && (!speakerEvidence || speakerEvidence.level === "unknown" || speakerEvidence.person !== actor.id);
+  // SOCIAL-ROBUST-02 (R5): only a confirmed match, or the signed-in account, names a robot speaker. A claimed name, a tentative voice or a face seen
+  // but not heard is the unknown speaker, so a spoken claim or a half match never opens memory, a band or a parked yes.
+  const named = !!speakerEvidence && speakerEvidence.person === actor.id && speakerEvidence.basis !== "claimed" && speakerEvidence.basis !== "unknown" && (speakerEvidence.basis === "signed_in" || speakerEvidence.level === "confirmed");
+  const unknownRobot = surface === "robot" && !named;
   // ROBOT-COMPANION-01 (owner's ruling, 2026-10-21): a robot with a companion assigned takes the companion's type for an unknown speaker; a
   // robot with none keeps the child result. A speaker the robot names gets the stricter of their own band and the companion's type.
   // Anonymity (the basis) is unchanged, so memory access stays closed to an unknown speaker.

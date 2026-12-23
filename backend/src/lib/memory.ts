@@ -89,6 +89,9 @@ export function canRead(actor: PersonRow, record: MemoryRecordRow, roleOf: Map<s
     return true;
   }
   // household
+  // SOCIAL-ROBUST-02: an unidentified robot speaker is not the signed-in account, so it reads what a child may read and never a sensitive note,
+  // whatever the account's own band or role is.
+  if (anonymous) return !record.sensitive && record.childDisclosure === "child_ok";
   if (record.sensitive) return isOwnerOrAdmin(actor);
   const band = speakerAgeBand(actor, new Date());
   if (band === "child") return record.childDisclosure === "child_ok";
