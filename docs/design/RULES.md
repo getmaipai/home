@@ -837,7 +837,7 @@ A7. **How a person's own words sounded may be noticed once and dropped.** For an
     to disk, a stored turn, memory, a log or a stat, never changes a band, a gate or a permission, and Home never states a person's
     mood as a fact. It is on by default for a robot (D1) (off on a robot assigned to a minor or guest, D1) and an admin can turn it off; on any
     other device an admin turns it on. This narrows A1 and A4 for that list alone. (Owner-approved 2026-12-21.)
-    **Amended (Owner-approved 2026-12-23):** at `continual` that tone may also be one input to the look-out ladder; the tone itself is never stored, only the ledger row of I19.
+    **Amended (Owner-approved 2026-12-23):** at `continual` that tone may also be one input to the look-out ladder; the tone itself is never stored, only the ledger row of I21.
 
 ## Robot notices
 
@@ -959,8 +959,7 @@ I20. **Home may keep plate memory and visit counts** (Owner-approved 2026-12-22,
     **Amended (Owner-approved 2026-12-23):** a short social remark may respond to how a person seems with body language, a room change, an offer or a short indirect line, never naming a body, age, health, mood or dress state and never a diagnosis, within that person's own look-out dial, and about a person's state nothing at all with others present. (Owner-approved 2026-12-23.)
     **Amended (Owner-approved 2026-12-23):** a posture or phone-in-hand label with its start time, never a frame, may be held in memory for as long as the stretch lasts, so a duration can be told.
     **Amended (Owner-approved 2026-12-23):** also a child up past a bedtime a parent set, a reminder the person agreed to share left unanswered, or no movement against that person's usual routine.
-
-I19. **A person's look-out ledger may be kept for 30 days.** Signal, times, ladder step and outcome, plus daily counts, encrypted, visible to and erasable by that person; never a frame, audio, a score or anything from a screen. This widens I2 for that ledger only. (Owner-approved 2026-12-23.)
+I21. **A person's look-out ledger may be kept for 30 days.** Signal, times, ladder step and outcome, plus daily counts, encrypted, visible to and erasable by that person; never a frame, audio, a score or anything from a screen. This widens I2 for that ledger only. (Owner-approved 2026-12-23.)
 
 ## Words in pictures
 
