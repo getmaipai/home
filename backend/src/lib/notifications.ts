@@ -57,6 +57,12 @@ import { UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeys";
 import { sendClosedPush, pruneClosedPushDevices } from "@/lib/closedBrowserPush";
 import { closedPushNeeded } from "@/lib/closedPushNeeded";
 
+/** "Willow Family" for a household that set its family name, otherwise nothing: a household notice is then plain, neutral words. */
+function householdVoiceName(): string | null {
+  const name = String(getHouseholdSettingValue("household.family_name") ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
+  return name === "" ? null : `${name} Family`;
+}
+
 function renderTemplate(template: string, vars: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (match, name: string) => vars[name] ?? match);
 }
@@ -229,7 +235,7 @@ export async function trigger(typeId: string, vars: Record<string, string> = {},
       ? null
       : ["remind.due", "alarm.due", "timer.done"].includes(type.id) ? "requested"
       : type.id === "robot.offer_missed" ? "suggestion"
-      : type.id.startsWith("memory.") ? "update"
+      : type.id.startsWith("memory.") || type.householdVoice ? "update"
       : type.audience === "person" && type.level === "passive" ? "update"
       : null;
     if (dialKind) {
@@ -237,7 +243,8 @@ export async function trigger(typeId: string, vars: Record<string, string> = {},
       const dial = raw === "off" || raw === "quiet" || raw === "normal" || raw === "chatty" ? raw : "normal";
       if (!unpromptedAllowed(dial, dialKind)) continue;
     }
-    const named = assistantNameFor(recipient.id);
+    // HOME-02: a household notice speaks as the household (its family name when one is set), never as one person's companion.
+    const named = type.householdVoice ? householdVoiceName() : assistantNameFor(recipient.id);
     const line = named ? `${named}: ${text}` : text;
     if (opts.repeatKey && db.select({ id: notificationDeliveries.id }).from(notificationDeliveries)
       .where(and(eq(notificationDeliveries.typeId, type.id), eq(notificationDeliveries.recipientId, recipient.id), eq(notificationDeliveries.repeatKey, opts.repeatKey))).get()) continue;
@@ -461,7 +468,7 @@ function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDe
   const type = getNotificationType(row.typeId);
   // A sender is meaningful only for a private, person-audience delivery. Resolve from
   // this row's recipient, never from subjectPersonId or another household member.
-  const recipient = type?.audience === "person"
+  const recipient = type?.audience === "person" && !type.householdVoice
     ? db.select().from(people).where(and(eq(people.id, row.recipientId), isNull(people.deletedAt))).get() as PersonRow | undefined
     : undefined;
   const carried = recipient && row.senderCompanionId ? notificationSenderById(row.senderCompanionId) : null;

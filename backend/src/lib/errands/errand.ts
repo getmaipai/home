@@ -2,9 +2,10 @@
 // ask, finish. It looks and asks; it never buys or changes anything. Every write is guarded by the row's clock stamp, so a late or
 // overlapping tick cannot overwrite a pause, a cancel or a newer step.
 import { carriedCompanionId } from "@/lib/taskCompanion";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { errands, people } from "@/db/schema";
+import { listActivePeople } from "@/lib/access";
 import { isAdultRole } from "@/lib/audience";
 import { nextHlc } from "@/lib/hlc";
 import { newErrandId } from "@/lib/id";
@@ -154,11 +155,51 @@ async function backgroundMemory(personId: string, goal: string, id?: string | nu
   return found.length ? `What ${label} remembers:\n${found.slice(0, 4).map((item) => `- ${item.record.text}`).join("\n")}` : null;
 }
 
+export type Visibility = ErrandRow["visibility"];
 const live = (personId: string) => and(eq(errands.personId, personId), isNull(errands.deletedAt));
 /** The same check for the screen and for Chat (and every other caller of createErrand). */
 const isAdultPerson = (personId: string): boolean => isAdultRole(db.select().from(people).where(eq(people.id, personId)).get()?.role ?? "");
 export const listErrands = (personId: string): ErrandRow[] => db.select().from(errands).where(live(personId)).all();
-const own = (personId: string, id: string) => db.select().from(errands).where(and(live(personId), eq(errands.id, id))).get();
+/** HOME-02: what a person may do with one errand. An ordinary one is its owner's alone (rule 6a: nobody else, an owner or admin included, can
+ * tell it exists). One its owner shared with the household can be read by any adult (and by a child only when marked "family"), answered by any
+ * adult, and paused, resumed or stopped by its creator or an owner. */
+type Need = "read" | "answer" | "control";
+function reach(personId: string, id: string, need: Need): ErrandRow | undefined {
+  const row = db.select().from(errands).where(and(eq(errands.id, id), isNull(errands.deletedAt))).get();
+  if (!row) return undefined;
+  if (row.personId === personId) return row;
+  if (row.visibility === "private") return undefined;
+  const viewer = db.select().from(people).where(and(eq(people.id, personId), isNull(people.deletedAt))).get();
+  if (!viewer) return undefined;
+  const adult = isAdultRole(viewer.role);
+  if (need === "read") return adult || row.visibility === "family" ? row : undefined;
+  if (!adult) return undefined;
+  return need === "answer" || viewer.role === "owner" ? row : undefined;
+}
+export const readableErrand = (personId: string, id: string): ErrandRow | undefined => reach(personId, id, "read");
+const own = (personId: string, id: string, need: Need = "answer") => reach(personId, id, need);
+
+/** The person's own errands plus the household ones this person may read, newest last. */
+export function listVisibleErrands(personId: string): ErrandRow[] {
+  const shared = db.select().from(errands).where(and(isNull(errands.deletedAt), ne(errands.personId, personId), ne(errands.visibility, "private"))).all()
+    .filter((row) => reach(personId, row.id, "read"));
+  return [...listErrands(personId), ...shared].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+/** Who may stop it: its creator or an owner. */
+export const canControlErrand = (personId: string, row: ErrandRow): boolean => !!reach(personId, row.id, "control");
+
+/** An ordinary errand tells its owner (the dial and quiet hours apply in `trigger`). A household one tells every adult once, in the household's
+ * words, and links to the task page: the companion tab belongs to the person who started it. */
+async function notifyErrand(row: ErrandRow, kind: "question" | "done" | "stopped"): Promise<void> {
+  const page = `/activity/tasks/${encodeURIComponent(row.id)}`;
+  if (row.visibility === "private") {
+    await trigger(`errand.${kind}`, { link: kind === "question" ? (row.companionId ? `/companions/${encodeURIComponent(row.companionId)}?tab=tasks` : "/companions?tab=tasks") : page }, { personId: row.personId, senderCompanionId: row.companionId });
+    return;
+  }
+  for (const adult of listActivePeople().filter((person) => isAdultRole(person.role))) {
+    await trigger(`errand.household_${kind}`, { link: page }, { personId: adult.id });
+  }
+}
 export const isOpen = (status: string): boolean => status === "working" || status === "waiting" || status === "paused";
 
 /** Writes only if nothing else wrote since `row` was read. Returns the new row, or null when the write lost. */
@@ -168,14 +209,14 @@ function write(row: ErrandRow, change: Partial<ErrandRow>): ErrandRow | null {
   return written ?? null;
 }
 
-export async function createErrand(personId: string, goal: string, companionId: string | null = null): Promise<ErrandRow | "refused" | "full"> {
+export async function createErrand(personId: string, goal: string, companionId: string | null = null, visibility: Visibility = "private"): Promise<ErrandRow | "refused" | "full"> {
   if (!isAdultPerson(personId) || gateText(personId, goal).gate === "failed") return "refused";
   if (listErrands(personId).filter((row) => isOpen(row.status)).length >= MAX_OPEN_ERRANDS) return "full";
   const now = new Date();
   const row: ErrandRow = {
     id: newErrandId(), personId, goal, status: "working", step: isFreeFormGoal(goal) ? "plan" : "look", choices: [], found: [], question: null, pendingAnswer: null, waitStartedAt: null, waitedMs: 0, link: null, error: null,
     budget: { steps_max: STEPS_MAX, model_calls_max: isFreeFormGoal(goal) ? STEPS_MAX + 2 : MODEL_CALLS_MAX, deadline: new Date(now.getTime() + DEADLINE_MS).toISOString() },
-    used: { steps: 0, model_calls: 0 }, callSheet: null, result: null, createdAt: now.toISOString(), updatedAt: now.toISOString(), deletedAt: null, provenance: "home", hlc: nextHlc(), companionId: carriedCompanionId(personId, companionId), planState: null,
+    used: { steps: 0, model_calls: 0 }, callSheet: null, result: null, createdAt: now.toISOString(), updatedAt: now.toISOString(), deletedAt: null, provenance: "home", hlc: nextHlc(), companionId: carriedCompanionId(personId, companionId), planState: null, visibility,
   };
   db.insert(errands).values(row).run();
   return row;
@@ -210,12 +251,12 @@ export function recordCallOutcome(personId: string, id: string, outcome: string)
 }
 
 export function pauseErrand(personId: string, id: string): ErrandRow | null {
-  const row = own(personId, id);
+  const row = own(personId, id, "control");
   return row && (row.status === "working" || row.status === "waiting") ? write(row, { status: "paused", waitStartedAt: row.waitStartedAt ?? new Date().toISOString() }) : null;
 }
 
 export function resumeErrand(personId: string, id: string): ErrandRow | null {
-  const row = own(personId, id);
+  const row = own(personId, id, "control");
   if (row?.status !== "paused") return null;
   const elapsed = row.waitStartedAt ? Math.min(DEADLINE_MS, Math.max(0, Date.now() - Date.parse(row.waitStartedAt))) : 0;
   const waitingQuestion = !!row.question && (row.step === "ask" || row.step === "task_step");
@@ -223,7 +264,7 @@ export function resumeErrand(personId: string, id: string): ErrandRow | null {
 }
 
 export function cancelErrand(personId: string, id: string): ErrandRow | null {
-  const row = own(personId, id);
+  const row = own(personId, id, "control");
   return row && isOpen(row.status) ? write(row, { status: "stopped", found: [] }) : null;
 }
 
@@ -240,7 +281,7 @@ async function buildCallSheet(row: ErrandRow, deps: ErrandDeps): Promise<CallShe
 }
 
 async function end(row: ErrandRow, status: "stopped" | "failed", error: string): Promise<void> {
-  if (write(row, { status, error, found: [] })) await trigger("errand.stopped", { link: `/activity/tasks/${encodeURIComponent(row.id)}` }, { personId: row.personId, senderCompanionId: row.companionId });
+  if (write(row, { status, error, found: [] })) await notifyErrand(row, "stopped");
 }
 
 /** The model writes the search text, so check it before it leaves for the web. */
@@ -276,7 +317,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
       write(claimed, { planState: { steps, progress: 0, result: null }, step: "task_step" });
     } else if (claimed.step === "task_step") {
       const state = claimed.planState;
-      if (!state || state.progress >= state.steps.length) { if (write(claimed, { status: "done", step: "finish", result: state?.result ?? "Done." })) await trigger("errand.done", { link: `/activity/tasks/${encodeURIComponent(claimed.id)}` }, { personId: claimed.personId, senderCompanionId: claimed.companionId }); return; }
+      if (!state || state.progress >= state.steps.length) { if (write(claimed, { status: "done", step: "finish", result: state?.result ?? "Done." })) await notifyErrand(claimed, "done"); return; }
       const current = state.steps[state.progress]!;
       let found = claimed.found;
       let result: string;
@@ -285,7 +326,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
         if (work.question?.trim()) {
           const question = work.question.trim().slice(0, 1000);
           if (gateText(claimed.personId, question).gate !== "passed") return end(claimed, "failed", "It could not write a question it can show you.");
-          if (write(claimed, { status: "waiting", question, pendingAnswer: null, waitStartedAt: (deps.now?.() ?? new Date()).toISOString(), planState: { ...state, asked: [...(state.asked ?? []), { question, asked_at: (deps.now?.() ?? new Date()).toISOString(), answer: null, answered_at: null }] } })) await trigger("errand.question", { link: claimed.companionId ? `/companions/${encodeURIComponent(claimed.companionId)}?tab=tasks` : "/companions?tab=tasks" }, { personId: claimed.personId, senderCompanionId: claimed.companionId });
+          if (write(claimed, { status: "waiting", question, pendingAnswer: null, waitStartedAt: (deps.now?.() ?? new Date()).toISOString(), planState: { ...state, asked: [...(state.asked ?? []), { question, asked_at: (deps.now?.() ?? new Date()).toISOString(), answer: null, answered_at: null }] } })) await notifyErrand(claimed, "question");
           return;
         }
         if (work.search) {
@@ -320,7 +361,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
         if (parsed.question?.trim()) {
           const question = parsed.question.trim().slice(0, 1000);
           if (gateText(claimed.personId, question).gate !== "passed") return end(claimed, "failed", "It could not write a question it can show you.");
-          if (write(claimed, { status: "waiting", question, pendingAnswer: null, waitStartedAt: (deps.now?.() ?? new Date()).toISOString(), planState: { ...state, asked: [...(state.asked ?? []), { question, asked_at: (deps.now?.() ?? new Date()).toISOString(), answer: null, answered_at: null }] } })) await trigger("errand.question", { link: claimed.companionId ? `/companions/${encodeURIComponent(claimed.companionId)}?tab=tasks` : "/companions?tab=tasks" }, { personId: claimed.personId, senderCompanionId: claimed.companionId });
+          if (write(claimed, { status: "waiting", question, pendingAnswer: null, waitStartedAt: (deps.now?.() ?? new Date()).toISOString(), planState: { ...state, asked: [...(state.asked ?? []), { question, asked_at: (deps.now?.() ?? new Date()).toISOString(), answer: null, answered_at: null }] } })) await notifyErrand(claimed, "question");
           return;
         }
         result = parsed.result;
@@ -343,7 +384,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
         if (report && gateText(claimed.personId, report).gate !== "passed") return end(claimed, "failed", "It could not write a result it can show you.");
         result = report ?? final.text;
       }
-      if (write(claimed, { status: "done", result, found: sources })) await trigger("errand.done", { link: `/activity/tasks/${encodeURIComponent(claimed.id)}` }, { personId: claimed.personId, senderCompanionId: claimed.companionId });
+      if (write(claimed, { status: "done", result, found: sources })) await notifyErrand(claimed, "done");
     } else if (claimed.step === "look") {
       const searched = await guardedSearch(claimed, claimed.goal, person, deps);
       if (!searched) return;
@@ -360,9 +401,9 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
       if (!choices.length) return end(claimed, "failed", "It could not find a choice it can show you.");
       write(claimed, { choices, step: "ask", question: "Which one should I open?" });
     } else if (claimed.step === "ask") {
-      if (write(claimed, { status: "waiting" })) await trigger("errand.question", { link: claimed.companionId ? `/companions/${encodeURIComponent(claimed.companionId)}?tab=tasks` : "/companions?tab=tasks" }, { personId: claimed.personId, senderCompanionId: claimed.companionId });
+      if (write(claimed, { status: "waiting" })) await notifyErrand(claimed, "question");
     } else if (write(claimed, { status: "done", found: [], callSheet: await buildCallSheet(claimed, deps) })) {
-      await trigger("errand.done", { link: `/activity/tasks/${encodeURIComponent(claimed.id)}` }, { personId: claimed.personId, senderCompanionId: claimed.companionId });
+      await notifyErrand(claimed, "done");
     }
   } catch (error) {
     console.error(`[errands] step ${claimed.step} failed: ${error instanceof Error ? error.message : "unknown"}`);

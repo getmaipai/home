@@ -29,3 +29,24 @@ test("shows waiting, working, and finished feed items in the unified inbox", asy
     expect(view.getByText("Dishwasher fixed")).toBeTruthy();
   } finally { globalThis.fetch = original; }
 });
+
+test("HOME-02: a task started for the family carries a Family badge in the working list, and an ordinary one does not", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = mock((input: RequestInfo | URL) => {
+    const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
+    if (url.includes("/api/notifications/history")) return Promise.resolve(Response.json([]));
+    if (url.includes("/api/activity/seen")) return Promise.resolve(Response.json({ seenAt: new Date().toISOString() }));
+    if (url.includes("/api/activity")) return Promise.resolve(Response.json({ seenAt: null, dot: "none", items: [
+      { id: "errand:a", source: "job", state: "making", title: "Plan the Saturday trip", line: null, href: null, at: new Date().toISOString(), family: true },
+      { id: "errand:b", source: "job", state: "making", title: "Find a kettle", line: null, href: null, at: new Date().toISOString() },
+    ] }));
+    return Promise.resolve(new Response("{}", { status: 200 }));
+  }) as unknown as typeof fetch;
+  try {
+    const view = renderWithQueryClient(<MemoryRouter initialEntries={["/activity"]}><Routes><Route path="/activity" element={<ActivityPage />} /></Routes></MemoryRouter>);
+    await waitFor(() => expect(view.getByText("Plan the Saturday trip")).toBeTruthy());
+    const working = view.getByRole("region", { name: "Working" });
+    expect(working.textContent?.match(/Family/g)?.length).toBe(1);
+    expect(view.getAllByText("Family").length).toBe(1);
+  } finally { globalThis.fetch = original; }
+});

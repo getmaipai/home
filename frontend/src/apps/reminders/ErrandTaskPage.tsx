@@ -45,10 +45,11 @@ export function ErrandTaskPage() {
     <div className="grid gap-5 p-4">
       <div><Button asChild variant="link"><Link to="/activity">{i18n._({ id: "Back to Activity", message: "Back to Activity" })}</Link></Button>
         {task ? <><h1 className="m-0 break-words text-title">{task.goal}</h1><div className="mt-2 flex flex-wrap items-center gap-2"><Badge variant={task.status === "waiting" ? "secondary" : task.status === "failed" ? "destructive" : "outline"}>{i18n._({ id: label(task.status), message: label(task.status) })}</Badge>
+          {task.household && task.household !== "private" ? <Badge variant="secondary">{i18n._({ id: "Family", message: "Family" })}</Badge> : null}
           <span className="text-supporting text-muted-foreground">{i18n._({ id: "Started {when}", message: "Started {when}", values: { when: formatRelative(task.created_at) } })}</span>
-          {task.status === "paused" ? <Button variant="outline" disabled={action.busy} onClick={() => void action.run("resume")}>{i18n._({ id: "Resume", message: "Resume" })}</Button> : null}
-          {(task.status === "working" || task.status === "waiting") ? <Button variant="outline" disabled={action.busy} onClick={() => void action.run("pause")}>{i18n._({ id: "Pause", message: "Pause" })}</Button> : null}
-          {isOpen(task.status) ? <Button variant="outline" disabled={action.busy} onClick={() => setConfirmStop(true)}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null}</div></> : query.isLoading ? <p>{i18n._({ id: "Loading task…", message: "Loading task…" })}</p> : <p>{i18n._({ id: "Task not found", message: "Task not found" })}</p>}
+          {task.can_control !== false && task.status === "paused" ? <Button variant="outline" disabled={action.busy} onClick={() => void action.run("resume")}>{i18n._({ id: "Resume", message: "Resume" })}</Button> : null}
+          {task.can_control !== false && (task.status === "working" || task.status === "waiting") ? <Button variant="outline" disabled={action.busy} onClick={() => void action.run("pause")}>{i18n._({ id: "Pause", message: "Pause" })}</Button> : null}
+          {task.can_control !== false && isOpen(task.status) ? <Button variant="outline" disabled={action.busy} onClick={() => setConfirmStop(true)}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null}</div></> : query.isLoading ? <p>{i18n._({ id: "Loading task…", message: "Loading task…" })}</p> : <p>{i18n._({ id: "Task not found", message: "Task not found" })}</p>}
       </div>
       {task && plan?.length ? <section><h2 className="m-0 text-section font-semibold">{i18n._({ id: "Plan", message: "Plan" })}</h2><ol className="mt-2 grid gap-2 pl-6">{plan.map((step, index) => {
         const doneAt = task.step_times?.[index];

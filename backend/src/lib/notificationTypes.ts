@@ -35,6 +35,9 @@ export interface NotificationType {
    * settings/notificationKeys.ts; a `true` one gets none - there is
    * nothing for a person to turn off. */
   configurable: boolean;
+  /** HOME-02: a notice the household speaks. It carries no companion name or sender, opens with the household's family name when one is set,
+   * and follows each adult's own dial (off mutes it) and quiet hours. */
+  householdVoice?: boolean;
   /** Declaration-only privacy classification. Missing manifest values are
    * normalized to private so no caller can accidentally infer openness. */
   privacy?: boolean;
@@ -527,6 +530,11 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   { id: "errand.question", link: "/companions", level: "time_sensitive", audience: "person", template: "An errand has a question for you.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "errand.done", link: "/reminders", level: "passive", audience: "person", template: "An errand is finished.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "errand.stopped", link: "/reminders", level: "passive", audience: "person", template: "An errand stopped before it finished.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  // HOME-02: the same three things for a task started for the family. Fixed words, no goal or choice (rule 6a); one notice per adult, in the
+  // household's voice (no companion name). `householdVoice` also puts the household dial (`update`) in front of all three.
+  { id: "errand.household_question", link: "/activity", level: "time_sensitive", audience: "person", template: "A family task has a question for you.", configurable: true, defaultChannels: ["in_app"], toast: true, householdVoice: true },
+  { id: "errand.household_done", link: "/activity", level: "passive", audience: "person", template: "A family task is finished.", configurable: true, defaultChannels: ["in_app"], toast: true, householdVoice: true },
+  { id: "errand.household_stopped", link: "/activity", level: "passive", audience: "person", template: "A family task stopped before it finished.", configurable: true, defaultChannels: ["in_app"], toast: true, householdVoice: true },
   { id: "mail.reply_arrived", link: "/chat", level: "passive", audience: "person", template: "A reply came in to a message you sent.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // CALENDAR-CLASH: two timed events on this person's calendar overlap. Fixed words, no title, person or time (rule 6a); the
   // details live in the person's own calendar. `time_sensitive`: a clash is something to resolve soon, not a record for later.

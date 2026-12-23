@@ -466,7 +466,7 @@ msgid "{count} episodes are ready. New ones are prepared as they come out; the r
 msgstr "{count} episodes are ready. New ones are prepared as they come out; the rest play live."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:185
+#: src/shell/pages/ActivityPage.tsx:186
 msgid "{count} failed"
 msgstr "{count} failed"
 
@@ -522,7 +522,7 @@ msgid "{count} rows"
 msgstr "{count} rows"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:185
+#: src/shell/pages/ActivityPage.tsx:186
 msgid "{count} running"
 msgstr "{count} running"
 
@@ -563,7 +563,7 @@ msgstr "{count} voices"
 
 #. js-lingui-explicit-id
 #: src/apps/notes/NotesPage.tsx:167
-#: src/shell/pages/ActivityPage.tsx:185
+#: src/shell/pages/ActivityPage.tsx:186
 msgid "{count} waiting"
 msgstr "{count} waiting"
 
@@ -1977,6 +1977,21 @@ msgid "A fact used here has been forgotten or replaced since."
 msgstr "A fact used here has been forgotten or replaced since."
 
 #. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:37
+msgid "notification.errand.household_question"
+msgstr "A family task has a question for you."
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:38
+msgid "notification.errand.household_done"
+msgstr "A family task is finished."
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:39
+msgid "notification.errand.household_stopped"
+msgstr "A family task stopped before it finished."
+
+#. js-lingui-explicit-id
 #: src/apps/setup/HostTuneStep.tsx:92
 msgid "A few quick changes help the AI run well. All are optional."
 msgstr "A few quick changes help the AI run well. All are optional."
@@ -2644,8 +2659,8 @@ msgstr "Active"
 #: src/shell/coreLabels.ts:21
 #: src/shell/InstallDock.tsx:263
 #: src/shell/InstallDock.tsx:293
-#: src/shell/pages/ActivityPage.tsx:49
-#: src/shell/pages/ActivityPage.tsx:148
+#: src/shell/pages/ActivityPage.tsx:50
+#: src/shell/pages/ActivityPage.tsx:149
 #: src/shell/pages/CompanionsPage.tsx:342
 #: src/shell/pages/CompanionsPage.tsx:344
 msgid "Activity"
@@ -2657,7 +2672,7 @@ msgid "area.Activity"
 msgstr "Activity"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:214
+#: src/shell/pages/ActivityPage.tsx:215
 msgid "Activity could not load. Check that this computer is online, then try again."
 msgstr "Activity could not load. Check that this computer is online, then try again."
 
@@ -2667,7 +2682,7 @@ msgid "setting.ui.activity_seen_at.label"
 msgstr "Activity last seen (advanced)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:179
+#: src/shell/pages/ActivityPage.tsx:180
 msgid "Activity was not cleared"
 msgstr "Activity was not cleared"
 
@@ -4086,8 +4101,8 @@ msgstr "Answer what you said just before you looked at it"
 #. js-lingui-explicit-id
 #: src/apps/setup/TalkCheck.tsx:104
 #: src/apps/setup/TalkCheck.tsx:104
-#: src/shell/pages/ActivityPage.tsx:165
 #: src/shell/pages/ActivityPage.tsx:166
+#: src/shell/pages/ActivityPage.tsx:167
 msgid "Answered"
 msgstr "Answered"
 
@@ -4319,7 +4334,7 @@ msgid "Approve a picture on the first screen before making a talking character."
 msgstr "Approve a picture on the first screen before making a talking character."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:167
+#: src/shell/pages/ActivityPage.tsx:168
 msgid "Approved"
 msgstr "Approved"
 
@@ -5865,8 +5880,8 @@ msgstr "Can use it now"
 #: src/apps/setup/StorageStep.tsx:190
 #: src/shell/ChatWorkspaceCards.tsx:32
 #: src/shell/components/DataTableRowActions.tsx:53
-#: src/shell/pages/ActivityPage.tsx:226
-#: src/shell/pages/ActivityPage.tsx:251
+#: src/shell/pages/ActivityPage.tsx:227
+#: src/shell/pages/ActivityPage.tsx:252
 #: src/shell/pages/ChatPage.tsx:1861
 #: src/shell/pages/ChatPage.tsx:1877
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
@@ -6655,10 +6670,10 @@ msgid "failure.advice.unreachable.next_step"
 msgstr "Check that the MaiPai Stack is running in Repairs."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:179
-#: src/shell/pages/ActivityPage.tsx:192
-#: src/shell/pages/ActivityPage.tsx:204
-#: src/shell/pages/ActivityPage.tsx:207
+#: src/shell/pages/ActivityPage.tsx:180
+#: src/shell/pages/ActivityPage.tsx:193
+#: src/shell/pages/ActivityPage.tsx:205
+#: src/shell/pages/ActivityPage.tsx:208
 msgid "Check that this computer is online, then try again."
 msgstr "Check that this computer is online, then try again."
 
@@ -7236,7 +7251,7 @@ msgid "Choose the part to use"
 msgstr "Choose the part to use"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:223
+#: src/shell/pages/ActivityPage.tsx:224
 msgid "Choose this conversation only, or everything from this sender."
 msgstr "Choose this conversation only, or everything from this sender."
 
@@ -7632,8 +7647,8 @@ msgstr "Clear {name}"
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:444
 #: src/apps/settings/VoiceLibraryBrowser.tsx:204
-#: src/shell/pages/ActivityPage.tsx:149
-#: src/shell/pages/ActivityPage.tsx:252
+#: src/shell/pages/ActivityPage.tsx:150
+#: src/shell/pages/ActivityPage.tsx:253
 #: src/shell/pages/StoragePage.tsx:231
 #: src/shell/pages/StoragePage.tsx:241
 msgid "Clear all"
@@ -7645,7 +7660,7 @@ msgid "Clear All"
 msgstr "Clear All"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:247
+#: src/shell/pages/ActivityPage.tsx:248
 msgid "Clear all finished activity?"
 msgstr "Clear all finished activity?"
 
@@ -7706,7 +7721,7 @@ msgid "Clear the search"
 msgstr "Clear the search"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:27
+#: src/shell/pages/ActivityPage.tsx:28
 msgid "Clear this"
 msgstr "Clear this"
 
@@ -8543,7 +8558,7 @@ msgid "setting.household.conversation_retention_days.label"
 msgstr "Conversation history retention"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:195
+#: src/shell/pages/ActivityPage.tsx:196
 msgid "Conversation muted"
 msgstr "Conversation muted"
 
@@ -9044,12 +9059,12 @@ msgstr "Could not export those memories. Check your connection and try again."
 #: src/shell/activityRows.tsx:17
 #: src/shell/InstallDock.tsx:259
 #: src/shell/InstallDock.tsx:314
-#: src/shell/pages/ActivityPage.tsx:172
-#: src/shell/pages/ActivityPage.tsx:179
-#: src/shell/pages/ActivityPage.tsx:182
-#: src/shell/pages/ActivityPage.tsx:192
-#: src/shell/pages/ActivityPage.tsx:204
-#: src/shell/pages/ActivityPage.tsx:207
+#: src/shell/pages/ActivityPage.tsx:173
+#: src/shell/pages/ActivityPage.tsx:180
+#: src/shell/pages/ActivityPage.tsx:183
+#: src/shell/pages/ActivityPage.tsx:193
+#: src/shell/pages/ActivityPage.tsx:205
+#: src/shell/pages/ActivityPage.tsx:208
 #: src/shell/pages/HouseholdApprovals.tsx:47
 #: src/shell/pages/musicSongStatus.tsx:37
 msgid "Could not finish"
@@ -11215,7 +11230,7 @@ msgstr "Demo mode"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/FeatureAccess.tsx:98
-#: src/shell/pages/ActivityPage.tsx:167
+#: src/shell/pages/ActivityPage.tsx:168
 msgid "Denied"
 msgstr "Denied"
 
@@ -11721,11 +11736,11 @@ msgstr "Don't notify me about shares from"
 #: src/shell/activityRows.tsx:15
 #: src/shell/AlarmRinger.tsx:60
 #: src/shell/InstallDock.tsx:259
-#: src/shell/pages/ActivityPage.tsx:172
-#: src/shell/pages/ActivityPage.tsx:189
-#: src/shell/pages/ActivityPage.tsx:195
-#: src/shell/pages/ActivityPage.tsx:198
-#: src/shell/pages/ActivityPage.tsx:201
+#: src/shell/pages/ActivityPage.tsx:173
+#: src/shell/pages/ActivityPage.tsx:190
+#: src/shell/pages/ActivityPage.tsx:196
+#: src/shell/pages/ActivityPage.tsx:199
+#: src/shell/pages/ActivityPage.tsx:202
 #: src/shell/pages/AllAppsPage.tsx:118
 #: src/shell/pages/ChatPage.tsx:1592
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:97
@@ -11941,12 +11956,12 @@ msgid "Draft · needs a portrait"
 msgstr "Draft · needs a portrait"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:27
+#: src/shell/pages/ActivityPage.tsx:28
 msgid "Draft a reply"
 msgstr "Draft a reply"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:27
+#: src/shell/pages/ActivityPage.tsx:28
 msgid "Draft a reply: {item}"
 msgstr "Draft a reply: {item}"
 
@@ -12099,7 +12114,7 @@ msgid "Each take is a different song from the same words."
 msgstr "Each take is a different song from the same words."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:42
+#: src/shell/pages/ActivityPage.tsx:43
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:40
 #: src/shell/pages/settings/RuntimeSkillHistory.tsx:36
 msgid "Earlier"
@@ -13089,8 +13104,10 @@ msgid "Falling"
 msgstr "Falling"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:48
 #: src/shell/coreLabels.ts:9
 #: src/shell/pageHeaderTitle.tsx:97
+#: src/shell/pages/ActivityPage.tsx:28
 #: src/shell/pages/FamilyPage.tsx:23
 #: src/shell/pages/FamilyPage.tsx:47
 msgid "Family"
@@ -13451,8 +13468,8 @@ msgstr "Finish your character on the first screen before making animations."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:35
-#: src/shell/pages/ActivityPage.tsx:169
 #: src/shell/pages/ActivityPage.tsx:170
+#: src/shell/pages/ActivityPage.tsx:171
 #: src/shell/pages/CompanionsPage.tsx:324
 #: src/shell/pages/CompanionsPage.tsx:339
 #: src/shell/workStateWords.ts:18
@@ -13634,7 +13651,7 @@ msgid "setting.robot.follow_reactions.label"
 msgstr "Follow what you react to"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:198
+#: src/shell/pages/ActivityPage.tsx:199
 msgid "Follow-ups are off"
 msgstr "Follow-ups are off"
 
@@ -14776,7 +14793,7 @@ msgid "Good morning, {displayName}"
 msgstr "Good morning, {displayName}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:184
+#: src/shell/pages/ActivityPage.tsx:185
 #: src/shell/pages/MadePage.tsx:36
 msgid "Good to know"
 msgstr "Good to know"
@@ -14810,7 +14827,7 @@ msgstr "got a request it could not use"
 #. js-lingui-explicit-id
 #: src/apps/settings/AiMigrationNotice.tsx:32
 #: src/shell/incognitoContext.tsx:63
-#: src/shell/pages/ActivityPage.tsx:201
+#: src/shell/pages/ActivityPage.tsx:202
 msgid "Got it"
 msgstr "Got it"
 
@@ -15516,7 +15533,7 @@ msgid "Home could not change this download. Check the Home connection, then try 
 msgstr "Home could not change this download. Check the Home connection, then try again."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:38
+#: ../backend/src/lib/notificationCopy.ts:41
 msgid "notification.proactive.check_failed"
 msgstr "Home could not check {mailbox}. Open Settings, then Accounts, and sign in to it again."
 
@@ -16212,7 +16229,7 @@ msgid "Household"
 msgstr "Household"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:184
+#: src/shell/pages/ActivityPage.tsx:185
 msgid "Household activity"
 msgstr "Household activity"
 
@@ -17200,8 +17217,8 @@ msgid "Inbound connections"
 msgstr "Inbound connections"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:151
 #: src/shell/pages/ActivityPage.tsx:152
+#: src/shell/pages/ActivityPage.tsx:153
 msgid "Inbox"
 msgstr "Inbox"
 
@@ -17604,7 +17621,7 @@ msgid "It is shared with everyone in the home."
 msgstr "It is shared with everyone in the home."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:182
+#: src/shell/pages/ActivityPage.tsx:183
 msgid "It may have finished already. Refresh the page and try again."
 msgstr "It may have finished already. Refresh the page and try again."
 
@@ -17629,7 +17646,7 @@ msgid "It stops at once and needs a new code to connect again."
 msgstr "It stops at once and needs a new code to connect again."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:76
+#: src/apps/reminders/ErrandTaskPage.tsx:77
 msgid "It stops where it is. The pages it read are not kept."
 msgstr "It stops where it is. The pages it read are not kept."
 
@@ -17849,8 +17866,8 @@ msgid "setting.storage.library.generated.mode.help"
 msgstr "Keep generated, or warn when total storage is full. After a day, remove the oldest unpinned items Home made. Pinned items always stay."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:79
-#: src/shell/pages/ActivityPage.tsx:239
+#: src/apps/reminders/ErrandTaskPage.tsx:80
+#: src/shell/pages/ActivityPage.tsx:240
 msgid "Keep going"
 msgstr "Keep going"
 
@@ -19577,7 +19594,7 @@ msgstr "Loading {name}"
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:401
-#: src/shell/pages/ActivityPage.tsx:215
+#: src/shell/pages/ActivityPage.tsx:216
 msgid "Loading activity"
 msgstr "Loading activity"
 
@@ -19882,7 +19899,7 @@ msgid "Loading synths"
 msgstr "Loading synths"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:51
+#: src/apps/reminders/ErrandTaskPage.tsx:52
 msgid "Loading task…"
 msgstr "Loading task…"
 
@@ -22369,7 +22386,7 @@ msgstr "mute"
 #. js-lingui-explicit-id
 #: src/shell/music/MusicPendingBar.tsx:35
 #: src/shell/music/MusicPlayerBar.tsx:160
-#: src/shell/pages/ActivityPage.tsx:27
+#: src/shell/pages/ActivityPage.tsx:28
 msgid "Mute"
 msgstr "Mute"
 
@@ -22386,12 +22403,12 @@ msgid "Mute or unmute"
 msgstr "Mute or unmute"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:27
+#: src/shell/pages/ActivityPage.tsx:28
 msgid "Mute this conversation"
 msgstr "Mute this conversation"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:27
+#: src/shell/pages/ActivityPage.tsx:28
 msgid "Mute this sender"
 msgstr "Mute this sender"
 
@@ -22727,8 +22744,8 @@ msgstr "Needs setup"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:59
-#: src/shell/pages/ActivityPage.tsx:154
 #: src/shell/pages/ActivityPage.tsx:155
+#: src/shell/pages/ActivityPage.tsx:156
 #: src/shell/pages/ChatPage.tsx:1591
 #: src/shell/pages/CompanionsPage.tsx:344
 #: src/shell/pages/CompanionsPage.tsx:347
@@ -24396,7 +24413,7 @@ msgid "Notes key. "
 msgstr "Notes key. "
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:167
+#: src/shell/pages/ActivityPage.tsx:168
 msgid "Nothing answered in the last 7 days."
 msgstr "Nothing answered in the last 7 days."
 
@@ -24411,7 +24428,7 @@ msgid "Nothing can be cleared right now."
 msgstr "Nothing can be cleared right now."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:171
+#: src/shell/pages/ActivityPage.tsx:172
 msgid "Nothing finished yet."
 msgstr "Nothing finished yet."
 
@@ -24468,7 +24485,7 @@ msgstr "Nothing is running or waiting."
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:88
 #: src/shell/ActivityBell.tsx:128
-#: src/shell/pages/ActivityPage.tsx:163
+#: src/shell/pages/ActivityPage.tsx:164
 #: src/shell/pages/CompanionsPage.tsx:347
 msgid "Nothing is running."
 msgstr "Nothing is running."
@@ -24504,8 +24521,8 @@ msgid "Nothing needs clearing. No picture was locked by Home on its own."
 msgstr "Nothing needs clearing. No picture was locked by Home on its own."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:153
-#: src/shell/pages/ActivityPage.tsx:156
+#: src/shell/pages/ActivityPage.tsx:154
+#: src/shell/pages/ActivityPage.tsx:157
 #: src/shell/pages/CompanionsPage.tsx:347
 msgid "Nothing needs you right now."
 msgstr "Nothing needs you right now."
@@ -25651,8 +25668,8 @@ msgstr "Only you can use this skill."
 #: src/shell/InstallDock.tsx:360
 #: src/shell/library/LibraryItems.tsx:44
 #: src/shell/library/useSaveAsCharacter.tsx:63
-#: src/shell/pages/ActivityPage.tsx:158
-#: src/shell/pages/ActivityPage.tsx:172
+#: src/shell/pages/ActivityPage.tsx:159
+#: src/shell/pages/ActivityPage.tsx:173
 #: src/shell/pages/dashboard/HomeHero.tsx:22
 #: src/shell/pages/FilesPage.tsx:414
 #: src/shell/pages/MadePage.tsx:41
@@ -25718,7 +25735,7 @@ msgid "setting.coding.legacy_redirect.label"
 msgstr "Open coding work in chat"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:27
+#: src/shell/pages/ActivityPage.tsx:28
 msgid "Open conversation"
 msgstr "Open conversation"
 
@@ -25831,7 +25848,7 @@ msgid "Open result"
 msgstr "Open result"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:69
+#: src/apps/reminders/ErrandTaskPage.tsx:70
 msgid "Open selected source"
 msgstr "Open selected source"
 
@@ -26366,7 +26383,7 @@ msgstr "Paul"
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:57
 #: src/apps/reminders/ErrandsView.tsx:50
-#: src/apps/reminders/ErrandTaskPage.tsx:50
+#: src/apps/reminders/ErrandTaskPage.tsx:51
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
 #: src/apps/scheduled/ScheduledPage.tsx:45
@@ -27281,7 +27298,7 @@ msgstr "Plain-language health and medicine pages from the US National Library of
 #: src/apps/chat/ChatThread.tsx:350
 #: src/apps/code/SessionTabs.tsx:106
 #: src/apps/code/useCodingPanel.tsx:34
-#: src/apps/reminders/ErrandTaskPage.tsx:53
+#: src/apps/reminders/ErrandTaskPage.tsx:54
 msgid "Plan"
 msgstr "Plan"
 
@@ -27970,7 +27987,7 @@ msgid "setting.chat.kv_cache_override.option_label.quantized"
 msgstr "Quantized"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:58
+#: src/apps/reminders/ErrandTaskPage.tsx:59
 msgid "Questions"
 msgstr "Questions"
 
@@ -29493,7 +29510,7 @@ msgid "Restyle strength"
 msgstr "Restyle strength"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:68
+#: src/apps/reminders/ErrandTaskPage.tsx:69
 msgid "Result"
 msgstr "Result"
 
@@ -29508,7 +29525,7 @@ msgstr "Results copied."
 #: src/apps/code/CodeThread.tsx:232
 #: src/apps/code/CodeThread.tsx:265
 #: src/apps/reminders/ErrandsView.tsx:51
-#: src/apps/reminders/ErrandTaskPage.tsx:49
+#: src/apps/reminders/ErrandTaskPage.tsx:50
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
 #: src/apps/scheduled/ScheduledPage.tsx:45
@@ -31398,7 +31415,7 @@ msgid "Semitones, -12 to 12. A negative number lowers the voice."
 msgstr "Semitones, -12 to 12. A negative number lowers the voice."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:65
+#: src/apps/reminders/ErrandTaskPage.tsx:66
 #: src/shell/ChatWorkspaceCards.tsx:28
 #: src/shell/library/LibraryViewer.tsx:210
 #: src/shell/library/LibraryViewer.tsx:210
@@ -31477,7 +31494,7 @@ msgid "setting.notifications.timer.done.bark.label"
 msgstr "Send timer.done to Bark"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:189
+#: src/shell/pages/ActivityPage.tsx:190
 msgid "Sender muted"
 msgstr "Sender muted"
 
@@ -31599,12 +31616,12 @@ msgid "Set a ratio above 1 or some make-up gain in the Compressor panel first."
 msgstr "Set a ratio above 1 or some make-up gain in the Compressor panel first."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:27
+#: src/shell/pages/ActivityPage.tsx:28
 msgid "Set a reminder"
 msgstr "Set a reminder"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:27
+#: src/shell/pages/ActivityPage.tsx:28
 msgid "Set a reminder: {item}"
 msgstr "Set a reminder: {item}"
 
@@ -33443,7 +33460,7 @@ msgid "Source"
 msgstr "Source"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:57
+#: src/apps/reminders/ErrandTaskPage.tsx:58
 msgid "Sources"
 msgstr "Sources"
 
@@ -33985,7 +34002,7 @@ msgid "Started {count, plural, one {# second} other {# seconds}} ago"
 msgstr "Started {count, plural, one {# second} other {# seconds}} ago"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:48
+#: src/apps/reminders/ErrandTaskPage.tsx:49
 msgid "Started {when}"
 msgstr "Started {when}"
 
@@ -34246,7 +34263,7 @@ msgstr "Stone"
 #: src/apps/chat/guidedSessionChip.tsx:60
 #: src/apps/clock/StopwatchTab.tsx:66
 #: src/apps/code/SessionView.tsx:188
-#: src/apps/reminders/ErrandTaskPage.tsx:51
+#: src/apps/reminders/ErrandTaskPage.tsx:52
 #: src/apps/settings/PronunciationsEditor.tsx:68
 #: src/apps/settings/StackChanInstallDialog.tsx:146
 #: src/apps/settings/VoiceBrowserSection.tsx:99
@@ -34254,8 +34271,8 @@ msgstr "Stone"
 #: src/apps/settings/VoiceManagerSection.tsx:124
 #: src/shell/ChatWorkspaceControls.tsx:44
 #: src/shell/InstallDock.tsx:293
-#: src/shell/pages/ActivityPage.tsx:27
-#: src/shell/pages/ActivityPage.tsx:240
+#: src/shell/pages/ActivityPage.tsx:28
+#: src/shell/pages/ActivityPage.tsx:241
 #: src/shell/pages/companionFlow/AnimateStep.tsx:139
 #: src/shell/pages/companionFlow/AnimateStep.tsx:148
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:310
@@ -34310,7 +34327,7 @@ msgid "Stop all on {computer}"
 msgstr "Stop all on {computer}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:27
+#: src/shell/pages/ActivityPage.tsx:28
 msgid "Stop asking about this"
 msgstr "Stop asking about this"
 
@@ -34342,12 +34359,12 @@ msgid "Stop recording"
 msgstr "Stop recording"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:80
+#: src/apps/reminders/ErrandTaskPage.tsx:81
 msgid "Stop task"
 msgstr "Stop task"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:222
+#: src/shell/pages/ActivityPage.tsx:223
 msgid "Stop these reply alerts?"
 msgstr "Stop these reply alerts?"
 
@@ -34357,12 +34374,12 @@ msgid "Stop this robot's installation."
 msgstr "Stop this robot's installation."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:75
+#: src/apps/reminders/ErrandTaskPage.tsx:76
 msgid "Stop this task?"
 msgstr "Stop this task?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:235
+#: src/shell/pages/ActivityPage.tsx:236
 msgid "Stop this work?"
 msgstr "Stop this work?"
 
@@ -34937,7 +34954,7 @@ msgid "Task list"
 msgstr "Task list"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:51
+#: src/apps/reminders/ErrandTaskPage.tsx:52
 msgid "Task not found"
 msgstr "Task not found"
 
@@ -35438,7 +35455,7 @@ msgid "that device"
 msgstr "that device"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:204
+#: src/shell/pages/ActivityPage.tsx:205
 msgid "That did not save"
 msgstr "That did not save"
 
@@ -36249,7 +36266,7 @@ msgid "The contact sheet could not be made. Check that Home is running, then try
 msgstr "The contact sheet could not be made. Check that Home is running, then try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:207
+#: src/shell/pages/ActivityPage.tsx:208
 msgid "The conversation was not muted"
 msgstr "The conversation was not muted"
 
@@ -37146,7 +37163,7 @@ msgid "The seed is a whole number from 1 up, or leave it empty."
 msgstr "The seed is a whole number from 1 up, or leave it empty."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:192
+#: src/shell/pages/ActivityPage.tsx:193
 msgid "The sender was not muted"
 msgstr "The sender was not muted"
 
@@ -37498,7 +37515,7 @@ msgid "The weather needs a Home location."
 msgstr "The weather needs a Home location."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:182
+#: src/shell/pages/ActivityPage.tsx:183
 msgid "The work was not stopped"
 msgstr "The work was not stopped"
 
@@ -37779,7 +37796,7 @@ msgid "This computer offers no folder yet. Add one in the helper's window on tha
 msgstr "This computer offers no folder yet. Add one in the helper's window on that computer, then connect it."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:227
+#: src/shell/pages/ActivityPage.tsx:228
 msgid "This conversation"
 msgstr "This conversation"
 
@@ -37924,7 +37941,7 @@ msgid "This note has changes that are not saved. Leaving now throws them away."
 msgstr "This note has changes that are not saved. Leaving now throws them away."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:248
+#: src/shell/pages/ActivityPage.tsx:249
 msgid "This only removes the list. Your pictures, videos and songs stay where they are."
 msgstr "This only removes the list. Your pictures, videos and songs stay where they are."
 
@@ -38059,7 +38076,7 @@ msgid "This role requires a PIN or password. Enter one above, then try again."
 msgstr "This role requires a PIN or password. Enter one above, then try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:228
+#: src/shell/pages/ActivityPage.tsx:229
 msgid "This sender"
 msgstr "This sender"
 
@@ -38942,7 +38959,7 @@ msgid "setting.news.shelf.enabled.help"
 msgstr "Turn the household news shelf on or off."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:27
+#: src/shell/pages/ActivityPage.tsx:28
 msgid "Turn these off"
 msgstr "Turn these off"
 
@@ -39097,7 +39114,7 @@ msgid "Two computers"
 msgstr "Two computers"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:37
+#: ../backend/src/lib/notificationCopy.ts:40
 msgid "notification.calendar.clash"
 msgstr "Two things on your calendar overlap."
 
@@ -39193,7 +39210,7 @@ msgid "Type what you want said. Add a tag like [sighs] where the voice should."
 msgstr "Type what you want said. Add a tag like [sighs] where the voice should."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:64
+#: src/apps/reminders/ErrandTaskPage.tsx:65
 msgid "Type your answer"
 msgstr "Type your answer"
 
@@ -40559,7 +40576,7 @@ msgstr "Wait for the end of a sentence before replying"
 
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:13
-#: src/shell/pages/ActivityPage.tsx:158
+#: src/shell/pages/ActivityPage.tsx:159
 #: src/shell/pages/HouseholdApprovals.tsx:42
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/status/StatusComponents.tsx:159
@@ -41011,7 +41028,7 @@ msgid "area.What is doing the work behind the scenes?"
 msgstr "What is doing the work behind the scenes?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:236
+#: src/shell/pages/ActivityPage.tsx:237
 msgid "What is done so far is lost."
 msgstr "What is done so far is lost."
 
@@ -42017,8 +42034,8 @@ msgstr "Worked for {seconds, plural, one {# second} other {# seconds}}, {steps, 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:58
 #: src/apps/settings/CodingSettings.tsx:75
-#: src/shell/pages/ActivityPage.tsx:161
 #: src/shell/pages/ActivityPage.tsx:162
+#: src/shell/pages/ActivityPage.tsx:163
 #: src/shell/pages/ChatPage.tsx:1590
 #: src/shell/pages/CompanionsPage.tsx:324
 #: src/shell/pages/CompanionsPage.tsx:339
@@ -42421,7 +42438,7 @@ msgid "api.error.upload_too_many"
 msgstr "You already have three uploads running. Finish or cancel one, then try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:167
+#: src/shell/pages/ActivityPage.tsx:168
 msgid "You answered {summary}"
 msgstr "You answered {summary}"
 
@@ -42656,12 +42673,12 @@ msgid "You were signed out. Sign in again to continue."
 msgstr "You were signed out. Sign in again to continue."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:195
+#: src/shell/pages/ActivityPage.tsx:196
 msgid "You will not get reply alerts for this conversation. You can change the muted conversations list in Settings."
 msgstr "You will not get reply alerts for this conversation. You can change the muted conversations list in Settings."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:189
+#: src/shell/pages/ActivityPage.tsx:190
 msgid "You will not get reply alerts from them. You can change the muted senders list in Settings."
 msgstr "You will not get reply alerts from them. You can change the muted senders list in Settings."
 
@@ -42696,7 +42713,7 @@ msgid "Your AI"
 msgstr "Your AI"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandTaskPage.tsx:64
+#: src/apps/reminders/ErrandTaskPage.tsx:65
 #: src/shell/ChatWorkspaceCards.tsx:28
 msgid "Your answer"
 msgstr "Your answer"
@@ -42802,12 +42819,12 @@ msgid "setting.notifications.read_aloud.help"
 msgstr "Your companion can say a short notice out loud on the screen or robot you used last. Never while you are talking, in quiet hours, or more than 3 times in 10 minutes."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:201
+#: src/shell/pages/ActivityPage.tsx:202
 msgid "Your companion will not ask about that again."
 msgstr "Your companion will not ask about that again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:198
+#: src/shell/pages/ActivityPage.tsx:199
 msgid "Your companion will not ask how things are going. You can turn them back on in Settings, under Notifications."
 msgstr "Your companion will not ask how things are going. You can turn them back on in Settings, under Notifications."
 
@@ -42920,7 +42937,7 @@ msgstr "Your folder is back the way it was."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:50
-#: src/shell/pages/ActivityPage.tsx:148
+#: src/shell/pages/ActivityPage.tsx:149
 #: src/shell/pages/MadePage.tsx:32
 msgid "Your Home"
 msgstr "Your Home"

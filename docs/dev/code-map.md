@@ -951,7 +951,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/engineStructuredState.ts` | structuredProof, setStructuredProof, structuredAllowed, __resetStructuredProofForTests |
 | `backend/src/lib/entities.ts` | toEntity, listEntities, getEntity, createEntity, confirmTransition, updateEntity |
 | `backend/src/lib/episodes.ts` | replyIsAnAnswer, recordEpisodes, embedPendingEpisodes, deleteEpisodesForTurns, deleteEpisodesForPerson, listEpisodes |
-| `backend/src/lib/errands/errand.ts` | MAX_OPEN_ERRANDS, cleanPhone, realDeps, listErrands, isOpen, createErrand |
+| `backend/src/lib/errands/errand.ts` | MAX_OPEN_ERRANDS, cleanPhone, realDeps, listErrands, readableErrand, listVisibleErrands |
 | `backend/src/lib/errands/houseStep.ts` | NEEDS_CARD_LINE, runHouseStep |
 | `backend/src/lib/faceModelPins.ts` | SFACE_MODEL_ID, SFACE_SHA256, SFACE_DIM |
 | `backend/src/lib/factoryReset.ts` | FACTORY_RESET_CONFIRMATION_PHRASE, stageFactoryReset, pendingFactoryReset, cancelPendingFactoryReset, applyPendingFactoryReset |

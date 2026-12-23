@@ -4,7 +4,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
-import { answerErrand, answerTaskQuestion, cancelErrand, createErrand, isOpen, listErrands } from "@/lib/errands/errand";
+import { answerErrand, answerTaskQuestion, cancelErrand, createErrand, isOpen, listVisibleErrands, readableErrand, canControlErrand } from "@/lib/errands/errand";
 import { cancelTurnSchedule, createTurnSchedule, findOwnTurnSchedule, listTurnSchedules, setTurnSchedulePaused, updateTurnSchedule } from "@/lib/schedules/turnSchedules";
 import { confirmWatch, createWatch, listWatches, removeWatch } from "@/lib/priceWatch/watch";
 import { freshMediaPresence, ownScreens, playOnScreen } from "@/lib/handoff";
@@ -43,7 +43,7 @@ const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_
 const READS: ReadonlySet<string> = new Set(["status", "rules_list", "schedule_list", "tracker_list"]);
 
 export type AssistantArgs = {
-  action?: string; goal?: string; id?: string; choice?: number; answer?: string; text?: string; at?: string; time?: string; days?: number[];
+  action?: string; goal?: string; household?: string; id?: string; choice?: number; answer?: string; text?: string; at?: string; time?: string; days?: number[];
   url?: string; below?: number; label?: string; screen?: string; rule?: string; value?: string; paused?: boolean; match?: string; message?: string;
   /** watch_create: the draft the model has just told the person about. */
   title?: string; what_to_check?: string; source?: string; about?: string; from?: string | null; every_hours?: number; daily_cap?: number;
@@ -66,7 +66,7 @@ export function assistantToolSpec(): ToolSpec {
   return {
     id: ASSISTANT_TOOL_ID,
     description:
-      "Only for these, not for anything you can answer or do now: an errand to keep looking into over time (errand_start goal; errand_answer id with choice or free-text answer), a request to run later or repeatedly (task_add text, at or time days 0=Sunday), " +
+      "Only for these, not for anything you can answer or do now: an errand to keep looking into over time (errand_start goal; household adults when the person says it is for the family, so every adult can see and answer it, or family when the children may read it too; errand_answer id with choice or free-text answer), a request to run later or repeatedly (task_add text, at or time days 0=Sunday), " +
       "changing or holding one of your scheduled messages (schedule_list shows them; schedule_update with id or match, a part of its words, and message, time, days or paused true or false; or task_update, task_pause by id), " +
       "a price watch (watch_add url below; watch_confirm id), or a personal mail/calendar watch from the person's exact request (watch_words text; then personal_watch_confirm id), listed by status and stopped with personal_watch_stop id; " +
       "a mail or calendar watch with its own title, sentence and schedule (watch_create title, what_to_check, source mail or calendar, about, from, every_hours 1 to 24, daily_cap; say the draft in your answer first; Home asks the person before it saves); " +
@@ -78,7 +78,7 @@ export function assistantToolSpec(): ToolSpec {
       required: ["action"],
       properties: {
         action: { type: "string", enum: [...ACTIONS] },
-        goal: { type: "string" }, id: { type: "string" }, choice: { type: "integer" }, answer: { type: "string" }, text: { type: "string" }, at: { type: "string" },
+        goal: { type: "string" }, household: { type: "string", enum: ["adults", "family"] }, id: { type: "string" }, choice: { type: "integer" }, answer: { type: "string" }, text: { type: "string" }, at: { type: "string" },
         time: { type: "string" }, days: { type: "array", items: { type: "integer" } }, url: { type: "string" }, below: { type: "number" },
         label: { type: "string" }, screen: { type: "string" }, rule: { type: "string" }, value: { type: "string" }, paused: { type: "boolean" }, match: { type: "string" }, message: { type: "string" },
         title: { type: "string" }, what_to_check: { type: "string" }, source: { type: "string", enum: ["mail", "calendar"] }, about: { type: "string" }, from: { type: ["string", "null"] }, every_hours: { type: "integer" }, daily_cap: { type: "integer" },
@@ -109,8 +109,8 @@ function plainRules(actor: PersonRow): WrittenRule[] {
 function confirmPrompt(actor: PersonRow, args: AssistantArgs): string | null {
   const id = args.id ?? "";
   if (args.action === "errand_stop") {
-    const row = listErrands(actor.id).find((item) => item.id === id && isOpen(item.status));
-    return row ? `Stop the errand "${row.goal}"?` : null;
+    const row = readableErrand(actor.id, id);
+    return row && isOpen(row.status) && canControlErrand(actor.id, row) ? `Stop the errand "${row.goal}"?` : null;
   }
   if (args.action === "task_stop") {
     const row = listTurnSchedules(actor.id).find((item) => item.id === id);
@@ -206,7 +206,7 @@ function scheduleLine(row: { id: string; text: string; state: string; next_run: 
 
 function statusText(personId: string): string {
   const lines = [
-    ...listErrands(personId).filter((row) => isOpen(row.status)).map((row) => `errand ${row.id}: "${row.goal}" (${row.status}${row.question ? `; asking: ${row.question} ${row.choices.map((c, i) => `${i}: ${c.title}`).join(", ")}` : ""})`),
+    ...listVisibleErrands(personId).filter((row) => isOpen(row.status)).map((row) => `errand ${row.id}: "${row.goal}" (${row.visibility === "private" ? "" : "family task, "}${row.status}${row.question ? `; asking: ${row.question} ${row.choices.map((c, i) => `${i}: ${c.title}`).join(", ")}` : ""})`),
     ...listTurnSchedules(personId).filter((row) => row.state === "active").map((row) => `scheduled task ${row.id}: "${row.text}"${row.next_run ? `, next ${row.next_run}` : ""}`),
     ...listWatches(personId).map((row) => `price watch ${row.id}: ${row.label ?? row.url}, at ${row.below} or less (${row.status})`),
     ...listPersonalWatches(personId).filter((row) => row.status === "active").map((row) => `personal ${row.source} watch ${row.id}: ${row.about} (${row.status})`),
@@ -220,7 +220,7 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
   switch (args.action) {
     case "status": return statusText(actor.id);
     case "errand_start": {
-      const row = await createErrand(actor.id, (args.goal ?? "").trim().slice(0, 500), companionId);
+      const row = await createErrand(actor.id, (args.goal ?? "").trim().slice(0, 500), companionId, args.household === "adults" || args.household === "family" ? args.household : "private");
       if (!args.goal?.trim()) return fail("there is no goal to work on");
       if (row === "refused") return fail("Home can't take that on");
       if (row === "full") return fail("there are already 10 errands open");

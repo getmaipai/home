@@ -50,7 +50,7 @@ export type McpConnectorView = { id: string; name: string; enabled: boolean; tra
 export type McpConnectorPreset = { key: string; name: string; launch: "supervised_stdio" | "http"; read_only: boolean; advanced: boolean; admin_only: boolean; installed: boolean; tool_allowlist: string[] };
 export type TurnSchedule = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id?: string | null; companion_id?: string | null };
 export type TurnSchedules = { tasks: TurnSchedule[]; can_run: boolean };
-export type Errand = { id: string; goal: string; status: "working" | "waiting" | "paused" | "done" | "stopped" | "failed"; step: "look" | "compare" | "ask" | "finish"; plan: string[] | null; plan_progress: number | null; result: string | null; question: string | null; choices: { title: string; detail?: string; url: string }[]; sources: { title: string; url: string }[]; link: string | null; error: string | null; call_sheet: { phone: string | null; tel: string | null; hours: string; script: string; outcome: string | null } | null; created_at: string; companion_id?: string | null; step_times?: (string | null)[]; questions?: { question: string; asked_at: string; answer: string | null; answered_at: string | null }[]; step_actions?: { step: number; line: string; read_back: string }[]; updated_at?: string };
+export type Errand = { id: string; goal: string; status: "working" | "waiting" | "paused" | "done" | "stopped" | "failed"; step: "look" | "compare" | "ask" | "finish"; plan: string[] | null; plan_progress: number | null; result: string | null; question: string | null; choices: { title: string; detail?: string; url: string }[]; sources: { title: string; url: string }[]; link: string | null; error: string | null; call_sheet: { phone: string | null; tel: string | null; hours: string; script: string; outcome: string | null } | null; created_at: string; companion_id?: string | null; household?: "private" | "adults" | "family"; mine?: boolean; can_control?: boolean; step_times?: (string | null)[]; questions?: { question: string; asked_at: string; answer: string | null; answered_at: string | null }[]; step_actions?: { step: number; line: string; read_back: string }[]; updated_at?: string };
 export type PriceWatch = { id: string; url: string; label: string | null; below: number; currency: string | null; status: "confirming" | "watching" | "reached" | "stuck"; paused: boolean; price: number | null; checked_at: string | null; error: string | null; companion_id?: string | null };
 export type RoutineEntry = { title: string; message: string; days: string[]; time: string; person?: string; kind: "reminder" | "turn"; date?: string; check_date?: boolean };
 export type RoutineDraft = { entries: RoutineEntry[]; warnings: string[] };
@@ -1234,6 +1234,8 @@ export interface ActivityItemView {
   thumbnailUrl?: string | null;
   at: string;
   companion?: { name: string; companion_id: string } | null;
+  /** HOME-02: started for the family; each adult it concerns sees the Family badge. */
+  family?: boolean;
   conversationId?: string;
   turnId?: string;
 }
@@ -1349,7 +1351,7 @@ export const api = {
   createNote: (note: { title: string; body: string; vault: "person" | "household" }) => request<{ id: string; hash: string }>("/api/notes", { method: "POST", body: JSON.stringify(note) }),
   errands: () => request<Errand[]>("/api/errands"),
   errand: (id: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}`),
-  createErrand: (goal: string) => request<Errand>("/api/errands", { method: "POST", body: JSON.stringify({ goal }) }),
+  createErrand: (goal: string, household?: "adults" | "family") => request<Errand>("/api/errands", { method: "POST", body: JSON.stringify(household ? { goal, household } : { goal }) }),
   answerErrand: (id: string, choice: number) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/answer`, { method: "POST", body: JSON.stringify({ choice }) }),
   answerTask: (id: string, answer: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/answer`, { method: "POST", body: JSON.stringify({ answer }) }),
   errandOutcome: (id: string, outcome: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/outcome`, { method: "POST", body: JSON.stringify({ outcome }) }),

@@ -2,7 +2,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { isAdultRole } from "@/lib/audience";
-import { answerErrand, answerTaskQuestion, cancelErrand, createErrand, listErrands, pauseErrand, recordCallOutcome, resumeErrand, type ErrandRow } from "@/lib/errands/errand";
+import { answerErrand, answerTaskQuestion, cancelErrand, createErrand, canControlErrand, listErrands, pauseErrand, readableErrand, recordCallOutcome, resumeErrand, type ErrandRow } from "@/lib/errands/errand";
 import { LIVE_PERSONA_IDS } from "@/lib/personaIds";
 
 export const errandRoutes = apiRouter();
@@ -23,12 +23,18 @@ const rowSchema = z.object({
   created_at: z.string(),
   call_sheet: z.object({ phone: z.string().nullable(), tel: z.string().nullable(), hours: z.string(), script: z.string(), outcome: z.string().nullable() }).nullable(),
   companion_id: z.string().nullable(),
+  /** HOME-02: "private" (its owner only), "adults" (every adult) or "family" (adults, and children may read it). */
+  household: z.enum(["private", "adults", "family"]),
+  /** True when the caller started it. */
+  mine: z.boolean(),
+  /** True when the caller may pause, resume or stop it: its creator, or an owner for a household task. */
+  can_control: z.boolean(),
 });
 const questionSchema = z.object({ question: z.string(), asked_at: z.string(), answer: z.string().nullable(), answered_at: z.string().nullable() });
 // TASK-07: when each plan step finished (null while it has not) and every question the task asked, with its answer once given.
 const detailRowSchema = rowSchema.extend({ sources: z.array(z.object({ title: z.string(), url: z.string() })), step_times: z.array(z.string().nullable()), questions: z.array(questionSchema), step_actions: z.array(z.object({ step: z.number(), line: z.string(), read_back: z.string() })), updated_at: z.string() });
 const webSources = (row: ErrandRow) => row.found.filter((item) => item.url.startsWith("http://") || item.url.startsWith("https://")).map((item) => ({ title: item.title, url: item.url }));
-const view = (row: ErrandRow) => ({ id: row.id, goal: row.goal, status: row.status as "working", step: row.step, plan: row.planState?.steps ?? null, plan_progress: row.planState?.progress ?? null, result: row.result, question: row.question, choices: row.choices, link: row.link, error: row.error, call_sheet: row.callSheet ? { ...row.callSheet, tel: row.callSheet.phone ? `tel:${row.callSheet.phone}` : null } : null, created_at: row.createdAt, companion_id: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) ? row.companionId : null });
+const view = (row: ErrandRow, viewerId: string) => ({ household: row.visibility, mine: row.personId === viewerId, can_control: row.personId === viewerId || canControlErrand(viewerId, row), id: row.id, goal: row.goal, status: row.status as "working", step: row.step, plan: row.planState?.steps ?? null, plan_progress: row.planState?.progress ?? null, result: row.result, question: row.question, choices: row.choices, link: row.link, error: row.error, call_sheet: row.callSheet ? { ...row.callSheet, tel: row.callSheet.phone ? `tel:${row.callSheet.phone}` : null } : null, created_at: row.createdAt, companion_id: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) && row.personId === viewerId ? row.companionId : null });
 const json = <T extends z.ZodTypeAny>(schema: T, description: string) => ({ content: { "application/json": { schema } }, description });
 const refusals = errorResponses({ 401: "Not signed in", 403: ADULTS });
 
@@ -38,30 +44,31 @@ errandRoutes.openapi(createRoute({
 }), (context) => {
   const person = context.get("person");
   if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
-  return context.json(listErrands(person.id).map(view).reverse(), 200);
+  return context.json(listErrands(person.id).map((row) => view(row, person.id)).reverse(), 200);
 });
 
 errandRoutes.openapi(createRoute({
   method: "get", path: "/{id}", tags: ["Errands"], summary: "One of my errands", middleware: [requireAuth] as const,
   request: { params: idParamSchema("id", "errand-abc123") },
-  responses: { 200: json(detailRowSchema, "The caller's own errand."), ...errorResponses({ 404: "No such errand, or not the caller's own (an owner or admin gets the same answer: rule 6a)" }), 401: refusals[401] },
+  responses: { 200: json(detailRowSchema, "The caller's own errand, or one its owner shared with the household that the caller may read."), ...errorResponses({ 404: "No such errand, or not the caller's to read (an owner or admin gets the same answer for a private one: rule 6a)" }), 401: refusals[401] },
 }), (context) => {
   const person = context.get("person");
-  const row = listErrands(person.id).find((item) => item.id === context.req.valid("param").id);
-  return row ? context.json({ ...view(row), sources: webSources(row), step_times: (row.planState?.steps ?? []).map((_, index) => row.planState?.step_done_at?.[index] ?? null), questions: row.planState?.asked ?? [], step_actions: row.planState?.acted ?? [], updated_at: row.updatedAt }, 200) : context.json({ error: "No errand like that." }, 404);
+  const row = readableErrand(person.id, context.req.valid("param").id);
+  return row ? context.json({ ...view(row, person.id), sources: webSources(row), step_times: (row.planState?.steps ?? []).map((_, index) => row.planState?.step_done_at?.[index] ?? null), questions: row.planState?.asked ?? [], step_actions: row.planState?.acted ?? [], updated_at: row.updatedAt }, 200) : context.json({ error: "No errand like that." }, 404);
 });
 
 errandRoutes.openapi(createRoute({
   method: "post", path: "/", tags: ["Errands"], summary: "Give Home an errand", middleware: [requireAuth] as const,
-  request: { body: json(z.object({ goal: z.string().trim().min(3).max(500) }).strict(), "What to find out.") },
+  request: { body: json(z.object({ goal: z.string().trim().min(3).max(500), household: z.enum(["adults", "family"]).optional() }).strict(), "What to find out. `household` starts it for the family: every adult can see and answer it (`family`: children can read it too). Left out, it stays private to the caller.") },
   responses: { 201: json(rowSchema, "Started."), ...errorResponses({ 400: "Home can't take that on", 409: "Too many open errands", 429: "Today's limit for background work is used up. It can start again tomorrow." }), ...refusals },
 }), async (context) => {
   const person = context.get("person");
   if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
-  const row = await createErrand(person.id, context.req.valid("json").goal, (await import("@/lib/companionsApp")).currentCompanionId(person));
+  const body = context.req.valid("json");
+  const row = await createErrand(person.id, body.goal, (await import("@/lib/companionsApp")).currentCompanionId(person), body.household ?? "private");
   if (row === "refused") return context.json({ error: "Home can't take that on. Try asking for something else." }, 400);
   if (row === "full") return context.json({ error: "You already have 10 errands open. Cancel one to start another." }, 409);
-  return context.json(view(row), 201);
+  return context.json(view(row, person.id), 201);
 });
 
 errandRoutes.openapi(createRoute({
@@ -73,7 +80,7 @@ errandRoutes.openapi(createRoute({
   if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
   const body = context.req.valid("json");
   const row = "answer" in body ? answerTaskQuestion(person.id, context.req.valid("param").id, body.answer) : answerErrand(person.id, context.req.valid("param").id, body.choice);
-  return row ? context.json(view(row), 200) : context.json({ error: "That errand has no question waiting." }, 404);
+  return row ? context.json(view(row, person.id), 200) : context.json({ error: "That errand has no question waiting." }, 404);
 });
 
 errandRoutes.openapi(createRoute({
@@ -84,7 +91,7 @@ errandRoutes.openapi(createRoute({
   const person = context.get("person");
   if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
   const row = recordCallOutcome(person.id, context.req.valid("param").id, context.req.valid("json").outcome);
-  return row ? context.json(view(row), 200) : context.json({ error: "That errand has no call sheet." }, 404);
+  return row ? context.json(view(row, person.id), 200) : context.json({ error: "That errand has no call sheet." }, 404);
 });
 
 for (const [action, summary, run] of [["pause", "Pause an errand", pauseErrand], ["resume", "Carry on with an errand", resumeErrand], ["cancel", "Cancel an errand", cancelErrand]] as const) {
@@ -96,6 +103,6 @@ for (const [action, summary, run] of [["pause", "Pause an errand", pauseErrand],
     const person = context.get("person");
     if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
     const row = run(person.id, context.req.valid("param").id);
-    return row ? context.json(view(row), 200) : context.json({ error: "No errand like that to change." }, 404);
+    return row ? context.json(view(row, person.id), 200) : context.json({ error: "No errand like that to change." }, 404);
   });
 }

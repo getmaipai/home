@@ -2,7 +2,8 @@
 // apps as one list, read from the job records that already exist (picture_jobs, video_jobs, music_jobs and the unified jobs table). No new
 // table, no new poller. Rule 6a: only the viewer's own rows, an admin included. A locked or adult-only item is left out entirely (the same
 // lock checks as the Library), so this list never names one. A child's titles are the child-safe label, never the prompt.
-import { isOpen, listErrands } from "@/lib/errands/errand";
+import { isOpen, listErrands, listVisibleErrands } from "@/lib/errands/errand";
+import { isAdultRole } from "@/lib/audience";
 import { plainPrompt } from "@/lib/pictures/quality";
 import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm";
 import { db } from "@/db";
@@ -54,6 +55,8 @@ export interface ActivityItem {
   /** Epoch-ish ISO time of the last change (what the list sorts and groups by). */
   at: string;
   companion: { name: string; companion_id: string } | null;
+  /** HOME-02: a task started for the family, shown with a Family badge to each adult it concerns. */
+  family?: boolean;
 }
 
 export type ActivityDot = "none" | "running" | "attention" | "finished";
@@ -265,18 +268,21 @@ function dismissedKeys(actor: PersonRow): Set<string> {
   return new Set(db.select({ key: activityDismissals.rowKey }).from(activityDismissals).where(eq(activityDismissals.personId, actor.id)).all().map((row) => row.key));
 }
 
-/** ERRAND-01: the person's open errands; pause and cancel are on the Errands screen the row opens. */
-function errandItems(actor: PersonRow): ActivityItem[] {
-  return listErrands(actor.id).filter((row) => isOpen(row.status)).map((row) => ({
-    id: `errand:${row.id}`, source: "job" as const, state: row.status === "waiting" ? "attention" as const : row.status === "paused" ? "waiting" as const : "making" as const,
-    title: oneLine(row.goal), line: row.status === "waiting" ? "This is waiting for your answer." : row.status === "paused" ? "Paused." : null,
+/** ERRAND-01: the person's open errands; pause and cancel are on the Errands screen the row opens. HOME-02: and the household ones they may read,
+ * with the Family mark. Only an adult is asked to answer: a child reading a family task sees it running, never as needing a look. */
+function errandItems(actor: PersonRow, shared = true): ActivityItem[] {
+  const adult = isAdultRole(actor.role);
+  return (shared ? listVisibleErrands(actor.id) : listErrands(actor.id)).filter((row) => isOpen(row.status)).map((row) => ({
+    id: `errand:${row.id}`, source: "job" as const, state: row.status === "waiting" && adult ? "attention" as const : row.status === "paused" ? "waiting" as const : "making" as const,
+    title: oneLine(row.goal), line: row.status === "waiting" && adult ? "This is waiting for your answer." : row.status === "paused" ? "Paused." : null,
     percent: null, typicalMinutes: null, href: `/activity/tasks/${encodeURIComponent(row.id)}`, at: row.updatedAt,
-    companion: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) ? { name: resolvePersona(row.companionId).display_name, companion_id: row.companionId } : null,
+    companion: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) && row.personId === actor.id ? { name: resolvePersona(row.companionId).display_name, companion_id: row.companionId } : null,
+    ...(row.visibility !== "private" ? { family: true } : {}),
   }));
 }
 
-function allItems(actor: PersonRow): ActivityItem[] {
-  return [...pictureItems(actor), ...videoItems(actor), ...songItems(actor), ...otherItems(actor), ...filmItems(actor), ...errandItems(actor)].sort((a, b) => b.at.localeCompare(a.at));
+function allItems(actor: PersonRow, shared = true): ActivityItem[] {
+  return [...pictureItems(actor), ...videoItems(actor), ...songItems(actor), ...otherItems(actor), ...filmItems(actor), ...errandItems(actor, shared)].sort((a, b) => b.at.localeCompare(a.at));
 }
 
 /** The viewer's own work, newest change first, without the rows they cleared. */
@@ -290,7 +296,7 @@ export function activityForViewer(actor: PersonRow): ActivityList {
 /** Counts only current visible job states for household members other than the viewer. */
 export function householdActivityForViewer(actor: PersonRow): Array<{ person: string; running: number; waiting: number; failed: number }> {
   return db.select().from(people).all().filter((person) => person.id !== actor.id && person.deletedAt === null).flatMap((person) => {
-    const items = allItems(person);
+    const items = allItems(person, false);
     const counts = { person: person.displayName, running: 0, waiting: 0, failed: 0 };
     for (const item of items) {
       if (item.state === "making") counts.running++;

@@ -38,7 +38,8 @@ import type { Database } from "bun:sqlite";
 // PROACTIVE-01: spoken_alerts table
 // PROACT-03: proactive_items table (one record of what a robot said first); spoken_alerts folded into it and dropped
 // COMP-03: companion_id on scheduled tasks, errands and watches
-export const CURRENT_SCHEMA_VERSION = 232;
+// HOME-02: household errands (errands.household and the household_errands table)
+export const CURRENT_SCHEMA_VERSION = 233;
 
 export class SchemaTooNewError extends Error {
   constructor(

@@ -15889,6 +15889,9 @@
                           "at": {
                             "type": "string"
                           },
+                          "family": {
+                            "type": "boolean"
+                          },
                           "kind": {
                             "type": "string"
                           },
@@ -16144,6 +16147,9 @@
                           },
                           "at": {
                             "type": "string"
+                          },
+                          "family": {
+                            "type": "boolean"
                           },
                           "kind": {
                             "type": "string"
@@ -69825,6 +69831,20 @@
                       "companion_id": {
                         "type": "string",
                         "nullable": true
+                      },
+                      "household": {
+                        "type": "string",
+                        "enum": [
+                          "private",
+                          "adults",
+                          "family"
+                        ]
+                      },
+                      "mine": {
+                        "type": "boolean"
+                      },
+                      "can_control": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -69841,7 +69861,10 @@
                       "error",
                       "created_at",
                       "call_sheet",
-                      "companion_id"
+                      "companion_id",
+                      "household",
+                      "mine",
+                      "can_control"
                     ]
                   }
                 }
@@ -69876,7 +69899,7 @@
         ],
         "summary": "Give Home an errand",
         "requestBody": {
-          "description": "What to find out.",
+          "description": "What to find out. `household` starts it for the family: every adult can see and answer it (`family`: children can read it too). Left out, it stays private to the caller.",
           "content": {
             "application/json": {
               "schema": {
@@ -69886,6 +69909,13 @@
                     "type": "string",
                     "minLength": 3,
                     "maxLength": 500
+                  },
+                  "household": {
+                    "type": "string",
+                    "enum": [
+                      "adults",
+                      "family"
+                    ]
                   }
                 },
                 "required": [
@@ -70009,6 +70039,20 @@
                     "companion_id": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "household": {
+                      "type": "string",
+                      "enum": [
+                        "private",
+                        "adults",
+                        "family"
+                      ]
+                    },
+                    "mine": {
+                      "type": "boolean"
+                    },
+                    "can_control": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -70025,7 +70069,10 @@
                     "error",
                     "created_at",
                     "call_sheet",
-                    "companion_id"
+                    "companion_id",
+                    "household",
+                    "mine",
+                    "can_control"
                   ]
                 }
               }
@@ -70103,7 +70150,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The caller's own errand.",
+            "description": "The caller's own errand, or one its owner shared with the household that the caller may read.",
             "content": {
               "application/json": {
                 "schema": {
@@ -70215,6 +70262,20 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "household": {
+                      "type": "string",
+                      "enum": [
+                        "private",
+                        "adults",
+                        "family"
+                      ]
+                    },
+                    "mine": {
+                      "type": "boolean"
+                    },
+                    "can_control": {
+                      "type": "boolean"
+                    },
                     "sources": {
                       "type": "array",
                       "items": {
@@ -70309,6 +70370,9 @@
                     "created_at",
                     "call_sheet",
                     "companion_id",
+                    "household",
+                    "mine",
+                    "can_control",
                     "sources",
                     "step_times",
                     "questions",
@@ -70330,7 +70394,7 @@
             }
           },
           "404": {
-            "description": "No such errand, or not the caller's own (an owner or admin gets the same answer: rule 6a)",
+            "description": "No such errand, or not the caller's to read (an owner or admin gets the same answer for a private one: rule 6a)",
             "content": {
               "application/json": {
                 "schema": {
@@ -70511,6 +70575,20 @@
                     "companion_id": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "household": {
+                      "type": "string",
+                      "enum": [
+                        "private",
+                        "adults",
+                        "family"
+                      ]
+                    },
+                    "mine": {
+                      "type": "boolean"
+                    },
+                    "can_control": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -70527,7 +70605,10 @@
                     "error",
                     "created_at",
                     "call_sheet",
-                    "companion_id"
+                    "companion_id",
+                    "household",
+                    "mine",
+                    "can_control"
                   ]
                 }
               }
@@ -70716,6 +70797,20 @@
                     "companion_id": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "household": {
+                      "type": "string",
+                      "enum": [
+                        "private",
+                        "adults",
+                        "family"
+                      ]
+                    },
+                    "mine": {
+                      "type": "boolean"
+                    },
+                    "can_control": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -70732,7 +70827,10 @@
                     "error",
                     "created_at",
                     "call_sheet",
-                    "companion_id"
+                    "companion_id",
+                    "household",
+                    "mine",
+                    "can_control"
                   ]
                 }
               }
@@ -70901,6 +70999,20 @@
                     "companion_id": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "household": {
+                      "type": "string",
+                      "enum": [
+                        "private",
+                        "adults",
+                        "family"
+                      ]
+                    },
+                    "mine": {
+                      "type": "boolean"
+                    },
+                    "can_control": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -70917,7 +71029,10 @@
                     "error",
                     "created_at",
                     "call_sheet",
-                    "companion_id"
+                    "companion_id",
+                    "household",
+                    "mine",
+                    "can_control"
                   ]
                 }
               }
@@ -71086,6 +71201,20 @@
                     "companion_id": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "household": {
+                      "type": "string",
+                      "enum": [
+                        "private",
+                        "adults",
+                        "family"
+                      ]
+                    },
+                    "mine": {
+                      "type": "boolean"
+                    },
+                    "can_control": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -71102,7 +71231,10 @@
                     "error",
                     "created_at",
                     "call_sheet",
-                    "companion_id"
+                    "companion_id",
+                    "household",
+                    "mine",
+                    "can_control"
                   ]
                 }
               }
@@ -71271,6 +71403,20 @@
                     "companion_id": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "household": {
+                      "type": "string",
+                      "enum": [
+                        "private",
+                        "adults",
+                        "family"
+                      ]
+                    },
+                    "mine": {
+                      "type": "boolean"
+                    },
+                    "can_control": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -71287,7 +71433,10 @@
                     "error",
                     "created_at",
                     "call_sheet",
-                    "companion_id"
+                    "companion_id",
+                    "household",
+                    "mine",
+                    "can_control"
                   ]
                 }
               }
