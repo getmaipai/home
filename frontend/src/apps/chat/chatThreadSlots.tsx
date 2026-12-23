@@ -31,6 +31,8 @@ import { TypingIndicator } from "@maipai/ui/src/elements/typing-indicator";
 import { ThinkingIndicator } from "@maipai/ui/src/elements/thinking-indicator";
 import { pickThinkingIcon } from "@/apps/chat/thinkingTopic";
 import { EmptyState, EmptyStateGreeting, EmptyStateSuggestion, EmptyStateSuggestions } from "@maipai/ui/src/elements/empty-state";
+import { QuickConfirm } from "@maipai/ui/src/elements/quick-confirm";
+import { quickReplyQuestion } from "@/apps/chat/chatQuickReply";
 import { STARTER_SUGGESTIONS } from "@/apps/chat/chatStarterSuggestions";
 import { suggestionsFor } from "@/shell/composer/modeSuggestions";
 import { GenerationLoader } from "@maipai/ui/src/elements/loading-state";
@@ -952,6 +954,23 @@ export function BareModelBadge() {
 // wrong?" form) - each keyed by its own
 // state and rendering (or not) on its own, so this wrapper is pure
 // composition, no shared logic between them.
+// CHAT-21: the kit QuickConfirm under the latest finished reply that asks a plain yes/no question. A tap
+// sends the person's answer as an ordinary user message through the composer, the one send path.
+function useQuickReply(): { message: string; onConfirm: () => void; onCancel: () => void } | null {
+  const aui = useAui();
+  const question = useAuiState((s) => {
+    const m = s.message;
+    if (m.role !== "assistant" || !m.isLast || s.thread.isRunning || m.status?.type !== "complete") return null;
+    const custom = m.metadata?.custom;
+    if (custom?.safetyFlagged || custom?.crisisSupport || custom?.failedGeneration || custom?.failedTool) return null;
+    if (m.content.some((part) => part.type === "tool-call" && (part.toolName === "quick_confirm" || part.toolName === "confirm" || part.toolName === "ask"))) return null;
+    return quickReplyQuestion(messageText(m));
+  });
+  if (question === null) return null;
+  const answer = (text: string) => { const composer = aui.thread().composer(); composer.setText(text); void Promise.resolve(composer.send()); };
+  return { message: question, onConfirm: () => answer(i18n._({ id: "Yes", message: "Yes" })), onCancel: () => answer(i18n._({ id: "No, cancel", message: "No, cancel" })) };
+}
+
 export function MessageFooterExtra() {
   const message = useAuiState((s) => s.message);
   const toolTimeline = message.content.find((part) => part.type === "tool-call" && part.toolName === "tool_timeline");
@@ -966,6 +985,7 @@ export function MessageFooterExtra() {
   const memoryChips = useReplyMemoryChips();
   // MEM-02: the memories this reply used, behind a small "Used memory" mark.
   const memoryUsed = useReplyMemoryUsed();
+  const quickReply = useQuickReply();
   const [usedMemoryOpen, setUsedMemoryOpen] = useState(false);
   // SAFETY-NOTICE-01: crisis resources a finished reply carried, beside it
   // ("offer, never block"), as the kit GuardrailNotice in its support tone.
@@ -991,6 +1011,7 @@ export function MessageFooterExtra() {
       {stoppedRun ? <StoppedRun {...stoppedRun} /> : null}
       {crisisSupport ? <GuardrailNotice tone="support" title={crisisSupport.title} explanation={crisisSupport.text} actions={crisisSupport.actions} alternatives={[]} /> : null}
       {feedbackForm ? <FeedbackDialog {...feedbackForm} /> : null}
+      {quickReply ? <QuickConfirm {...quickReply} /> : null}
     </>
   );
 }
