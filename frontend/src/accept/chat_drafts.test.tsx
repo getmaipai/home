@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { chatDraftKey } from "@/apps/chat/chatDrafts";
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
@@ -22,11 +23,11 @@ test("a half-written message comes back in the chat screen and sign-out clears i
   const box = (view: ReturnType<typeof screen>) => view.getByRole("textbox") as HTMLTextAreaElement;
   const first = screen();
   fireEvent.change(box(first), { target: { value: "half a thought" } });
-  await waitFor(() => expect(localStorage.getItem("maipai.draft.p1.new")).toBe("half a thought"));
+  await waitFor(() => expect(localStorage.getItem(chatDraftKey("p1", "new"))).toBe("half a thought"));
   first.unmount();
   const second = screen();
   await waitFor(() => expect(box(second).value).toBe("half a thought"));
   second.unmount();
   await api.logout().catch(() => undefined);
-  expect(localStorage.getItem("maipai.draft.p1.new")).toBeNull();
+  expect(localStorage.getItem(chatDraftKey("p1", "new"))).toBeNull();
 });
