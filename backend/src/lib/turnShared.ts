@@ -281,8 +281,8 @@ export const MAX_NATURALNESS_SECTION_CHARS = 500;
 // constant. 1200 gives real headroom above that, matching
 // MAX_SKILLS_SECTION_CHARS's own budget for the section most likely to
 // grow with real content.
-// ROBOT-VOICE-02: 1700, because Rivet's adult section was 1616 characters and the cap cut its last two few-shot examples mid-word.
-export const MAX_COMPANION_SECTION_CHARS = 1700;
+// 1900 now (Tessa 1832, Rivet 1787 fit). ROBOT-VOICE-02: 1700, because Rivet's adult section was 1616 characters and the cap cut its last two few-shot examples mid-word.
+export const MAX_COMPANION_SECTION_CHARS = 1900;
 
 // PREFIX-CLASS-01: the written class's own composePersonaPrompt() output
 // now folds what used to be three separate capped sections (companion,

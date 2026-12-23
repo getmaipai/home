@@ -151,7 +151,7 @@ describe("POST /api/music/identify", () => {
     await owner();
     const personId = db.select({ id: people.id }).from(people).get()!.id;
     setHouseholdSettingValue("home.robots.enabled", true);
-    const { token, deviceId } = issueDeviceToken(personId, "robot", "Test robot");
+    const { token, deviceId } = issueDeviceToken(personId, "robot", "Test robot", ["mic"]);
     storeRobotCredential(deviceId, "192.0.2.10", "pollen", "test-password");
     const robot = new TestClient();
     expect((await robot.post("/api/auth/devices/redeem", { token })).status).toBe(200);
@@ -171,7 +171,7 @@ describe("POST /api/music/identify", () => {
     await owner();
     const personId = db.select({ id: people.id }).from(people).get()!.id;
     setHouseholdSettingValue("home.robots.enabled", true);
-    const { token, deviceId } = issueDeviceToken(personId, "robot", "Test robot");
+    const { token, deviceId } = issueDeviceToken(personId, "robot", "Test robot", ["mic"]);
     storeRobotCredential(deviceId, "192.0.2.10", "pollen", "test-password");
     const robot = new TestClient();
     expect((await robot.post("/api/auth/devices/redeem", { token })).status).toBe(200);
