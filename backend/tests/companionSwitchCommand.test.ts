@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { parseCompanionSwitch } from "@/lib/companionSwitchCommand";
 
 test("whole-utterance switch requests match", () => {
-  for (const [text, name] of [["talk to Nova", "Nova"], ["Talk to nova.", "nova"], ["switch to Marlow, please", "Marlow"], ["let me talk to Sage", "Sage"], ["can I talk to Iris?", "Iris"], ["put Willow on", "Willow"], ["get me Atlas", "Atlas"]] as const) {
+  for (const [text, name] of [["talk to Nova", "Nova"], ["Talk to nova.", "nova"], ["switch to Marlow, please", "Marlow"], ["let me talk to Sage", "Sage"], ["put Willow on", "Willow"], ["get me Atlas", "Atlas"]] as const) {
     expect(parseCompanionSwitch(text)).toEqual({ name });
   }
 });

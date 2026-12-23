@@ -817,6 +817,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionArtCheck.ts` | ArtWithheldError, audienceLane, companionAudience, __setCompanionArtCheckThrowForTests, checkCompanionArt, requireCompanionPictureOk |
 | `backend/src/lib/companionClipSize.ts` | takeClipSize |
 | `backend/src/lib/companionCue.ts` | COMPANION_CUES, CUE_GAP_MS, cueMayFire, __resetCuesForTests, turnCueFor |
+| `backend/src/lib/companionDefault.ts` | setPersonDefaultCompanion, switchableCompanions, matchCompanionName, switchCompanionByName |
 | `backend/src/lib/companionDoor.ts` | planCompanionDoor |
 | `backend/src/lib/companionFixtureCheck.ts` | OUT_OF_CHARACTER_PHRASES, DEFAULT_MAX_CHARS, compileMarkers, checkReply, parseFixture |
 | `backend/src/lib/companionLook.ts` | TalkAnchor, TalkRecordSchema, LookSchema, EMPTY_LOOK, PROMPT_MAX_CHARS, LOOK_LIMIT_LINE |

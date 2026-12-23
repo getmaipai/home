@@ -16,8 +16,7 @@
 import { matchCommand, runCommand } from "@/lib/commands";
 import { matchPattern, loadAllManifests } from "@/lib/turnShared";
 import { parseCompanionSwitch } from "@/lib/companionSwitchCommand";
-import { PERSONAS } from "@/lib/persona";
-import { mayUseCompanion } from "@/lib/companionsApp";
+import { switchCompanionByName } from "@/lib/companionDefault";
 import { updateConversationCompanion } from "@/lib/conversationHistory";
 import { FORGET_COMMAND_ID, forgetFromConversation, parseForgetCommand } from "@/lib/forgetCommand";
 import { HOW_DO_YOU_KNOW_COMMAND_ID, howDoYouKnowText, isHowDoYouKnow, previousReplyMemoryUsed } from "@/lib/memoryUsed";
@@ -136,13 +135,12 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
   }
 
   // COMP-15: "talk to Nova" switches this chat's companion, answered by the engine and never by the model.
-  const switchTo = state.temporary ? null : parseCompanionSwitch(input.utterance);
-  if (switchTo) {
-    const usable = PERSONAS.filter((persona) => persona.id !== "default" && mayUseCompanion(state.actor, persona));
-    const target = usable.find((persona) => persona.display_name.toLowerCase() === switchTo.name.toLowerCase());
-    const text = target && updateConversationCompanion(state.actor, state.conversationId, target.id).ok
-      ? `Okay, you're talking with ${target.display_name} now.`
-      : `I don't know a companion called ${switchTo.name}. You can talk to ${usable.map((persona) => persona.display_name).join(", ")}.`;
+  // A guest or an unrecognized robot speaker never switches (the model answers); the others change their own default, no one else's.
+  const switchTo = state.temporary || speakerIsAnonymous(state) ? null : parseCompanionSwitch(input.utterance);
+  const switched = switchTo ? switchCompanionByName(state.actor, switchTo.name) : null;
+  if (switched?.handled) {
+    if (switched.persona) updateConversationCompanion(state.actor, state.conversationId, switched.persona.id);
+    const text = switched.text;
     const outcome = outcomeOf({ callId: "command:companion-switch", packageId: "companion-switch", status: "succeeded", via: "command", userMessage: text });
     return { outcome: { ok: true }, output: { matched: true, text, outcome } };
   }

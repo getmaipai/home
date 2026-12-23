@@ -11,6 +11,7 @@ import { requireAuth } from "@/middleware/auth";
 import { isOwnerOrAdmin, canMakeCompanion, COMPANION_BAND_LINE } from "@/lib/access";
 import { companionDetail, draftPersonaFor, companionAreaOn, canCreateCompanion, currentCompanionId, listCompanionCards, discoverCompanionCards, heldCompanionIds, mayUseCompanion, pickRefusal, robotAssignments } from "@/lib/companionsApp";
 import { publishSettingsChanged } from "@/lib/deviceCommands";
+import { setPersonDefaultCompanion } from "@/lib/companionDefault";
 import { getPersonSettingValue, setValue } from "@/lib/settings";
 import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
 import { speakerAgeBand } from "@/lib/ageBand";
@@ -650,19 +651,9 @@ companionsRoutes.openapi(defaultRoute, (c) => {
   const person = c.get("person");
   const persona = PERSONAS.find((candidate) => candidate.id === c.req.valid("param").id);
   if (!persona) return c.json({ error: "No such companion" }, 404);
-  const refusal = pickRefusal(person, persona);
-  if (refusal) return c.json({ error: refusal }, 403);
-  // PEOPLE-LINK-01: a person's default is always their own companion (a link), so it lists under their name. A synth becomes a link on the way.
-  let chosenId = persona.id;
-  if (!isLinkId(persona.id)) {
-    const made = chooseSynth(person, persona.id);
-    if (made.ok) chosenId = made.value.id;
-    else if (made.status === 404) return c.json({ error: made.error }, 404);
-    else console.warn(`[companions] ${person.id} could not get a link of ${persona.id} (${made.error}); kept the plain default`);
-  }
-  const result = setValue(person, `person:${person.id}`, "persona.active_id", chosenId);
-  if (!result.ok) return c.json({ error: result.error }, 403);
-  publishSettingsChanged(`person:${person.id}`, "persona.active_id", chosenId);
+  const done = setPersonDefaultCompanion(person, persona);
+  if (!done.ok) return c.json({ error: done.error }, done.status);
+  const chosenId = done.id;
   return c.json({ default_id: chosenId }, 200);
 });
 
