@@ -150,9 +150,8 @@ async function downloadOnce(
   } catch (error) {
     throw error;
   } finally {
-    if (opts.signal?.aborted) {
-      try { await reader.cancel(); } catch { /* the fetch may already have cancelled it */ }
-    }
+    // Any early exit (an abort, a stall, a write error) closes the response, so an abandoned attempt never keeps its socket and buffered bytes.
+    try { await reader.cancel(); } catch { /* the body may already be finished or cancelled */ }
     await new Promise<void>((resolve) => out.end(resolve));
   }
 

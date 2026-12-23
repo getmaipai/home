@@ -5,7 +5,7 @@ import { codingMessages, codingSessions, conversationTurns, conversations, peopl
 import { appendCodingMessage, type CodingPart } from "@/lib/codingTranscript";
 import { ensureWorkspaceConversation } from "@/lib/codeWorkspaceConversations";
 import { setCodeTranscriptShadowForTest } from "@/lib/codingTranscriptImport";
-import { recentTranscriptMoveAudit, runTranscriptMove, transcriptMoveCounts, undoTranscriptMove } from "@/lib/codingTranscriptMove";
+import { __setMoveByteBudgetForTests, recentTranscriptMoveAudit, runTranscriptMove, transcriptMoveCounts, undoTranscriptMove } from "@/lib/codingTranscriptMove";
 import { invalidateSessionCacheForPerson } from "@/middleware/auth";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
@@ -162,5 +162,30 @@ describe("transcript move routes", () => {
     expect((await client.get("/api/code/transcript-move")).status).toBe(403);
     expect((await client.post("/api/code/transcript-move", {})).status).toBe(403);
     expect(rowCounts()).toEqual(before);
+  });
+});
+
+describe("a batch is bounded by the bytes it loads, not only by the number of sessions (hub memory, 2026-12-23)", () => {
+  test("sessions past the byte budget wait for the next batch, and the pass still moves every turn", () => {
+    admin = person("person-move-budget-aaaaaaaaaaa"); setCodeTranscriptShadowForTest(true);
+    const filler = "z".repeat(3000);
+    for (const id of ["b1", "b2", "b3"]) { session(id, admin.id); ensureWorkspaceConversation(admin, id); msg(id, admin.id, "user", { type: "text", text: `ask ${filler}` }); msg(id, admin.id, "agent", { type: "text", text: "ok" }); }
+    __setMoveByteBudgetForTests(5000);
+    try {
+      const first = runTranscriptMove(admin, { limit: 25 });
+      expect(first.sessionsSeen).toBe(1);
+      expect(first.nextAfter).toBe("b1");
+      const second = runTranscriptMove(admin, { limit: 25, after: first.nextAfter });
+      expect(second).toMatchObject({ sessionsSeen: 1, nextAfter: "b2" });
+      const third = runTranscriptMove(admin, { limit: 25, after: second.nextAfter });
+      expect(third).toMatchObject({ sessionsSeen: 1, nextAfter: null, mismatches: 0, tailMissing: 0 });
+      expect(rowCounts().turns).toBe(3);
+    } finally { __setMoveByteBudgetForTests(null); }
+  });
+  test("one session larger than the budget still moves, alone", () => {
+    admin = person("person-move-budget-bbbbbbbbbbb"); setCodeTranscriptShadowForTest(true);
+    session("c1", admin.id); ensureWorkspaceConversation(admin, "c1"); msg("c1", admin.id, "user", { type: "text", text: "q ".repeat(4000) }); msg("c1", admin.id, "agent", { type: "text", text: "a" });
+    __setMoveByteBudgetForTests(100);
+    try { expect(runTranscriptMove(admin)).toMatchObject({ sessionsSeen: 1, sessionsImported: 1, nextAfter: null }); } finally { __setMoveByteBudgetForTests(null); }
   });
 });

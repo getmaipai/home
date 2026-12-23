@@ -96,6 +96,23 @@ function textOf(el: { textContent?: string | null } | undefined | null): string 
  * of a hardcoded array because Kiwix reissues most ZIM snapshots monthly.
  * `catalogUrl` is only ever overridden by a test, against its own local
  * fixture server - production always asks the real library. */
+/** A metalink sidecar is a few hundred bytes; anything past this is not one, and is never read into memory. */
+const META4_MAX_BYTES = 256 * 1024;
+async function readSmallText(res: Response, max: number, what: string): Promise<string> {
+  const refuse = () => new Error(`${what} is too large to be a download description (over ${max} bytes), so it was not read`);
+  const declared = Number(res.headers.get("content-length") ?? 0);
+  if (declared > max) { void res.body?.cancel().catch(() => {}); throw refuse(); }
+  if (!res.body) return "";
+  const reader = res.body.getReader(); const chunks: Uint8Array[] = []; let size = 0;
+  for (;;) {
+    const step = await reader.read();
+    if (step.done) break;
+    size += step.value.byteLength;
+    if (size > max) { await reader.cancel().catch(() => {}); throw refuse(); }
+    chunks.push(step.value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
+}
 export async function resolveReferenceFlavour(
   book: string,
   language: string,
@@ -109,7 +126,7 @@ export async function resolveReferenceFlavour(
     url = `${catalogUrl}?${param}=${encodeURIComponent(book)}&lang=${encodeURIComponent(language)}&count=50`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Kiwix catalog lookup for "${book}" failed: GET ${url} returned ${res.status}`);
-    const document = new DOMParser().parseFromString(await res.text(), "text/xml");
+    const document = new DOMParser().parseFromString(await readSmallText(res, 8 * 1024 * 1024, url), "text/xml");
     // Every real entry's own <name> follows Kiwix's "<book>_<lang>_..." convention, so requiring the exact name or that prefix rules out an unrelated title that shares a flavour tag.
     match = [...document.getElementsByTagName("entry")].find((e) => {
       const entryName = textOf(e.getElementsByTagName("name")[0]);
@@ -124,13 +141,16 @@ export async function resolveReferenceFlavour(
   const link = [...match.getElementsByTagName("link")].find(
     (l) => l.getAttribute("rel") === "http://opds-spec.org/acquisition/open-access",
   );
-  const meta4Url = link?.getAttribute("href");
+  const linkUrl = link?.getAttribute("href");
+  // Kiwix's catalog used to name the .zim.meta4 sidecar and now names the .zim itself (2026). Either way the sidecar is the small file to read;
+  // reading the .zim as text pulled a 14 to 127 GB ZIM into the hub's memory (2026-12-23).
+  const meta4Url = linkUrl && !linkUrl.endsWith(".meta4") ? `${linkUrl}.meta4` : linkUrl;
   if (!meta4Url) {
     throw new Error(`"${book}" (${flavour}, ${language}) has no downloadable file in Kiwix's catalog`);
   }
   const meta4Res = await fetch(meta4Url);
   if (!meta4Res.ok) throw new Error(`GET ${meta4Url} returned ${meta4Res.status}`);
-  const meta4Doc = new DOMParser().parseFromString(await meta4Res.text(), "text/xml");
+  const meta4Doc = new DOMParser().parseFromString(await readSmallText(meta4Res, META4_MAX_BYTES, meta4Url), "text/xml");
   const file = meta4Doc.getElementsByTagName("file")[0];
   const zimFileName = file?.getAttribute("name");
   const sizeText = textOf(file?.getElementsByTagName("size")[0]);

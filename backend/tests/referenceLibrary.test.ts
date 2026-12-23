@@ -294,3 +294,34 @@ describe("installAndPublishReferenceFlavour(): the failure path", () => {
     }
   });
 });
+
+describe("the catalog link names the .zim itself (Kiwix, 2026): resolving reads the small .meta4, never the ZIM (hub memory, 2026-12-23)", () => {
+  function startDirectLinkCatalog(zimBody: string) {
+    const requests: string[] = [];
+    const server: ReturnType<typeof Bun.serve> = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(req): Response {
+      const url = new URL(req.url); requests.push(url.pathname);
+      if (url.pathname === "/catalog/v2/entries") return new Response(`<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><entry><name>vikidia_en_all</name><flavour>nopic</flavour><language>eng</language><link rel="http://opds-spec.org/acquisition/open-access" type="application/x-zim" href="http://127.0.0.1:${server.port}/zim/vikidia_en_all_nopic_2026-09.zim" length="${zimBody.length}" /></entry></feed>`);
+      if (url.pathname === "/zim/vikidia_en_all_nopic_2026-09.zim.meta4") return new Response(`<?xml version="1.0"?><metalink xmlns="urn:ietf:params:xml:ns:metalink"><file name="vikidia_en_all_nopic_2026-09.zim"><size>${zimBody.length}</size><hash type="sha-256">${sha256Of(zimBody)}</hash></file></metalink>`);
+      if (url.pathname === "/zim/vikidia_en_all_nopic_2026-09.zim") return new Response(zimBody);
+      return new Response("not found", { status: 404 });
+    } });
+    return { server, requests };
+  }
+  test("resolves from the .meta4 beside the link and never requests the ZIM", async () => {
+    const { server, requests } = startDirectLinkCatalog("z".repeat(2_000_000));
+    try {
+      const resolved = await resolveReferenceFlavour("vikidia", "eng", "nopic", `http://127.0.0.1:${server.port}/catalog/v2/entries`);
+      expect(resolved.sizeBytes).toBe(2_000_000);
+      expect(resolved.zimUrl).toBe(`http://127.0.0.1:${server.port}/zim/vikidia_en_all_nopic_2026-09.zim`);
+      expect(requests).not.toContain("/zim/vikidia_en_all_nopic_2026-09.zim");
+    } finally { server.stop(true); }
+  });
+  test("a sidecar that is not small is refused before it is read into memory", async () => {
+    const server: ReturnType<typeof Bun.serve> = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(req): Response {
+      const url = new URL(req.url);
+      if (url.pathname === "/catalog/v2/entries") return new Response(`<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><entry><name>vikidia_en_all</name><flavour>nopic</flavour><language>eng</language><link rel="http://opds-spec.org/acquisition/open-access" href="http://127.0.0.1:${server.port}/zim/x.zim.meta4" /></entry></feed>`);
+      return new Response("q".repeat(3_000_000));
+    } });
+    try { await expect(resolveReferenceFlavour("vikidia", "eng", "nopic", `http://127.0.0.1:${server.port}/catalog/v2/entries`)).rejects.toThrow(/too large/); } finally { server.stop(true); }
+  });
+});

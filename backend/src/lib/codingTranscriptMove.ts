@@ -4,7 +4,7 @@
 // without access to the data directory.
 import { createHash } from "node:crypto";
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
-import { db } from "@/db";
+import { db, sqlite } from "@/db";
 import { codingSessions, conversationTurns, conversations, people, toolAudit } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { newConversationTurnId } from "@/lib/id";
@@ -62,13 +62,31 @@ export interface MoveCounts {
 
 const sha = (h: ReturnType<typeof createHash>) => h.digest("hex");
 
-/** The sessions the move walks: not deleted and with a workspace conversation, in id order, after the cursor. */
-function batchSessions(after: string | null, limit: number): string[] {
+/**
+ * A batch loads every message of every session in it, three times over (the counts before, the import, the counts after), and a live coding
+ * session can hold hundreds of megabytes of tool output. The job grew the hub process to many GB on 2026-12-23 with 25 such sessions per batch.
+ * So a batch also stops once the stored part JSON of its sessions passes this budget; the first session always goes in, however large.
+ */
+export const MOVE_BATCH_PART_BYTES = 32 * 1024 * 1024;
+let byteBudget = MOVE_BATCH_PART_BYTES;
+export function __setMoveByteBudgetForTests(bytes: number | null): void { byteBudget = bytes ?? MOVE_BATCH_PART_BYTES; }
+
+/** The sessions the move walks: not deleted and with a workspace conversation, in id order, after the cursor, up to `limit` sessions and the byte budget. */
+function batchSessions(after: string | null, limit: number): { ids: string[]; more: boolean } {
   const rows = db.selectDistinct({ id: codingSessions.id }).from(codingSessions)
     .innerJoin(conversations, eq(conversations.codingSessionId, codingSessions.id))
     .where(and(isNull(codingSessions.deletedAt), after ? gt(codingSessions.id, after) : undefined))
     .orderBy(asc(codingSessions.id)).limit(limit).all();
-  return rows.map((row) => row.id);
+  const all = rows.map((row) => row.id);
+  if (all.length === 0) return { ids: all, more: false };
+  const sizes = new Map((sqlite.query(`SELECT session_id AS id, COALESCE(SUM(LENGTH(parts)), 0) AS bytes FROM coding_messages WHERE session_id IN (${all.map(() => "?").join(",")}) GROUP BY session_id`).all(...all) as { id: string; bytes: number }[]).map((row) => [row.id, row.bytes]));
+  const ids: string[] = []; let total = 0;
+  for (const id of all) {
+    const bytes = sizes.get(id) ?? 0;
+    if (ids.length > 0 && total + bytes > byteBudget) break;
+    ids.push(id); total += bytes;
+  }
+  return { ids, more: ids.length === limit || ids.length < all.length };
 }
 
 /** Read-only comparison for the given sessions. Writes nothing. */
@@ -113,8 +131,8 @@ export function transcriptMoveCountsFor(sessionIds: string[]): MoveCounts {
 /** The read-only report over one bounded page of sessions (after = the last session id of the previous page). */
 export function transcriptMoveCounts(opts: { after?: string | null; limit?: number } = {}): MoveCounts & { nextAfter: string | null } {
   const limit = Math.min(MAX_MOVE_BATCH, Math.max(1, Math.floor(opts.limit ?? DEFAULT_MOVE_BATCH)));
-  const ids = batchSessions(opts.after ?? null, limit);
-  return { ...transcriptMoveCountsFor(ids), nextAfter: ids.length === limit ? ids[ids.length - 1]! : null };
+  const { ids, more } = batchSessions(opts.after ?? null, limit);
+  return { ...transcriptMoveCountsFor(ids), nextAfter: more ? ids[ids.length - 1]! : null };
 }
 
 /** One counts-only audit line from a caller outside this file (the hub job writes its "move complete" line this way). */
@@ -139,7 +157,7 @@ const emptyRun = (reason: string): MoveRun => ({ ran: false, reason, textEqual: 
 export function runTranscriptMove(admin: PersonRow, opts: { after?: string | null; limit?: number; by?: string } = {}): MoveRun {
   if (!codeTranscriptShadow()) return emptyRun("The transcript shadow period is off, so nothing ran.");
   const limit = Math.min(MAX_MOVE_BATCH, Math.max(1, Math.floor(opts.limit ?? DEFAULT_MOVE_BATCH)));
-  const ids = batchSessions(opts.after ?? null, limit);
+  const { ids, more } = batchSessions(opts.after ?? null, limit);
   const before = transcriptMoveCountsFor(ids);
   let sessionsImported = 0, errors = 0;
   for (const sessionId of ids) {
@@ -148,7 +166,7 @@ export function runTranscriptMove(admin: PersonRow, opts: { after?: string | nul
     try { const result = importCodingTranscript(owner as PersonRow, sessionId); if (result.imported + result.updated > 0) sessionsImported++; } catch { errors++; }
   }
   const after = transcriptMoveCountsFor(ids);
-  const nextAfter = ids.length === limit ? ids[ids.length - 1]! : null;
+  const nextAfter = more ? ids[ids.length - 1]! : null;
   const run: MoveRun = {
     ran: true, textEqual: after.sourceTextChecksum === after.storedTextChecksum, sourceTextChecksum: after.sourceTextChecksum, textMismatches: after.textMismatched, sessionsSeen: ids.length, sessionsImported, messages: after.messages, turnsBefore: before.turns, turnsAfter: after.turns,
     sourceChecksum: after.sourceChecksum, storedChecksumBefore: before.storedChecksum, storedChecksumAfter: after.storedChecksum, expectedChecksum: after.expectedChecksum,
