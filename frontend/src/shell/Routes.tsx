@@ -30,6 +30,7 @@ import { pathAfterSignIn } from "@/shell/returnAfterSignIn";
 import { useNotesAccess } from "@/apps/notes/useNotesAccess";
 const BROWSER_PATH = "/browser";
 const NOTES_PATH = "/notes";
+const MEMORY_PATH = "/memory";
 import { toast } from "sonner";
 import { AudioSessionProvider } from "@/shell/audioSessionContext";
 import { MediaHostProvider, MediaLinkRedirect } from "@/shell/mediaHost";
@@ -48,7 +49,7 @@ import { ChatWorkspaceTabs } from "@/shell/ChatWorkspaceTabs";
 import { ChatWorkspaceControls } from "@/shell/ChatWorkspaceControls";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { IncognitoProvider, INCOGNITO_DISCARDED_EVENT, useIncognitoContext } from "@/shell/incognitoContext";
-import { MemoriesRedirect, LegacyProfileMemoriesRedirect } from "@/shell/MemoriesRedirect";
+import { MemoriesToMemory, LegacyProfileMemoriesRedirect } from "@/shell/MemoriesRedirect";
 import { InstallDock } from "@/shell/InstallDock";
 import { CompanionPreview } from "@maipai/ui/src/elements/companion-preview";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
@@ -202,6 +203,8 @@ const ErrandTaskPage = lazy(loadErrandTaskPage);
 const ScheduledPage = lazy(loadScheduledPage);
 const loadNotesPage = () => import("@/apps/notes/NotesPage").then((m) => ({ default: m.NotesPage }));
 const NotesPage = lazy(loadNotesPage);
+const loadMemoryPage = () => import("@/apps/memory/MemoryPage").then((m) => ({ default: m.MemoryPage }));
+const MemoryPage = lazy(loadMemoryPage);
 const loadClockPage = () => import("@/apps/clock/ClockPage").then((m) => ({ default: m.ClockPage }));
 const ClockPage = lazy(loadClockPage);
 const loadHousePage = () => import("@/shell/pages/HousePage");
@@ -247,6 +250,7 @@ registerRoutePreloaders({
   "/scheduled": loadScheduledPage,
   "/clock": loadClockPage,
   "/notes": loadNotesPage,
+  "/memory": loadMemoryPage,
   "/house": loadHousePage,
 });
 
@@ -365,7 +369,7 @@ function RoutesInnerContent({ person, onPersonChange, onSignedOut }: { person: R
   const everyApp = useAppCatalog();
   // ACTIVITY-PAGE-01: a guest has no jobs of their own, so no Activity entry in the rail, the drawer or All apps.
   const notesAccess = useNotesAccess(person);
-  const appCatalog = useMemo(() => everyApp.filter((app) => !(person.role === "guest" && app.to === ACTIVITY_PATH) && !(app.to === BROWSER_PATH && !(isOwnerOrAdminRole(person.role) || isAdultRole(person.role))) && !(app.to === NOTES_PATH && notesAccess !== true)), [everyApp, person.role, notesAccess]);
+  const appCatalog = useMemo(() => everyApp.filter((app) => !(person.role === "guest" && app.to === ACTIVITY_PATH) && !(app.to === BROWSER_PATH && !(isOwnerOrAdminRole(person.role) || isAdultRole(person.role))) && !(app.to === NOTES_PATH && notesAccess !== true) && !(app.to === MEMORY_PATH && person.role === "guest")), [everyApp, person.role, notesAccess]);
   // The kit's phone layouts keep one column and the larger kid targets for a child (docs/design/phone-minimal-2026-10-25.md P4a):
   // the page says whose band it is, the kit's CSS reads it.
   useEffect(() => {
@@ -695,8 +699,8 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
         {/* HOME-UI-02d: the old Memories page now lives on the signed-in
             person's own profile. Preserve both old bookmarks and deep
             links (including ?ids=...) through the existing redirect. */}
-        <Route path="memory" element={<MemoriesRedirect selfId={person.id} />} />
-        <Route path="memories" element={<MemoriesRedirect selfId={person.id} />} />
+        <Route path="memory" element={person.role === "guest" ? <Navigate to="/" replace /> : <Suspense fallback={<PageSkeleton />}><MemoryPage person={person} /></Suspense>} />
+        <Route path="memories" element={<MemoriesToMemory />} />
         {/* Reachable only while signed out (SignedOutRoutes below) -
             an already-authenticated visit to this URL has nothing to do
             here, so it bounces to the dashboard instead of a blank

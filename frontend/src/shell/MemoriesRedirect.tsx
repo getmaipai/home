@@ -21,3 +21,9 @@ export function LegacyProfileMemoriesRedirect({ selfId }: { selfId: string }) {
   const query = new URLSearchParams(useLocation().search);
   return <Navigate to={id === selfId ? `/settings/data?tab=data${query.has("ids") ? `&ids=${encodeURIComponent(query.get("ids")!)}` : ""}` : "/settings/household?tab=people"} replace />;
 }
+
+/** MEM-08: the old plural bookmark lands on the Memories app, carrying `?ids=` along. */
+export function MemoriesToMemory() {
+  const ids = new URLSearchParams(useLocation().search).get("ids");
+  return <Navigate to={`/memory${ids ? `?ids=${encodeURIComponent(ids)}` : ""}`} replace />;
+}

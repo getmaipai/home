@@ -28,7 +28,7 @@ export function AllAppsPage({ person }: { person: Roster }) {
   const [editing, setEditing] = useState(false);
   // ACTIVITY-PAGE-01: the Activity entry carries the same quiet dot here as in the rail and the drawer (no number).
   const activityStatus = activityItemStatus(useActivityDot(person.role !== "guest"));
-  const apps = useMemo(() => catalog.map((entry) => ({
+  const apps = useMemo(() => catalog.filter((entry) => !(entry.to === "/memory" && person.role === "guest")).map((entry) => ({
     id: entry.to,
     name: entry.label,
     to: entry.to,
@@ -38,7 +38,7 @@ export function AllAppsPage({ person }: { person: Roster }) {
     keywords: entry.keywords,
     favorite: isPinnableApp(entry.to) && pinned.includes(entry.to),
     builtIn: !isPinnableApp(entry.to),
-  })), [catalog, pinned]);
+  })), [catalog, pinned, person.role]);
   const categories = useMemo(() => [i18n._({ id: "All", message: "All" }), ...new Set(apps.map((app) => app.category).sort((a, b) => a.localeCompare(b)))], [apps]);
   const filtered = useMemo(() => apps.filter((app) =>
     (category === i18n._({ id: "All", message: "All" }) || app.category === category) &&

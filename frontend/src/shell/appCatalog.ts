@@ -91,7 +91,7 @@ export function effectivePinnedRoutes(saved: readonly string[], defaults: readon
 
 /** The rail's fixed places are Home, Search, Chat, Media, Library and Family (Jesse, 2026-10-30). Every other app is the person's to
  * star, built-in or package: these built-ins are pinnable, and only Activity starts pinned (the menu is kept short; Reminders and Clock are under All apps) until the person chooses. */
-export const PINNABLE_BUILTIN_ROUTES: readonly string[] = ["/reminders", "/clock", "/wikipedia", "/activity", "/scheduled", "/browser"];
+export const PINNABLE_BUILTIN_ROUTES: readonly string[] = ["/reminders", "/clock", "/wikipedia", "/activity", "/scheduled", "/browser", "/memory"];
 export const DEFAULT_BUILTIN_PINS: readonly string[] = ["/activity"];
 export const isPinnableApp = (to: string): boolean => to.startsWith("/apps/") || PINNABLE_BUILTIN_ROUTES.includes(to);
 
