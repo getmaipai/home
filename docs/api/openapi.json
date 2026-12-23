@@ -175313,6 +175313,11 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "previous_version": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The build that was live before the installed one; null when none is recorded. Shown only: the shipper rolls the app back."
+                    },
                     "installed_version": {
                       "type": "string",
                       "description": "The installed build's label read from the install record; absent when it cannot be read."
@@ -175359,6 +175364,11 @@
                               "notes": {
                                 "type": "string",
                                 "nullable": true
+                              },
+                              "previous": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "The build this engine ran before its last applied update (what Go back returns to); null when none is recorded."
                               }
                             },
                             "required": [
@@ -175367,7 +175377,8 @@
                               "available",
                               "availableKnown",
                               "lastChecked",
-                              "notes"
+                              "notes",
+                              "previous"
                             ]
                           }
                         },
@@ -175635,6 +175646,7 @@
                     "blockedBy",
                     "checkedAt",
                     "error",
+                    "previous_version",
                     "release_note",
                     "updateAvailable",
                     "stack",
@@ -175815,6 +175827,11 @@
                           "notes": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "previous": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The build this engine ran before its last applied update (what Go back returns to); null when none is recorded."
                           }
                         },
                         "required": [
@@ -175823,7 +175840,8 @@
                           "available",
                           "availableKnown",
                           "lastChecked",
-                          "notes"
+                          "notes",
+                          "previous"
                         ]
                       }
                     },

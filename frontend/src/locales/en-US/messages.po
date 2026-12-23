@@ -557,7 +557,7 @@ msgid "{count} tools allowed"
 msgstr "{count} tools allowed"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:240
+#: src/shell/pages/UpdatesPage.tsx:233
 msgid "{count} updates ready"
 msgstr "{count} updates ready"
 
@@ -1009,7 +1009,7 @@ msgid "{name} ({audience} only)"
 msgstr "{name} ({audience} only)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:318
+#: src/shell/pages/UpdatesPage.tsx:312
 msgid "{name} {version} is ready"
 msgstr "{name} {version} is ready"
 
@@ -1363,7 +1363,7 @@ msgid "{names}. "
 msgstr "{names}. "
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:248
+#: src/shell/pages/UpdatesPage.tsx:241
 msgid "{ok} of {total} updated. {failed} did not work."
 msgstr "{ok} of {total} updated. {failed} did not work."
 
@@ -1768,7 +1768,7 @@ msgid "1 step"
 msgstr "1 step"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:239
+#: src/shell/pages/UpdatesPage.tsx:232
 msgid "1 update ready"
 msgstr "1 update ready"
 
@@ -3585,7 +3585,7 @@ msgid "All {count}"
 msgstr "All {count}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:249
+#: src/shell/pages/UpdatesPage.tsx:242
 msgid "All {total} updated."
 msgstr "All {total} updated."
 
@@ -4305,7 +4305,7 @@ msgstr "Applies to the whole song. Drag on the ruler to pick a part."
 #: src/shell/ChatWorkspaceCards.tsx:32
 #: src/shell/ChatWorkspaceCards.tsx:32
 #: src/shell/library/TranscriptFindReplace.tsx:109
-#: src/shell/pages/UpdatesPage.tsx:207
+#: src/shell/pages/UpdatesPage.tsx:200
 msgid "Apply"
 msgstr "Apply"
 
@@ -5496,7 +5496,7 @@ msgid "Body software"
 msgstr "Body software"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/updatesData.ts:62
+#: src/apps/settings/updatesData.ts:64
 msgid "Body software {version}"
 msgstr "Body software {version}"
 
@@ -5929,7 +5929,7 @@ msgstr "Can use it now"
 #: src/shell/pages/StorageMove.tsx:134
 #: src/shell/pages/StoragePage.tsx:240
 #: src/shell/pages/TrashPage.tsx:67
-#: src/shell/pages/UpdatesPage.tsx:339
+#: src/shell/pages/UpdatesPage.tsx:333
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -8274,7 +8274,7 @@ msgstr "Computers, phones, the internet, software, artificial intelligence, gadg
 #: src/shell/pages/PodcastSegmentsPage.tsx:43
 #: src/shell/pages/settings/HouseSettings.tsx:52
 #: src/shell/pages/settings/SettingsRenderer.tsx:196
-#: src/shell/pages/UpdatesPage.tsx:343
+#: src/shell/pages/UpdatesPage.tsx:337
 msgid "Confirm"
 msgstr "Confirm"
 
@@ -8284,7 +8284,7 @@ msgid "Confirm passcode"
 msgstr "Confirm passcode"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:335
+#: src/shell/pages/UpdatesPage.tsx:329
 msgid "Confirm rollback."
 msgstr "Confirm rollback."
 
@@ -9478,7 +9478,7 @@ msgid "Could not load Today. Refresh Home to try again."
 msgstr "Could not load Today. Refresh Home to try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:285
+#: src/shell/pages/UpdatesPage.tsx:278
 msgid "Could not load updates."
 msgstr "Could not load updates."
 
@@ -10393,7 +10393,7 @@ msgid "Could not watch that price."
 msgstr "Could not watch that price."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:308
+#: src/shell/pages/UpdatesPage.tsx:302
 msgid "Couldn't check for robot updates: {robotsError}"
 msgstr "Couldn't check for robot updates: {robotsError}"
 
@@ -10413,7 +10413,7 @@ msgid "Couldn't forget that - try again."
 msgstr "Couldn't forget that - try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:311
+#: src/shell/pages/UpdatesPage.tsx:305
 msgid "Couldn't read installed reference sets for updates: {referenceError}"
 msgstr "Couldn't read installed reference sets for updates: {referenceError}"
 
@@ -11484,7 +11484,7 @@ msgstr "Detailed pictures"
 #: src/shell/pages/dashboard/TodaySection.tsx:198
 #: src/shell/pages/EnginesPage.tsx:133
 #: src/shell/pages/EnginesPage.tsx:186
-#: src/shell/pages/UpdatesPage.tsx:202
+#: src/shell/pages/UpdatesPage.tsx:195
 msgid "Details"
 msgstr "Details"
 
@@ -12940,7 +12940,7 @@ msgid "Everything is running. Up for {uptime}."
 msgstr "Everything is running. Up for {uptime}."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:237
+#: src/shell/pages/UpdatesPage.tsx:230
 msgid "Everything is up to date"
 msgstr "Everything is up to date"
 
@@ -14315,7 +14315,7 @@ msgid "Full path of the new folder"
 msgstr "Full path of the new folder"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:324
+#: src/shell/pages/UpdatesPage.tsx:318
 msgid "Full release page"
 msgstr "Full release page"
 
@@ -14851,13 +14851,17 @@ msgid "Go ahead?"
 msgstr "Go ahead?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:210
-#: src/shell/pages/UpdatesPage.tsx:333
+#: src/shell/pages/UpdatesPage.tsx:327
 msgid "Go back"
 msgstr "Go back"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:335
+#: src/shell/pages/UpdatesPage.tsx:203
+msgid "Go back to {tag}"
+msgstr "Go back to {tag}"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/UpdatesPage.tsx:329
 msgid "Go back to {tag}?"
 msgstr "Go back to {tag}?"
 
@@ -15271,7 +15275,7 @@ msgid "setting.content.own_unrated.label"
 msgstr "Hide unrated items"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:297
+#: src/shell/pages/UpdatesPage.tsx:291
 msgid "Hide up-to-date items"
 msgstr "Hide up-to-date items"
 
@@ -16084,7 +16088,7 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go on, or set up web search later in Settings."
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:994
+#: src/lib/api.ts:998
 msgid "Home did not answer in time. Try again in a moment."
 msgstr "Home did not answer in time. Try again in a moment."
 
@@ -20153,7 +20157,7 @@ msgid "Loading undo history"
 msgstr "Loading undo history"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:286
+#: src/shell/pages/UpdatesPage.tsx:279
 msgid "Loading updates"
 msgstr "Loading updates"
 
@@ -20847,7 +20851,7 @@ msgid "setting.companion.speech_rate.default.option.none"
 msgstr "MaiPai speaks exactly as written."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/updatesData.ts:32
+#: src/apps/settings/updatesData.ts:34
 msgid "MaiPai Stack"
 msgstr "MaiPai Stack"
 
@@ -23791,7 +23795,7 @@ msgid "No note yet. The agent saves one when it learns something worth keeping a
 msgstr "No note yet. The agent saves one when it learns something worth keeping about this project."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:227
+#: src/shell/pages/UpdatesPage.tsx:220
 msgid "No notes for this version yet."
 msgstr "No notes for this version yet."
 
@@ -23912,7 +23916,7 @@ msgid "No recent use: {count, plural, one {# service} other {# services}}"
 msgstr "No recent use: {count, plural, one {# service} other {# services}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:322
+#: src/shell/pages/UpdatesPage.tsx:316
 msgid "No release notes were published for this version."
 msgstr "No release notes were published for this version."
 
@@ -25768,7 +25772,7 @@ msgid "Only an owner or admin can manage repairs."
 msgstr "Only an owner or admin can manage repairs."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:278
+#: src/shell/pages/UpdatesPage.tsx:271
 msgid "Only an owner or admin can manage updates."
 msgstr "Only an owner or admin can manage updates."
 
@@ -28000,6 +28004,11 @@ msgid "Previous song"
 msgstr "Previous song"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/UpdatesPage.tsx:184
+msgid "Previous version {version}"
+msgstr "Previous version {version}"
+
+#. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:48
 #: src/apps/reminders/PriceWatchesView.tsx:39
 msgid "Prices"
@@ -28737,6 +28746,11 @@ msgstr "Recent safety changes"
 #: src/shell/pages/MediaHomePage.tsx:50
 msgid "Recently played"
 msgstr "Recently played"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/UpdatesPage.tsx:286
+msgid "Recently updated"
+msgstr "Recently updated"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1209
@@ -30493,7 +30507,7 @@ msgid "Running {n} commands"
 msgstr "Running {n} commands"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:319
+#: src/shell/pages/UpdatesPage.tsx:313
 msgid "Running {version}. What is new:"
 msgstr "Running {version}. What is new:"
 
@@ -32491,7 +32505,7 @@ msgid "Show {count} more"
 msgstr "Show {count} more"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:298
+#: src/shell/pages/UpdatesPage.tsx:292
 msgid "Show {count} up-to-date items"
 msgstr "Show {count} up-to-date items"
 
@@ -35943,9 +35957,9 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/StorageMove.tsx:92
 #: src/shell/pages/StoragePage.tsx:201
 #: src/shell/pages/StoragePage.tsx:221
-#: src/shell/pages/UpdatesPage.tsx:276
-#: src/shell/pages/UpdatesPage.tsx:308
-#: src/shell/pages/UpdatesPage.tsx:311
+#: src/shell/pages/UpdatesPage.tsx:269
+#: src/shell/pages/UpdatesPage.tsx:302
+#: src/shell/pages/UpdatesPage.tsx:305
 #: src/shell/Routes.tsx:526
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
@@ -39928,7 +39942,7 @@ msgstr "Up to {minutes, plural, one {# minute} other {# minutes}} on this comput
 #: src/apps/settings/HouseholdRobotsSection.tsx:207
 #: src/apps/settings/HouseholdRobotsSection.tsx:214
 #: src/shell/library/TranscriptCaptionTracks.tsx:127
-#: src/shell/pages/UpdatesPage.tsx:300
+#: src/shell/pages/UpdatesPage.tsx:294
 msgid "Up to date"
 msgstr "Up to date"
 
@@ -39938,12 +39952,12 @@ msgid "Upbeat"
 msgstr "Upbeat"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:204
+#: src/shell/pages/UpdatesPage.tsx:197
 msgid "Update"
 msgstr "Update"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:261
+#: src/shell/pages/UpdatesPage.tsx:254
 msgid "Update all ({count})"
 msgstr "Update all ({count})"
 
@@ -39967,17 +39981,17 @@ msgid "Update firmware."
 msgstr "Update firmware."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:267
+#: src/shell/pages/UpdatesPage.tsx:260
 msgid "Update progress"
 msgstr "Update progress"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:187
+#: src/shell/pages/UpdatesPage.tsx:179
 msgid "Update ready"
 msgstr "Update ready"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:243
+#: src/shell/pages/UpdatesPage.tsx:236
 msgid "Update when you are ready. Nothing changes until you press the button."
 msgstr "Update when you are ready. Nothing changes until you press the button."
 
@@ -40015,12 +40029,12 @@ msgid "Updates lets you review and apply it."
 msgstr "Updates lets you review and apply it."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:292
+#: src/shell/pages/UpdatesPage.tsx:285
 msgid "Updates ready"
 msgstr "Updates ready"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:246
+#: src/shell/pages/UpdatesPage.tsx:239
 msgid "Updating {name} ({done} of {total})"
 msgstr "Updating {name} ({done} of {total})"
 
@@ -40035,8 +40049,8 @@ msgid "Updating MaiPai Home"
 msgstr "Updating MaiPai Home"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:204
-#: src/shell/pages/UpdatesPage.tsx:207
+#: src/shell/pages/UpdatesPage.tsx:197
+#: src/shell/pages/UpdatesPage.tsx:200
 msgid "Updating..."
 msgstr "Updating..."
 
@@ -40501,7 +40515,7 @@ msgid "Version {tag}"
 msgstr "Version {tag}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:223
+#: src/shell/pages/UpdatesPage.tsx:216
 msgid "Version {version}"
 msgstr "Version {version}"
 
@@ -41417,7 +41431,7 @@ msgid "area.What is it doing right now?"
 msgstr "What is it doing right now?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:196
+#: src/shell/pages/UpdatesPage.tsx:189
 msgid "What is new"
 msgstr "What is new"
 
@@ -41603,7 +41617,7 @@ msgid "What your scheduled tasks and errands finish shows up here."
 msgstr "What your scheduled tasks and errands finish shows up here."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:224
+#: src/shell/pages/UpdatesPage.tsx:217
 msgid "What's new"
 msgstr "What's new"
 
@@ -42827,7 +42841,7 @@ msgid "You answered a request"
 msgstr "You answered a request"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:242
+#: src/shell/pages/UpdatesPage.tsx:235
 msgid "You are on the latest version of everything. We check again every day."
 msgstr "You are on the latest version of everything. We check again every day."
 

@@ -4,12 +4,12 @@ import { restoreDefaultScriptedStack } from "./stackFixture";
 import { resetDb } from "./reset-db";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
-import { __setInstalledTagPathForTests, __setReleaseNotesDirForTests, checkForAppUpdate, checkForBotUpdate, checkForUpdates, cachedUpdateProjection, isNewerVersion } from "@/lib/updates";
+import { __setPreviousTagPathForTests, __setInstalledTagPathForTests, __setReleaseNotesDirForTests, checkForAppUpdate, checkForBotUpdate, checkForUpdates, cachedUpdateProjection, isNewerVersion } from "@/lib/updates";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { upsertDeviceState } from "@/lib/deviceStates";
 import { listPending } from "@/lib/notifications";
 import { sqlite } from "@/db";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PersonRow } from "@/types";
@@ -345,8 +345,8 @@ describe("GET /api/updates, with a configured Stack", () => {
     __setStackClientForTests(fixture.client);
     const owner = new TestClient();
     await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
-    const body = (await (await owner.get("/api/updates")).json()) as { stack: { engines: Array<{ name: string; installed: string; available: string; availableKnown: boolean; lastChecked: string; notes: string }> } };
-    expect(body.stack.engines).toEqual([{ name: "llama-server", installed: "b1", available: "b2", availableKnown: true, lastChecked: "2026-09-20T00:00:00Z", notes: "a note" }]);
+    const body = (await (await owner.get("/api/updates")).json()) as { stack: { engines: Array<{ name: string; installed: string; available: string; availableKnown: boolean; lastChecked: string; notes: string; previous: string | null }> } };
+    expect(body.stack.engines).toEqual([{ name: "llama-server", installed: "b1", available: "b2", availableKnown: true, lastChecked: "2026-09-20T00:00:00Z", notes: "a note", previous: null }]);
   });
 
   test("a Stack read failure surfaces stackError instead of silently reading as no Stack at all", async () => {
@@ -403,6 +403,45 @@ describe("GET /api/updates, with a configured Stack", () => {
     const res = await owner.post("/api/updates/stack/engines/llama-server/rollback", { tag: "b1" });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, tag: "b1" });
+  });
+
+  test("OPS-03: the engine's previous build is remembered by the hub after an apply, so Go back survives a reload, and is cleared by a rollback", async () => {
+    rmSync(join(process.env.MAIPAI_DATA_DIR!, "updates"), { recursive: true, force: true });
+    fixture = startStackFixture({
+      "GET /stack/v1/updates": async () => Response.json({ checksEnabled: true, engines: [{ name: "llama-server", installed: "b2", available: null, availableKnown: true, lastChecked: null, notes: null }], models: { lastChecked: null, entries: [] }, recommendations: [] }),
+      "POST /stack/v1/updates/engines/llama-server/apply": async () => Response.json({ applied: true, tag: "b2", previous: "b1" }),
+      "POST /stack/v1/updates/engines/llama-server/rollback": async (req) => Response.json({ ok: true, tag: ((await req.json()) as { tag: string }).tag }),
+    });
+    setHouseholdSettingValue("engines.stack.url", fixture.url);
+    __setStackClientForTests(fixture.client);
+    const owner = new TestClient();
+    await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const engines = async () => ((await (await owner.get("/api/updates")).json()) as { stack: { engines: Array<{ previous: string | null }> } }).stack.engines;
+    expect((await engines())[0]!.previous).toBeNull();
+    await owner.post("/api/updates/stack/engines/llama-server/apply", {});
+    expect((await engines())[0]!.previous).toBe("b1");
+    await owner.post("/api/updates/stack/engines/llama-server/rollback", { tag: "b1" });
+    expect((await engines())[0]!.previous).toBeNull();
+  });
+
+  test("OPS-03: the Home row shows the previous build from the install record, and none when it equals the running build", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "prev-tag-"));
+    writeFileSync(join(dir, "installed"), "v1.4.3\n");
+    writeFileSync(join(dir, "previous"), "v1.4.2\n");
+    __setInstalledTagPathForTests(join(dir, "installed"));
+    __setPreviousTagPathForTests(join(dir, "previous"));
+    try {
+      const owner = new TestClient();
+      await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+      expect(((await (await owner.get("/api/updates")).json()) as { previous_version: string | null }).previous_version).toBe("v1.4.2");
+      writeFileSync(join(dir, "previous"), "v1.4.3\n");
+      expect(((await (await owner.get("/api/updates")).json()) as { previous_version: string | null }).previous_version).toBeNull();
+      rmSync(join(dir, "previous"));
+      expect(((await (await owner.get("/api/updates")).json()) as { previous_version: string | null }).previous_version).toBeNull();
+    } finally {
+      __setInstalledTagPathForTests(null);
+      __setPreviousTagPathForTests(null);
+    }
   });
 
   test("sweep and readiness-check both answer, and a non-admin is refused all four", async () => {

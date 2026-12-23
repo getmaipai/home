@@ -83,6 +83,23 @@ export function installedTag(): string | null {
   }
 }
 
+let previousTagUrl: URL = new URL("../../../.previous-tag", import.meta.url);
+/** Test hook: point the previous-tag reader at another file (null restores the real one). */
+export function __setPreviousTagPathForTests(path: string | null): void {
+  previousTagUrl = path ? new URL(`file://${path}`) : new URL("../../../.previous-tag", import.meta.url);
+}
+
+/** The build that was live before the installed one (the installer's `.previous-tag`), or null when none is recorded
+ * or it equals the running build. Display only: only the shipper rolls the app back. */
+export function previousTag(): string | null {
+  try {
+    const tag = readFileSync(previousTagUrl, "utf8").trim();
+    return tag && tag !== installedTag() ? tag : null;
+  } catch {
+    return null;
+  }
+}
+
 let releaseNotesDir: URL = new URL("../../../docs/releases/", import.meta.url);
 /** Test hook: read release notes from another folder (null restores docs/releases). */
 export function __setReleaseNotesDirForTests(path: string | null): void {

@@ -305,19 +305,74 @@ describe("UpdatesPage", () => {
     }
   });
 
-  test("Go back rolls an engine to its previous tag after confirmation", async () => {
-    const { fetchMock, restore } = mockUpdatesFetch(stackUpdateProjection());
+  const wentBack = (previous: string | null) => makeProjection({
+    stack: {
+      checksEnabled: true,
+      engines: [{ name: "llama-server", installed: "b2", available: null, availableKnown: true, lastChecked: "2026-09-21T00:00:00.000Z", notes: null, previous }],
+      models: { lastChecked: null, entries: [] },
+    },
+  });
+
+  test("OPS-03: Go back comes from the server's recorded previous build, so a fresh page load still shows it, and confirms before rolling back", async () => {
+    const { fetchMock, restore } = mockUpdatesFetch(wentBack("b1"));
     try {
       const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
       const engineRow = await view.findByTestId("update-row-engine:llama-server");
-      fireEvent.click(within(engineRow).getByRole("button", { name: "Apply" }));
-      fireEvent.click(await within(engineRow).findByRole("button", { name: "Go back" }));
+      fireEvent.click(await within(engineRow).findByRole("button", { name: "Go back to b1" }));
       expect(await within(document.body).findByRole("alertdialog")).toBeTruthy();
       fireEvent.click(within(document.body).getByRole("button", { name: "Confirm" }));
       await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
         expect.stringContaining("/api/updates/stack/engines/llama-server/rollback"),
         expect.objectContaining({ method: "POST", body: JSON.stringify({ tag: "b1" }) }),
       ));
+    } finally {
+      restore();
+    }
+  });
+
+  test("OPS-03: no recorded previous build means no Go back button", async () => {
+    const { restore } = mockUpdatesFetch(wentBack(null));
+    try {
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      fireEvent.click(await view.findByRole("button", { name: "Show 2 up-to-date items" }));
+      const engineRow = view.getByTestId("update-row-engine:llama-server");
+      expect(within(engineRow).queryByRole("button", { name: /Go back/ })).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  test("OPS-03: the Home row names the previous version as plain text and offers no button, since only the shipper rolls the app back", async () => {
+    const { restore } = mockUpdatesFetch(makeProjection({ installed: "v1.4.3", latest: "v1.4.3", updateAvailable: false, previous_version: "v1.4.2" }));
+    try {
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      fireEvent.click(await view.findByRole("button", { name: "Show 1 up-to-date items" }));
+      const homeRow = view.getByTestId("update-row-app");
+      expect(homeRow.textContent).toContain("Previous version v1.4.2");
+      expect(within(homeRow).queryByRole("button")).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  test("OPS-03: a non-admin sees no Go back and never fetches the updates", async () => {
+    const { fetchMock, restore } = mockUpdatesFetch(wentBack("b1"));
+    try {
+      renderWithQueryClient(<UpdatesPage person={makePerson({ role: "adult" })} />);
+      await waitFor(() => expect(document.body.textContent).toContain("Only an owner or admin can manage updates."));
+      expect(within(document.body).queryByRole("button", { name: /Go back/ })).toBeNull();
+      expect(fetchMock.mock.calls.filter(([input]) => String(input instanceof Request ? input.url : input).endsWith("/api/updates"))).toHaveLength(0);
+    } finally {
+      restore();
+    }
+  });
+
+  test("OPS-03: an empty {} reply shows no Go back button", async () => {
+    const { restore } = mockUpdatesFetch({} as UpdateProjection);
+    try {
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      await waitFor(() => expect(view.getByTestId("updates-whats-new-empty")).toBeTruthy());
+      expect(within(document.body).queryByRole("button", { name: /Go back/ })).toBeNull();
     } finally {
       restore();
     }

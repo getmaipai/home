@@ -685,6 +685,8 @@ export interface StackEngineUpdate {
   availableKnown: boolean;
   lastChecked: string | null;
   notes: string | null;
+  /** OPS-03: the build this engine ran before its last applied update (what Go back returns to); null or absent when none is recorded. */
+  previous?: string | null;
 }
 
 export interface StackModelUpdate {
@@ -721,6 +723,8 @@ export interface AppUpdateProjection {
   checkedAt: string | null;
   error: string | null;
   blockedBy?: string | null;
+  /** OPS-03: the build that was live before the installed one; null or absent when none is recorded. Shown only. */
+  previous_version?: string | null;
 }
 
 /** The Stack program's own version (`GET /stack/v1/self-update` through Home): not an engine or a model. */

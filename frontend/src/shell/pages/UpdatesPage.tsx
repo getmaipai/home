@@ -93,14 +93,14 @@ export function UpdatesPage({ person }: { person: Roster }) {
   const queryClient = useQueryClient();
   const [problem, setProblem] = useState("");
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
-  const [rollbackTargets, setRollbackTargets] = useState<Record<string, string>>({});
   const [pendingRollback, setPendingRollback] = useState<{ name: string; tag: string } | null>(null);
   const [detail, setDetail] = useState<UpdateRow | null>(null);
   const [showCurrent, setShowCurrent] = useState(false);
   const [bulk, setBulk] = useState<{ total: number; done: number; failed: number; current: string | null } | null>(null);
   const allRows = query.data ? rowsFrom(query.data) : [];
   const waitingRows = allRows.filter(hasUpdate);
-  const currentRows = allRows.filter((row) => !hasUpdate(row));
+  const goBackRows = allRows.filter((row) => !hasUpdate(row) && row.kind === "engine" && Boolean(row.previous));
+  const currentRows = allRows.filter((row) => !hasUpdate(row) && !goBackRows.includes(row));
 
   async function withBusy(id: string, run: () => Promise<void>): Promise<boolean> {
     setBusyIds((previous) => new Set(previous).add(id));
@@ -122,10 +122,7 @@ export function UpdatesPage({ person }: { person: Roster }) {
 
   async function applyEngine(name: string) {
     return withBusy(`engine:${name}`, async () => {
-      const result = await api.applyStackEngineUpdate(name);
-      if (result.applied && result.tag && result.previous) {
-        setRollbackTargets((previous) => ({ ...previous, [name]: result.previous! }));
-      }
+      await api.applyStackEngineUpdate(name);
       await queryClient.invalidateQueries({ queryKey: ["updates"] });
     });
   }
@@ -140,11 +137,6 @@ export function UpdatesPage({ person }: { person: Roster }) {
   async function rollbackEngineTo(name: string, tag: string) {
     await withBusy(`engine:${name}`, async () => {
       await api.rollbackStackEngine(name, tag);
-      setRollbackTargets((previous) => {
-        const next = { ...previous };
-        delete next[name];
-        return next;
-      });
       await queryClient.invalidateQueries({ queryKey: ["updates"] });
     });
   }
@@ -177,7 +169,7 @@ export function UpdatesPage({ person }: { person: Roster }) {
     const chips = highlights(row.notes);
     const hasDetail = waiting && Boolean(row.notes || row.notesUrl || reason);
     const isBusy = busyIds.has(row.kind === "stack" ? "stack:self" : `engine:${row.name}`);
-    const rollbackTag = row.kind === "engine" ? rollbackTargets[row.name] : undefined;
+    const rollbackTag = row.kind === "engine" ? row.previous ?? undefined : undefined;
     return (
       <Item key={row.id} variant="outline" data-testid={`update-row-${row.id}`}>
         <ItemMedia variant="icon"><Icon aria-hidden="true" /></ItemMedia>
@@ -189,6 +181,7 @@ export function UpdatesPage({ person }: { person: Roster }) {
           <ItemDescription>
             {versionLine(row)}
             {row.detail ? ` \u00b7 ${row.detail}` : ""}
+            {row.kind === "app" && row.previous ? ` \u00b7 ${i18n._({ id: "Previous version {version}", message: "Previous version {version}", values: { version: shortVersion(row.previous) } })}` : ""}
             {!waiting ? ` \u00b7 ${checkedLine(row)}` : ""}
           </ItemDescription>
           {waiting && summary ? <p className="text-body text-muted-foreground">{summary}</p> : null}
@@ -207,7 +200,7 @@ export function UpdatesPage({ person }: { person: Roster }) {
             <Button type="button" disabled={isBusy} onClick={() => void applyEngine(row.name)}>{isBusy ? i18n._({ id: "Updating...", message: "Updating..." }) : i18n._({ id: "Apply", message: "Apply" })}</Button>
           ) : null}
           {rollbackTag ? (
-            <Button type="button" variant="outline" disabled={isBusy} onClick={() => setPendingRollback({ name: row.name, tag: rollbackTag })}>{i18n._({ id: "Go back", message: "Go back" })}</Button>
+            <Button type="button" variant="outline" disabled={isBusy} onClick={() => setPendingRollback({ name: row.name, tag: rollbackTag })}>{i18n._({ id: "Go back to {tag}", message: "Go back to {tag}", values: { tag: rollbackTag } })}</Button>
           ) : null}
         </ItemActions>
       </Item>
@@ -290,6 +283,7 @@ export function UpdatesPage({ person }: { person: Roster }) {
               {summaryBanner()}
               {whatsNew()}
               {waitingRows.length > 0 ? <ItemGroup aria-label={i18n._({ id: "Updates ready", message: "Updates ready" })}>{waitingRows.map(updateRow)}</ItemGroup> : null}
+              {goBackRows.length > 0 ? <ItemGroup aria-label={i18n._({ id: "Recently updated", message: "Recently updated" })}>{goBackRows.map(updateRow)}</ItemGroup> : null}
               {currentRows.length > 0 ? (
                 <div className="flex flex-col gap-3">
                   <Button type="button" variant="ghost" aria-expanded={showCurrent} onClick={() => setShowCurrent((value) => !value)}>

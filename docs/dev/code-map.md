@@ -957,6 +957,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/engineCatalog.ts` | ENGINE_BINARIES, ENGINE_READY_MARKER, selectEngineBinary |
 | `backend/src/lib/engineIdentity.ts` | hostLabel, sanitizeEngineUrl, modelFileName, readEngineIdentity, formatEngineIdentity, identityIncomplete |
 | `backend/src/lib/enginePostLoadCheck.ts` | measureProcessMemoryBytes, runPostLoadCheck |
+| `backend/src/lib/enginePrevious.ts` | rememberEnginePrevious, forgetEnginePrevious, enginePrevious |
 | `backend/src/lib/engineReadiness.ts` | createReadinessBudget, runReadinessWithProof |
 | `backend/src/lib/engineStats.ts` | sampleEngineStats, getEngineStatsSamples |
 | `backend/src/lib/engineStructuredState.ts` | structuredProof, setStructuredProof, structuredAllowed, __resetStructuredProofForTests |
@@ -2089,7 +2090,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/unknownNames.ts` | pronounFamiliesIn, relationFramesIn, properNounsIn, resolveNames, framedName, looksLikeWhoAnswer |
 | `backend/src/lib/unpromptedBudget.ts` | BYPASS_NOTIFICATION_TYPES, unpromptedLimit, unpromptedCount, unpromptedSpent, noteUnprompted, __resetUnpromptedForTests |
 | `backend/src/lib/unpromptedDial.ts` | unpromptedAllowed |
-| `backend/src/lib/updates.ts` | __setInstalledTagPathForTests, installedTag, __setReleaseNotesDirForTests, releaseNoteFor, isNewerVersion, appUpdateAvailable |
+| `backend/src/lib/updates.ts` | __setInstalledTagPathForTests, installedTag, __setPreviousTagPathForTests, previousTag, __setReleaseNotesDirForTests, releaseNoteFor |
 | `backend/src/lib/upsertPlainRule.ts` | upsertPlainRule |
 | `backend/src/lib/uptime/ids.ts` | UPTIME_TOOL_ID |
 | `backend/src/lib/uptime/kuma.ts` | KUMA_SLUG, fetchKumaStatus |

@@ -3,7 +3,8 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, respond } from "@/lib/openapi";
 import { requireAuth, requireRoleOrGrant } from "@/middleware/auth";
-import { appUpdateAvailable, installedTag, releaseNoteFor, cachedUpdateProjection, cachedRobotUpdates, checkForUpdates, type RobotUpdates } from "@/lib/updates";
+import { enginePrevious, rememberEnginePrevious, forgetEnginePrevious } from "@/lib/enginePrevious";
+import { appUpdateAvailable, installedTag, previousTag, releaseNoteFor, cachedUpdateProjection, cachedRobotUpdates, checkForUpdates, type RobotUpdates } from "@/lib/updates";
 import { isStackConfigured } from "@/lib/stackEngine";
 import { getStackUpdatesState, checkStackUpdates, applyStackEngineUpdate, rollbackStackEngine, sweepStackStorage } from "@/lib/stackUpdates";
 import { runReadinessWithProof } from "@/lib/engineReadiness";
@@ -30,7 +31,7 @@ const UpdateProjectionSchema = z.object({
 // HOME-STACK-05: the Stack's own engine/model rows, read through when
 // engines.stack.url is configured - null otherwise (the flag this
 // whole item is gated on, org-wide "nothing changes when it's empty").
-const StackEngineUpdateSchema = z.object({ name: z.string(), installed: z.string().nullable(), available: z.string().nullable(), availableKnown: z.boolean(), lastChecked: z.string().nullable(), notes: z.string().nullable() });
+const StackEngineUpdateSchema = z.object({ name: z.string(), installed: z.string().nullable(), available: z.string().nullable(), availableKnown: z.boolean(), lastChecked: z.string().nullable(), notes: z.string().nullable(), previous: z.string().nullable().openapi({ description: "The build this engine ran before its last applied update (what Go back returns to); null when none is recorded." }) });
 const StackModelUpdateSchema = z.object({ id: z.string(), installed: z.string(), available: z.string().nullable() });
 const StackUpdatesSchema = z.object({
   checksEnabled: z.boolean(),
@@ -71,6 +72,7 @@ const StackSelfUpdateSchema = z.object({
   notesUrl: z.string().nullable(),
 });
 const UpdatesResponseSchema = UpdateProjectionSchema.extend({
+  previous_version: z.string().nullable().openapi({ description: "The build that was live before the installed one; null when none is recorded. Shown only: the shipper rolls the app back." }),
   installed_version: z.string().optional().openapi({ description: "The installed build's label read from the install record; absent when it cannot be read." }),
   release_note: z.string().nullable().openapi({ description: "Plain-words note (markdown) for the newest known release, or for the installed one when the newest has none; null when no note was written." }),
   updateAvailable: z.boolean().openapi({ description: "True only when the latest release is really newer than the running build (a shipped sha-label build compares by commit)." }),
@@ -103,6 +105,7 @@ updatesRoutes.openapi(getRoute, async (c) => {
     ...cached,
     updateAvailable: await appUpdateAvailable(cached),
     ...(tag ? { installed_version: tag } : {}),
+    previous_version: previousTag(),
     release_note: releaseNoteFor(cached.latest) ?? releaseNoteFor(tag),
   };
   let reference: ReferenceUpdates | null = null;
@@ -125,7 +128,7 @@ updatesRoutes.openapi(getRoute, async (c) => {
   const stackSelf = rawSelf ? { ...rawSelf, notes: pending?.notes ?? null, notesUrl: pending?.url ?? null } : null;
   const stack = await getStackUpdatesState();
   if (!stack.ok) return c.json({ ...app, stack: null, stackSelf, stackError: stack.error, reference, referenceError, robots, robotsError }, 200);
-  return c.json({ ...app, stack: { checksEnabled: stack.value.checksEnabled, engines: stack.value.engines, models: stack.value.models }, stackSelf, stackError: null, reference, referenceError, robots, robotsError }, 200);
+  return c.json({ ...app, stack: { checksEnabled: stack.value.checksEnabled, engines: stack.value.engines.map((engine) => ({ ...engine, previous: enginePrevious(engine.name, engine.installed) })), models: stack.value.models }, stackSelf, stackError: null, reference, referenceError, robots, robotsError }, 200);
 });
 
 // Owner/admin (or a backups.run grant, the closest existing action to
@@ -162,7 +165,7 @@ updatesRoutes.openapi(stackCheckRoute, async (c) => {
   const result = await checkStackUpdates();
   if (!result.ok) return respond(c, result);
   await checkStackSelfUpdate();
-  return c.json({ checksEnabled: result.value.checksEnabled, engines: result.value.engines, models: result.value.models }, 200);
+  return c.json({ checksEnabled: result.value.checksEnabled, engines: result.value.engines.map((engine) => ({ ...engine, previous: enginePrevious(engine.name, engine.installed) })), models: result.value.models }, 200);
 });
 
 const stackApplyRoute = createRoute({
@@ -178,8 +181,10 @@ const stackApplyRoute = createRoute({
   },
 });
 updatesRoutes.openapi(stackApplyRoute, async (c) => {
-  const result = await applyStackEngineUpdate(c.req.valid("param").name);
+  const name = c.req.valid("param").name;
+  const result = await applyStackEngineUpdate(name);
   if (!result.ok) return respond(c, result);
+  if (result.value.applied && result.value.previous) rememberEnginePrevious(name, result.value.previous);
   return c.json(result.value, 200);
 });
 
@@ -200,6 +205,7 @@ updatesRoutes.openapi(stackRollbackRoute, async (c) => {
   const { tag } = c.req.valid("json");
   const result = await rollbackStackEngine(name, tag);
   if (!result.ok) return respond(c, result);
+  forgetEnginePrevious(name);
   return c.json(result.value, 200);
 });
 

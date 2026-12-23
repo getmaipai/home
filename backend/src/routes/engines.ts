@@ -15,6 +15,7 @@ import { requireRole } from "@/middleware/auth";
 import { getStackClient, isStackConfigured } from "@/lib/stackEngine";
 import { getHomeSupervisorRoles } from "@/lib/homeSupervisorRoles";
 import { classifyStackError, STACK_ERROR_RESPONSES } from "@/lib/stack/httpErrors";
+import { rememberEnginePrevious, forgetEnginePrevious } from "@/lib/enginePrevious";
 import { getStackUpdatesState, checkStackUpdates, applyStackEngineUpdate, rollbackStackEngine } from "@/lib/stackUpdates";
 import { ROLE_IDS } from "@/lib/stack/types";
 import { runEngineLinkDoctor } from "../../scripts/engine-link-doctor";
@@ -417,10 +418,12 @@ enginesRoutes.openapi(updatesActionRoute, async (c) => {
     if (!tag) return c.json({ error: "tag is required to roll back" }, 400);
     const result = await rollbackStackEngine(name, tag);
     if (!result.ok) return respond(c, result);
+    forgetEnginePrevious(name);
     return c.json(result.value, 200);
   }
   const result = await applyStackEngineUpdate(name);
   if (!result.ok) return respond(c, result);
+  if (result.value.applied && result.value.previous) rememberEnginePrevious(name, result.value.previous);
   return c.json(result.value, 200);
 });
 

@@ -20,11 +20,13 @@ export interface UpdateRow {
   detail?: string | null;
   /** The release page for this row's available version. */
   notesUrl?: string | null;
+  /** OPS-03: the build before this one. An engine row offers Go back to it; the Home row only names it. */
+  previous?: string | null;
 }
 
 export function rowsFrom(projection: UpdateProjection): UpdateRow[] {
   const rows: UpdateRow[] = [
-    { kind: "app", id: "app", name: "MaiPai Home", installed: projection.installed, available: projection.latest, lastChecked: projection.checkedAt, notes: projection.error ?? projection.summary, notesUrl: projection.url, updateAvailable: projection.updateAvailable },
+    { kind: "app", id: "app", name: "MaiPai Home", installed: projection.installed, available: projection.latest, lastChecked: projection.checkedAt, notes: projection.error ?? projection.summary, notesUrl: projection.url, updateAvailable: projection.updateAvailable, previous: projection.previous_version ?? null },
   ];
   if (projection.stackSelf) {
     const self = projection.stackSelf;
@@ -37,7 +39,7 @@ export function rowsFrom(projection: UpdateProjection): UpdateRow[] {
   }
   if (projection.stack) {
     for (const engine of projection.stack.engines) {
-      rows.push({ kind: "engine", id: `engine:${engine.name}`, name: engine.name, installed: engine.installed, available: engine.availableKnown ? engine.available : null, lastChecked: engine.lastChecked, notes: engine.notes });
+      rows.push({ kind: "engine", id: `engine:${engine.name}`, name: engine.name, installed: engine.installed, available: engine.availableKnown ? engine.available : null, lastChecked: engine.lastChecked, notes: engine.notes, previous: engine.previous ?? null });
     }
     for (const model of projection.stack.models.entries) {
       rows.push({ kind: "model", id: `model:${model.id}`, name: model.id, installed: model.installed, available: model.available, lastChecked: projection.stack.models.lastChecked, notes: null });
