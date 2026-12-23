@@ -1,5 +1,6 @@
 import { computeVoiceVerdict } from "@/lib/voiceMatch";
 import { armHoldingLine } from "@/lib/robotHoldingLine";
+import { resolvePersona } from "@/lib/persona";
 import { noteVoiceActivity } from "@/lib/familyActivity";
 // Bridges the duplex socket session onto Home's turn pipeline so a full-
 // duplex conversation runs through the same safety, child gates and
@@ -423,7 +424,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // HOLDING-LINE-01: the big model is slow with its first words; the small one says a short holding line so the person knows they were heard.
     let started = false;
     const stopHolding = robotDeviceId && process.env.MAIPAI_ROBOT_HOLDING_LINE !== "off"
-      ? armHoldingLine({ text, allow: (line) => speakerAgeBand(actor, new Date()) === "adult" || evaluateReply({ text: line }, speakerAgeBand(actor, new Date())).effective.action === "allow", silent: () => !started, onLine: (line) => { if (filler === null) { filler = line; wake(); } } })
+      ? armHoldingLine({ text, voice: resolvePersona(robotCompanionOf(robotDeviceId)?.id), allow: (line) => speakerAgeBand(actor, new Date()) === "adult" || evaluateReply({ text: line }, speakerAgeBand(actor, new Date())).effective.action === "allow", silent: () => !started, onLine: (line) => { if (filler === null) { filler = line; wake(); } } })
       : () => {};
     async function* orFiller<T>(pending: Promise<T>): AsyncGenerator<string, T> {
       await Promise.race([pending.then(() => {}, () => {}), slow]);

@@ -469,13 +469,19 @@ export function adaptPersonaToBand(persona: Persona, band: AgeBand): Persona {
   return { ...persona, complexity, examples: merged.length > 0 ? merged : persona.examples };
 }
 
+const VOICE_CARD_MAX_TRAITS = 5;
 function behaviorBlock(behavior: readonly string[] | undefined): string {
-  return behavior && behavior.length > 0 ? ` How you act: ${behavior.join(" ")}` : "";
+  return behavior && behavior.length > 0 ? ` How you act: ${behavior.slice(0, VOICE_CARD_MAX_TRAITS).join(" ")}` : "";
 }
+
+/** VOICE-CARD-01: the do and dont that close the card. It is what keeps a pet name or signature phrase from landing on every line, and
+ * what makes short replies (a confirmation, an error, a tool result) carry the voice instead of dropping to a flat default. */
+export const VOICE_CARD_RULES =
+  " Keep this voice on every reply, including short ones like confirmations, errors and results: Do answer in your own words and rhythm. Never break character or mention being an AI character. Do not caricature: use a pet name or signature phrase in about one reply in three, never every line, and never the same one twice in a row. Facts, safety and what you do stay exactly the same.";
 
 function examplesBlock(examples: readonly string[] | undefined): string {
   if (!examples || examples.length === 0) return "";
-  const lines = examples.map((e) => `- ${e}`).join("\n");
+  const lines = examples.slice(0, 3).map((e) => `- ${e}`).join("\n");
   return ` Some examples of how you talk:\n${lines}`;
 }
 
@@ -535,7 +541,7 @@ export function composePersonaPrompt(persona: Persona, surfaceClass: SurfaceClas
   const complexity = written ? COMPLEXITY_FRAGMENT_WRITTEN[persona.complexity] : COMPLEXITY_FRAGMENT[persona.complexity];
   const engagement = written ? ENGAGEMENT_FRAGMENT_WRITTEN[persona.engagement] : ENGAGEMENT_FRAGMENT[persona.engagement];
   const filler = written ? FILLER_FRAGMENT_WRITTEN[persona.filler_density] : FILLER_FRAGMENT[persona.filler_density];
-  const examples = written ? "" : behaviorBlock([...(persona.behavior ?? []), tastesNote(persona.id)]) + examplesBlock(persona.examples);
+  const examples = written ? "" : behaviorBlock([...(persona.behavior ?? []).slice(0, VOICE_CARD_MAX_TRAITS), tastesNote(persona.id)]) + examplesBlock(persona.examples) + ((persona.behavior?.length || persona.examples?.length) ? VOICE_CARD_RULES : "");
   const voice = [formality, complexity, engagement, filler].join(" ") + examples;
   if (!written) return voice;
   return [voice, INFORMATION_HANDLING_POLICY_WRITTEN, WRITTEN_VOICE_POLICY].join(" ");

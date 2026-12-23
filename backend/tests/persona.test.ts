@@ -143,7 +143,7 @@ describe("composePersonaPrompt", () => {
     for (const persona of PERSONAS) {
       expect(persona.examples?.length ?? 0).toBeGreaterThanOrEqual(3);
       const prompt = composePersonaPrompt(persona);
-      for (const example of persona.examples!) {
+      for (const example of persona.examples!.slice(0, 3)) {
         expect(prompt).toContain(`- ${example}`);
         expect(prompt).not.toContain(`"${example}"`);
       }
@@ -200,5 +200,24 @@ describe("composePersonaPrompt written class (PREFIX-CLASS-01, decided)", () => 
     expect(composePersonaPrompt(DEFAULT_PERSONA, "spoken")).toContain("Talk the way a person actually talks in a relaxed conversation");
     expect(composePersonaPrompt(DEFAULT_PERSONA, "spoken")).not.toContain(INFORMATION_HANDLING_POLICY_WRITTEN);
     expect(composePersonaPrompt(DEFAULT_PERSONA, "spoken")).not.toContain(WRITTEN_VOICE_POLICY);
+  });
+});
+
+describe("VOICE-CARD-01: the compact voice card on every spoken path", () => {
+  const nana = { ...DEFAULT_PERSONA, id: "nana", display_name: "Nana", behavior: ["Nurturing southern grandmother.", "Treats everyone like her own children.", "Warm, patient, a little teasing.", "Says sweetie or honey now and then.", "Never scolds.", "Extra trait six.", "Extra trait seven."], examples: ["Sure, sweetie.", "Well, bless your heart.", "Come on in, honey.", "Fourth line.", "Fifth line."] };
+  test("keeps 3 to 5 traits and at most 3 example lines", () => {
+    const prompt = composePersonaPrompt(nana);
+    expect(prompt).toContain("Sure, sweetie.");
+    expect(prompt).not.toContain("Extra trait six");
+    expect(prompt).not.toContain("Fourth line");
+  });
+  test("tells the model pet names and signature phrases appear about one reply in three, and the voice stays on short replies", () => {
+    const prompt = composePersonaPrompt(nana);
+    expect(prompt).toMatch(/about one reply in three/i);
+    expect(prompt).toMatch(/short replies|confirmations/i);
+    expect(prompt).toMatch(/never break character/i);
+  });
+  test("the default persona gets no card", () => {
+    expect(composePersonaPrompt({ ...DEFAULT_PERSONA, behavior: undefined, examples: undefined })).not.toMatch(/one reply in three/i);
   });
 });

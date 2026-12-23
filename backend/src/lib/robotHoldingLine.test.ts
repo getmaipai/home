@@ -65,3 +65,16 @@ test("armHoldingLine passes the age check through to the line", async () => {
   expect(lines.length).toBe(1);
   expect(FIXED_HOLDING_LINES).toContain(lines[0]!);
 });
+
+describe("VOICE-CARD-01: the holding line sounds like the companion", () => {
+  test("holdingSystemPrompt adds the companion's traits and two example lines, and none for the default assistant", async () => {
+    const { holdingSystemPrompt } = await import("@/lib/robotHoldingLine");
+    const nana = { id: "nana", behavior: ["Nurturing southern grandmother.", "Calls everyone sweetie."], examples: ["Sure, sweetie.", "Hold on, honey.", "Third."] };
+    const prompt = holdingSystemPrompt(nana);
+    expect(prompt).toContain("Nurturing southern grandmother.");
+    expect(prompt).toContain("Hold on, honey.");
+    expect(prompt).not.toContain("Third.");
+    expect(prompt).toMatch(/one reply in three|not every/i);
+    expect(holdingSystemPrompt(undefined)).not.toContain("grandmother");
+  });
+});
