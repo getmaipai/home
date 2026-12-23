@@ -445,6 +445,10 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   sqlite.query("DELETE FROM made_revisions WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM coding_token_usage WHERE person_id = ?").run(personId);
   // CODE-AGENT-01: a Code session's events and messages point at the session, so they go first (foreign keys are on), then the sessions.
+  // Rule 12 step 10: nothing of their coding data stays: the queued messages and every key tied to one of their sessions go with the sessions
+  // (their workspace chats and those chats' turns were removed with their conversations above).
+  sqlite.query("DELETE FROM coding_queued_messages WHERE session_id IN (SELECT id FROM coding_sessions WHERE person_id = ?)").run(personId);
+  sqlite.query("DELETE FROM api_keys WHERE session_id IN (SELECT id FROM coding_sessions WHERE person_id = ?)").run(personId);
   sqlite.query("DELETE FROM coding_events WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM coding_messages WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM coding_sessions WHERE person_id = ?").run(personId);

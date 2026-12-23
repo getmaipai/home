@@ -3,7 +3,10 @@
 // This provider lists, restores and purges. Only the owner sees a session here; an admin sees no one else's.
 import { and, eq, isNotNull, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { codingEvents, codingMessages, codingQueuedMessages, codingSessions } from "@/db/schema";
+import { codingEvents, codingMessages, codingQueuedMessages, codingSessions, conversations } from "@/db/schema";
+import { destroySandboxForPurge } from "@/lib/codingTurns";
+import { tombstoneConversation } from "@/lib/conversationHistory";
+import { deletionFollowsConversation } from "@/lib/codeDeletionFollows";
 import { nextHlc } from "@/lib/hlc";
 import { appendLogLine } from "@/lib/log";
 import type { PersonRow } from "@/types";
@@ -24,7 +27,14 @@ export function restoreCodingSession(person: Pick<PersonRow, "id">, id: string):
   return true;
 }
 
+/** Rule 12 step 10 purge order: the sandbox, then the chat that held the workspace, then messages, then the record. */
 function purge(id: string): void {
+  destroySandboxForPurge(id);
+  if (deletionFollowsConversation()) {
+    for (const chat of db.select({ id: conversations.id, status: conversations.status }).from(conversations).where(eq(conversations.codingSessionId, id)).all()) {
+      if (chat.status !== "deleted") tombstoneConversation(chat.id);
+    }
+  }
   db.transaction(() => {
     db.delete(codingMessages).where(eq(codingMessages.sessionId, id)).run();
     db.delete(codingQueuedMessages).where(eq(codingQueuedMessages.sessionId, id)).run();

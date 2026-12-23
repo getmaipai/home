@@ -108,6 +108,7 @@ import type { SpeakerEvidence, PresentPerson } from "@/lib/turnShared";
 import type { AnswerBlock as AnswerBlockValue } from "@maipai/spec/gen/ts/answer-block.js";
 import { collectShownPictures, legacyGalleryBlock, type ShownPictures } from "@/lib/answerImages/gallery";
 import { codeTranscriptShadow, importCodingTranscript } from "@/lib/codingTranscriptImport";
+import { deletionFollowsConversation, trashWorkspaceSessionNow, workspaceSessionsInTrash } from "@/lib/codeDeletionFollows";
 
 /** GENUI-05 (no data debt): a stored turn's answer blocks. A turn written before GENUI-05 kept its pictures in the
  * `answer_images` column (migration 0087); they are read as the `image_gallery` block they would be today, in the same
@@ -1898,6 +1899,9 @@ export function listConversations(actor: PersonRow, personId?: string, query?: s
     .where(and(eq(conversations.personId, target), not(eq(conversations.status, "deleted")), not(eq(conversations.mode, "temporary"))))
     .all()
     .filter((row) => (placementMode === "all" || row.placement === placementMode) && (archivedMode === "include" || row.archived === (archivedMode === "only")));
+  // Rule 12 step 10: a chat whose workspace sits in the trash is in the trash with it, not in the list.
+  const inTrash = workspaceSessionsInTrash(rows.map((row) => row.codingSessionId));
+  if (inTrash.size) rows = rows.filter((row) => !row.codingSessionId || !inTrash.has(row.codingSessionId));
   const normalizedQuery = query?.trim() ?? "";
   if (normalizedQuery) {
     // `%`/`_` are LIKE wildcards (a bare backslash isn't, without an
@@ -2014,7 +2018,7 @@ export function getConversation(actor: PersonRow, id: string): ConversationOpRes
     return { ok: true, value: session.conversation };
   }
   const row = db.select().from(conversations).where(eq(conversations.id, id)).get();
-  if (!row || row.status === "deleted" || !canAccessPerson(actor, row.personId)) {
+  if (!row || row.status === "deleted" || !canAccessPerson(actor, row.personId) || (row.codingSessionId && workspaceSessionsInTrash([row.codingSessionId]).size)) {
     return { ok: false, status: 404, error: "conversation not found" };
   }
   return { ok: true, value: { ...toConversationRecord(row), coding_session_id: row.codingSessionId ?? null } as Conversation & { coding_session_id: string | null } };
@@ -2451,6 +2455,15 @@ export function deleteConversationById(actor: PersonRow, id: string, opts: { med
   if (!found.ok) return found;
   // The person chose to take the chat's pictures and videos along: they go to Library Trash (30 days), not straight to gone.
   if (opts.media) for (const file of chatMediaFiles(actor, id)) trashFile(actor, file.id);
+  tombstoneConversation(id);
+  return { ok: true, value: true };
+}
+
+/** The delete itself, with no access check (the callers did theirs): the transcript goes for good and the row stays as a bare tombstone.
+ * Rule 12 step 10: a chat that held a coding workspace takes the workspace to the 30 day trash with it (the household setting `coding.deletion_follows_conversation`),
+ * and the tombstone lets go of the workspace so a restored workspace gets a fresh chat. */
+export function tombstoneConversation(id: string): void {
+  const attached = db.select({ personId: conversations.personId, codingSessionId: conversations.codingSessionId }).from(conversations).where(eq(conversations.id, id)).get();
   deleteMusicJobsForConversation(id);
   const turns = db.select({ id: conversationTurns.id }).from(conversationTurns).where(eq(conversationTurns.conversationId, id)).all();
   sealSavedProvenance(turns.map((t) => t.id));
@@ -2458,8 +2471,9 @@ export function deleteConversationById(actor: PersonRow, id: string, opts: { med
   deleteEpisodesForTurns(turns.map((t) => t.id));
   deleteArtifactsForTurns(turns.map((t) => t.id));
   const now = new Date().toISOString();
+  const followed = attached?.codingSessionId && deletionFollowsConversation() ? trashWorkspaceSessionNow({ id: attached.personId }, attached.codingSessionId) : false;
   db.update(conversations)
-    .set({ status: "deleted", title: null, summary: null, summaryThroughTurn: null, updatedAt: now, hlc: nextHlc() })
+    .set({ status: "deleted", title: null, summary: null, summaryThroughTurn: null, updatedAt: now, hlc: nextHlc(), ...(followed ? { codingSessionId: null } : {}) })
     .where(eq(conversations.id, id))
     .run();
   sqlite
@@ -2469,7 +2483,6 @@ export function deleteConversationById(actor: PersonRow, id: string, opts: { med
   forgetConversationMemory(id);
   // Runtime-only scene state is discarded with its conversation.
   dropRuntimeScene(id);
-  return { ok: true, value: true };
 }
 
 /** POST /api/conversations/batch-delete: the batch-actions standing rule

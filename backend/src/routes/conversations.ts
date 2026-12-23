@@ -59,6 +59,7 @@ import { CreateCodingSessionInput, CodingSessionError, createCodingSession } fro
 import { queueFirstCodingMessage, queuedMessages, sendMessage as sendCodingMessage, cancelQueuedMessage, sendNow as sendCodingNow, activeTurnOf, turnQueueLine } from "@/lib/codingTurns";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 import { isOwnerOrAdmin } from "@/lib/access";
+import { workspaceSessionsInTrash } from "@/lib/codeDeletionFollows";
 
 export const conversationsRoutes = apiRouter();
 
@@ -536,7 +537,7 @@ conversationsRoutes.openapi(byWorkspaceRoute, (c) => {
     .get();
   // Unknown session, someone else's session, soft-deleted or archived-away:
   // every miss is the same 404 so ids cannot be probed.
-  if (!row || isTemporaryConversation(row.id)) return c.json({ error: "No conversation for this workspace." }, 404);
+  if (!row || isTemporaryConversation(row.id) || workspaceSessionsInTrash([sessionId]).size) return c.json({ error: "No conversation for this workspace." }, 404);
   return c.json({ conversation_id: row.id }, 200);
 });
 

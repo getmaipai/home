@@ -729,13 +729,30 @@ export async function undoToCheckpoint(person: PersonRow, sessionId: string, che
   appendLogLine(`coding checkpoint_restored session=${sessionId} person=${person.id}`);
 }
 
+/** Stops anything running, clears the waiting messages and starts destroying the sandbox. The promise ends when the sandbox answers. */
+function endSession(person: Pick<PersonRow, "id">, sessionId: string): Promise<void> {
+  stopCodingSession(person, sessionId);
+  clearQueue(sessionId); // W3-H: a deleted session keeps no waiting messages, in the trash or out of it
+  return (async () => { try { await runtime?.sandbox.destroy(sessionId); } catch { /* the sandbox reaper removes what is left */ } })();
+}
+
 /** Delete stops anything running, destroys the sandbox and moves the record to the trash. */
 export async function deleteCodingSession(person: Pick<PersonRow, "id">, sessionId: string): Promise<boolean> {
   if (!getSessionRow(person.id, sessionId)) return false;
-  stopCodingSession(person, sessionId);
-  clearQueue(sessionId); // W3-H: a deleted session keeps no waiting messages, in the trash or out of it
-  try { await runtime?.sandbox.destroy(sessionId); } catch { /* the sandbox reaper removes what is left */ }
+  await endSession(person, sessionId);
+  return markSessionDeleted(person, sessionId); // its chat is hidden by a read, not a write: lib/codeDeletionFollows.ts
+}
+
+/** The same delete for callers that cannot wait (deleting a chat): the stop and the record move happen now, the sandbox is destroyed in the background. */
+export function trashCodingSessionNow(person: Pick<PersonRow, "id">, sessionId: string): boolean {
+  if (!getSessionRow(person.id, sessionId)) return false;
+  void endSession(person, sessionId);
   return markSessionDeleted(person, sessionId);
+}
+
+/** Final purge, step one: the sandbox goes before any row does. Destroying a sandbox that is already gone is harmless. */
+export function destroySandboxForPurge(sessionId: string): void {
+  void (async () => { try { await runtime?.sandbox.destroy(sessionId); } catch { /* the sandbox reaper removes what is left */ } })();
 }
 
 /** Tests only: forget every turn and the retry timer. The waiting messages stay where they are: that is the restart W3-H is about. */
