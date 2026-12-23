@@ -54,6 +54,12 @@ describe("Memories as an app", () => {
     expect(view.getByTestId("where").textContent).toBe("/memory");
   });
 
+  test("opened straight at /memory the page sits inside the shell, with the rail around it", async () => {
+    const view = open("adult", "/memory");
+    expect(await view.findByText("Likes oat milk")).toBeTruthy();
+    expect(view.container.querySelector('nav[aria-label="Primary navigation"]')).toBeTruthy();
+  });
+
   test("Memories is listed on the All apps page", async () => {
     const view = open("adult", "/all-apps");
     expect((await view.findAllByText("Memories")).length).toBeGreaterThan(0);

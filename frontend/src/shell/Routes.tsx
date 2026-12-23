@@ -699,7 +699,6 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
         {/* HOME-UI-02d: the old Memories page now lives on the signed-in
             person's own profile. Preserve both old bookmarks and deep
             links (including ?ids=...) through the existing redirect. */}
-        <Route path="memory" element={person.role === "guest" ? <Navigate to="/" replace /> : <Suspense fallback={<PageSkeleton />}><MemoryPage person={person} /></Suspense>} />
         <Route path="memories" element={<MemoriesToMemory />} />
         {/* Reachable only while signed out (SignedOutRoutes below) -
             an already-authenticated visit to this URL has nothing to do
@@ -806,6 +805,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="scheduled" element={<Suspense fallback={<PageSkeleton />}><ScheduledPage /></Suspense>} />
             <Route path="reminders/coming-up" element={<Navigate to="/reminders" replace />} />
             <Route path="notes" element={<Suspense fallback={<PageSkeleton />}><NotesPage person={person} /></Suspense>} />
+            <Route path="memory" element={person.role === "guest" ? <Navigate to="/" replace /> : <Suspense fallback={<PageSkeleton />}><MemoryPage person={person} /></Suspense>} />
             <Route path="clock" element={<Suspense fallback={<PageSkeleton />}><ClockPage /></Suspense>} />
             {UiShowcasePage ? <Route path="dev/ui" element={<UiShowcasePage person={person} />} /> : null}
             <Route path="mic-test" element={<MicTestPage />} />
