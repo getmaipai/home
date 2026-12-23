@@ -15,7 +15,7 @@ export type Band = "adult" | "teen" | "child";
 /** One table, one place. A source cannot raise its own tier. Severe weather is tier 2, extreme is tier 1. */
 export const SOURCE_TIERS: Readonly<Record<string, Tier>> = {
   "weather.extreme": 1, "safety.alarm": 1, "safety.stove": 1,
-  "weather.severe": 2, "timer.set": 2, "reminder.set": 2, "calendar.leave_now": 2, "package.door": 2,
+  "weather.severe": 2, "weather.watch": 3, "timer.set": 2, "reminder.set": 2, "calendar.leave_now": 2, "package.door": 2,
   "robot.battery": 3, "robot.battery_critical": 3, "task.result": 3, "reply.arrived": 3, "calendar.clash": 3, "rain.windows": 3,
   "morning.note": 4, "idea.noticed": 4, "remark.noticed": 4,
   "greeting.arrival": 5, "small_talk": 5, "checkin": 5,

@@ -137,7 +137,7 @@ async function announceSevereWeatherAlert(alert: WeatherAlert, severity: string)
     await propose({
       deviceId: robot.id, label: event.charAt(0).toUpperCase() + event.slice(1), plain, childLine: CHILD_ALERT_LINE,
       what: time ? `a ${event} in effect here until ${time}` : `a ${event} in effect here`, key: event.split(" ")[0], facts: { event, ...(time ? { until: time } : {}) },
-      item: { source: severity === "extreme" ? "weather.extreme" : "weather.severe", fingerprint: `${alertEventKey(alert)}|${severity}`, stateKey: `${severity}|${Math.round(endsAt / 3_600_000)}`, expiresAt: endsAt },
+      item: { source: severity === "extreme" ? "weather.extreme" : /\bwatch\b/i.test(event) ? "weather.watch" : "weather.severe", fingerprint: `${alertEventKey(alert)}|${severity}`, stateKey: `${severity}|${Math.round(endsAt / 3_600_000)}`, expiresAt: endsAt },
     }, proposeDeps);
   }
 }

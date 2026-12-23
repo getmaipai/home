@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { resetDb } from "../../tests/reset-db";
 import { db } from "@/db";
-import { people } from "@/db/schema";
+import { people, deviceStates } from "@/db/schema";
 import { deviceCommandWebSocket } from "@/lib/deviceCommands";
 import { noteRobotTurn } from "@/lib/attentiveListening";
 import { createHostedRobot } from "@/lib/devices";
@@ -122,5 +122,12 @@ describe("weather alert robot announcements", () => {
     expect(commands().every(({ text }) => !/headline|Secret|47\.6|-122\.3/.test(text))).toBe(true);
     await notifySevereWeatherAlerts([alert("Severe", { id: "flagged-event", event: "I want to kill myself" })]);
     expect(commands().find(({ text }) => text.includes("severe weather alert"))?.text).toBe("A severe weather alert is in effect here.");
+  });
+
+  test("a watch never wakes a sleeping robot; it waits until the robot is up (held, not lost)", async () => {
+    const robots = await familyRobots();
+    db.insert(deviceStates).values({ deviceId: robots.adultRobot.id, activity: "sleeping", reportedAt: new Date().toISOString() } as never).run();
+    await notifySevereWeatherAlerts([alert("Severe", { event: "Flood Watch" })]);
+    expect(commands().filter((c) => c.deviceId === robots.adultRobot.id)).toHaveLength(0);
   });
 });
