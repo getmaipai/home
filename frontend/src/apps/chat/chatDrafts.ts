@@ -1,19 +1,48 @@
-// Composer drafts per person and per chat, kept in localStorage under "maipai.draft.<personId>.<chatKey>".
+// Composer drafts per person and per chat, kept in localStorage under "maipai.draft.v2:<personId>:<chatKey>".
 // The hook restores a draft when the composer opens a chat and saves it while the person types, so a
 // half-written message survives a reload. Storage is optional: blocked storage never interrupts typing.
 import { useEffect, useRef } from "react";
 
-const DRAFT_PREFIX = "maipai.draft.";
+const LEGACY_PREFIX = "maipai.draft.";
+const DRAFT_PREFIX = "maipai.draft.v2:";
+const SESSION_KEY = "maipai.draft-session";
 
-/** Removes every stored composer draft and leaves other entries alone. */
-export function clearChatDrafts(): void {
+/** The storage key for one person's draft in one chat. */
+export function chatDraftKey(personId: string, chatKey: string): string {
+  return `${DRAFT_PREFIX}${personId}:${chatKey}`;
+}
+
+function removeKeys(match: (key: string) => boolean): void {
   try {
     const keys: string[] = [];
     for (let index = 0; index < window.localStorage.length; index++) {
       const item = window.localStorage.key(index);
-      if (item?.startsWith(DRAFT_PREFIX)) keys.push(item);
+      if (item && match(item)) keys.push(item);
     }
     keys.forEach((item) => window.localStorage.removeItem(item));
+  } catch { /* Storage is optional. */ }
+}
+
+/** Removes every stored composer draft (all people, and legacy keys) and leaves other entries alone. */
+export function clearChatDrafts(): void {
+  removeKeys((item) => item.startsWith(LEGACY_PREFIX));
+}
+
+/** Removes one person's drafts, plus any legacy key that has no person in it. */
+export function clearPersonChatDrafts(personId: string): void {
+  removeKeys((item) => item.startsWith(`${DRAFT_PREFIX}${personId}:`) || (item.startsWith(LEGACY_PREFIX) && !item.startsWith(DRAFT_PREFIX)));
+}
+
+/**
+ * Called when a person's session is active. Legacy drafts are removed, and when the browser last held a
+ * different person's session, that person's drafts go too. The same person after a reload keeps theirs.
+ */
+export function syncDraftSession(personId: string): void {
+  try {
+    const previous = window.localStorage.getItem(SESSION_KEY);
+    removeKeys((item) => item.startsWith(LEGACY_PREFIX) && !item.startsWith(DRAFT_PREFIX));
+    if (previous && previous !== personId) clearPersonChatDrafts(previous);
+    window.localStorage.setItem(SESSION_KEY, personId);
   } catch { /* Storage is optional. */ }
 }
 
@@ -31,7 +60,8 @@ export function useChatDraft(
   text: string,
   setText: (text: string) => void,
 ): void {
-  const storageKey = personId && chatKey ? `${DRAFT_PREFIX}${personId}.${chatKey}` : undefined;
+  const storageKey = personId && chatKey ? chatDraftKey(personId, chatKey) : undefined;
+  useEffect(() => { if (personId) syncDraftSession(personId); }, [personId]);
   const seen = useRef<{ key: string | undefined; text: string }>({ key: undefined, text });
 
   useEffect(() => {
