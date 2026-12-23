@@ -2,19 +2,25 @@ import { i18n } from "@lingui/core";
 import { useContext, useEffect } from "react";
 import { useAuiState } from "@assistant-ui/react";
 import { notify } from "@/lib/notify";
-import { api, type ReplyFeedback } from "@/lib/api";
+import { api, type FlagKind, type ReplyFeedback } from "@/lib/api";
 import { useFeedbackFormStore } from "@/apps/chat/chatActionBar";
 import { ChatAgeBandContext } from "@/apps/chat/chatThreadContexts";
 
 type Reason = NonNullable<ReplyFeedback["reasons"]>[number];
 
-// FEED-01's fixed five reasons, in the words the old reasons row used.
-export const FEEDBACK_REASONS: ReadonlyArray<{ value: Reason; label: string }> = [
-  { value: "wrong", label: "Wrong" },
-  { value: "too_long", label: "Too long" },
-  { value: "did_not_listen", label: "Didn't listen" },
-  { value: "off", label: "Off topic" },
-  { value: "unsafe", label: "Unsafe" },
+// FEED-01's fixed five reasons, in the words the old reasons row used, plus
+// CHAT-22's three report kinds (refused, hurtful, other). One list serves the
+// thumbs-down form and the "Report a problem" action, so there is one form.
+// `reason` is the spec's reason value; `kind` is the report kind stored beside it.
+export const FEEDBACK_REASONS: ReadonlyArray<{ label: string; reason?: Reason; kind?: FlagKind }> = [
+  { label: "Wrong", reason: "wrong" },
+  { label: "Too long", reason: "too_long" },
+  { label: "Didn't listen", reason: "did_not_listen" },
+  { label: "Off topic", reason: "off" },
+  { label: "Unsafe", reason: "unsafe" },
+  { label: "Refused when it should not have", kind: "refused" },
+  { label: "Hurtful", kind: "hurtful" },
+  { label: "Other", kind: "other" },
 ];
 const LABELS = FEEDBACK_REASONS.map((reason) => reason.label);
 const THANKS_MS = 2500;
@@ -54,10 +60,12 @@ export function useReplyFeedbackForm() {
     // stored; tapping the lit thumb is what takes the rating back.
     onCancel: () => close(turnId),
     onSubmit: () => {
-      const reasons = FEEDBACK_REASONS.filter((reason) => form.selected.includes(reason.label)).map((reason) => reason.value);
+      const picked = FEEDBACK_REASONS.filter((reason) => form.selected.includes(reason.label));
+      const reasons = picked.flatMap((reason) => (reason.reason ? [reason.reason] : []));
+      const kinds = picked.flatMap((reason) => (reason.kind ? [reason.kind] : []));
       const trimmed = form.note.trim();
       api
-        .submitConversationFeedback(turnId, "down", reasons[0] ?? null, { reasons, note: trimmed ? trimmed : null })
+        .submitConversationFeedback(turnId, "down", reasons[0] ?? null, { reasons, note: trimmed ? trimmed : null, flag_kinds: kinds })
         .then(() => update(turnId, { sent: true }))
         .catch(() => notify.problem(i18n._({ id: "Couldn't save feedback - try again.", message: "Couldn't save feedback - try again." })));
     },

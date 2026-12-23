@@ -50,6 +50,7 @@ import { Button as ElementsButton } from "@maipai/ui/src/elements/ui/button";
 import { Button as KitButton } from "@maipai/ui/src/ui/button";
 import { Badge } from "@maipai/ui/src/dashboard/components/ui/badge";
 import { getIcon } from "@maipai/ui/src/icons";
+import { useFeedbackFormStore } from "@/apps/chat/chatActionBar";
 import { api, isOwnerOrAdminRole, type StatusAppsResponse, type TurnErrorDetail, type TurnStats } from "@/lib/api";
 import { CONTEXT_SEGMENT_KEYS, type ContextSegmentKey } from "@maipai/home-backend/src/wire";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@maipai/ui/src/ui/tooltip";
@@ -570,7 +571,37 @@ export function AssistantMoreItems() {
       <BareModeSwitchMenuItem />
       <MessageDetailsMenuItem />
       <TurnTraceMenuItem />
+      <ReportProblemMenuItem />
     </>
+  );
+}
+
+const ReportIcon = getIcon("alert-triangle");
+
+/** CHAT-22: "Report a problem" in every reply's More menu. It is the same form as the thumbs-down:
+ * it lights the thumbs-down (stored as a down rating) and opens "What went wrong?" for that reply,
+ * where the kinds (wrong, refused, unsafe, hurtful, other) and a note are picked. Not for a child,
+ * whose rating stays one tap (FEED-01). */
+export function ReportProblemMenuItem() {
+  const band = useContext(ChatAgeBandContext);
+  const aui = useAui();
+  const turnId = useAuiState((s) => s.message.metadata?.custom?.turnId as string | undefined);
+  const negative = useAuiState((s) => s.message.metadata?.submittedFeedback?.type === "negative");
+  if (band === "child" || !turnId) return null;
+  return (
+    <ActionBarMorePrimitive.Item
+      // eslint-disable-next-line shadcn/no-unknown-classes -- aui-action-bar-more-item is a kit ActionBarMorePrimitive class, not a Tailwind utility
+      className="aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-body outline-none select-none"
+      onSelect={() => {
+        // The menu closes on its own so the form is what is left on screen.
+        // A reply already marked "Not helpful" keeps its rating: only the form opens again.
+        if (negative) useFeedbackFormStore.getState().openFor(turnId);
+        else aui.message().submitFeedback({ type: "negative" });
+      }}
+    >
+      <ReportIcon className="size-4" />
+      {i18n._({ id: "Report a problem", message: "Report a problem" })}
+    </ActionBarMorePrimitive.Item>
   );
 }
 

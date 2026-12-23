@@ -1191,6 +1191,9 @@ export const replyFeedback = sqliteTable("reply_feedback", {
   // DELETE FROM reply_feedback (conversation, retention, person) takes it.
   reasons: text("reasons").notNull().default("[]"),
   note: text("note"),
+  // CHAT-22: the kinds picked when a person reports a problem with a reply
+  // (a JSON array of wrong_fact, refused, unsafe, hurtful, other).
+  flagKinds: text("flag_kinds").notNull().default("[]"),
   source: text("source").notNull(),
   createdAt: text("created_at").notNull(),
   hlc: text("hlc").notNull(),

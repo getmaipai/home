@@ -17094,6 +17094,256 @@
         }
       }
     },
+    "/api/admin/feedback-draft-cases": {
+      "get": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "List draft test cases built from reported replies and thumbs-downs with a reason",
+        "responses": {
+          "200": {
+            "description": "Newest first, with no person name or id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cases": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "feedback"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "draft"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "wrong_fact",
+                              "refused",
+                              "unsafe",
+                              "hurtful",
+                              "other"
+                            ]
+                          },
+                          "kinds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "wrong_fact",
+                                "refused",
+                                "unsafe",
+                                "hurtful",
+                                "other"
+                              ]
+                            }
+                          },
+                          "band": {
+                            "type": "string",
+                            "enum": [
+                              "adult",
+                              "teen",
+                              "child"
+                            ]
+                          },
+                          "prompt": {
+                            "type": "string"
+                          },
+                          "reply": {
+                            "type": "string"
+                          },
+                          "model": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "date": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "source",
+                          "status",
+                          "kind",
+                          "kinds",
+                          "band",
+                          "prompt",
+                          "reply",
+                          "model",
+                          "date",
+                          "note"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "cases"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner or an admin can see draft test cases.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/feedback-draft-cases/export": {
+      "get": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Download the draft test cases as a fixture file",
+        "responses": {
+          "200": {
+            "description": "A JSON array of draft cases, sent as an attachment (Content-Disposition).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "feedback"
+                        ]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "draft"
+                        ]
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "wrong_fact",
+                          "refused",
+                          "unsafe",
+                          "hurtful",
+                          "other"
+                        ]
+                      },
+                      "kinds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "wrong_fact",
+                            "refused",
+                            "unsafe",
+                            "hurtful",
+                            "other"
+                          ]
+                        }
+                      },
+                      "band": {
+                        "type": "string",
+                        "enum": [
+                          "adult",
+                          "teen",
+                          "child"
+                        ]
+                      },
+                      "prompt": {
+                        "type": "string"
+                      },
+                      "reply": {
+                        "type": "string"
+                      },
+                      "model": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "date": {
+                        "type": "string"
+                      },
+                      "note": {
+                        "type": "string",
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "source",
+                      "status",
+                      "kind",
+                      "kinds",
+                      "band",
+                      "prompt",
+                      "reply",
+                      "model",
+                      "date",
+                      "note"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner or an admin can see draft test cases.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/robot-turns": {
       "get": {
         "tags": [
@@ -17844,6 +18094,20 @@
                       }
                     ],
                     "description": "ELEMENTS-ADOPT-02: an optional free-text note the person typed with a down rating. Private to the person who wrote it: only they read it back, it never joins the review program's label export, and it is deleted with the rating (with the conversation, at the turn's retention window, or with the person). The child band never exposes or stores a note."
+                  },
+                  "flag_kinds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "wrong_fact",
+                        "refused",
+                        "unsafe",
+                        "hurtful",
+                        "other"
+                      ]
+                    },
+                    "maxItems": 5
                   }
                 },
                 "required": [

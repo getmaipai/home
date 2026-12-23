@@ -16,6 +16,7 @@ import { speakerAgeBand } from "@/lib/ageBand";
 import { canGenerateFollowUpSuggestions, generateFollowUpSuggestions } from "@/lib/followUpSuggestions";
 import { nextHlc } from "@/lib/hlc";
 import { newReplyFeedbackId } from "@/lib/id";
+import { FlagKindsSchema } from "@/lib/feedbackDraftCases";
 import {
   list,
   exportPerson,
@@ -278,6 +279,8 @@ const SearchQuerySchema = z.object({
 const FeedbackBodySchema = ReplyFeedback.pick({ verdict: true, reason: true }).extend({
   reasons: ReplyFeedback.shape.reasons.unwrap().optional(),
   note: ReplyFeedback.shape.note.unwrap().optional(),
+  // CHAT-22: the kinds picked when reporting a problem with a reply.
+  flag_kinds: FlagKindsSchema.optional(),
 });
 
 function storedReasons(raw: string): NonNullable<ReplyFeedback["reasons"]> {
@@ -408,7 +411,8 @@ conversationsRoutes.openapi(postFeedbackRoute, (c) => {
   // details: it keeps the reasons and note already saved for this reply
   // rather than wiping them. Only an up rating or details sent explicitly
   // replace them.
-  const keepDetails = down && body.reasons === undefined && body.note === undefined && body.reason === null && existing?.verdict === "down";
+  const keepDetails = down && body.reasons === undefined && body.note === undefined && body.flag_kinds === undefined && body.reason === null && existing?.verdict === "down";
+  const flagKinds = down ? (keepDetails && existing ? existing.flagKinds : JSON.stringify(body.flag_kinds ?? [])) : "[]";
   const keptReasons = keepDetails && existing ? storedReasons(existing.reasons) : reasons;
   const keptNote = keepDetails && existing ? existing.note : note;
   const keptReason = keepDetails && existing ? existing.reason : (body.reason ?? reasons[0] ?? null);
@@ -434,6 +438,7 @@ conversationsRoutes.openapi(postFeedbackRoute, (c) => {
       reason: parsed.reason,
       reasons: JSON.stringify(parsed.reasons),
       note: parsed.note,
+      flagKinds,
       source: parsed.source,
       createdAt: parsed.created_at,
       hlc: parsed.hlc,
@@ -445,6 +450,7 @@ conversationsRoutes.openapi(postFeedbackRoute, (c) => {
         reason: parsed.reason,
         reasons: JSON.stringify(parsed.reasons),
         note: parsed.note,
+        flagKinds,
         source: parsed.source,
         createdAt: parsed.created_at,
         hlc: parsed.hlc,

@@ -264,6 +264,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/ComputersAdmin.tsx` | ComputersAdmin |
 | `frontend/src/apps/settings/ConnectedAccounts.tsx` | ConnectedAccountsSettings |
 | `frontend/src/apps/settings/DevicesSection.tsx` | DevicesSection |
+| `frontend/src/apps/settings/DraftTestCasesSection.tsx` | DraftTestCasesSection |
 | `frontend/src/apps/settings/EngineLinkCredentialSection.tsx` | addressProblem, groupCode, pairCommand, EngineLinkCredentialSection |
 | `frontend/src/apps/settings/FeatureAccess.tsx` | FeatureAccess, PersonFeatures |
 | `frontend/src/apps/settings/FreeUpMemory.tsx` | FreeUpMemory |
@@ -921,6 +922,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/familyActivity.ts` | familyActivityPath, trackFamilyTurn, VOICE_HOLD_MS, noteVoiceActivity, familyActiveCount, familyLastActive |
 | `backend/src/lib/favicons.ts` | pngFromIco, iconImageBytes, isUsableIcon, iconLinksOf, __setFaviconDnsLookupForTests, __setFaviconFetchForTests |
 | `backend/src/lib/featureLevels.ts` | featureLevel, featurePin, qualityOfLevel, setFeatureLevelSnapshot, __resetFeatureLevelsForTests, oldBoostFeatures |
+| `backend/src/lib/feedbackDraftCases.ts` | FLAG_KINDS, FlagKindsSchema, draftCases |
 | `backend/src/lib/fetchPrivacy.ts` | urlCarriesPrivateDetails, argsCarryPrivateDetails |
 | `backend/src/lib/ffmpegPath.ts` | findFfmpeg |
 | `backend/src/lib/fileBlobs.ts` | digestOfFile, reclaimQueuedBlobs, reclaimQueuedBlobsInBackground |

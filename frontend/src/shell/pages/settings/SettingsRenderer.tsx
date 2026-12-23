@@ -100,7 +100,7 @@ export function SettingsRenderer({ scope, scopeValue, only, includeKeys, titleOv
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const setFieldError = (key: string, message: string | null) =>
     setFieldErrors((prev) => {
-      if (message === null) { if (!(key in prev)) return prev; const { [key]: _gone, ...rest } = prev; return rest; }
+      if (message === null) { if (!(key in prev)) return prev; const rest = { ...prev }; delete rest[key]; return rest; }
       return { ...prev, [key]: message };
     });
   const [pendingKey, setPendingKey] = useState<string | null>(null);

@@ -11,6 +11,7 @@ import { VoiceEnrollmentBody } from "@/apps/people/VoiceEnrollmentBody";
 import { ProfileForm } from "@/apps/people/ProfileForm";
 import { DevicesSection } from "@/apps/settings/DevicesSection";
 import { AwaySessionsSection } from "@/apps/settings/AwaySessionsSection";
+import { DraftTestCasesSection } from "@/apps/settings/DraftTestCasesSection";
 import { WithoutAsking } from "@/apps/settings/WithoutAsking";
 import { UndoHistorySection } from "@/apps/settings/UndoHistorySection";
 import { SignInSecretSection } from "@/apps/settings/SignInSecretSection";
@@ -129,7 +130,7 @@ function HomeDevicesAdminSettings({ person, detailId, tab }: SettingsViewProps) 
   const setAddOpen = (open: boolean) => setParams((previous) => { const next = new URLSearchParams(previous); if (open) next.set("addRobot", "1"); else next.delete("addRobot"); return next; });
   return tab === "integrations" ? null : capabilities.includes("robots.enabled") ? <>{detailId ? <HouseholdRobotsSection detailId={detailId} tab={tab} role={person.role} /> : <><HouseholdRobotsSection role={person.role} />{(person.role === "owner" || person.role === "admin") ? <><PlacesSection /><McpConnectorsSection /></> : null}<Dialog open={addOpen} onOpenChange={setAddOpen}><DialogContent scroll="viewport"><DialogHeader><DialogTitle>{i18n._({ id: "Add a robot", message: "Add a robot" })}</DialogTitle><DialogDescription>{i18n._({ id: "Pair a robot with this home.", message: "Pair a robot with this home." })}</DialogDescription></DialogHeader><AddRobotSection onClose={() => setAddOpen(false)} /><StackChanInstallDialog /></DialogContent></Dialog><RobotPasswordSection /></>}</> : null;
 }
-function HomeRoutingStatsSettings() { return <RoutingStatsSection />; }
+function HomeRoutingStatsSettings() { return <><RoutingStatsSection /><DraftTestCasesSection /></>; }
 
 export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = {
   "podcasts.skip": ({ person }) => <PodcastSkipSettingsPage person={person} embedded />,

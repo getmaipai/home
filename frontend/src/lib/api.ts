@@ -351,6 +351,9 @@ export type ChatModelChoice = { modelId: string; status: "none" | "downloading" 
 export interface WaterfallOffsets { context_end_ms: number | null; prefill_end_ms: number | null; first_token_ms: number | null; first_sentence_ms: number | null; first_audio_ms: number | null; total_ms: number | null }
 export type { Roster, TurnValue, Media, TurnStreamEvent, StructuredPart, ConversationTurnRow, ConversationTurnWithMemoryIds, ResolvedSetting, BackupInfo, HardwareInfo, ModelFit, ChatModelOption, ChatModelsResponse, ChatCapabilities, EngineStatus, EngineStatsSample, StackVoice, RoutingStats, PrivacyConnection, PendingRestore, CommandRow, CommandAction, NotificationDeliveryView, HealthStatus, EngineHealthEntry, Dashboard, SetupChecklistItem, DashboardActivityRow, DashboardTurnsPerDay, DashboardEngineCounts, StackRoleId, StackRoleInfo, StackEngineInfo, StackBudget, StackHealthItem, EnginesOverview, EnginesHealth, BareCompareEvent, BareCompareTrace, TurnStats, Performance, PerformanceTurns, PerformanceTurnDayStats, PerformanceEngineStats, PerformanceQueues, PerformanceLabels, PerformanceLayers, PerformanceLayerStats, PerformanceEngines, PerformanceHardware, PerformanceDisk, PersonStorageRow, StorageUsageOverview };
 export type { ReplyFeedback };
+/** CHAT-22: what a person can report about a reply (the same words the backend stores). */
+export type FlagKind = "wrong_fact" | "refused" | "unsafe" | "hurtful" | "other";
+export interface FeedbackDraftCase { id: string; source: "feedback"; status: "draft"; kind: FlagKind; kinds: FlagKind[]; band: "adult" | "teen" | "child"; prompt: string; reply: string; model: string | null; date: string; note: string | null }
 export type { MemoryRecord };
 export type { Entity };
 export type { SttStatusResponse };
@@ -1670,11 +1673,14 @@ export const api = {
   project: (id: string) => request<ProjectView>(`/api/projects/${encodeURIComponent(id)}`),
   cancelProject: (id: string) => request<Project>(`/api/projects/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
   conversationFeedback: (id: string) => request<ReplyFeedback | null>(`/api/conversations/turns/${encodeURIComponent(id)}/feedback`),
-  submitConversationFeedback: (id: string, verdict: ReplyFeedback["verdict"], reason: ReplyFeedback["reason"] = null, details?: { reasons: NonNullable<ReplyFeedback["reasons"]>; note: string | null }) =>
+  submitConversationFeedback: (id: string, verdict: ReplyFeedback["verdict"], reason: ReplyFeedback["reason"] = null, details?: { reasons: NonNullable<ReplyFeedback["reasons"]>; note: string | null; flag_kinds?: FlagKind[] }) =>
     request<ReplyFeedback>(`/api/conversations/turns/${encodeURIComponent(id)}/feedback`, {
       method: "POST",
-      body: JSON.stringify(details ? { verdict, reason, reasons: details.reasons, note: details.note } : { verdict, reason }),
+      body: JSON.stringify(details ? { verdict, reason, reasons: details.reasons, note: details.note, ...(details.flag_kinds?.length ? { flag_kinds: details.flag_kinds } : {}) } : { verdict, reason }),
     }),
+  // CHAT-22: the admin-only draft test cases built from reported replies; the export is a file download.
+  feedbackDraftCases: () => request<{ cases: FeedbackDraftCase[] }>("/api/admin/feedback-draft-cases"),
+  feedbackDraftCasesExportUrl: "/api/admin/feedback-draft-cases/export",
   // FEEDBACK-CANCEL-01: tapping the lit thumb again takes the rating back.
   clearConversationFeedback: (id: string) =>
     request<null>(`/api/conversations/turns/${encodeURIComponent(id)}/feedback`, { method: "DELETE" }),

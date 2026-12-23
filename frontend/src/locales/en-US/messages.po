@@ -198,7 +198,7 @@ msgid "{checksErrorMessage} Refresh this page and try again."
 msgstr "{checksErrorMessage} Refresh this page and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:224
+#: src/apps/chat/chatThreadSlots.tsx:225
 #: src/apps/settings/ComputersAdmin.tsx:92
 msgid "{count, plural, =0 {No session running} one {# session running} other {# sessions running}}"
 msgstr "{count, plural, =0 {No session running} one {# session running} other {# sessions running}}"
@@ -1563,7 +1563,7 @@ msgid "{title}: {size} to {to}"
 msgstr "{title}: {size} to {to}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:871
+#: src/apps/chat/chatThreadSlots.tsx:902
 msgid "{tokens} tokens"
 msgstr "{tokens} tokens"
 
@@ -2672,7 +2672,7 @@ msgstr "Add a place"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:90
-#: src/shell/pages/settings/settingsViews.tsx:130
+#: src/shell/pages/settings/settingsViews.tsx:131
 msgid "Add a robot"
 msgstr "Add a robot"
 
@@ -3536,7 +3536,7 @@ msgid "setting.robot.initiative.allowed_here.label"
 msgstr "Allow offers in this room"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:242
+#: src/apps/chat/chatThreadSlots.tsx:243
 msgid "Allow once"
 msgstr "Allow once"
 
@@ -3846,7 +3846,7 @@ msgid "Animate Character"
 msgstr "Animate Character"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:556
+#: src/apps/chat/chatThreadSlots.tsx:557
 msgid "Animate this picture"
 msgstr "Animate this picture"
 
@@ -4449,7 +4449,7 @@ msgid "Assistant access"
 msgstr "Assistant access"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:640
+#: src/apps/chat/chatThreadSlots.tsx:671
 #: src/shell/AmbientCompanionPane.tsx:288
 msgid "Assistant is typing"
 msgstr "Assistant is typing"
@@ -4863,7 +4863,7 @@ msgid "Bare mode is on"
 msgstr "Bare mode is on"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:915
+#: src/apps/chat/chatThreadSlots.tsx:946
 #: src/shell/pages/ChatPage.tsx:1780
 msgid "Bare model"
 msgstr "Bare model"
@@ -5629,7 +5629,7 @@ msgid "Can use it now"
 msgstr "Can use it now"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:230
+#: src/apps/chat/chatThreadSlots.tsx:231
 #: src/apps/code/ApplyBar.tsx:77
 #: src/apps/code/ProjectFolder.tsx:33
 #: src/apps/code/SessionTabs.tsx:34
@@ -8951,6 +8951,11 @@ msgid "Could not load the current status."
 msgstr "Could not load the current status."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/DraftTestCasesSection.tsx:28
+msgid "Could not load the draft test cases."
+msgstr "Could not load the draft test cases."
+
+#. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:683
 msgid "Could not load the face models"
 msgstr "Could not load the face models"
@@ -9804,7 +9809,7 @@ msgstr "Could not stop {name}."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatActivity.ts:82
-#: src/apps/chat/chatThreadSlots.tsx:221
+#: src/apps/chat/chatThreadSlots.tsx:222
 msgid "Could not stop that. Try again."
 msgstr "Could not stop that. Try again."
 
@@ -9914,7 +9919,7 @@ msgstr "Couldn't remove your rating - try again."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatActionBar.tsx:63
-#: src/apps/chat/chatFeedbackDialog.ts:62
+#: src/apps/chat/chatFeedbackDialog.ts:70
 msgid "Couldn't save feedback - try again."
 msgstr "Couldn't save feedback - try again."
 
@@ -10777,7 +10782,7 @@ msgid "Denied"
 msgstr "Denied"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:243
+#: src/apps/chat/chatThreadSlots.tsx:244
 #: src/shell/pages/HouseholdApprovals.tsx:51
 msgid "Deny"
 msgstr "Deny"
@@ -10916,7 +10921,7 @@ msgid "setting.generation.picture_detailed.enabled.label"
 msgstr "Detailed pictures"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:396
+#: src/apps/chat/chatThreadSlots.tsx:397
 #: src/shell/components/SearchTestResultBody.tsx:23
 #: src/shell/InstallStrip.tsx:122
 #: src/shell/pages/dashboard/TodaySection.tsx:198
@@ -11132,7 +11137,7 @@ msgid "Disk space"
 msgstr "Disk space"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:259
+#: src/apps/chat/chatThreadSlots.tsx:260
 #: src/shell/library/LibraryUploads.tsx:75
 #: src/shell/library/LibraryUploads.tsx:76
 #: src/shell/pages/RepairsPage.tsx:160
@@ -11316,6 +11321,11 @@ msgid "Download"
 msgstr "Download"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/DraftTestCasesSection.tsx:31
+msgid "Download {count} draft cases"
+msgstr "Download {count} draft cases"
+
+#. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:472
 msgid "Download {format}"
 msgstr "Download {format}"
@@ -11471,6 +11481,12 @@ msgid "Draft a reply: {item}"
 msgstr "Draft a reply: {item}"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/DraftTestCasesSection.tsx:26
+#: src/apps/settings/DraftTestCasesSection.tsx:32
+msgid "Draft test cases"
+msgstr "Draft test cases"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:198
 msgid "Drafting"
 msgstr "Drafting"
@@ -11585,6 +11601,11 @@ msgstr "During quiet hours or when the room is dark, the face turns black, the s
 #: src/lib/settingCopy.generated.ts:2188
 msgid "setting.synths.real_people.option.ask"
 msgstr "Each one needs a yes first, and the yes lasts."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/DraftTestCasesSection.tsx:27
+msgid "Each reported reply becomes a draft with the message, the reply, the kind, the age group and the model. Drafts have no names. Download them to review; none is added to the tests on its own."
+msgstr "Each reported reply becomes a draft with the message, the reply, the kind, the age group and the model. Drafts have no names. Download them to review; none is added to the tests on its own."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PerformanceCustomize.tsx:110
@@ -15225,7 +15246,7 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go on, or set up web search later in Settings."
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:949
+#: src/lib/api.ts:952
 msgid "Home did not answer in time. Try again in a moment."
 msgstr "Home did not answer in time. Try again in a moment."
 
@@ -16092,6 +16113,11 @@ msgstr "Hugging Face token (for voice cloning)"
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:119
 msgid "Humor"
 msgstr "Humor"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/DraftTestCasesSection.tsx:16
+msgid "Hurtful"
+msgstr "Hurtful"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1442
@@ -17202,7 +17228,7 @@ msgid "Keep things as they are"
 msgstr "Keep things as they are"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:177
+#: src/shell/pages/settings/settingsViews.tsx:178
 msgid "Keep this app in the sidebar so it is one tap away."
 msgstr "Keep this app in the sidebar so it is one tap away."
 
@@ -17512,7 +17538,7 @@ msgstr "Lan"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:107
-#: src/shell/pages/settings/settingsViews.tsx:79
+#: src/shell/pages/settings/settingsViews.tsx:80
 msgid "Language"
 msgstr "Language"
 
@@ -18838,6 +18864,11 @@ msgid "Loading devices"
 msgstr "Loading devices"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/DraftTestCasesSection.tsx:28
+msgid "Loading draft test cases"
+msgstr "Loading draft test cases"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/EnginesPage.tsx:147
 msgid "Loading engines"
 msgstr "Loading engines"
@@ -19923,7 +19954,7 @@ msgid "Make a talking character"
 msgstr "Make a talking character"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:515
+#: src/apps/chat/chatThreadSlots.tsx:516
 msgid "Make a variation"
 msgstr "Make a variation"
 
@@ -22739,6 +22770,11 @@ msgid "No release notes were published for this version."
 msgstr "No release notes were published for this version."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/DraftTestCasesSection.tsx:29
+msgid "No replies have been reported yet."
+msgstr "No replies have been reported yet."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/performance/WaterfallBody.tsx:30
 #: src/shell/pages/PerformancePage.tsx:81
 msgid "No replies timed yet."
@@ -24970,6 +25006,7 @@ msgid "original songs"
 msgstr "original songs"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/DraftTestCasesSection.tsx:17
 #: src/apps/settings/ReferenceLibrarySettings.tsx:81
 msgid "Other"
 msgstr "Other"
@@ -25106,7 +25143,7 @@ msgid "Pair a computer"
 msgstr "Pair a computer"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:130
+#: src/shell/pages/settings/settingsViews.tsx:131
 msgid "Pair a robot with this home."
 msgstr "Pair a robot with this home."
 
@@ -26045,7 +26082,7 @@ msgstr "Pin example: {phrase}"
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:134
-#: src/shell/pages/settings/settingsViews.tsx:83
+#: src/shell/pages/settings/settingsViews.tsx:84
 #: src/shell/sessionLockContext.tsx:99
 msgid "PIN or password"
 msgstr "PIN or password"
@@ -26636,7 +26673,7 @@ msgstr "Professional"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:223
-#: src/shell/pages/settings/settingsViews.tsx:69
+#: src/shell/pages/settings/settingsViews.tsx:70
 msgid "Profile"
 msgstr "Profile"
 
@@ -26838,8 +26875,8 @@ msgid "Queue"
 msgstr "Queue"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:118
-#: src/apps/chat/chatThreadSlots.tsx:118
+#: src/apps/chat/chatThreadSlots.tsx:119
+#: src/apps/chat/chatThreadSlots.tsx:119
 msgid "Queue message"
 msgstr "Queue message"
 
@@ -27426,6 +27463,11 @@ msgid "Refused"
 msgstr "Refused"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/DraftTestCasesSection.tsx:14
+msgid "Refused when it should not have"
+msgstr "Refused when it should not have"
+
+#. js-lingui-explicit-id
 #: src/apps/notes/NoteSuggestions.tsx:64
 msgid "Reject"
 msgstr "Reject"
@@ -28001,6 +28043,11 @@ msgid "Reply time per day"
 msgstr "Reply time per day"
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatThreadSlots.tsx:603
+msgid "Report a problem"
+msgstr "Report a problem"
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:170
 #: src/apps/code/NewSession.tsx:187
 msgid "Repository"
@@ -28359,7 +28406,7 @@ msgid "failure.advice.engine_computer.next_step"
 msgstr "Retry when the connection is back. If it stays down, check Repairs."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:592
+#: src/apps/chat/chatThreadSlots.tsx:623
 msgid "Retry with current companion"
 msgstr "Retry with current companion"
 
@@ -30946,8 +30993,8 @@ msgid "Show in Library"
 msgstr "Show in Library"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:176
-#: src/shell/pages/settings/settingsViews.tsx:179
+#: src/shell/pages/settings/settingsViews.tsx:177
+#: src/shell/pages/settings/settingsViews.tsx:180
 msgid "Show in the sidebar"
 msgstr "Show in the sidebar"
 
@@ -31206,7 +31253,7 @@ msgstr "Side chat"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/packageAreas.ts:17
-#: src/shell/pages/settings/settingsViews.tsx:172
+#: src/shell/pages/settings/settingsViews.tsx:173
 msgid "Sidebar"
 msgstr "Sidebar"
 
@@ -32736,7 +32783,7 @@ msgid "failure.composer.starting.teen"
 msgstr "Starting up. Send in a moment."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:662
+#: src/apps/chat/chatThreadSlots.tsx:693
 msgid "Starting your AI…"
 msgstr "Starting your AI…"
 
@@ -32923,7 +32970,7 @@ msgid "Stop after this one"
 msgstr "Stop after this one"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:218
+#: src/apps/chat/chatThreadSlots.tsx:219
 #: src/apps/settings/ComputersAdmin.tsx:96
 #: src/apps/settings/ComputersAdmin.tsx:123
 msgid "Stop all"
@@ -32946,7 +32993,7 @@ msgid "Stop all coding now?"
 msgstr "Stop all coding now?"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:225
+#: src/apps/chat/chatThreadSlots.tsx:226
 #: src/apps/settings/ComputersAdmin.tsx:96
 msgid "Stop all on {computer}"
 msgstr "Stop all on {computer}"
@@ -32962,7 +33009,7 @@ msgid "setting.storage.critical_free_gb.label"
 msgstr "Warn when free disk space drops below (GB)"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:228
+#: src/apps/chat/chatThreadSlots.tsx:229
 #: src/apps/settings/ComputersAdmin.tsx:120
 msgid "Stop every session on {computer}?"
 msgstr "Stop every session on {computer}?"
@@ -34010,8 +34057,8 @@ msgid "That did not send. Try again."
 msgstr "That did not send. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:221
-#: src/apps/chat/chatThreadSlots.tsx:278
+#: src/apps/chat/chatThreadSlots.tsx:222
+#: src/apps/chat/chatThreadSlots.tsx:279
 #: src/apps/chat/chatToolUis.tsx:340
 #: src/apps/chat/chatToolUis.tsx:357
 #: src/apps/clock/AlarmsTab.tsx:71
@@ -34522,7 +34569,7 @@ msgid "The agent stopped because of a problem on this computer. Send your messag
 msgstr "The agent stopped because of a problem on this computer. Send your message again, or ask an admin to check Settings, Coding."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:229
+#: src/apps/chat/chatThreadSlots.tsx:230
 #: src/apps/settings/ComputersAdmin.tsx:121
 msgid "The agent stops at once for everyone working there. What it already changed stays."
 msgstr "The agent stops at once for everyone working there. What it already changed stays."
@@ -36097,7 +36144,7 @@ msgid "Things made"
 msgstr "Things made"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:325
+#: src/apps/chat/chatThreadSlots.tsx:326
 #: src/apps/code/codeTranscript.ts:153
 #: src/apps/settings/RobotBody.tsx:21
 #: src/shell/pages/companionFlow/TryItChat.tsx:38
@@ -36215,7 +36262,7 @@ msgid "This chat made {media}. Delete them too, or keep them in your Library? De
 msgstr "This chat made {media}. Delete them too, or keep them in your Library? Deleted files wait in Trash for 30 days."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:677
+#: src/apps/chat/chatThreadSlots.tsx:708
 msgid "This chat won't be saved to your history."
 msgstr "This chat won't be saved to your history."
 
@@ -37358,7 +37405,7 @@ msgid "setting.household.frigate.no_signin.help"
 msgstr "Turn this on only when sign-in is turned off in Frigate itself. Home then watches camera events without a Frigate user. Anyone on your home network can do the same, so turning on sign-in in Frigate is safer."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:447
+#: src/apps/chat/chatThreadSlots.tsx:448
 #: src/shell/Routes.tsx:339
 msgid "Turn trace"
 msgstr "Turn trace"
@@ -37498,7 +37545,7 @@ msgid "notification.calendar.clash"
 msgstr "Two things on your calendar overlap."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:86
+#: src/shell/pages/settings/settingsViews.tsx:87
 msgid "Two-step sign-in"
 msgstr "Two-step sign-in"
 
@@ -37839,6 +37886,11 @@ msgstr "Unrated items in things Home makes"
 #: src/lib/settingCopy.generated.ts:651
 msgid "setting.content.unrated.web.label"
 msgstr "Unrated items in web search"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/DraftTestCasesSection.tsx:15
+msgid "Unsafe"
+msgstr "Unsafe"
 
 #. js-lingui-explicit-id
 #: src/apps/people/ProfileForm.tsx:169
@@ -38365,7 +38417,7 @@ msgid "Used in chat"
 msgstr "Used in chat"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:958
+#: src/apps/chat/chatThreadSlots.tsx:989
 msgid "Used memory"
 msgstr "Used memory"
 
@@ -38705,7 +38757,7 @@ msgstr "Vocals, drums, bass and the rest. This takes a minute or two. The rows a
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:212
 #: src/shell/pages/CompanionsPage.tsx:382
 #: src/shell/pages/musicComposerMode.ts:136
-#: src/shell/pages/settings/settingsViews.tsx:193
+#: src/shell/pages/settings/settingsViews.tsx:194
 #: src/shell/pages/status/StatusComponents.tsx:30
 msgid "Voice"
 msgstr "Voice"
@@ -38850,7 +38902,7 @@ msgstr "Voiceover"
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:105
 #: src/shell/pages/MusicSpeechPage.tsx:82
-#: src/shell/pages/settings/settingsViews.tsx:108
+#: src/shell/pages/settings/settingsViews.tsx:109
 #: src/shell/pages/VoicesPage.tsx:14
 #: src/shell/pages/VoicesPage.tsx:18
 msgid "Voices"
@@ -40399,6 +40451,11 @@ msgid "Written for you. Edit anything, then press Make."
 msgstr "Written for you. Edit anything, then press Make."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/DraftTestCasesSection.tsx:13
+msgid "Wrong fact"
+msgstr "Wrong fact"
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:246
 msgid "Wrote {n} files"
 msgstr "Wrote {n} files"
@@ -40873,7 +40930,7 @@ msgid "Your apps"
 msgstr "Your apps"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:75
+#: src/shell/pages/settings/settingsViews.tsx:76
 msgid "Your assistant"
 msgstr "Your assistant"
 
