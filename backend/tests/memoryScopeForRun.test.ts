@@ -122,7 +122,7 @@ describe("memoryScopeForRun: a run for companion A never gets companion B's priv
 
   test("through the context step of an unattended turn, including the conversation summary", async () => {
     const { chatA, chatB } = await seedAll();
-    db.update(conversations).set({ summary: "SECRET-B-SUMMARY the boat race plans", summaryThroughTurn: 1 }).where(eq(conversations.id, chatB)).run();
+    db.update(conversations).set({ summary: "SECRET-B-SUMMARY the boat race plans", summaryThroughTurn: "1" }).where(eq(conversations.id, chatB)).run();
     const state = withTurnDefaults({ actor: people.owner, surface: "chat", conversationId: chatA, background: { grants: () => [], taskId: "t1" } } as unknown as TurnState);
     const { output } = await contextNode(state, { utterance: "tell me about the kite, the red boat and the key" }, new AbortController().signal);
     const text = output.items.map((item) => item.text).join("\n");
