@@ -15,6 +15,8 @@ const Report = z.object({
   shadow: z.boolean().describe("True while the shadow period is on."),
   sessionsSeen: z.number(), messages: z.number(), expectedTurns: z.number(), turns: z.number(), matching: z.number(), tailMissing: z.number(), mismatched: z.number(),
   partsBytes: z.number(), sourceChecksum: z.string(), expectedChecksum: z.string(), storedChecksum: z.string(),
+  sourceTextChecksum: z.string().describe("Independent check: sha256 over text derived straight from the stored parts, text-only turns."), storedTextChecksum: z.string(),
+  textTurnsCompared: z.number(), nonTextTurnsCounted: z.number().describe("Turns with tool or image parts: counted, not compared."), textMismatched: z.number(),
   sessions: z.array(Session), nextAfter: z.string().nullable().describe("Pass as `after` to read the next page; null at the end."),
   audit: z.array(z.object({ id: z.string(), at: z.string(), decision: z.string(), line: z.string() })).describe("The newest transcript-move audit rows: the counts each run or undo recorded."),
 });
@@ -33,7 +35,7 @@ codingTranscriptMoveRoutes.openapi(countsR, (c) => {
 });
 
 const Run = z.object({
-  ran: z.boolean(), reason: z.string().optional(), sessionsSeen: z.number(), sessionsImported: z.number(), messages: z.number(), turnsBefore: z.number(), turnsAfter: z.number(),
+  ran: z.boolean(), reason: z.string().optional(), textEqual: z.boolean(), sourceTextChecksum: z.string(), textMismatches: z.number(), sessionsSeen: z.number(), sessionsImported: z.number(), messages: z.number(), turnsBefore: z.number(), turnsAfter: z.number(),
   sourceChecksum: z.string(), storedChecksumBefore: z.string(), storedChecksumAfter: z.string(), expectedChecksum: z.string(), mismatches: z.number(), tailMissing: z.number(), errors: z.number(),
   nextAfter: z.string().nullable(), auditId: z.string().nullable(),
 });

@@ -14,6 +14,7 @@
   "calendar.clash_alerts",
   "coding.companion_tone",
   "coding.person.terminal",
+  "coding.transcript_shadow",
   "companions.preview_shells",
   "integrations.reply_guard_unlinked",
   "integrations.undo_retention_days",

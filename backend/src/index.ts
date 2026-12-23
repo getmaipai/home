@@ -117,6 +117,7 @@ import { startBrowserNeedsYouSync } from "@/lib/stack/browserNeedsYou";
 import { startCanary } from "@/lib/canary";
 import { startPerfWatch } from "@/lib/perfWatch";
 import { noticeGuestsWithoutControls } from "@/lib/guestControlsNotice";
+import { startTranscriptMoveJob } from "@/lib/codingTranscriptJob";
 
 const configuredPort = configuredHubPort();
 startPerfWatch();
@@ -257,6 +258,8 @@ void import("@/lib/filter/ratingsSweep").then(({ runRatingsSweep }) => runRating
 // minute").
 ensureCoreJob("memory.embedding_retry", "every:1m");
 // HOME-08: edits made to a notes vault outside Home are caught by a debounced folder watcher plus an hourly hash sweep.
+// Rule 12 step 9: the transcript move job; it does nothing unless the household setting `coding.transcript_shadow` is on.
+const transcriptMoveJob = startTranscriptMoveJob();
 let notesWatcher: { close(): void } | null = null;
 let notesWatcherClosed = false;
 void import("@/lib/notes/watcher").then(({ startNotesWatcher }) => { if (!notesWatcherClosed) notesWatcher = startNotesWatcher(); })
@@ -669,6 +672,7 @@ if (wyomingPortSetting === "off") {
 process.on("exit", () => wyomingServer?.stop());
 const exitGracefully = async (): Promise<void> => {
   notesWatcherClosed = true;
+  transcriptMoveJob.close();
   notesWatcher?.close();
   stopSandboxListener();
   wyomingServer?.stop();

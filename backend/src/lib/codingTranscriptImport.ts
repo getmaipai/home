@@ -6,11 +6,13 @@ import { listCodingMessages } from "@/lib/codingTranscript";
 import { mapTranscriptToTurns } from "@/lib/codingTranscriptTurns";
 import { ensureWorkspaceConversation } from "@/lib/codeWorkspaceConversations";
 import { nextHlc } from "@/lib/hlc";
+import { getHouseholdSettingValue } from "@/lib/settings";
+import { CODING_TRANSCRIPT_SHADOW_KEY } from "@/settings/codingTranscriptKeys";
 
-export const CODE_TRANSCRIPT_SHADOW = false;
-let shadowEnabled = CODE_TRANSCRIPT_SHADOW;
-export function codeTranscriptShadow(): boolean { return shadowEnabled; }
-export function setCodeTranscriptShadowForTest(value: boolean): void { shadowEnabled = value; }
+// The shadow period is the household setting `coding.transcript_shadow` (off by default). A test may override it; null hands it back to the setting.
+let shadowOverride: boolean | null = null;
+export function codeTranscriptShadow(): boolean { return shadowOverride ?? getHouseholdSettingValue(CODING_TRANSCRIPT_SHADOW_KEY) === true; }
+export function setCodeTranscriptShadowForTest(value: boolean | null): void { shadowOverride = value; }
 
 function stableTurnId(key: string): string { return key; }
 

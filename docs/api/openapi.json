@@ -80574,6 +80574,23 @@
                     "storedChecksum": {
                       "type": "string"
                     },
+                    "sourceTextChecksum": {
+                      "type": "string",
+                      "description": "Independent check: sha256 over text derived straight from the stored parts, text-only turns."
+                    },
+                    "storedTextChecksum": {
+                      "type": "string"
+                    },
+                    "textTurnsCompared": {
+                      "type": "number"
+                    },
+                    "nonTextTurnsCounted": {
+                      "type": "number",
+                      "description": "Turns with tool or image parts: counted, not compared."
+                    },
+                    "textMismatched": {
+                      "type": "number"
+                    },
                     "sessions": {
                       "type": "array",
                       "items": {
@@ -80658,6 +80675,11 @@
                     "sourceChecksum",
                     "expectedChecksum",
                     "storedChecksum",
+                    "sourceTextChecksum",
+                    "storedTextChecksum",
+                    "textTurnsCompared",
+                    "nonTextTurnsCounted",
+                    "textMismatched",
                     "sessions",
                     "nextAfter",
                     "audit"
@@ -80728,6 +80750,15 @@
                     "reason": {
                       "type": "string"
                     },
+                    "textEqual": {
+                      "type": "boolean"
+                    },
+                    "sourceTextChecksum": {
+                      "type": "string"
+                    },
+                    "textMismatches": {
+                      "type": "number"
+                    },
                     "sessionsSeen": {
                       "type": "number"
                     },
@@ -80775,6 +80806,9 @@
                   },
                   "required": [
                     "ran",
+                    "textEqual",
+                    "sourceTextChecksum",
+                    "textMismatches",
                     "sessionsSeen",
                     "sessionsImported",
                     "messages",
