@@ -1,0 +1,87 @@
+import { createHash } from "node:crypto";
+import { createRoute, z } from "@hono/zod-openapi";
+import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
+import { requireAuth } from "@/middleware/auth";
+import { canReadNotes, type NotesActor } from "@/lib/notes/access";
+import { listNotes, readNote } from "@/lib/notes/store";
+import { searchNotes } from "@/lib/notes/search";
+
+export const notesRoutes = apiRouter();
+
+// The actor the notes lib expects is just the signed-in person's id and
+// role (the same shape the notes tools hand it), so every route builds it
+// from c.get("person") with no extra lookup.
+const notesActorOf = (person: { id: string; role: string }): NotesActor => ({ id: person.id, role: person.role });
+
+const NoteSummarySchema = z.object({
+  id: z.string().describe("The note's stable id"),
+  title: z.string().describe("The note's title"),
+  scope: z.enum(["person", "household"]).describe("Whose vault holds the note"),
+  path: z.string().describe("The note's path inside its vault"),
+  snippet: z.string().describe("A short excerpt of the note's first chunk"),
+});
+
+const listRoute = createRoute({
+  method: "get",
+  path: "/",
+  tags: ["Notes"],
+  summary: "List my visible notes",
+  middleware: [requireAuth] as const,
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ notes: z.array(NoteSummarySchema) }) } }, description: "Every note this person may see, without full content." },
+    ...errorResponses({ 401: "Sign in first", 403: "Notes are not available for this person" }),
+  },
+});
+notesRoutes.openapi(listRoute, (c) => {
+  const actor = notesActorOf(c.get("person"));
+  if (!canReadNotes(actor)) return c.json({ error: "Notes are not available for this person." }, 403);
+  const notes = listNotes(actor).map(({ id, title, scope, path, snippet }) => ({ id, title, scope, path, snippet }));
+  return c.json({ notes }, 200);
+});
+
+const searchQuerySchema = z.object({ q: z.string().default("") });
+
+const searchRoute = createRoute({
+  method: "get",
+  path: "/search",
+  tags: ["Notes"],
+  summary: "Search my notes",
+  middleware: [requireAuth] as const,
+  request: { query: searchQuerySchema },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ notes: z.array(NoteSummarySchema) }) } }, description: "Notes matching the query, best first." },
+    ...errorResponses({ 401: "Sign in first", 403: "Notes are not available for this person" }),
+  },
+});
+notesRoutes.openapi(searchRoute, (c) => {
+  const actor = notesActorOf(c.get("person"));
+  if (!canReadNotes(actor)) return c.json({ error: "Notes are not available for this person." }, 403);
+  const q = c.req.valid("query").q;
+  // No query vector in this slice: an empty query answers with nothing,
+  // exactly what searchNotes does with no terms to match.
+  const notes = q.trim() ? searchNotes(actor, q).map(({ id, title, scope, path, snippet }) => ({ id, title, scope, path, snippet })) : [];
+  return c.json({ notes }, 200);
+});
+
+const readRoute = createRoute({
+  method: "get",
+  path: "/{id}",
+  tags: ["Notes"],
+  summary: "Read one note",
+  middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "note-a1b2c3") },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ id: z.string(), title: z.string(), scope: z.enum(["person", "household"]), path: z.string(), content: z.string(), hash: z.string() }) } }, description: "The note's full text and its sha256 hex digest." },
+    ...errorResponses({ 401: "Sign in first", 403: "Notes are not available for this person", 404: "Note not found" }),
+  },
+});
+notesRoutes.openapi(readRoute, (c) => {
+  const actor = notesActorOf(c.get("person"));
+  if (!canReadNotes(actor)) return c.json({ error: "Notes are not available for this person." }, 403);
+  const note = readNote(actor, c.req.valid("param").id);
+  // Someone else's note id reads as "not there," never as a permission
+  // leak: unknown id and another person's id share one 404.
+  if (!note) return c.json({ error: "Note not found." }, 404);
+  const hash = createHash("sha256").update(note.content).digest("hex");
+  return c.json({ id: note.id, title: note.title, scope: note.scope, path: note.path, content: note.content, hash }, 200);
+});

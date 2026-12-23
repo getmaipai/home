@@ -19228,6 +19228,278 @@
         }
       }
     },
+    "/api/notes": {
+      "get": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "List my visible notes",
+        "responses": {
+          "200": {
+            "description": "Every note this person may see, without full content.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The note's stable id"
+                          },
+                          "title": {
+                            "type": "string",
+                            "description": "The note's title"
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "person",
+                              "household"
+                            ],
+                            "description": "Whose vault holds the note"
+                          },
+                          "path": {
+                            "type": "string",
+                            "description": "The note's path inside its vault"
+                          },
+                          "snippet": {
+                            "type": "string",
+                            "description": "A short excerpt of the note's first chunk"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "scope",
+                          "path",
+                          "snippet"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "notes"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Notes are not available for this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/search": {
+      "get": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Search my notes",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "default": ""
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notes matching the query, best first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The note's stable id"
+                          },
+                          "title": {
+                            "type": "string",
+                            "description": "The note's title"
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "person",
+                              "household"
+                            ],
+                            "description": "Whose vault holds the note"
+                          },
+                          "path": {
+                            "type": "string",
+                            "description": "The note's path inside its vault"
+                          },
+                          "snippet": {
+                            "type": "string",
+                            "description": "A short excerpt of the note's first chunk"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "scope",
+                          "path",
+                          "snippet"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "notes"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Notes are not available for this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/{id}": {
+      "get": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Read one note",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "note-a1b2c3"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The note's full text and its sha256 hex digest.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "scope": {
+                      "type": "string",
+                      "enum": [
+                        "person",
+                        "household"
+                      ]
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    },
+                    "hash": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "scope",
+                    "path",
+                    "content",
+                    "hash"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Notes are not available for this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Note not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/chat-folders": {
       "get": {
         "tags": [
