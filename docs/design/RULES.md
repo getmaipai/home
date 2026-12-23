@@ -439,6 +439,15 @@ companion. Owner-approved: 2026-10-21 (chat).
     text; no child or safety gate loosens
     ([agent voice](../plans/agent-voice-companion-2026-12-15.md), AV4).
     Owner-approved: 2026-12-16.
+    Second exception, written chat: while the household setting
+    `chat.companion_tone` is on (off by default), a chat turn's instructions
+    may end with one voice block of at most 40 words, rebuilt on every turn
+    from the chosen companion's typed fields and plain name, never its free
+    text. Choosing another companion changes the next answer. The age and
+    surface gates, the safety node and the child filters run first and no
+    voice loosens them. The block is never added to Code, search, tool or
+    system-task calls.
+    Owner-approved: 2026-12-23.
 
 ## App shell
 
