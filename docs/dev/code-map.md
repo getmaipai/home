@@ -305,6 +305,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/VoiceBrowserSection.tsx` | VoiceBrowserSection |
 | `frontend/src/apps/settings/VoiceLibraryBrowser.tsx` | VoiceLibraryBrowser |
 | `frontend/src/apps/settings/VoiceManagerSection.tsx` | VoiceManagerSection |
+| `frontend/src/apps/settings/VoiceSamplePicker.tsx` | VoiceSamplePicker |
 | `frontend/src/apps/settings/WithoutAsking.tsx` | WITHOUT_ASKING_KEYS, WithoutAsking |
 | `frontend/src/apps/settings/stack/StackActivityPanel.tsx` | StackActivityPanel |
 | `frontend/src/apps/settings/stack/StackBrowserTab.tsx` | StackBrowserTab |
@@ -746,7 +747,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/choiceSettings.ts` | writeChoiceSetting |
 | `backend/src/lib/classFolders.ts` | ClassUnavailableError, assertClassFolder, classFolderMissing, makeDir, makeDirAsync |
 | `backend/src/lib/clipVoiceEngine.ts` | liveClipEngine |
-| `backend/src/lib/clonedVoiceTranscript.ts` | __setClonedVoiceTranscriberForTests, normalizeVoiceTranscript, updateClonedVoiceTranscript, transcribeClonedVoiceOnce |
+| `backend/src/lib/clonedVoiceTranscript.ts` | __setClonedVoiceTranscriberForTests, normalizeVoiceTranscript, updateClonedVoiceTranscript, transcribeClonedVoiceOnce, setClonedVoiceTranscript, transcribeSpanDraft |
 | `backend/src/lib/clonedVoices.ts` | MAX_BYTES, listClonedVoices, conversionModelPath, conversionIndexPath, saveVoiceConversion, deleteVoiceConversion |
 | `backend/src/lib/closeAppsProbe.ts` | HARMLESS_TEST_APP, probeCloseApps |
 | `backend/src/lib/closedBrowserPayload.ts` | closedBrowserPayload |
@@ -2081,7 +2082,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceMatchVerdict.ts` | voiceMatchSessionKey, setVoiceMatchVerdict, consumeVoiceMatchVerdict, clearVoiceMatchVerdictsForTests |
 | `backend/src/lib/voicePack.ts` | voicePackRows |
 | `backend/src/lib/voiceResolve.ts` | voiceMatchesLanguage, voiceMatchesStored, voicePresetName, resolveVoice, getOfferedVoices, peekOfferedVoices |
-| `backend/src/lib/voiceSampleRank.ts` | rankVoiceSamples |
+| `backend/src/lib/voiceSampleRank.ts` | rankVoiceSamples, bestVoiceSpan, analyseVoiceSamples, cutVoiceSpan |
 | `backend/src/lib/voiceSamples.ts` | __enhanceForTests, ECHO_FALLBACK_NOTICE, removeEcho, __isolateForTests, isolateVoice, cleanFilter |
 | `backend/src/lib/voiceShift.ts` | INSPIRED_LEVELS, INSPIRED_SEMITONES, PREVIEW_SECONDS, isInspiredLevel, decodeWavClip, encodeWavClip |
 | `backend/src/lib/voiceSources/index.ts` | voiceSources, clipUrl, compareEntries, listVoiceLibrary, findVoiceEntry, voiceLibraryClip |
