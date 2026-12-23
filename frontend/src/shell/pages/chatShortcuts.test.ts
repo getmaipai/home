@@ -44,7 +44,7 @@ test("Cmd+Shift+O does not switch threads while chat is unavailable", () => {
 
 test("Shift+Esc focuses the real composer input", () => {
   const input = document.createElement("textarea");
-  input.setAttribute("aria-label", "Message input");
+  input.className = "aui-composer-input";
   document.body.append(input);
   const cleanup = registerChatShortcuts({
     aui: {} as AssistantClient,

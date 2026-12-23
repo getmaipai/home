@@ -8,8 +8,8 @@ export const CHAT_SHORTCUTS = CHAT_COMMAND_SHORTCUTS.map(({ name, shortcut }) =>
 // the conversation column's search is the kit section sidebar's own search slots, and the column toggle is either the kit sidebar's
 // toggle or show button or the phone header's button pointing at the thread column.
 /** Where the composer's text field lives, best marker first: the kit composer
- * shell's slot, then the kit field's own class, then any labelled field. */
-export const COMPOSER_FIELD_SELECTORS = ['[data-slot="aui_composer-shell"] textarea', "textarea.aui-composer-input", "textarea[aria-label]"] as const;
+ * shell's slot, then the kit field's own class. */
+export const COMPOSER_FIELD_SELECTORS = ['[data-slot="aui_composer-shell"] textarea', "textarea.aui-composer-input"] as const;
 
 /** The composer's text field, or null when the page draws none. Markers are tried in order, so the first hit is the real field
  * rather than whichever labelled textarea happens to sit earlier in the document. */

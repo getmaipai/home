@@ -1,52 +1,38 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { domLookupFindings, domLookupProblems } from "./domLookupLints";
 
-// CHAT-02 (owner): finding a control by its label text breaks the moment copy is translated, because the selector embeds
-// English words. The lookup goes through a stable hook instead: `data-testid` for tests and tooling, or a ref when the code
-// itself needs the element. Every line that reaches into the DOM with querySelector(All), closest or matches against an
-// `[aria-label` selector is flagged, so the pattern can only shrink. Test files are skipped: they assert on their own markup.
+// CHAT-02: finding a control by label text breaks when copy is translated. Lookups use a stable marker instead.
 const SRC = fileURLToPath(new URL("..", import.meta.url));
-
-/** Every `.ts`/`.tsx` under `src`, relative to it, skipping `.test.` files and the `dev` folder. */
-function sourceFiles(): string[] {
-  return (readdirSync(SRC, { recursive: true }) as string[])
-    .map((name) => name.replaceAll("\\", "/"))
-    .filter((rel) => /\.(?:ts|tsx)$/.test(rel))
-    .filter((rel) => !rel.includes(".test."))
-    .filter((rel) => !rel.split("/").includes("dev"));
-}
-
-/** Lines that look a control up by its aria-label text. */
-const LABEL_LOOKUP = /\b(querySelector(All)?|closest|matches)\(.*\[aria-label/;
-
-/** The handful of pre-existing lookups, each pinned to one file and line so a new one still fails. */
-const ALLOW: Record<string, number[]> = {
-  // Arrow keys walk the Today cards; the handler only acts while focus sits inside the card grid.
-  "shell/pages/dashboard/TodaySection.tsx": [109],
-};
-
-/** Findings as `file:line`, minus the pinned allowances. */
-function findings(): string[] {
-  const out: string[] = [];
-  for (const rel of sourceFiles()) {
-    const allowed = ALLOW[rel] ?? [];
-    readFileSync(`${SRC}${rel}`, "utf8").split("\n").forEach((line, i) => {
-      if (!LABEL_LOOKUP.test(line)) return;
-      if (allowed.includes(i + 1)) return;
-      out.push(`${rel}:${i + 1}`);
-    });
-  }
-  return out;
-}
+const baseline = JSON.parse(readFileSync(fileURLToPath(new URL("./dom-lookup-baseline.json", import.meta.url)), "utf8")) as Record<string, number>;
 
 describe("DOM label lookup lint (CHAT-02)", () => {
-  test("no shipped source finds a control by aria-label text", () => {
-    expect(findings()).toEqual([]);
+  test("a bad snippet fails: aria-label selector, label read, text lookup", () => {
+    const bad = {
+      "a.tsx": `document.querySelector('button[aria-label="Send"]')?.click();`,
+      "b.tsx": `const l = el.getAttribute("aria-label");`,
+      "c.tsx": `const t = document.activeElement?.textContent;`,
+      "d.tsx": `root.closest("[title='Close']"); root.querySelector("textarea[aria-label]");`,
+    };
+    expect(domLookupFindings(SRC, bad)).toEqual({ "a.tsx": 1, "b.tsx": 1, "c.tsx": 1, "d.tsx": 1 });
+    expect(domLookupProblems(domLookupFindings(SRC, bad), {})).toHaveLength(4);
   });
 
-  test("the matcher catches a plain aria-label lookup", () => {
-    const line = `document.querySelector('[aria-label="Search"]')`;
-    expect(LABEL_LOOKUP.test(line)).toBe(true);
+  test("a marker lookup and a JSX label pass", () => {
+    const good = {
+      "a.tsx": `document.querySelector('[data-control="send"]')?.click(); const x = <button aria-label="Send" data-control="send" />;`,
+    };
+    expect(domLookupFindings(SRC, good)).toEqual({});
+  });
+
+  test("growth and stale entries are reported", () => {
+    expect(domLookupProblems({ "x.tsx": 2 }, { "x.tsx": 1 })[0]).toContain("grew");
+    expect(domLookupProblems({}, { "x.tsx": 1 })[0]).toContain("stale");
+  });
+
+  test("the real source tree matches the shrink-only baseline", () => {
+    const problems = domLookupProblems(domLookupFindings(SRC), baseline);
+    expect(problems, problems.join("\n")).toEqual([]);
   });
 });

@@ -72,3 +72,8 @@ test("an empty column leaves both navigation commands out", () => {
   expect(commands.map((command) => command.id)).not.toContain("search-chats");
   expect(commands.map((command) => command.id)).not.toContain("toggle-sidebar");
 });
+
+test("a field that only carries a label is not mistaken for the composer", () => {
+  render(<textarea aria-label="Notas" />);
+  expect(composerField()).toBeNull();
+});
