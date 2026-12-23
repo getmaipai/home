@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T07:09:21.138Z",
+  "generatedAt": "2026-12-23T07:26:24.452Z",
   "kitTag": "ui-v0.5.997",
   "items": [
     {
@@ -1592,7 +1592,7 @@
       "group": "note",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.997; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "number-ticker.tsx",

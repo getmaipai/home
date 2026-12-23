@@ -216,6 +216,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/useCodingPanel.tsx` | useCodingPanel |
 | `frontend/src/apps/code/useSelfEditConfirm.tsx` | useSelfEditConfirm |
 | `frontend/src/apps/memory/PersonMemories.tsx` | OtherPersonMemories, OwnMemories |
+| `frontend/src/apps/notes/NotesPage.tsx` | NotesPage |
 | `frontend/src/apps/people/FaceEnrollmentBody.tsx` | canViewFaceEnrollment, FaceEnrollmentBody |
 | `frontend/src/apps/people/FaceEnrollmentPage.tsx` | FaceEnrollmentPage |
 | `frontend/src/apps/people/NewPersonForm.tsx` | NewPersonForm |
@@ -1386,7 +1387,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/notes/index.ts` | indexNote, notesVaultSignature, indexVault, rebuildIndex, parseNote |
 | `backend/src/lib/notes/search.ts` | embedPendingNoteChunks, searchNotes |
 | `backend/src/lib/notes/store.ts` | listNotes, readNote, searchNotesLexical |
-| `backend/src/lib/notes/tools.ts` | NOTES_TOOL_IDS, NOTES_TOOL_ID, notesToolsFor, commit, disclosureOf, frontMatter |
+| `backend/src/lib/notes/tools.ts` | NOTES_TOOL_IDS, NOTES_TOOL_ID, notesToolsFor, commit, disclosureOf, titleValue |
 | `backend/src/lib/notes/vault.ts` | setNotesDataRootForTests, vaultPath, resolveVaultPath, vaultRoot, ensureVault, ensureVaultRepo |
 | `backend/src/lib/notes/watcher.ts` | startNotesWatcher |
 | `backend/src/lib/notificationCompanion.ts` | registerNotificationCompanionResolver, notificationCompanionFor |
