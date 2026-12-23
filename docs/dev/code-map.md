@@ -216,6 +216,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/useCodingPanel.tsx` | useCodingPanel |
 | `frontend/src/apps/code/useSelfEditConfirm.tsx` | useSelfEditConfirm |
 | `frontend/src/apps/memory/PersonMemories.tsx` | OtherPersonMemories, OwnMemories |
+| `frontend/src/apps/notes/NoteHistory.tsx` | NoteHistory |
 | `frontend/src/apps/notes/NotesPage.tsx` | NotesPage |
 | `frontend/src/apps/people/FaceEnrollmentBody.tsx` | canViewFaceEnrollment, FaceEnrollmentBody |
 | `frontend/src/apps/people/FaceEnrollmentPage.tsx` | FaceEnrollmentPage |
@@ -1388,6 +1389,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/notes/captureParse.ts` | isSaveIntent, buildChecklist, classifyEntry |
 | `backend/src/lib/notes/captureSession.ts` | CAPTURE_MAX_ITEMS, CAPTURE_MAX_TURNS, CAPTURE_IDLE_MS, cancelCaptureSession, __resetCaptureSessionsForTests, captureSessionOf |
 | `backend/src/lib/notes/captureTurn.ts` | captureDecisionFor, runCaptureDecision, handleCaptureTurn |
+| `backend/src/lib/notes/history.ts` | HISTORY_MAX, BAD_COMMIT_TEXT, isCommitId, noteHistory, noteVersion, restoreNoteVersion |
 | `backend/src/lib/notes/importer.ts` | IMPORT_MAX_FILES, IMPORT_MAX_BYTES, importNotesFolder |
 | `backend/src/lib/notes/index.ts` | indexNote, notesVaultSignature, indexVault, rebuildIndex, parseNote |
 | `backend/src/lib/notes/search.ts` | embedPendingNoteChunks, searchNotes |
