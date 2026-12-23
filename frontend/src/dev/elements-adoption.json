@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T07:26:24.452Z",
+  "generatedAt": "2026-12-23T07:43:11.714Z",
   "kitTag": "ui-v0.5.997",
   "items": [
     {
@@ -1616,7 +1616,7 @@
       "group": "prompt",
       "verdict": "wire-after",
       "verdictReason": "VIDEO-CREATE-02 picture-card chooser (look and length cards); Home wires it when the Create screen is built.",
-      "implemented": true
+      "implemented": false
     },
     {
       "file": "option-list.tsx",
