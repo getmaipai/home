@@ -9,7 +9,9 @@ import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
 import { canReadNotes, actingRole, type NotesActor } from "./access";
 import { buildChecklist } from "./captureParse";
 import { indexVault } from "./index";
-import { listNotes, readNote, searchNotesLexical } from "./store";
+import { listNotes, readNote } from "./store";
+import { searchNotes } from "./search";
+import { embed } from "@/lib/llm";
 import { ensureVault, ensureVaultRepo, vaultPath, type VaultRef } from "./vault";
 import { recordToolAudit } from "@/lib/toolAudit";
 import { recordUndo, type UndoInverse } from "@/lib/toolUndo";
@@ -56,11 +58,24 @@ function writeNote(input: { actor: PersonRow; vault: VaultRef; title: string; bo
   recordToolAudit({ personId: input.actor.id, tool: NOTES_TOOL_ID, action: input.name.startsWith("inbox/") ? "capture" : input.previous === undefined ? "create" : "append", decision: "do", band: actingRole(actorRef(input.actor)) });
   return row?.id ?? rel;
 }
-export async function runNotesTool(input: { actor: PersonRow; companionOf?: string | null; tool?: string; args: Record<string, unknown>; callId: string; turnId?: string; surface?: string }): Promise<ToolExecutionOutcome> {
+export type NotesQueryVector = { vector: Float32Array; model: string };
+/** Embeds the search text once. Any failure (engine down, not ok, odd shape) gives undefined so the search stays lexical. */
+export async function embedNotesQuery(query: string): Promise<NotesQueryVector | undefined> {
+  try {
+    const result = await embed([query]);
+    if (!result.ok) return undefined;
+    const first = result.value.vectors[0];
+    return first?.length ? { vector: new Float32Array(first), model: result.value.model } : undefined;
+  } catch { return undefined; }
+}
+export async function runNotesTool(input: { actor: PersonRow; companionOf?: string | null; tool?: string; args: Record<string, unknown>; callId: string; turnId?: string; surface?: string; embedQuery?: (query: string) => Promise<NotesQueryVector | undefined> }): Promise<ToolExecutionOutcome> {
   const start = Date.now(); const actor = { ...actorRef(input.actor), ...(input.companionOf ? { companionOf: input.companionOf } : {}) }; const action = String(input.tool?.replace(/^notes_/, "") ?? input.args.action ?? "");
   const fail = (text: string) => outcomeOf({ callId: input.callId, packageId: NOTES_TOOL_ID, status: "succeeded", via: "tool_call", args: {}, result: { reply: { text }, actions: [] }, durationMs: Date.now() - start });
   if (!canReadNotes(actor)) return fail(action === "create" && input.args.vault === "household" ? "Household note write refused: notes are not available for this person." : "Notes are not available for this person.");
-  if (action === "search") { const rows = searchNotesLexical(actor, String(input.args.query ?? "")).slice(0, Math.max(1, Math.min(30, Number(input.args.limit) || 10))); return fail(rows.length ? rows.map((n) => `${n.title}${n.heading ? `, ${n.heading}` : ""}: ${n.snippet}`).join("\n") : "No matching notes."); }
+  if (action === "search") {
+    const query = String(input.args.query ?? ""); const limit = Math.max(1, Math.min(30, Number(input.args.limit) || 10));
+    let queryVector: NotesQueryVector | undefined; try { queryVector = query.trim() ? await (input.embedQuery ?? embedNotesQuery)(query) : undefined; } catch { queryVector = undefined; }
+    const rows = searchNotes(actor, query, { ...(queryVector ? { queryVector } : {}), limit }); return fail(rows.length ? rows.map((n) => `${n.title}${n.heading ? `, ${n.heading}` : ""}: ${n.snippet}`).join("\n") : "No matching notes."); }
   if (action === "list") { const rows = listNotes(actor); return fail(rows.length ? rows.map((n) => `${n.title} [${n.scope}] (${n.id})`).join("\n") : "No notes."); }
   if (action === "read") { const n = noteByRef(actor, String(input.args.ref ?? "")); return fail(n ? `${n.title}\nhash: ${createHash("sha256").update(n.content).digest("hex")}\n${n.content}` : "Note not found."); }
   if (action !== "create" && action !== "append" && action !== "capture") return fail("Unknown notes action.");

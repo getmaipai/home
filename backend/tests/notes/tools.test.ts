@@ -11,6 +11,7 @@ import { vaultPath } from "@/lib/notes/vault";
 import { indexVault } from "@/lib/notes/index";
 import { notesToolsFor, runNotesTool } from "@/lib/notes/tools";
 import { runUndo } from "@/lib/toolUndo";
+import { embedPendingNoteChunks } from "@/lib/notes/search";
 
 let root = "";
 const now = new Date().toISOString();
@@ -176,5 +177,34 @@ describe("in-process notes tools", () => {
     expect(runUndo(actor as never, receipt.id).ok).toBe(false);
     expect(readFileSync(path, "utf8")).toBe(after);
     expect(git(dir, "diff", "--cached", "--name-only")).toBe("");
+  });
+});
+
+describe("notes_search hybrid (HOME-08)", () => {
+  const AXES = ["puppy", "invoice"];
+  const vec = (text: string) => AXES.map((w) => (text.toLowerCase().includes(w) ? 1 : 0));
+  const embedder = async (texts: string[]) => ({ ok: true as const, model: "test-embed", vectors: texts.map(vec) });
+  const searchWith = (actor: ReturnType<typeof person>, query: string, embedQuery: unknown) => runNotesTool({ actor: actor as never, tool: "notes_search", args: { query }, callId: "t", turnId: "turn", surface: "chat", embedQuery: embedQuery as never }).then((o) => o.result?.reply?.text ?? "");
+  const seed = async () => {
+    await call(person("adult", "adult"), "notes_create", { title: "Dog shots", body: "the puppy needs shots", vault: "person" });
+    await call(person("other", "adult"), "notes_create", { title: "Their puppy", body: "the puppy is theirs", vault: "person" });
+    await embedPendingNoteChunks(embedder);
+  };
+  const stubQuery = async () => ({ vector: new Float32Array([1, 0]), model: "test-embed" });
+  test("a note sharing no word with the query is found through its vector", async () => {
+    await seed();
+    expect(await searchWith(person("adult", "adult"), "canine vaccination", stubQuery)).toContain("Dog shots");
+    expect(await searchWith(person("adult", "adult"), "canine vaccination", async () => undefined)).toBe("No matching notes.");
+  });
+  test("a throwing or not ok embedder falls back to the lexical results", async () => {
+    await seed();
+    for (const bad of [async () => { throw new Error("engine down"); }, async () => undefined]) {
+      expect(await searchWith(person("adult", "adult"), "shots", bad)).toContain("Dog shots");
+    }
+  });
+  test("another person's closest note is never returned", async () => {
+    await seed();
+    const text = await searchWith(person("adult", "adult"), "canine vaccination", stubQuery);
+    expect(text).not.toContain("Their puppy");
   });
 });
