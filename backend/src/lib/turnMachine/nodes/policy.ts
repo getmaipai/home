@@ -59,6 +59,7 @@ import { ASSISTANT_TOOL_ID, assistantVerdict } from "@/lib/assistant/tool";
 import { MAIL_TOOL_ID, mailEnvelopeFor } from "@/lib/accounts/mailTool";
 import { parseSendAllowlist, planMailWrite } from "@/lib/accounts/mailSend";
 import { NOTES_TOOL_IDS } from "@/lib/notes/tools";
+import { GUIDED_STEP_TOOL_ID } from "@/lib/guidedSessionTool";
 import { canReadNotes } from "@/lib/notes/access";
 import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
 import { resolveNamedRecipients, type ResolveNamedFailure } from "@/lib/accounts/contactsResolve";
@@ -637,6 +638,12 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     }
 
     // PERCEPT-54: read-only facts about the companion itself from Home's own pages and settings; nothing to confirm, and nothing a search result could steer.
+    // HOME-07: reading the step and asking to advance change nothing until the answer is stored, so no confirmation or brake; the tool refuses when no session is running.
+    if (call.tool === GUIDED_STEP_TOOL_ID) {
+      entries.push({ proposal: { kind: "read_only", request: { tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, callId: call.id ?? call.tool } }, decision: { allow: true } });
+      continue;
+    }
+
     if (call.tool === SELF_KNOWLEDGE_TOOL_ID) {
       entries.push({ proposal: { kind: "read_only", request: { tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, callId: call.id ?? call.tool } }, decision: { allow: true } });
       continue;

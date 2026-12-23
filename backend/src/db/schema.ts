@@ -3432,3 +3432,23 @@ export const noteEmbeddings = sqliteTable("note_embeddings", { chunkId: text("ch
 export const noteLinks = sqliteTable("note_links", { id: text("id").primaryKey(), fromNoteId: text("from_note_id").notNull().references(() => notes.id, { onDelete: "cascade" }), targetText: text("target_text").notNull(), resolvedNoteId: text("resolved_note_id").references(() => notes.id, { onDelete: "set null" }) });
 export const noteIndexQueue = sqliteTable("note_index_queue", { path: text("path").primaryKey(), vaultScope: text("vault_scope").notNull(), ownerPersonId: text("owner_person_id"), attempts: integer("attempts").notNull().default(0), queuedAt: text("queued_at").notNull(), lastError: text("last_error") });
 export const noteProposals = sqliteTable("note_proposals", { id: text("id").primaryKey(), noteId: text("note_id").references(() => notes.id, { onDelete: "set null" }), vaultScope: text("vault_scope").notNull(), ownerPersonId: text("owner_person_id"), authorPersonId: text("author_person_id").notNull().references(() => people.id), actedFor: text("acted_for").notNull().references(() => people.id), patch: text("patch").notNull(), baseHash: text("base_hash"), status: text("status").notNull(), createdAt: text("created_at").notNull(), proposerTurnId: text("proposer_turn_id"), summary: text("summary").notNull().default(""), decidedAt: text("decided_at") }, (table) => [index("note_proposals_status_owner").on(table.status, table.vaultScope, table.ownerPersonId)]);
+
+// HOME-07: a guided session holds "step N of M" for one conversation across turns. Home-only runtime state (no spec shape): the
+// package supplies the steps when it starts one. At most one open (running or paused) session per conversation, enforced by the index.
+// `pending_advance_turn` is a request from the guided_step tool; it applies only once that turn's answer is stored (lib/guidedSessionStore.ts).
+export const guidedSessions = sqliteTable("guided_sessions", {
+  id: text("id").primaryKey(),
+  conversationId: text("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+  personId: text("person_id").notNull().references(() => people.id),
+  packageId: text("package_id").notNull(),
+  title: text("title").notNull(),
+  totalSteps: integer("total_steps").notNull(),
+  currentStep: integer("current_step").notNull(),
+  steps: text("steps").notNull(),
+  state: text("state", { enum: ["running", "paused", "done", "cancelled"] }).notNull(),
+  pendingAdvanceTurn: text("pending_advance_turn"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (t) => [uniqueIndex("guided_sessions_one_open_idx").on(t.conversationId).where(sql`state IN ('running', 'paused')`)]);

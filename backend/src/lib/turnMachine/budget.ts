@@ -11,6 +11,7 @@ import { listInstalledManifests } from "@/lib/plugins";
 import { allPackageStatuses } from "@/lib/smoke";
 import { START_PROJECT_TOOL_ID, VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
 import { NOTES_TOOL_IDS } from "@/lib/notes/tools";
+import { GUIDED_STEP_TOOL_ID } from "@/lib/guidedSessionTool";
 import { listProjectTypes } from "@/lib/projects/projectTypes";
 import { chatWindowContext, MINIMUM_CHAT_WINDOW_TOKENS } from "@/lib/roleHealth";
 import type { AgeBand } from "@/lib/ageBand";
@@ -217,7 +218,7 @@ const MUSIC_SHRINK_ORDER = `get_score writing_format show_images ${START_PROJECT
 /** Past the cap with no video clip: the creation tools go first, then the song edit when an object's own edit tool is in the set (the song is not in view then). Nothing else is dropped. */
 const STUDIO_SHRINK_ORDER = "get_score house uptime browser writing_format make_song_style make_album make_sound edit_music show_images".split(" ");
 
-export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, picturesOk = false, videosOk = false, musicOk = false, musicEditOk = false, itemRefOk = false, musicBandOk = false, videoEditOk = false, musicObject: MusicObjectGate = null, writingFormatOk = false, editPictureOk = false, voiceoverOk = false, filmOk = false, houseOk = false, uptimeOk = false, inspiredVoiceOk = false, referenceVideoOk = false, sceneOk = false, songNameOk = false, impressionOk = false, videoFrameToPictureOk = false, musicSongOk = false, musicMinorEditOk = false, mailOk = false, browserOk = false, calendarOk = false, householdIds: readonly string[] = [], codeOk = false, lookNowOk = false, assistantOk = false, lookCameraOk = false, whoIsThatOk = false, identifyThingOk = false, investigateOk = false, selfKnowledgeOk = false, services: { paperlessOk?: boolean; mealieOk?: boolean; notesOk?: boolean } = {}, structural: { hasPicture?: boolean; songReference?: boolean; musicInConversation?: boolean } = {}): TurnBudget {
+export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, picturesOk = false, videosOk = false, musicOk = false, musicEditOk = false, itemRefOk = false, musicBandOk = false, videoEditOk = false, musicObject: MusicObjectGate = null, writingFormatOk = false, editPictureOk = false, voiceoverOk = false, filmOk = false, houseOk = false, uptimeOk = false, inspiredVoiceOk = false, referenceVideoOk = false, sceneOk = false, songNameOk = false, impressionOk = false, videoFrameToPictureOk = false, musicSongOk = false, musicMinorEditOk = false, mailOk = false, browserOk = false, calendarOk = false, householdIds: readonly string[] = [], codeOk = false, lookNowOk = false, assistantOk = false, lookCameraOk = false, whoIsThatOk = false, identifyThingOk = false, investigateOk = false, selfKnowledgeOk = false, services: { paperlessOk?: boolean; mealieOk?: boolean; notesOk?: boolean; guidedOk?: boolean } = {}, structural: { hasPicture?: boolean; songReference?: boolean; musicInConversation?: boolean } = {}): TurnBudget {
   const household = new Set(householdIds);
   const cap = budget.max_tools ?? 0;
   if (budget === NO_RECORD_BUDGET) return budget;
@@ -234,6 +235,8 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
     candidates.set(manifest.id, { id: manifest.id, priority: offer?.priority ?? 1000 });
   }
   if (services.notesOk) for (const id of NOTES_TOOL_IDS) candidates.set(id, { id, priority: 20 });
+  // HOME-07: a running guided session in this chat (toolGates.ts decides); the tool is dropped before any other tool is on a full set.
+  if (services.guidedOk) candidates.set(GUIDED_STEP_TOOL_ID, { id: GUIDED_STEP_TOOL_ID, priority: 20 });
   for (const tool of VIRTUAL_TOOL_REGISTRY) {
     // PROJECT-TOOL-REFUSAL-01: start_project's `type` enum is the registered project types; with none registered every call can only fail, so the tool is not offered (rule 6).
     if (tool.id === START_PROJECT_TOOL_ID && listProjectTypes().length === 0 && !offerOverridesForTests.has(tool.id)) continue;
@@ -301,7 +304,7 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
   // picture), then the self-description, so a turn is answered rather than failed.
   for (const id of ["investigate_screen", "self_knowledge"]) { if (candidates.size <= cap) break; candidates.delete(id); }
   const ordered = [...candidates.values()].sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
-  while (ordered.length > cap && NOTES_TOOL_IDS.includes(ordered.at(-1)!.id as typeof NOTES_TOOL_IDS[number])) ordered.pop();
+  while (ordered.length > cap && (NOTES_TOOL_IDS.includes(ordered.at(-1)!.id as typeof NOTES_TOOL_IDS[number]) || ordered.at(-1)!.id === GUIDED_STEP_TOOL_ID)) ordered.pop();
   if (ordered.length > cap) {
     throw new Error(`Derived tool offer set (${ordered.length}) exceeds the model cap (${cap}): ${ordered.map((tool) => tool.id).join(", ")}.`);
   }

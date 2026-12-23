@@ -4,6 +4,7 @@ import { i18n } from "@lingui/core";
 // moved verbatim out of ChatPage.tsx (SHARED-THREAD-01). ChatThread.tsx
 // hands them to the kit Thread.
 import { ChatWorkspaceQueue } from "@/shell/ChatWorkspaceQueue";
+import { GuidedSessionChip } from "@/apps/chat/guidedSessionChip";
 import { useMakingAvailability } from "@/apps/chat/useMakingAvailability";
 import { useReplyFeedbackForm } from "@/apps/chat/chatFeedbackDialog";
 import { starterGreeting } from "@/apps/chat/starterGreeting";
@@ -293,6 +294,7 @@ export function ChatMessageQueue() {
         />
       ) : null}
       {backgroundRuns.length > 0 ? <BackgroundInbox runs={backgroundRuns} calm size="comfortable" /> : null}
+      <GuidedSessionChip />
       <ChatComputerStops />
       <ChatWorkspaceQueue />
       {/* A model download is shown once, by the shell install strip at the bottom of the page, never here. */}

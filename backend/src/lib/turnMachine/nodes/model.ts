@@ -39,6 +39,8 @@ import { householdToolFor } from "@/lib/household";
 import { CODE_TOOL_ID, codeToolSpec } from "@/lib/coding/chatTool";
 import { ASSISTANT_TOOL_ID } from "@/lib/assistant/tool";
 import { NOTES_TOOL_IDS, notesToolsFor } from "@/lib/notes/tools";
+import { GUIDED_STEP_TOOL_ID, guidedStepToolSpec } from "@/lib/guidedSessionTool";
+import { hasRunningGuided } from "@/lib/guidedSessionStore";
 import { BROWSER_TOOL_ID, browserToolSpec } from "@/lib/stack/browserTool";
 import { listAccounts } from "@/lib/accounts/store";
 import { collapseSpaces, isBarePronoun, ownWordsQuery } from "@/lib/text";
@@ -208,6 +210,7 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   if (id === MEALIE_TOOL_ID) return state?.mealieAllowed ? mealieToolSpec() : null;
   if (id === CODE_TOOL_ID) return state?.codeAllowed ? codeToolSpec(!!state.codeAttachedSessionId) : null;
   if (id === ASSISTANT_TOOL_ID && !state?.assistantAllowed) return null;
+  if (id === GUIDED_STEP_TOOL_ID) return state?.conversationId && hasRunningGuided(state.actor.id, state.conversationId) ? guidedStepToolSpec() : null;
   if ((NOTES_TOOL_IDS as readonly string[]).includes(id)) return state ? notesToolsFor({ id: state.actor.id, role: state.actor.role }).find((tool) => tool.id === id) ?? null : null;
   if (id === BROWSER_TOOL_ID) return state?.browserAllowed ? browserToolSpec() : null;
   // MAIL-SEND-01b: draft and send join the schema only when this person has an

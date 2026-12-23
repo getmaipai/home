@@ -28,6 +28,7 @@ export { compareHlc };
 export const HLC_BEARING_TABLES = [
   "people",
   "price_watches",
+  "plates",
   "unattended_usage",
   "errands",
   "added_models",
@@ -58,6 +59,7 @@ export const HLC_BEARING_TABLES = [
   "scheduled_tasks",
   "linked_accounts",
   "mail_local_rules",
+  "guided_sessions",
   "status_events",
   "status_notes",
   "maintenance_windows",

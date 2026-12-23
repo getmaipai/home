@@ -23945,6 +23945,1049 @@
         }
       }
     },
+    "/api/guided-sessions/{id}/advance": {
+      "post": {
+        "tags": [
+          "Guided sessions"
+        ],
+        "summary": "Move to the next step (the last step finishes the session)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "guided-example123"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The session after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "conversation_id": {
+                      "type": "string"
+                    },
+                    "person_id": {
+                      "type": "string"
+                    },
+                    "package_id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "total_steps": {
+                      "type": "integer"
+                    },
+                    "current_step": {
+                      "type": "integer"
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "description": "Short name of the step (1 to 80 characters)."
+                          },
+                          "text": {
+                            "type": "string",
+                            "description": "What the person does in this step (1 to 2000 characters)."
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "text"
+                        ]
+                      }
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "running",
+                        "paused",
+                        "done",
+                        "cancelled"
+                      ]
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "Step 2 of 5, or Done: 5 of 5 steps."
+                    },
+                    "current_title": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "conversation_id",
+                    "person_id",
+                    "package_id",
+                    "title",
+                    "total_steps",
+                    "current_step",
+                    "steps",
+                    "state",
+                    "label",
+                    "current_title",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One guided session."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Paused or already ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guided-sessions/{id}/back": {
+      "post": {
+        "tags": [
+          "Guided sessions"
+        ],
+        "summary": "Go back one step",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "guided-example123"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The session after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "conversation_id": {
+                      "type": "string"
+                    },
+                    "person_id": {
+                      "type": "string"
+                    },
+                    "package_id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "total_steps": {
+                      "type": "integer"
+                    },
+                    "current_step": {
+                      "type": "integer"
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "description": "Short name of the step (1 to 80 characters)."
+                          },
+                          "text": {
+                            "type": "string",
+                            "description": "What the person does in this step (1 to 2000 characters)."
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "text"
+                        ]
+                      }
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "running",
+                        "paused",
+                        "done",
+                        "cancelled"
+                      ]
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "Step 2 of 5, or Done: 5 of 5 steps."
+                    },
+                    "current_title": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "conversation_id",
+                    "person_id",
+                    "package_id",
+                    "title",
+                    "total_steps",
+                    "current_step",
+                    "steps",
+                    "state",
+                    "label",
+                    "current_title",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One guided session."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Paused, ended, or already on step 1",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guided-sessions/{id}/pause": {
+      "post": {
+        "tags": [
+          "Guided sessions"
+        ],
+        "summary": "Pause the session",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "guided-example123"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The session after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "conversation_id": {
+                      "type": "string"
+                    },
+                    "person_id": {
+                      "type": "string"
+                    },
+                    "package_id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "total_steps": {
+                      "type": "integer"
+                    },
+                    "current_step": {
+                      "type": "integer"
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "description": "Short name of the step (1 to 80 characters)."
+                          },
+                          "text": {
+                            "type": "string",
+                            "description": "What the person does in this step (1 to 2000 characters)."
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "text"
+                        ]
+                      }
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "running",
+                        "paused",
+                        "done",
+                        "cancelled"
+                      ]
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "Step 2 of 5, or Done: 5 of 5 steps."
+                    },
+                    "current_title": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "conversation_id",
+                    "person_id",
+                    "package_id",
+                    "title",
+                    "total_steps",
+                    "current_step",
+                    "steps",
+                    "state",
+                    "label",
+                    "current_title",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One guided session."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guided-sessions/{id}/resume": {
+      "post": {
+        "tags": [
+          "Guided sessions"
+        ],
+        "summary": "Resume a paused session",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "guided-example123"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The session after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "conversation_id": {
+                      "type": "string"
+                    },
+                    "person_id": {
+                      "type": "string"
+                    },
+                    "package_id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "total_steps": {
+                      "type": "integer"
+                    },
+                    "current_step": {
+                      "type": "integer"
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "description": "Short name of the step (1 to 80 characters)."
+                          },
+                          "text": {
+                            "type": "string",
+                            "description": "What the person does in this step (1 to 2000 characters)."
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "text"
+                        ]
+                      }
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "running",
+                        "paused",
+                        "done",
+                        "cancelled"
+                      ]
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "Step 2 of 5, or Done: 5 of 5 steps."
+                    },
+                    "current_title": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "conversation_id",
+                    "person_id",
+                    "package_id",
+                    "title",
+                    "total_steps",
+                    "current_step",
+                    "steps",
+                    "state",
+                    "label",
+                    "current_title",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One guided session."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not paused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guided-sessions/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Guided sessions"
+        ],
+        "summary": "Stop the session for good",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "guided-example123"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The session after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "conversation_id": {
+                      "type": "string"
+                    },
+                    "person_id": {
+                      "type": "string"
+                    },
+                    "package_id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "total_steps": {
+                      "type": "integer"
+                    },
+                    "current_step": {
+                      "type": "integer"
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "description": "Short name of the step (1 to 80 characters)."
+                          },
+                          "text": {
+                            "type": "string",
+                            "description": "What the person does in this step (1 to 2000 characters)."
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "text"
+                        ]
+                      }
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "running",
+                        "paused",
+                        "done",
+                        "cancelled"
+                      ]
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "Step 2 of 5, or Done: 5 of 5 steps."
+                    },
+                    "current_title": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "conversation_id",
+                    "person_id",
+                    "package_id",
+                    "title",
+                    "total_steps",
+                    "current_step",
+                    "steps",
+                    "state",
+                    "label",
+                    "current_title",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One guided session."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guided-sessions": {
+      "post": {
+        "tags": [
+          "Guided sessions"
+        ],
+        "summary": "Start a guided session in a chat",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "conversation_id": {
+                    "type": "string",
+                    "description": "Your chat the session belongs to."
+                  },
+                  "package_id": {
+                    "type": "string",
+                    "description": "The package that runs the steps (up to 100 characters)."
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "What the session is, up to 80 characters."
+                  },
+                  "steps": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "description": "Short name of the step (1 to 80 characters)."
+                        },
+                        "text": {
+                          "type": "string",
+                          "description": "What the person does in this step (1 to 2000 characters)."
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "text"
+                      ]
+                    },
+                    "description": "1 to 50 steps, in order."
+                  }
+                },
+                "required": [
+                  "conversation_id",
+                  "package_id",
+                  "title",
+                  "steps"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new session, running on step 1.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "conversation_id": {
+                      "type": "string"
+                    },
+                    "person_id": {
+                      "type": "string"
+                    },
+                    "package_id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "total_steps": {
+                      "type": "integer"
+                    },
+                    "current_step": {
+                      "type": "integer"
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "description": "Short name of the step (1 to 80 characters)."
+                          },
+                          "text": {
+                            "type": "string",
+                            "description": "What the person does in this step (1 to 2000 characters)."
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "text"
+                        ]
+                      }
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "running",
+                        "paused",
+                        "done",
+                        "cancelled"
+                      ]
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "Step 2 of 5, or Done: 5 of 5 steps."
+                    },
+                    "current_title": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "conversation_id",
+                    "person_id",
+                    "package_id",
+                    "title",
+                    "total_steps",
+                    "current_step",
+                    "steps",
+                    "state",
+                    "label",
+                    "current_title",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One guided session."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No steps, more than 50, or a title or step text out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Chat not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This chat already has an open guided session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guided-sessions/current": {
+      "get": {
+        "tags": [
+          "Guided sessions"
+        ],
+        "summary": "The open guided session of a chat",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Your chat."
+            },
+            "required": true,
+            "description": "Your chat.",
+            "name": "conversation_id",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The running or paused session, or null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "session": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "conversation_id": {
+                          "type": "string"
+                        },
+                        "person_id": {
+                          "type": "string"
+                        },
+                        "package_id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "total_steps": {
+                          "type": "integer"
+                        },
+                        "current_step": {
+                          "type": "integer"
+                        },
+                        "steps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string",
+                                "description": "Short name of the step (1 to 80 characters)."
+                              },
+                              "text": {
+                                "type": "string",
+                                "description": "What the person does in this step (1 to 2000 characters)."
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "text"
+                            ]
+                          }
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "running",
+                            "paused",
+                            "done",
+                            "cancelled"
+                          ]
+                        },
+                        "label": {
+                          "type": "string",
+                          "description": "Step 2 of 5, or Done: 5 of 5 steps."
+                        },
+                        "current_title": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "conversation_id",
+                        "person_id",
+                        "package_id",
+                        "title",
+                        "total_steps",
+                        "current_step",
+                        "steps",
+                        "state",
+                        "label",
+                        "current_title",
+                        "created_at",
+                        "updated_at"
+                      ],
+                      "description": "One guided session."
+                    }
+                  },
+                  "required": [
+                    "session"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Chat not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/artifacts": {
       "get": {
         "tags": [

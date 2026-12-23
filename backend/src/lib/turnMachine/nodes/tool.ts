@@ -27,6 +27,7 @@ import { PAPERLESS_TOOL_ID, runPaperlessTool } from "@/lib/paperless/tool";
 import { MEALIE_TOOL_ID, runMealieTool } from "@/lib/mealie/tool";
 import { SELF_KNOWLEDGE_TOOL_ID, runSelfKnowledgeTool } from "@/lib/selfKnowledgeTool";
 import { NOTES_TOOL_IDS, runNotesTool } from "@/lib/notes/tools";
+import { GUIDED_STEP_TOOL_ID, runGuidedStepTool } from "@/lib/guidedSessionTool";
 import { MAIL_TOOL_ID, runMailTool } from "@/lib/accounts/mailTool";
 import { CALENDAR_TOOL_ID, runCalendarTool } from "@/lib/accounts/calendarTool";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -707,6 +708,15 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     if ((NOTES_TOOL_IDS as readonly string[]).includes(tool)) {
       const foundConversation = state.conversationId ? (await import("@/lib/conversationHistory")).getConversation(state.actor, state.conversationId) : null;
       const outcome = await runNotesTool({ actor: state.actor, tool, args: args as Record<string, unknown>, callId, turnId: state.turnId, surface: state.surface, ...(foundConversation?.ok ? { companionOf: foundConversation.value.companion_id } : {}) });
+      outcomes.push(outcome);
+      if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
+      else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
+      continue;
+    }
+
+    // HOME-07: read-only for the policy runner; the tool itself refuses when no guided session is running in this chat.
+    if (tool === GUIDED_STEP_TOOL_ID) {
+      const outcome = await runGuidedStepTool({ actor: state.actor, conversationId: state.conversationId, turnId: state.turnId, args: args as Record<string, unknown>, callId });
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });

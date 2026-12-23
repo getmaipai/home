@@ -1269,6 +1269,8 @@ export interface HeldBack { since: string; surfaces: Array<{ surface: "news" | "
 
 export type Connector = { id: string; type: string; instance: string; label: string; address: string; status_page: string };
 
+export interface GuidedSessionView { id: string; conversation_id: string; title: string; total_steps: number; current_step: number; state: "running" | "paused" | "done" | "cancelled"; label: string; current_title: string }
+
 export const api = {
   cameraAlertRules: () => request<CameraAlertRule[]>("/api/camera-alert-rules"),
   createCameraAlertRule: (rule: CameraAlertRule) => request<CameraAlertRule>("/api/camera-alert-rules", { method: "POST", body: JSON.stringify(rule) }),
@@ -1956,6 +1958,9 @@ export const api = {
   householdActivity: () => request<HouseholdActivityView>("/api/activity/household"),
   markActivitySeen: () => request<{ seenAt: string }>("/api/activity/seen", { method: "POST" }),
   clearActivity: (body: { keys?: string[]; all?: boolean }) => request<ActivityListView>("/api/activity/clear", { method: "POST", body: JSON.stringify(body) }),
+  // HOME-07: the open guided session of a chat ("Step 2 of 5") and the person's own pause, resume and stop.
+  guidedSessionCurrent: (conversationId: string) => request<{ session?: GuidedSessionView | null }>(`/api/guided-sessions/current?conversation_id=${encodeURIComponent(conversationId)}`),
+  guidedSessionAct: (id: string, verb: "advance" | "back" | "pause" | "resume" | "cancel") => request<GuidedSessionView>(`/api/guided-sessions/${encodeURIComponent(id)}/${verb}`, { method: "POST" }),
   stopJob: (id: string) => request<{ ok: true }>(`/api/jobs/${encodeURIComponent(id)}/stop`, { method: "POST" }),
   pendingApprovals: () => request<{ id: string; personId: string; summary: string; askedBy: string }[]>("/api/approvals?status=pending"),
   decidedApprovals: () => request<{ id: string; personId: string; summary: string; askedBy: string; status: "approved" | "denied"; decidedAt: string | null }[]>("/api/approvals?status=approved").then(async (approved) => [...approved, ...await request<{ id: string; personId: string; summary: string; askedBy: string; status: "approved" | "denied"; decidedAt: string | null }[]>("/api/approvals?status=denied")]),

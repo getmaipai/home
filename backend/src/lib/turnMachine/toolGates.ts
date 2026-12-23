@@ -46,6 +46,7 @@ import { getDeviceState } from "@/lib/deviceStates";
 import { isAdultRole, isChildBand, isTeenBand, isAdultBand } from "@/lib/audience";
 import { canReadNotes } from "@/lib/notes/access";
 import { NOTES_TOOL_IDS } from "@/lib/notes/tools";
+import { hasRunningGuided } from "@/lib/guidedSessionStore";
 
 export interface TurnToolGateInput {
   conversationId?: string;
@@ -263,7 +264,9 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   // PERCEPT-54: by structure alone (rule 1: the person's wording is never read): a non-bare turn that is not a child's. The tool answers only about the companion itself.
   const selfKnowledgeOk = !input.bare && !isChildBand(input.band);
   const notesOk = !isChildBand(input.band) && safeGate(() => canReadNotes({ id: input.actor.id, role: input.actor.role })) && NOTES_INTENT_RE.test(input.text);
-  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds, codeOk, lookNowOk, assistantOk, lookCameraOk, whoIsThatOk, identifyThingOk, investigateOk, selfKnowledgeOk, { paperlessOk, mealieOk, notesOk }, { hasPicture: input.hasPictureInConversation === true || (input.imageCount ?? 0) > 0, songReference: musicBandOk, musicInConversation: musicEditOk || musicObjectRef !== null });
+  // HOME-07: any age band, by structure only: a guided session is running in this chat (its step text still goes through the same reply checks).
+  const guidedOk = !input.bare && !input.temporary && input.conversationId !== undefined && safeGate(() => hasRunningGuided(input.actor.id, input.conversationId));
+  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, householdIds, codeOk, lookNowOk, assistantOk, lookCameraOk, whoIsThatOk, identifyThingOk, investigateOk, selfKnowledgeOk, { paperlessOk, mealieOk, notesOk, guidedOk }, { hasPicture: input.hasPictureInConversation === true || (input.imageCount ?? 0) > 0, songReference: musicBandOk, musicInConversation: musicEditOk || musicObjectRef !== null });
   // FILM-ROUTING-02: one clip starts from one picture and refuses several (found 2026-11-12: the model kept choosing it for a commercial from four
   // photos). With several pictures attached and the film tool on offer, the single-clip tool is not offered, so the film tool is the video tool.
   const severalPictures = (input.imageCount ?? 0) > 1 && filmOk;

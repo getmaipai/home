@@ -1,0 +1,43 @@
+// HOME-07: the `guided_step` assistant tool. It is offered only while the person's chat has a running guided session (lib/guidedSessionStore.ts),
+// so a chat with no session never sees it. `current` hands the model the step it must stay on; `advance` is a request, not a move: the step
+// changes only when this turn's answer is stored, so the answer has to tell the person (no silent advance). Read-only for the policy runner.
+import type { ToolSpec } from "@/lib/llm";
+import type { PersonRow } from "@/types";
+import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
+import { getCurrentGuided, requestGuidedAdvance, type GuidedView } from "@/lib/guidedSessionStore";
+
+export const GUIDED_STEP_TOOL_ID = "guided_step";
+export const GUIDED_ACTIONS = ["current", "advance"] as const;
+
+export function guidedStepToolSpec(): ToolSpec {
+  return {
+    id: GUIDED_STEP_TOOL_ID,
+    description: "A guided session is running in this chat. Use action current to read the step the person is on and keep to it. Use action advance only when the person says they are done with the step: it asks to move on, and your answer must tell them which step they finished and what comes next.",
+    args: { type: "object", required: ["action"], properties: { action: { type: "string", enum: [...GUIDED_ACTIONS] } }, additionalProperties: false },
+  };
+}
+
+function reject(callId: string, line: string, failureKind: "found_nothing" | "bad_arguments"): ToolExecutionOutcome {
+  return outcomeOf({ callId, packageId: GUIDED_STEP_TOOL_ID, status: failureKind === "bad_arguments" ? "rejected" : "failed", via: "tool_call", args: {}, durationMs: 0, errorCode: "guided_step", failureKind, userMessage: line } as Parameters<typeof outcomeOf>[0]);
+}
+function ok(callId: string, action: string, text: string, session: GuidedView): ToolExecutionOutcome {
+  return outcomeOf({ callId, packageId: GUIDED_STEP_TOOL_ID, status: "succeeded", via: "tool_call", args: { action }, durationMs: 0, result: { reply: { text }, data: { session_id: session.id, step: session.current_step, total: session.total_steps }, actions: [] } });
+}
+const stepLine = (s: GuidedView, n: number): string => `Step ${n} of ${s.total_steps}: ${s.steps[n - 1]?.title ?? ""}\n${s.steps[n - 1]?.text ?? ""}`;
+
+export async function runGuidedStepTool({ actor, conversationId, turnId, args, callId }: { actor: Pick<PersonRow, "id">; conversationId: string | undefined; turnId: string; args: Record<string, unknown>; callId: string }): Promise<ToolExecutionOutcome> {
+  const action = args.action;
+  if (action !== "current" && action !== "advance") return reject(callId, "Use action current or advance.", "bad_arguments");
+  const session = conversationId ? getCurrentGuided(actor.id, conversationId, turnId) : null;
+  if (!session || session.state !== "running") return reject(callId, "There is no guided session running in this chat.", "found_nothing");
+  if (action === "current") {
+    return ok(callId, action, `${session.title}. ${stepLine(session, session.current_step)}\nKeep to this step. Do not teach later steps and do not move on until the person says they are done.`, session);
+  }
+  const requested = requestGuidedAdvance(actor.id, conversationId!, turnId);
+  if (!requested) return reject(callId, "There is no guided session running in this chat.", "found_nothing");
+  const last = session.current_step >= session.total_steps;
+  const confirm = last
+    ? `Advance requested: this was the last step. In your answer, confirm that "${session.title}" is finished. If your answer does not say so, the session stays on this step.`
+    : `Advance requested. In your answer, confirm that step ${session.current_step} is done and tell the person step ${session.current_step + 1} of ${session.total_steps} is next. If your answer does not say so, the session stays on this step.\nNext:\n${stepLine(session, session.current_step + 1)}\nGive only that next step.`;
+  return ok(callId, action, confirm, requested);
+}

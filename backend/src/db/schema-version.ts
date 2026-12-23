@@ -28,7 +28,8 @@ import type { Database } from "bun:sqlite";
 // MEM-03: memory_review_items table
 // MEM-03: memory_review_items.replaces_id
 // CHAT-22: reply_feedback.flag_kinds
-export const CURRENT_SCHEMA_VERSION = 222;
+// HOME-07: guided_sessions table
+export const CURRENT_SCHEMA_VERSION = 223;
 
 export class SchemaTooNewError extends Error {
   constructor(
