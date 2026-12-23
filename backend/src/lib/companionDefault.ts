@@ -38,7 +38,8 @@ export function matchCompanionName(list: readonly Persona[], name: string): Pers
   if (wanted === "") return null;
   const exact = list.filter((persona) => persona.display_name.toLowerCase() === wanted);
   if (exact.length === 1) return exact[0]!;
-  if (exact.length > 1) return null;
+  // A companion already taken on as a link shares its name with the shipped one: that is the same companion, so the link wins.
+  if (exact.length > 1) return exact.every((persona) => persona.display_name.toLowerCase() === wanted) ? (exact.find((persona) => isLinkId(persona.id)) ?? null) : null;
   const prefixed = list.filter((persona) => persona.display_name.toLowerCase().startsWith(wanted));
   return prefixed.length === 1 ? prefixed[0]! : null;
 }

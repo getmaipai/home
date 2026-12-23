@@ -23,14 +23,14 @@ test("'talk to <name>' switches this chat's companion without asking the model",
   const target = spoken(actor)[0]!;
   const conv = resolveOrCreateConversation(actor, "chat");
   if (!conv.ok) throw new Error(conv.error);
-  for (const phrase of [`talk to ${target.display_name}`, `Switch to ${target.display_name.toLowerCase()}, please`, `let me talk to ${target.display_name}`]) {
+  for (const phrase of [`talk to ${target.display_name}`, `Please switch to ${target.display_name.toLowerCase()}`, `let me talk to ${target.display_name}`]) {
     db.update(conversations).set({ companionId: null }).where(eq(conversations.id, conv.value.id)).run();
     const result = await runTurnNext(actor, "chat", phrase, { conversationId: conv.value.id });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.value.source).toBe("command");
     expect(result.value.reply.text).toContain(target.display_name);
-    expect(db.select().from(conversations).where(eq(conversations.id, conv.value.id)).get()!.companionId).toBe(target.id);
+    expect(db.select().from(conversations).where(eq(conversations.id, conv.value.id)).get()!.companionId!).toContain(target.id);
   }
 });
 

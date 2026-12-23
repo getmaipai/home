@@ -19,7 +19,7 @@ async function twoTurns(change: (actor: Awaited<ReturnType<typeof owner>>["row"]
   if (!conv.ok) throw new Error(conv.error);
   let second = "";
   await withEngine(() => "ok", async (seen) => {
-    remember(actor, { text: "Sage likes the color teal", scope: "person", person: actor.id } as never);
+    remember(actor, { text: "Sage likes the color teal", scope: "person", person: actor.id, source: "manual" } as never);
     expect((await runTurnNext(actor, "chat", "what color do I like", { conversationId: conv.value.id })).ok).toBe(true);
     change(actor);
     expect((await runTurnNext(actor, "chat", "and my favorite food", { conversationId: conv.value.id })).ok).toBe(true);
