@@ -55,6 +55,8 @@ import { ChatHeader } from "@maipai/ui/src/elements/chat-header";
 import { DropdownMenuItem } from "@maipai/ui/src/ui/dropdown-menu";
 import { useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 import { companionImageUrl } from "@/apps/chat/companionImage";
+import { TypingIndicator } from "@maipai/ui/src/elements/typing-indicator";
+import { pickThinkingIcon } from "@/apps/chat/thinkingTopic";
 
 export const AMBIENT_QUICK_ACTIONS = ["Help with this page", "Find something", "Take an action"] as const;
 const QUICK_ACTION_PROMPTS: Record<(typeof AMBIENT_QUICK_ACTIONS)[number], string> = {
@@ -218,7 +220,7 @@ function RuntimeControls({ register, registerCall, side }: { register: (actions:
   return null;
 }
 
-function SideChat({ person, companionId, companionName, clips, still, mouthStill, pack, bot, incognito, onRing, register, registerCall, side, ask, finding, findMe, onClose }: {
+export function SideChat({ person, companionId, companionName, clips, still, mouthStill, pack, bot, incognito, onRing, register, registerCall, side, ask, finding, findMe, onClose }: {
   onClose: () => void;
   person: Roster; companionId: string; companionName: string; clips?: CompanionClips; still?: string; pack?: AvatarPack | null; mouthStill?: string | null; bot?: DeviceInfo; incognito: boolean; finding: boolean; findMe: () => void;
   onRing: (ring: AmbientRing | undefined) => void;
@@ -273,6 +275,17 @@ function StageBody({ person, personId, companionId, companionName, clips, still,
   const workingLine = runningTool ? runningTool.name ?? runningTool.toolName ?? "Working" : undefined;
   const spoken = useSpokenReply(messages, side.turnSchedulerRef.current, voiceOpen || (side.ttsAvailable && side.readAloud));
   const history = ambientHistoryItems(messages, spoken);
+  const pendingAssistant = [...messages].reverse().find((message) => message.role === "assistant" && (message as { status?: { type?: string } }).status?.type === "running");
+  const pendingParts = (pendingAssistant?.content ?? []) as Array<{ type?: string; text?: string; toolName?: string; result?: unknown }>;
+  const lastTextIndex = pendingParts.reduce((index, part, current) => part.type === "text" && part.text?.trim() ? current : index, -1);
+  const pending = Boolean(pendingAssistant) && (lastTextIndex < 0 || pendingParts.slice(lastTextIndex + 1).some((part) => part.type === "tool-call" && part.result === undefined));
+  const latestUserTexts = messages.filter((message) => message.role === "user").slice(-4).map((message) => assistantText(message as never) || String(message.content ?? ""));
+  const pendingTool = [...pendingParts].reverse().find((part) => part.type === "tool-call" && part.result === undefined);
+  const pendingTurnId = pendingAssistant?.metadata && typeof pendingAssistant.metadata === "object" ? (pendingAssistant.metadata as { custom?: { turnId?: string } }).custom?.turnId : undefined;
+  const safetyMessage = pendingTurnId ? messages.find((message) => message.role === "assistant" && (message.metadata as { custom?: { turnId?: string } } | undefined)?.custom?.turnId === pendingTurnId) : undefined;
+  const safetyFlagged = Boolean((safetyMessage?.metadata as { custom?: { safetyFlagged?: boolean } } | undefined)?.custom?.safetyFlagged);
+  const thinkingIcon = pickThinkingIcon({ tool: pendingTool?.toolName, turns: latestUserTexts, safetyFlagged, band: person.age_band ?? "adult", viewerIsOwner: true }) ?? undefined;
+  if (pending) history.push({ id: "pending-reply", role: "companion", content: <TypingIndicator icon={thinkingIcon} label={i18n._({ id: "Assistant is typing", message: "Assistant is typing" })} /> });
   const clipKey = mode === "idle" ? "idle" : mode;
   const characterState: StateId = clips?.[clipKey] ? clipKey : "idle";
   const mouth = useMemo(() => mouthStill ? { still: mouthStill, level: () => side.turnSchedulerRef.current?.readLevel() ?? 0 } : null, [mouthStill, side.turnSchedulerRef]);

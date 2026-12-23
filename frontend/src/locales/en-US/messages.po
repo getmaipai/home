@@ -973,12 +973,12 @@ msgid "{name} can be closed again if it is on the Always close list."
 msgstr "{name} can be closed again if it is on the Always close list."
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:396
+#: src/shell/AmbientCompanionPane.tsx:409
 msgid "{name} companion pane"
 msgstr "{name} companion pane"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:380
+#: src/shell/AmbientCompanionPane.tsx:393
 msgid "{name} conversations"
 msgstr "{name} conversations"
 
@@ -1146,7 +1146,7 @@ msgid "{name} settings"
 msgstr "{name} settings"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:202
+#: src/shell/AmbientCompanionPane.tsx:204
 msgid "{name} speaks with {voice}"
 msgstr "{name} speaks with {voice}"
 
@@ -2515,7 +2515,7 @@ msgstr "Active"
 
 #. js-lingui-explicit-id
 #: src/apps/code/useCodingPanel.tsx:33
-#: src/shell/AmbientCompanionPane.tsx:385
+#: src/shell/AmbientCompanionPane.tsx:398
 #: src/shell/coreLabels.ts:20
 #: src/shell/InstallDock.tsx:263
 #: src/shell/InstallDock.tsx:293
@@ -2716,7 +2716,7 @@ msgid "Add an item"
 msgstr "Add an item"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:394
+#: src/shell/AmbientCompanionPane.tsx:407
 msgid "Add companion"
 msgstr "Add companion"
 
@@ -3849,7 +3849,7 @@ msgid "Another robot"
 msgstr "Another robot"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:370
+#: src/shell/AmbientCompanionPane.tsx:383
 #: src/shell/IncomingCall.tsx:34
 msgid "Answer"
 msgstr "Answer"
@@ -3992,7 +3992,7 @@ msgid "App password"
 msgstr "App password"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:204
+#: src/shell/AmbientCompanionPane.tsx:206
 msgid "Appearance"
 msgstr "Appearance"
 
@@ -4381,6 +4381,7 @@ msgstr "Assistant access"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:637
+#: src/shell/AmbientCompanionPane.tsx:288
 msgid "Assistant is typing"
 msgstr "Assistant is typing"
 
@@ -5241,7 +5242,7 @@ msgid "setting.companions.ambient_bot.label"
 msgstr "Bot in the companion spot"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:204
+#: src/shell/AmbientCompanionPane.tsx:206
 msgid "Bot options"
 msgstr "Bot options"
 
@@ -5256,7 +5257,7 @@ msgid "setting.person.robot.topics.option_label.both"
 msgstr "Both"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:203
+#: src/shell/AmbientCompanionPane.tsx:205
 msgid "Bots"
 msgstr "Bots"
 
@@ -5819,7 +5820,7 @@ msgid "Change calendar"
 msgstr "Change calendar"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:394
+#: src/shell/AmbientCompanionPane.tsx:407
 msgid "Change companion"
 msgstr "Change companion"
 
@@ -6023,7 +6024,7 @@ msgstr "Charles"
 #: src/apps/code/SessionView.tsx:193
 #: src/apps/settings/AiFeatureModes.tsx:18
 #: src/apps/settings/performanceModel.ts:9
-#: src/shell/AmbientCompanionPane.tsx:375
+#: src/shell/AmbientCompanionPane.tsx:388
 #: src/shell/coreLabels.ts:8
 #: src/shell/pageHeaderTitle.tsx:96
 #: src/shell/pages/ChatPage.tsx:1863
@@ -6705,8 +6706,8 @@ msgid "setting.mail.reply_delivery.help"
 msgstr "Choose an alert as each reply arrives, or keep them until 8 in the morning."
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:370
-#: src/shell/AmbientCompanionPane.tsx:370
+#: src/shell/AmbientCompanionPane.tsx:383
+#: src/shell/AmbientCompanionPane.tsx:383
 msgid "Choose an answer"
 msgstr "Choose an answer"
 
@@ -6746,7 +6747,7 @@ msgid "Choose at least one part."
 msgstr "Choose at least one part."
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:203
+#: src/shell/AmbientCompanionPane.tsx:205
 msgid "Choose companion"
 msgstr "Choose companion"
 
@@ -7381,8 +7382,8 @@ msgstr "Clone settings"
 #: src/apps/settings/EngineLinkCredentialSection.tsx:288
 #: src/apps/settings/StackChanInstallDialog.tsx:153
 #: src/apps/setup/AwayFromHome.tsx:175
-#: src/shell/AmbientCompanionPane.tsx:295
-#: src/shell/AmbientCompanionPane.tsx:297
+#: src/shell/AmbientCompanionPane.tsx:308
+#: src/shell/AmbientCompanionPane.tsx:310
 #: src/shell/pages/ChatPage.tsx:1835
 #: src/shell/pages/MusicSongDetails.tsx:128
 #: src/shell/pages/status/StatusBoard.tsx:114
@@ -7391,7 +7392,7 @@ msgid "Close"
 msgstr "Close"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:295
+#: src/shell/AmbientCompanionPane.tsx:308
 msgid "Close {name}"
 msgstr "Close {name}"
 
@@ -7683,7 +7684,7 @@ msgid "Companion"
 msgstr "Companion"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:385
+#: src/shell/AmbientCompanionPane.tsx:398
 msgid "Companion activity"
 msgstr "Companion activity"
 
@@ -7693,22 +7694,22 @@ msgid "Companion and controls"
 msgstr "Companion and controls"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:204
+#: src/shell/AmbientCompanionPane.tsx:206
 msgid "Companion options"
 msgstr "Companion options"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:203
+#: src/shell/AmbientCompanionPane.tsx:205
 msgid "Companion or bot"
 msgstr "Companion or bot"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:200
+#: src/shell/AmbientCompanionPane.tsx:202
 msgid "Companion settings"
 msgstr "Companion settings"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:370
+#: src/shell/AmbientCompanionPane.tsx:383
 msgid "Companion tasks"
 msgstr "Companion tasks"
 
@@ -7718,7 +7719,7 @@ msgid "setting.coding.companion_tone.label"
 msgstr "Companion tone in coding replies"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:203
+#: src/shell/AmbientCompanionPane.tsx:205
 msgid "Companions in the companion selector"
 msgstr "Companions"
 
@@ -8005,7 +8006,7 @@ msgstr "Continual"
 #: src/apps/setup/SetupReviewPage.tsx:66
 #: src/apps/setup/SetupWizard.tsx:499
 #: src/apps/setup/SetupWizard.tsx:499
-#: src/shell/AmbientCompanionPane.tsx:297
+#: src/shell/AmbientCompanionPane.tsx:310
 #: src/shell/pages/companionFlow/AnimateStep.tsx:156
 #: src/shell/pages/CompanionsPage.tsx:172
 #: src/shell/pages/CompanionsPage.tsx:178
@@ -8016,8 +8017,8 @@ msgid "Continue"
 msgstr "Continue"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:396
-#: src/shell/AmbientCompanionPane.tsx:396
+#: src/shell/AmbientCompanionPane.tsx:409
+#: src/shell/AmbientCompanionPane.tsx:409
 msgid "Continue in Chat"
 msgstr "Continue in Chat"
 
@@ -8110,12 +8111,12 @@ msgid "Conversation muted"
 msgstr "Conversation muted"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:297
+#: src/shell/AmbientCompanionPane.tsx:310
 msgid "Conversation with {name}"
 msgstr "Conversation with {name}"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:374
+#: src/shell/AmbientCompanionPane.tsx:387
 #: src/shell/pages/ChatPage.tsx:1614
 #: src/shell/pages/ChatPage.tsx:2017
 #: src/shell/pages/ChatPage.tsx:2020
@@ -8328,7 +8329,7 @@ msgid "Could not change that. Try again."
 msgstr "Could not change that. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:196
+#: src/shell/AmbientCompanionPane.tsx:198
 msgid "Could not change the companion. Check your connection and try again."
 msgstr "Could not change the companion. Check your connection and try again."
 
@@ -8418,7 +8419,7 @@ msgid "Could not complete engine setup."
 msgstr "Could not complete engine setup."
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:342
+#: src/shell/AmbientCompanionPane.tsx:355
 msgid "Could not continue this side chat. Try again."
 msgstr "Could not continue this side chat. Try again."
 
@@ -8644,7 +8645,7 @@ msgid "Could not load commands."
 msgstr "Could not load commands."
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:380
+#: src/shell/AmbientCompanionPane.tsx:393
 msgid "Could not load conversations. Check your connection and try again."
 msgstr "Could not load conversations. Check your connection and try again."
 
@@ -9048,7 +9049,7 @@ msgid "Could not open a chat. Check your connection and try again."
 msgstr "Could not open a chat. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:395
+#: src/shell/AmbientCompanionPane.tsx:408
 msgid "Could not open that conversation. Check your connection and try again."
 msgstr "Could not open that conversation. Check your connection and try again."
 
@@ -9114,7 +9115,7 @@ msgid "Could not push. Try again."
 msgstr "Could not push. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:348
+#: src/shell/AmbientCompanionPane.tsx:361
 #: src/shell/Routes.tsx:507
 msgid "Could not reach {name}. Try again."
 msgstr "Could not reach {name}. Try again."
@@ -9873,7 +9874,7 @@ msgid "Current PIN or password"
 msgstr "Current PIN or password"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:366
+#: src/shell/AmbientCompanionPane.tsx:379
 msgid "Current price: {currency} {price}"
 msgstr "Current price: {currency} {price}"
 
@@ -9911,7 +9912,7 @@ msgstr "Custom style"
 #. js-lingui-explicit-id
 #: src/apps/settings/PerformanceCustomize.tsx:48
 #: src/apps/settings/PerformanceSettings.tsx:58
-#: src/shell/AmbientCompanionPane.tsx:384
+#: src/shell/AmbientCompanionPane.tsx:397
 msgid "Customize"
 msgstr "Customize"
 
@@ -11354,7 +11355,7 @@ msgid "Earlier"
 msgstr "Earlier"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:394
+#: src/shell/AmbientCompanionPane.tsx:407
 msgid "Earlier messages keep their original speaker."
 msgstr "Earlier messages keep their original speaker."
 
@@ -11534,7 +11535,7 @@ msgid "setting.search.source_mode.wikimedia.label"
 msgstr "Encyclopedia lookups"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:294
+#: src/shell/AmbientCompanionPane.tsx:307
 msgid "End call"
 msgstr "End call"
 
@@ -11544,7 +11545,7 @@ msgid "setting.video.end_anchor.label"
 msgstr "End on the first picture"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:294
+#: src/shell/AmbientCompanionPane.tsx:307
 msgid "End the call"
 msgstr "End the call"
 
@@ -12354,7 +12355,7 @@ msgstr "File unavailable. Ask the owner to share a suitable file."
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:306
 #: src/apps/code/useCodingPanel.tsx:32
-#: src/shell/AmbientCompanionPane.tsx:386
+#: src/shell/AmbientCompanionPane.tsx:399
 msgid "Files"
 msgstr "Files"
 
@@ -12478,7 +12479,7 @@ msgid "Find anything across your household."
 msgstr "Find anything across your household."
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:297
+#: src/shell/AmbientCompanionPane.tsx:310
 #: src/shell/Routes.tsx:507
 msgid "Find me"
 msgstr "Find me"
@@ -14222,7 +14223,7 @@ msgid "Hint"
 msgstr "Hint"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:380
+#: src/shell/AmbientCompanionPane.tsx:393
 msgid "History"
 msgstr "History"
 
@@ -18366,7 +18367,7 @@ msgid "Loading {name}"
 msgstr "Loading {name}"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:385
+#: src/shell/AmbientCompanionPane.tsx:398
 #: src/shell/pages/ActivityPage.tsx:197
 msgid "Loading activity"
 msgstr "Loading activity"
@@ -18433,7 +18434,7 @@ msgid "Loading connections"
 msgstr "Loading connections"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:380
+#: src/shell/AmbientCompanionPane.tsx:393
 msgid "Loading conversations"
 msgstr "Loading conversations"
 
@@ -18469,7 +18470,7 @@ msgid "Loading feature access"
 msgstr "Loading feature access"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:386
+#: src/shell/AmbientCompanionPane.tsx:399
 msgid "Loading files"
 msgstr "Loading files"
 
@@ -19910,7 +19911,7 @@ msgid "Manage"
 msgstr "Manage"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:394
+#: src/shell/AmbientCompanionPane.tsx:407
 msgid "Manage companions"
 msgstr "Manage companions"
 
@@ -20394,7 +20395,7 @@ msgid "Microphone access is unavailable. Check your browser permission and try a
 msgstr "Microphone access is unavailable. Check your browser permission and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:297
+#: src/shell/AmbientCompanionPane.tsx:310
 #: src/shell/pages/ChatPage.tsx:1822
 msgid "Microphone help"
 msgstr "Microphone help"
@@ -21031,8 +21032,8 @@ msgstr "Mute"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotBody.tsx:284
-#: src/shell/AmbientCompanionPane.tsx:294
-#: src/shell/AmbientCompanionPane.tsx:294
+#: src/shell/AmbientCompanionPane.tsx:307
+#: src/shell/AmbientCompanionPane.tsx:307
 msgid "Mute microphone"
 msgstr "Mute microphone"
 
@@ -21518,8 +21519,8 @@ msgid "New Coding key"
 msgstr "New Coding key"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:396
-#: src/shell/AmbientCompanionPane.tsx:396
+#: src/shell/AmbientCompanionPane.tsx:409
+#: src/shell/AmbientCompanionPane.tsx:409
 msgid "New conversation"
 msgstr "New conversation"
 
@@ -21725,7 +21726,7 @@ msgid "Next run {when}"
 msgstr "Next run {when}"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:365
+#: src/shell/AmbientCompanionPane.tsx:378
 msgid "Next run: {time}"
 msgstr "Next run: {time}"
 
@@ -21810,7 +21811,7 @@ msgid "No activity for {name} yet."
 msgstr "No activity for {name} yet."
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:385
+#: src/shell/AmbientCompanionPane.tsx:398
 msgid "No activity from this companion yet."
 msgstr "No activity from this companion yet."
 
@@ -21981,7 +21982,7 @@ msgid "No connections to show yet."
 msgstr "No connections to show yet."
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:380
+#: src/shell/AmbientCompanionPane.tsx:393
 msgid "No conversations with {name} yet."
 msgstr "No conversations with {name} yet."
 
@@ -22297,7 +22298,7 @@ msgid "No run planned"
 msgstr "No run planned"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:370
+#: src/shell/AmbientCompanionPane.tsx:383
 msgid "No running or waiting tasks."
 msgstr "No running or waiting tasks."
 
@@ -23630,7 +23631,7 @@ msgid "On {titles}"
 msgstr "On {titles}"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:294
+#: src/shell/AmbientCompanionPane.tsx:307
 msgid "On a call with {name}"
 msgstr "On a call with {name}"
 
@@ -23976,7 +23977,7 @@ msgstr "Only when you look at it (default)"
 #: src/shell/activityRows.tsx:23
 #: src/shell/activityRows.tsx:24
 #: src/shell/activityRows.tsx:25
-#: src/shell/AmbientCompanionPane.tsx:378
+#: src/shell/AmbientCompanionPane.tsx:391
 #: src/shell/InstallDock.tsx:262
 #: src/shell/InstallDock.tsx:360
 #: src/shell/library/LibraryItems.tsx:44
@@ -25838,7 +25839,7 @@ msgid "Preparing the voice test"
 msgstr "Preparing the voice test"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:204
+#: src/shell/AmbientCompanionPane.tsx:206
 msgid "Presence"
 msgstr "Presence"
 
@@ -26444,7 +26445,7 @@ msgid "setting.ease.read_aloud.label"
 msgstr "Read aloud"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:381
+#: src/shell/AmbientCompanionPane.tsx:394
 msgid "Read aloud is unavailable because voice output is not ready. Check Voice settings and try again."
 msgstr "Read aloud is unavailable because voice output is not ready. Check Voice settings and try again."
 
@@ -26466,8 +26467,8 @@ msgstr "Read mail"
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:250
 #: src/apps/chat/chatHeaderBar.tsx:338
-#: src/shell/AmbientCompanionPane.tsx:384
-#: src/shell/AmbientCompanionPane.tsx:384
+#: src/shell/AmbientCompanionPane.tsx:397
+#: src/shell/AmbientCompanionPane.tsx:397
 msgid "Read replies aloud"
 msgstr "Read replies aloud"
 
@@ -26583,7 +26584,7 @@ msgid "Recent engine issues"
 msgstr "Recent engine issues"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:386
+#: src/shell/AmbientCompanionPane.tsx:399
 msgid "Recent files"
 msgstr "Recent files"
 
@@ -26800,7 +26801,7 @@ msgid "setting.perception.thing_memory.label"
 msgstr "Remember things at home"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:385
+#: src/shell/AmbientCompanionPane.tsx:398
 msgid "Remembered {n} things"
 msgstr "Remembered {n} things"
 
@@ -27959,7 +27960,7 @@ msgid "setting.robot.brightness.label"
 msgstr "Robot screen brightness"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:204
+#: src/shell/AmbientCompanionPane.tsx:206
 msgid "Robot settings"
 msgstr "Robot settings"
 
@@ -28948,8 +28949,8 @@ msgid "Search cities"
 msgstr "Search cities"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:394
-#: src/shell/AmbientCompanionPane.tsx:394
+#: src/shell/AmbientCompanionPane.tsx:407
+#: src/shell/AmbientCompanionPane.tsx:407
 msgid "Search companions"
 msgstr "Search companions"
 
@@ -30436,7 +30437,7 @@ msgid "Shuffle"
 msgstr "Shuffle"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:375
+#: src/shell/AmbientCompanionPane.tsx:388
 msgid "Side chat"
 msgstr "Side chat"
 
@@ -32681,12 +32682,12 @@ msgid "Takes of {title}"
 msgstr "Takes of {title}"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:395
+#: src/shell/AmbientCompanionPane.tsx:408
 msgid "Talk"
 msgstr "Talk"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:295
+#: src/shell/AmbientCompanionPane.tsx:308
 msgid "Talk to {name}..."
 msgstr "Talk to {name}..."
 
@@ -32723,7 +32724,7 @@ msgstr "Task not found"
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:45
 #: src/apps/reminders/TaskSchedulesView.tsx:46
-#: src/shell/AmbientCompanionPane.tsx:370
+#: src/shell/AmbientCompanionPane.tsx:383
 #: src/shell/pages/CompanionsPage.tsx:342
 #: src/shell/pages/CompanionsPage.tsx:347
 msgid "Tasks"
@@ -33267,9 +33268,9 @@ msgstr "That did not send. Try again."
 #: src/apps/settings/VoiceLibraryBrowser.tsx:249
 #: src/apps/settings/VoiceManagerSection.tsx:101
 #: src/apps/settings/VoiceManagerSection.tsx:102
-#: src/shell/AmbientCompanionPane.tsx:201
-#: src/shell/AmbientCompanionPane.tsx:292
-#: src/shell/AmbientCompanionPane.tsx:382
+#: src/shell/AmbientCompanionPane.tsx:203
+#: src/shell/AmbientCompanionPane.tsx:305
+#: src/shell/AmbientCompanionPane.tsx:395
 #: src/shell/InstallDock.tsx:352
 #: src/shell/library/LibraryViewer.tsx:128
 #: src/shell/library/LibraryViewer.tsx:134
@@ -34248,7 +34249,7 @@ msgid "The microphone choice is remembered on this device only."
 msgstr "The microphone choice is remembered on this device only."
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:295
+#: src/shell/AmbientCompanionPane.tsx:308
 msgid "The microphone writes a transcript in the talk box. Use Call for a live voice conversation."
 msgstr "The microphone writes a transcript in the talk box. Use Call for a live voice conversation."
 
@@ -36266,7 +36267,7 @@ msgstr "Trip checklist"
 #: src/apps/setup/StorageStep.tsx:35
 #: src/apps/setup/WebSearchStep.tsx:74
 #: src/shell/activityRows.tsx:27
-#: src/shell/AmbientCompanionPane.tsx:297
+#: src/shell/AmbientCompanionPane.tsx:310
 #: src/shell/InstallDock.tsx:262
 #: src/shell/InstallDock.tsx:347
 #: src/shell/InstallStrip.tsx:96
@@ -37689,7 +37690,7 @@ msgid "View page"
 msgstr "View page"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:394
+#: src/shell/AmbientCompanionPane.tsx:407
 msgid "View profile"
 msgstr "View profile"
 
@@ -37744,7 +37745,7 @@ msgstr "Vocals, drums, bass and the rest. This takes a minute or two. The rows a
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:106
-#: src/shell/AmbientCompanionPane.tsx:204
+#: src/shell/AmbientCompanionPane.tsx:206
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:175
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:206
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:206
@@ -37975,7 +37976,7 @@ msgid "waiting for {price}"
 msgstr "waiting for {price}"
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:366
+#: src/shell/AmbientCompanionPane.tsx:379
 msgid "Waiting for a price check"
 msgstr "Waiting for a price check"
 
@@ -40236,7 +40237,7 @@ msgid "api.error.upload_profile_gone"
 msgstr "Your profile is no longer available. Sign in again."
 
 #. js-lingui-explicit-id
-#: src/shell/AmbientCompanionPane.tsx:386
+#: src/shell/AmbientCompanionPane.tsx:399
 msgid "Your recent files"
 msgstr "Your recent files"
 
