@@ -35,6 +35,7 @@ import { synthCard } from "@/lib/talent/life";
 import { buildProfileCard, profileItemFor } from "@/lib/memoryProfile";
 import { mergeRecallMatches, splitQueryClauses } from "@/lib/memoryQuery";
 import { entityForSpeaker, subjectRosterFor } from "@/lib/subjects";
+import { volunteerGate } from "./noVolunteer";
 import type { PersonRow } from "@/types";
 import { subjectsForTurn } from "@/lib/askNames";
 import { autoLeadImageAllowed } from "@/lib/answerImages/turn";
@@ -582,6 +583,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // turn withholds sensitive lines the way recall above does. Built here,
     // ahead of the slice below, because a card line outranks the same
     // record recalled as a fact: one copy of a fact in the prompt, never two.
+    const noVolunteer = volunteerGate(state.actor, input.utterance);
     const card = anonymous || memoryOff ? null : buildProfileCard(state.actor, now, { withholdSensitive, viewerCompanionId: conversation.companion_id ?? null });
     const cardLineIds = new Set((card?.lines ?? []).map((line) => line.id));
     const eligible = companionScoped
@@ -591,6 +593,8 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       // child_ok ones (recall() itself filters by the signed-in person's
       // band, which is not the speaker's).
       .filter((m) => !memoryOff && (!anonymous || m.record.child_disclosure === "child_ok"))
+      // MEM-10: a record about a household member the message did not bring up never volunteers (nodes/noVolunteer.ts).
+      .filter((m) => !noVolunteer.blocksRecord(m.record))
       // A fact already on the card is never injected again as a memory line.
       .filter((m) => !cardLineIds.has(m.record.id));
     // HOME-08: a memory promoted to a note is a pointer, so the note is shown in its place; matching notes ride beside the memories,
@@ -678,9 +682,9 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // Earlier conversations: this conversation is excluded whole, its turns
     // are the window's job. The person's own side only, unless the question
     // asks what the hub said (then the hub's side comes as a reported note).
-    const episodeMatches = !memoryOff && episodeQueryEligible(input.utterance)
+    const episodeMatches = (!memoryOff && episodeQueryEligible(input.utterance)
       ? recallEpisodes(state.actor, input.utterance, queryVector, { now, excludeConversationId: conversation.id, excludeWholeConversation: true, viewerCompanionId: conversation.companion_id ?? null, limit: PROMPT_BLOCK_MAX_LINES, withholdSensitive, anonymous, ...(asksWhatHubSaid(input.utterance) ? { sides: "both" as const, preferHubSide: true } : { sides: "user" as const }) })
-      : [];
+      : []).filter((m) => !noVolunteer.blocksText(`${m.episode.text} ${m.pairedText}`));
     recallEarlier = async (window: ConversationWindow) => {
       // RECALL-03: this conversation's own turns that fell out of the window
       // are evidence too, the person's words only, and the earliest dropped
@@ -690,7 +694,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
         const byFloors = !memoryOff && contentTerms(input.utterance).length >= 2 && !isBareSocialTurn(input.utterance)
           ? recallEpisodes(state.actor, input.utterance, queryVector, { now, withinConversationId: conversation.id, viewerCompanionId: conversation.companion_id ?? null, excludeTurnIds: state.supersedes ? [...window.turnIds, state.supersedes] : window.turnIds, sides: "user", limit: 2, withholdSensitive, anonymous })
           : [];
-        earlierMatches.push(...byFloors.map((m) => ({ ...m, earlierInThisConversation: true })));
+        earlierMatches.push(...byFloors.filter((m) => !noVolunteer.blocksText(`${m.episode.text} ${m.pairedText}`)).map((m) => ({ ...m, earlierInThisConversation: true })));
         if (ASKS_ABOUT_START_RE.test(input.utterance)) {
           const first = earliestDroppedTurn(state.actor, conversation.id, state.supersedes ? [...window.turnIds, state.supersedes] : window.turnIds, state.supersedes ?? null);
           if (first && !earlierMatches.some((m) => m.episode.turnId === first.episode.turnId)) earlierMatches.unshift({ ...first, earlierInThisConversation: true });
