@@ -4,6 +4,7 @@
 // plain `direct` line. Tier 1 is the exception: a fixed, reviewed line from a small bank, said without a model.
 import { pickVariant } from "@/lib/replyVariation";
 import type { Tier } from "@/lib/proactive/governor";
+import { openerConflict, openerOf, RING_SIZE } from "@/lib/phrasingRing";
 import { PRECURSOR_GUIDE, type PrecursorKind } from "@/lib/proactive/precursor";
 
 export type Intent = "direct" | "name" | "soft_interrupt" | "heads_up" | "by_the_way" | "gesture_only";
@@ -32,15 +33,10 @@ export function pickIntent(tier: Tier, scene: IntentScene, lastIntent: Intent | 
   return fits.find((intent) => intent !== lastIntent) ?? fits[0]!;
 }
 
-/** First four words, lower-cased, letters and digits only: the thing the no-repeat memory compares. */
-export function openerOf(text: string): string {
-  return text.toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, " ").split(/\s+/).filter(Boolean).slice(0, 4).join(" ");
-}
-export const OPENER_MEMORY = 8;
-export function openerConflict(text: string, recent: readonly string[]): boolean {
-  const opener = openerOf(text);
-  return !!opener && recent.slice(0, OPENER_MEMORY).includes(opener);
-}
+// RING-01: the opener check lives in the shared ring (lib/phrasingRing.ts), keyed by person and companion; re-exported so one definition serves
+// replies and proactive lines.
+export { openerOf, openerConflict } from "@/lib/phrasingRing";
+export const OPENER_MEMORY = RING_SIZE;
 
 /** Tier 1: small reviewed bank, said as is. Every line means the same thing; the `{what}` slot is a cleaned event name. */
 export const SAFETY_LINE_BANK: readonly string[] = [

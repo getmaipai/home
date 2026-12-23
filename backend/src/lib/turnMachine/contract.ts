@@ -370,6 +370,8 @@ export interface TurnState {
   /** I18N-C1: the fixed language line (languageLine.ts), decided once per turn; "" unless this is a written adult turn in a locale with an entry. */
   languageLine?: string;
   plan: ReplyPlan;
+  /** DETAIL-02/04, RING-01: the answer's shape and the ring's avoid-list for a spoken turn, picked by code before the model writes. Null on a written turn. */
+  turnShape?: import("@/lib/responseShape").TurnShape | null;
   /** U4c: the exact non-evidence `planFor()` inputs `turnNext.ts`
    * resolved once, up front (signal, surface, surfaceClass, companion,
    * band, brevity, deferred, disclosureWithheld) - kept so the

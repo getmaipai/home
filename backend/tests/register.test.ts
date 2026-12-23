@@ -269,3 +269,45 @@ describe("wants_advice (NAT-06b)", () => {
     expect(plan.moves.say).toBe("forbidden");
   });
 });
+
+describe("DETAIL-02 and DETAIL-04 the response shape", () => {
+  const base = { camera: true, scope: "confirm" as const, askerWords: 4, act: "question", heavy: false, marked: false, engagement: "balanced" as const, fact: null, hasThread: true, lookAgeS: 3, roll: 0.1, history: [], topic: "sight" };
+  test("a four word question gets eight words and a budget of one", async () => {
+    const { shapeFor } = await import("@/lib/responseShape");
+    const s = shapeFor(base);
+    expect(s.lengthTarget).toBe(8);
+    expect(s.detailBudget).toBeLessThanOrEqual(1);
+    expect(s.line).toContain("under 8 words");
+    expect(shapeFor({ ...base, scope: "full", askerWords: 4 }).detailBudget).toBeNull();
+    expect(shapeFor({ ...base, askerWords: 10 }).lengthTarget).toBe(18);
+    expect(shapeFor({ ...base, askerWords: 20 }).lengthTarget).toBeNull();
+    expect(shapeFor({ ...base, act: "directive" }).lengthTarget).toBeNull();      // "tell me a joke" keeps its room
+  });
+  test("five in a row never repeat a move back to back, give detail at most twice, and use three moves", async () => {
+    const { shapeFor, rollFor } = await import("@/lib/responseShape");
+    const moves: (string | null)[] = [];
+    let history: Array<{ topic: string; move: any; reaction: boolean }> = [];
+    for (let i = 0; i < 5; i++) {
+      const s = shapeFor({ ...base, fact: { id: "obj:mug", phrase: "the mug" }, roll: rollFor(`turn-${i}`), history });
+      moves.push(s.move);
+      history = [{ topic: "sight", move: s.move, reaction: s.reaction }, ...history];
+    }
+    for (let i = 1; i < 5; i++) expect(moves[i]).not.toBe(moves[i - 1]);
+    expect(moves.filter((m) => m === "plus_detail").length).toBeLessThanOrEqual(2);
+    expect(new Set(moves).size).toBeGreaterThanOrEqual(3);
+  });
+  test("with no fact there is no detail move, an old look is hedged, and a brief companion never asks back", async () => {
+    const { shapeFor } = await import("@/lib/responseShape");
+    for (const roll of [0, 0.3, 0.5, 0.8, 0.99]) expect(shapeFor({ ...base, roll }).move).not.toBe("plus_detail");
+    expect(shapeFor({ ...base, lookAgeS: 40 }).move).toBe("unsure");
+    expect(shapeFor({ ...base, lookAgeS: null }).move).toBe("unsure");
+    for (const roll of [0, 0.2, 0.4, 0.6, 0.8, 0.99]) expect(shapeFor({ ...base, engagement: "brief", roll }).move).not.toBe("plus_question");
+  });
+  test("a happy reaction is one turn in three, and never after a heavy feeling", async () => {
+    const { shapeFor } = await import("@/lib/responseShape");
+    expect(shapeFor({ ...base, act: "greeting" }).reaction).toBe(true);
+    expect(shapeFor({ ...base, roll: 0.9 }).reaction).toBe(false);
+    expect(shapeFor({ ...base, roll: 0.1, history: [{ topic: "x", move: null, reaction: true }] }).reaction).toBe(false);
+    expect(shapeFor({ ...base, roll: 0.1, heavy: true, marked: true }).reaction).toBe(false);
+  });
+});

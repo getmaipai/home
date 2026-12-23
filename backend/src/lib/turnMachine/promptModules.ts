@@ -80,6 +80,10 @@ export const INSTRUCTION_MODULES: readonly PromptModule[] = [
   { id: "self-report-rules", priority: 50, dependsOn: "self-facts", applies: () => true },
   // Read only when a camera item survived; messages.ts checks that, so it carries no dependency here.
   { id: "camera-guidance", priority: 55, applies: () => true },
+  // DETAIL-02/04: the planned shape of this answer (move, word target, detail budget): code picks it, so it is spoken-only and short (about 30 tokens).
+  { id: "response-shape", priority: 65, applies: (i) => i.surface === "spoken" },
+  // RING-01: the openers of the last few replies, as "do not start like these". The first thing dropped when the budget is over (about 25 tokens).
+  { id: "avoid-openers", priority: 35, applies: (i) => i.surface === "spoken" },
 ];
 
 /** Registered module ids that must stay on every turn, listed so a test can assert none is ever registered as droppable. */

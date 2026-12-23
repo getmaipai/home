@@ -108,3 +108,30 @@ describe("spoken tail (ASM-01)", () => {
     expect(userText("memory-question")).toContain("birthday");
   });
 });
+
+describe("DETAIL: the planned shape and the avoid-list ride the assembler (ASM-01)", () => {
+  const shape = { shape: { move: "bare" as const, lengthTarget: 8, detailBudget: 1, reaction: false, fact: null, line: "Answer yes in a few words and stop. Keep it under 8 words." }, avoid: 'Do not start this reply like your last few: "i see you there".' };
+  test("a spoken robot turn carries both as registered blocks, in the tail, within the token caps", () => {
+    const out = assembleScenario({ ...scenario("robot-see-me"), turnShape: shape });
+    const tail = out.blocks.filter((b) => b.zone === "turn");
+    expect(tail.map((b) => b.id)).toContain("response-shape");
+    expect(tail.map((b) => b.id)).toContain("avoid-openers");
+    expect(tail.find((b) => b.id === "response-shape")!.tokens).toBeLessThanOrEqual(30);
+    expect(tail.find((b) => b.id === "avoid-openers")!.tokens).toBeLessThanOrEqual(25);
+    expect(String(out.messages.at(-1)?.content)).toContain("Answer yes in a few words and stop.");
+  });
+  test("a written turn carries neither, and with no shape nothing changes", () => {
+    const written = assembleScenario({ ...scenario("adult-greeting"), turnShape: shape });
+    expect(written.blocks.map((b) => b.id)).not.toContain("response-shape");
+    expect(written.blocks.map((b) => b.id)).not.toContain("avoid-openers");
+    expect(ids("robot-see-me")).not.toContain("response-shape");
+  });
+  test("a lively companion is not told to open with a happy reaction on a turn that does not call for one", async () => {
+    const { planLineForTurnMachine, planFor } = await import("../src/lib/register");
+    const { fallbackSignal } = await import("../src/lib/turnSignal");
+    const signal = { ...fallbackSignal("hi", "adult"), primary_act: "question" as const };
+    const plan = planFor({ signal, surface: "robot", surfaceClass: "spoken", brevity: false, evidence: { choices: 0, sources: 0, deliverable: false }, companion: { directness: "diplomatic", engagement: "curious" }, band: "adult", deferred: false, disclosureWithheld: false });
+    expect(planLineForTurnMachine(plan, signal, "spoken", "curious", true)).toContain("happy reaction");
+    expect(planLineForTurnMachine(plan, signal, "spoken", "curious", false)).not.toContain("happy reaction");
+  });
+});

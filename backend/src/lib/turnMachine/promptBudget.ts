@@ -9,7 +9,7 @@ import { renderSelfFactsBlock } from "@/lib/selfFacts";
 import { estimateTokens } from "./promptModules";
 import type { SurfaceClass } from "@/lib/surfaceClass";
 
-export interface Scenario { id: string; label: string; utterance: string; surfaceClass: SurfaceClass; band: "child" | "teen" | "adult"; act: string; robot: boolean; context: ContextItem[]; topicBlock?: string; windowTurns?: number; voiceAllowed?: boolean }
+export interface Scenario { turnShape?: import("@/lib/responseShape").TurnShape; id: string; label: string; utterance: string; surfaceClass: SurfaceClass; band: "child" | "teen" | "adult"; act: string; robot: boolean; context: ContextItem[]; topicBlock?: string; windowTurns?: number; voiceAllowed?: boolean }
 
 const item = (id: string, source: ContextItem["source"], text: string): ContextItem => ({ id, source, text, subjects: [], disclosure: "child_ok" });
 const SCENE = "Right now (background data, may be out of date; state only what it says; name only the people listed as recognized and never name anyone else from how they look): Speaker: Sage (face and voice, confirmed). People here: Sage (adult) (seen by the camera just now). Alone: positively observed. No child is known to be in the room. Weather here: 41 F, none, wind 6 mph (checked a few minutes ago). Place: at home, indoors. Whoever this scene lists is in the room; engage them when they speak to you, and decide whether a line is aimed at you.";
@@ -45,7 +45,7 @@ export function assembleScenario(s: Scenario): AssembledPrompt {
   const signal = { primary_act: s.act, secondary_acts: [], expressed_emotion: "neutral", emotion_intensity: "low", wants_advice: "no", target: "self", age_band: s.band } as never;
   const plan = planFor({ signal, surface: s.robot ? "robot" : "chat", surfaceClass: s.surfaceClass, brevity: false, evidence: { choices: 0, sources: 0, deliverable: false }, companion: { directness: "direct", engagement: persona.engagement }, band: s.band, deferred: false, disclosureWithheld: false } as never);
   const windowItems: ContextItem[] = Array.from({ length: s.windowTurns ?? 0 }, (_, i) => item(`window-${i}`, "window", i % 2 === 0 ? `user turn ${i}: tell me about the plan for the week and what to cook.` : `assistant turn ${i}: Here is a short plan for the week with a few dinner ideas.`));
-  return assembleTurnPrompt([...windowItems, ...s.context], s.utterance, persona, plan, signal, s.surfaceClass, [], false, s.topicBlock ?? "", undefined, "", undefined, undefined, s.voiceAllowed ?? false);
+  return assembleTurnPrompt([...windowItems, ...s.context], s.utterance, persona, plan, signal, s.surfaceClass, [], false, s.topicBlock ?? "", undefined, "", undefined, undefined, s.voiceAllowed ?? false, s.turnShape);
 }
 
 export interface BudgetRow { scenario: string; before: number; tail: number; blocks: { id: string; zone: string; tokens: number }[]; total: number; dropped: string[] }

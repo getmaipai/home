@@ -320,6 +320,7 @@ export function planLine(plan: ReplyPlan, signal: TurnSignal, surfaceClass: Surf
 }
 
 const LIVELY_VOICE_LINE = "Answer in your own voice, upbeat and friendly: open with a quick happy reaction to what they said, then the answer.";
+const LIVELY_NO_REACTION_LINE = "Answer in your own voice, warm and friendly, and start with the answer itself.";
 const TIE_IN_LINE = "When what they say now connects to something they told you earlier, bring it back once with a playful remark, using only what they said: never add details, never guess what anyone is doing, never turn something about you, the robot, into something about a person. Do not bring up anything you already mentioned in your last few replies, and most replies bring nothing back.";
 /** ROBOT-VOICE-03: the tie-in is offered only on a turn that says something (a statement, a plan or a request). A greeting, a thanks, a
  * "are you there?" or a question about the robot gives it nothing to connect to, and offering it there made the robot bring the same
@@ -329,7 +330,7 @@ const TIE_IN_ACTS: ReadonlySet<TurnSignal["primary_act"]> = new Set(["inform", "
 /** New turn-machine path: name the subject the signal classifier chose,
  * so a world question cannot be prompted as an answer about the speaker
  * (or the companion). */
-export function planLineForTurnMachine(plan: ReplyPlan, signal: TurnSignal, surfaceClass: SurfaceClass = "spoken", engagement?: "brief" | "balanced" | "curious"): string {
+export function planLineForTurnMachine(plan: ReplyPlan, signal: TurnSignal, surfaceClass: SurfaceClass = "spoken", engagement?: "brief" | "balanced" | "curious", reactionOk = true): string {
   const about = {
     self: "the person asking",
     other: "the other person",
@@ -346,9 +347,11 @@ export function planLineForTurnMachine(plan: ReplyPlan, signal: TurnSignal, surf
   // companion the line now carries the voice itself, except where care leads (sadness, fear) or playfulness is ruled out.
   const lively = surfaceClass === "spoken" && engagement === "curious";
   const tieIn = TIE_IN_ACTS.has(signal.primary_act) ? ` ${TIE_IN_LINE}` : "";
+  // DETAIL-04: the forced "happy reaction, then the answer" is a fixed two-part build on every reply. It is said only on a turn that calls for
+  // it (a greeting, a marked feeling) and otherwise at most one turn in three; the other turns start with the answer.
   const line = lively
     ? plan.moves.care !== "required" && plan.playfulness !== "forbidden"
-      ? `${aboutLine} ${LIVELY_VOICE_LINE}${tieIn}`
+      ? reactionOk ? `${aboutLine} ${LIVELY_VOICE_LINE}${tieIn}` : `${aboutLine} ${LIVELY_NO_REACTION_LINE}${tieIn}`
       : `${aboutLine} Stay warm and friendly, never flat.${tieIn}`
     : aboutLine;
   // THIN-0B: a mode control held a record back, so the model is told, and

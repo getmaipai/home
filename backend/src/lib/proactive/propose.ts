@@ -6,6 +6,7 @@ import { decide, type Decision, type Item } from "@/lib/proactive/governor";
 import { ownerOf, sceneInputFor, settingsInputFor } from "@/lib/proactive/inputs";
 import { acknowledge, householdLedgerFor, lastIntent, lastLowTierSaidAt, ledgerFor, precursorHistory, recentOpeners, recordMissed, recordSaid } from "@/lib/proactive/ledger";
 import { LOOK_BACK_WAIT_MS, pickPrecursor, type PrecursorKind } from "@/lib/proactive/precursor";
+import { noteSaid, ringFor } from "@/lib/phrasingRing";
 import { openerOf, pickIntent, safetyLine, writeLine, type Intent, type Writer } from "@/lib/proactive/phrasing";
 import { sendEphemeralDeviceCommand, sendEphemeralDeviceCommandForAck } from "@/lib/deviceCommands";
 import { noteUnprompted } from "@/lib/unpromptedBudget";
@@ -58,6 +59,8 @@ export async function propose(p: Proposal, deps: Deps = {}): Promise<Outcome> {
   const owner = ownerOf(p.deviceId);
   const done = (decision: Decision, sent = false, said = false): Outcome => { stats[decision.action]++; console.info(`[proactive] ${decision.action} ${decision.reason} tier=${decision.tier}`); return { decision, sent, said }; };
   if (!owner) return done({ action: "drop", reason: "no_owner", tier: 5, wake: "none", duck: false, band: "adult", telling: "first", everyRobot: false });
+  // RING-01: the ring is keyed by person and companion, so a proactive line and the replies that follow it share one memory.
+  const companionId = (await import("@/lib/robotCompanion")).robotCompanionOf(p.deviceId)?.id ?? null;
   const scene = sceneInputFor(p.deviceId, owner, now, lastLowTierSaidAt(p.deviceId));
   const settings = settingsInputFor(p.deviceId, owner, now);
   const ledger = (p.item.source.startsWith("weather.extreme") || ["safety.alarm", "safety.stove"].includes(p.item.source)) ? ledgerFor(p.deviceId, p.item.fingerprint, now) : householdLedgerFor(p.item.fingerprint, now);
@@ -76,7 +79,7 @@ export async function propose(p: Proposal, deps: Deps = {}): Promise<Outcome> {
     precursor = chosen.kind; bodyCue = !chosen.skipAll && decision.tier >= 3;
     const writer = deps.writer ?? await defaultWriter(p.deviceId, decision.band).catch(() => null);
     const { evaluateSafety } = await import("@/lib/safety");
-    const written = writer ? await writeLine({ persona: "", intent, tier: decision.tier, key: p.key, precursor, facts: p.facts ?? {}, recentOpeners: recentOpeners(p.deviceId), plain: p.plain, writer, safe: (t) => !evaluateSafety(t, decision.band).flagged }) : { text: p.plain, intent: "direct" as Intent };
+    const written = writer ? await writeLine({ persona: "", intent, tier: decision.tier, key: p.key, precursor, facts: p.facts ?? {}, recentOpeners: [...new Set([...ringFor(owner.id, companionId).map((entry) => entry.opener), ...recentOpeners(p.deviceId)])].slice(0, 8), plain: p.plain, writer, safe: (t) => !evaluateSafety(t, decision.band).flagged }) : { text: p.plain, intent: "direct" as Intent };
     text = written.text; intent = written.intent;
     if (intent === "direct") precursor = "none";
   }
@@ -101,6 +104,8 @@ export async function propose(p: Proposal, deps: Deps = {}): Promise<Outcome> {
   // A line nobody looked at or answered is unsaid: kept only so one retry in other words is allowed, never counted as spoken.
   if (decision.tier >= 3 && ack.heardBySomeone === false) { recordMissed(row); return done({ ...decision, action: "wait", reason: "missed" }, true, false); }
   recordSaid({ ...row, telling: decision.telling, heard: ack.heardBySomeone ?? scene.present });
+  // The turn side reads this: the next reply on this robot's person does not open the way this line did. Hook for `origin: proactive` turns, which will store their own reply.
+  noteSaid(owner.id, companionId, text, "proactive");
   if (decision.tier >= 3) noteUnprompted(owner.id, now);
   return done(decision, true, true);
 }

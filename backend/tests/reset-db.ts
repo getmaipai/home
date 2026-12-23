@@ -13,6 +13,9 @@ import { quietHoursAwayFromNow } from "./support/quietHours";
 import { __resetDeviceCommandsForTests } from "@/lib/deviceCommands";
 import { __resetRobotSelfTestsForTests } from "@/lib/robotSelfTestRuns";
 import { __resetCommandsCacheForTests } from "@/lib/commands";
+import { __resetRingForTests } from "@/lib/phrasingRing";
+import { __resetDigestForTests } from "@/lib/sceneDigest";
+import { __resetShapesForTests } from "@/lib/responseShape";
 import { __resetTurnActivityForTests } from "@/lib/turnActivity";
 import { __resetOutputNotificationsForTests } from "@/lib/turnShared";
 import { __clearPendingSummaryRefreshesForTests } from "@/lib/summaryRefresh";
@@ -339,6 +342,7 @@ export function resetDb(): void {
   // memoryJudge.test.ts one in the same process would otherwise cause a
   // real, order-dependent test failure, not just stale data.
   __resetTurnActivityForTests();
+  __resetRingForTests(); __resetDigestForTests(); __resetShapesForTests();   // DETAIL: process memory keyed by person and robot
   // the retired turn engine's own debounced post-turn summary refresh (issue #45):
   // a code review found every test file calling runTurn() left one of
   // these timers outstanding at DEFAULT_IDLE_WINDOW_MS (20s) - most

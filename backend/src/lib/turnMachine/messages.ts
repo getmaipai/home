@@ -35,6 +35,7 @@ import { CONTEXT_ITEM_MODULES, INSTRUCTION_MODULES, PROMPT_BUDGET_TOKENS, estima
 import { redactCredentials } from "@/lib/memoryContentPolicy";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
 import { planLineForTurnMachine } from "@/lib/register";
+import type { TurnShape } from "@/lib/responseShape";
 import { MEMORY_SECTION_HEADER, MEMORY_TRUST_REMINDER, NOTHING_STORED_LINE } from "@/lib/memoryFraming";
 import { escapeSourceLabel } from "@/lib/sourceLabelSyntax";
 
@@ -245,7 +246,7 @@ export function contextToMessages(...args: Parameters<typeof assembleTurnPrompt>
 }
 
 /** PROMPT-BUDGET-01: the one assembler. Optional blocks register in promptModules.ts; only those that apply to this turn are rendered, within the surface's token budget. `blocks` lists what was sent, for the budget table. */
-export function assembleTurnPrompt(context: readonly ContextItem[], utterance: string, persona: Persona, plan: ReplyPlan, signal: TurnSignal, surfaceClass: SurfaceClass, pictures: readonly LlmImagePart[] = [], cutAfterMemory = false, topicBlock = "", identityName?: string, languageLine = "", scheduledPreviousResult?: string, person?: PersonRow, voiceAllowed = false): AssembledPrompt {
+export function assembleTurnPrompt(context: readonly ContextItem[], utterance: string, persona: Persona, plan: ReplyPlan, signal: TurnSignal, surfaceClass: SurfaceClass, pictures: readonly LlmImagePart[] = [], cutAfterMemory = false, topicBlock = "", identityName?: string, languageLine = "", scheduledPreviousResult?: string, person?: PersonRow, voiceAllowed = false, turnShape?: TurnShape | null): AssembledPrompt {
   // VISION-02c: pictures ride with the person's raw words on the final
   // user message; the labelled text section never replaces the image parts.
   const windowItems = context.filter((item) => item.source === "window");
@@ -308,6 +309,11 @@ export function assembleTurnPrompt(context: readonly ContextItem[], utterance: s
   const selfRules = INSTRUCTION_MODULES.find((m) => m.id === "self-report-rules")!;
   const cameraRules = INSTRUCTION_MODULES.find((m) => m.id === "camera-guidance")!;
   if (hasSelfFacts) candidates.push({ id: selfRules.id, text: SELF_REPORT_RULES, module: selfRules });
+  // DETAIL-02/04 and RING-01: the planned shape and the avoid-list are two more registered modules, never loose strings in the prompt.
+  const shapeRules = INSTRUCTION_MODULES.find((m) => m.id === "response-shape")!;
+  const avoidRules = INSTRUCTION_MODULES.find((m) => m.id === "avoid-openers")!;
+  if (turnShape?.shape.line) candidates.push({ id: shapeRules.id, text: turnShape.shape.line, module: shapeRules });
+  if (turnShape?.avoid) candidates.push({ id: avoidRules.id, text: turnShape.avoid, module: avoidRules });
   const registered = new Set(candidates.map((c) => c.id));
   const baseTokens = estimateTokens(systemText) + volatile.filter((item) => !registered.has(item.id)).reduce((n, item) => n + estimateTokens(item.text), 0) + estimateTokens(utterance) + 120;
   const selection = selectModules(candidates, intent, baseTokens, PROMPT_BUDGET_TOKENS[intent.surface]);
@@ -358,9 +364,11 @@ export function assembleTurnPrompt(context: readonly ContextItem[], utterance: s
   // NAT-07b: one optional labelled block beside the clock, in the volatile message only (rule 4).
   if (!cutAfterMemory && openingItems.length > 0) userContent += `\n\nOpening this conversation:\n${openingItems.map((item) => item.text).join("\n")}`;
   if (!cutAfterMemory) {
-    const planLine = planLineForTurnMachine(plan, signal, promptSurfaceClass, persona.engagement);
+    const planLine = planLineForTurnMachine(plan, signal, promptSurfaceClass, persona.engagement, turnShape?.shape.reaction ?? true);
     addBlock("plan-line", "turn", planLine);
     userContent += `\n\nHow to answer this one: ${planLine}`;
+    if (selection.kept.has("response-shape") && turnShape?.shape.line) { addBlock("response-shape", "turn", turnShape.shape.line); userContent += `\n\n${turnShape.shape.line}`; }
+    if (selection.kept.has("avoid-openers") && turnShape?.avoid) { addBlock("avoid-openers", "turn", turnShape.avoid); userContent += `\n\n${turnShape.avoid}`; }
     // VOICE-OPENER-01: a short reaction or thinking sound may already have been spoken to the person, so the reply starts with its substance.
     if (promptSurfaceClass === "spoken") addBlock("voice-opener", "turn", VOICE_OPENER_NOTE);
     if (promptSurfaceClass === "spoken") userContent += `\n\n${VOICE_OPENER_NOTE}`;
