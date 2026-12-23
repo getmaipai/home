@@ -66,6 +66,8 @@ export function hubRssBytes(): number { return rssOverride ?? process.memoryUsag
 export function __setHubRssForTests(bytes: number | null): void { rssOverride = bytes; }
 /** New coding-gateway work is refused above this much memory (MAIPAI_CODE_RSS_LIMIT_MB, default 6144), so one runaway caller cannot starve the whole hub. */
 export function hubMemoryHigh(): boolean {
+  // A test process is big and shares one runtime across files: the guard stays off there unless a test pins the memory figure.
+  if (rssOverride === null && process.env.NODE_ENV === "test") return false;
   const limitMb = Number(process.env.MAIPAI_CODE_RSS_LIMIT_MB);
   const limit = (Number.isFinite(limitMb) && limitMb > 0 ? limitMb : 6144) * 1024 * 1024;
   return hubRssBytes() > limit;
