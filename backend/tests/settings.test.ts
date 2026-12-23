@@ -1009,6 +1009,16 @@ describe("locale keys can be read alone (I18N-F0, usePersonLocale)", () => {
   });
 });
 
+describe("access.notes can be read alone (Notes screen access check)", () => {
+  test("the owner reads their own access.notes with ?key= and gets the single row", async () => {
+    const { owner } = await ownerAndChild();
+    const me = (await (await owner.get("/api/auth/me")).json()) as { id: string };
+    const res = await owner.get(`/api/settings?scope=person:${me.id}&key=access.notes`);
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as Array<{ key: string }>).map((r) => r.key)).toEqual(["access.notes"]);
+  });
+});
+
 describe("companions.preview_shells household setting", () => {
   test("owner writes it, teen and child writes are refused, and a child can read it", async () => {
     const owner = new TestClient();

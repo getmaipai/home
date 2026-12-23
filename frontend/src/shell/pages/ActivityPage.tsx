@@ -69,10 +69,12 @@ export function ActivityPage() {
   const senderIds = [...new Set(feed.items.flatMap((item) => [item.sender?.companion_id, item.companion?.companion_id].filter((id): id is string => !!id)))];
   const stills = useCompanionStills(senderIds);
   const rowsWithStills = useMemo(() => withSenderStills(feed.items, stills), [feed.items, stills]);
-  const needsCount = approvalRows.length + waitingErrands.length + rowsWithStills.filter((item) => item.state === "waiting" || item.state === "attention").length;
-  const waitingItems = rowsWithStills.filter((item) => item.state === "waiting" || item.state === "attention");
+  // An errand the page already draws from the errands list also arrives as an `errand:<id>` feed item: draw it once.
+  const drawnErrandKeys = new Set([...waitingErrands, ...finishedErrands].map((row) => `errand:${row.id}`));
+  const waitingItems = rowsWithStills.filter((item) => (item.state === "waiting" || item.state === "attention") && !drawnErrandKeys.has(item.id));
+  const needsCount = approvalRows.length + waitingErrands.length + waitingItems.length;
   const workingItems = rowsWithStills.filter((item) => item.state === "making");
-  const finishedItems = rowsWithStills.filter((item) => item.state === "done" || item.state === "failed");
+  const finishedItems = rowsWithStills.filter((item) => (item.state === "done" || item.state === "failed") && !drawnErrandKeys.has(item.id));
   const undoable = (Array.isArray(journal.data?.entries) ? journal.data.entries : []).filter((entry) => entry.undoable && !entry.cannotBeUndone && !entry.usedAt);
   const hasInboxContent = approvalRows.length + waitingErrands.length + waitingItems.length + workingItems.length + answeredRows.length + finishedErrands.length + reportRows.length + finishedItems.length + undoable.length > 0;
 

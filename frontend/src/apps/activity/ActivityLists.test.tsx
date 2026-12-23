@@ -50,3 +50,27 @@ test("HOME-02: a task started for the family carries a Family badge in the worki
     expect(view.getAllByText("Family").length).toBe(1);
   } finally { globalThis.fetch = original; }
 });
+
+test("an errand that is both in the errands list and in the activity feed shows once, with no duplicate-key warning", async () => {
+  const original = globalThis.fetch;
+  const errorSpy = mock(() => {});
+  const originalError = console.error;
+  console.error = errorSpy as unknown as typeof console.error;
+  globalThis.fetch = mock((input: RequestInfo | URL) => {
+    const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
+    if (url.includes("/api/notifications/history")) return Promise.resolve(Response.json([]));
+    if (url.includes("/api/activity/seen")) return Promise.resolve(Response.json({ seenAt: new Date().toISOString() }));
+    if (url.includes("/api/errands")) return Promise.resolve(Response.json([{ id: "e1", goal: "Find a dishwasher", status: "waiting", step: "ask", question: "Quieter or cheaper?", created_at: new Date().toISOString() }]));
+    if (url.includes("/api/activity")) return Promise.resolve(Response.json({ seenAt: null, dot: "none", items: [
+      { id: "errand:e1", source: "job", state: "attention", title: "Find a dishwasher", line: "Quieter or cheaper?", href: null, at: new Date().toISOString() },
+    ] }));
+    return Promise.resolve(new Response("{}", { status: 200 }));
+  }) as unknown as typeof fetch;
+  try {
+    const view = renderWithQueryClient(<MemoryRouter initialEntries={["/activity"]}><Routes><Route path="/activity" element={<ActivityPage />} /></Routes></MemoryRouter>);
+    await waitFor(() => expect(view.getAllByText("Find a dishwasher").length).toBeGreaterThan(0));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(view.getAllByText("Find a dishwasher").length).toBe(1);
+    expect(errorSpy.mock.calls.some((c) => String(c[0]).includes("same key"))).toBe(false);
+  } finally { globalThis.fetch = original; console.error = originalError; }
+});

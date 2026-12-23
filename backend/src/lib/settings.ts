@@ -448,7 +448,7 @@ function isListedFor(actor: PersonRow, personId: string, key: string): boolean {
 
 /** Keys a reader may ask for alone (`?key=`) under the scope's ordinary read rule. The locale pair is read by
  * `usePersonLocale` on every sign-in (I18N-F0); without it the person's language never activated on a real hub. */
-const PLAIN_KEY_FILTERS = new Set(["companions.preview_shells", "person.locale", "household.locale"]);
+const PLAIN_KEY_FILTERS = new Set(["companions.preview_shells", "person.locale", "household.locale", "access.notes"]);
 
 /** Every registered key whose scope kind matches, each resolved to its
  * stored value or the registry default (4.6: a setting always has a
