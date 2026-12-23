@@ -863,6 +863,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionTalkMaker.ts` | TALK_SHAPES, TALK_KEEP, TALK_EYES, talkCropGeometry, makeTalkPicture, cutTalkCrop |
 | `backend/src/lib/companionTryDraft.ts` | TRY_DRAFT_MESSAGES, TRY_DRAFT_PER_MINUTE, takeTryDraftMessage, resetTryDraft, __resetTryDraftForTests, triesLeft |
 | `backend/src/lib/companionVersions.ts` | PERSONALITY_VERSION_KEYS, PERSONALITY_VERSIONS_KEPT, personalityFieldsOf, listPersonalityVersions, recordPersonalityVersion, hasVersionFile |
+| `backend/src/lib/companionVoice.ts` | VOICE_BLOCK_MAX_WORDS, companionVoiceBlock |
 | `backend/src/lib/companions.ts` | companionsAllowed |
 | `backend/src/lib/companionsApp.ts` | currentCompanionId, registerCompanionNotificationResolver, mayUseCompanion, companionAreaOn, canCreateCompanion, cardOf |
 | `backend/src/lib/composer.ts` | COMPOSE_FALLBACK_LINE, COMPOSER_MAX_CALLS, COMPOSE_FAILURE_LINE, DEFAULT_MOVES, groundedIn, emptyLookupLine |

@@ -361,8 +361,8 @@ export function answeredByFor(persona: Persona, via: import("@/wire").AnsweredBy
 async function measuredContextSegments(state: TurnState): Promise<Partial<Record<ContextSegmentKey, number>> | undefined> {
   if (state.bare || state.generations.length === 0) return undefined;
   try {
-  const base = contextToMessages(state.context, state.utterance, state.persona, state.plan, state.signal, state.planBasis.surfaceClass ?? "spoken", state.pictureParts ?? [], false, state.topicBlock, state.robotName, state.languageLine, undefined, state.actor);
-  const memoryCut = contextToMessages(state.context, state.utterance, state.persona, state.plan, state.signal, state.planBasis.surfaceClass ?? "spoken", state.pictureParts ?? [], true, state.topicBlock, state.robotName, state.languageLine, undefined, state.actor);
+  const base = contextToMessages(state.context, state.utterance, state.persona, state.plan, state.signal, state.planBasis.surfaceClass ?? "spoken", state.pictureParts ?? [], false, state.topicBlock, state.robotName, state.languageLine, undefined, state.actor, !state.background);
+  const memoryCut = contextToMessages(state.context, state.utterance, state.persona, state.plan, state.signal, state.planBasis.surfaceClass ?? "spoken", state.pictureParts ?? [], true, state.topicBlock, state.robotName, state.languageLine, undefined, state.actor, !state.background);
   const windowEnd = 1 + state.context.filter((item) => item.source === "window").length;
   const [prefix, withTools, withHistory, withMemory] = await Promise.all([
     countTokens(base.slice(0, 1)),

@@ -43,6 +43,11 @@ export function getSettingsAreas(): AreasFile {
     if (dataSection?.cards && !dataSection.cards.some((card) => card.group === "person.memory")) {
       dataSection.cards.push({ label: "Memory", group: "person.memory", scope: "person", tab: "data" } as NonNullable<typeof dataSection.cards>[number]);
     }
+    // COMP-07: the household's companion-tone switch sits in the Chat section for owners and admins, until a spec tag carries it.
+    const chatSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "chat" && section.cards);
+    if (chatSection?.cards && !chatSection.cards.some((card) => card.group === "household.chat")) {
+      chatSection.cards.push({ label: "Companion tone", group: "household.chat", scope: "household", min_role: "admin", tab: "personalization" } as NonNullable<typeof chatSection.cards>[number]);
+    }
     // ALARM-06: Clock is Home-owned until the settings area is carried by a shared spec tag.
     if (!cached.areas.some((area) => area.id === "clock")) cached.areas.push({
       id: "clock", title: "Clock", audience: { min_role: "child" }, groups: [{ label: "Clock", sections: ["clock"] }],

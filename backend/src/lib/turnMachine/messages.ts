@@ -27,6 +27,8 @@ import type { TurnSignal } from "@maipai/spec/gen/ts/turn-signal.js";
 import type { SurfaceClass } from "@/lib/surfaceClass";
 import type { PersonRow } from "@/types";
 import { promptSurfaceClassFor } from "@/lib/surfaceClass";
+import { getHouseholdSettingValue } from "@/lib/settings";
+import { companionVoiceBlock } from "@/lib/companionVoice";
 import { buildStablePrefix, BARE_SYSTEM_PROMPT, CONTINUATION_INSTRUCTION } from "@/lib/turnShared";
 import { redactCredentials } from "@/lib/memoryContentPolicy";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
@@ -230,7 +232,7 @@ function isStableContext(source: ContextItem["source"]): boolean {
  * prefix NEXT-CACHE-01 needed. The plan line follows labelled context
  * and precedes the raw words, as the approved CHAT-LATE-SYSTEM-01
  * verdict requires for every model and surface class. */
-export function contextToMessages(context: readonly ContextItem[], utterance: string, persona: Persona, plan: ReplyPlan, signal: TurnSignal, surfaceClass: SurfaceClass, pictures: readonly LlmImagePart[] = [], cutAfterMemory = false, topicBlock = "", identityName?: string, languageLine = "", scheduledPreviousResult?: string, person?: PersonRow): LlmMessage[] {
+export function contextToMessages(context: readonly ContextItem[], utterance: string, persona: Persona, plan: ReplyPlan, signal: TurnSignal, surfaceClass: SurfaceClass, pictures: readonly LlmImagePart[] = [], cutAfterMemory = false, topicBlock = "", identityName?: string, languageLine = "", scheduledPreviousResult?: string, person?: PersonRow, voiceAllowed = false): LlmMessage[] {
   // VISION-02c: pictures ride with the person's raw words on the final
   // user message; the labelled text section never replaces the image parts.
   const windowItems = context.filter((item) => item.source === "window");
@@ -270,7 +272,9 @@ export function contextToMessages(context: readonly ContextItem[], utterance: st
   // follow-up ruling named the volatile message's own plan line as the
   // real suspect instead - see below.
   // I18N-C1: the fixed language line closes the stable prefix (after the persona sections and the topic block), ahead of the stable context lines. turnNext.ts decides it once per turn; "" for every English locale and every turn that is not a written adult one, and a bare turn never reaches this function.
-  messages.push({ role: "system", content: `${buildStablePrefix(persona, promptSurfaceClass, topicBlock, identityName, person)}${languageLine ? `\n\n${languageLine}` : ""}${stableContextLines}` });
+  // COMP-07 (RULES.md rule 14, second exception): the written chat voice block closes the instructions, rebuilt from this turn's companion. `voiceAllowed` is false for system-task turns; Code, search and tool calls never reach this function.
+  const voice = voiceAllowed && surfaceClass === "written" && !persona.impression_brief && getHouseholdSettingValue("chat.companion_tone") === true ? companionVoiceBlock(persona) : null;
+  messages.push({ role: "system", content: `${buildStablePrefix(persona, promptSurfaceClass, topicBlock, identityName, person)}${languageLine ? `\n\n${languageLine}` : ""}${stableContextLines}${voice ? `\n\n${voice}` : ""}` });
   // The window already alternates user/assistant/tool roles correctly
   // (buildConversationWindow()'s own job); this machine never rebuilds
   // that ordering, only replays the window's own roles verbatim.

@@ -1,0 +1,13 @@
+// COMP-07: the household's companion-tone switch sits in the Chat section, for owners and admins only.
+import { describe, expect, test } from "bun:test";
+import { SETTINGS_AREAS, placeForGroup } from "./settingsAreas";
+
+describe("companion tone in Settings", () => {
+  test("one household card in the Chat section, admin and above", () => {
+    const chat = SETTINGS_AREAS.flatMap((area) => area.sections).find((section) => section.id === "chat")!;
+    const cards = (chat.cards ?? []).filter((card) => card.group === "household.chat");
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ scope: "household", min_role: "admin" });
+    expect(placeForGroup("household.chat", "household")).toMatchObject({ section: "chat" });
+  });
+});

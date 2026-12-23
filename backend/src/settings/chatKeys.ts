@@ -17,4 +17,16 @@ export const CHAT_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "person.chat",
     honoured_by: ["home"],
   }),
+  // COMP-07 (RULES.md rule 14, second exception): off until an owner or admin turns it on. The block is wording only and never loosens a gate.
+  SettingsKey.parse({
+    key: "chat.companion_tone",
+    scope: "household",
+    selector: "boolean",
+    default: false,
+    label: "Companion tone in written chat",
+    help: "Lets written chat answers use the chosen companion's name and tone. It changes only the wording, never what Home will or will not do, and age and safety rules still come first. Off by default.",
+    level: "advanced",
+    lives_in: "household.chat",
+    honoured_by: ["home"],
+  }),
 ];
