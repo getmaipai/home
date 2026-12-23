@@ -9,6 +9,9 @@
 // beyond handing them once to the local chat engine through Home's own Stack client (docs/PRIVACY.md).
 import type { AnswerScope } from "@/lib/answerScope";
 import { MORE_VISIBLE_LINE } from "@/lib/answerScope";
+
+/** The model sizes its own answer to a question about being seen; code does not read the question. */
+const BRIEF_SEEN_LINE = "For a yes-or-no about being seen, answer briefly; at most one detail.";
 import { attributesFor, forgetAttributes } from "@/lib/perception/personAttributes";
 import { complete, type LlmImagePart, type LlmMessage } from "@/lib/llm";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
@@ -542,6 +545,7 @@ export function sceneContextLine(deviceId: string, now = Date.now(), asked = fal
   const nobody = inView === 0 ? " You cannot see anyone right now; if asked, say you cannot see them." : "";
   const old = seconds > OLD_PICTURE_S ? " This picture is old: do not say what you see now or that you are looking at anything." : "";
   const lines = [`${joined.endsWith(".") ? joined : `${joined}.`}${guidance}${old}`, `Light: ${light}. People in view: ${people}.${nobody}`];
+  lines.push(BRIEF_SEEN_LINE);
   if (scope === "confirm") lines.push(MORE_VISIBLE_LINE);
   return lines.join("\n");
 }

@@ -515,10 +515,13 @@ describe("DETAIL-01 the camera block is sized to the question", () => {
     const full = robotSceneBlock(deviceId, 5_000_002, false, "full") ?? "";
     for (const word of ["hoodie", "gaming chair", "yellow", "guitars"]) expect(full).toContain(word);
   });
-  test("the scope comes from the exact question form, and anything else keeps today's block", async () => {
-    const { answerScopeFor } = await import("@/lib/answerScope");
-    for (const q of ["Can you see me?", "can you see me", "Do you see me?", "Are you looking at me?", "Can you see me right now?"]) expect(answerScopeFor(q)).toBe("confirm");
-    for (const q of ["Describe everything you see.", "What exactly do you see?", "Tell me everything you can see"]) expect(answerScopeFor(q)).toBe("full");
-    for (const q of ["What am I holding?", "Can you see my guitar?", "hello"]) expect(answerScopeFor(q)).toBe("gist");
+  test("the block tells the model to answer a yes-or-no about being seen briefly, and no code reads the question", async () => {
+    const { deviceId } = await household();
+    __setCaptionForTests(async () => ROOM);
+    await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "bright", purpose: "scene", now: 6_000_000 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(robotSceneBlock(deviceId, 6_000_002, false) ?? "").toContain("answer briefly; at most one detail");
+    const mod = await import("@/lib/answerScope");
+    expect("answerScopeFor" in mod).toBe(false);
   });
 });

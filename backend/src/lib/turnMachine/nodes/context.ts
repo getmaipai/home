@@ -66,7 +66,6 @@ import type { LlmImagePart } from "@/lib/llm";
 import { chatCatalogEntry } from "@/lib/modelCatalog";
 import { robotHealthLine } from "@/lib/robotHealth";
 import { robotStatusLines } from "@/lib/robotStatusHistory";
-import { answerScopeFor } from "@/lib/answerScope";
 import { buildTurnShape } from "@/lib/turnShape";
 import { historyLine, noPictureLine, robotSceneBlock, sceneContextLine, sceneFor, sceneTiming } from "@/lib/robotVision";
 import { sharedLookLineFor } from "@/lib/perception/sharedLook";
@@ -817,9 +816,8 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // HUM-54 (rule R1): appearance guesses ride only on a turn a person started, and never on a child's.
     const asked = !state.offer && !state.inbound && !state.background && !state.bare && !state.ephemeral
       && turnAgeBand(state.surface, state.actor, state.speakerEvidence, now, state.deviceId) !== "child";
-    // DETAIL-01: the camera block is sized to the question; "can you see me" carries who is in view, not the room.
-    const scope = answerScopeFor(input.utterance);
-    const scene = robotSceneBlock(state.deviceId, Date.now(), asked, scope);
+    // DETAIL-01: the camera block carries a line telling the model to answer a yes-or-no about being seen briefly; the model picks the scope.
+    const scene = robotSceneBlock(state.deviceId, Date.now(), asked);
     // How fresh the picture behind this answer is: milliseconds only, never what was seen.
     const timing = sceneTiming(state.deviceId);
     console.info(`[robot-vision] turn wait_ms=${Date.now() - waitedFrom} look_age_ms=${timing?.lookAgeMs ?? "none"} description_age_ms=${timing?.descriptionAgeMs ?? "none"}`);
@@ -831,7 +829,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     if (room) items.push({ id: "robot-room", text: room, source: "memory", subjects: [], disclosure: "child_ok" });
     const speaking = speakerContextLine(state.deviceId);
     if (speaking) items.push({ id: "robot-speaker", text: speaking, source: "memory", subjects: [], disclosure: "child_ok" });
-    const earlier = scope === "confirm" ? null : historyLine(state.deviceId);
+    const earlier = historyLine(state.deviceId);
     if (earlier) items.push({ id: "robot-history", text: earlier, source: "camera", subjects: [], disclosure: "child_ok" });
     // HUM-85: where the person was looking a moment ago, and what they were looking at, as one line of this process's memory only.
     const looked = sharedLookLineFor(state.deviceId, turnAgeBand(state.surface, state.actor, state.speakerEvidence, now, state.deviceId), now.getTime());

@@ -1,7 +1,6 @@
 // DETAIL-02/04, RING-01: builds the one TurnShape for a spoken turn from typed facts (the scope of the question, the scene digest, the
 // ring of recent replies, the earlier shapes). Home's side of the shared pieces: responseShape, sceneDigest and phrasingRing are pure
 // and move to commons with their fixtures; this file only reads Home's turn state. No model call, about 1 ms plus one small query.
-import { answerScopeFor } from "@/lib/answerScope";
 import { avoidNote, ringFor } from "@/lib/phrasingRing";
 import { recordShape, rollFor, shapeFor, shapeHistory, type TurnShape } from "@/lib/responseShape";
 import { digestFor, markMentioned, pickOneFact } from "@/lib/sceneDigest";
@@ -31,7 +30,7 @@ export function buildTurnShape(input: TurnShapeInput): TurnShape | null {
   const now = input.now ?? Date.now();
   const words = input.utterance.trim().split(/\s+/).filter(Boolean).length;
   const camera = !!input.deviceId && robotVisionMode(input.deviceId) !== "none";
-  const scope = answerScopeFor(input.utterance);
+  const scope = "gist" as const;
   const scene = camera ? sceneFor(input.deviceId!, now) : null;
   const viewer = `${input.personId}|${input.companionId ?? ""}`;
   let fact: { id: string; phrase: string } | null = null;
