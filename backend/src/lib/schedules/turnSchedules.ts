@@ -1,5 +1,6 @@
 // SCHED-02 app side: a scheduled message a person writes themselves ("kind: turn"). The hub runs it as that person with nobody present,
 // so it only runs on a model marked for unattended turns (executor.ts). Own rows only; nothing here logs a person or the text (rule 6a).
+import { carriedCompanionId } from "@/lib/taskCompanion";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { people, scheduledJobs, scheduledTasks } from "@/db/schema";
@@ -65,7 +66,7 @@ export function createTurnSchedule(input: TurnScheduleInput): TurnScheduleResult
     id: newScheduledTaskId(), person: input.person.id!, kind: "turn", executor: "hub",
     onceAt: checked.onceAt, time: checked.time, days: checked.days === null ? null : JSON.stringify(checked.days), zone,
     what: JSON.stringify({ targets: [], text: checked.text }), enabled: true, state: "active", pausedReason: null, externalRef: null, grantSnapshot: "[]", deliverOn: null,
-    provenance: "app", createdAt: stamp, updatedAt: stamp, hlc: nextHlc(), deletedAt: null, folderId, companionId: input.companionId ?? null,
+    provenance: "app", createdAt: stamp, updatedAt: stamp, hlc: nextHlc(), deletedAt: null, folderId, companionId: carriedCompanionId(input.person.id!, input.companionId),
     alwaysNotify: input.alwaysNotify === true, lastResultHash: null, lastResultText: null, lastRunAt: null, lastOutcome: null,
   };
   const parsed = ScheduledTask.safeParse(recordOf(row));

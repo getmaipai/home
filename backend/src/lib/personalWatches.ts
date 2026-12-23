@@ -2,6 +2,7 @@ import { and, eq, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { people, personalWatches } from "@/db/schema";
 import { newJobId } from "@/lib/id";
+import { carriedCompanionId } from "@/lib/taskCompanion";
 import { watchNoticeAllowed } from "@/lib/watchNoticeAllowed";
 import { listAccounts, defaultAccountFor, secretFor } from "@/lib/accounts/store";
 import { openMailSessionFor, openCalendarSessionFor } from "@/lib/accounts/sessions";
@@ -11,7 +12,7 @@ import { trigger } from "@/lib/notifications";
 import { isAdultRole } from "@/lib/audience";
 import type { PersonRow } from "@/types";
 
-export type PersonalWatchInput = { source: "mail" | "calendar"; about: string; from: string | null; title?: string; whatToCheck?: string; everyHours?: number; dailyCap?: number };
+export type PersonalWatchInput = { source: "mail" | "calendar"; about: string; from: string | null; title?: string; whatToCheck?: string; everyHours?: number; dailyCap?: number; companionId?: string | null };
 export type PersonalWatchReadDeps = {
   now?: () => Date;
   openMail?: typeof openMailSessionFor;
@@ -26,7 +27,7 @@ export function addPersonalWatch(personId: string, input: PersonalWatchInput): s
   if (!person || !isAdultRole(person.role) || !input.about.trim()) return null;
   const id = newJobId(); const now = new Date();
   const everyHours = input.everyHours ?? 3; const dailyCap = input.dailyCap ?? 3;
-  db.insert(personalWatches).values({ id, personId, source: input.source, about: input.about.trim(), from: input.from, status: "active", createdAt: now.toISOString(), nextCheckAt: new Date(now.getTime() + everyHours * HOUR).toISOString(), authNoticeSentAt: null, notices: [], title: input.title?.trim() || null, whatToCheck: input.whatToCheck?.trim() || null, everyHours, dailyCap }).run();
+  db.insert(personalWatches).values({ id, personId, source: input.source, about: input.about.trim(), from: input.from, status: "active", createdAt: now.toISOString(), nextCheckAt: new Date(now.getTime() + everyHours * HOUR).toISOString(), authNoticeSentAt: null, notices: [], title: input.title?.trim() || null, whatToCheck: input.whatToCheck?.trim() || null, everyHours, dailyCap, companionId: carriedCompanionId(personId, input.companionId) }).run();
   return id;
 }
 export function listPersonalWatches(personId: string) { return db.select().from(personalWatches).where(eq(personalWatches.personId, personId)).all(); }
@@ -77,7 +78,7 @@ export async function checkDuePersonalWatches(deps: PersonalWatchReadDeps = {}):
       for (const finding of findings) {
         const sent = watch.notices.map((entry) => ({ watchId: watch.id, finding: entry.finding, at: entry.at }));
         if (!watchNoticeAllowed({ now: now.getTime(), dailyCap: watch.dailyCap, sent, watchId: watch.id, finding })) continue;
-        await (deps.notify ?? trigger)("personal_watch.found", { finding: finding.split("|").slice(1).join(", ") }, { personId: person.id, repeatKey: `${watch.id}:${finding}` });
+        await (deps.notify ?? trigger)("personal_watch.found", { finding: finding.split("|").slice(1).join(", ") }, { personId: person.id, repeatKey: `${watch.id}:${finding}`, senderCompanionId: watch.companionId });
         watch.notices.push({ finding, at: now.toISOString() });
         break;
       }
@@ -86,7 +87,7 @@ export async function checkDuePersonalWatches(deps: PersonalWatchReadDeps = {}):
       const auth = watch.source === "mail" ? error instanceof MailError && error.kind === "not_connected" : error instanceof CalendarError && error.kind === "not_connected";
       if (auth) {
         db.update(personalWatches).set({ status: "stopped", authNoticeSentAt: now.toISOString() }).where(eq(personalWatches.id, watch.id)).run();
-        if (watch.authNoticeSentAt === null) await (deps.notify ?? trigger)("personal_watch.auth", {}, { personId: person.id, repeatKey: `${watch.id}:auth` });
+        if (watch.authNoticeSentAt === null) await (deps.notify ?? trigger)("personal_watch.auth", {}, { personId: person.id, repeatKey: `${watch.id}:auth`, senderCompanionId: watch.companionId });
       } else {
         db.update(personalWatches).set({ nextCheckAt: new Date(now.getTime() + watch.everyHours * HOUR).toISOString() }).where(eq(personalWatches.id, watch.id)).run();
       }

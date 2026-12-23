@@ -51,7 +51,7 @@ import { childQuietTime } from "@/lib/childRest";
 import { renderNotification, renderNotificationFor } from "@/lib/i18nServer";
 import type { Result } from "@/lib/result";
 import { isOwnerOrAdmin } from "@/lib/access";
-import { notificationCompanionFor } from "@/lib/notificationCompanion";
+import { notificationCompanionFor, notificationSenderById } from "@/lib/notificationCompanion";
 import { unpromptedAllowed, type UnpromptedKind } from "@/lib/unpromptedDial";
 import { UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeys";
 import { sendClosedPush, pruneClosedPushDevices } from "@/lib/closedBrowserPush";
@@ -181,6 +181,8 @@ export interface TriggerOptions {
    * actually mute a sender of - today, only shares.ts's own two callers
    * ever pass it. */
   mutedSenderId?: string;
+  /** COMP-03: the companion a task's notice is sent as (sender identity only, never voice text). A companion that is gone falls back to the usual sender. */
+  senderCompanionId?: string | null;
 }
 
 /** NOTIFY-SHARE-02's one settings key (settings/notificationKeys.ts):
@@ -343,6 +345,7 @@ async function deliver(type: NotificationType, recipient: PersonRow, text: strin
         subjectJobId: opts.subjectJobId ?? null,
         memoryIds: opts.memoryIds ? JSON.stringify(opts.memoryIds) : null,
         repeatKey: opts.repeatKey ?? null,
+        senderCompanionId: opts.senderCompanionId ?? null,
       })
       .run();
     // Closed browser alerts are a bodyless opt-in relay. The service worker
@@ -461,8 +464,10 @@ function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDe
   const recipient = type?.audience === "person"
     ? db.select().from(people).where(and(eq(people.id, row.recipientId), isNull(people.deletedAt))).get() as PersonRow | undefined
     : undefined;
+  const carried = recipient && row.senderCompanionId ? notificationSenderById(row.senderCompanionId) : null;
   const companion = recipient ? notificationCompanionFor(recipient) : null;
-  const sender = companion ? { name: assistantNameFor(recipient!.id) ?? companion.display_name, companion_id: companion.id } : null;
+  const sender = carried ? { name: carried.display_name, companion_id: carried.id }
+    : companion ? { name: assistantNameFor(recipient!.id) ?? companion.display_name, companion_id: companion.id } : null;
   return {
     id: row.id,
     typeId: row.typeId,

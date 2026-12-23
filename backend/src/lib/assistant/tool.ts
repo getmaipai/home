@@ -286,13 +286,13 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
     case "watch_words": {
       const parsed = parseWatchSentence(args.text ?? "");
       if (!parsed) return fail("I could not understand that watch request");
-      const id = addPersonalWatch(actor.id, parsed);
+      const id = addPersonalWatch(actor.id, { ...parsed, companionId });
       return id ? `Saved personal watch ${id} for ${parsed.source} about ${parsed.about}. Say status to list it, or ask me to stop that personal watch.` : fail("personal watches are for adults");
     }
     case "watch_create": {
       const draft = watchDraftOf(args);
       if (!draft) return fail("that watch is not complete");
-      const id = addPersonalWatch(actor.id, { source: draft.source, about: draft.about, from: draft.from, title: draft.title, whatToCheck: draft.what_to_check, everyHours: draft.every_hours, dailyCap: draft.daily_cap });
+      const id = addPersonalWatch(actor.id, { source: draft.source, about: draft.about, from: draft.from, title: draft.title, whatToCheck: draft.what_to_check, everyHours: draft.every_hours, dailyCap: draft.daily_cap, companionId });
       return id ? `Saved watch ${id}: ${draft.title}. It checks every ${draft.every_hours} hours during the day. Say status to list it.` : fail("personal watches are for adults");
     }
     case "tracker_list": {

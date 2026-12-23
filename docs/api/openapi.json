@@ -63350,6 +63350,10 @@
                       "last_notice_at": {
                         "type": "string",
                         "nullable": true
+                      },
+                      "companion_id": {
+                        "type": "string",
+                        "nullable": true
                       }
                     },
                     "required": [
@@ -63363,7 +63367,8 @@
                       "every_hours",
                       "daily_cap",
                       "last_checked_at",
-                      "last_notice_at"
+                      "last_notice_at",
+                      "companion_id"
                     ]
                   }
                 }

@@ -18,7 +18,9 @@ import { isBundledSynthId, getHouseholdCompanion, householdCompanionAuthorId, li
 import type { PersonRow } from "@/types";
 import { readLook } from "@/lib/companionLook";
 import { getDeviceSettingValue } from "@/lib/settings";
-import { registerNotificationCompanionResolver } from "@/lib/notificationCompanion";
+import { registerNotificationCompanionResolver, registerNotificationSenderResolver } from "@/lib/notificationCompanion";
+import { LIVE_PERSONA_IDS } from "@/lib/personaIds";
+import { registerTaskCompanionCheck } from "@/lib/taskCompanion";
 
 const FORMALITY: Record<Persona["formality"], string> = {
   casual: "Talks like a friend.",
@@ -108,6 +110,15 @@ export function registerCompanionNotificationResolver(): void {
   registerNotificationCompanionResolver((person) => {
     const persona = resolvePersona(currentCompanionId(person));
     return { id: persona.id, display_name: persona.display_name };
+  });
+  registerTaskCompanionCheck((person, companionId) => {
+    const persona = resolvePersona(companionId);
+    return persona.id === companionId && mayUseCompanion(person, persona);
+  });
+  registerNotificationSenderResolver((companionId) => {
+    if (!LIVE_PERSONA_IDS.has(companionId)) return null;
+    const persona = resolvePersona(companionId);
+    return persona.id === companionId ? { id: persona.id, display_name: persona.display_name } : null;
   });
 }
 

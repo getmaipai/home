@@ -1436,6 +1436,8 @@ export const notificationDeliveries = sqliteTable("notification_deliveries", {
   // I18N-B1: the values (JSON object of strings) the typed notification was built from; `text` stays the English line.
   // Null on rows written before this column: the bell and the channels show their `text` as it is.
   values: text("values_json"),
+  // COMP-03: the companion a task's notice is sent as (sender identity only); null for every other notice.
+  senderCompanionId: text("sender_companion_id"),
 }, (table) => [uniqueIndex("notification_deliveries_repeat_key_idx").on(table.typeId, table.recipientId, table.repeatKey)]);
 
 export const notificationHolds = sqliteTable("notification_holds", {
@@ -3431,6 +3433,8 @@ export const personalWatches = sqliteTable("personal_watches", {
   everyHours: integer("every_hours").notNull().default(3),
   dailyCap: integer("daily_cap").notNull().default(3),
   lastCheckedAt: text("last_checked_at"),
+  // COMP-03: the companion active in the chat turn that made this watch; null when none (a deleted one reads as none).
+  companionId: text("companion_id"),
 }, (table) => [index("personal_watches_person_idx").on(table.personId), index("personal_watches_due_idx").on(table.status, table.nextCheckAt)]);
 
 /** INBOUND-TELEGRAM-01: a Telegram account one adult linked to their own profile (the numeric id only). Never synced. */

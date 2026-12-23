@@ -1,5 +1,6 @@
 // PRICEWATCH-01: a page one adult asked Home to check. The page is fetched plainly (no browser, no model, no account), the price is
 // the one the page states about itself (readPrice.ts), and the comparison is arithmetic on the person's own number. Nothing is bought.
+import { carriedCompanionId } from "@/lib/taskCompanion";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { people, priceWatches } from "@/db/schema";
@@ -65,15 +66,15 @@ export async function checkWatch(row: WatchRow, read: PageReader = fetchPage, no
   const next = { ...row, currency, failures, status, observations: [...row.observations, seen].slice(-30), hlc: nextHlc() };
   db.update(priceWatches).set({ currency, failures, status, observations: next.observations, hlc: next.hlc }).where(and(eq(priceWatches.id, row.id), isNull(priceWatches.deletedAt))).run();
   const label = row.label ?? new URL(row.url).hostname;
-  if (status === "reached" && row.status !== "reached") await trigger("watch.triggered", { label, price: `${currency ? `${currency} ` : ""}${seen.price}` }, { personId: row.personId });
-  if (status === "stuck" && row.status !== "stuck") await trigger("watch.stuck", { label }, { personId: row.personId });
+  if (status === "reached" && row.status !== "reached") await trigger("watch.triggered", { label, price: `${currency ? `${currency} ` : ""}${seen.price}` }, { personId: row.personId, senderCompanionId: row.companionId });
+  if (status === "stuck" && row.status !== "stuck") await trigger("watch.stuck", { label }, { personId: row.personId, senderCompanionId: row.companionId });
   return next;
 }
 
 export async function createWatch(personId: string, input: { url: string; below: number; label?: string }, read: PageReader = fetchPage, companionId: string | null = null): Promise<WatchRow | "full" | "refused"> {
   if (!isAdultRole(db.select().from(people).where(eq(people.id, personId)).get()?.role ?? "")) return "refused";
   if (listWatches(personId).length >= MAX_WATCHES) return "full";
-  const row: WatchRow = { id: newPriceWatchId(), personId, url: input.url, label: input.label ?? null, below: input.below, currency: null, status: "confirming", failures: 0, observations: [], createdAt: new Date().toISOString(), deletedAt: null, provenance: "home", hlc: nextHlc(), companionId, pausedAt: null };
+  const row: WatchRow = { id: newPriceWatchId(), personId, url: input.url, label: input.label ?? null, below: input.below, currency: null, status: "confirming", failures: 0, observations: [], createdAt: new Date().toISOString(), deletedAt: null, provenance: "home", hlc: nextHlc(), companionId: carriedCompanionId(personId, companionId), pausedAt: null };
   db.insert(priceWatches).values(row).run();
   return checkWatch(row, read);
 }

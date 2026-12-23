@@ -208,5 +208,5 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
     } catch { /* the chat still holds the reply */ }
   }
   // The result is told in fixed words; the reply itself stays in its own chat, which the alert opens (rule 6a).
-  await trigger("task.finished", {}, { personId: person.id, ...(result.kind === "immediate" ? { subjectTurnId: result.value.turn_id } : {}) });
+  await trigger("task.finished", {}, { personId: person.id, senderCompanionId: row.companionId, ...(result.kind === "immediate" ? { subjectTurnId: result.value.turn_id } : {}) });
 }
