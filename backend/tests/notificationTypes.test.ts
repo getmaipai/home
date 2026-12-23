@@ -29,7 +29,7 @@ test("repairs.still_open is the declared adult reminder type", () => {
 
 test("host guard restart notice has the admin time-sensitive shape", () => {
   expect(getNotificationType("host-guard-restarted")).toEqual({
-    id: "host-guard-restarted", link: null, level: "time_sensitive", audience: "admins", template: "{text}", configurable: true,
+    id: "host-guard-restarted", link: null, noLinkReason: "The line states the restart in full; there is no screen showing host guard events.", level: "time_sensitive", audience: "admins", template: "{text}", configurable: true,
     defaultChannels: ["in_app"], toast: true,
   });
 });

@@ -23,6 +23,8 @@ export interface NotificationType {
   id: string;
   /** In-app destination. `null` explicitly means this notice has no result to open. */
   link: string | null;
+  /** Required when `link` is null: why no screen shows the thing this notice names (tests/noticeLinks.test.ts enforces 20+ characters). */
+  noLinkReason?: string;
   level: NotificationLevel;
   audience: NotificationAudience;
   /** `{var}` placeholders, filled in by lib/notifications.ts's trigger(). */
@@ -66,19 +68,19 @@ function isDeliveredChannel(channel: string): channel is NotificationChannel {
 // off the household's own history of what happened, not just muting a
 // ping. Every type - configurable or not - always gets it.
 export const NOTIFICATION_TYPES: readonly NotificationType[] = [
-  { id: "camera.alert", link: null, level: "time_sensitive", audience: "person", template: "{text}", configurable: true, defaultChannels: ["in_app"], toast: true },
-  { id: "house.sound_event", link: null, level: "passive", audience: "adults", template: "{device} heard something.", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
+  { id: "camera.alert", link: null, noLinkReason: "No screen lists camera events; showing one would expose a person's activity to whoever opens it (rule 6a), so the line itself says what was seen.", level: "time_sensitive", audience: "person", template: "{text}", configurable: true, defaultChannels: ["in_app"], toast: true },
+  { id: "house.sound_event", link: null, noLinkReason: "No screen lists sound events; the house page only controls lights and switches, and an event list would expose activity (rule 6a).", level: "passive", audience: "adults", template: "{device} heard something.", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
   // Rule A5: the safety notice carries no class and no label, and rings through quiet hours.
-  { id: "house.sound_event_alarm", link: null, level: "time_sensitive", audience: "adults", template: "Something may be wrong, check the room.", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
+  { id: "house.sound_event_alarm", link: null, noLinkReason: "The alarm line is the whole message; no screen shows sound events and an event list would expose activity (rule 6a).", level: "time_sensitive", audience: "adults", template: "Something may be wrong, check the room.", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
   // PERCEPT-37 (rules I15 and I16): what a sensor Home Assistant already reports says. The text arrives ready-made from lib/careNotices.ts.
-  { id: "house.care_sensor", link: null, level: "time_sensitive", audience: "adults", template: "{text}", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
-  { id: "house.person_seen", link: null, level: "time_sensitive", audience: "adults", template: "{text}", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
+  { id: "house.care_sensor", link: null, noLinkReason: "The notice text carries the reading; no screen lists care sensor events and one would expose activity (rule 6a).", level: "time_sensitive", audience: "adults", template: "{text}", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
+  { id: "house.person_seen", link: null, noLinkReason: "The notice text says who was seen; no screen lists sightings and one would expose a person's activity (rule 6a).", level: "time_sensitive", audience: "adults", template: "{text}", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
   { id: "storage.disk_warning", link: "/settings/backups?tab=storage", level: "passive", audience: "admins", template: "{title}", configurable: false, defaultChannels: ["in_app"], toast: true },
   // INITIATIVE-01: a robot offer nobody answered in time lands here once, so the item is not lost.
   // The body never carries the prepared text, only the plain line the robot would have said.
   {
     id: "robot.offer_missed",
-    link: null,
+    link: null, noLinkReason: "The line is the whole message; there is no screen holding missed offers.",
     level: "passive",
     audience: "person",
     template: "{line}",
@@ -86,11 +88,11 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
     defaultChannels: ["in_app"],
     toast: false,
   },
-  { id: "robot.battery_low", link: null, level: "passive", audience: "person", template: "{robot}'s battery is low. Plug it in.", configurable: false, defaultChannels: ["in_app"], toast: false },
-  { id: "robot.notice", link: null, level: "passive", audience: "person", template: "{robot} has something to tell you.", configurable: false, defaultChannels: ["in_app"], toast: false },
+  { id: "robot.battery_low", link: "/settings/apps?tab=robot", level: "passive", audience: "person", template: "{robot}'s battery is low. Plug it in.", configurable: false, defaultChannels: ["in_app"], toast: false },
+  { id: "robot.notice", link: "/settings/apps?tab=robot", level: "passive", audience: "person", template: "{robot} has something to tell you.", configurable: false, defaultChannels: ["in_app"], toast: false },
   {
     id: "robot.offline",
-    link: null,
+    link: null, noLinkReason: "The line names the robot and its offline time; no screen has a per-robot status to open.",
     level: "passive",
     audience: "admins",
     template: "{name} has been offline for 10 minutes.",
@@ -110,7 +112,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   },
   {
     id: "engines.chat_engine_changed",
-    link: null,
+    link: null, noLinkReason: "The line states the change in full; there is no screen history of these switches.",
     level: "passive",
     audience: "admins",
     template: "Chat was switched from {from} to {to} with an assistant key.",
@@ -120,7 +122,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   },
   {
     id: "safety.alarm",
-    link: null,
+    link: null, noLinkReason: "The alarm line is the whole message and must not point at a screen listing a person's activity (rule 6a).",
     level: "immediate",
     audience: "adults",
     template: "Safety alarm: {kind} in {area}.",
@@ -130,7 +132,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   },
   {
     id: "safety.alarm_dismissed",
-    link: null,
+    link: null, noLinkReason: "The line states the hold in full; no screen lists dismissed alarms and one would expose activity (rule 6a).",
     level: "passive",
     audience: "adults",
     template: "The safety alarm in {area} was held for 15 minutes.",
@@ -149,7 +151,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // conversation is exactly that.
   {
     id: "safety.flagged_turn",
-    link: null,
+    link: null, noLinkReason: "A flagged conversation is never opened from a notice; admins cannot read a person's chat details (rule 6a).",
     level: "immediate",
     audience: "adults",
     template: "{childName}'s conversation was flagged ({categories}) and may need your attention.",
@@ -162,7 +164,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // prompt, the image or the verdict; the details are one log line with a hash of the prompt.
   {
     id: "safety.picture_withheld",
-    link: null,
+    link: null, noLinkReason: "Nothing was shown or kept, so there is no result to open (rule 6a).",
     level: "immediate",
     audience: "adults",
     template: "The safety check stopped a {kind} that {personName} asked for. Nothing was shown and nothing was kept.",
@@ -177,7 +179,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // the safety result.
   {
     id: "child.worrying_conversation",
-    link: null,
+    link: null, noLinkReason: "The conversation stays private to the child (rule 6a), so the notice points at no screen.",
     level: "time_sensitive",
     audience: "adults",
     template: "{childName} had a conversation that seemed to weigh on them. A check-in may help.",
@@ -210,7 +212,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // Status page carry the rest.
   {
     id: "stack.engine_healed",
-    link: null,
+    link: null, noLinkReason: "The line states what was repaired in full; there is no screen history of repairs.",
     level: "passive",
     audience: "admins",
     template: "{text}",
@@ -220,7 +222,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   },
   {
     id: "stack.restarting",
-    link: null,
+    link: null, noLinkReason: "The line states the restart in full; there is no screen showing restart events.",
     level: "time_sensitive",
     audience: "admins",
     template: "{text}",
@@ -230,7 +232,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   },
   {
     id: "host-guard-restarted",
-    link: null,
+    link: null, noLinkReason: "The line states the restart in full; there is no screen showing host guard events.",
     level: "time_sensitive",
     audience: "admins",
     template: "{text}",
@@ -245,7 +247,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // or passive" posture the org doc asks for.
   {
     id: "media_time_up",
-    link: null,
+    link: null, noLinkReason: "The line says what happened; the person's screen time limit is changed from the household settings the admin already knows.",
     level: "passive",
     audience: "admins",
     template: "{name}'s daily screen time ran out. You can add more minutes for today.",
@@ -353,7 +355,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // it's a record of something that happened on its own.
   {
     id: "person.band_changed",
-    link: null,
+    link: null, noLinkReason: "The line states the automatic change in full; there is no screen history of band changes.",
     level: "passive",
     audience: "adults",
     template: "{displayName} is now old enough to be a {newRole} - their profile band updated automatically.",
@@ -370,7 +372,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // person.band_changed above.
   {
     id: "person.adult_band_held_needs_secret",
-    link: null,
+    link: null, noLinkReason: "The line says what to set up; the profile step is reached from the person's own sign-in settings, not one fixed screen.",
     level: "time_sensitive",
     audience: "adults",
     template: "{displayName} is old enough to be an adult, but needs a PIN, password, or passkey set before they can be promoted.",
@@ -475,7 +477,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   },
   {
     id: "engines.problem",
-    link: null,
+    link: null, noLinkReason: "The line carries the problem and its fix in full; no single screen matches every kind of problem.",
     level: "time_sensitive",
     audience: "adults",
     template: "Problem: {title}. {fix}",
@@ -538,7 +540,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   { id: "mail.reply_arrived", link: "/chat", level: "passive", audience: "person", template: "A reply came in to a message you sent.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // CALENDAR-CLASH: two timed events on this person's calendar overlap. Fixed words, no title, person or time (rule 6a); the
   // details live in the person's own calendar. `time_sensitive`: a clash is something to resolve soon, not a record for later.
-  { id: "calendar.clash", link: null, level: "time_sensitive", audience: "person", template: "Two things on your calendar overlap.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  { id: "calendar.clash", link: "/", level: "time_sensitive", audience: "person", template: "Two things on your calendar overlap.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // W3-B part 1: a scheduled mail check stopped working, so its owner is told what to do about it
   // (lib/accounts/proactiveScheduler.ts). Same posture as coding.needs_you: `time_sensitive`, `person`
   // audience, in-app only, and `configurable: true` like coding.needs_you itself (the `notifications.<id>.telegram`
@@ -548,7 +550,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   { id: "proactive.check_failed", link: "/settings/profile", level: "time_sensitive", audience: "person", template: "Home could not check {mailbox}. Open Settings, then Accounts, and sign in to it again.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // TIER-LEASE-04 (docs/design/tier-lease-2026-11-22.md sections 5 and 6, S6): the one away-notification of the shared tier lease: the holder was released for a waiting job while on
   // another page. Kinds only, no person, title or id (rule 6a); the notice line (backend/src/lib/tierLeaseCopy.ts) says the same words when they are back on the page.
-  { id: "tier_lease.released", link: null, level: "passive", audience: "person", template: "Max was released so a waiting job could run. It switches back when you type.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  { id: "tier_lease.released", link: null, noLinkReason: "The same words show on the page the person is on when they return; there is no separate screen for a released lease.", level: "passive", audience: "person", template: "Max was released so a waiting job could run. It switches back when you type.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "coding.workspace_expiring", link: "/apps/code", level: "time_sensitive", audience: "person", template: "A deleted coding session will be removed soon. Restore it from Trash to keep it.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // The design record's own "a failed step fails honestly... offers
   // retry" - the notification side of that: the person is told it didn't
