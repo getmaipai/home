@@ -1575,6 +1575,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/personaIds.ts` | LIVE_PERSONA_IDS, STARTING_PERSONA_ID |
 | `backend/src/lib/personaJudge.ts` | judgePersonaConsistency |
 | `backend/src/lib/personalWatches.ts` | addPersonalWatch, listPersonalWatches, removePersonalWatch, pausePersonalWatch, updatePersonalWatch, lastNoticeAt |
+| `backend/src/lib/phrasingRing.ts` | RING_SIZE, SAME_BUILD_AT, AVOID_OPENERS, openerOf, openerConflict, skeletonOf |
 | `backend/src/lib/picturedRegions.ts` | parseBoxes, __setPicturedForTests, maskPictured |
 | `backend/src/lib/pictures/adapters.ts` | __resetAdapterCacheForTests, dropAdapterCache, allAdapters, adaptersFor, setAdapterEnabled, forgetAdapterPref |
 | `backend/src/lib/pictures/ageCheck.ts` | minorRefusalLine, uncheckedRefusalLine, VERDICT_SCHEMA, AGE_CHECK_SYSTEM_PROMPT, parseVerdict, MIN_ADULT_CONFIDENCE |
@@ -1640,7 +1641,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/proactive/inputs.ts` | nearestRobot, sceneInputFor, settingsInputFor, ownerOf |
 | `backend/src/lib/proactive/ledger.ts` | recordSaid, ledgerFor, householdLedgerFor, acknowledge, dismissItem, recentOpeners |
 | `backend/src/lib/proactive/personState.ts` | readState |
-| `backend/src/lib/proactive/phrasing.ts` | INTENT_GUIDE, pickIntent, openerOf, OPENER_MEMORY, openerConflict, SAFETY_LINE_BANK |
+| `backend/src/lib/proactive/phrasing.ts` | INTENT_GUIDE, pickIntent, OPENER_MEMORY, SAFETY_LINE_BANK, safetyLine, MIN_WORDS |
 | `backend/src/lib/proactive/precursor.ts` | LOOK_BACK_WAIT_MS, PRECURSOR_BEAT_MS, pickPrecursor, PRECURSOR_GUIDE |
 | `backend/src/lib/proactive/propose.ts` | WAKE_SETTLE_MS, __setProposeSleepForTests, proactiveCounts, __resetProactiveCountsForTests, propose, acknowledgeItem |
 | `backend/src/lib/proactive/stateGate.ts` | STATE_REMARKS_ALLOWED |
@@ -1697,6 +1698,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/researchReportText.ts` | researchReportText |
 | `backend/src/lib/resourceDay.ts` | describeResourceDay, readResourceDay |
 | `backend/src/lib/resourceGovernor.ts` | __setGovernorTuningForTestsOnly, __resetGovernorTuningForTests, __stopAllGovernorsForTests, systemAvailableBytes, startResourceGovernor |
+| `backend/src/lib/responseShape.ts` | OLD_LOOK_S, REACTION_WINDOW, lengthTargetFor, detailBudgetFor, shapeFor, shapeHistory |
 | `backend/src/lib/restoreStaging.ts` | RestoreRefused, pendingRestore, cancelPendingRestore, moveDbSet, dbSetExists, partialMoveInProgress |
 | `backend/src/lib/result.ts` | refusal, refusalBody, conflictStatus |
 | `backend/src/lib/retrieval/articleClean.ts` | isPromoText, cleanArticleDocument |
@@ -1782,6 +1784,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/sayEvidence.ts` | sayFields |
 | `backend/src/lib/scene.ts` | SCENE_TTL, weatherCacheLease, getWeatherCue, setWeatherCue, setWeatherFailure, dropWeatherCue |
 | `backend/src/lib/sceneAutoStates.ts` | mediaPlaying, setCallInProgress, callInProgress, soundThresholdFor, offersAllowed, notableToNotificationOnly |
+| `backend/src/lib/sceneDigest.ts` | CHANGED_FOR_MS, __resetDigestForTests, digestFor, pickOneFact, markMentioned |
 | `backend/src/lib/scenePromptParsing.ts` | SCENE_OPTIONAL_LINES, hasWeatherAlertLine, removeFirstWeatherAlertLine, findPeopleHereLine, isHomeAssistantEntityId, replaceSpeakerLine |
 | `backend/src/lib/sceneSuppression.ts` | dismiss, isSuppressed, shouldReAlert, resume, listActive, weatherAlertDismissal |
 | `backend/src/lib/sceneTool.ts` | SCENE_TOOL_ID, sceneToolStreamArgs, cleanSceneLabel, sceneObservations, runSceneTool |
@@ -2058,6 +2061,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/warmup.ts` | turnWarmupPrompt, turnWarmupRequest |
 | `backend/src/lib/turnMachine/whisperLine.ts` | WHISPER_LINE, WHISPER_MODE_LINE, whisperLineFor |
 | `backend/src/lib/turnRequest.ts` | evidenceSchema, presentSchema, askAnswerSchema, parseTurnExtras, parseSourceDirection, turnRequestSchema |
+| `backend/src/lib/turnShape.ts` | buildTurnShape |
 | `backend/src/lib/turnShared.ts` | validateTurnInput, judgeStatusAtInsert, deriveCrisisResources, identityLine, PRIVACY_SENTENCE, PHOTO_IDENTITY_SENTENCE |
 | `backend/src/lib/turnSignal.ts` | adviceOf, EVERYDAY_IMPERATIVES, carriesNoTask, COMMAND_CONFIDENCE, fallbackSignal, classifyTurnSignal |
 | `backend/src/lib/turnStats.ts` | firstTokenFromGenerations, buildTurnStats |
