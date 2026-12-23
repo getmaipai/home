@@ -1417,11 +1417,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/notes/tools.ts` | NOTES_TOOL_IDS, NOTES_TOOL_ID, notesToolsFor, commit, disclosureOf, titleValue |
 | `backend/src/lib/notes/vault.ts` | setNotesDataRootForTests, vaultPath, resolveVaultPath, vaultRoot, ensureVault, ensureVaultRepo |
 | `backend/src/lib/notes/watcher.ts` | startNotesWatcher |
+| `backend/src/lib/noticeReadAloud.ts` | READ_ALOUD_KEY, READ_ALOUD_MAX_WORDS, READ_ALOUD_PER_WINDOW, READ_ALOUD_WINDOW_MS, __setNoticeSpeakerForTests, readAloudText |
 | `backend/src/lib/notificationCompanion.ts` | registerNotificationCompanionResolver, notificationCompanionFor |
 | `backend/src/lib/notificationCopy.ts` | NOTIFICATION_COPY |
 | `backend/src/lib/notificationCopyEs.ts` | NOTIFICATION_ES |
 | `backend/src/lib/notificationTypes.ts` | NOTIFICATION_TYPES, registerPackageNotificationTypes, getNotificationType |
-| `backend/src/lib/notifications.ts` | trigger, nextMorning, quietHours, deliverHeldNotifications, notifyIfFlagged, listPending |
+| `backend/src/lib/notifications.ts` | registerNoticeSpeaker, trigger, nextMorning, quietHours, deliverHeldNotifications, notifyIfFlagged |
 | `backend/src/lib/offerAllowedAgain.ts` | offerAllowedAgain |
 | `backend/src/lib/offerDue.ts` | offerDue |
 | `backend/src/lib/offerKey.ts` | offerKey |
