@@ -14,6 +14,8 @@ User-facing routes registered by the Home shell and package page JSON files. Dyn
 | `/people` | FamilyPage | Family | Avatar, CardGrid | Household people |
 | `/people/sage` | PersonProfilePage | Family | Avatar, Tabs, Card | Person profile example |
 | `/reminders` | RemindersPage | Reminders | List, Card | Reminders |
+| `/trackers` | TrackersPage | Trackers | Table, Card | Household trackers |
+| `/notes` | NotesPage | Notes | List, Card | Notes |
 | `/apps/weather` | PackageAppPage | Weather | PackagePage, Card | Weather app |
 | `/settings/profile` | SettingsAreaPage | Settings | SettingsShell, SettingsRenderer | Settings profile |
 | `/settings/appearance` | SettingsAreaPage | Settings | SettingsShell, SettingsRenderer | Settings appearance |
@@ -934,6 +936,16 @@ Route manifest used by the scripted capture. `auth: none` means the signed-out s
   {
     "slug": "scheduled",
     "path": "/scheduled",
+    "auth": "sage"
+  },
+  {
+    "slug": "trackers",
+    "path": "/trackers",
+    "auth": "sage"
+  },
+  {
+    "slug": "notes",
+    "path": "/notes",
     "auth": "sage"
   }
 ]
