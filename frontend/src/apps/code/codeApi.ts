@@ -173,6 +173,8 @@ export const codeApi = {
   retry: (id: string) => request<{ turn_id: string; tier: CodeTier }>(`${base}/${id}/retry`, json({})),
   /** W1-F: carry on from where a stopped turn left off. */
   resume: (id: string) => request<{ turn_id: string; tier: CodeTier }>(`${base}/${id}/resume`, { method: "POST" }),
+  /** Rule 12 step 11: the chat (conversation) that holds this session, for the old /apps/code links. */
+  conversation: (id: string) => request<{ conversation_id: string }>(`${base}/${id}/conversation`),
   opened: (id: string) => request<CodeSession>(`${base}/${id}/opened`, json({})),
   /** Delete moves the session to the household Trash; restore is the Trash's own route (the Undo on the toast). */
   remove: (id: string) => request<{ ok: true }>(`${base}/${id}`, { method: "DELETE" }),

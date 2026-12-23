@@ -10,6 +10,7 @@
   "chat.companion_tone",
   "coding.companion_tone",
   "coding.deletion_follows_conversation",
+  "coding.legacy_redirect",
   "coding.person.terminal",
   "coding.transcript_shadow",
   "companions.preview_shells",

@@ -357,6 +357,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/ChatWorkspaceControls.tsx` | ChatWorkspaceControls |
 | `frontend/src/shell/ChatWorkspaceQueue.tsx` | ChatWorkspaceQueue |
 | `frontend/src/shell/ChatWorkspaceTabs.tsx` | ChatWorkspaceTabs |
+| `frontend/src/shell/CodeRoute.tsx` | CodeRoute, CodeMovedNotice |
 | `frontend/src/shell/CompanionMadeFiles.tsx` | CompanionMadeFiles |
 | `frontend/src/shell/CueMotion.tsx` | CueMotion |
 | `frontend/src/shell/GlobalMiniPlayer.tsx` | onPlayPageOf, useFullPlayerOnPage, GlobalMiniPlayer |

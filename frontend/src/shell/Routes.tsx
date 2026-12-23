@@ -64,6 +64,7 @@ import { companionJobSignals } from "@/shell/companionJobSignals";
 import { AmbientRingProvider, ambientRingFromWake, effectiveAmbientRing, AMBIENT_DONE_CLEARED_EVENT, type AmbientRing, type AmbientWakeIndicator } from "@/shell/ambientRing";
 import { ChatAvailabilityContext, useChatAvailability } from "@/apps/chat/useChatAvailability";
 import { RailProfile } from "@/shell/RailProfile";
+import { CodeMovedNotice, CodeRoute } from "@/shell/CodeRoute";
 import { IncomingCall } from "@/shell/IncomingCall";
 import { BrowserAlerts } from "@/shell/BrowserAlerts";
 import { AlarmRinger } from "@/shell/AlarmRinger";
@@ -669,6 +670,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
         { to: "/files", icon: "folder", label: i18n._({ id: "Library", message: "Library" }) },
       ]} /> : null}
       <BrowserAlerts person={person} />
+      <CodeMovedNotice />
       <IncomingCall person={person} />
       <AlarmRinger person={person} />
       {/* When ambient mode is off, keep the docked launcher here; moving it to the top right is a later slice. */}
@@ -768,7 +770,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
           <Route path="apps/image/character-sheet" element={<LegacyImageCastRedirect page="character-sheet" />} />
           <Route path="apps/audio/like-this" element={<Suspense fallback={<RouteFallback variant="list" />}><MusicLikeThisPage person={person} /></Suspense>} />
           <Route path="apps/news/discuss" element={<Suspense fallback={<RouteFallback variant="list" />}><NewsDiscussPage person={person} /></Suspense>} />
-          <Route path="apps/code/*" element={<Suspense fallback={<RouteFallback variant="list" />}><CodePage /></Suspense>} />
+          <Route path="apps/code/*" element={<CodeRoute legacy={<Suspense fallback={<RouteFallback variant="list" />}><CodePage /></Suspense>} />} />
           <Route path="apps/*" element={<Suspense fallback={<RouteFallback variant="list" />}><PackageAppPage person={person} tourRunner={tourRunner} /></Suspense>} />
           <Route element={<PageHeaderLayout />}>
             <Route index element={<DashboardPage person={person} />} />
