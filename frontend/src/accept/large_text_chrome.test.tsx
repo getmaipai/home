@@ -6,8 +6,12 @@ afterEach(cleanup);
 
 test("companion tabs remain reachable at large text and keep the active tab in view", async () => {
   const scrolled: string[] = [];
+  // Both prototypes: another suite can leave an own copy on HTMLElement.prototype that would hide a patch on Element.prototype.
   const original = Element.prototype.scrollIntoView;
-  Element.prototype.scrollIntoView = function scroll(this: Element) { scrolled.push(this.textContent ?? ""); };
+  const originalHtml = HTMLElement.prototype.scrollIntoView;
+  const spy = function scroll(this: Element) { scrolled.push(this.textContent ?? ""); };
+  Element.prototype.scrollIntoView = spy;
+  HTMLElement.prototype.scrollIntoView = spy;
   try {
   const view = render(<RightPane
     open
@@ -39,5 +43,5 @@ test("companion tabs remain reachable at large text and keep the active tab in v
   expect(tabs.scrollLeft).toBeGreaterThanOrEqual(0);
   expect(tabs.scrollWidth).toBeGreaterThanOrEqual(tabs.clientWidth);
   expect(scrolled).toContain("Customize");
-  } finally { Element.prototype.scrollIntoView = original; }
+  } finally { Element.prototype.scrollIntoView = original; HTMLElement.prototype.scrollIntoView = originalHtml; }
 });

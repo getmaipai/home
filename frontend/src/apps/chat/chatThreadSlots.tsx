@@ -1011,7 +1011,7 @@ export function MessageFooterExtra() {
       {stoppedRun ? <StoppedRun {...stoppedRun} /> : null}
       {crisisSupport ? <GuardrailNotice tone="support" title={crisisSupport.title} explanation={crisisSupport.text} actions={crisisSupport.actions} alternatives={[]} /> : null}
       {feedbackForm ? <FeedbackDialog {...feedbackForm} /> : null}
-      {quickReply ? <QuickConfirm {...quickReply} /> : null}
+      {quickReply ? <QuickConfirm {...quickReply} hideMessage /> : null}
     </>
   );
 }

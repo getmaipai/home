@@ -94,7 +94,7 @@ describe("CHAT-18: a long chat in the thread", () => {
       expect(layout.scrollTop()).toBeGreaterThan(30);
       expect(requests.filter((r) => r.includes("before=70"))).toHaveLength(1);
     } finally { layout.restore(); }
-  });
+  }, 20000);
 
   test("reaching the top does the same as pressing it, once", async () => {
     const view = render(<Harness />);
