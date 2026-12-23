@@ -45,6 +45,7 @@ import { listIssues, resolveIssue } from "@/lib/issues";
 import { cachedInstallStatus } from "@/lib/installStatus";
 import { cachedRoleHealth } from "@/lib/roleHealth";
 import { listBackups } from "@/lib/backup";
+import { backupCardState } from "@/lib/backupFreshness";
 import { SetupState } from "@maipai/spec/gen/ts/setup-state.js";
 import { setupState as setupStateTable } from "@/db/schema";
 import { speakerAgeBand } from "@/lib/ageBand";
@@ -117,6 +118,12 @@ const ATTENTION_COPY = {
   repairsOpen: /*i18n*/ { id: "settings.attention.repairs.open", message: "Open Repairs" },
   backupsEmptyTitle: /*i18n*/ { id: "settings.attention.backups.empty.title", message: "No backups yet." },
   backupsEmptyLine: /*i18n*/ { id: "settings.attention.backups.empty.line", message: "If this computer breaks, your family has nothing to restore." },
+  backupCardNoneTitle: /*i18n*/ { id: "settings.attention.backup_card.none.title", message: "Your backups are only on this computer." },
+  backupCardNoneLine: /*i18n*/ { id: "settings.attention.backup_card.none.line", message: "If this computer is lost, your people, chats and memories are lost too. Add a drive or another computer to keep a copy." },
+  backupCardNoneAction: /*i18n*/ { id: "settings.attention.backup_card.none.action", message: "Add a backup place" },
+  backupCardOldTitle: /*i18n*/ { id: "settings.attention.backup_card.old.title", message: "Your newest backup that is not on this computer is {days} days old." },
+  backupCardOldLine: /*i18n*/ { id: "settings.attention.backup_card.old.line", message: "Run a backup now so a recent copy is safe away from this computer." },
+  backupCardOldAction: /*i18n*/ { id: "settings.attention.backup_card.old.action", message: "Run a backup now" },
   backupsOpen: /*i18n*/ { id: "settings.attention.backups.open", message: "Set up backups" },
   backupsOne: /*i18n*/ { id: "settings.attention.backups.one", message: "1 backup" },
   backupsMany: /*i18n*/ { id: "settings.attention.backups.many", message: "{count} backups" },
@@ -171,7 +178,7 @@ settingsRoutes.openapi(attentionRoute, async (c) => {
     return issues.filter((row) => row.stillTrue).map((row) => row.issue);
   }, (issues) => {
     if (issues.length) {
-      for (const issue of issues) items.push({ id: `repair-${issue.id}`, kind: "problem", area: "advanced", title: issue.title, line: issue.detail, since: issue.created_at ?? null, action: { label: attentionCopy("repairsOpen"), href: "/repairs" } });
+      for (const issue of issues.filter((row) => !(row.source === "backup" && row.key === "freshness"))) items.push({ id: `repair-${issue.id}`, kind: "problem", area: "advanced", title: issue.title, line: issue.detail, since: issue.created_at ?? null, action: { label: attentionCopy("repairsOpen"), href: "/repairs" } });
       areas.advanced = { state: "problem", summary: issues.length === 1 ? attentionCopy("repairsOne") : attentionCopy("repairsMany", { count: issues.length }) };
     }
   });
@@ -195,6 +202,10 @@ settingsRoutes.openapi(attentionRoute, async (c) => {
   await source(() => ({ backups: listBackups(), saved: getHouseholdSettingValue("backups.emergency_kit_saved_at") }), ({ backups, saved }) => {
     if (backups.length === 0) items.push({ id: "backups-empty", kind: "missing", area: "backups", title: attentionCopy("backupsEmptyTitle"), line: attentionCopy("backupsEmptyLine"), action: { label: attentionCopy("backupsOpen"), href: "/settings/backups?tab=storage" } });
     areas.backups = { state: backups.length ? "ok" : "missing", summary: backups.length ? `${backups.length === 1 ? attentionCopy("backupsOne") : attentionCopy("backupsMany", { count: backups.length })}${saved ? attentionCopy("backupsKeySaved") : attentionCopy("backupsKeyMissing")}` : attentionCopy("backupsEmptySummary") };
+  });
+  await source(() => backupCardState(), (card) => {
+    if (card?.state === "none") items.push({ id: "backup-offmachine", kind: "missing", area: "backups", title: attentionCopy("backupCardNoneTitle"), line: attentionCopy("backupCardNoneLine"), action: { label: attentionCopy("backupCardNoneAction"), href: "/settings/backups?tab=storage" } });
+    if (card?.state === "overdue") items.push({ id: "backup-offmachine", kind: "problem", area: "backups", title: attentionCopy("backupCardOldTitle", { days: card.days }), line: attentionCopy("backupCardOldLine"), action: { label: attentionCopy("backupCardOldAction"), href: "/settings/backups?tab=storage" } });
   });
   await source(() => ({ robots: listDevicesByKind("robot"), enabled: getHouseholdSettingValue("home.robots.enabled") === true }), ({ robots, enabled }) => {
     const connected = robots.filter((robot) => Boolean(robot.lastSeenAt));

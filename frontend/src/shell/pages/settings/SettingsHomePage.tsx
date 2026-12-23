@@ -17,6 +17,7 @@ import { settingsArea } from "@/shell/pages/settings/settingsAreas";
 import { Fragment, useState } from "react";
 import { formatDate } from "@/lib/format";
 import { PageHeading } from "@/shell/PageHeading";
+import { isAttentionSnoozed, SNOOZABLE_ATTENTION_IDS, snoozeAttention } from "@/shell/pages/settings/attentionSnooze";
 
 const emptyArea: SettingsAreaDef = { id: "settings", title: "Settings", audience: { min_role: "child" }, groups: [], sections: [] };
 
@@ -27,6 +28,7 @@ export function SettingsHomePage({ person }: { person: Roster }) {
   const phone = breakpoint.under(720);
   const [query, setQuery] = useState("");
   const [showAllAttention, setShowAllAttention] = useState(false);
+  const [, setSnoozeTick] = useState(0);
   const attention = useQuery({ queryKey: ["settings-attention"], queryFn: api.settingsAttention, staleTime: 30_000 });
   const viewer: SettingsViewer = { ...baseViewer(person), role: person.role === "owner" ? "admin" : person.role };
   const area = settingsArea("settings") ?? emptyArea;
@@ -37,7 +39,7 @@ export function SettingsHomePage({ person }: { person: Roster }) {
   ] as [string, typeof visibleSections]).filter(([, sections]) => sections.length && (isOwnerOrAdminRole(person.role) || sections.some((section) => section.scope !== "household" && section.min_role !== "admin")));
   const rows = attention.data?.areas ?? {};
   const summary = attention.data;
-  const attentionItems = summary?.items ?? [];
+  const attentionItems = (summary?.items ?? []).filter((item) => !isAttentionSnoozed(item.id));
   const visibleAttentionItems = showAllAttention ? attentionItems : attentionItems.slice(0, 3);
   const hiddenAttentionCount = attentionItems.length - visibleAttentionItems.length;
   return <SettingsShell
@@ -54,9 +56,9 @@ export function SettingsHomePage({ person }: { person: Roster }) {
     <div className="flex flex-col gap-6">
       <header><p className="text-supporting text-muted-foreground">{isOwnerOrAdminRole(person.role) ? i18n._({ id: "{name}, {role} · checked just now", message: "{name}, {role} · checked just now", values: { name: person.display_name, role: person.role } }) : i18n._({ id: "{name} · checked just now", message: "{name} · checked just now", values: { name: person.display_name } })}</p></header>
       <section aria-labelledby="settings-attention" className="flex flex-col gap-2">
-        <PageHeading level={2}>{i18n._({ id: "Needs attention · {count}", message: "Needs attention · {count}", values: { count: summary?.items.length ?? 0 } })}</PageHeading>
+        <PageHeading level={2}>{i18n._({ id: "Needs attention · {count}", message: "Needs attention · {count}", values: { count: attentionItems.length } })}</PageHeading>
         <ItemGroup variant="card">
-          {attention.isLoading ? null : (summary?.items.length ?? 0) === 0
+          {attention.isLoading ? null : attentionItems.length === 0
             ? <Item size="setting"><ItemContent><ItemTitle>{i18n._({ id: "Everything is fine.", message: "Everything is fine." })}</ItemTitle><ItemDescription>{i18n._({ id: "Checked just now.", message: "Checked just now." })}</ItemDescription></ItemContent></Item>
             : visibleAttentionItems.map((item, index) => <Fragment key={item.id}>
               {index > 0 ? <ItemSeparator variant="inset" /> : null}
@@ -65,7 +67,10 @@ export function SettingsHomePage({ person }: { person: Roster }) {
                   <ItemTitle>{item.title}</ItemTitle>
                   <ItemDescription clamp={false}>{item.since ? `${item.line} · ${i18n._({ id: "Since {date}", message: "Since {date}", values: { date: formatDate(item.since, { month: "short", day: "numeric" }) } })}` : item.line}</ItemDescription>
                 </ItemContent>
-                <ItemActions><Button variant="outline" size="row" onClick={() => navigate(item.action.href)}>{item.action.label}</Button></ItemActions>
+                <ItemActions>
+                  {SNOOZABLE_ATTENTION_IDS.has(item.id) ? <Button variant="ghost" size="row" onClick={() => { snoozeAttention(item.id); setSnoozeTick((tick) => tick + 1); }}>{i18n._({ id: "Hide for a day", message: "Hide for a day" })}</Button> : null}
+                  <Button variant="outline" size="row" onClick={() => navigate(item.action.href)}>{item.action.label}</Button>
+                </ItemActions>
               </Item>
             </Fragment>)}
         </ItemGroup>

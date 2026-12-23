@@ -66,3 +66,39 @@ test("Settings home section headings use the All apps section title style", asyn
   expect(attention.className).toBe("text-section font-semibold");
   expect(group.className).toBe("text-section font-semibold");
 });
+
+const backupCard = { id: "backup-offmachine", kind: "problem" as const, area: "backups", title: "Your newest backup that is not on this computer is 9 days old.", line: "Run a backup now so a recent copy is safe away from this computer.", action: { label: "Run a backup now", href: "/settings/backups?tab=storage" } };
+
+test("the off-machine backup card shows the age and its button opens the backups page", async () => {
+  localStorage.clear();
+  const view = open("owner", { items: [backupCard], areas: {} });
+  expect(await view.findByText("Your newest backup that is not on this computer is 9 days old.")).toBeTruthy();
+  fireEvent.click(view.getByRole("button", { name: "Run a backup now" }));
+  await waitFor(() => expect(view.getByTestId("location").textContent).toBe("/settings/backups"));
+});
+
+test("Hide for a day removes the backup card and it stays hidden after a reload", async () => {
+  localStorage.clear();
+  const view = open("owner", { items: [backupCard], areas: {} });
+  fireEvent.click(await view.findByRole("button", { name: "Hide for a day" }));
+  await waitFor(() => expect(view.queryByText(backupCard.title)).toBeNull());
+  expect(view.getByText("Needs attention · 0")).toBeTruthy();
+  cleanup(); fixture?.restore(); fixture = null;
+  const again = open("owner", { items: [backupCard], areas: {} });
+  expect(await again.findByText("Everything is fine.")).toBeTruthy();
+  expect(again.queryByText(backupCard.title)).toBeNull();
+  localStorage.clear();
+});
+
+test("other attention rows have no Hide for a day button", async () => {
+  localStorage.clear();
+  const view = open("owner", { items: [{ ...backupCard, id: "search" }], areas: {} });
+  await view.findByText(backupCard.title);
+  expect(view.queryByRole("button", { name: "Hide for a day" })).toBeNull();
+});
+
+test("an empty {} attention reply renders the calm empty state", async () => {
+  fixture = mockHome({ attention: {} as never });
+  const view = renderWithQueryClient(<MemoryRouter initialEntries={["/settings"]}><Routes><Route path="settings" element={<SettingsHomePage person={makePerson("owner")} />} /></Routes></MemoryRouter>);
+  expect(await view.findByText("Everything is fine.")).toBeTruthy();
+});

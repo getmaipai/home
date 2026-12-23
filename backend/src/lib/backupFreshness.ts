@@ -4,6 +4,17 @@ import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { getSetupState } from "@/lib/setupState";
 
 export const BACKUP_STALE_HOURS = 36;
+/** The Settings overview card waits this long before it calls the newest off-machine backup overdue. */
+export const BACKUP_OVERDUE_DAYS = 7;
+
+/** What the Settings overview card shows: null when nothing is wrong or setup is not finished. */
+export function backupCardState(now = new Date()): { state: "none" } | { state: "overdue"; days: number } | null {
+  if (!getSetupState().steps.some((step) => step.id === "done" && step.status === "done")) return null;
+  const freshness = currentBackupFreshness(now);
+  if (freshness.state === "none") return { state: "none" };
+  const days = Math.floor((freshness.hoursSince ?? 0) / 24);
+  return days >= BACKUP_OVERDUE_DAYS ? { state: "overdue", days } : null;
+}
 
 export function backupFreshness(input: {
   targets: Array<{ id: string; lastSuccessAt: string | null }>;
