@@ -22,7 +22,12 @@ beforeAll(() => {
     const url = new URL(request.url);
     seen.push(url.pathname + url.search);
     if (request.headers.get("authorization") !== `Bearer ${SECRET}`) return Response.json({ error: "Unauthorized" }, { status: 401 });
-    if (url.pathname === "/api/operator/diagnose/robots") return Response.json({ robots: [rivet] });
+    // The robot's program on a computer still checks in, but the robot itself dropped off earlier.
+    const sprout = { ...rivet, device_id: "device-3", name: "Sprout", last_seen: new Date().toISOString(), offline_since: "2026-12-22T09:00:00.000Z",
+      reason_hint: "Its program is still reporting, but says the robot itself is not connected. Check that the robot is switched on and on the same network.",
+      power: { state: null, volts: null, low: null, battery_level: null }, health: { state: null, note: null }, activity: null };
+    if (url.pathname === "/api/operator/diagnose/robots") return Response.json({ robots: [rivet, sprout] });
+    if (url.pathname === "/api/operator/diagnose/robots/sprout/status") return Response.json(sprout);
     if (url.pathname === "/api/operator/diagnose/robots/rivet/status") return Response.json(rivet);
     if (url.pathname === "/api/operator/diagnose/robots/rivet/history") {
       return Response.json({ device_id: "device-1", name: "Rivet", keep_days: 30, entries: [{ at: "2026-12-22T10:02:30.000Z", kind: "offline", online: false, power: rivet.power, health: rivet.health, activity: "awake", agent_version: "0.60.0", firmware_version: null }] });
@@ -62,6 +67,20 @@ test("robot-status <name> says last seen, last power and the likely reason, and 
   expect(out).toContain("last seen   2026-12-22");
   expect(out).toContain("likely why  The last reading was low battery");
   expect(out + err).not.toContain(SECRET);
+});
+
+test("a robot whose program still reports is shown as not connected, never as seen just now", async () => {
+  const list = await run([]);
+  const line = list.out.split("\n").find((row) => row.startsWith("Sprout")) ?? "";
+  expect(line).toContain("OFFLINE");
+  expect(line).toContain("robot not connected since 2026-12-22");
+  expect(line).toContain("its program is still reporting");
+  expect(line).not.toContain("just now");
+  const one = await run(["sprout"]);
+  expect(one.out).toContain("robot       not connected since 2026-12-22");
+  expect(one.out).toContain("program     still reporting");
+  expect(one.out).not.toContain("last seen");
+  expect(list.out.split("\n").find((row) => row.startsWith("Rivet"))).toContain("last seen 2026-12-22");
 });
 
 test("robot-history turns --since 24h into a time and prints the rows", async () => {

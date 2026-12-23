@@ -121,11 +121,27 @@ def position(row):
     return ", ".join(part for part in parts if part)
 
 
+def program_only(status):
+    # The robot's program on a computer can keep checking in after the robot itself drops off, so a check-in newer than
+    # the drop is the program's. Saying "last seen just now" beside OFFLINE would be wrong.
+    return bool(not status["online"] and status.get("offline_since") and status.get("last_seen") and status["last_seen"] > status["offline_since"])
+
+
+def seen(status):
+    if program_only(status):
+        return "robot not connected since %s (its program is still reporting)" % when(status["offline_since"])
+    return "last seen %s" % when(status["last_seen"])
+
+
 def show(status):
     print("%s: %s" % (status["name"], "online" if status["online"] else "OFFLINE"))
-    print("  last seen   %s" % when(status["last_seen"]))
-    if status.get("offline_since"):
-        print("  offline     since %s" % when(status["offline_since"]))
+    if program_only(status):
+        print("  robot       not connected since %s" % when(status["offline_since"]))
+        print("  program     still reporting, latest %s" % when(status["last_seen"]))
+    else:
+        print("  last seen   %s" % when(status["last_seen"]))
+        if status.get("offline_since"):
+            print("  offline     since %s" % when(status["offline_since"]))
     print("  power       %s" % power(status["power"]))
     print("  health      %s" % health(status["health"]))
     print("  state       %s" % (status.get("activity") or "not reported"))
@@ -145,7 +161,7 @@ if mode == "status" and not robot:
         print("No robots are paired with this hub.")
     else:
         for status in data["robots"]:
-            print("%-16s %-8s last seen %s; %s" % (status["name"], "online" if status["online"] else "OFFLINE", when(status["last_seen"]), power(status["power"])))
+            print("%-16s %-8s %s; %s" % (status["name"], "online" if status["online"] else "OFFLINE", seen(status), power(status["power"])))
 elif mode == "status":
     data = get("robots/%s/status" % name)
     print(json.dumps(data, indent=2)) if as_json else show(data)

@@ -52,6 +52,15 @@ test("an online robot says it is reporting now and shows no reason", async () =>
   expect(view.queryByRole("alert")).toBeNull();
 });
 
+test("a robot whose program still reports shows when the robot itself dropped off, not the program's last report", async () => {
+  hub({ device_id: "r1", name: "Rivet", online: false, last_seen: "2026-12-22T15:47:00.000Z", offline_since: "2026-12-22T10:13:00.000Z", reason_hint: "Its program is still reporting, but says the robot itself is not connected.", ...reading }, []);
+  const view = render(<RobotStatusHistory deviceId="r1" />);
+  await waitFor(() => expect(view.getByText("Last seen")).toBeTruthy());
+  const row = view.getByText("Last seen").closest("[data-slot='item']")?.textContent ?? "";
+  expect(row).toContain(":13");
+  expect(row).not.toContain(":47");
+});
+
 test("a failed load says what went wrong and what to do", async () => {
   globalThis.fetch = (async () => { throw new TypeError("network"); }) as unknown as typeof fetch;
   const view = render(<RobotStatusHistory deviceId="r1" />);

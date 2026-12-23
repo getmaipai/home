@@ -79,6 +79,13 @@ function kindLabel(entry: RobotStatusEntry, before: RobotStatusEntry | undefined
   return i18n._({ id: "Reading changed", message: "Reading changed" });
 }
 
+/** When the robot itself was last connected. A robot's program on a computer can keep checking in after the robot drops off,
+ *  so a check-in newer than the drop is the program's, not the robot's. */
+function robotLastSeen(status: { last_seen: string | null; offline_since?: string | null }): string {
+  const seen = status.last_seen ?? "";
+  return status.offline_since && Date.parse(seen) > Date.parse(status.offline_since) ? status.offline_since : seen;
+}
+
 /** ROBOT-HIST-01: when the robot was last seen, its last power reading, the likely reason it is offline and its recent
  * changes, from what Home stored. An admin view: it sits in the robot's detail view in Home settings, Devices. */
 export function RobotStatusHistory({ deviceId }: { deviceId: string }) {
@@ -111,7 +118,7 @@ export function RobotStatusHistory({ deviceId }: { deviceId: string }) {
             <ItemContent>
               <ItemTitle>{i18n._({ id: "Last seen", message: "Last seen" })}</ItemTitle>
               <ItemDescription>{status.last_seen === null ? i18n._({ id: "Never. This robot has not reported yet.", message: "Never. This robot has not reported yet." })
-                : status.online ? i18n._({ id: "Reporting now", message: "Reporting now" }) : when(status.last_seen)}</ItemDescription>
+                : status.online ? i18n._({ id: "Reporting now", message: "Reporting now" }) : when(robotLastSeen(status))}</ItemDescription>
             </ItemContent>
             <Badge variant="secondary">{status.online ? i18n._({ id: "Online", message: "Online" }) : i18n._({ id: "Offline", message: "Offline" })}</Badge>
           </Item>
