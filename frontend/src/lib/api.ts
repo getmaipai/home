@@ -1521,6 +1521,9 @@ export const api = {
   // MOTOR-REBOOT-CARD: an adult's answer to the robot's offer to restart a latched motor. Only "yes" sends a command.
   answerMotorReboot: (id: string, answer: "yes" | "no") =>
     request<unknown>(`/api/devices/${encodeURIComponent(id)}/motor-reboot`, { method: "POST", body: JSON.stringify({ answer }) }),
+  // ROBOT-HIST-01: a robot's status now (or its last known state) and its stored history, for owners and admins.
+  robotStatus: (id: string) => request<RobotStatus>(`/api/devices/${encodeURIComponent(id)}/status`),
+  robotStatusHistory: (id: string, limit = 60) => request<{ keep_days: number; entries: RobotStatusEntry[] }>(`/api/devices/${encodeURIComponent(id)}/history?limit=${limit}`),
   robotSelfTest: (id: string, part: RobotSelfTestPart) =>
     request<RobotSelfTestResult>(`/api/devices/${encodeURIComponent(id)}/self-test`, { method: "POST", body: JSON.stringify({ part }) }),
   // LIVE-VIEW-01: open and close the hub's live view of one robot's camera. `stream` is the
@@ -2458,3 +2461,12 @@ export const api = {
   compareTurnBare: (conversationId: string, turnId: string, signal?: AbortSignal) =>
     rawStreamPost("/api/turn/bare", { conversation_id: conversationId, turn_id: turnId }, 0, undefined, signal),
 };
+
+type RobotStatusReading = {
+  online: boolean;
+  power: { state: "plugged" | "battery" | "low" | "unknown" | null; volts: number | null; low: boolean | null; battery_level: number | null };
+  health: { state: "ok" | "warn" | "failed" | "unknown" | null; note: string | null };
+  activity: string | null; agent_version: string | null; firmware_version: string | null;
+};
+export type RobotStatus = RobotStatusReading & { device_id: string; name: string; last_seen: string | null; offline_since: string | null; reason_hint: string | null };
+export type RobotStatusEntry = RobotStatusReading & { at: string; kind: "online" | "offline" | "change" | "sample" };
