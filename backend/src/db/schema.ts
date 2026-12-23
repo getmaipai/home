@@ -3593,3 +3593,38 @@ export const trackerRows = sqliteTable("tracker_rows", {
   deletedAt: text("deleted_at"),
 }, (t) => [index("tracker_rows_tracker_idx").on(t.trackerId, t.position)]);
 
+// HOME-09: a goal is one person's own (an adult's, or a teen's that no one else sees): a title, one sentence of why, an optional target
+// date and an optional daily practice (one line and a time). The practice is logged in a personal tracker (`practice_tracker_id`, HOME-11)
+// and nudged by one turn schedule (`practice_task_id`). Deletes are soft so Undo works. A review is a guided session (HOME-07) in its own chat;
+// when it finishes, the person's replies are saved as `answers` (JSON [{ title, answer }]) and the row becomes a dated note on the goal.
+export const goals = sqliteTable("goals", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id),
+  title: text("title").notNull(),
+  why: text("why").notNull(),
+  targetDate: text("target_date"),
+  practice: text("practice"),
+  practiceTime: text("practice_time"),
+  status: text("status", { enum: ["active", "paused", "done"] }).notNull(),
+  practiceTrackerId: text("practice_tracker_id"),
+  practiceTaskId: text("practice_task_id"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  deletedAt: text("deleted_at"),
+}, (t) => [index("goals_person_idx").on(t.personId)]);
+
+export const goalReviews = sqliteTable("goal_reviews", {
+  id: text("id").primaryKey(),
+  goalId: text("goal_id").notNull().references(() => goals.id, { onDelete: "cascade" }),
+  personId: text("person_id").notNull().references(() => people.id),
+  conversationId: text("conversation_id").notNull(),
+  sessionId: text("session_id").notNull(),
+  state: text("state", { enum: ["open", "saved", "stopped"] }).notNull(),
+  answers: text("answers").notNull(),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (t) => [index("goal_reviews_goal_idx").on(t.goalId, t.createdAt)]);

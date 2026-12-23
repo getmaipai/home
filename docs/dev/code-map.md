@@ -217,6 +217,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/layout.tsx` | Stack |
 | `frontend/src/apps/code/useCodingPanel.tsx` | useCodingPanel |
 | `frontend/src/apps/code/useSelfEditConfirm.tsx` | useSelfEditConfirm |
+| `frontend/src/apps/goals/GoalForm.tsx` | GoalForm |
+| `frontend/src/apps/goals/GoalItem.tsx` | streakLine, GoalItem |
+| `frontend/src/apps/goals/GoalReviews.tsx` | GoalReviews |
+| `frontend/src/apps/goals/GoalsPage.tsx` | GoalsPage |
 | `frontend/src/apps/memory/MemoryPage.tsx` | MemoryPage |
 | `frontend/src/apps/memory/MemoryReview.tsx` | MemoryReview |
 | `frontend/src/apps/memory/PersonMemories.tsx` | OtherPersonMemories, OwnMemories |
@@ -1034,6 +1038,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/generationFailure.ts` | classifyGenerationFailure, RETRY_BACKOFF_MS |
 | `backend/src/lib/gitConnections.ts` | GITHUB_HOST, CreateGitConnectionInput, GitConnectionError, gitConnectionRefusal, verifyGitToken, createGitConnection |
 | `backend/src/lib/gitHost.ts` | GitHostError, __allowFileRemotesForTests, __observeGitForTests, CREDENTIAL_HELPER, gitChildConfig, gitChildEnv |
+| `backend/src/lib/goalStore.ts` | GOAL_MAX, GOAL_TITLE_MAX, GOAL_WHY_MAX, GOAL_PRACTICE_MAX, GOAL_STATUSES, GOAL_REVIEW_STEPS |
 | `backend/src/lib/grantAllows.ts` | grantAllows |
 | `backend/src/lib/grants.ts` | grantActionClassificationIsComplete, createGrant, listGrants, revokeGrant, isGrantActive, personIsGranted |
 | `backend/src/lib/guards.ts` | EMPTIED_LINES, MALFORMED, CLOSER_RE, isCloserSentence, trimClosers, OBJECTION_RE |

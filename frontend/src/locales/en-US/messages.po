@@ -264,6 +264,11 @@ msgid "{count, plural, one {# could not be restored: {reason}.} other {# could n
 msgstr "{count, plural, one {# could not be restored: {reason}.} other {# could not be restored: {reason}.}}"
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalItem.tsx:18
+msgid "{count, plural, one {# day in a row} other {# days in a row}}"
+msgstr "{count, plural, one {# day in a row} other {# days in a row}}"
+
+#. js-lingui-explicit-id
 #: src/shell/library/LibraryTrash.tsx:41
 msgid "{count, plural, one {# day left} other {# days left}}"
 msgstr "{count, plural, one {# day left} other {# days left}}"
@@ -2217,7 +2222,7 @@ msgid "setting.person.voice_print.enrollment.consent_child_parent"
 msgstr "A parent must agree before a child's voice pattern is saved."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:40
+#: src/shell/coreLabels.ts:42
 msgid "A private browser that runs on your hub. Watch it, or take over to sign in."
 msgstr "A private browser that runs on your hub. Watch it, or take over to sign in."
 
@@ -2648,6 +2653,7 @@ msgid "Actions"
 msgstr "Actions"
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalItem.tsx:11
 #: src/apps/settings/AssistantKeysSettings.tsx:69
 #: src/shell/workStateWords.ts:25
 msgid "Active"
@@ -2742,6 +2748,11 @@ msgstr "Add a column"
 #: src/shell/pages/musicCreateForm.ts:234
 msgid "Add a few more descriptors, such as the mood or the genre."
 msgstr "Add a few more descriptors, such as the mood or the genre."
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalsPage.tsx:42
+msgid "Add a goal"
+msgstr "Add a goal"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicComposer.tsx:295
@@ -2880,6 +2891,11 @@ msgstr "Add companion"
 #: src/apps/settings/McpConnectorsSection.tsx:73
 msgid "Add connector"
 msgstr "Add connector"
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalForm.tsx:32
+msgid "Add goal"
+msgstr "Add goal"
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:122
@@ -3466,6 +3482,11 @@ msgid "Aim for 20 to 28 seconds of clear speech in total, with no music. Up to 3
 msgstr "Aim for 20 to 28 seconds of clear speech in total, with no music. Up to 3 normal clips are joined into one."
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalItem.tsx:41
+msgid "Aiming for {date}"
+msgstr "Aiming for {date}"
+
+#. js-lingui-explicit-id
 #: src/apps/clock/AlarmRecordRow.tsx:33
 #: src/shell/AlarmRinger.tsx:50
 msgid "Alarm"
@@ -3499,7 +3520,7 @@ msgid "area.Alarms"
 msgstr "Alarms"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:36
+#: src/shell/coreLabels.ts:38
 msgid "Alarms, timers and things to remember."
 msgstr "Alarms, timers and things to remember."
 
@@ -4540,7 +4561,7 @@ msgid "setting.music.identify.shazam.label"
 msgstr "Ask Shazam about short clips"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:32
+#: src/shell/coreLabels.ts:34
 msgid "Ask, think, and talk things through."
 msgstr "Ask, think, and talk things through."
 
@@ -4988,7 +5009,7 @@ msgstr "Backup storage limit (GB)"
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:298
+#: src/shell/Routes.tsx:301
 msgid "Backups"
 msgstr "Backups"
 
@@ -5846,6 +5867,7 @@ msgstr "Can use it now"
 #: src/apps/code/ApplyBar.tsx:77
 #: src/apps/code/ProjectFolder.tsx:33
 #: src/apps/code/SessionTabs.tsx:34
+#: src/apps/goals/GoalForm.tsx:33
 #: src/apps/memory/PersonMemories.tsx:121
 #: src/apps/notes/NoteHistory.tsx:56
 #: src/apps/people/ProfileForm.tsx:195
@@ -6345,7 +6367,7 @@ msgstr "Charles"
 #: src/shell/pages/personAccessCopy.ts:7
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
-#: src/shell/Routes.tsx:668
+#: src/shell/Routes.tsx:671
 msgid "Chat"
 msgstr "Chat"
 
@@ -6541,7 +6563,7 @@ msgstr "Chat settings"
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:301
+#: src/shell/Routes.tsx:304
 msgid "Chat showcase"
 msgstr "Chat showcase"
 
@@ -8081,7 +8103,7 @@ msgstr "Command"
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:299
+#: src/shell/Routes.tsx:302
 msgid "Commands"
 msgstr "Commands"
 
@@ -8756,6 +8778,11 @@ msgid "Could not be made"
 msgstr "Could not be made"
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:59
+msgid "Could not bring the goal back."
+msgstr "Could not bring the goal back."
+
+#. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:56
 msgid "Could not bring the row back."
 msgstr "Could not bring the row back."
@@ -8816,6 +8843,11 @@ msgid "Could not change the companion. Check your connection and try again."
 msgstr "Could not change the companion. Check your connection and try again."
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:63
+msgid "Could not change the goal."
+msgstr "Could not change the goal."
+
+#. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:39
 msgid "Could not change the guided session. Try again."
 msgstr "Could not change the guided session. Try again."
@@ -8831,7 +8863,7 @@ msgid "Could not change the pause setting."
 msgstr "Could not change the pause setting."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:63
+#: src/lib/hubMutationVerbs.ts:70
 msgid "Could not change the price watch."
 msgstr "Could not change the price watch."
 
@@ -8841,7 +8873,7 @@ msgid "Could not change the robot's Wi-Fi. Try again."
 msgstr "Could not change the robot's Wi-Fi. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:62
+#: src/lib/hubMutationVerbs.ts:69
 msgid "Could not change the schedule."
 msgstr "Could not change the schedule."
 
@@ -8886,7 +8918,7 @@ msgid "Could not check the newer version of this note."
 msgstr "Could not check the newer version of this note."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:67
+#: src/lib/hubMutationVerbs.ts:74
 msgid "Could not check the price watch."
 msgstr "Could not check the price watch."
 
@@ -8950,7 +8982,12 @@ msgid "Could not delete the alarm."
 msgstr "Could not delete the alarm."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:64
+#: src/lib/hubMutationVerbs.ts:58
+msgid "Could not delete the goal."
+msgstr "Could not delete the goal."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:71
 msgid "Could not delete the price watch."
 msgstr "Could not delete the price watch."
 
@@ -8960,7 +8997,7 @@ msgid "Could not delete the quick timer."
 msgstr "Could not delete the quick timer."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:65
+#: src/lib/hubMutationVerbs.ts:72
 msgid "Could not delete the reminder."
 msgstr "Could not delete the reminder."
 
@@ -8975,7 +9012,7 @@ msgid "Could not delete the row."
 msgstr "Could not delete the row."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:61
+#: src/lib/hubMutationVerbs.ts:68
 msgid "Could not delete the schedule."
 msgstr "Could not delete the schedule."
 
@@ -9020,7 +9057,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "Could not delete this voice. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:653
+#: src/shell/Routes.tsx:656
 msgid "Could not discard Incognito chats. Try again."
 msgstr "Could not discard Incognito chats. Try again."
 
@@ -9366,6 +9403,11 @@ msgid "Could not load the privacy page."
 msgstr "Could not load the privacy page."
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalReviews.tsx:11
+msgid "Could not load the review notes. Check your connection and try again."
+msgstr "Could not load the review notes. Check your connection and try again."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotCards.tsx:25
 msgid "Could not load the robots."
 msgstr "Could not load the robots."
@@ -9486,6 +9528,11 @@ msgid "Could not load your family. Refresh Home to try again."
 msgstr "Could not load your family. Refresh Home to try again."
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalsPage.tsx:55
+msgid "Could not load your goals. Check your connection and try again."
+msgstr "Could not load your goals. Check your connection and try again."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:133
 msgid "Could not load your keys."
 msgstr "Could not load your keys."
@@ -9602,6 +9649,11 @@ msgid "Could not make this your companion. Try again from the Synths list."
 msgstr "Could not make this your companion. Try again from the Synths list."
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:60
+msgid "Could not mark today done."
+msgstr "Could not mark today done."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:61
 msgid "Could not open a chat. Check your connection and try again."
 msgstr "Could not open a chat. Check your connection and try again."
@@ -9694,7 +9746,7 @@ msgstr "Could not push. Try again."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:364
-#: src/shell/Routes.tsx:523
+#: src/shell/Routes.tsx:526
 msgid "Could not reach {name}. Try again."
 msgstr "Could not reach {name}. Try again."
 
@@ -9766,7 +9818,7 @@ msgid "Could not remove the voice model. Try again."
 msgstr "Could not remove the voice model. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:57
+#: src/lib/hubMutationVerbs.ts:64
 msgid "Could not remove the watch."
 msgstr "Could not remove the watch."
 
@@ -9902,7 +9954,7 @@ msgid "Could not run a backup."
 msgstr "Could not run a backup."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:66
+#: src/lib/hubMutationVerbs.ts:73
 msgid "Could not run the schedule."
 msgstr "Could not run the schedule."
 
@@ -9994,6 +10046,11 @@ msgstr "Could not save the Bark settings."
 #: src/apps/people/submitEmbeddings.ts:46
 msgid "Could not save the enrollment."
 msgstr "Could not save the enrollment."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:57
+msgid "Could not save the goal."
+msgstr "Could not save the goal."
 
 #. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:16
@@ -10201,6 +10258,11 @@ msgid "Could not start the camera"
 msgstr "Could not start the camera"
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:62
+msgid "Could not start the review."
+msgstr "Could not start the review."
+
+#. js-lingui-explicit-id
 #: src/apps/code/NewSession.tsx:169
 msgid "Could not start the session. Try again."
 msgstr "Could not start the session. Try again."
@@ -10248,6 +10310,11 @@ msgid "Could not take back the permission."
 msgstr "Could not take back the permission."
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:61
+msgid "Could not take back today's mark."
+msgstr "Could not take back today's mark."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotSelfTests.tsx:29
 msgid "Could not test that part. Reload the page and try again."
 msgstr "Could not test that part. Reload the page and try again."
@@ -10278,7 +10345,7 @@ msgid "Could not unlink Telegram."
 msgstr "Could not unlink Telegram."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:58
+#: src/lib/hubMutationVerbs.ts:65
 msgid "Could not update reminders."
 msgstr "Could not update reminders."
 
@@ -10291,12 +10358,12 @@ msgid "Could not update that project. Try again."
 msgstr "Could not update that project. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:59
+#: src/lib/hubMutationVerbs.ts:66
 msgid "Could not update the alarm."
 msgstr "Could not update the alarm."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:60
+#: src/lib/hubMutationVerbs.ts:67
 msgid "Could not update the reminder."
 msgstr "Could not update the reminder."
 
@@ -10636,6 +10703,11 @@ msgid "setting.allowance.media.daily_minutes.label"
 msgstr "Daily Media minutes"
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalForm.tsx:27
+msgid "Daily practice (optional)"
+msgstr "Daily practice (optional)"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:78
 msgid "setting.allowance.robot_body.daily_minutes.label"
 msgstr "Daily Robot body minutes"
@@ -10659,6 +10731,11 @@ msgstr "Daily tokens per person"
 #: src/lib/settingCopy.generated.ts:80
 msgid "setting.allowance.utilities.daily_minutes.label"
 msgstr "Daily Utilities minutes"
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalItem.tsx:45
+msgid "Daily: {practice}"
+msgstr "Daily: {practice}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:44
@@ -11010,6 +11087,7 @@ msgstr "Degrees Fahrenheit, like 72 F."
 #: src/apps/clock/AlarmEditor.tsx:115
 #: src/apps/clock/TimersTab.tsx:165
 #: src/apps/code/SessionRow.tsx:125
+#: src/apps/goals/GoalItem.tsx:57
 #: src/apps/people/VoiceEnrollmentBody.tsx:105
 #: src/apps/reminders/ListMenu.tsx:38
 #: src/apps/scheduled/PersonalWatchRows.tsx:60
@@ -11719,6 +11797,7 @@ msgstr "Don't notify me about shares from"
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:422
 #: src/apps/code/codeTranscript.ts:62
+#: src/apps/goals/GoalItem.tsx:13
 #: src/apps/people/FaceEnrollmentPage.tsx:603
 #: src/apps/reminders/ComingUpRow.tsx:43
 #: src/apps/reminders/ComingUpRow.tsx:58
@@ -11760,6 +11839,12 @@ msgstr "Done ({count})"
 #: src/apps/code/SessionRow.tsx:36
 msgid "Done {ago}"
 msgstr "Done {ago}"
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalItem.tsx:48
+#: src/apps/goals/GoalItem.tsx:49
+msgid "Done today"
+msgstr "Done today"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/PackSection.tsx:115
@@ -12141,6 +12226,7 @@ msgid "Echo"
 msgstr "Echo"
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalItem.tsx:53
 #: src/apps/memory/PersonMemories.tsx:122
 #: src/apps/scheduled/PersonalWatchRows.tsx:58
 #: src/apps/settings/CameraAlertsSettings.tsx:48
@@ -12794,7 +12880,7 @@ msgid "setting.tools.mail.roles.option_label.everyone_known"
 msgstr "Everyone Known"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:35
+#: src/shell/coreLabels.ts:37
 msgid "Everyone who shares your home."
 msgstr "Everyone who shares your home."
 
@@ -12840,7 +12926,7 @@ msgid "Everything MaiPai remembers about them, every conversation they had, thei
 msgstr "Everything MaiPai remembers about them, every conversation they had, their settings and any voice they recorded will be deleted. So will any files only they could see; files they shared stay with the household. To save someone's files first, remove them one at a time. This cannot be undone."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:30
+#: src/shell/coreLabels.ts:31
 msgid "Everything set to run later: schedules, watches, routines and reminders."
 msgstr "Everything set to run later: schedules, watches, routines and reminders."
 
@@ -13365,7 +13451,7 @@ msgstr "Find anything across your household."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:310
-#: src/shell/Routes.tsx:523
+#: src/shell/Routes.tsx:526
 msgid "Find me"
 msgstr "Find me"
 
@@ -14651,6 +14737,11 @@ msgid "Give access"
 msgstr "Give access"
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalForm.tsx:17
+msgid "Give the goal a title."
+msgstr "Give the goal a title."
+
+#. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:33
 msgid "Give the tracker a name."
 msgstr "Give the tracker a name."
@@ -14761,6 +14852,27 @@ msgstr "Go to Home"
 #: src/lib/settingCopy.generated.ts:1923
 msgid "setting.robot.sleep.on_request.label"
 msgstr "Go to sleep when asked"
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalForm.tsx:23
+msgid "Goal"
+msgstr "Goal"
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalsPage.tsx:30
+msgid "Goal deleted."
+msgstr "Goal deleted."
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalsPage.tsx:41
+#: src/shell/coreLabels.ts:24
+msgid "Goals"
+msgstr "Goals"
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalsPage.tsx:44
+msgid "Goals are for adults and teens."
+msgstr "Goals are for adults and teens."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2125
@@ -15280,8 +15392,8 @@ msgstr "Holds what some downloads ask for before they start."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:667
-#: src/shell/Routes.tsx:728
+#: src/shell/Routes.tsx:670
+#: src/shell/Routes.tsx:731
 msgid "Home"
 msgstr "Home"
 
@@ -15907,7 +16019,7 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go on, or set up web search later in Settings."
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:986
+#: src/lib/api.ts:994
 msgid "Home did not answer in time. Try again in a moment."
 msgstr "Home did not answer in time. Try again in a moment."
 
@@ -17033,6 +17145,11 @@ msgid "I understand"
 msgstr "I understand"
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalForm.tsx:24
+msgid "I want to feel strong again."
+msgstr "I want to feel strong again."
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:223
 msgid "failure.composer.not_installed.child"
 msgstr "I'm not ready yet. Ask a grown-up."
@@ -17816,9 +17933,14 @@ msgid "Keep {role}"
 msgstr "Keep {role}"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:31
+#: src/shell/coreLabels.ts:32
 msgid "Keep a chore chart, a habit tracker or any small table, for the household or just you."
 msgstr "Keep a chore chart, a habit tracker or any small table, for the household or just you."
+
+#. js-lingui-explicit-id
+#: src/shell/coreLabels.ts:33
+msgid "Keep a goal and why it matters, review it with a guide, and mark a daily practice."
+msgstr "Keep a goal and why it matters, review it with a guide, and mark a daily practice."
 
 #. js-lingui-explicit-id
 #: src/apps/code/useSelfEditConfirm.tsx:26
@@ -19086,7 +19208,7 @@ msgstr "Level: {toFixed} percent"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:670
+#: src/shell/Routes.tsx:673
 msgid "Library"
 msgstr "Library"
 
@@ -20924,7 +21046,7 @@ msgid "Make key"
 msgstr "Make key"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:43
+#: src/shell/coreLabels.ts:45
 msgid "Make MaiPai feel like yours."
 msgstr "Make MaiPai feel like yours."
 
@@ -21325,6 +21447,11 @@ msgid "Mark as preferred take"
 msgstr "Mark as preferred take"
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalItem.tsx:55
+msgid "Mark done"
+msgstr "Mark done"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:82
 msgid "Mark ready"
 msgstr "Mark ready"
@@ -21500,8 +21627,8 @@ msgstr "Measures first"
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:669
-#: src/shell/Routes.tsx:728
+#: src/shell/Routes.tsx:672
+#: src/shell/Routes.tsx:731
 msgid "Media"
 msgstr "Media"
 
@@ -21616,7 +21743,7 @@ msgid "Meet your assistant. What would you like to call it?"
 msgstr "Meet your assistant. What would you like to call it?"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:34
+#: src/shell/coreLabels.ts:36
 msgid "Meet your household's synths and pick who is your companion."
 msgstr "Meet your household's synths and pick who is your companion."
 
@@ -22901,7 +23028,7 @@ msgstr "New alarm"
 #. js-lingui-explicit-id
 #: src/shell/chatSearch/ChatSearchResults.tsx:36
 #: src/shell/pages/ChatPage.tsx:1667
-#: src/shell/Routes.tsx:560
+#: src/shell/Routes.tsx:563
 msgid "New chat"
 msgstr "New chat"
 
@@ -23503,6 +23630,11 @@ msgid "No fixes yet. Add a word below, like Nguyen said as win."
 msgstr "No fixes yet. Add a word below, like Nguyen said as win."
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalsPage.tsx:53
+msgid "No goals yet. Add one, or ask in chat: \"I want to learn guitar\"."
+msgstr "No goals yet. Add one, or ask in chat: \"I want to learn guitar\"."
+
+#. js-lingui-explicit-id
 #: src/apps/notes/NotesPage.tsx:147
 msgid "No household notes yet. Press New note to write one the whole home can read."
 msgstr "No household notes yet. Press New note to write one the whole home can read."
@@ -23734,6 +23866,11 @@ msgstr "No repository"
 #: src/shell/pages/useDataTableControls.tsx:89
 msgid "No results found."
 msgstr "No results found."
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalReviews.tsx:12
+msgid "No reviews yet. Review this goal and the notes show here."
+msgstr "No reviews yet. Review this goal and the notes show here."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:210
@@ -24686,6 +24823,11 @@ msgstr "Now playing"
 #: src/apps/setup/HostTuneStep.tsx:158
 msgid "Now: {current}. After: {proposed}."
 msgstr "Now: {current}. After: {proposed}."
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalForm.tsx:28
+msgid "Nudge me at (optional)"
+msgstr "Nudge me at (optional)"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1462
@@ -25684,8 +25826,8 @@ msgid "Open {title}"
 msgstr "Open {title}"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:564
-#: src/shell/Routes.tsx:565
+#: src/shell/Routes.tsx:567
+#: src/shell/Routes.tsx:568
 msgid "Open a clip in the Studio first"
 msgstr "Open a clip in the Studio first"
 
@@ -25700,7 +25842,7 @@ msgid "Open a song from your list, then choose Studio."
 msgstr "Open a song from your list, then choose Studio."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:562
+#: src/shell/Routes.tsx:565
 msgid "Open Activity"
 msgstr "Open Activity"
 
@@ -25792,7 +25934,7 @@ msgid "Open in Studio"
 msgstr "Open in Studio"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:561
+#: src/shell/Routes.tsx:564
 msgid "Open Library"
 msgstr "Open Library"
 
@@ -25854,7 +25996,7 @@ msgstr "Open selected source"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/HousePage.tsx:46
-#: src/shell/Routes.tsx:563
+#: src/shell/Routes.tsx:566
 msgid "Open Settings"
 msgstr "Open Settings"
 
@@ -26382,6 +26524,7 @@ msgstr "Paul"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:57
+#: src/apps/goals/GoalItem.tsx:54
 #: src/apps/reminders/ErrandsView.tsx:50
 #: src/apps/reminders/ErrandTaskPage.tsx:51
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
@@ -26429,6 +26572,7 @@ msgstr "Pause coding requests until you resume. This does not delete keys."
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:52
 #: src/apps/code/codeTranscript.ts:61
+#: src/apps/goals/GoalItem.tsx:12
 #: src/apps/reminders/DeviceSchedulesView.tsx:29
 #: src/apps/reminders/ErrandsView.tsx:17
 #: src/apps/scheduled/PersonalWatchRows.tsx:53
@@ -26540,7 +26684,7 @@ msgstr "Percent of the normal text size. \"Preset\" follows your ease of use cho
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:294
+#: src/shell/Routes.tsx:297
 msgid "Performance"
 msgstr "Performance"
 
@@ -28315,7 +28459,7 @@ msgid "setting.news.reader_open.option.reader"
 msgstr "Read the story inside News."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:39
+#: src/shell/coreLabels.ts:41
 msgid "Read Wikipedia from your own library, no internet needed."
 msgstr "Read Wikipedia from your own library, no internet needed."
 
@@ -28562,7 +28706,7 @@ msgstr "Red"
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
 #: src/shell/pages/MusicStudioView.tsx:201
-#: src/shell/Routes.tsx:565
+#: src/shell/Routes.tsx:568
 msgid "Redo"
 msgstr "Redo"
 
@@ -29078,6 +29222,11 @@ msgid "Renamed."
 msgstr "Renamed."
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalItem.tsx:54
+msgid "Reopen"
+msgstr "Reopen"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/CloseAppsSettings.tsx:64
 msgid "Reopen {name} when done"
 msgstr "Reopen {name} when done"
@@ -29102,7 +29251,7 @@ msgstr "Repair issues"
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:296
+#: src/shell/Routes.tsx:299
 msgid "Repairs"
 msgstr "Repairs"
 
@@ -29524,6 +29673,7 @@ msgstr "Results copied."
 #: src/apps/clock/StopwatchTab.tsx:68
 #: src/apps/code/CodeThread.tsx:232
 #: src/apps/code/CodeThread.tsx:265
+#: src/apps/goals/GoalItem.tsx:54
 #: src/apps/reminders/ErrandsView.tsx:51
 #: src/apps/reminders/ErrandTaskPage.tsx:50
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
@@ -29576,6 +29726,7 @@ msgstr "Retired. The MaiPai Stack now decides which engine does each job, so thi
 #: src/apps/clock/TimersTab.tsx:148
 #: src/apps/code/CodeThread.tsx:265
 #: src/apps/code/SessionRow.tsx:110
+#: src/apps/goals/GoalsPage.tsx:55
 #: src/apps/reminders/RemindersPage.tsx:203
 #: src/apps/scheduled/ScheduledPage.tsx:53
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
@@ -29692,6 +29843,11 @@ msgid "Review the steps Home will complete."
 msgstr "Review the steps Home will complete."
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalItem.tsx:52
+msgid "Review this goal"
+msgstr "Review this goal"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/McpConnectorsSection.tsx:80
 msgid "Review tools"
 msgstr "Review tools"
@@ -29705,6 +29861,16 @@ msgstr "Review your computers, files, checks, and plan."
 #: src/apps/code/CodeThread.tsx:199
 msgid "Reviewed"
 msgstr "Reviewed"
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalItem.tsx:56
+msgid "Reviews"
+msgstr "Reviews"
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalItem.tsx:56
+msgid "Reviews ({count})"
+msgstr "Reviews ({count})"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:72
@@ -30131,6 +30297,16 @@ msgid "Rules fired:"
 msgstr "Rules fired:"
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalForm.tsx:27
+msgid "Run 2 km"
+msgstr "Run 2 km"
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalForm.tsx:23
+msgid "Run a 10k"
+msgstr "Run a 10k"
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:84
 msgid "Run a command?"
 msgstr "Run a command?"
@@ -30432,6 +30608,11 @@ msgstr "Save changes"
 #: src/shell/library/useSaveAsCharacter.tsx:57
 msgid "Save element"
 msgstr "Save element"
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalForm.tsx:32
+msgid "Save goal"
+msgstr "Save goal"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:154
@@ -30742,6 +30923,11 @@ msgstr "Say what you want to hear, not what to leave out."
 #: src/shell/pages/musicCreateForm.ts:240
 msgid "Say who sings, such as female vocal or male vocal."
 msgstr "Say who sings, such as female vocal or male vocal."
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalForm.tsx:18
+msgid "Say why this goal matters to you, in one sentence."
+msgstr "Say why this goal matters to you, in one sentence."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2373
@@ -31997,7 +32183,7 @@ msgstr "Setting up your AI"
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:47
-#: src/shell/Routes.tsx:728
+#: src/shell/Routes.tsx:731
 msgid "Settings"
 msgstr "Settings"
 
@@ -32291,7 +32477,7 @@ msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:629
+#: src/shell/Routes.tsx:632
 msgid "Show me around"
 msgstr "Show me around"
 
@@ -33966,6 +34152,11 @@ msgid "Start the Stack on its computer, then check again."
 msgstr "Start the Stack on its computer, then check again."
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalItem.tsx:18
+msgid "Start today"
+msgstr "Start today"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2385
 msgid "setting.tours.autostart.enabled.label"
 msgstr "Start tours automatically"
@@ -34142,7 +34333,7 @@ msgstr "Starts fresh. This chat stays as it is."
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
-#: src/shell/Routes.tsx:297
+#: src/shell/Routes.tsx:300
 msgid "Status"
 msgstr "Status"
 
@@ -34474,7 +34665,7 @@ msgstr "Stopwatch running"
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:293
+#: src/shell/Routes.tsx:296
 msgid "Storage"
 msgstr "Storage"
 
@@ -34939,6 +35130,11 @@ msgstr "Tap to hear it"
 #: src/shell/pages/settings/ClockCardRenderer.tsx:22
 msgid "Tap to turn the sound on"
 msgstr "Tap to turn the sound on"
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalForm.tsx:26
+msgid "Target date (optional)"
+msgstr "Target date (optional)"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:330
@@ -35478,6 +35674,7 @@ msgstr "That did not send. Try again."
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/WorldClocksTab.tsx:168
+#: src/apps/goals/GoalsPage.tsx:55
 #: src/apps/memory/MemoryReview.tsx:52
 #: src/apps/memory/PersonMemories.tsx:242
 #: src/apps/memory/PersonMemories.tsx:428
@@ -35596,7 +35793,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/UpdatesPage.tsx:276
 #: src/shell/pages/UpdatesPage.tsx:308
 #: src/shell/pages/UpdatesPage.tsx:311
-#: src/shell/Routes.tsx:523
+#: src/shell/Routes.tsx:526
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr "That did not work"
@@ -36291,7 +36488,7 @@ msgid "setting.person.chat_quiet.days.help"
 msgstr "The days quiet time starts. An overnight window that starts on Friday runs until Saturday morning."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:33
+#: src/shell/coreLabels.ts:35
 msgid "The details you want MaiPai to remember."
 msgstr "The details you want MaiPai to remember."
 
@@ -37339,7 +37536,7 @@ msgid "setting.person.study_mode.from.does"
 msgstr "The time study mode starts each day."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:38
+#: src/shell/coreLabels.ts:40
 msgid "The time, alarms and timers."
 msgstr "The time, alarms and timers."
 
@@ -38975,7 +39172,7 @@ msgstr "Turn this on only when sign-in is turned off in Frigate itself. Home the
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:456
-#: src/shell/Routes.tsx:345
+#: src/shell/Routes.tsx:348
 msgid "Turn trace"
 msgstr "Turn trace"
 
@@ -39251,7 +39448,7 @@ msgid "Under maintenance for {time}"
 msgstr "Under maintenance for {time}"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:42
+#: src/shell/coreLabels.ts:44
 msgid "Understand and control what you share."
 msgstr "Understand and control what you share."
 
@@ -39270,6 +39467,8 @@ msgstr "Understood the request"
 #: src/apps/chat/chatThreadListAdapter.ts:278
 #: src/apps/code/ActivityTab.tsx:57
 #: src/apps/code/sessionActions.ts:63
+#: src/apps/goals/GoalItem.tsx:48
+#: src/apps/goals/GoalsPage.tsx:30
 #: src/apps/reminders/TaskGrants.tsx:89
 #: src/apps/settings/AutoLocksSection.tsx:73
 #: src/apps/settings/UndoHistorySection.tsx:83
@@ -39280,7 +39479,7 @@ msgstr "Understood the request"
 #: src/shell/pages/MusicLibrary.tsx:189
 #: src/shell/pages/MusicStudioView.tsx:148
 #: src/shell/pages/MusicStudioView.tsx:200
-#: src/shell/Routes.tsx:564
+#: src/shell/Routes.tsx:567
 #: src/shell/skip/SkipControls.tsx:22
 msgid "Undo"
 msgstr "Undo"
@@ -39581,7 +39780,7 @@ msgstr "Update all ({count})"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:207
-#: src/shell/Routes.tsx:728
+#: src/shell/Routes.tsx:731
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr "Update available"
@@ -39627,7 +39826,7 @@ msgstr "Updated {when}"
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:90
-#: src/shell/Routes.tsx:295
+#: src/shell/Routes.tsx:298
 msgid "Updates"
 msgstr "Updates"
 
@@ -40027,7 +40226,7 @@ msgstr "Used the skill"
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:300
+#: src/shell/Routes.tsx:303
 msgid "Users"
 msgstr "Users"
 
@@ -41018,7 +41217,7 @@ msgid "What Incognito does"
 msgstr "What Incognito does"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:41
+#: src/shell/coreLabels.ts:43
 msgid "What is being made, what finished and what needs a look."
 msgstr "What is being made, what finished and what needs a look."
 
@@ -41894,6 +42093,11 @@ msgid "Whose voice"
 msgstr "Whose voice"
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalForm.tsx:24
+msgid "Why it matters, in one sentence"
+msgstr "Why it matters, in one sentence"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:192
 msgid "Wi-Fi {signal}"
 msgstr "Wi-Fi {signal}"
@@ -42177,7 +42381,7 @@ msgid "Write your own words with [Verse] and [Chorus] tags, or leave this empty 
 msgstr "Write your own words with [Verse] and [Chorus] tags, or leave this empty and Home writes the words."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:37
+#: src/shell/coreLabels.ts:39
 msgid "Write, search and keep your notes, privately on your hub."
 msgstr "Write, search and keep your notes, privately on your hub."
 

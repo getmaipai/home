@@ -5,5 +5,5 @@ export const FRONTEND_ROUTE_PATTERNS = [
   "/apps/audio/like-this", "/apps/news/discuss", "/apps/code/*", "/apps/*", "/companions", "/companions/create",
   "/companions/:id/create", "/companions/:id", "/people", "/people/:id", "/storage", "/performance", "/trace/:turnId",
   "/updates", "/repairs", "/activity", "/made", "/setup/review", "/status", "/backups", "/commands", "/privacy",
-  "/users", "/reference/*", "/browser", "/wikipedia/*", "/all-apps", "/reminders", "/scheduled", "/trackers", "/trackers/:id", "/clock", "/notes", "/house", "/",
+  "/users", "/reference/*", "/browser", "/wikipedia/*", "/all-apps", "/reminders", "/scheduled", "/trackers", "/trackers/:id", "/goals", "/clock", "/notes", "/house", "/",
 ] as const;

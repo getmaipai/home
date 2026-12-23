@@ -11,6 +11,7 @@ const MAY_WAIT = /generat|install|backup|restor|upload|import|download|transcri|
 /** Read by hand: each of these only reads or flips a small record, or has its own short timeout. */
 const REVIEWED_FAST = new Set<string>([
   "/api/trackers/x/rows/x/restore", // un-deletes one small row
+  "/api/goals/x/restore", // un-deletes one small goal
   "/api/runtime-skills", // reads and writes small JSON files
   "/api/runtime-skills/x", // same
   "/api/runtime-skills/x/versions", // same

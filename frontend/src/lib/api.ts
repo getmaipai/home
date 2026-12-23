@@ -44,6 +44,14 @@ export type TrackerRowView = { id: string; position: number; cells: TrackerCells
 export type TrackerDetail = TrackerView & { rows: TrackerRowView[] };
 export type TrackerCreateBody = { title?: string; columns?: { name: string; kind: TrackerKind }[]; scope?: "household" | "person"; starter?: "chore_chart" | "habit_tracker" };
 
+/** HOME-09: a goal is one person's own; its review is a guided chat and its daily practice is marked once a day. */
+export type GoalStatus = "active" | "paused" | "done";
+export type GoalView = { id: string; title: string; why: string; target_date: string | null; practice: string | null; practice_time: string | null; status: GoalStatus; nudge: boolean; streak: number; done_today: boolean; review_count: number; last_review_at: string | null; provenance: string; created_at: string; updated_at: string };
+export type GoalBody = { title: string; why: string; target_date?: string | null; practice?: string | null; practice_time?: string | null };
+export type GoalPatch = Partial<GoalBody> & { status?: GoalStatus };
+export type GoalReviewStart = { review_id: string; conversation_id: string; session_id: string; ask: string };
+export type GoalReviewNote = { id: string; created_at: string; state: "saved"; answers: { title: string; answer: string }[] };
+
 export type HouseScheduleItem = { id: string; what: string; when: string; state: "active" | "paused"; note: string | null };
 export type McpConnectorView = { id: string; name: string; enabled: boolean; transport: { kind: "http"; url: string } | { kind: "stdio"; command: string; args: string[] }; pins: Record<string, string>; tools: { name: string; description: string; changed: boolean; approved: boolean }[]; has_token: boolean; preset: string | null; installed: boolean | null };
 /** One row of GET /api/settings/connectors/presets: a ready-made connector shape the hub knows how to launch. */
@@ -1409,6 +1417,15 @@ export const api = {
   setTrackerCells: (id: string, rowId: string, cells: Record<string, string | number | boolean | null>) => request<TrackerRowView>(`/api/trackers/${encodeURIComponent(id)}/rows/${encodeURIComponent(rowId)}`, { method: "PATCH", body: JSON.stringify({ cells }) }),
   deleteTrackerRow: (id: string, rowId: string) => request<{ id: string }>(`/api/trackers/${encodeURIComponent(id)}/rows/${encodeURIComponent(rowId)}`, { method: "DELETE" }),
   restoreTrackerRow: (id: string, rowId: string) => request<TrackerRowView>(`/api/trackers/${encodeURIComponent(id)}/rows/${encodeURIComponent(rowId)}/restore`, { method: "POST" }),
+  goals: () => request<GoalView[]>("/api/goals"),
+  createGoal: (body: GoalBody) => request<GoalView>("/api/goals", { method: "POST", body: JSON.stringify(body) }),
+  updateGoal: (id: string, patch: GoalPatch) => request<GoalView>(`/api/goals/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  deleteGoal: (id: string) => request<{ id: string }>(`/api/goals/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  restoreGoal: (id: string) => request<GoalView>(`/api/goals/${encodeURIComponent(id)}/restore`, { method: "POST" }),
+  goalPracticeDone: (id: string) => request<GoalView>(`/api/goals/${encodeURIComponent(id)}/practice/done`, { method: "POST" }),
+  goalPracticeUndo: (id: string) => request<GoalView>(`/api/goals/${encodeURIComponent(id)}/practice/today`, { method: "DELETE" }),
+  startGoalReview: (id: string) => request<GoalReviewStart>(`/api/goals/${encodeURIComponent(id)}/review`, { method: "POST" }),
+  goalReviews: (id: string) => request<GoalReviewNote[]>(`/api/goals/${encodeURIComponent(id)}/reviews`),
   pauseScheduledJob: (id: string, paused: boolean) => request<{ ok: true }>(`/api/scheduled-jobs/${encodeURIComponent(id)}/pause`, { method: "POST", body: JSON.stringify({ paused }) }),
   deleteScheduledJob: (id: string) => request<{ ok: true }>(`/api/scheduled-jobs/${encodeURIComponent(id)}`, { method: "DELETE" }),
   doneComingUp: (id: string) => request<{ ok: true }>(`/api/coming-up/${encodeURIComponent(id)}/done`, { method: "POST" }),

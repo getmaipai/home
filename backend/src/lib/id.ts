@@ -372,3 +372,13 @@ export function newTrackerRowId(): string {
 export function newTrackerColumnId(): string {
   return `col-${randomSuffix(6)}`;
 }
+
+/** HOME-09: a goal (Home-only record, no spec shape). */
+export function newGoalId(): string {
+  return `goal-${randomSuffix(10)}`;
+}
+
+/** HOME-09: one review of a goal. */
+export function newGoalReviewId(): string {
+  return `greview-${randomSuffix(10)}`;
+}

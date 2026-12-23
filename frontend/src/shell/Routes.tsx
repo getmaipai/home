@@ -206,6 +206,8 @@ const RemindersPage = lazy(loadRemindersPage);
 const ErrandTaskPage = lazy(loadErrandTaskPage);
 const ScheduledPage = lazy(loadScheduledPage);
 const TrackersPage = lazy(loadTrackersPage);
+const loadGoalsPage = () => import("@/apps/goals/GoalsPage").then((m) => ({ default: m.GoalsPage }));
+const GoalsPage = lazy(loadGoalsPage);
 const loadNotesPage = () => import("@/apps/notes/NotesPage").then((m) => ({ default: m.NotesPage }));
 const NotesPage = lazy(loadNotesPage);
 const loadMemoryPage = () => import("@/apps/memory/MemoryPage").then((m) => ({ default: m.MemoryPage }));
@@ -254,6 +256,7 @@ registerRoutePreloaders({
   "/reminders": loadRemindersPage,
   "/scheduled": loadScheduledPage,
   "/trackers": loadTrackersPage,
+  "/goals": loadGoalsPage,
   "/clock": loadClockPage,
   "/notes": loadNotesPage,
   "/memory": loadMemoryPage,
@@ -813,6 +816,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="scheduled" element={<Suspense fallback={<RouteFallback variant="list" />}><ScheduledPage /></Suspense>} />
             <Route path="trackers" element={<Suspense fallback={<RouteFallback variant="list" />}><TrackersPage /></Suspense>} />
             <Route path="trackers/:id" element={<Suspense fallback={<RouteFallback variant="detail" />}><TrackersPage /></Suspense>} />
+            <Route path="goals" element={<Suspense fallback={<RouteFallback variant="list" />}><GoalsPage /></Suspense>} />
             <Route path="reminders/coming-up" element={<Navigate to="/reminders" replace />} />
             <Route path="notes" element={<Suspense fallback={<RouteFallback variant="list" />}><NotesPage person={person} /></Suspense>} />
             <Route path="memory" element={person.role === "guest" ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="list" />}><MemoryPage person={person} /></Suspense>} />

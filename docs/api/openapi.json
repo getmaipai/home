@@ -65241,6 +65241,1220 @@
         }
       }
     },
+    "/api/goals": {
+      "get": {
+        "tags": [
+          "Goals"
+        ],
+        "summary": "My goals",
+        "responses": {
+          "200": {
+            "description": "My goals, oldest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "why": {
+                        "type": "string"
+                      },
+                      "target_date": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "practice": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "practice_time": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "active",
+                          "paused",
+                          "done"
+                        ],
+                        "description": "active, paused or done."
+                      },
+                      "nudge": {
+                        "type": "boolean",
+                        "description": "A daily nudge is set up for the practice (adults only)."
+                      },
+                      "streak": {
+                        "type": "integer",
+                        "description": "Days in a row ending today or yesterday. 0 when a day went by with no mark."
+                      },
+                      "done_today": {
+                        "type": "boolean"
+                      },
+                      "review_count": {
+                        "type": "integer"
+                      },
+                      "last_review_at": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "provenance": {
+                        "type": "string"
+                      },
+                      "created_at": {
+                        "type": "string"
+                      },
+                      "updated_at": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title",
+                      "why",
+                      "target_date",
+                      "practice",
+                      "practice_time",
+                      "status",
+                      "nudge",
+                      "streak",
+                      "done_today",
+                      "review_count",
+                      "last_review_at",
+                      "provenance",
+                      "created_at",
+                      "updated_at"
+                    ],
+                    "description": "One goal."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest has no goals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Goals"
+        ],
+        "summary": "Add a goal (up to 30)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "Up to 80 characters."
+                  },
+                  "why": {
+                    "type": "string",
+                    "description": "One sentence, up to 200 characters."
+                  },
+                  "target_date": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "YYYY-MM-DD."
+                  },
+                  "practice": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "One line, up to 120 characters."
+                  },
+                  "practice_time": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "HH:MM, 24 hour. A time needs a practice."
+                  }
+                },
+                "required": [
+                  "title",
+                  "why"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new goal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "why": {
+                      "type": "string"
+                    },
+                    "target_date": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "practice": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "practice_time": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "paused",
+                        "done"
+                      ],
+                      "description": "active, paused or done."
+                    },
+                    "nudge": {
+                      "type": "boolean",
+                      "description": "A daily nudge is set up for the practice (adults only)."
+                    },
+                    "streak": {
+                      "type": "integer",
+                      "description": "Days in a row ending today or yesterday. 0 when a day went by with no mark."
+                    },
+                    "done_today": {
+                      "type": "boolean"
+                    },
+                    "review_count": {
+                      "type": "integer"
+                    },
+                    "last_review_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "provenance": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "why",
+                    "target_date",
+                    "practice",
+                    "practice_time",
+                    "status",
+                    "nudge",
+                    "streak",
+                    "done_today",
+                    "review_count",
+                    "last_review_at",
+                    "provenance",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One goal."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A cap or a value is wrong (the answer says which, in plain words)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest has no goals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such goal of yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/goals/{id}": {
+      "patch": {
+        "tags": [
+          "Goals"
+        ],
+        "summary": "Change a goal, or pause it, or mark it done",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The goal's id.",
+              "example": "goal-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The goal's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "Up to 80 characters."
+                  },
+                  "why": {
+                    "type": "string",
+                    "description": "One sentence, up to 200 characters."
+                  },
+                  "target_date": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "YYYY-MM-DD."
+                  },
+                  "practice": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "One line, up to 120 characters."
+                  },
+                  "practice_time": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "HH:MM, 24 hour. A time needs a practice."
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "paused",
+                      "done"
+                    ],
+                    "description": "active, paused or done."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The goal after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "why": {
+                      "type": "string"
+                    },
+                    "target_date": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "practice": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "practice_time": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "paused",
+                        "done"
+                      ],
+                      "description": "active, paused or done."
+                    },
+                    "nudge": {
+                      "type": "boolean",
+                      "description": "A daily nudge is set up for the practice (adults only)."
+                    },
+                    "streak": {
+                      "type": "integer",
+                      "description": "Days in a row ending today or yesterday. 0 when a day went by with no mark."
+                    },
+                    "done_today": {
+                      "type": "boolean"
+                    },
+                    "review_count": {
+                      "type": "integer"
+                    },
+                    "last_review_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "provenance": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "why",
+                    "target_date",
+                    "practice",
+                    "practice_time",
+                    "status",
+                    "nudge",
+                    "streak",
+                    "done_today",
+                    "review_count",
+                    "last_review_at",
+                    "provenance",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One goal."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A cap or a value is wrong (the answer says which, in plain words)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest has no goals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such goal of yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Goals"
+        ],
+        "summary": "Delete a goal (restore brings it back)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The goal's id.",
+              "example": "goal-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The goal's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest has no goals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such goal of yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/goals/{id}/restore": {
+      "post": {
+        "tags": [
+          "Goals"
+        ],
+        "summary": "Undo a goal delete",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The goal's id.",
+              "example": "goal-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The goal's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The goal, back.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "why": {
+                      "type": "string"
+                    },
+                    "target_date": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "practice": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "practice_time": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "paused",
+                        "done"
+                      ],
+                      "description": "active, paused or done."
+                    },
+                    "nudge": {
+                      "type": "boolean",
+                      "description": "A daily nudge is set up for the practice (adults only)."
+                    },
+                    "streak": {
+                      "type": "integer",
+                      "description": "Days in a row ending today or yesterday. 0 when a day went by with no mark."
+                    },
+                    "done_today": {
+                      "type": "boolean"
+                    },
+                    "review_count": {
+                      "type": "integer"
+                    },
+                    "last_review_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "provenance": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "why",
+                    "target_date",
+                    "practice",
+                    "practice_time",
+                    "status",
+                    "nudge",
+                    "streak",
+                    "done_today",
+                    "review_count",
+                    "last_review_at",
+                    "provenance",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One goal."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A cap or a value is wrong (the answer says which, in plain words)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest has no goals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such goal of yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/goals/{id}/practice/done": {
+      "post": {
+        "tags": [
+          "Goals"
+        ],
+        "summary": "Done today: mark today's daily practice (twice in a day counts once)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The goal's id.",
+              "example": "goal-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The goal's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The goal with today's mark and the days in a row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "why": {
+                      "type": "string"
+                    },
+                    "target_date": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "practice": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "practice_time": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "paused",
+                        "done"
+                      ],
+                      "description": "active, paused or done."
+                    },
+                    "nudge": {
+                      "type": "boolean",
+                      "description": "A daily nudge is set up for the practice (adults only)."
+                    },
+                    "streak": {
+                      "type": "integer",
+                      "description": "Days in a row ending today or yesterday. 0 when a day went by with no mark."
+                    },
+                    "done_today": {
+                      "type": "boolean"
+                    },
+                    "review_count": {
+                      "type": "integer"
+                    },
+                    "last_review_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "provenance": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "why",
+                    "target_date",
+                    "practice",
+                    "practice_time",
+                    "status",
+                    "nudge",
+                    "streak",
+                    "done_today",
+                    "review_count",
+                    "last_review_at",
+                    "provenance",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One goal."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A cap or a value is wrong (the answer says which, in plain words)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest has no goals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such goal of yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/goals/{id}/practice/today": {
+      "delete": {
+        "tags": [
+          "Goals"
+        ],
+        "summary": "Take back today's mark (Undo for Done today)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The goal's id.",
+              "example": "goal-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The goal's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The goal without today's mark.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "why": {
+                      "type": "string"
+                    },
+                    "target_date": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "practice": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "practice_time": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "paused",
+                        "done"
+                      ],
+                      "description": "active, paused or done."
+                    },
+                    "nudge": {
+                      "type": "boolean",
+                      "description": "A daily nudge is set up for the practice (adults only)."
+                    },
+                    "streak": {
+                      "type": "integer",
+                      "description": "Days in a row ending today or yesterday. 0 when a day went by with no mark."
+                    },
+                    "done_today": {
+                      "type": "boolean"
+                    },
+                    "review_count": {
+                      "type": "integer"
+                    },
+                    "last_review_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "provenance": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "why",
+                    "target_date",
+                    "practice",
+                    "practice_time",
+                    "status",
+                    "nudge",
+                    "streak",
+                    "done_today",
+                    "review_count",
+                    "last_review_at",
+                    "provenance",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One goal."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A cap or a value is wrong (the answer says which, in plain words)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest has no goals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such goal of yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/goals/{id}/review": {
+      "post": {
+        "tags": [
+          "Goals"
+        ],
+        "summary": "Review this goal: starts a guided session in a chat of its own",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The goal's id.",
+              "example": "goal-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The goal's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The review's chat and guided session (the open one when a review is already running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "review_id": {
+                      "type": "string"
+                    },
+                    "conversation_id": {
+                      "type": "string",
+                      "description": "The chat to open."
+                    },
+                    "session_id": {
+                      "type": "string"
+                    },
+                    "ask": {
+                      "type": "string",
+                      "description": "The first line to send in that chat."
+                    }
+                  },
+                  "required": [
+                    "review_id",
+                    "conversation_id",
+                    "session_id",
+                    "ask"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A cap or a value is wrong (the answer says which, in plain words)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest has no goals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such goal of yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/goals/{id}/reviews": {
+      "get": {
+        "tags": [
+          "Goals"
+        ],
+        "summary": "The goal's review notes, newest first",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The goal's id.",
+              "example": "goal-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The goal's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One dated note per finished review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "created_at": {
+                        "type": "string"
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "saved"
+                        ]
+                      },
+                      "answers": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": "string"
+                            },
+                            "answer": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "answer"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "created_at",
+                      "state",
+                      "answers"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A cap or a value is wrong (the answer says which, in plain words)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A child or guest has no goals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such goal of yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/turn-schedules/grant-kinds": {
       "get": {
         "tags": [
