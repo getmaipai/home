@@ -185,6 +185,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/chat/guidedSessionChip.tsx` | guidedChipLabel, GuidedSessionChip |
 | `frontend/src/apps/chat/liveVoiceSession.tsx` | WAKE_SESSION_IDLE_CLOSE_MS, BARGE_IN_ARM_DELAY_MS, DUPLEX_PAUSE_AFTER_MS, DUPLEX_FALSE_INTERRUPTION_MS, DUPLEX_CONFIRM_MS, REACTION_MIN_WORDS |
 | `frontend/src/apps/chat/pictureAdultMark.tsx` | usePictureAdultMark |
+| `frontend/src/apps/chat/replyLanguage.tsx` | REPLY_LANGUAGE_CHOICES, replyLanguageLabel, rememberReplyLanguage, recallReplyLanguage, ReplyLanguageContext, useReplyLanguageState |
 | `frontend/src/apps/chat/videoAdultMark.tsx` | useVideoAdultMark |
 | `frontend/src/apps/chat/voiceSessionContext.tsx` | VoiceSessionProvider, useVoiceSession |
 | `frontend/src/apps/clock/AlarmDays.tsx` | AlarmDays |
@@ -1687,6 +1688,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/remoteStackSettings.ts` | REMOTE_ENGINE_HOST_KEY, REMOTE_ALLOW_TAILNET_KEY, ENGINE_WHERE_KEY, REMOTE_ENGINE_ADDRESS_ERROR, REMOTE_ENGINE_TAILNET_ERROR, REMOTE_ENGINE_TAILNET_DISABLE_ERROR |
 | `backend/src/lib/replyConstraints.ts` | parseReplyConstraint, setReplyConstraint, constraintsFor, bannedPhrasesFor, clearReplyConstraints |
 | `backend/src/lib/replyFenceSyntax.ts` | newDataContextHeaderRegex, PROMPT_DELIMITER_TOKENS, INCOMPLETE_DATA_HEADER_RE |
+| `backend/src/lib/replyLanguages.ts` | REPLY_LANGUAGES, isReplyLanguage, replyLanguageName |
 | `backend/src/lib/replyParityJudge.ts` | judgeReplyParity |
 | `backend/src/lib/replyVariation.ts` | pickVariant, REFUSAL_FIRST, REFUSAL_REPEAT, pickRefusalVariant, PLUGIN_ERROR_VARIANTS, PLUGIN_DONE_VARIANTS |
 | `backend/src/lib/researchBudget.ts` | RESEARCH_PAGES_MAX, RESEARCH_HOST_PAGES_MAX, RESEARCH_HOST_PACE_MS, RESEARCH_SEARCHES_MAX, newResearchBudget, runWithResearchBudget |
@@ -2024,7 +2026,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/effectNothingLines.ts` | EFFECT_NOTHING_LINES |
 | `backend/src/lib/turnMachine/entityPin.ts` | __setEntityPinForTests, articleFromBlocks, articleFromExtract, defaultCandidateFinder, pickPrompt, parsePickDetail |
 | `backend/src/lib/turnMachine/fabrication.ts` | NOT_IN_SOURCES, withoutLabels, SENTENCE_BREAK, SENTENCE_OR_LINE_BREAK, squashText, namesIn |
-| `backend/src/lib/turnMachine/languageLine.ts` | LANGUAGE_LINES, languageLineFor |
+| `backend/src/lib/turnMachine/languageLine.ts` | LANGUAGE_LINES, languageLineFor, replyLanguageLineFor |
 | `backend/src/lib/turnMachine/machine.ts` | turnMachine |
 | `backend/src/lib/turnMachine/memoryClaim.ts` | memoryClaimBacking, guardMemoryClaims |
 | `backend/src/lib/turnMachine/messages.ts` | dataContextHeaderPatternSource, contextToMessages, assembleTurnPrompt, bareMessages, continuationMessages |

@@ -7,7 +7,10 @@
 // tools or search, and no setting text is ever pasted into it.
 import { isWrittenAdultTurn } from "@/lib/surfaceClass";
 import type { SurfaceClass } from "@/lib/surfaceClass";
+import { isReplyLanguage, replyLanguageName } from "@/lib/replyLanguages";
 import type { TurnSignal } from "@maipai/spec/gen/ts/turn-signal.js";
+
+export { REPLY_LANGUAGES, replyLanguageName } from "@/lib/replyLanguages";
 
 export const LANGUAGE_LINES: Readonly<Record<string, string>> = Object.freeze({
   es: "The person's language is Spanish. Answer in Spanish unless they write in another language.",
@@ -18,4 +21,17 @@ export const LANGUAGE_LINES: Readonly<Record<string, string>> = Object.freeze({
 export function languageLineFor(locale: string | undefined, surfaceClass: SurfaceClass | undefined, ageBand: TurnSignal["age_band"]): string {
   if (!locale || !isWrittenAdultTurn(surfaceClass, ageBand)) return "";
   return Object.prototype.hasOwnProperty.call(LANGUAGE_LINES, locale) ? LANGUAGE_LINES[locale]! : "";
+}
+
+/**
+ * HOME-12 translation mode: the one fixed line for a turn that carries `reply_language`. Same closed-table approach as above:
+ * the tag must be on the closed list (the schema already refuses anything else), the line is language only, and it takes the place
+ * of the person's own locale line (never both). Adults only, written or spoken; a child's or teen's prompt is unchanged, and a bare,
+ * background (system task) or Code turn never gets it. Its wording differs from the locale line on purpose: that one yields to the
+ * language the person writes in, while a translation asks for the named language whatever the message is written in.
+ */
+export function replyLanguageLineFor(tag: string | undefined, surfaceClass: SurfaceClass | undefined, ageBand: TurnSignal["age_band"], kind: { bare?: boolean; background?: boolean; code?: boolean }): string {
+  if (!isReplyLanguage(tag) || ageBand !== "adult" || surfaceClass === "glance" || kind.bare || kind.background || kind.code) return "";
+  const name = replyLanguageName(tag);
+  return `Reply in ${name}. Write the whole reply in ${name}, whatever language the message is in.`;
 }

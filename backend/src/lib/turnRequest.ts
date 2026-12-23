@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ChatAudioPart } from "@/wire";
+import { REPLY_LANGUAGES } from "@/lib/replyLanguages";
 
 export const evidenceSchema = z.object({ person: z.string().regex(/^person-[a-z0-9]{6,}$/).nullable(), basis: z.enum(["signed_in", "voice", "face", "voice_and_face", "claimed", "unknown"]), level: z.enum(["confirmed", "tentative", "unknown"]) }).strict();
 export const presentSchema = z.array(evidenceSchema).nullable();
@@ -37,6 +38,8 @@ export const turnRequestSchema = z.object({
   conversation_id: str, mention_companion_id: str, try_companion_id: str,
   supersedes: str, continuation_of: str, continuation_text: str,
   turn_id: str, resume_token: str,
+  /** HOME-12 translation mode: the language the reply is written in, from the closed list (lib/replyLanguages.ts). */
+  reply_language: z.enum(REPLY_LANGUAGES).optional(),
   ephemeral: bool, bare: bool, temporary: bool, spoken: bool, robot_speaking: bool,
   /** STT-SMARTTURN-01 */
   speculative: bool, interrupting: bool, confirm: bool,
@@ -50,7 +53,7 @@ export const turnRequestSchema = z.object({
 });
 export type TurnRequest = z.infer<typeof turnRequestSchema>;
 
-const PLAIN_KEYS = ["surface", "text", "model", "thinking", "max", "conversation_id", "mention_companion_id", "try_companion_id", "supersedes", "continuation_of", "continuation_text", "turn_id", "resume_token", "ephemeral", "bare", "temporary", "spoken", "robot_speaking", "speculative", "interrupting", "confirm"] as const;
+const PLAIN_KEYS = ["surface", "text", "model", "thinking", "max", "conversation_id", "mention_companion_id", "try_companion_id", "supersedes", "continuation_of", "continuation_text", "turn_id", "resume_token", "reply_language", "ephemeral", "bare", "temporary", "spoken", "robot_speaking", "speculative", "interrupting", "confirm"] as const;
 
 export function parseTurnRequest(raw: unknown): { ok: true; request: TurnRequest } | { ok: false; status: 400; error: string; code: string } {
   const record: Record<string, unknown> = raw !== null && typeof raw === "object" && !Array.isArray(raw) ? { ...(raw as Record<string, unknown>) } : {};

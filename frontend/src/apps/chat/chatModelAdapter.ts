@@ -186,6 +186,8 @@ export interface ChatModelAdapterDeps {
   getConversationId?(): Promise<string>;
   /** Ambient side chat only. The main Chat adapter does not provide this. */
   getPageContext?(): SpecPageContext;
+  /** HOME-12 translation mode: the conversation's chosen reply language, or undefined while it is off. Read on every send. */
+  getReplyLanguage?(): string | undefined;
   resumeConversationIfClosed?(conversationId: string): Promise<void>;
   // The live reply's own sentence-by-sentence speech (2026-09-04): a
   // separate player from the per-message "Listen" replay (chatListen.ts),
@@ -539,6 +541,7 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
             confirm: speculation && reconnectAttempts === 0 ? true : undefined,
             currentLocation,
             pageContext: reconnectAttempts === 0 ? deps.getPageContext?.() : undefined,
+            replyLanguage: !bare ? deps.getReplyLanguage?.() : undefined,
             composer: reconnectAttempts === 0 ? composerHint : undefined,
             // APPROVE-CARD-01: the same reconnectAttempts===0 gate as
             // packageScope/temporary/spoken above - a single-shot field

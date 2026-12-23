@@ -2379,6 +2379,24 @@ describe("behaviours the old NDJSON adapter carried, proven on the assistant-str
     }
   });
 
+  test("HOME-12: translation mode rides every turn as reply_language while on, and is absent when off", async () => {
+    const done = [{ type: "delta", text: "Oui.", sequence: 1 }, { type: "done", value: { reply: { text: "Oui." }, safety: SAFETY, turn_id: "t10", conversation_id: "c10" } }];
+    const env = stubEnvironment(ndjsonStream(done));
+    try {
+      await collectWith({ getReplyLanguage: () => "fr" }, "hello");
+      expect(env.turnBodies[0]).toMatchObject({ reply_language: "fr" });
+    } finally {
+      env.restore();
+    }
+    const off = stubEnvironment(ndjsonStream(done));
+    try {
+      await collectWith({ getReplyLanguage: () => undefined }, "hello");
+      expect(off.turnBodies[0]).not.toHaveProperty("reply_language");
+    } finally {
+      off.restore();
+    }
+  });
+
   test("a done event's crisis support rides on the reply's metadata, alongside the reply, not in place of it", async () => {
     const line = "If you're in crisis, call or text 988.";
     const support = { title: "Support is available", text: line, actions: [{ label: "Text 988", href: "sms:988" }] };

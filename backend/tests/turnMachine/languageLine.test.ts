@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import type { TurnSignal } from "@maipai/spec/gen/ts/turn-signal.js";
 import { contextToMessages } from "@/lib/turnMachine/messages";
-import { LANGUAGE_LINES, languageLineFor } from "@/lib/turnMachine/languageLine";
+import { LANGUAGE_LINES, languageLineFor, replyLanguageLineFor, REPLY_LANGUAGES, replyLanguageName } from "@/lib/turnMachine/languageLine";
 import type { ContextItem } from "@/lib/turnMachine/contract";
 import { fallbackSignal } from "@/lib/turnSignal";
 import { planFor } from "@/lib/register";
@@ -72,5 +72,55 @@ describe("I18N-C1 language line", () => {
       const calls = text.match(/contextToMessages\([^\n]*\)/g) ?? [];
       for (const call of calls.filter((c) => c.includes("state.topicBlock"))) expect(call).toContain("state.robotName, state.languageLine");
     }
+  });
+});
+
+describe("HOME-12 reply_language line (translation mode)", () => {
+  const SIGNAL_BANDS = ["adult", "teen", "child"] as const;
+  test("the list is closed, covers every UI locale, and each tag has a plain name", () => {
+    for (const locale of SUPPORTED_LOCALES) expect(REPLY_LANGUAGES, locale).toContain(locale);
+    for (const tag of REPLY_LANGUAGES) expect(replyLanguageName(tag), tag).toMatch(/^[A-Z][A-Za-z ()]+$/);
+  });
+  test("an adult gets one fixed line naming the language, written and spoken alike", () => {
+    for (const sc of ["written", "spoken"] as const) {
+      const line = replyLanguageLineFor("fr", sc, "adult", {});
+      expect(line).toBe("Reply in French. Write the whole reply in French, whatever language the message is in.");
+    }
+  });
+  test("nothing for a child or a teen, for a glance turn, with no tag, or for a bare, background or Code turn", () => {
+    for (const band of ["teen", "child"] as const) for (const sc of ["written", "spoken"] as const) expect(replyLanguageLineFor("fr", sc, band, {})).toBe("");
+    expect(replyLanguageLineFor("fr", "glance", "adult", {})).toBe("");
+    expect(replyLanguageLineFor(undefined, "written", "adult", {})).toBe("");
+    expect(replyLanguageLineFor("fr", "written", "adult", { bare: true })).toBe("");
+    expect(replyLanguageLineFor("fr", "written", "adult", { background: true })).toBe("");
+    expect(replyLanguageLineFor("fr", "spoken", "adult", { code: true })).toBe("");
+  });
+  test("the prompt carries the line once, and replaces the person's own locale line instead of adding a second", () => {
+    const signal: TurnSignal = fallbackSignal("hola", "adult", "identified_profile", "question");
+    for (const sc of ["written", "spoken"] as const) {
+      const plan = planFor({ signal, surface: "chat", surfaceClass: sc, brevity: false, evidence: { choices: 0, sources: 0, deliverable: false }, companion: { directness: "diplomatic", engagement: "balanced", vocabulary: "advanced" }, band: "adult", deferred: false, disclosureWithheld: false });
+      const line = replyLanguageLineFor("de", sc, "adult", {});
+      const content = String(contextToMessages([profile], "hola", DEFAULT_PERSONA, plan, signal, sc, [], false, "", undefined, line)[0]?.content);
+      expect(content.split(line).length - 1).toBe(1);
+      expect(content).not.toContain(LINE);
+    }
+  });
+  test("the person's own locale line is unchanged when no reply_language is sent", () => {
+    expect(build("adult", "written", "es")).toContain(LINE);
+  });
+});
+
+describe("HOME-12 reply_language reaches the turn's instructions only from the chat turn builder", () => {
+  const src = readFileSync(new URL("../../src/lib/turnMachine/turnNext.ts", import.meta.url), "utf8");
+  test("turnNext decides it once, beside the locale line, from the request option", () => {
+    expect(src).toContain("replyLanguageLineFor(opts.replyLanguage");
+    expect(src.split("replyLanguageLineFor(").length - 1).toBe(1);
+  });
+  const routes = readFileSync(new URL("../../src/routes/turn.ts", import.meta.url), "utf8");
+  test("both turn handlers pass reply_language through", () => {
+    expect(routes.split("replyLanguage: body.reply_language").length - 1).toBe(2);
+  });
+  test("no other model call (search, tools, Code, system tasks) reads it", () => {
+    for (const f of ["nodes/model.ts", "nodes/context.ts", "messages.ts"]) expect(readFileSync(new URL(`../../src/lib/turnMachine/${f}`, import.meta.url), "utf8")).not.toContain("replyLanguage");
   });
 });

@@ -48,6 +48,7 @@ import { requestMessageJump } from "@/apps/chat/chatSearchJump";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@maipai/ui/src/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import { VoiceConversation } from "@maipai/ui/src/elements/voice-conversation";
+import { ReplyLanguageContext, replyLanguageChip, translateMenu, useReplyLanguageState } from "@/apps/chat/replyLanguage";
 import { VoiceStage } from "@/shell/VoiceStage";
 import { TooltipIconButton } from "@maipai/ui/src/elements/tooltip-icon-button";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
@@ -232,7 +233,7 @@ function useBareCompareCanvas(target: CompareTarget | null) {
  * wiring table's remaining rows). `speakReplies: false` still holds -
  * no "stop speaking" control on screen yet. */
 
-function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: boolean, voiceOpen: boolean, onArtifactReady: (artifactId: string) => void, setDraftConversationId: (id: string | undefined) => void, retryWithCurrentCompanionRef: { current: boolean }, tryCompanionIdRef: { current: string | undefined }, voiceTimingShared: { sttMs: { current: number | undefined }; finalAt: { current: number | undefined }; turnId: { current: string | undefined }; socket: { current: SttSocket | null }; outcome: { current: SttTimingExtras | undefined } }, folderId?: string, kindRef?: { current: "workspace" | undefined }) {
+function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: boolean, voiceOpen: boolean, onArtifactReady: (artifactId: string) => void, setDraftConversationId: (id: string | undefined) => void, retryWithCurrentCompanionRef: { current: boolean }, tryCompanionIdRef: { current: string | undefined }, voiceTimingShared: { sttMs: { current: number | undefined }; finalAt: { current: number | undefined }; turnId: { current: string | undefined }; socket: { current: SttSocket | null }; outcome: { current: SttTimingExtras | undefined } }, folderId?: string, kindRef?: { current: "workspace" | undefined }, replyLanguageRef?: { current: string | undefined }) {
   const temporaryModeRef = useRef(temporaryNext);
   temporaryModeRef.current = temporaryNext;
   const voiceTurn = useChatVoiceTurnState();
@@ -559,6 +560,8 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
           // saved by its setter, and used on every send until changed.
           getThinking: () => (thinkingAllowed && currentModelThinksRef.current ? thinkingRef.current : undefined),
           getAgeBand: () => person.age_band,
+          // HOME-12 translation mode: the conversation's chosen reply language rides every send while it is on.
+          getReplyLanguage: () => replyLanguageRef?.current,
           getTryCompanionId: () => tryCompanionIdRef.current,
           getSelectedSpeaker: () => selectedSpeakerFromCache(maxQueryClient, person.id, visibleConversationIdRef.current, tryCompanionIdRef.current, temporaryModeRef.current && tryCompanionIdRef.current === undefined),
           consumeRetryWithCurrentCompanion: () => {
@@ -1536,6 +1539,10 @@ export function ChatPage({ person }: { person: Roster }) {
   const [codeOnly, setCodeOnly] = useState(false);
   const kindRef = useRef<"workspace" | undefined>(undefined);
   kindRef.current = codeOnly ? "workspace" : undefined;
+  // HOME-12 translation mode: per conversation, adults only, never in the Code workspace chat.
+  const replyLanguage = useReplyLanguageState(draftConversationId, person.age_band === "adult" && !codeOnly);
+  const replyLanguageRef = useRef<string | undefined>(undefined);
+  replyLanguageRef.current = replyLanguage.language ?? undefined;
   const [openDetailsIds, setOpenDetailsIds] = useState<ReadonlySet<string>>(new Set());
   const toggleDetailsOpen = useCallback((turnId: string) => {
     setOpenDetailsIds((prev) => {
@@ -1561,7 +1568,7 @@ export function ChatPage({ person }: { person: Roster }) {
     setOpenArtifactId(null);
     setCompareTarget(null);
     imageEditor.close();
-  }, temporaryNext, voiceOpen, setOpenArtifactId, setDraftConversationId, retryWithCurrentCompanionRef, tryCompanionIdRef, voiceTimingShared, projectPage?.folderId, kindRef);
+  }, temporaryNext, voiceOpen, setOpenArtifactId, setDraftConversationId, retryWithCurrentCompanionRef, tryCompanionIdRef, voiceTimingShared, projectPage?.folderId, kindRef, replyLanguageRef);
   useEffect(() => {
     const askKey = askText ? `${routeLocation.key}:${askText}` : undefined;
     if (!askText || handledAsk.current === askKey) return;
@@ -1821,6 +1828,7 @@ export function ChatPage({ person }: { person: Roster }) {
       <CompareOpenContext.Provider value={setCompareTarget}>
       <SourcesOpenContext.Provider value={sourcesOpenValue}>
       <DetailsOpenContext.Provider value={detailsOpenValue}>
+      <ReplyLanguageContext.Provider value={replyLanguage}>
       <ThinkingModeContext.Provider value={thinkingModeValue}>
       <ThinkingModeCapabilityContext.Provider value={thinkingModeCapability}>
       <BareModeContext.Provider value={bareModeValue}>
@@ -1911,11 +1919,15 @@ export function ChatPage({ person }: { person: Roster }) {
               onEnd={voiceSession.onEnd}
               onInterrupt={voiceSession.onInterrupt}
               extra={(
-                <TooltipIconButton asChild tooltip={voiceOpenedByWake ? "Hands-free settings" : "Voice settings"}>
-                  <Link to="/settings/voices" aria-label={voiceOpenedByWake ? "Hands-free settings" : "Voice settings"}>
-                    <VoiceSettingsIcon />
-                  </Link>
-                </TooltipIconButton>
+                <>
+                  {replyLanguageChip(replyLanguage)}
+                  {translateMenu(replyLanguage)}
+                  <TooltipIconButton asChild tooltip={voiceOpenedByWake ? "Hands-free settings" : "Voice settings"}>
+                    <Link to="/settings/voices" aria-label={voiceOpenedByWake ? "Hands-free settings" : "Voice settings"}>
+                      <VoiceSettingsIcon />
+                    </Link>
+                  </TooltipIconButton>
+                </>
               )}
             />
           </DialogContent>
@@ -2126,6 +2138,7 @@ export function ChatPage({ person }: { person: Roster }) {
       </BareModeContext.Provider>
       </ThinkingModeCapabilityContext.Provider>
       </ThinkingModeContext.Provider>
+      </ReplyLanguageContext.Provider>
       </DetailsOpenContext.Provider>
       </SourcesOpenContext.Provider>
       </CompareOpenContext.Provider>
