@@ -1496,7 +1496,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/whatIsPlaying.ts` | whatIsPlaying |
 | `backend/src/lib/perception/whoIsThat.ts` | whoIsThat, runWhoIsThat |
 | `backend/src/lib/perception/whoIsThatGate.ts` | whoIsThatAllowed |
-| `backend/src/lib/perfWatch.ts` | markBusy, markIdle, getPerfSnapshot, slowRequestMiddleware, hubRssBytes, __setHubRssForTests |
+| `backend/src/lib/perfWatch.ts` | markBusy, markIdle, getPerfSnapshot, perfMinuteLine, slowRequestMiddleware, hubRssBytes |
 | `backend/src/lib/performance.ts` | median, recentTurnStats, getPerformance |
 | `backend/src/lib/permissions.ts` | effectivePermissions |
 | `backend/src/lib/personAuthMethods.ts` | pinDigitsHint, getAuthMethods, requiresCredential, roleRequiresCredential |
