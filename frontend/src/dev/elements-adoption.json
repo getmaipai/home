@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-23T10:17:28.144Z",
-  "kitTag": "ui-v0.5.999",
+  "generatedAt": "2026-12-23T11:56:31.622Z",
+  "kitTag": "ui-v0.5.1001",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -1892,6 +1892,14 @@
       "reading": "No-fit as a standalone timer demo; the kit Thread already renders ThreadScrollToBottom as its runtime scroll anchor."
     },
     {
+      "file": "scroll-follow.ts",
+      "name": "scroll-follow",
+      "group": "scroll",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1001; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": true
+    },
+    {
       "file": "settings-panel.tsx",
       "name": "settings-panel",
       "group": "settings/onboarding",
@@ -2501,6 +2509,14 @@
       "group": "other",
       "verdict": "support",
       "verdictReason": "Supporting file for the shipped kit UI; it is not a standalone Home adoption target.",
+      "implemented": true
+    },
+    {
+      "file": "use-scroll-follow.ts",
+      "name": "use-scroll-follow",
+      "group": "use",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1001; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
       "implemented": true
     },
     {

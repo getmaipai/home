@@ -21,7 +21,7 @@ function kindLabel(kind: FlagKind): string {
 /** Draft test cases from reported replies and thumbs-downs with a reason. They carry no name or id,
  * and nothing here adds one to a test suite: an admin downloads the file and decides. */
 export function DraftTestCasesSection() {
-  const query = useQuery<{ cases: FeedbackDraftCase[] }>({ queryKey: ["feedback-draft-cases"], queryFn: api.feedbackDraftCases });
+  const query = useQuery<{ cases: FeedbackDraftCase[] }>({ queryKey: ["feedback-draft-cases"], queryFn: () => api.feedbackDraftCases().then((body) => ({ cases: Array.isArray(body?.cases) ? body.cases : [] })) });
   return (
     <Section heading={i18n._({ id: "Draft test cases", message: "Draft test cases" })}>
       <p className="text-body text-muted-foreground">{i18n._({ id: "Each reported reply becomes a draft with the message, the reply, the kind, the age group and the model. Drafts have no names. Download them to review; none is added to the tests on its own.", message: "Each reported reply becomes a draft with the message, the reply, the kind, the age group and the model. Drafts have no names. Download them to review; none is added to the tests on its own." })}</p>
