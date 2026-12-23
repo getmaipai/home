@@ -53,7 +53,9 @@ function writableValue(key: ReturnType<typeof getRegistry>[number], fallbackPers
   if (key.selector === "time") return "09:00";
   if (key.selector === "select") {
     const options = (key.range as { options?: unknown[] } | undefined)?.options ?? [];
-    return options.includes(key.default) ? key.default : options[0];
+    const pick = options.includes(key.default) ? key.default : options[0];
+    // HOME-05: the quiet-days key is a multiple select that a guardian may write; a single string is not a valid value for it.
+    return key.key === "person.chat_quiet.days" ? [pick] : pick;
   }
   if (key.selector === "person") {
     const multiple = (key.range as { multiple?: boolean } | undefined)?.multiple;

@@ -283,11 +283,10 @@ describe("guided_step tool run", () => {
 });
 
 describe("guided_sessions migration", () => {
-  test("the journal ends with the guided_sessions migration and the table has its columns and one-open index", () => {
+  test("the journal holds the guided_sessions migration and the table has its columns and one-open index", () => {
     const journal = JSON.parse(readFileSync(join(import.meta.dir, "../src/db/migrations/meta/_journal.json"), "utf8")) as { entries: Array<{ idx: number; tag: string }> };
     const mine = journal.entries.find((e) => e.tag.endsWith("_guided_sessions"));
     expect(mine?.tag).toBe("0280_guided_sessions");
-    expect(journal.entries.at(-1)?.tag).toBe("0280_guided_sessions");
     const cols = (sqlite.query("PRAGMA table_info(guided_sessions)").all() as Array<{ name: string }>).map((c) => c.name);
     for (const c of ["id", "conversation_id", "person_id", "package_id", "title", "total_steps", "current_step", "steps", "state", "pending_advance_turn", "provenance", "hlc", "created_at", "updated_at"]) expect(cols).toContain(c);
     const indexes = (sqlite.query("PRAGMA index_list(guided_sessions)").all() as Array<{ name: string; unique: number }>);

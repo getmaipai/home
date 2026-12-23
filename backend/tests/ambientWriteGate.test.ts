@@ -16,20 +16,22 @@ function person(id: string, role: string): PersonRow {
 describe("device.ambient write gate (A2: an admin turns a robot or hub device on)", () => {
   beforeEach(() => resetDb());
 
-  test("only an owner or admin can set it; an adult, teen or child is refused and the value stays none", () => {
+  test("only an owner or admin can set it; an adult, teen or child is refused and the value stays what it was", () => {
     const owner = person("person-owneraaa", "owner");
     const adult = person("person-adultaaa", "adult");
     const teen = person("person-teenaaaa", "teen");
     const child = person("person-childaaa", "child");
     const robot = issueDeviceToken(owner.id, "robot", "Kitchen robot");
     const scope = `device:${robot.deviceId}`;
+    const before = getDeviceSettingValue(robot.deviceId, "device.ambient"); // the robot abilities are on by default for an adult's robot
     for (const who of [adult, teen, child]) {
-      const result = setValue(who, scope, "device.ambient", "continual");
+      const result = setValue(who, scope, "device.ambient", before === "none" ? "continual" : "none");
       expect(result.ok).toBe(false);
     }
-    expect(getDeviceSettingValue(robot.deviceId, "device.ambient")).toBe("none");
-    expect(setValue(owner, scope, "device.ambient", "continual").ok).toBe(true);
-    expect(getDeviceSettingValue(robot.deviceId, "device.ambient")).toBe("continual");
+    expect(getDeviceSettingValue(robot.deviceId, "device.ambient")).toBe(before);
+    const next = before === "none" ? "continual" : "none";
+    expect(setValue(owner, scope, "device.ambient", next).ok).toBe(true);
+    expect(getDeviceSettingValue(robot.deviceId, "device.ambient")).toBe(next);
   });
 
   test("a phone or browser device cannot carry it at all", () => {

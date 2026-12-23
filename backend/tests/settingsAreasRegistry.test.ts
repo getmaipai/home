@@ -70,6 +70,8 @@ describe("settings registry and the spec's areas", () => {
       if (notPlaced.has(id)) continue;
       // SPEECH-STYLE-03: the per-companion speech rate is drawn on that companion's own Casual chatter card in the Companions app (a page per companion, not a settings-area card).
       if (key.key.startsWith("companion.speech_rate.")) continue;
+      // HOME-05: the child quiet and study hours are guardian-held and drawn in the owner/admin access editor for that person (PersonRestSection), not as a settings-area card.
+      if (key.key.startsWith("person.chat_quiet.") || key.key.startsWith("person.study_mode.")) continue;
       expect({ id, cards: cards.get(`${id}:${key.level}`) ?? cards.get(`${id}:*`) ?? 0 }).toEqual({ id, cards: 1 });
     }
   });
