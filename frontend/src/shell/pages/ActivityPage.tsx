@@ -1,5 +1,5 @@
 import { i18n } from "@lingui/core";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, type NavigateFunction } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
@@ -7,7 +7,9 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { dayHeading, dayKey } from "@maipai/ui/src/relativeTime";
-import { api } from "@/lib/api";
+import { api, type JournalEntryInfo } from "@/lib/api";
+import { notify } from "@/lib/notify";
+import { ActivityListSection } from "@/shell/pages/ActivityListSection";
 import { ACTIVITY_KEY } from "@/shell/activity";
 import { draftAskText, reminderAskText, useActivityFeed, withSenderStills, type FeedItem } from "@/shell/activityFeed";
 import { ACTIVITY_CARD_KIND, actionLabel, feedIcon, isFinished, leadIcon, lineOf, stateWord } from "@/shell/activityRows";
@@ -62,6 +64,7 @@ export function ActivityPage() {
   const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const answeredRows = (Array.isArray(decided.data) ? decided.data : []).filter((row) => row.personId === person?.id && row.decidedAt && Date.parse(row.decidedAt) >= cutoff);
   const reportRows = (reports.data?.items ?? []).slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const journal = useQuery({ queryKey: ["change-journal"], queryFn: api.changeJournal, retry: false });
   const marked = useRef(false);
   const senderIds = [...new Set(feed.items.flatMap((item) => [item.sender?.companion_id, item.companion?.companion_id].filter((id): id is string => !!id)))];
   const stills = useCompanionStills(senderIds);
@@ -70,13 +73,15 @@ export function ActivityPage() {
   const waitingItems = rowsWithStills.filter((item) => item.state === "waiting" || item.state === "attention");
   const workingItems = rowsWithStills.filter((item) => item.state === "making");
   const finishedItems = rowsWithStills.filter((item) => item.state === "done" || item.state === "failed");
-  const hasInboxContent = approvalRows.length + waitingErrands.length + waitingItems.length + workingItems.length + answeredRows.length + finishedErrands.length + reportRows.length + finishedItems.length > 0;
+  const undoable = (Array.isArray(journal.data?.entries) ? journal.data.entries : []).filter((entry) => entry.undoable && !entry.cannotBeUndone && !entry.usedAt);
+  const hasInboxContent = approvalRows.length + waitingErrands.length + waitingItems.length + workingItems.length + answeredRows.length + finishedErrands.length + reportRows.length + finishedItems.length + undoable.length > 0;
 
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [clearFailed, setClearFailed] = useState(false);
   const [stopping, setStopping] = useState<FeedItem | null>(null);
   const [stopFailed, setStopFailed] = useState(false);
+  const [undoFailed, setUndoFailed] = useState(false);
   const [muting, setMuting] = useState<FeedItem | null>(null);
   const [muted, setMuted] = useState<"done" | "failed" | "thread-done" | "thread-failed" | "follow-off" | "follow-mute" | "follow-failed" | null>(null);
   const clearable = feed.items.some(isFinished);
@@ -96,6 +101,16 @@ export function ActivityPage() {
         void client.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
       }
     } catch { setClearFailed(true); } finally { setBusy(false); setConfirming(false); }
+  }
+
+  // STEER-05: Undo on a Done row takes back a change Home journalled, through the one existing undo route.
+  async function undoChange(entry: JournalEntryInfo) {
+    setUndoFailed(false);
+    try {
+      await api.undoJournalEntry(entry.id);
+      notify.success(i18n._({ id: "Undone: {what}", message: "Undone: {what}", values: { what: entry.what } }));
+    } catch { setUndoFailed(true); }
+    void client.invalidateQueries({ queryKey: ["change-journal"] });
   }
 
   // A running background job (id "job:…") is the only row that can be stopped from here.
@@ -143,6 +158,15 @@ export function ActivityPage() {
     void api.markActivitySeen().then(() => client.invalidateQueries({ queryKey: ACTIVITY_KEY })).catch(() => { marked.current = false; });
   }, [feed.activity.data, client]);
 
+  // STEER-05: the Done list is one list, newest first. Undo shows only on a change Home journalled (the existing change-journal undo path).
+  const doneRows = [
+    ...finishedErrands.map((row) => ({ at: row.updated_at ?? row.created_at, key: `errand:${row.id}`, node: <StatusCard kind={row.status === "failed" ? "problem" : "done"} stateWord={row.status === "failed" ? i18n._({ id: "Could not finish", message: "Could not finish" }) : i18n._({ id: "Done", message: "Done" })} title={row.goal} line={row.result ?? row.error ?? undefined} icon={leadIcon(row.status === "failed" ? "failed" : "done")} action={{ label: i18n._({ id: "Open", message: "Open" }), onSelect: () => navigate(`/activity/tasks/${encodeURIComponent(row.id)}`) }} /> })),
+    ...reportRows.map((row) => ({ at: row.created_at, key: `report:${row.id}`, node: <StatusCard kind="done" stateWord={i18n._({ id: "Done", message: "Done" })} title={row.title} icon={leadIcon("done")} action={{ label: i18n._({ id: "Open", message: "Open" }), onSelect: () => navigate("errand_id" in row.open ? `/activity/tasks/${encodeURIComponent(row.open.errand_id)}` : `/chat?conversation=${encodeURIComponent(row.open.conversation_id)}`) }} /> })),
+    ...answeredRows.map((row) => ({ at: row.decidedAt ?? "", key: `answered:${row.id}`, node: <StatusCard kind="done" stateWord={row.status === "approved" ? i18n._({ id: "Approved", message: "Approved" }) : i18n._({ id: "Denied", message: "Denied" })} title={i18n._({ id: "You answered {summary}", message: "You answered {summary}", values: { summary: row.summary } })} icon={leadIcon("done")} /> })),
+    ...finishedItems.map((item) => ({ at: item.at, key: item.id, node: activityFeedCard({ item, navigate, clear, setMuting, mute, muteThread, followThrough, setStopping }) })),
+    ...undoable.map((entry) => ({ at: entry.at, key: `change:${entry.id}`, node: <StatusCard kind="done" tone="neutral" stateWord={i18n._({ id: "Done", message: "Done" })} title={entry.what} icon={leadIcon("done")} action={{ label: i18n._({ id: "Undo", message: "Undo" }), tone: "quiet", onSelect: () => { void undoChange(entry); } }} /> })),
+  ].sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0)).map(({ key, node }) => ({ key, node }));
+
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-6" data-testid="activity-page">
       <header className="flex items-center justify-between gap-3">
@@ -152,32 +176,19 @@ export function ActivityPage() {
       <section aria-label={i18n._({ id: "Inbox", message: "Inbox" })} className="flex flex-col gap-3">
         <h2 className="text-section font-semibold">{i18n._({ id: "Inbox", message: "Inbox" })}{needsCount ? ` ${approvalBadge(needsCount)}` : ""}</h2>
         {!hasInboxContent ? <p className="text-muted-foreground">{i18n._({ id: "Nothing needs you right now.", message: "Nothing needs you right now." })}</p> : <>
-        <section aria-label={i18n._({ id: "Needs you", message: "Needs you" })} className="flex flex-col gap-2">
-          <h3 className="text-supporting font-semibold text-muted-foreground">{i18n._({ id: "Needs you", message: "Needs you" })}</h3>
-          {approvalRows.length === 0 && waitingErrands.length === 0 && waitingItems.length === 0 ? <p className="text-muted-foreground">{i18n._({ id: "Nothing needs you right now.", message: "Nothing needs you right now." })}</p> : null}
-          {person && ["owner", "admin", "adult"].includes(person.role) ? <HouseholdApprovals /> : null}
-          {waitingErrands.map((row) => <StatusCard key={row.id} kind="waiting" stateWord={i18n._({ id: "Waiting", message: "Waiting" })} title={row.goal} line={row.question ?? undefined} icon={leadIcon("waiting")} action={{ label: i18n._({ id: "Open", message: "Open" }), onSelect: () => navigate(`/activity/tasks/${encodeURIComponent(row.id)}`) }} />)}
-          {waitingItems.map((item) => <Fragment key={item.id}>{activityFeedCard({ item, navigate, clear, setMuting, mute, muteThread, followThrough, setStopping })}</Fragment>)}
-        </section>
-        <section aria-label={i18n._({ id: "Working", message: "Working" })} className="flex flex-col gap-2">
-          <h3 className="text-supporting font-semibold text-muted-foreground">{i18n._({ id: "Working", message: "Working" })}</h3>
-          {workingItems.length === 0 ? <p className="text-muted-foreground">{i18n._({ id: "Nothing is running.", message: "Nothing is running." })}</p> : workingItems.map((item) => <Fragment key={item.id}>{activityFeedCard({ item, navigate, clear, setMuting, mute, muteThread, followThrough, setStopping })}</Fragment>)}
-        </section>
-        <section aria-label={i18n._({ id: "Answered", message: "Answered" })} className="flex flex-col gap-2">
-          <h3 className="text-supporting font-semibold text-muted-foreground">{i18n._({ id: "Answered", message: "Answered" })}</h3>
-          {answeredRows.length === 0 ? <p className="text-muted-foreground">{i18n._({ id: "Nothing answered in the last 7 days.", message: "Nothing answered in the last 7 days." })}</p> : answeredRows.map((row) => <StatusCard key={row.id} kind="done" stateWord={row.status === "approved" ? i18n._({ id: "Approved", message: "Approved" }) : i18n._({ id: "Denied", message: "Denied" })} title={i18n._({ id: "You answered {summary}", message: "You answered {summary}", values: { summary: row.summary } })} icon={leadIcon("done")} />)}
-        </section>
-        <section aria-label={i18n._({ id: "Finished", message: "Finished" })} className="flex flex-col gap-2">
-          <h3 className="text-supporting font-semibold text-muted-foreground">{i18n._({ id: "Finished", message: "Finished" })}</h3>
-          {finishedErrands.length === 0 && reportRows.length === 0 && finishedItems.length === 0 ? <p className="text-muted-foreground">{i18n._({ id: "Nothing finished yet.", message: "Nothing finished yet." })}</p> : <>
-          {[...finishedErrands.map((row) => ({ at: row.created_at, id: `errand:${row.id}`, title: row.goal, line: row.result ?? row.error ?? undefined, failed: row.status === "failed", href: `/activity/tasks/${encodeURIComponent(row.id)}` })), ...reportRows.map((row) => ({ at: row.created_at, id: `report:${row.id}`, title: row.title, line: undefined, failed: false, href: "errand_id" in row.open ? `/activity/tasks/${encodeURIComponent(row.open.errand_id)}` : `/chat?conversation=${encodeURIComponent(row.open.conversation_id)}` }))].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).map((row) => <StatusCard key={row.id} kind={row.failed ? "problem" : "done"} stateWord={row.failed ? i18n._({ id: "Could not finish", message: "Could not finish" }) : i18n._({ id: "Done", message: "Done" })} title={row.title} line={row.line} icon={leadIcon(row.failed ? "failed" : "done")} action={{ label: i18n._({ id: "Open", message: "Open" }), onSelect: () => navigate(row.href) }} />)}
-          {finishedItems.map((item) => <Fragment key={item.id}>{activityFeedCard({ item, navigate, clear, setMuting, mute, muteThread, followThrough, setStopping })}</Fragment>)}
-          </>}
-        </section>
+        <ActivityListSection heading={i18n._({ id: "Waiting on you", message: "Waiting on you" })} empty={approvalRows.length === 0 ? i18n._({ id: "Nothing needs you right now.", message: "Nothing needs you right now." }) : null} lead={person && ["owner", "admin", "adult"].includes(person.role) ? <HouseholdApprovals /> : null} rows={[
+          ...waitingErrands.map((row) => ({ key: `errand:${row.id}`, node: <StatusCard kind="waiting" stateWord={i18n._({ id: "Waiting", message: "Waiting" })} title={row.goal} line={row.question ?? undefined} icon={leadIcon("waiting")} action={{ label: i18n._({ id: "Open", message: "Open" }), onSelect: () => navigate(`/activity/tasks/${encodeURIComponent(row.id)}`) }} /> })),
+          ...waitingItems.map((item) => ({ key: item.id, node: activityFeedCard({ item, navigate, clear, setMuting, mute, muteThread, followThrough, setStopping }) })),
+        ]} />
+        <ActivityListSection heading={i18n._({ id: "Working", message: "Working" })} empty={i18n._({ id: "Nothing is running.", message: "Nothing is running." })} rows={workingItems.map((item) => ({ key: item.id, node: activityFeedCard({ item, navigate, clear, setMuting, mute, muteThread, followThrough, setStopping }) }))} />
+        <ActivityListSection heading={i18n._({ id: "Done", message: "Done" })} empty={i18n._({ id: "Nothing finished yet.", message: "Nothing finished yet." })} rows={doneRows} />
         </>}
       </section>
       {clearFailed ? (
         <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "Activity was not cleared", message: "Activity was not cleared" })} line={i18n._({ id: "Check that this computer is online, then try again.", message: "Check that this computer is online, then try again." })} icon={leadIcon("failed")} />
+      ) : null}
+      {undoFailed ? (
+        <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "That change was not undone", message: "That change was not undone" })} line={i18n._({ id: "It may have changed since. Refresh the page and try again.", message: "It may have changed since. Refresh the page and try again." })} icon={leadIcon("failed")} />
       ) : null}
       {stopFailed ? (
         <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "The work was not stopped", message: "The work was not stopped" })} line={i18n._({ id: "It may have finished already. Refresh the page and try again.", message: "It may have finished already. Refresh the page and try again." })} icon={leadIcon("failed")} />

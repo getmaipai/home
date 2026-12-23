@@ -428,6 +428,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/music/virtualRows.tsx` | VIRTUAL_MIN_ROWS, visibleRange, VirtualRows |
 | `frontend/src/shell/pageContext.tsx` | ambientPageContextForRoute, AmbientPageContextProvider, useAmbientPageContext, useSetPageContext |
 | `frontend/src/shell/pageHeaderTitle.tsx` | headerEntryFor, HeaderTitle, PageHeaderTitle, PageHeaderActions |
+| `frontend/src/shell/pages/ActivityListSection.tsx` | ACTIVITY_LIST_CAP, ActivityListSection |
 | `frontend/src/shell/pages/ActivityPage.tsx` | groupByDay, ActivityPage |
 | `frontend/src/shell/pages/AllAppsPage.tsx` | AllAppsPage |
 | `frontend/src/shell/pages/BackupsPage.tsx` | BackupsIcon, BackupsPage |

@@ -55,8 +55,8 @@ describe("ActivityPage", () => {
       const text = document.body.textContent ?? "";
       for (const word of ["Making now", "Waiting", "Done", "Could not finish", "Needs a look"]) expect(text).toContain(word);
       expect(view.getByRole("region", { name: "Working" }).textContent).toContain("A paper lantern");
-      expect(view.getByRole("region", { name: "Finished" }).textContent).toContain("A red fox");
-      expect(view.getByRole("region", { name: "Finished" }).textContent).toContain("Rain on a tin roof");
+      expect(view.getByRole("region", { name: "Done" }).textContent).toContain("A red fox");
+      expect(view.getByRole("region", { name: "Done" }).textContent).toContain("Rain on a tin roof");
       expect(text).toContain("I couldn't make that video. Try again, or ask for something simpler.");
       expect(within(view.getByText("Rain on a tin roof").closest("section")!).getByRole("button", { name: "Try again" })).toBeTruthy();
       expect(view.getByRole("heading", { name: "Activity" }).parentElement?.parentElement).toBe(view.getByRole("button", { name: "Clear all" }).parentElement);
@@ -72,13 +72,13 @@ describe("ActivityPage", () => {
     globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => String(input).endsWith("/api/errands") ? Promise.resolve(Response.json([errand({}), errand({ id: "errand-d", goal: "Compare toasters", status: "done", question: null, result: "Done." })])) : inner(input, init)) as unknown as typeof fetch;
     try {
       const view = renderWithQueryClient(<MemoryRouter initialEntries={["/activity"]}><Routes><Route path="/activity" element={<ActivityPage />} /><Route path="/activity/tasks/:id" element={<p>Task page</p>} /></Routes></MemoryRouter>);
-      const needs = await view.findByRole("region", { name: "Needs you" });
+      const needs = await view.findByRole("region", { name: "Waiting on you" });
       await waitFor(() => expect(within(needs).getByText("Find a kettle")).toBeTruthy());
       fireEvent.click(within(needs).getByRole("button", { name: "Open" }));
       expect(await view.findByText("Task page")).toBeTruthy();
       cleanup();
       const again = renderWithQueryClient(<MemoryRouter initialEntries={["/activity"]}><Routes><Route path="/activity" element={<ActivityPage />} /><Route path="/activity/tasks/:id" element={<p>Task page</p>} /></Routes></MemoryRouter>);
-      const finished = await again.findByRole("region", { name: "Finished" });
+      const finished = await again.findByRole("region", { name: "Done" });
       await waitFor(() => expect(within(finished).getByText("Compare toasters")).toBeTruthy());
       fireEvent.click(within(finished).getByRole("button", { name: "Open" }));
       expect(await again.findByText("Task page")).toBeTruthy();

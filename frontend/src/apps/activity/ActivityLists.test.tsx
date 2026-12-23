@@ -22,9 +22,9 @@ test("shows waiting, working, and finished feed items in the unified inbox", asy
   try {
     const view = renderWithQueryClient(<MemoryRouter initialEntries={["/activity"]}><Routes><Route path="/activity" element={<ActivityPage />} /></Routes></MemoryRouter>);
     await waitFor(() => expect(view.getByText("Choose a time")).toBeTruthy());
-    expect(view.getByRole("region", { name: "Needs you" }).textContent).toContain("Choose a time");
+    expect(view.getByRole("region", { name: "Waiting on you" }).textContent).toContain("Choose a time");
     expect(view.getByRole("region", { name: "Working" }).textContent).toContain("Find a plumber");
-    expect(view.getByRole("region", { name: "Finished" }).textContent).toContain("Dishwasher fixed");
+    expect(view.getByRole("region", { name: "Done" }).textContent).toContain("Dishwasher fixed");
     expect(view.getByText("Find a plumber")).toBeTruthy();
     expect(view.getByText("Dishwasher fixed")).toBeTruthy();
   } finally { globalThis.fetch = original; }

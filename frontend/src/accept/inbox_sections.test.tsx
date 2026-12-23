@@ -23,7 +23,7 @@ async function show(role: Roster["role"], rows = [errand()]) {
   return { view, restore: () => { Object.assign(api, originals); client.clear(); } };
 }
 
-test("owner sees household approval actions under Needs you", async () => {
+test("owner sees household approval actions under Waiting on you", async () => {
   const { restore } = await show("owner", []);
   try {
     await waitFor(() => expect((document.querySelector("[data-testid='activity-page']")?.textContent ?? "").includes("Nothing needs you right now.")).toBe(true));
@@ -41,10 +41,10 @@ test("child does not see household approval cards", async () => {
   } finally { restore(); }
 });
 
-test("finished errand appears in Finished with Open", async () => {
+test("finished errand appears in Done with Open", async () => {
   const { restore } = await show("owner");
   try {
-    await waitFor(() => expect((document.querySelector("[data-testid='activity-page']")?.textContent ?? "").includes("Finished")).toBe(true));
+    await waitFor(() => expect((document.querySelector("[data-testid='activity-page']")?.textContent ?? "").includes("Done")).toBe(true));
     expect(document.querySelector("[data-testid='activity-page']")?.textContent).toContain("Find a quiet kettle");
     expect(document.querySelector("[data-testid='activity-page']")?.textContent).toContain("Open");
   } finally { restore(); }
@@ -64,18 +64,17 @@ test("one ordered set of inbox sections holds feed waiting and finished items", 
   const view = render(<QueryClientProvider client={client}><WakeWordPersonContext.Provider value={person("owner")}><MemoryRouter initialEntries={["/activity"]}><ActivityPage /></MemoryRouter></WakeWordPersonContext.Provider></QueryClientProvider>);
   try {
     await waitFor(() => expect(view.getByText("Waiting task")).toBeTruthy());
-    const headings = ["Needs you", "Working", "Answered", "Finished"];
-    expect(headings.map((heading) => view.getAllByRole("heading", { name: heading }).length)).toEqual([1, 1, 1, 1]);
+    const headings = ["Waiting on you", "Working", "Done"];
+    expect(headings.map((heading) => view.getAllByRole("heading", { name: heading }).length)).toEqual([1, 1, 1]);
     const regions = headings.map((heading) => view.getByRole("region", { name: heading }));
     expect(regions.map((region) => region.querySelector("h3, h2")?.textContent)).toEqual(headings);
-    expect(view.queryByRole("heading", { name: "Waiting on you" })).toBeNull();
-    expect(view.queryByRole("heading", { name: "Done" })).toBeNull();
+    for (const old of ["Needs you", "Answered", "Finished"]) expect(view.queryByRole("heading", { name: old })).toBeNull();
     expect(regions[0]?.textContent).toContain("Waiting task");
-    expect(regions[3]?.textContent).toContain("Finished task");
+    expect(regions[2]?.textContent).toContain("Finished task");
   } finally { cleanup(); Object.assign(api, originals); client.clear(); }
 });
 
-test("all empty sections collapse to one Needs you line", async () => {
+test("all empty sections collapse to one Waiting on you line", async () => {
   const originals = { pendingApprovals: api.pendingApprovals, errands: api.errands, activity: api.activity, notificationHistory: api.notificationHistory, markActivitySeen: api.markActivitySeen };
   api.pendingApprovals = async () => [];
   api.errands = async () => [] as never;
