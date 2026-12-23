@@ -13,6 +13,7 @@ import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
 import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
 import { ChangedFiles } from "@maipai/ui/src/elements/changed-files";
 import { PendingActions, type PendingAction } from "@maipai/ui/src/elements/pending-actions";
+import { useSelfEditConfirm } from "@/apps/code/useSelfEditConfirm";
 import { codeApi, type CodeMessage, type CodePart, type CodeState } from "@/apps/code/codeApi";
 import { errorLine } from "@/lib/hubReachability";
 import { approvalWords, computerWords, isBusy, questionChoices, stateWord } from "@/apps/code/codeTranscript";
@@ -107,6 +108,7 @@ export const CodeActionsRender: DataMessagePartComponent<CodeSessionPart> = ({ d
   const refresh = useRefresh(data.session_id);
   const navigate = useNavigate();
   const session = view.data?.session;
+  const confirm = useSelfEditConfirm((mode) => { void codeApi.setMode(data.session_id, mode, mode === "auto_edit").then(refresh, failed); });
   const onHub = session !== undefined && !session.environment_id?.startsWith("cenv-pc");
   const plan = useQuery({ queryKey: ["code-chat-apply", data.session_id, session?.last_activity_at], queryFn: () => codeApi.applyPlan(data.session_id), retry: false, enabled: onHub && session.changes.files > 0 });
   if (!session) return null;
@@ -117,7 +119,7 @@ export const CodeActionsRender: DataMessagePartComponent<CodeSessionPart> = ({ d
     if (plan.data?.applied) run(i18n._({ id: "Undo", message: "Undo" }), () => codeApi.applyUndo(data.session_id));
   }
   if (isBusy(session.state) || session.state === "needs_you") run(i18n._({ id: "Stop", message: "Stop" }), () => codeApi.stop(data.session_id));
-  if (session.mode !== "auto_edit") run(i18n._({ id: "Use Auto edit", message: "Use Auto edit" }), () => codeApi.setMode(data.session_id, "auto_edit"), "ghost");
+  if (session.mode !== "auto_edit") run(i18n._({ id: "Use Auto edit", message: "Use Auto edit" }), async () => confirm.pick("auto_edit"), "ghost");
   actions.push({ label: i18n._({ id: "Open in Code", message: "Open in Code" }), variant: "ghost", onSelect: () => navigate(`/apps/code/${data.session_id}`) });
-  return <PendingActions actions={actions} />;
+  return <><PendingActions actions={actions} />{confirm.dialog}</>;
 };

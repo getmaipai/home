@@ -35,7 +35,7 @@ describe("CODE-10 compact acceptance", () => {
     await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     const owner = db.select().from(people).where(eq(people.displayName, "Sage")).get() as PersonRow;
     invalidateSessionCacheForPerson(owner.id);
-    const created = await client.post("/api/code/sessions", { title: "Compact", repo: { kind: "none", base_branch: "main", work_branch: "code/compact" }, environment_id: "cenv-default", mode: "auto_edit", network: { policy: "none", hosts: [] }, mounts: [] });
+    const created = await client.post("/api/code/sessions", { title: "Compact", repo: { kind: "none", base_branch: "main", work_branch: "code/compact" }, environment_id: "cenv-default", mode: "auto_edit", confirm: "allow", network: { policy: "none", hosts: [] }, mounts: [] });
     const { id } = await created.json() as { id: string };
     for (let i = 1; i <= 8; i++) appendCodingMessage({ sessionId: id, personId: owner.id, role: i % 2 ? "user" : "agent", parts: [{ type: "text", text: `Original message ${i}: ${"details ".repeat(100)}` }] });
     let prompt = "";
@@ -66,23 +66,23 @@ describe("CODE-10 compact acceptance", () => {
     const client = new TestClient();
     await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     const owner = db.select().from(people).where(eq(people.displayName, "Sage")).get() as PersonRow;
-    const session = createCodingSession(owner, { title: "Empty", repo: { kind: "none", base_branch: "main", work_branch: "code/empty" }, environment_id: "cenv-default", mode: "auto_edit", network: { policy: "none", hosts: [] }, mounts: [] });
+    const session = createCodingSession(owner, { title: "Empty", repo: { kind: "none", base_branch: "main", work_branch: "code/empty" }, environment_id: "cenv-default", mode: "auto_edit", confirm: "allow", network: { policy: "none", hosts: [] }, mounts: [] });
     const response = await client.post(`/api/code/sessions/${session.id}/compact`, {});
     expect(response.status).toBe(200);
     expect((await response.json() as { message: string }).message).toMatch(/nothing|too little/i);
-    const emptyBodySession = createCodingSession(owner, { title: "Empty body", repo: { kind: "none", base_branch: "main", work_branch: "code/empty-body" }, environment_id: "cenv-default", mode: "auto_edit", network: { policy: "none", hosts: [] } });
+    const emptyBodySession = createCodingSession(owner, { title: "Empty body", repo: { kind: "none", base_branch: "main", work_branch: "code/empty-body" }, environment_id: "cenv-default", mode: "auto_edit", confirm: "allow", network: { policy: "none", hosts: [] } });
     const emptyBody = await client.post(`/api/code/sessions/${emptyBodySession.id}/compact`, undefined);
     expect(emptyBody.status).toBe(200);
     setCodingRuntime({ sandbox: { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined }, agent: { runTurn: async () => { throw new Error("engine failed"); } } });
     const foreign = person("Other");
-    const otherSession = createCodingSession(foreign, { title: "Private", repo: { kind: "none", base_branch: "main", work_branch: "code/private" }, environment_id: "cenv-default", mode: "auto_edit", network: { policy: "none", hosts: [] }, mounts: [] });
+    const otherSession = createCodingSession(foreign, { title: "Private", repo: { kind: "none", base_branch: "main", work_branch: "code/private" }, environment_id: "cenv-default", mode: "auto_edit", confirm: "allow", network: { policy: "none", hosts: [] }, mounts: [] });
     expect((await client.post(`/api/code/sessions/${otherSession.id}/compact`, {})).status).toBe(404);
   });
 
   test("pending summary refuses if a turn starts during the engine await", async () => {
     const client = new TestClient(); await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     const owner = db.select().from(people).where(eq(people.displayName, "Sage")).get() as PersonRow; invalidateSessionCacheForPerson(owner.id);
-    const session = createCodingSession(owner, { title: "Race", repo: { kind: "none", base_branch: "main", work_branch: "code/race" }, environment_id: "cenv-default", mode: "auto_edit", network: { policy: "none", hosts: [] } });
+    const session = createCodingSession(owner, { title: "Race", repo: { kind: "none", base_branch: "main", work_branch: "code/race" }, environment_id: "cenv-default", mode: "auto_edit", confirm: "allow", network: { policy: "none", hosts: [] } });
     appendCodingMessage({ sessionId: session.id, personId: owner.id, role: "user", parts: [{ type: "text", text: "old one" }] }); appendCodingMessage({ sessionId: session.id, personId: owner.id, role: "agent", parts: [{ type: "text", text: "old two" }] }); appendCodingMessage({ sessionId: session.id, personId: owner.id, role: "user", parts: [{ type: "text", text: "keep" }] });
     let resolve!: (value: string) => void; let entered!: () => void; const pending = new Promise<void>(r => { entered = r; }); setCodingRuntime({ sandbox: { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined }, agent: { runTurn: async () => ({ finalMessage: "done" }), compact: () => new Promise<string>(r => { resolve = r; entered(); }) } });
     const compact = client.post(`/api/code/sessions/${session.id}/compact`, { keep_last: 1 }); await pending;
@@ -94,11 +94,11 @@ describe("CODE-10 compact acceptance", () => {
   test("summary input is oldest-first trimmed and Pi gets the plain unsupported sentence", async () => {
     const client = new TestClient(); await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     const owner = db.select().from(people).where(eq(people.displayName, "Sage")).get() as PersonRow; invalidateSessionCacheForPerson(owner.id);
-    const session = createCodingSession(owner, { title: "Large", repo: { kind: "none", base_branch: "main", work_branch: "code/large" }, environment_id: "cenv-default", mode: "auto_edit", network: { policy: "none", hosts: [] } });
+    const session = createCodingSession(owner, { title: "Large", repo: { kind: "none", base_branch: "main", work_branch: "code/large" }, environment_id: "cenv-default", mode: "auto_edit", confirm: "allow", network: { policy: "none", hosts: [] } });
     for (let i = 0; i < 4; i++) appendCodingMessage({ sessionId: session.id, personId: owner.id, role: "user", parts: [{ type: "text", text: `${i === 0 ? "OLDEST" : "newer"} ${"x".repeat(25_000)}` }] });
     let thread = ""; setCodingRuntime({ sandbox: { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined }, agent: { runTurn: async () => ({}), compact: async input => { thread = input.thread; return "summary"; } } });
     expect((await client.post(`/api/code/sessions/${session.id}/compact`, { keep_last: 1 })).status).toBe(200); expect(thread.length).toBeLessThanOrEqual(40_020); expect(thread).toContain("Oldest content trimmed."); expect(thread).not.toContain("OLDEST");
-    const pi = createCodingSession(owner, { title: "Pi", repo: { kind: "none", base_branch: "main", work_branch: "code/pi" }, environment_id: "cenv-default", mode: "auto_edit", network: { policy: "none", hosts: [] } });
+    const pi = createCodingSession(owner, { title: "Pi", repo: { kind: "none", base_branch: "main", work_branch: "code/pi" }, environment_id: "cenv-default", mode: "auto_edit", confirm: "allow", network: { policy: "none", hosts: [] } });
     for (let i = 0; i < 3; i++) appendCodingMessage({ sessionId: pi.id, personId: owner.id, role: "user", parts: [{ type: "text", text: `message ${i}` }] });
     setCodingRuntime({ sandbox: { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined }, agent: { runTurn: async () => ({}) } });
     const unsupported = await client.post(`/api/code/sessions/${pi.id}/compact`, { keep_last: 1 }); expect(unsupported.status).toBe(400); expect(await unsupported.json()).toEqual({ error: "This engine cannot compact yet." });
@@ -109,7 +109,7 @@ describe("CODE-10 compact acceptance", () => {
     await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     const owner = db.select().from(people).where(eq(people.displayName, "Sage")).get() as PersonRow;
     invalidateSessionCacheForPerson(owner.id);
-    const created = await client.post("/api/code/sessions", { title: "Busy", repo: { kind: "none", base_branch: "main", work_branch: "code/busy" }, environment_id: "cenv-default", mode: "auto_edit", network: { policy: "none", hosts: [] } });
+    const created = await client.post("/api/code/sessions", { title: "Busy", repo: { kind: "none", base_branch: "main", work_branch: "code/busy" }, environment_id: "cenv-default", mode: "auto_edit", confirm: "allow", network: { policy: "none", hosts: [] } });
     const { id } = await created.json() as { id: string };
     appendCodingMessage({ sessionId: id, personId: owner.id, role: "user", parts: [{ type: "text", text: "Original stays" }] });
     let finish!: () => void;
@@ -129,7 +129,7 @@ describe("CODE-10 compact acceptance", () => {
     await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     const owner = db.select().from(people).where(eq(people.displayName, "Sage")).get() as PersonRow;
     invalidateSessionCacheForPerson(owner.id);
-    const session = createCodingSession(owner, { title: "Failure", repo: { kind: "none", base_branch: "main", work_branch: "code/failure" }, environment_id: "cenv-default", mode: "auto_edit", network: { policy: "none", hosts: [] } });
+    const session = createCodingSession(owner, { title: "Failure", repo: { kind: "none", base_branch: "main", work_branch: "code/failure" }, environment_id: "cenv-default", mode: "auto_edit", confirm: "allow", network: { policy: "none", hosts: [] } });
     for (let i = 0; i < 5; i++) appendCodingMessage({ sessionId: session.id, personId: owner.id, role: "user", parts: [{ type: "text", text: `Original ${i}` }] });
     const before = listCodingMessages(owner.id, session.id);
     setCodingRuntime({ sandbox: { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined }, agent: { runTurn: async () => ({}), compact: async () => { throw new Error("private engine detail"); } } });
@@ -161,7 +161,7 @@ describe("CODE-10 compact acceptance", () => {
     await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     const owner = db.select().from(people).where(eq(people.displayName, "Sage")).get() as PersonRow;
     invalidateSessionCacheForPerson(owner.id);
-    const created = await client.post("/api/code/sessions", { title: "Unattended", repo: { kind: "none", base_branch: "main", work_branch: "code/compact-unattended" }, environment_id: "cenv-default", mode: "unattended", network: { policy: "none", hosts: [] } });
+    const created = await client.post("/api/code/sessions", { title: "Unattended", repo: { kind: "none", base_branch: "main", work_branch: "code/compact-unattended" }, environment_id: "cenv-default", mode: "unattended", confirm: "allow", network: { policy: "none", hosts: [] } });
     const { id } = await created.json() as { id: string };
     const workspace = codingWorkspace(owner.id, id); mkdirSync(workspace, { recursive: true });
     const git: string[][] = [];

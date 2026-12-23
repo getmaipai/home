@@ -23,6 +23,9 @@ import { getHubName } from "@/lib/hubIdentity";
 import { mirrorSessionToConversation } from "@/lib/codeWorkspaceConversations";
 import { trigger } from "@/lib/notifications";
 import type { PersonRow } from "@/types";
+import { toolAudit } from "@/db/schema";
+import { recordToolAudit } from "@/lib/toolAudit";
+import { audienceBand } from "@/lib/audience";
 
 type Row = typeof codingSessions.$inferSelect;
 /** CODE-UX-01: the spec record plus the owner's own list state. These three are Home's, not shared fields, so they ride beside the spec shape (additive). */
@@ -66,6 +69,8 @@ export const CreateCodingSessionInput = z.object({
   tier: z.enum(["standard", "boost", "max"]).optional(),
   network: CodingSession.shape.network.default({ policy: "none", hosts: [] }),
   mounts: CodingSession.shape.mounts,
+  /** The second yes for the riskiest modes (CODE-11). Recorded in the audit trail when it is the one that allows. */
+  confirm: z.literal("allow").optional(),
 }).strict();
 
 /** Why this person may not use Code sessions now, or null. Follows the Coding switch and `use:code`, like git connections; the personal API-key toggle does not apply to the app. */
@@ -190,6 +195,7 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
     // Whole machine needs no folder: the agent starts in the home folder there.
     if (computerFolder ? !computer.folders.includes(computerFolder) : computer.level !== "machine") throw new CodingSessionError("bad_input", "Pick a folder that the computer allows. Make sure it is connected, then start the session again.");
   }
+  if (body.mode === "auto_edit" || body.mode === "unattended") requireEditsAllow(person, body.confirm === "allow");
   const tier = authorizeTier({ person, category: "coding", requested: body.tier ?? lastTierOf(person.id) }).tier;
   const at = new Date().toISOString();
   const row = db.insert(codingSessions).values({
@@ -264,11 +270,28 @@ export function setSessionTier(person: PersonRow, id: string, requested: Tier): 
   return wire(getSessionRow(person.id, id)!);
 }
 
+/** CODE-11: true when this person has a recorded Allow for edits by itself (any earlier one counts for an unattended start). */
+export function hasRecordedEditsAllow(personId: string): boolean {
+  return db.select({ id: toolAudit.id }).from(toolAudit).where(and(eq(toolAudit.personId, personId), eq(toolAudit.tool, "code"), eq(toolAudit.action, "mode:auto_edit"), eq(toolAudit.decision, "answered_yes"))).limit(1).get() !== undefined;
+}
+function recordEditsAllow(person: PersonRow): void {
+  recordToolAudit({ personId: person.id, tool: "code", action: "mode:auto_edit", decision: "answered_yes", band: audienceBand(person) });
+}
+/** A start in a mode that edits and runs commands by itself needs the owner's Allow: given in this call, or recorded before. */
+function requireEditsAllow(person: PersonRow, given: boolean): void {
+  if (given) { recordEditsAllow(person); return; }
+  if (!hasRecordedEditsAllow(person.id)) throw new CodingSessionError("not_allowed", "Edits by itself needs your Allow first. Choose Allow in the mode picker, then start the session again.");
+}
+
 /** The person switches the permission mode now; it applies at the next turn (the engine config is built per turn). */
-export function setSessionMode(person: PersonRow, id: string, mode: "plan" | "ask" | "auto_edit"): CodingSessionWire {
+export function setSessionMode(person: PersonRow, id: string, mode: "plan" | "ask" | "auto_edit", confirm?: "allow"): CodingSessionWire {
   requireCodingAccess(person);
   const row = getSessionRow(person.id, id);
   if (!row) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
+  if (mode === "auto_edit") {
+    if (confirm !== "allow") throw new CodingSessionError("not_allowed", "Edits by itself needs your Allow first. Choose Allow to let it, or keep asking.");
+    recordEditsAllow(person);
+  }
   updateSession(id, { mode });
   return wire(getSessionRow(person.id, id)!);
 }

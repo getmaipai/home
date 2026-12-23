@@ -75,7 +75,7 @@ describe("CODE-01 coding session acceptance", () => {
     await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     const person = db.select().from(people).where(eq(people.displayName, "Sage")).get() as PersonRow;
     invalidateSessionCacheForPerson(person.id);
-    const created = await client.post("/api/code/sessions", { title: "Fix typo", repo: { kind: "none", base_branch: "main", work_branch: "code/fix" }, environment_id: "cenv-default", mode: "auto_edit", network: { policy: "none", hosts: [] }, mounts: [] });
+    const created = await client.post("/api/code/sessions", { title: "Fix typo", repo: { kind: "none", base_branch: "main", work_branch: "code/fix" }, environment_id: "cenv-default", mode: "auto_edit", confirm: "allow", network: { policy: "none", hosts: [] }, mounts: [] });
     expect(created.status).toBe(201);
     const wired = await created.json() as { id: string };
     workspace = codingWorkspace(person.id, wired.id);

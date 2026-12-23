@@ -76,7 +76,10 @@ describe("the chat's code cards", () => {
     const ui = within(view.container);
     await waitFor(() => ui.getByRole("button", { name: "Stop" }));
     fireEvent.click(ui.getByRole("button", { name: "Use Auto edit" }));
+    expect(posts.length).toBe(0);
+    fireEvent.click(await within(document.body).findByRole("button", { name: "Allow" }));
     fireEvent.click(ui.getByRole("button", { name: "Stop" }));
     await waitFor(() => expect(posts.map((p) => p.url).sort()).toEqual([`${base}/mode`, `${base}/stop`]));
+    expect(posts.find((p) => p.url === `${base}/mode`)?.body).toEqual({ mode: "auto_edit", confirm: "allow" });
   });
 });

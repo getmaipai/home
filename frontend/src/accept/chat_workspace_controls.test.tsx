@@ -36,20 +36,46 @@ describe("chat workspace controls", () => {
   test("mode change calls its endpoint once", async () => {
     const v = mount();
     await v.findByText("Workspace title");
-    fireEvent.click(v.getByRole("combobox", { name: "Mode" }));
-    fireEvent.click(await v.findByText("Plan"));
+    fireEvent.click(v.getByRole("button", { name: "Mode" }));
+    fireEvent.click(await v.findByRole("menuitemradio", { name: /Plans only/ }));
     await waitFor(() => expect(codeApi.setMode).toHaveBeenCalledTimes(1));
   });
 
-  test("edit by itself requires yes and cancel does nothing", async () => {
+  test("each mode shows a plain-words line under its name", async () => {
     const v = mount();
     await v.findByText("Workspace title");
-    fireEvent.click(v.getByRole("combobox", { name: "Mode" }));
-    fireEvent.click(await v.findByText("Edits by itself"));
-    expect(await v.findByText("Let it edit without asking?")).toBeInTheDocument();
-    fireEvent.click(v.getByRole("button", { name: "Not now" }));
-    await waitFor(() => expect(v.queryByText("Let it edit without asking?")).toBeNull());
+    fireEvent.click(v.getByRole("button", { name: "Mode" }));
+    expect(await v.findByText("Asks before it changes a file or runs a command.")).toBeInTheDocument();
+    expect(v.getByText("Edits files and runs commands by itself.")).toBeInTheDocument();
+    expect(v.getByText("Reads and proposes a plan. Changes nothing.")).toBeInTheDocument();
+  });
+
+  test("edit by itself shows the card and Keep asking changes nothing", async () => {
+    const v = mount();
+    await v.findByText("Workspace title");
+    fireEvent.click(v.getByRole("button", { name: "Mode" }));
+    fireEvent.click(await v.findByRole("menuitemradio", { name: /Edits by itself/ }));
+    expect(await v.findByText("Allow edits by itself?")).toBeInTheDocument();
+    expect(v.getByText(/without asking each time/)).toBeInTheDocument();
+    fireEvent.click(v.getByRole("button", { name: "Keep asking" }));
+    await waitFor(() => expect(v.queryByText("Allow edits by itself?")).toBeNull());
     expect(codeApi.setMode).not.toHaveBeenCalled();
+  });
+
+  test("Allow sends the second yes with the mode change", async () => {
+    const v = mount();
+    await v.findByText("Workspace title");
+    fireEvent.click(v.getByRole("button", { name: "Mode" }));
+    fireEvent.click(await v.findByRole("menuitemradio", { name: /Edits by itself/ }));
+    fireEvent.click(await v.findByRole("button", { name: "Allow" }));
+    await waitFor(() => expect(codeApi.setMode).toHaveBeenCalledWith("session-a", "auto_edit", true));
+  });
+
+  test("an empty {} reply from the session endpoint renders nothing and does not throw", async () => {
+    codeApi.view = mock(async () => ({})) as never;
+    const v = mount();
+    await waitFor(() => expect(codeApi.view).toHaveBeenCalled());
+    expect(v.queryByRole("button", { name: "Mode" })).toBeNull();
   });
 
   test("tier change calls tier endpoint", async () => {

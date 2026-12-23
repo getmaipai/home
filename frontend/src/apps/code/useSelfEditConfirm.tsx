@@ -19,12 +19,12 @@ export function useSelfEditConfirm(apply: (mode: CodeSession["mode"]) => void): 
       <AlertDialog open={asking} onOpenChange={(open) => { if (!open) setAsking(false); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{i18n._({ id: "Let it edit without asking?", message: "Let it edit without asking?" })}</AlertDialogTitle>
-            <AlertDialogDescription>{i18n._({ id: "It will change files and run commands on its own. You can switch back at any time.", message: "It will change files and run commands on its own. You can switch back at any time." })}</AlertDialogDescription>
+            <AlertDialogTitle>{i18n._({ id: "Allow edits by itself?", message: "Allow edits by itself?" })}</AlertDialogTitle>
+            <AlertDialogDescription>{i18n._({ id: "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off. Your Allow is recorded. You can switch back at any time.", message: "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off. Your Allow is recorded. You can switch back at any time." })}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{i18n._({ id: "Not now", message: "Not now" })}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { apply("auto_edit"); setAsking(false); }}>{i18n._({ id: "Yes, let it", message: "Yes, let it" })}</AlertDialogAction>
+            <AlertDialogCancel>{i18n._({ id: "Keep asking", message: "Keep asking" })}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { apply("auto_edit"); setAsking(false); }}>{i18n._({ id: "Allow", message: "Allow" })}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

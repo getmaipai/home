@@ -54,7 +54,7 @@ describe("the suggested answer on a numbered question", () => {
     rig = startRig();
     const sandbox = execSandbox(askLine({ suggested: 2 }));
     setCodingRuntime({ agent: createOpenCodeAgent(deps(sandbox)), sandbox });
-    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     const t = submitTurn(a, s.id, "go"); await turnFinished(t.turn_id); await new Promise((r) => setTimeout(r, 50));
     const parts = listCodingMessages(a.id, s.id).flatMap((m) => m.parts).filter((p) => p.type === "question");
     expect(parts).toHaveLength(1);

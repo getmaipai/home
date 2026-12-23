@@ -12,7 +12,7 @@ const stopped = (a: { id: string }, id: string) => listCodingMessages(a.id, id).
 describe("resume after a stop", () => {
   test("Stop, then Resume starts a new turn that asks the agent to carry on", async () => {
     rig = startRig();
-    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     const t1 = submitTurn(a, s.id, "build the thing");
     await new Promise((r) => setTimeout(r, 30));
     expect(stopCodingSession(a, s.id)).toBe(true);
@@ -46,7 +46,7 @@ describe("a restart while waiting", () => {
   });
   test("after that restart, Resume is allowed", async () => {
     rig = startRig(); rig.agent.autoFinish();
-    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     appendCodingMessage({ sessionId: s.id, personId: a.id, role: "user", parts: [{ type: "text", text: "go" }] });
     updateSession(s.id, { state: "working" });
     settleSessionsAtStartup();

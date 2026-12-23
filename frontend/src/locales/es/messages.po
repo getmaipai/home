@@ -4002,6 +4002,7 @@ msgid "setting.notifications.read_aloud.option_label.all-brief"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/useSelfEditConfirm.tsx:27
 #: src/apps/setup/SetupWizard.tsx:471
 #: src/shell/ChatWorkspaceCards.tsx:27
 #, needs-review
@@ -4011,6 +4012,11 @@ msgstr "Permitir"
 #. js-lingui-explicit-id
 #: src/apps/settings/FeatureAccess.tsx:44
 msgid "Allow Coding"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/useSelfEditConfirm.tsx:22
+msgid "Allow edits by itself?"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -4673,7 +4679,7 @@ msgid "Applies to the whole song. Drag on the ruler to pick a part."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:116
+#: src/apps/chat/chatCodeCards.tsx:118
 #: src/apps/code/ApplyBar.tsx:76
 #: src/apps/settings/HostTuneSettings.tsx:52
 #: src/apps/settings/ReferenceLibrarySettings.tsx:232
@@ -4868,7 +4874,6 @@ msgid "Articles picked at random from the Wikipedia on this computer."
 msgstr "Artículos elegidos al azar de la Wikipedia en este equipo."
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceControls.tsx:42
 #: src/shell/pages/dashboard/AskBox.tsx:94
 #, needs-review
 msgid "Ask"
@@ -13357,6 +13362,11 @@ msgid "Edit and play with the full player"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/useSelfEditConfirm.tsx:23
+msgid "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off. Your Allow is recorded. You can switch back at any time."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:144
 #, needs-review
 msgid "Edit in its chat"
@@ -13398,7 +13408,6 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:16
-#: src/shell/ChatWorkspaceControls.tsx:42
 #, needs-review
 msgid "Edits by itself"
 msgstr "Edita por su cuenta"
@@ -19377,11 +19386,6 @@ msgid "It was stopped. Train again when you are ready."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useSelfEditConfirm.tsx:23
-msgid "It will change files and run commands on its own. You can switch back at any time."
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:226
 msgid "It will need to be paired again. This also deletes the robot's memories and its saved firmware backup."
 msgstr ""
@@ -19540,6 +19544,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:31
 msgid "Keep a chore chart, a habit tracker or any small table, for the household or just you."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/useSelfEditConfirm.tsx:26
+msgid "Keep asking"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -20458,11 +20467,6 @@ msgid "setting.generation.kids.label"
 msgstr "Permitir a los niños crear imágenes y vídeos de dibujos animados"
 
 #. js-lingui-explicit-id
-#: src/apps/code/useSelfEditConfirm.tsx:22
-msgid "Let it edit without asking?"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:166
 #, needs-review
 msgid "setting.coding.api.enabled.help"
@@ -20904,7 +20908,7 @@ msgstr "Permite que tu clave se conecte a través de tu Tailscale cuando estás 
 #: src/apps/code/CodeThread.tsx:330
 #: src/apps/code/SessionView.tsx:198
 #: src/apps/settings/ComputersAdmin.tsx:143
-#: src/shell/ChatWorkspaceControls.tsx:40
+#: src/shell/ChatWorkspaceControls.tsx:45
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
 msgstr "Nivel"
@@ -23495,7 +23499,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:199
-#: src/shell/ChatWorkspaceControls.tsx:41
+#: src/shell/ChatWorkspaceControls.tsx:46
 msgid "Max from the next message"
 msgstr ""
 
@@ -23561,6 +23565,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2168
 msgid "setting.services.mealie.token.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeWords.ts:18
+msgid "Measures first"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -24067,7 +24076,7 @@ msgid "Mixes the new voice with a voice already made at home."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceControls.tsx:42
+#: src/shell/ChatWorkspaceControls.tsx:48
 msgid "Mode"
 msgstr ""
 
@@ -26532,7 +26541,6 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSessionChoices.tsx:84
-#: src/apps/code/useSelfEditConfirm.tsx:26
 #: src/apps/settings/FeatureAccess.tsx:44
 #: src/apps/setup/CloseAppsStep.tsx:56
 #: src/apps/setup/CloseAppsStep.tsx:73
@@ -28199,7 +28207,7 @@ msgid "failure.voice.microphone_insecure.adultNoRepairs"
 msgstr "Abre Home en http://localhost:3000 o en una dirección https para usar el micrófono."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:121
+#: src/apps/chat/chatCodeCards.tsx:123
 msgid "Open in Code"
 msgstr "Abrir en Code"
 
@@ -29874,12 +29882,11 @@ msgid "Plain-language health and medicine pages from the US National Library of 
 msgstr "Páginas de salud y medicina en lenguaje claro de la Biblioteca Nacional de Medicina de EE. UU."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:56
+#: src/apps/chat/chatCodeCards.tsx:57
 #: src/apps/chat/ChatThread.tsx:350
 #: src/apps/code/SessionTabs.tsx:106
 #: src/apps/code/useCodingPanel.tsx:34
 #: src/apps/reminders/ErrandTaskPage.tsx:53
-#: src/shell/ChatWorkspaceControls.tsx:42
 msgid "Plan"
 msgstr "Plan"
 
@@ -29895,8 +29902,8 @@ msgid "planned maintenance for {time}"
 msgstr "mantenimiento programado por {time}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeWords.ts:17
-#: src/apps/code/codeWords.ts:18
+#: src/apps/code/codeWords.ts:19
+#: src/apps/code/codeWords.ts:20
 #, needs-review
 msgid "Plans only"
 msgstr "Solo planifica"
@@ -31056,7 +31063,7 @@ msgid "setting.notifications.read_aloud.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:260
+#: src/apps/code/codeTranscript.ts:261
 msgid "Reads and proposes a plan. Changes nothing."
 msgstr ""
 
@@ -31811,7 +31818,7 @@ msgid "Rename session"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceControls.tsx:37
+#: src/shell/ChatWorkspaceControls.tsx:42
 msgid "Rename workspace"
 msgstr ""
 
@@ -33084,7 +33091,7 @@ msgstr "Se ejecuta en"
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:286
-#: src/apps/code/codeTranscript.ts:266
+#: src/apps/code/codeTranscript.ts:267
 msgid "Runs in {where}"
 msgstr ""
 
@@ -37491,7 +37498,7 @@ msgid "setting.ui.look.option_label.stone"
 msgstr "Piedra"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:119
+#: src/apps/chat/chatCodeCards.tsx:121
 #: src/apps/chat/guidedSessionChip.tsx:60
 #: src/apps/clock/StopwatchTab.tsx:66
 #: src/apps/code/SessionView.tsx:188
@@ -37501,7 +37508,7 @@ msgstr "Piedra"
 #: src/apps/settings/VoiceBrowserSection.tsx:99
 #: src/apps/settings/VoiceLibraryBrowser.tsx:251
 #: src/apps/settings/VoiceManagerSection.tsx:124
-#: src/shell/ChatWorkspaceControls.tsx:39
+#: src/shell/ChatWorkspaceControls.tsx:44
 #: src/shell/InstallDock.tsx:293
 #: src/shell/pages/ActivityPage.tsx:27
 #: src/shell/pages/ActivityPage.tsx:240
@@ -38939,7 +38946,7 @@ msgid "That did not work"
 msgstr "Eso no funcionó"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:39
+#: src/apps/chat/chatCodeCards.tsx:40
 msgid "That did not work. Open the session in Code and try again."
 msgstr "Eso no funcionó. Abre la sesión en Code e inténtalo de nuevo."
 
@@ -42940,7 +42947,7 @@ msgid "Understood the request"
 msgstr "Entendió la solicitud"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:117
+#: src/apps/chat/chatCodeCards.tsx:119
 #: src/apps/chat/chatThreadListAdapter.ts:278
 #: src/apps/code/ActivityTab.tsx:57
 #: src/apps/code/sessionActions.ts:63
@@ -43515,7 +43522,7 @@ msgid "Use as a reference"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:120
+#: src/apps/chat/chatCodeCards.tsx:122
 msgid "Use Auto edit"
 msgstr "Usar Edición automática"
 
@@ -45992,12 +45999,22 @@ msgid "Working…"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/codeWords.ts:17
+msgid "Works alone"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:260
+msgid "Works through small steps alone and stops when tests keep failing."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/chat/ChatThread.tsx:124
 msgid "Workspace status is unavailable."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceControls.tsx:37
+#: src/shell/ChatWorkspaceControls.tsx:42
 msgid "Workspace title"
 msgstr ""
 
@@ -46294,11 +46311,6 @@ msgstr "Sí, olvidar todo"
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:226
 msgid "Yes, forget it"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/code/useSelfEditConfirm.tsx:27
-msgid "Yes, let it"
 msgstr ""
 
 #. js-lingui-explicit-id

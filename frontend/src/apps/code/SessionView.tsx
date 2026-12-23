@@ -148,7 +148,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   const [screenBusy, setScreenBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const refresh = async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["code-session", id] }), queryClient.invalidateQueries({ queryKey: ["code-messages", id] }), queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY })]); };
-  const confirmMode = useSelfEditConfirm((mode) => void run(() => codeApi.setMode(id, mode), i18n._({ id: "Could not change that. Try again.", message: "Could not change that. Try again." })));
+  const confirmMode = useSelfEditConfirm((mode) => void run(() => codeApi.setMode(id, mode, mode === "auto_edit"), i18n._({ id: "Could not change that. Try again.", message: "Could not change that. Try again." })));
   const run = async (action: () => Promise<unknown>, fallback: string) => {
     setProblem(""); setScreenBusy(true);
     try { await action(); await refresh(); } catch (error) { setProblem(codeErrorLine(error, fallback)); await refresh(); } finally { setScreenBusy(false); }

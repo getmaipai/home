@@ -223,7 +223,7 @@ describe("per-command cards (slice 2)", () => {
     const boss = owner(); const adult = person(); const pc = await computer(boss);
     setCodingRuntime({ agent: fakeAgent().agent, sandbox: fakeSandbox().sandbox, computerAgent: createComputerCodingAgent(async (who) => mintSessionKeyFor(who)) });
     grantAccess(boss, pc.row(), { person_id: adult.id, level: "folders", folders: ["site"], approval });
-    const s = createCodingSession(adult, { ...input({ environment_id: `computer:${pc.id}`, folder: "site" }), mode });
+    const s = createCodingSession(adult, { ...input({ environment_id: `computer:${pc.id}`, folder: "site" }), mode, ...(mode === "auto_edit" ? { confirm: "allow" as const } : {}) });
     const { turn_id } = submitTurn(adult, s.id, "go");
     await until(() => pc.frames.some((f) => f.t === "run"));
     const ask = (ask_id: string, command: string) => pc.send({ t: "ask", session_id: s.id, ask_id, permission: "bash", command });
@@ -308,7 +308,7 @@ describe("the audit (slice 3)", () => {
   async function ran() {
     const boss = owner(); const adult = person(); const pc = await computer(boss);
     grantAccess(boss, pc.row(), { person_id: adult.id, level: "folders", folders: ["site"] });
-    const s = createCodingSession(adult, { ...input({ environment_id: `computer:${pc.id}`, folder: "site", title: "Secret surprise title" }), mode: "auto_edit" });
+    const s = createCodingSession(adult, { ...input({ environment_id: `computer:${pc.id}`, folder: "site", title: "Secret surprise title" }), mode: "auto_edit", confirm: "allow" });
     const { turn_id } = submitTurn(adult, s.id, "go");
     await until(() => pc.frames.some((f) => f.t === "run"));
     pc.send({ t: "ask", session_id: s.id, ask_id: "per_1", permission: "bash", command: "make build TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123456789" });

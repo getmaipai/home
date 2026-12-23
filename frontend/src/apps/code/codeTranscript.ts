@@ -257,6 +257,7 @@ export function modeHelp(mode: CodeSession["mode"]): string {
   switch (mode) {
     case "ask": return i18n._({ id: "Asks before it changes a file or runs a command.", message: "Asks before it changes a file or runs a command." });
     case "auto_edit": return i18n._({ id: "Edits files and runs commands by itself.", message: "Edits files and runs commands by itself." });
+    case "unattended": return i18n._({ id: "Works through small steps alone and stops when tests keep failing.", message: "Works through small steps alone and stops when tests keep failing." });
     default: return i18n._({ id: "Reads and proposes a plan. Changes nothing.", message: "Reads and proposes a plan. Changes nothing." });
   }
 }

@@ -19659,6 +19659,12 @@
                           "pattern": "^file-[a-z0-9]{6,}$"
                         },
                         "description": "Household storage file ids mounted read only."
+                      },
+                      "confirm": {
+                        "type": "string",
+                        "enum": [
+                          "allow"
+                        ]
                       }
                     },
                     "required": [
@@ -78873,6 +78879,12 @@
                       "pattern": "^file-[a-z0-9]{6,}$"
                     },
                     "description": "Household storage file ids mounted read only."
+                  },
+                  "confirm": {
+                    "type": "string",
+                    "enum": [
+                      "allow"
+                    ]
                   }
                 },
                 "required": [
@@ -79843,6 +79855,9 @@
                           },
                           "needs_second_yes": {
                             "type": "boolean"
+                          },
+                          "warning": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -80732,6 +80747,12 @@
                       "plan",
                       "ask",
                       "auto_edit"
+                    ]
+                  },
+                  "confirm": {
+                    "type": "string",
+                    "enum": [
+                      "allow"
                     ]
                   }
                 },

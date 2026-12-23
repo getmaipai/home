@@ -148,7 +148,7 @@ export const codeApi = {
     repo: !repo ? { kind: "none", base_branch: "main", work_branch: workBranchFor(title) }
       : repo.kind === "hub_folder" ? { kind: repo.kind, path: repo.path, base_branch: repo.baseBranch ?? "main", work_branch: workBranchFor(title) }
         : { kind: repo.kind, connection_id: repo.connectionId, full_name: repo.fullName, base_branch: repo.baseBranch, work_branch: workBranchFor(title) } })),
-  createForConversation: (conversationId: string, input: { title: string; tier: CodeTier; repo?: RepoChoice & { kind: "github" | "gitea" } | HubFolderChoice; environmentId?: string; folder?: string; mode: CodeSession["mode"]; firstTask: string }) => request<{ coding_session_id: string }>(`/api/conversations/${conversationId}/workspace/create`, json({ session: { title: input.title, tier: input.tier, environment_id: input.environmentId ?? DEFAULT_ENVIRONMENT_ID, ...(input.folder ? { folder: input.folder } : {}), mode: input.mode,
+  createForConversation: (conversationId: string, input: { title: string; tier: CodeTier; repo?: RepoChoice & { kind: "github" | "gitea" } | HubFolderChoice; environmentId?: string; folder?: string; mode: CodeSession["mode"]; allowed?: boolean; firstTask: string }) => request<{ coding_session_id: string }>(`/api/conversations/${conversationId}/workspace/create`, json({ session: { title: input.title, tier: input.tier, environment_id: input.environmentId ?? DEFAULT_ENVIRONMENT_ID, ...(input.folder ? { folder: input.folder } : {}), mode: input.mode, ...(input.allowed ? { confirm: "allow" } : {}),
     repo: !input.repo ? { kind: "none", base_branch: "main", work_branch: workBranchFor(input.title) }
       : input.repo.kind === "hub_folder" ? { kind: input.repo.kind, path: input.repo.path, base_branch: input.repo.baseBranch ?? "main", work_branch: workBranchFor(input.title) }
         : { kind: input.repo.kind, connection_id: input.repo.connectionId, full_name: input.repo.fullName, base_branch: input.repo.baseBranch, work_branch: workBranchFor(input.title) } }, first_task: input.firstTask })),
@@ -164,7 +164,8 @@ export const codeApi = {
   connections: () => request<{ connections: GitConnection[] }>("/api/settings/git-connections"),
   send: (id: string, text: string) => request<{ turn_id?: string; queued_message_id?: string }>(`${base}/${id}/messages`, json({ text })),
   setTier: (id: string, tier: CodeTier) => request<CodeSession>(`${base}/${id}/tier`, { method: "PUT", body: JSON.stringify({ tier }) }),
-  setMode: (id: string, mode: CodeSession["mode"]) => request<CodeSession>(`${base}/${id}/mode`, { method: "PUT", body: JSON.stringify({ mode }) }),
+  /** `allowed` is the second yes for edits by itself: the backend refuses that mode without it and records it. */
+  setMode: (id: string, mode: CodeSession["mode"], allowed = false) => request<CodeSession>(`${base}/${id}/mode`, { method: "PUT", body: JSON.stringify(allowed ? { mode, confirm: "allow" } : { mode }) }),
   /** CODE-UX-01: the row menu's actions. Each answers with the updated session. */
   rename: (id: string, title: string) => request<CodeSession>(`${base}/${id}/title`, { method: "PUT", body: JSON.stringify({ title }) }),
   pin: (id: string, pinned: boolean) => request<CodeSession>(`${base}/${id}/pin`, { method: "PUT", body: JSON.stringify({ pinned }) }),

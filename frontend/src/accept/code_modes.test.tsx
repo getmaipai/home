@@ -26,9 +26,9 @@ test("edits-by-itself takes a second yes, the other modes do not", () => {
   expect(apply).toHaveBeenLastCalledWith("plan");
   fireEvent.click(view.getByText("self"));
   expect(apply).toHaveBeenCalledTimes(1);
-  expect(view.getByText("Let it edit without asking?")).toBeTruthy();
-  expect(view.getByText("It will change files and run commands on its own. You can switch back at any time.")).toBeTruthy();
-  fireEvent.click(view.getByRole("button", { name: "Yes, let it" }));
+  expect(view.getByText("Allow edits by itself?")).toBeTruthy();
+  expect(view.getByText("Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off. Your Allow is recorded. You can switch back at any time.")).toBeTruthy();
+  fireEvent.click(view.getByRole("button", { name: "Allow" }));
   expect(apply).toHaveBeenLastCalledWith("auto_edit");
 });
 
@@ -36,7 +36,7 @@ test("saying no keeps the mode as it was", () => {
   const apply = mock(() => {});
   const view = render(<Picker apply={apply} />);
   fireEvent.click(view.getByText("self"));
-  fireEvent.click(view.getByRole("button", { name: "Not now" }));
+  fireEvent.click(view.getByRole("button", { name: "Keep asking" }));
   expect(apply).not.toHaveBeenCalled();
 });
 
@@ -45,6 +45,6 @@ test("picking edits-by-itself on the New session card asks before it takes", () 
   const screen = within(document.body);
   fireEvent.click(screen.getByRole("button", { name: "What the agent may do" }));
   fireEvent.click(screen.getByRole("menuitemradio", { name: /Edits by itself/ }));
-  expect(screen.getByText("Let it edit without asking?")).toBeTruthy();
+  expect(screen.getByText("Allow edits by itself?")).toBeTruthy();
   view.unmount();
 });

@@ -97,7 +97,7 @@ describe("approvals are held host requests", () => {
       answers.push(await host.permit({ effect: "file_write", detail: { path: "a.ts" } }));
       answers.push(await host.permit({ effect: "host_new", detail: { host: "registry.example.com" } }));
     } });
-    const a = owner(); const auto = createCodingSession(a, input({ mode: "auto_edit" }));
+    const a = owner(); const auto = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     const t1 = submitTurn(a, auto.id, "go"); await settled();
     expect(answers).toEqual(["allow"]); const [req] = pendingRequestsFor(a.id, auto.id);
     expect(req!.effect).toBe("host_new");
@@ -114,7 +114,7 @@ describe("approvals are held host requests", () => {
   test("a session from a git host starts tainted and outside reads taint any session; a tainted command asks", async () => {
     const answers: string[] = [];
     rig = startRig({ script: async (host) => { host.emit({ kind: "external_read" }); answers.push(await host.permit({ effect: "command", detail: { command: "make" } })); } });
-    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     expect(isSessionTainted(s.id)).toBe(false);
     const t = submitTurn(a, s.id, "go"); await settled();
     expect(isSessionTainted(s.id)).toBe(true); expect(pendingRequestsFor(a.id, s.id)).toHaveLength(1);

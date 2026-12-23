@@ -94,7 +94,7 @@ describe("an allowance for this session", () => {
       answers.push(await host.permit({ effect: "push", detail: { host: "git.example.com", branch: "code/fix" } }));
       answers.push(await host.permit({ effect: "push", detail: { host: "git.example.com", branch: "code/fix" } }));
     } });
-    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     const sent = submitTurn(a, s.id, "go"); await settled();
     const [first] = pendingRequestsFor(a.id, s.id);
     answerHostRequest(a, s.id, first!.request_id, "allow", "session"); await settled();

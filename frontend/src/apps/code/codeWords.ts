@@ -14,6 +14,8 @@ export function modeName(id: string): string {
   switch (id) {
     case "ask": return i18n._({ id: "Asks first", message: "Asks first" });
     case "auto_edit": return i18n._({ id: "Edits by itself", message: "Edits by itself" });
+    case "unattended": return i18n._({ id: "Works alone", message: "Works alone" });
+    case "measure_first": return i18n._({ id: "Measures first", message: "Measures first" });
     case "plan": return i18n._({ id: "Plans only", message: "Plans only" });
     default: return i18n._({ id: "Plans only", message: "Plans only" });
   }

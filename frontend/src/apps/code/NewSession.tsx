@@ -151,7 +151,7 @@ export function NewSession({ conversationId, onStarted }: { conversationId?: str
       const repoChoice = computerFolders ? undefined : folder ? { kind: "hub_folder" as const, path: `projects/${folder}`, baseBranch: baseBranch.trim() || "main" }
           : chosen ? { kind: chosen.kind, connectionId: chosen.id, fullName: fullName.trim(), baseBranch: baseBranch.trim() || "main" } : undefined;
       if (chatWorkspace) {
-        const created = await codeApi.createForConversation(chatWorkspace, { title: message.split("\n")[0]!.slice(0, 100), tier: value, repo: repoChoice, mode, firstTask: message });
+        const created = await codeApi.createForConversation(chatWorkspace, { title: message.split("\n")[0]!.slice(0, 100), tier: value, repo: repoChoice, mode, allowed: mode === "auto_edit", firstTask: message });
         await queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY });
         if (onStarted) onStarted(created.coding_session_id);
         else window.dispatchEvent(new CustomEvent("maipai:chat-workspace-created", { detail: { conversationId: chatWorkspace, sessionId: created.coding_session_id } }));
@@ -160,7 +160,7 @@ export function NewSession({ conversationId, onStarted }: { conversationId?: str
       const session = await codeApi.create(message.split("\n")[0]!.slice(0, 100), value,
         repoChoice,
         environment, computerFolders ? computerFolder : undefined);
-      if (mode !== "ask") await codeApi.setMode(session.id, mode);
+      if (mode !== "ask") await codeApi.setMode(session.id, mode, mode === "auto_edit");
       await codeApi.send(session.id, message);
       await queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY });
       navigate(`/apps/code/${session.id}`);

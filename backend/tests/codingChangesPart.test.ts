@@ -41,7 +41,7 @@ describe("the files-changed part", () => {
     rig = startRig();
     const sandbox = sandboxWith(() => "3\t1\tsrc/a.ts\n2\t0\tsrc/b.ts\n1\t0\tc.txt\n4\t4\td.txt\n");
     setCodingRuntime({ agent: createOpenCodeAgent(deps(sandbox)), sandbox });
-    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     const t1 = submitTurn(a, s.id, "go"); await turnFinished(t1.turn_id); await new Promise((r) => setTimeout(r, 50));
     const changes1 = listCodingMessages(a.id, s.id).flatMap((m) => m.parts).filter((p) => p.type === "changes");
     expect(changes1.length).toBe(1);
@@ -53,7 +53,7 @@ describe("the files-changed part", () => {
     rig = startRig();
     const sandbox = sandboxWith(() => "");
     setCodingRuntime({ agent: createOpenCodeAgent(deps(sandbox)), sandbox });
-    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     const t = submitTurn(a, s.id, "go"); await turnFinished(t.turn_id); await new Promise((r) => setTimeout(r, 50));
     expect(listCodingMessages(a.id, s.id).flatMap((m) => m.parts).filter((p) => p.type === "changes").length).toBe(0);
   });

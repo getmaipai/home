@@ -32,7 +32,7 @@ async function setup(mode: string) {
   await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
   const owner = db.select().from(people).where(eq(people.displayName, "Sage")).get() as PersonRow;
   invalidateSessionCacheForPerson(owner.id);
-  const response = await client.post("/api/code/sessions", { title: "Fix widget", repo: { kind: "none", base_branch: "main", work_branch: "code/fix" }, environment_id: "cenv-default", mode, network: { policy: "none", hosts: [] } });
+  const response = await client.post("/api/code/sessions", { title: "Fix widget", repo: { kind: "none", base_branch: "main", work_branch: "code/fix" }, environment_id: "cenv-default", mode, confirm: "allow", network: { policy: "none", hosts: [] } });
   expect(response.status, await response.clone().text()).toBe(201);
   const session = await response.json() as { id: string; mode: string };
   const workspace = codingWorkspace(owner.id, session.id);
@@ -103,7 +103,7 @@ describe("CODE-13 unattended run", () => {
     expect(refusal).toBe("Pushing is not allowed in an unattended run.");
     expect(calls.some((argv) => argv[0] === "git" && argv.includes("push"))).toBe(false);
 
-    const attendedResponse = await client.post("/api/code/sessions", { title: "Fix widget", repo: { kind: "none", base_branch: "main", work_branch: "code/fix" }, environment_id: "cenv-default", mode: "auto_edit", network: { policy: "none", hosts: [] } });
+    const attendedResponse = await client.post("/api/code/sessions", { title: "Fix widget", repo: { kind: "none", base_branch: "main", work_branch: "code/fix" }, environment_id: "cenv-default", mode: "auto_edit", confirm: "allow", network: { policy: "none", hosts: [] } });
     const attendedSession = await attendedResponse.json() as { id: string };
     let attendedError = "";
     const attendedSandbox = { ...sandbox, async *exec(input: { sessionId: string; argv: string[]; cwd?: string; signal: AbortSignal }): AsyncIterable<ExecChunk> {

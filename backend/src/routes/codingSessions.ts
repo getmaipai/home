@@ -139,11 +139,17 @@ codingSessionsRoutes.openapi(tiersR, (c) => {
   return c.json(offeredCodingTiers(person), 200);
 });
 
-const modesR = createRoute({ method: "get", path: "/modes", tags: ["Code"], summary: "Available coding session modes", middleware: [requireAuth] as const, responses: { 200: { content: { "application/json": { schema: z.object({ modes: z.array(z.object({ id: z.string(), description: z.string(), needs_second_yes: z.boolean() })) }) } }, description: "Available session modes." }, ...errorResponses({ 401: "Not signed in", 403: "Coding is not available to you" }) } });
+const modesR = createRoute({ method: "get", path: "/modes", tags: ["Code"], summary: "Available coding session modes", middleware: [requireAuth] as const, responses: { 200: { content: { "application/json": { schema: z.object({ modes: z.array(z.object({ id: z.string(), description: z.string(), needs_second_yes: z.boolean(), warning: z.string().optional() })) }) } }, description: "Available session modes." }, ...errorResponses({ 401: "Not signed in", 403: "Coding is not available to you" }) } });
 codingSessionsRoutes.openapi(modesR, (c) => {
   const refusal = codingSessionRefusal(c.get("person"));
   if (refusal) return c.json({ error: refusal }, 403);
-  return c.json({ modes: [{ id: "plan", description: "Plan the work before making changes.", needs_second_yes: false }, { id: "ask", description: "Ask before each change.", needs_second_yes: false }, { id: "auto_edit", description: "Make changes as needed.", needs_second_yes: false }, { id: "unattended", description: "Run through bounded work cycles.", needs_second_yes: false }, { id: "measure_first", description: "Measure the current state, make fixes, then verify each fix with evidence.", needs_second_yes: false }] }, 200);
+  return c.json({ modes: [
+    { id: "plan", description: "Looks at your work and proposes a plan. It changes nothing.", needs_second_yes: false },
+    { id: "ask", description: "Asks before each change or command.", needs_second_yes: false },
+    { id: "auto_edit", description: "Edits files and runs commands in this workspace by itself.", needs_second_yes: true, warning: "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off." },
+    { id: "unattended", description: "Works through small steps alone and stops when tests keep failing.", needs_second_yes: true, warning: "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off." },
+    { id: "measure_first", description: "Measures the problem first, fixes it, then checks each fix with proof.", needs_second_yes: false },
+  ] }, 200);
 });
 
 /** CODE-UX-02 (N1): the coding environments this person may start a session in, plus the default one. A list, so a paired computer can join later; each names the computer it runs on (today this hub). */
@@ -219,11 +225,11 @@ codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
 
 const modeR = createRoute({
   method: "put", path: "/{id}/mode", tags: ["Code"], summary: "Switch the session's permission mode; it applies at the next message", middleware: [requireAuth] as const,
-  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ mode: z.enum(["plan", "ask", "auto_edit"]) }).strict() } } } },
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ mode: z.enum(["plan", "ask", "auto_edit"]), confirm: z.literal("allow").optional() }).strict() } } } },
   responses: { 200: { content: { "application/json": { schema: CodingSessionListed } }, description: "The session with its new mode." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(modeR, (c) => {
-  try { return c.json(setSessionMode(c.get("person"), c.req.valid("param").id, c.req.valid("json").mode), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+  try { return c.json(setSessionMode(c.get("person"), c.req.valid("param").id, c.req.valid("json").mode, c.req.valid("json").confirm), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const tierR = createRoute({

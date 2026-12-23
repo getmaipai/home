@@ -38,7 +38,7 @@ function wire(sbx: ReturnType<typeof execSandbox>, over: Partial<OpenCodeDeps> =
 async function failureReason(chunks: ExecChunk[], gateway?: { ensure(): Promise<boolean>; release(): void }): Promise<unknown> {
   const sbx = execSandbox(() => play(chunks));
   setCodingRuntime({ agent: createOpenCodeAgent(deps(sbx.sandbox)), sandbox: sbx.sandbox, ...(gateway ? { gateway } : {}) });
-  const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
+  const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
   const t = submitTurn(a, s.id, "go"); await turnFinished(t.turn_id); await new Promise((r) => setTimeout(r, 50));
   const log = readFileSync(join(logsDir, "hub.log"), "utf8").split("\n").filter((l) => l.includes("turn_failed") && l.includes(`session=${s.id}`));
   return log.at(-1)?.match(/reason=(\w+)/)?.[1];
@@ -106,7 +106,7 @@ describe("a turn through the driver", () => {
       { stream: "stdout", text: line({ type: "step_finish", part: { tokens: { input: 40, output: 9 } } }) }, { exit: 0 },
     ]));
     wire(sbx);
-    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", tier: "max" }));
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow", tier: "max" }));
     const t = submitTurn(a, s.id, "fix the bug"); await turnFinished(t.turn_id);
     expect(turnState(t.turn_id)).toBe("done");
     const exec = sbx.execs[0]!;
@@ -124,14 +124,14 @@ describe("a turn through the driver", () => {
     rig = startRig();
     const sbx = execSandbox((i) => play(i.argv.at(-1)!.startsWith("Tell me") ? [{ stream: "stdout", text: line({ type: "text", part: { text: "Done: the tests ran." } }) }, { exit: 0 }] : [{ stream: "stdout", text: bash("npm test") }, { exit: 0 }]));
     wire(sbx);
-    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     const t = submitTurn(a, s.id, "run the tests"); await turnFinished(t.turn_id);
     expect(sbx.execs.length).toBe(2); expect(sbx.execs[1]!.argv).toContain("--continue");
     expect(listCodingMessages(a.id, s.id)[1]!.parts.map((p) => p.type)).toEqual(["tool", "text"]);
   });
   test("a second message continues the OpenCode session", async () => {
     rig = startRig(); const sbx = execSandbox(() => play([{ exit: 0 }])); wire(sbx);
-    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     const t1 = submitTurn(a, s.id, "one"); await turnFinished(t1.turn_id); const t2 = submitTurn(a, s.id, "two"); await turnFinished(t2.turn_id);
     expect(sbx.execs[1]!.argv).toContain("--continue");
   });
@@ -167,7 +167,7 @@ describe("a turn through the driver", () => {
   });
   test("a non-zero exit fails the turn with a stopped-run and no text in the log", async () => {
     rig = startRig(); wire(execSandbox(() => play([{ stream: "stdout", text: bash("make", 1) }, { exit: 3 }])));
-    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     const t = submitTurn(a, s.id, "x"); await turnFinished(t.turn_id);
     expect(turnState(t.turn_id)).toBe("failed"); expect(getCodingSession(a, s.id)!.state).toBe("failed");
     expect(listCodingMessages(a.id, s.id).at(-1)!.parts[0]).toEqual({ type: "stopped", reason: "error", code: "agent_exit" });
@@ -176,7 +176,7 @@ describe("a turn through the driver", () => {
     rig = startRig(); let ended = 0;
     const sbx = execSandbox((i) => (async function* () { await new Promise<void>((r) => i.signal.addEventListener("abort", () => r())); ended += 1; })());
     wire(sbx);
-    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     const t1 = submitTurn(a, s.id, "x"); await settled(); stopCodingSession(a, s.id); await turnFinished(t1.turn_id);
     expect(ended).toBe(1); expect(turnState(t1.turn_id)).toBe("cancelled");
     __setBudgetMsForTests(30);
@@ -193,7 +193,7 @@ describe("a turn through the driver", () => {
   });
   test("a message too long for the command line fails the turn instead of being cut", async () => {
     rig = startRig(); const sbx = execSandbox(() => play([{ exit: 0 }])); wire(sbx);
-    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     const t = submitTurn(a, s.id, "x".repeat(100_001)); await turnFinished(t.turn_id);
     expect(turnState(t.turn_id)).toBe("failed"); expect(sbx.execs).toEqual([]);
   });

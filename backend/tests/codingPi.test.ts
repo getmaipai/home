@@ -174,7 +174,7 @@ async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args:
     yield { exit };
   })() };
   const agent = createPiAgent({ sandbox, gatewayUrl: () => `http://127.0.0.1:${server.port}/v1`, canMintKeys: () => true, sessionKey: async () => "only-in-env" });
-  const session = createCodingSession(owner(), input({ mode }));
+  const session = createCodingSession(owner(), input({ mode, confirm: "allow" }));
   const emitted: any[] = [];
   try {
     const result = await agent.runTurn({ sessionId: session.id, turnId: "t", tier: "standard", message: "go", signal: new AbortController().signal, host: { emit: (e) => emitted.push(e), permit: async () => "allow" } });
