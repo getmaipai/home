@@ -393,6 +393,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/ambientRing.tsx` | AMBIENT_DONE_CLEARED_EVENT, ambientRingFromWake, effectiveAmbientRing, backgroundAmbientRing, chatAmbientRing, AmbientRingProvider |
 | `frontend/src/shell/audioSessionContext.tsx` | AudioSessionProvider, useAudioSession, useAudioSessionState, useMiniBar, useAudioRegistration |
 | `frontend/src/shell/chatSearch/ChatSearchResults.tsx` | CHAT_SEARCH_MIN_CHARS, ChatSearchResults |
+| `frontend/src/shell/companionWork.tsx` | readWorkSeenAt, markCompanionWorkSeen, companionWorkMarker, useWorkSeenAt, useCompanionWorkMarker, CompanionWorkAvatar |
 | `frontend/src/shell/components/DataTableControls.tsx` | DataTableControls |
 | `frontend/src/shell/components/DataTableRowActions.tsx` | DataTableRowActions |
 | `frontend/src/shell/components/SearchTestResultBody.tsx` | SearchResultIcon, SearchTestResultBody |

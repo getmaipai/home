@@ -92,7 +92,7 @@ const ColumnOpenIcon = getIcon("panel-left-open");
 import { useChatHeaderData } from "@/apps/chat/chatHeaderData";
 import { downloadChatExport } from "@/apps/chat/chatExport";
 import { useCompanionAvatar, useCompanionStills } from "@/apps/chat/useCompanionAvatar";
-import { companionBackgroundState } from "@/apps/chat/useCompanionHeader";
+import { companionWorkMarker, useWorkSeenAt } from "@/shell/companionWork";
 import { companionImageUrl } from "@/apps/chat/companionImage";
 import { useAmbientHeader } from "@/shell/ambientHeaderContext";
 
@@ -161,13 +161,13 @@ function ChatHeaderRename({ title, onRename, onDone, commitOnBlur = true }: { ti
  * `trailing` (the agent/task activity toggle's slot, when there is one)
  * sit on the right. */
 /** DOTS-CHAT-01: reads the companion for the kit header. Its own component so the presence hooks (runtime and router) run only when the preview switch is on. */
-function WithCompanion({ companionId, fallbackName, portrait, speaking, activity, children }: { companionId: string | null; fallbackName?: string; portrait?: string | null; speaking?: boolean; activity?: readonly { state: string; needs_you?: boolean }[]; children: (name: string, media: ReactNode) => ReactNode }) {
+function WithCompanion({ companionId, fallbackName, portrait, speaking, activity, children }: { companionId: string | null; fallbackName?: string; portrait?: string | null; speaking?: boolean; activity?: readonly { state: string; needs_you?: boolean; kind?: string; created_at?: string; updated_at?: string }[]; children: (name: string, media: ReactNode) => ReactNode }) {
   // The header draws in the shell bar, outside the chat runtime: a still and the name by query only, never a player.
   const { avatar, clips } = useCompanionAvatar(companionId);
   const stills = useCompanionStills(companionId ? [companionId] : []);
   const name = avatar?.name ?? fallbackName ?? "MaiPai";
-  const background = companionBackgroundState(activity ?? []);
-  const ring = background.needsYou ? "needs-you" : background.working ? "working" : background.done ? "done" : null;
+  const seenAt = useWorkSeenAt(companionId);
+  const ring = companionWorkMarker(activity, seenAt);
   const imageUrl = companionImageUrl(portrait, companionId ? stills[companionId] : undefined);
   const media = avatar && clips
     ? <CompanionAvatar name={avatar.name} clips={clips} state={speaking ? "speaking" : "idle"} ring={ring} size="header" />

@@ -44,7 +44,7 @@ export interface ChatHeaderData {
   assistantReplySignal?: string | number;
   companionSpeaking?: boolean;
   companionActivityLine?: string;
-  companionBackgroundActivity?: readonly { state: string; needs_you?: boolean }[];
+  companionBackgroundActivity?: readonly { state: string; needs_you?: boolean; kind?: string; created_at?: string; updated_at?: string }[];
   onOpenCompanion?: () => void;
   /** The signed-in person's selected companion for a not-yet-created chat. */
   defaultCompanionId?: string | null;
