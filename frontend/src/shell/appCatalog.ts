@@ -30,6 +30,8 @@ export const APP_CATALOG: readonly AppEntry[] = [
   // ACTIVITY-PAGE-01: the viewer's own jobs and status messages across apps (RULES.md S6, the Activity row). A guest has no entry.
   { to: "/activity", icon: "activity", label: "Activity", description: "What is being made, what finished and what needs a look.", category: "Everyday", keywords: ["jobs", "progress", "making", "status", "finished", "videos", "pictures", "songs", "history"] },
   { to: "/scheduled", icon: "calendar", label: "Scheduled", description: "Everything set to run later: schedules, watches, routines and reminders.", category: "Everyday", keywords: ["schedule", "routine", "watch", "repeat", "automation"] },
+  // HOME-08: the adults' notes (Routes hides the entry and the page for everyone else).
+  { to: "/notes", icon: "square-pen", label: "Notes", description: "Write, search and keep your notes, privately on your hub.", category: "Everyday", keywords: ["notes", "write", "markdown", "journal", "checklist", "capture", "wiki"] },
   { to: "/clock", icon: "clock", label: "Clock", description: "The time, alarms and timers.", category: "Everyday", keywords: ["time", "alarm", "timer", "stopwatch"] },
   { to: "/wikipedia", icon: "book", label: "Wikipedia", description: "Read Wikipedia from your own library, no internet needed.", category: "Everyday", keywords: ["encyclopedia", "articles", "reference", "look up", "learn", "kiwix"] },
   // HOME-BROWSER-04: the hosted browser as an app (owner and admin only: Routes hides it for everyone else, the hub gate is unchanged).

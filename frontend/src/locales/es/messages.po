@@ -2396,7 +2396,7 @@ msgid "setting.person.voice_print.enrollment.consent_child_parent"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:36
+#: src/shell/coreLabels.ts:38
 msgid "A private browser that runs on your hub. Watch it, or take over to sign in."
 msgstr ""
 
@@ -2804,7 +2804,7 @@ msgstr "Activa"
 #. js-lingui-explicit-id
 #: src/apps/code/useCodingPanel.tsx:33
 #: src/shell/AmbientCompanionPane.tsx:398
-#: src/shell/coreLabels.ts:20
+#: src/shell/coreLabels.ts:21
 #: src/shell/InstallDock.tsx:263
 #: src/shell/InstallDock.tsx:293
 #: src/shell/pages/ActivityPage.tsx:49
@@ -3698,7 +3698,7 @@ msgid "area.Alarms"
 msgstr "Alarmas"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:33
+#: src/shell/coreLabels.ts:34
 #, needs-review
 msgid "Alarms, timers and things to remember."
 msgstr "Alarmes, temporizadores y cosas para recordar."
@@ -4768,7 +4768,7 @@ msgid "setting.music.identify.shazam.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:29
+#: src/shell/coreLabels.ts:30
 #, needs-review
 msgid "Ask, think, and talk things through."
 msgstr "Pregunta, piensa y habla las cosas."
@@ -5110,6 +5110,13 @@ msgid "Back to My creations"
 msgstr "Volver a Mis creaciones"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:162
+#: src/apps/notes/NotesPage.tsx:170
+#: src/apps/notes/NotesPage.tsx:172
+msgid "Back to notes"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:631
 #, needs-review
 msgid "Back to profile"
@@ -5221,7 +5228,7 @@ msgstr "Límite de almacenamiento de copias de seguridad (GB)"
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:283
+#: src/shell/Routes.tsx:288
 #, needs-review
 msgid "Backups"
 msgstr "Copias de seguridad"
@@ -5892,7 +5899,7 @@ msgstr "Explora este libro"
 #. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:28
 #: src/apps/settings/IntegrationReadiness.tsx:23
-#: src/shell/coreLabels.ts:19
+#: src/shell/coreLabels.ts:20
 #: src/shell/pages/BrowserPage.tsx:21
 #, needs-review
 msgid "Browser"
@@ -6884,7 +6891,7 @@ msgstr "Configuración del chat"
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:286
+#: src/shell/Routes.tsx:291
 #, needs-review
 msgid "Chat showcase"
 msgstr "Demo de chat"
@@ -8460,7 +8467,7 @@ msgstr "Comando"
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:284
+#: src/shell/Routes.tsx:289
 #, needs-review
 msgid "Commands"
 msgstr "Comandos"
@@ -9063,6 +9070,11 @@ msgid "Copy your key now"
 msgstr "Copia tu clave ahora"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:120
+msgid "Copy your text somewhere safe, then press Reload."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2307
 #, needs-review
 msgid "setting.tts.voice_id.option_label.cosette"
@@ -9264,6 +9276,11 @@ msgid "Could not check the connection."
 msgstr "No se pudo comprobar la conexión."
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:120
+msgid "Could not check the newer version of this note."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:53
 msgid "Could not check the price watch."
 msgstr ""
@@ -9398,7 +9415,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "No se pudo eliminar esta voz. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:637
+#: src/shell/Routes.tsx:643
 #, needs-review
 msgid "Could not discard Incognito chats. Try again."
 msgstr "No se pudieron descartar los chats Incógnito. Inténtalo de nuevo."
@@ -9904,6 +9921,11 @@ msgid "Could not load your memories."
 msgstr "No se pudieron cargar tus memorias."
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:136
+msgid "Could not load your notes. Check that Home is running, then try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/dashboard/HomeShelves.tsx:49
 #, needs-review
 msgid "Could not load your recent items. Refresh Home to try again."
@@ -10012,6 +10034,11 @@ msgid "Could not open that file. Pick it again, or open another file."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:70
+msgid "Could not open that note."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotBody.tsx:143
 msgid "Could not open the live view of {name}. Check that it is switched on, then try again."
 msgstr ""
@@ -10072,7 +10099,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:361
-#: src/shell/Routes.tsx:507
+#: src/shell/Routes.tsx:513
 #, needs-review
 msgid "Could not reach {name}. Try again."
 msgstr "No se pudo contactar a {name}. Inténtalo de nuevo."
@@ -10387,6 +10414,11 @@ msgstr ""
 #, needs-review
 msgid "Could not save this chat's settings. Try again."
 msgstr "No se pudieron guardar los ajustes de este chat. Inténtalo de nuevo."
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:107
+msgid "Could not save this note."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:147
@@ -10748,7 +10780,7 @@ msgstr "Carátula"
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/MusicWorkspacePage.tsx:111
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:653
+#: src/shell/Routes.tsx:659
 #, needs-review
 msgid "Create"
 msgstr "Crear"
@@ -12004,6 +12036,11 @@ msgid "Discard"
 msgstr "Descartar"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:180
+msgid "Discard changes"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
 #, needs-review
 msgid "Discarding"
@@ -13239,7 +13276,7 @@ msgid "setting.tools.mail.roles.option_label.everyone_known"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:32
+#: src/shell/coreLabels.ts:33
 #, needs-review
 msgid "Everyone who shares your home."
 msgstr "Todos los que comparten tu hogar."
@@ -13292,7 +13329,7 @@ msgid "Everything MaiPai remembers about them, every conversation they had, thei
 msgstr "Todo lo que MaiPai recuerda sobre ellos, cada conversación que tuvieron, su configuración y cualquier voz que grabaron se borrarán. También se borrarán los archivos que solo ellos podían ver. Los archivos que compartieron se quedan con el hogar. Para guardar los archivos de alguien primero, elimínalos uno por uno. No se puede deshacer."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:28
+#: src/shell/coreLabels.ts:29
 msgid "Everything set to run later: schedules, watches, routines and reminders."
 msgstr ""
 
@@ -13815,7 +13852,7 @@ msgstr "Encuentra todo en tu hogar."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:310
-#: src/shell/Routes.tsx:507
+#: src/shell/Routes.tsx:513
 #, needs-review
 msgid "Find me"
 msgstr "Encuéntrame"
@@ -15246,6 +15283,11 @@ msgid "Go back to {tag}?"
 msgstr "¿Volver a {tag}?"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:70
+msgid "Go back to the list and pick it again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ConnectedAccounts.tsx:187
 msgid "Go to {verificationUri} and enter {userCode}."
 msgstr ""
@@ -15790,8 +15832,8 @@ msgstr "Guarda lo que algunos descargados piden antes de comenzar."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:651
-#: src/shell/Routes.tsx:712
+#: src/shell/Routes.tsx:657
+#: src/shell/Routes.tsx:718
 #, needs-review
 msgid "Home"
 msgstr "Home"
@@ -16822,6 +16864,7 @@ msgid "area.Household"
 msgstr "Hogar"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:153
 #: src/apps/settings/SafetyChangesSection.tsx:64
 #: src/apps/settings/UsersSection.tsx:190
 #, needs-review
@@ -16853,6 +16896,11 @@ msgstr "Noticias del hogar"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1289
 msgid "setting.news.lists.teen.option_label.feeds-household"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:162
+msgid "Household note"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -18485,6 +18533,11 @@ msgid "Keep draft"
 msgstr "Guardar borrador"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:180
+msgid "Keep editing"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PodcastShowHeader.tsx:54
 msgid "Keep following"
 msgstr ""
@@ -19251,6 +19304,7 @@ msgid "setting.person.quiet_hours.to.help"
 msgstr "Dejar sin configurar para heredar las horas silenciosas del hogar. Un padre configura esto para un niño; los adolescentes pueden configurar los suyos."
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:179
 #: src/apps/people/ProfileForm.tsx:70
 #: src/apps/people/ProfileForm.tsx:81
 #: src/apps/people/ProfileForm.tsx:97
@@ -19263,6 +19317,11 @@ msgstr "¿Salir sin guardar?"
 #, needs-review
 msgid "setting.media.budget.exempt_bedtime_audio.does"
 msgstr "Excluye música y audiolibros de los minutos diarios de medios."
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:180
+msgid "Leaving…"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:69
@@ -19795,7 +19854,7 @@ msgstr "Nivel: {toFixed} por ciento"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:654
+#: src/shell/Routes.tsx:660
 #, needs-review
 msgid "Library"
 msgstr "Biblioteca"
@@ -20796,6 +20855,11 @@ msgid "Loading your library"
 msgstr "Cargando tu Biblioteca"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:135
+msgid "Loading your notes…"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/MediaPickerDialog.tsx:88
 #, needs-review
 msgid "Loading your pictures"
@@ -21733,7 +21797,7 @@ msgid "Make key"
 msgstr "Crear clave"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:39
+#: src/shell/coreLabels.ts:41
 #, needs-review
 msgid "Make MaiPai feel like yours."
 msgstr "Haz que MaiPai sea tuyo."
@@ -22333,8 +22397,8 @@ msgstr ""
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:652
-#: src/shell/Routes.tsx:712
+#: src/shell/Routes.tsx:658
+#: src/shell/Routes.tsx:718
 #, needs-review
 msgid "Media"
 msgstr "Medios"
@@ -22459,7 +22523,7 @@ msgid "Meet your assistant. What would you like to call it?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:31
+#: src/shell/coreLabels.ts:32
 #, needs-review
 msgid "Meet your household's synths and pick who is your companion."
 msgstr "Conoce a los sintes de tu hogar y elige a tu compañía."
@@ -22675,6 +22739,7 @@ msgid "setting.content.own_ceiling.web.option.PG"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:152
 #: src/shell/pages/FilesPage.tsx:451
 #, needs-review
 msgid "Mine"
@@ -23777,7 +23842,7 @@ msgstr "Nueva alarma"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1603
-#: src/shell/Routes.tsx:544
+#: src/shell/Routes.tsx:550
 #, needs-review
 msgid "New chat"
 msgstr "Chat nuevo"
@@ -23847,6 +23912,11 @@ msgstr "Letras nuevas (opcional)"
 #: src/apps/settings/PlacesSection.tsx:103
 msgid "New name for this place"
 msgstr "Nuevo nombre para este lugar"
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:148
+msgid "New note"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/SignInSecretSection.tsx:70
@@ -24395,6 +24465,11 @@ msgid "No files yet."
 msgstr "Aún no hay archivos."
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:139
+msgid "No household notes yet. Press New note to write one the whole home can read."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: ../backend/src/routes/settings.ts:113
 msgid "settings.attention.ai.no_install"
 msgstr ""
@@ -24463,6 +24538,16 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:99
 msgid "No note yet. The agent saves one when it learns something worth keeping about this project."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:138
+msgid "No notes match “{query}”. Try another word, or clear the search."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:140
+msgid "No notes yet. Press New note to write one, or ask your companion to save something for you."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -25253,6 +25338,8 @@ msgid "Not yet"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:170
+#: src/apps/notes/NotesPage.tsx:172
 #: src/shell/pages/status/StatusBoard.tsx:133
 #, needs-review
 msgid "Note"
@@ -25260,12 +25347,21 @@ msgstr "Nota"
 
 #. js-lingui-explicit-id
 #: src/apps/code/useCodingPanel.tsx:35
+#: src/apps/notes/NotesPage.tsx:27
+#: src/apps/notes/NotesPage.tsx:141
+#: src/apps/notes/NotesPage.tsx:176
+#: src/shell/coreLabels.ts:18
 msgid "Notes"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:6
 msgid "setting.access.notes.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:27
+msgid "Notes are not available for you. They are for the adults in your home, and an admin can switch them on. Ask an admin if you need them."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -26360,6 +26456,11 @@ msgid "Only {owner} can change this file."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:166
+msgid "Only an admin can change household notes. Copy the text into one of your own notes to change it."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:158
 msgid "Only an admin can change whether people can find shows in the directory."
 msgstr ""
@@ -26510,8 +26611,8 @@ msgid "Open {title}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:548
-#: src/shell/Routes.tsx:549
+#: src/shell/Routes.tsx:554
+#: src/shell/Routes.tsx:555
 msgid "Open a clip in the Studio first"
 msgstr ""
 
@@ -26527,7 +26628,7 @@ msgid "Open a song from your list, then choose Studio."
 msgstr "Abre una canción de tu lista y luego elige Estudio."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:546
+#: src/shell/Routes.tsx:552
 msgid "Open Activity"
 msgstr ""
 
@@ -26623,7 +26724,7 @@ msgid "Open in Studio"
 msgstr "Abrir en Estudio"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:545
+#: src/shell/Routes.tsx:551
 msgid "Open Library"
 msgstr ""
 
@@ -26637,6 +26738,11 @@ msgstr "Abrir ajustes de modelos"
 #, needs-review
 msgid "Open my Home"
 msgstr "Abrir mi Home"
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:177
+msgid "Open note"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/WikipediaPage.tsx:172
@@ -26685,7 +26791,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/HousePage.tsx:46
-#: src/shell/Routes.tsx:547
+#: src/shell/Routes.tsx:553
 #, needs-review
 msgid "Open Settings"
 msgstr "Abrir Ajustes"
@@ -26806,6 +26912,11 @@ msgstr "Se abrió una solicitud de cambios"
 #, needs-review
 msgid "Opening the app"
 msgstr "Abriendo la app"
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:172
+msgid "Opening the note…"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/TerminalPane.tsx:15
@@ -27411,7 +27522,7 @@ msgstr "Porcentaje del tamaño de texto normal. \"Predeterminado\" sigue tu elec
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:279
+#: src/shell/Routes.tsx:284
 #, needs-review
 msgid "Performance"
 msgstr "Rendimiento"
@@ -27670,6 +27781,11 @@ msgstr "Fotos"
 #: src/shell/pages/MusicEngineCard.tsx:61
 msgid "Pick a model set. Downloads resume if interrupted."
 msgstr "Elige un conjunto de modelos. Las descargas se reanudan si se interrumpen."
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:173
+msgid "Pick a note on the left to read or edit it, or press New note to start one."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:166
@@ -28623,6 +28739,11 @@ msgid "setting.ease.word_help.help"
 msgstr "Toca una palabra para ver su significado en palabras sencillas. \"Predeterminado\" sigue tu elección de facilidad de uso."
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:107
+msgid "Press Save to try again; your text is still here."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/setup/WebSearchStep.tsx:72
 #, needs-review
 msgid "Press Test to check this address. Continue turns on once it works."
@@ -29254,7 +29375,7 @@ msgid "setting.news.reader_open.option.reader"
 msgstr "Lee la historia dentro de Noticias."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:35
+#: src/shell/coreLabels.ts:37
 #, needs-review
 msgid "Read Wikipedia from your own library, no internet needed."
 msgstr "Lee Wikipedia desde tu propia Biblioteca. No necesitas internet."
@@ -29468,7 +29589,7 @@ msgstr "Rojo"
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
 #: src/shell/pages/MusicStudioView.tsx:201
-#: src/shell/Routes.tsx:549
+#: src/shell/Routes.tsx:555
 #, needs-review
 msgid "Redo"
 msgstr "Rehacer"
@@ -30040,7 +30161,7 @@ msgstr "Problemas de reparación"
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:281
+#: src/shell/Routes.tsx:286
 #, needs-review
 msgid "Repairs"
 msgstr "Reparaciones"
@@ -31789,7 +31910,7 @@ msgstr "Programar mantenimiento"
 #: src/apps/reminders/ListColumn.tsx:39
 #: src/apps/reminders/SmartListView.tsx:14
 #: src/apps/scheduled/ScheduledPage.tsx:41
-#: src/shell/coreLabels.ts:21
+#: src/shell/coreLabels.ts:22
 #: src/shell/pages/status/StatusBoard.tsx:26
 #: src/shell/workStateWords.ts:24
 #, needs-review
@@ -31999,6 +32120,12 @@ msgstr "La búsqueda está limitada ahora mismo."
 #, needs-review
 msgid "Search lines"
 msgstr "Buscar líneas"
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:147
+#: src/apps/notes/NotesPage.tsx:147
+msgid "Search notes"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:163
@@ -33027,7 +33154,7 @@ msgstr "Configurando tu IA"
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:47
-#: src/shell/Routes.tsx:712
+#: src/shell/Routes.tsx:718
 #, needs-review
 msgid "Settings"
 msgstr "Ajustes"
@@ -33350,7 +33477,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:613
+#: src/shell/Routes.tsx:619
 #, needs-review
 msgid "Show me around"
 msgstr "Muéstrame por dónde"
@@ -35311,7 +35438,7 @@ msgstr ""
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
-#: src/shell/Routes.tsx:282
+#: src/shell/Routes.tsx:287
 #, needs-review
 msgid "Status"
 msgstr "Estado"
@@ -35646,7 +35773,7 @@ msgstr "Cronómetro en marcha"
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:278
+#: src/shell/Routes.tsx:283
 #, needs-review
 msgid "Storage"
 msgstr "Almacenamiento"
@@ -36757,7 +36884,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/shell/pages/UpdatesPage.tsx:256
 #: src/shell/pages/UpdatesPage.tsx:287
 #: src/shell/pages/UpdatesPage.tsx:290
-#: src/shell/Routes.tsx:507
+#: src/shell/Routes.tsx:513
 #: src/shell/sessionLockContext.tsx:124
 #, needs-review
 msgid "That did not work"
@@ -37496,7 +37623,7 @@ msgid "setting.ui.activity_seen_at.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:30
+#: src/shell/coreLabels.ts:31
 #, needs-review
 msgid "The details you want MaiPai to remember."
 msgstr "Los detalles que quieres que MaiPai recuerde."
@@ -38565,7 +38692,7 @@ msgid "The thread could not be compacted. Check the coding engine, then try agai
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:34
+#: src/shell/coreLabels.ts:36
 #, needs-review
 msgid "The time, alarms and timers."
 msgstr "La hora, alarmas y temporizadores."
@@ -38801,6 +38928,11 @@ msgstr "No hay carpetas aquí. Usa esta carpeta o crea una nueva."
 #, needs-review
 msgid "There is no MaiPai account, and no MaiPai server between your hub and anything else."
 msgstr "No hay cuenta de MaiPai, ni servidor de MaiPai entre tu hub y cualquier otra cosa."
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:128
+msgid "There is no note called “{title}” yet. Press New note to write it."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:227
@@ -39175,6 +39307,16 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/StorageMove.tsx:95
 msgid "This move cannot start yet"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:166
+msgid "This note comes from a read-only source. Copy the text into one of your own notes to change it."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:179
+msgid "This note has changes that are not saved. Leaving now throws them away."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -39989,6 +40131,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/ProjectFolder.tsx:36
+#: src/apps/notes/NotesPage.tsx:136
 #: src/apps/people/FaceEnrollmentPage.tsx:111
 #: src/apps/people/FaceEnrollmentPage.tsx:690
 #: src/apps/settings/AutoLocksSection.tsx:77
@@ -40209,7 +40352,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:446
-#: src/shell/Routes.tsx:330
+#: src/shell/Routes.tsx:335
 #, needs-review
 msgid "Turn trace"
 msgstr "Trazado de turnos"
@@ -40501,7 +40644,7 @@ msgid "Under maintenance for {time}"
 msgstr "En mantenimiento durante {time}"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:38
+#: src/shell/coreLabels.ts:40
 #, needs-review
 msgid "Understand and control what you share."
 msgstr "Entiende y controla lo que compartes."
@@ -40530,7 +40673,7 @@ msgstr "Entendió la solicitud"
 #: src/shell/pages/MusicLibrary.tsx:189
 #: src/shell/pages/MusicStudioView.tsx:148
 #: src/shell/pages/MusicStudioView.tsx:200
-#: src/shell/Routes.tsx:548
+#: src/shell/Routes.tsx:554
 #: src/shell/skip/SkipControls.tsx:22
 #, needs-review
 msgid "Undo"
@@ -40770,6 +40913,11 @@ msgid "Untitled band"
 msgstr "Banda sin título"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:162
+msgid "Untitled note"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:60
 #: src/shell/pages/MusicLibrary.tsx:62
 #: src/shell/pages/MusicLibrary.tsx:71
@@ -40840,7 +40988,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:203
-#: src/shell/Routes.tsx:712
+#: src/shell/Routes.tsx:718
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""
@@ -40889,7 +41037,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:85
-#: src/shell/Routes.tsx:280
+#: src/shell/Routes.tsx:285
 #, needs-review
 msgid "Updates"
 msgstr "Actualizaciones"
@@ -41304,7 +41452,7 @@ msgstr "Usado en el chat"
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:285
+#: src/shell/Routes.tsx:290
 #, needs-review
 msgid "Users"
 msgstr "Usuarios"
@@ -42317,7 +42465,7 @@ msgid "What Incognito does"
 msgstr "Qué hace Incognito"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:37
+#: src/shell/coreLabels.ts:39
 msgid "What is being made, what finished and what needs a look."
 msgstr ""
 
@@ -43148,6 +43296,11 @@ msgid "Whole word"
 msgstr "Palabra completa"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:151
+msgid "Whose notes"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:132
 msgid "Whose settings"
 msgstr ""
@@ -43185,7 +43338,7 @@ msgid "setting.tools.assist.widened.label"
 msgstr "Lista más amplia, herramientas de recordatorio y alarma"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:18
+#: src/shell/coreLabels.ts:19
 #: src/shell/pages/WikipediaPage.tsx:134
 #: src/shell/pages/WikipediaPage.tsx:162
 #: src/shell/pages/WikipediaPage.tsx:185
@@ -43419,6 +43572,11 @@ msgstr ""
 #, needs-review
 msgid "Write your own words with [Verse] and [Chorus] tags, or leave this empty and Home writes the words."
 msgstr "Escribe tus propias palabras con las etiquetas [Verso] y [Coro], o deja esto vacío y Home escribe las letras."
+
+#. js-lingui-explicit-id
+#: src/shell/coreLabels.ts:35
+msgid "Write, search and keep your notes, privately on your hub."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:132
@@ -44266,8 +44424,18 @@ msgid "Your new version is waiting, number {position} in line"
 msgstr "Tu nueva versión está esperando, número {position} en la cola"
 
 #. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:162
+msgid "Your note"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1317
 msgid "setting.notifications.brief.ready.telegram.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/notes/NotesPage.tsx:177
+msgid "Your notes"
 msgstr ""
 
 #. js-lingui-explicit-id

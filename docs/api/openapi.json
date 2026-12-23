@@ -19748,6 +19748,109 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Create a note",
+        "description": "Writes a new note through the same path as the notes_create tool. The household vault takes an admin's write only.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 262144,
+                    "default": ""
+                  },
+                  "vault": {
+                    "type": "string",
+                    "enum": [
+                      "person",
+                      "household"
+                    ],
+                    "default": "person"
+                  }
+                },
+                "required": [
+                  "title"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "hash": {
+                      "type": "string",
+                      "description": "The new sha256 hex digest, to send with the next save"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "hash"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The title is empty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Notes are not available, or household notes need an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The note could not be written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/notes/search": {
@@ -19889,6 +19992,14 @@
                     "content": {
                       "type": "string"
                     },
+                    "body": {
+                      "type": "string",
+                      "description": "The note text without its front matter, what the editor shows"
+                    },
+                    "writable": {
+                      "type": "boolean",
+                      "description": "False for a read-only source or a household note this person may not change"
+                    },
                     "hash": {
                       "type": "string"
                     }
@@ -19899,6 +20010,8 @@
                     "scope",
                     "path",
                     "content",
+                    "body",
+                    "writable",
                     "hash"
                   ]
                 }
@@ -19927,6 +20040,139 @@
           },
           "404": {
             "description": "Note not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Save an edit to a note",
+        "description": "Replaces a note's title and text through the same write path the notes tools use: one commit, one undo receipt, one audit row. A stale hash answers 409 and changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "note-a1b2c3"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "The note's title"
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 262144,
+                    "description": "The note text in markdown"
+                  },
+                  "expected_hash": {
+                    "type": "string",
+                    "description": "The hash the note had when it was opened; a different hash means it changed since"
+                  }
+                },
+                "required": [
+                  "title",
+                  "body",
+                  "expected_hash"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "hash": {
+                      "type": "string",
+                      "description": "The new sha256 hex digest, to send with the next save"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "hash"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The title is empty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Notes are not available, the note is read only, or household notes need an admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Note not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The note changed since it was opened",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The note could not be written",
             "content": {
               "application/json": {
                 "schema": {

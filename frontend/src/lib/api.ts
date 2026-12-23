@@ -1174,6 +1174,9 @@ export interface ActivityItemView {
 }
 export type ActivityDotState = "none" | "running" | "attention" | "finished";
 export interface ActivityListView { items: ActivityItemView[]; seenAt: string | null; dot: ActivityDotState }
+/** HOME-08: one row of the Notes list, and the full note the editor opens (`writable` is false for a read-only source). */
+export interface NoteSummary { id: string; title: string; scope: "person" | "household"; path: string; snippet: string }
+export interface NoteDetail { id: string; title: string; scope: "person" | "household"; path: string; content: string; body: string; writable: boolean; hash: string }
 export interface MadeItem { id: string; title: string; origin: "task" | "errand"; created_at: string; open: { conversation_id: string; turn_id: string } | { errand_id: string } }
 export interface HouseholdActivityView { people: Array<{ person: string; running: number; waiting: number; failed: number }> }
 
@@ -1246,6 +1249,11 @@ export const api = {
   telegramUnlink: () => request<{ ok: boolean }>("/api/telegram-link", { method: "DELETE" }),
   barkTest: () => request<{ sent: boolean }>("/api/settings/bark/test", { method: "POST", body: "{}" }),
   madeForYou: () => request<{ items: MadeItem[] }>("/api/artifacts"),
+  notes: () => request<{ notes: NoteSummary[] }>("/api/notes"),
+  notesSearch: (q: string) => request<{ notes: NoteSummary[] }>(`/api/notes/search?q=${encodeURIComponent(q)}`),
+  note: (id: string) => request<NoteDetail>(`/api/notes/${encodeURIComponent(id)}`),
+  saveNote: (id: string, note: { title: string; body: string; expected_hash: string }) => request<{ id: string; hash: string }>(`/api/notes/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(note) }),
+  createNote: (note: { title: string; body: string; vault: "person" | "household" }) => request<{ id: string; hash: string }>("/api/notes", { method: "POST", body: JSON.stringify(note) }),
   errands: () => request<Errand[]>("/api/errands"),
   errand: (id: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}`),
   createErrand: (goal: string) => request<Errand>("/api/errands", { method: "POST", body: JSON.stringify({ goal }) }),

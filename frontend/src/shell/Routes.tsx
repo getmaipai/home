@@ -27,7 +27,9 @@ import { ChatHeaderDataProvider } from "@/apps/chat/chatHeaderData";
 import { discardIncognitoThreads } from "@/apps/chat/chatThreadListAdapter";
 import { api, isOwnerOrAdminRole, type Roster } from "@/lib/api";
 import { pathAfterSignIn } from "@/shell/returnAfterSignIn";
+import { useNotesAccess } from "@/apps/notes/useNotesAccess";
 const BROWSER_PATH = "/browser";
+const NOTES_PATH = "/notes";
 import { toast } from "sonner";
 import { AudioSessionProvider } from "@/shell/audioSessionContext";
 import { MediaHostProvider, MediaLinkRedirect } from "@/shell/mediaHost";
@@ -198,6 +200,8 @@ const loadScheduledPage = () => import("@/apps/scheduled/ScheduledPage").then((m
 const RemindersPage = lazy(loadRemindersPage);
 const ErrandTaskPage = lazy(loadErrandTaskPage);
 const ScheduledPage = lazy(loadScheduledPage);
+const loadNotesPage = () => import("@/apps/notes/NotesPage").then((m) => ({ default: m.NotesPage }));
+const NotesPage = lazy(loadNotesPage);
 const loadClockPage = () => import("@/apps/clock/ClockPage").then((m) => ({ default: m.ClockPage }));
 const ClockPage = lazy(loadClockPage);
 const loadHousePage = () => import("@/shell/pages/HousePage");
@@ -242,6 +246,7 @@ registerRoutePreloaders({
   "/reminders": loadRemindersPage,
   "/scheduled": loadScheduledPage,
   "/clock": loadClockPage,
+  "/notes": loadNotesPage,
   "/house": loadHousePage,
 });
 
@@ -359,7 +364,8 @@ function RoutesInnerContent({ person, onPersonChange, onSignedOut }: { person: R
   const location = useLocation();
   const everyApp = useAppCatalog();
   // ACTIVITY-PAGE-01: a guest has no jobs of their own, so no Activity entry in the rail, the drawer or All apps.
-  const appCatalog = useMemo(() => everyApp.filter((app) => !(person.role === "guest" && app.to === ACTIVITY_PATH) && !(app.to === BROWSER_PATH && !(isOwnerOrAdminRole(person.role) || isAdultRole(person.role)))), [everyApp, person.role]);
+  const notesAccess = useNotesAccess(person);
+  const appCatalog = useMemo(() => everyApp.filter((app) => !(person.role === "guest" && app.to === ACTIVITY_PATH) && !(app.to === BROWSER_PATH && !(isOwnerOrAdminRole(person.role) || isAdultRole(person.role))) && !(app.to === NOTES_PATH && notesAccess !== true)), [everyApp, person.role, notesAccess]);
   // The kit's phone layouts keep one column and the larger kid targets for a child (docs/design/phone-minimal-2026-10-25.md P4a):
   // the page says whose band it is, the kit's CSS reads it.
   useEffect(() => {
@@ -795,6 +801,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="reminders/tasks/:id" element={isOwnerOrAdminRole(person.role) || isAdultRole(person.role) ? <Suspense fallback={<PageSkeleton />}><ErrandTaskPage /></Suspense> : <Navigate to="/" replace />} />
             <Route path="scheduled" element={<Suspense fallback={<PageSkeleton />}><ScheduledPage /></Suspense>} />
             <Route path="reminders/coming-up" element={<Navigate to="/reminders" replace />} />
+            <Route path="notes" element={<Suspense fallback={<PageSkeleton />}><NotesPage person={person} /></Suspense>} />
             <Route path="clock" element={<Suspense fallback={<PageSkeleton />}><ClockPage /></Suspense>} />
             {UiShowcasePage ? <Route path="dev/ui" element={<UiShowcasePage person={person} />} /> : null}
             <Route path="mic-test" element={<MicTestPage />} />

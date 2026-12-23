@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-22T23:31:37.143Z",
-  "kitTag": "ui-v0.5.996",
+  "generatedAt": "2026-12-23T07:09:21.138Z",
+  "kitTag": "ui-v0.5.997",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -1585,6 +1585,14 @@
       "verdictReason": "MUSIC-GEN-04's generation card Element (ui-v0.5.260); the music generation slices wire it to the generate_music job card when they land; nothing in Home uses it yet.",
       "implemented": true,
       "reading": "CHAR-01 uses AgentStatus through the commons companion-presence block; the block composes shipped Elements."
+    },
+    {
+      "file": "note-editor.tsx",
+      "name": "note-editor",
+      "group": "note",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.997; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "number-ticker.tsx",

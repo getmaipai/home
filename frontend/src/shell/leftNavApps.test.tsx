@@ -13,7 +13,7 @@ import { mockHome, makePerson, type HomeFixture } from "@/shell/pages/settings/s
 import type { AppRow } from "@/lib/api";
 
 const base: AppRow = { package: "weather", page: "index", label: "Weather", icon: "cloud-sun", description: "Forecasts.", category: "Utilities", keywords: [], sections: [], to: "/apps/weather", incognito: "unaffected", pinned_by_default: true, pin_order: 10 };
-const notes: AppRow = { ...base, package: "notes", label: "Notes", icon: "calendar", to: "/apps/notes", pinned_by_default: undefined, pin_order: undefined };
+const notes: AppRow = { ...base, package: "recipes", label: "Recipes", icon: "calendar", to: "/apps/recipes", pinned_by_default: undefined, pin_order: undefined };
 const legacyPackages: AppRow[] = ["wikipedia", "browser", "books", "news", "podcasts", "shows", "weather", "audio", "image", "video"].map((pkg, i) => ({ ...base, package: pkg, page: "index", label: pkg[0]!.toUpperCase() + pkg.slice(1), icon: "app", to: `/apps/${pkg}`, pinned_by_default: undefined, pin_order: i }));
 
 const originalMatchMedia = window.matchMedia;
@@ -65,11 +65,11 @@ describe("the rail's apps", () => {
     const view = open();
     await rail(view).findByRole("link", { name: "All apps" });
     expect(rail(view).getByRole("link", { name: "Weather" }).getAttribute("href")).toBe("/apps/weather");
-    expect(rail(view).queryByRole("link", { name: "Notes" })).toBeNull();
+    expect(rail(view).queryByRole("link", { name: "Recipes" })).toBeNull();
     fireEvent.click(rail(view).getByRole("link", { name: "All apps" }));
-    expect(await view.findByText("Notes")).toBeTruthy();
+    expect(await view.findByText("Recipes")).toBeTruthy();
     expect(view.getAllByRole("button", { name: "Remove Weather from favorites" }).length).toBeGreaterThan(0);
-    expect(view.getByRole("button", { name: "Add Notes to favorites" })).toBeTruthy();
+    expect(view.getByRole("button", { name: "Add Recipes to favorites" })).toBeTruthy();
     expect(home.puts.some((put) => put.key === "ui.pinned_apps")).toBe(false);
   });
 
@@ -80,10 +80,10 @@ describe("the rail's apps", () => {
     expect(link.getAttribute("aria-current")).toBe("page");
   });
 
-  test("a person's own saved pins win: Weather stays out when they pinned only Notes, and an empty list pins nothing", async () => {
-    start(["/apps/notes"]);
+  test("a person's own saved pins win: Weather stays out when they pinned only Recipes, and an empty list pins nothing", async () => {
+    start(["/apps/recipes"]);
     const view = open();
-    await rail(view).findByRole("link", { name: "Notes" });
+    await rail(view).findByRole("link", { name: "Recipes" });
     expect(rail(view).queryByRole("link", { name: "Weather" })).toBeNull();
     cleanup(); globalThis.fetch = baseFetch; home.restore();
     start([]);
@@ -97,11 +97,11 @@ describe("the rail's apps", () => {
     const view = open();
     await rail(view).findByRole("link", { name: "Weather" });
     fireEvent.click(rail(view).getByRole("link", { name: "All apps" }));
-    await act(async () => { fireEvent.click(await view.findByRole("button", { name: "Add Notes to favorites" })); });
-    await waitFor(() => expect(home.puts.at(-1)).toMatchObject({ key: "ui.pinned_apps", value: JSON.stringify(["/activity", "/apps/weather", "/apps/notes"]) }));
-    await rail(view).findByRole("link", { name: "Notes" });
+    await act(async () => { fireEvent.click(await view.findByRole("button", { name: "Add Recipes to favorites" })); });
+    await waitFor(() => expect(home.puts.at(-1)).toMatchObject({ key: "ui.pinned_apps", value: JSON.stringify(["/activity", "/apps/weather", "/apps/recipes"]) }));
+    await rail(view).findByRole("link", { name: "Recipes" });
     await act(async () => { fireEvent.click(within(view.container.querySelector('[data-layout="grid"]') as HTMLElement).getByRole("button", { name: "Remove Weather from favorites" })); });
-    await waitFor(() => expect(home.puts.at(-1)).toMatchObject({ value: JSON.stringify(["/activity", "/apps/notes"]) }));
+    await waitFor(() => expect(home.puts.at(-1)).toMatchObject({ value: JSON.stringify(["/activity", "/apps/recipes"]) }));
     await waitFor(() => expect(rail(view).queryByRole("link", { name: "Weather" })).toBeNull());
   });
 
@@ -112,7 +112,7 @@ describe("the rail's apps", () => {
     await rail(view).findByRole("link", { name: "All apps" });
     expect(rail(view).queryByRole("link", { name: "Weather" })).toBeNull();
     fireEvent.click(rail(view).getByRole("link", { name: "All apps" }));
-    await view.findByText("Notes");
+    await view.findByText("Recipes");
     expect(view.queryByText("Weather")).toBeNull();
   });
 

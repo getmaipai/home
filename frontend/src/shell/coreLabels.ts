@@ -15,6 +15,7 @@ export function coreLabel(to: string): string | undefined {
     case "/companions": return i18n._({ id: "Synths", message: "Synths" });
     case "/reminders": return i18n._({ id: "Reminders", message: "Reminders" });
     case "/clock": return i18n._({ id: "Clock", message: "Clock" });
+    case "/notes": return i18n._({ id: "Notes", message: "Notes" });
     case "/wikipedia": return i18n._({ id: "Wikipedia", message: "Wikipedia" });
     case "/browser": return i18n._({ id: "Browser", message: "Browser" });
     case "/activity": return i18n._({ id: "Activity", message: "Activity" });
@@ -31,6 +32,7 @@ export function coreDescription(to: string): string | undefined {
     case "/companions": return i18n._({ id: "Meet your household's synths and pick who is your companion.", message: "Meet your household's synths and pick who is your companion." });
     case "/people": return i18n._({ id: "Everyone who shares your home.", message: "Everyone who shares your home." });
     case "/reminders": return i18n._({ id: "Alarms, timers and things to remember.", message: "Alarms, timers and things to remember." });
+    case "/notes": return i18n._({ id: "Write, search and keep your notes, privately on your hub.", message: "Write, search and keep your notes, privately on your hub." });
     case "/clock": return i18n._({ id: "The time, alarms and timers.", message: "The time, alarms and timers." });
     case "/wikipedia": return i18n._({ id: "Read Wikipedia from your own library, no internet needed.", message: "Read Wikipedia from your own library, no internet needed." });
     case "/browser": return i18n._({ id: "A private browser that runs on your hub. Watch it, or take over to sign in.", message: "A private browser that runs on your hub. Watch it, or take over to sign in." });

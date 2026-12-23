@@ -4,6 +4,7 @@ import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { canReadNotes, type NotesActor } from "@/lib/notes/access";
 import { listNotes, readNote } from "@/lib/notes/store";
+import { canWriteNote, createNoteFromEditor, noteBodyOf, NOTE_BODY_MAX, NOTE_TITLE_MAX, saveNoteFromEditor } from "@/lib/notes/tools";
 import { searchNotes } from "@/lib/notes/search";
 import { importNotesFolder } from "@/lib/notes/importer";
 
@@ -72,7 +73,7 @@ const readRoute = createRoute({
   middleware: [requireAuth] as const,
   request: { params: idParamSchema("id", "note-a1b2c3") },
   responses: {
-    200: { content: { "application/json": { schema: z.object({ id: z.string(), title: z.string(), scope: z.enum(["person", "household"]), path: z.string(), content: z.string(), hash: z.string() }) } }, description: "The note's full text and its sha256 hex digest." },
+    200: { content: { "application/json": { schema: z.object({ id: z.string(), title: z.string(), scope: z.enum(["person", "household"]), path: z.string(), content: z.string(), body: z.string().describe("The note text without its front matter, what the editor shows"), writable: z.boolean().describe("False for a read-only source or a household note this person may not change"), hash: z.string() }) } }, description: "The note's full text and its sha256 hex digest." },
     ...errorResponses({ 401: "Sign in first", 403: "Notes are not available for this person", 404: "Note not found" }),
   },
 });
@@ -84,7 +85,7 @@ notesRoutes.openapi(readRoute, (c) => {
   // leak: unknown id and another person's id share one 404.
   if (!note) return c.json({ error: "Note not found." }, 404);
   const hash = createHash("sha256").update(note.content).digest("hex");
-  return c.json({ id: note.id, title: note.title, scope: note.scope, path: note.path, content: note.content, hash }, 200);
+  return c.json({ id: note.id, title: note.title, scope: note.scope, path: note.path, content: note.content, body: noteBodyOf(note.content), writable: canWriteNote(actor, note.scope), hash }, 200);
 });
 const importRoute = createRoute({
   method: "post",
@@ -110,4 +111,46 @@ notesRoutes.openapi(importRoute, (c) => {
   const result = importNotesFolder(notesActorOf(c.get("person")), { sourceDir: body.source, scope: body.scope });
   if (!result.ok) return c.json({ error: result.error }, result.status as 400 | 403 | 404);
   return c.json({ imported: result.imported, skipped: result.skipped, skipped_total: result.skippedTotal, collisions: result.collisions, undo_id: result.undoId }, 200);
+});
+
+const saveBodySchema = z.object({ title: z.string().max(NOTE_TITLE_MAX).describe("The note's title"), body: z.string().max(NOTE_BODY_MAX).describe("The note text in markdown"), expected_hash: z.string().describe("The hash the note had when it was opened; a different hash means it changed since") });
+const savedSchema = z.object({ id: z.string(), hash: z.string().describe("The new sha256 hex digest, to send with the next save") });
+const saveRoute = createRoute({
+  method: "put",
+  path: "/{id}",
+  tags: ["Notes"],
+  summary: "Save an edit to a note",
+  description: "Replaces a note's title and text through the same write path the notes tools use: one commit, one undo receipt, one audit row. A stale hash answers 409 and changes nothing.",
+  middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "note-a1b2c3"), body: { content: { "application/json": { schema: saveBodySchema } } } },
+  responses: {
+    200: { content: { "application/json": { schema: savedSchema } }, description: "Saved." },
+    ...errorResponses({ 400: "The title is empty", 401: "Sign in first", 403: "Notes are not available, the note is read only, or household notes need an admin", 404: "Note not found", 409: "The note changed since it was opened", 500: "The note could not be written" }),
+  },
+});
+notesRoutes.openapi(saveRoute, (c) => {
+  const body = c.req.valid("json");
+  const result = saveNoteFromEditor(c.get("person"), { ref: c.req.valid("param").id, title: body.title, body: body.body, expectedHash: body.expected_hash });
+  if (!result.ok) return c.json({ error: result.error }, result.status as 400 | 403 | 404 | 409 | 500);
+  return c.json({ id: result.id, hash: result.hash }, 200);
+});
+
+const createRouteDef = createRoute({
+  method: "post",
+  path: "/",
+  tags: ["Notes"],
+  summary: "Create a note",
+  description: "Writes a new note through the same path as the notes_create tool. The household vault takes an admin's write only.",
+  middleware: [requireAuth] as const,
+  request: { body: { content: { "application/json": { schema: z.object({ title: z.string().max(NOTE_TITLE_MAX), body: z.string().max(NOTE_BODY_MAX).default(""), vault: z.enum(["person", "household"]).default("person") }) } } } },
+  responses: {
+    201: { content: { "application/json": { schema: savedSchema } }, description: "Created." },
+    ...errorResponses({ 400: "The title is empty", 401: "Sign in first", 403: "Notes are not available, or household notes need an admin", 500: "The note could not be written" }),
+  },
+});
+notesRoutes.openapi(createRouteDef, (c) => {
+  const body = c.req.valid("json");
+  const result = createNoteFromEditor(c.get("person"), body);
+  if (!result.ok) return c.json({ error: result.error }, result.status as 400 | 403 | 500);
+  return c.json({ id: result.id, hash: result.hash }, 201);
 });

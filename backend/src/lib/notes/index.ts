@@ -7,12 +7,18 @@ import { noteChunks, noteLinks, notes } from "@/db/schema";
 import { ensureVault, ensureVaultRepo, vaultPath, vaultRoot, type VaultRef } from "./vault";
 
 interface Parsed { id?: string; title?: string; child_disclosure?: string; tags?: string[]; body: string }
+/** A title written as a JSON string (how the editor saves a title that starts or ends with a quote) decodes back to its quotes; every other value reads as before. */
+function titleFrom(value: string): string {
+  const plain = value.replace(/^['"]|['"]$/g, "");
+  if (value.startsWith('"')) { try { const decoded: unknown = JSON.parse(value); if (typeof decoded === "string" && /^["']|["']$/.test(decoded)) return decoded; } catch { /* not JSON: read it the old way */ } }
+  return plain;
+}
 function parse(raw: string): Parsed {
   const match = raw.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
   const fields: Record<string, string> = {};
   if (match) for (const line of match[1]!.split("\n")) {
     const field = line.match(/^([\w-]+):\s*(.*)$/);
-    if (field) fields[field[1]!] = field[2]!.replace(/^['"]|['"]$/g, "");
+    if (field) fields[field[1]!] = field[1] === "title" ? titleFrom(field[2]!) : field[2]!.replace(/^['"]|['"]$/g, "");
   }
   return { id: fields.id || undefined, title: fields.title, child_disclosure: fields.child_disclosure, tags: [], body: match ? raw.slice(match[0].length) : raw };
 }

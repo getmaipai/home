@@ -41,13 +41,22 @@ export function disclosureOf(value: unknown): (typeof DISCLOSURE_VALUES)[number]
   const single = String(value ?? "").split(/[\r\n]+/)[0]!.trim();
   return (DISCLOSURE_VALUES as readonly string[]).includes(single) ? single as (typeof DISCLOSURE_VALUES)[number] : "adult_only";
 }
-export function frontMatter(title: string, body: string, id = randomUUID(), disclosure: unknown = "adult_only"): string { return `---\nid: ${id}\ntitle: ${title.replace(/[\r\n]/g, " ")}\nchild_disclosure: ${disclosureOf(disclosure)}\n---\n${body.trim()}\n`; }
+/** One front-matter line value for a title. The reader strips one quote at each end, so a title that starts or ends with a quote is written as
+ * a JSON string, which the reader decodes back (additive: a title without quote ends is written exactly as before). */
+export function titleValue(title: string): string { const flat = title.replace(/[\r\n]+/g, " ").trim(); return /^["']|["']$/.test(flat) ? JSON.stringify(flat) : flat; }
+export function frontMatter(title: string, body: string, id = randomUUID(), disclosure: unknown = "adult_only"): string { return `---\nid: ${id}\ntitle: ${titleValue(title)}\nchild_disclosure: ${disclosureOf(disclosure)}\n---\n${body.trim()}\n`; }
 function noteByRef(actor: NotesActor, ref: string) { return readNote(actor, ref); }
-function writeNote(input: { actor: PersonRow; vault: VaultRef; title: string; body: string; name: string; turnId?: string; previous?: string; label?: string }): string {
+export function writeNote(input: { actor: PersonRow; vault: VaultRef; title: string; body: string; name: string; turnId?: string; previous?: string; label?: string }): string {
   if (isVaultReadOnly(undefined, input.vault)) throw new Error(READ_ONLY_MESSAGE);
   const dir = ensureVault(undefined, input.vault); const rel = `${input.name}.md`; const path = vaultPath(undefined, input.vault, rel);
   mkdirSync(dir, { recursive: true }); if (existsSync(path) && input.previous === undefined) throw new Error("A note with that name already exists.");
   const existed = existsSync(path); const oldContent = existed ? readFileSync(path, "utf8") : null;
+  // An edit is checked against the file one more time right here, in the same synchronous section as the write, so a change made outside Home
+  // between the caller's check and this write is never overwritten.
+  if (input.previous !== undefined) {
+    if (!existed) throw Object.assign(new Error("That note no longer exists."), { code: "NOTE_GONE" });
+    if (oldContent !== input.previous) throw Object.assign(new Error("The note changed while it was being saved."), { code: "NOTE_CHANGED" });
+  }
   writeFileSync(path, input.body, "utf8");
   try { indexVault(input.vault); commit(dir, input.title); }
   catch (error) { if (oldContent === null) { try { unlinkSync(path); } catch {} } else writeFileSync(path, oldContent, "utf8"); try { Bun.spawnSync(["git", "reset", "-q", "--", rel], { cwd: dir }); } catch {} try { indexVault(input.vault); } catch {} throw error; }
@@ -129,4 +138,75 @@ export async function runNotesTool(input: { actor: PersonRow; companionOf?: stri
     const path = vaultPath(undefined, vault, `${name}.md`); mkdirSync(path.slice(0, path.lastIndexOf("/")), { recursive: true });
     const content = frontMatter(title, body, noteId, input.args.child_disclosure); const id = writeNote({ actor: actingActor, vault, title, body: content, name, turnId: input.turnId }); return fail(`Saved ${title} (${id}).\n${body}`);
   } catch (error) { return fail(`Could not save note: ${error instanceof Error ? error.message : "write failed"}`); }
+}
+
+// The Notes screen's save path (HOME-08 slice 7): the editor sends a whole title and body, and these two functions turn that
+// into the same `writeNote` call the tools make, so an edit is one git commit, one undo receipt and one audit row, never a second write path.
+const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
+const FRONT_MATTER = /^---\s*\n([\s\S]*?)\n---\s*\n?/;
+export type NoteEditorSave = { ok: true; id: string; hash: string } | { ok: false; status: 400 | 403 | 404 | 409 | 500; error: string };
+const HOUSEHOLD_DENIED = "Nothing was saved: only an admin can change household notes directly. Save it in your own notes instead, or ask an admin to make the change.";
+const mayWriteScope = (actor: NotesActor, scope: "person" | "household"): boolean => scope === "person" || ["admin", "owner"].includes(actingRole(actor));
+/** The body text of a note file without its front matter, for the editor. */
+export function noteBodyOf(content: string): string { const match = content.match(FRONT_MATTER); return match ? content.slice(match[0].length).replace(/\n$/, "") : content; }
+/** Whether this person may save the note: false for a read-only source and for a household note when they are not an admin. */
+export function canWriteNote(actor: NotesActor, scope: "person" | "household"): boolean {
+  if (!canReadNotes(actor) || !mayWriteScope(actor, scope)) return false;
+  return !isVaultReadOnly(undefined, vaultFor(actor as unknown as PersonRow, scope));
+}
+export const NOTE_TITLE_MAX = 200;
+export const NOTE_BODY_MAX = 256 * 1024;
+const NAME_MAX = 120;
+const CONFLICT_TEXT = "This note changed somewhere else, so nothing was overwritten. Reload it to see the new text, or keep yours and save again.";
+const GONE_TEXT = "That note no longer exists, so nothing was saved. Reload the list, then copy your text into a new note.";
+/** A failed write in plain words and with no server path: what went wrong, then what to do. */
+function writeFailure(error: unknown): NoteEditorSave {
+  const code = (error as { code?: string } | null)?.code;
+  if (code === "NOTE_CHANGED") return { ok: false, status: 409, error: CONFLICT_TEXT };
+  if (code === "NOTE_GONE" || code === "ENOENT") return { ok: false, status: 404, error: GONE_TEXT };
+  if (code === "ENAMETOOLONG") return { ok: false, status: 400, error: "That title makes a note name that is too long for the disk. Use a shorter title, then save again." };
+  return { ok: false, status: 500, error: "Home could not write this note. Your text is still on the screen: press Save to try again, and if it keeps failing check the disk space on the hub." };
+}
+const tooLong = (title: string, body: string): NoteEditorSave | null =>
+  title.length > NOTE_TITLE_MAX ? { ok: false, status: 400, error: `The title is longer than ${NOTE_TITLE_MAX} characters. Shorten it, then save again.` }
+  : body.length > NOTE_BODY_MAX ? { ok: false, status: 400, error: `The note is longer than ${NOTE_BODY_MAX / 1024} KB. Split it into two notes, then save again.` } : null;
+/** A file name from a title: letters, digits and single dashes only, so a title can never carry a path, a newline or `---` into a name. */
+export function noteNameOf(title: string): string { return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, NAME_MAX).replace(/-$/, ""); }
+
+export function saveNoteFromEditor(actor: PersonRow, input: { ref: string; title: string; body: string; expectedHash: string }): NoteEditorSave {
+  const who = actorRef(actor);
+  if (!canReadNotes(who)) return { ok: false, status: 403, error: "Notes are not available for this person." };
+  const existing = noteByRef(who, input.ref);
+  if (!existing) return { ok: false, status: 404, error: GONE_TEXT };
+  const title = input.title.replace(/[\r\n]+/g, " ").trim();
+  if (!title) return { ok: false, status: 400, error: "Give the note a title, then save it again." };
+  const long = tooLong(title, input.body); if (long) return long;
+  if (!mayWriteScope(who, existing.scope)) return { ok: false, status: 403, error: HOUSEHOLD_DENIED };
+  const vault = vaultFor(actor, existing.scope);
+  if (isVaultReadOnly(undefined, vault)) return { ok: false, status: 403, error: READ_ONLY_MESSAGE };
+  try {
+    const previous = readFileSync(vaultPath(undefined, vault, existing.path), "utf8");
+    if (sha256(previous) !== input.expectedHash) return { ok: false, status: 409, error: CONFLICT_TEXT };
+    const match = previous.match(FRONT_MATTER);
+    const lines = match ? match[1]!.split("\n").filter((line) => !/^title:/.test(line)) : [`id: ${existing.note_key ?? existing.id}`, "child_disclosure: adult_only"];
+    const next = `---\ntitle: ${titleValue(title)}\n${lines.join("\n")}\n---\n${input.body.trim()}\n`;
+    const id = writeNote({ actor, vault, title, body: next, name: existing.path.replace(/\.md$/, ""), previous, label: "edit" });
+    return { ok: true, id, hash: sha256(next) };
+  } catch (error) { return writeFailure(error); }
+}
+export function createNoteFromEditor(actor: PersonRow, input: { title: string; body: string; vault: "person" | "household" }): NoteEditorSave {
+  const who = actorRef(actor);
+  if (!canReadNotes(who)) return { ok: false, status: 403, error: "Notes are not available for this person." };
+  const title = input.title.replace(/[\r\n]+/g, " ").trim();
+  if (!title) return { ok: false, status: 400, error: "Give the note a title, then save it." };
+  const long = tooLong(title, input.body); if (long) return long;
+  if (!mayWriteScope(who, input.vault)) return { ok: false, status: 403, error: HOUSEHOLD_DENIED };
+  const vault = vaultFor(actor, input.vault);
+  if (isVaultReadOnly(undefined, vault)) return { ok: false, status: 403, error: READ_ONLY_MESSAGE };
+  try {
+    let name = noteNameOf(title);
+    if (!name || existsSync(vaultPath(undefined, vault, `${name}.md`))) name = `${name.slice(0, NAME_MAX - 9) || "note"}-${randomUUID().slice(0, 8)}`;
+    const content = frontMatter(title, input.body, randomUUID(), "adult_only");
+    return { ok: true, id: writeNote({ actor, vault, title, body: content, name }), hash: sha256(content) };
+  } catch (error) { return writeFailure(error); }
 }
