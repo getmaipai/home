@@ -70263,6 +70263,28 @@
                         ]
                       }
                     },
+                    "step_actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "step": {
+                            "type": "number"
+                          },
+                          "line": {
+                            "type": "string"
+                          },
+                          "read_back": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "step",
+                          "line",
+                          "read_back"
+                        ]
+                      }
+                    },
                     "updated_at": {
                       "type": "string"
                     }
@@ -70285,6 +70307,7 @@
                     "sources",
                     "step_times",
                     "questions",
+                    "step_actions",
                     "updated_at"
                   ]
                 }

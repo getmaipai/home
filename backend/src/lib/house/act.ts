@@ -114,6 +114,14 @@ export function undoFor(action: HouseActionInput, before: StateSnapshot): HouseA
   }
 }
 
+/** HOME-03: one plain read of a device's state, used after a failed check to say what the device shows now. Null when it cannot be read. */
+export async function readHouseState({ lanFetch, token, entity }: { lanFetch: Fetch; token: string; entity: HouseEntity }): Promise<StateSnapshot | null> {
+  if (!/^[a-z_]+\.[a-z0-9_]+$/.test(entity.id)) return null;
+  const response = await lanFetch(`/api/states/${entity.id}`, { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
+  if (!response.ok || response.status < 200 || response.status >= 300 || response.truncated) return null;
+  return snapshot(response.text);
+}
+
 export async function performHouseAction({ lanFetch, token, entity, action, sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)) }: {
   lanFetch: Fetch; token: string; entity: HouseEntity; action: HouseActionInput; sleep?: (ms: number) => Promise<void>;
 }): Promise<HouseActionResult> {

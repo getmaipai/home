@@ -22,6 +22,7 @@ import { minutesSpent } from "@/lib/spendCap";
 import { capReached, recordSpend, UNATTENDED_LIMIT_LINE } from "@/lib/unattendedUsage";
 import { planSteps } from "@/lib/planSteps";
 import { researchReportText } from "@/lib/researchReportText";
+import type { HouseStepResult } from "@/lib/errands/houseStep";
 import type { PersonRow } from "@/types";
 
 export const MAX_OPEN_ERRANDS = 10;
@@ -40,7 +41,9 @@ export type ErrandDeps = {
   /** Slice 10: only asked for a goal that ends in a phone call. Untrusted page text in, plain fields out. */
   callSheet?(goal: string, chosen: Choice, found: Found[], personId: string, companionId?: string | null): Promise<{ phone: string; hours: string; script: string }>;
   plan?(goal: string, personId: string, companionId?: string | null): Promise<string>;
-  runPlanStep?(goal: string, step: string, found: Found[], person: PersonRow, answer?: string | null, companionId?: string | null): Promise<{ result: string; search?: string; question?: string }>;
+  runPlanStep?(goal: string, step: string, found: Found[], person: PersonRow, answer?: string | null, companionId?: string | null): Promise<{ result: string; search?: string; question?: string; house?: Record<string, unknown> }>;
+  /** HOME-03: a step that asks to act on the house. Runs only inside a grant, reads the device back, and says what happened. */
+  houseStep?(person: PersonRow, errandId: string, args: Record<string, unknown>): Promise<HouseStepResult>;
 };
 
 export type CallSheet = NonNullable<ErrandRow["callSheet"]>;
@@ -119,6 +122,8 @@ export const realDeps: ErrandDeps = {
     if (!result.ok) throw new Error("the model did not answer");
     return JSON.parse(result.text) as { phone: string; hours: string; script: string };
   },
+  // Loaded when a step asks for it: the grant and house modules import half the app and would close an import cycle at start-up.
+  houseStep: async (person, errandId, args) => (await import("@/lib/errands/houseStep")).runHouseStep({ person, taskId: errandId, args }),
   runPlanStep: async (goal, step, found, person, _answer, companionId) => {
     const context = await backgroundMemory(person.id, goal, companionId ?? null);
     const result = await completeBackground(await errandMessages(person.id, [
@@ -288,6 +293,19 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
           found = searched;
         }
         result = claimed.pendingAnswer ? `${work.result}\nOwner's answer: ${claimed.pendingAnswer}` : work.result;
+        if (work.house && deps.houseStep) {
+          const acted = await deps.houseStep(person, claimed.id, work.house);
+          const record = { step: state.progress, line: acted.line, read_back: acted.read_back };
+          const nextState = { ...state, acted: [...(state.acted ?? []), record] };
+          if (!acted.done) {
+            // "Needs you": the step stays where it is, the line is the question, and the person sees why on the task page.
+            const asked = (deps.now?.() ?? new Date()).toISOString();
+            if (write(claimed, { status: "waiting", question: acted.line, pendingAnswer: null, waitStartedAt: asked, planState: { ...nextState, asked: [...(state.asked ?? []), { question: acted.line, asked_at: asked, answer: null, answered_at: null }] } })) await trigger("errand.question", { link: claimed.companionId ? `/companions/${encodeURIComponent(claimed.companionId)}?tab=tasks` : "/companions?tab=tasks" }, { personId: claimed.personId });
+            return;
+          }
+          result = `${result}\n${acted.line}`;
+          state.acted = nextState.acted;
+        }
       } else {
         const searched = await guardedSearch(claimed, current, person, deps);
         if (!searched) return;

@@ -145,3 +145,11 @@ test("the page still reads a reply from an older hub that has no step times or q
     expect(view.getAllByText(/Check noise ratings/).length).toBeGreaterThan(0);
   } finally { restore(); }
 });
+
+test("a step that acted on the house shows what the read-back found, beside that step", async () => {
+  const { view, restore } = await open(detail({ step_actions: [{ step: 1, line: "I turned on the porch light but it still shows off.", read_back: "needs_you" }] }));
+  try {
+    const line = await view.findByText("I turned on the porch light but it still shows off.");
+    expect(line.closest("li")?.textContent).toContain("Compare prices");
+  } finally { restore(); cleanup(); }
+});

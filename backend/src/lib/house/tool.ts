@@ -17,11 +17,12 @@ import { houseInstanceLanFetch, houseLanFetch } from "./connection";
 import { loadHouseRegistries } from "./cache";
 import type { HouseArea, HouseEntity, HouseKind } from "./registry";
 import { canRestartServer, houseAccess, visibleEntities, type EffectivePermission, type HouseActor, type HouseBand } from "./access";
-import { houseServiceCall, performHouseAction, performHouseServerAction, supportedActions, type HouseActionInput, type HouseActionName, type HouseActionResult, type HouseAddon, type HouseServerAction } from "./act";
+import { houseServiceCall, performHouseAction, readHouseState, performHouseServerAction, supportedActions, type HouseActionInput, type HouseActionName, type HouseActionResult, type HouseAddon, type HouseServerAction } from "./act";
 import { clearHouseRegistry } from "./cache";
 import { fetchEntityHistory, type HouseHistoryResult } from "./history";
 import { canUseSchedules, isScheduleAction, planSchedule, runScheduleAction, SCHEDULE_ACTIONS, SCHEDULE_DO, whenShape, type ScheduleArgs } from "./scheduleTool";
 import type { ScheduleDeps } from "@/lib/schedules/store";
+import { performWithReadBack, type ReadBackEntry } from "./readBack";
 import { HOUSE_TOOL_ID } from "./ids";
 export { HOUSE_TOOL_ID } from "./ids";
 
@@ -95,6 +96,8 @@ export type HouseToolDeps = {
   audit?: (input: { personId: string; tool: string; action: string; decision: string; band: string; count: number }) => void;
   undo?: (input: { personId: string; turnId?: string; tool: string; action: string; inverse: UndoInverse }, now?: Date) => { id: string; expiresAt: string };
   now?: () => Date;
+  /** HOME-03: what a device shows now, asked only after a failed read-back so the line can say it. */
+  readState?: (entity: HouseEntity) => Promise<import("./act").StateSnapshot | null>;
   addons?: () => Promise<HouseAddon[]>;
   serverAction?: (action: HouseServerAction, addon?: string) => Promise<{ ok: boolean; disconnected?: boolean }>;
 };
@@ -299,12 +302,25 @@ function resolveTargets(targets: NonNullable<HouseArgs["targets"]>, entities: Ho
   return { matches: [...new Map(selected.map((entity) => [keyOf(entity), entity])).values()] };
 }
 
-export async function runHouseTool({ actor, band: bandIn, args, callId, tainted = false, approved = false, deps = {} }: { actor: PersonRow | HouseActor; band: HouseBand; args: Record<string, unknown>; callId: string; tainted?: boolean; approved?: boolean; deps?: HouseToolDeps }): Promise<ToolExecutionOutcome> {
+/** HOME-03: the only actions an unattended step may run, and only on devices that are not locks, doors, alarms or cameras. Everything else keeps the card. */
+export const UNATTENDED_ACTIONS: readonly string[] = ["find", "history", "turn_on", "turn_off", "set_brightness", "set_color", "activate"];
+const UNATTENDED_NEEDS_YOU = "That needs your okay, so I left it for you. Ask me in Chat and I will confirm it with you.";
+export type HouseUnattended = { sleep?: (ms: number) => Promise<void> };
+
+function highRiskForUnattended(plan: HouseCallPlan, registry: { entities: HouseEntity[] }): boolean {
+  if (plan.kind !== "run") return false;
+  if (!UNATTENDED_ACTIONS.includes(plan.input.action)) return true;
+  return plan.matches.some((entity) => !!entity.sensitive || ["lock", "alarm", "cover", "camera"].includes(entity.kind)
+    || (entity.kind === "scene" && (entity.sceneMembers === null || entity.sceneMembers.some((id) => registry.entities.some((item) => item.id === id && (item.instance ?? "default") === (entity.instance ?? "default") && (!!item.sensitive || ["lock", "alarm", "cover", "camera"].includes(item.kind)))))));
+}
+
+export async function runHouseTool({ actor, band: bandIn, args, callId, tainted = false, approved = false, unattended, deps = {} }: { actor: PersonRow | HouseActor; band: HouseBand; args: Record<string, unknown>; callId: string; tainted?: boolean; approved?: boolean; unattended?: HouseUnattended; deps?: HouseToolDeps }): Promise<ToolExecutionOutcome> {
   const personId = actor.id ?? "";
   // Rule 6a: a schedule action records its name only. The device names, instance and time stay out of every outcome, refusal and trace.
   const recorded: Record<string, unknown> = isScheduleAction(String(args.action)) ? { action: args.action } : args;
   const serverKind = typeof args.action === "string" && ["restart_core", "restart_addon", "reboot_host"].includes(args.action) ? args.action as HouseServerAction : null;
   const callActor = canonicalActor(actor, bandIn);
+  if (unattended && (bandIn !== "adult" || callActor.band !== "adult")) return fail(callId, recorded, "Only an adult can have a task act on the house.", "rejected", false, "unavailable");
   if (serverKind && !canRestartServer(callActor)) return fail(callId, recorded, "That server action is not available.", "failed", false, "found_nothing");
   const registry = await (deps.loadRegistry ?? defaultLoadRegistry)();
   if (!registry.ok) return fail(callId, {}, failureCopy[registry.kind] ?? failureCopy.unreachable!);
@@ -315,6 +331,10 @@ export async function runHouseTool({ actor, band: bandIn, args, callId, tainted 
   // A malformed call is a tool error, not an answer, so the reply cannot claim it worked.
   if (plan.kind === "refuse" && ["invalid", "missing", "ambiguous", "bulk", "unsupported"].includes(plan.reason)) return fail(callId, recorded, plan.text, "failed", false, plan.reason === "missing" ? "found_nothing" : "bad_arguments");
   if (plan.kind === "refuse") return plan.rejected ? outcomeOf({ callId, packageId: HOUSE_TOOL_ID, status: "rejected", via: "tool_call", args: recorded, durationMs: 0, reason: "unconfirmed", userMessage: plan.text } as Parameters<typeof outcomeOf>[0]) : reply(callId, recorded, plan.text);
+  // HOME-03: an unattended step is a grant at work, so it is never a minor's call, and anything riskier than a light, switch or scene keeps the card.
+  if (unattended && (plan.kind === "ask" || highRiskForUnattended(plan, registry)) && !(plan.kind === "run" && ["find", "history"].includes(plan.input.action))) {
+    return outcomeOf({ callId, packageId: HOUSE_TOOL_ID, status: "rejected", via: "tool_call", args: recorded, durationMs: 0, reason: "blocked_by_confirmation", userMessage: UNATTENDED_NEEDS_YOU, ...({ confirmNeeded: true } as object) } as Parameters<typeof outcomeOf>[0]);
+  }
   if (plan.kind === "ask" && !approved) {
     const homeLabel = typeof args.instance === "string" ? visibleInstances(registry.entities).find((home) => home.instance === args.instance)?.label : undefined;
     const inHome = homeLabel ? ` in the ${homeLabel} home` : "";
@@ -333,14 +353,14 @@ export async function runHouseTool({ actor, band: bandIn, args, callId, tainted 
       if (requiresAdult) return outcomeOf({ callId, packageId: HOUSE_TOOL_ID, status: "rejected", via: "tool_call", args: recorded, durationMs: 0, reason: "unconfirmed", userMessage: "A parent needs to approve that home action." } as Parameters<typeof outcomeOf>[0]);
     }
     if (retryPlan.kind === "ask") return reply(callId, recorded, "That home action could not be confirmed.");
-    if (retryPlan.kind === "run") return executeHousePlan({ plan: { ...retryPlan, mode: "do" }, actor, personId, args, callId, band: bandIn, deps });
+    if (retryPlan.kind === "run") return executeHousePlan({ plan: { ...retryPlan, mode: "do" }, actor, personId, args, callId, band: bandIn, deps, ...(unattended ? { unattended } : {}) });
   }
   if (mode === "never") return outcomeOf({ callId, packageId: HOUSE_TOOL_ID, status: "rejected", via: "tool_call", args: recorded, durationMs: 0, reason: "unconfirmed", userMessage: "Home controls are turned off for this household." } as Parameters<typeof outcomeOf>[0]);
   if (plan.kind !== "run") return fail(callId, {}, "That home request was invalid.");
-  return executeHousePlan({ plan, actor, personId, args, callId, band: bandIn, deps });
+  return executeHousePlan({ plan, actor, personId, args, callId, band: bandIn, deps, ...(unattended ? { unattended } : {}) });
 }
 
-async function executeHousePlan({ plan, actor, personId, args, callId, band, deps }: { plan: Extract<HouseCallPlan, { kind: "run" }>; actor: PersonRow | HouseActor; personId: string; args: Record<string, unknown>; callId: string; band: HouseBand; deps: HouseToolDeps }): Promise<ToolExecutionOutcome> {
+async function executeHousePlan({ plan, actor, personId, args, callId, band, deps, unattended }: { plan: Extract<HouseCallPlan, { kind: "run" }>; actor: PersonRow | HouseActor; personId: string; args: Record<string, unknown>; callId: string; band: HouseBand; deps: HouseToolDeps; unattended?: HouseUnattended }): Promise<ToolExecutionOutcome> {
   const { actor: houseActor, input, registry } = plan;
   if (input.action === "restart_core" || input.action === "restart_addon" || input.action === "reboot_host") {
     const action = input.action as HouseServerAction;
@@ -396,11 +416,22 @@ async function executeHousePlan({ plan, actor, personId, args, callId, band, dep
   const control = matches.map((entity) => ({ entity }));
   const performed: Array<{ entity: HouseEntity; result: Extract<HouseActionResult, { ok: true }> }> = [];
   const failedKinds: string[] = [];
+  const performOne = deps.perform ?? (async (target, act) => {
+    const connection = houseInstanceLanFetch(target.instance ?? "default");
+    return connection.ok ? performHouseAction({ lanFetch: connection.lanFetch, token: connection.token, entity: target, action: act }) : { ok: false as const, kind: "unreachable" as const };
+  });
+  const readBack: ReadBackEntry[] = [];
   for (const { entity } of control) {
-    const result = await (deps.perform ?? (async (target, act) => {
-      const connection = houseInstanceLanFetch(target.instance ?? "default");
-      return connection.ok ? performHouseAction({ lanFetch: connection.lanFetch, token: connection.token, entity: target, action: act }) : { ok: false as const, kind: "unreachable" as const };
-    }))(entity, action);
+    if (unattended) {
+      const checked = await performWithReadBack(entity, action, {
+        perform: performOne, sleep: unattended.sleep,
+        readState: deps.readState ?? (async (target) => { const connection = houseInstanceLanFetch(target.instance ?? "default"); return connection.ok ? readHouseState({ lanFetch: connection.lanFetch, token: connection.token, entity: target }) : null; }),
+      });
+      readBack.push(checked.entry);
+      if (checked.result.ok) performed.push({ entity, result: checked.result }); else failedKinds.push(entity.kind);
+      continue;
+    }
+    const result = await performOne(entity, action);
     if (result.ok) performed.push({ entity, result }); else failedKinds.push(entity.kind);
   }
   const now = (deps.now ?? (() => new Date()))();
@@ -415,6 +446,9 @@ async function executeHousePlan({ plan, actor, personId, args, callId, band, dep
   // HL-01: a device run through its maker's cloud sends the command off the home network; say so, so "nothing leaves the home" is never claimed for it.
   const cloudNote = performed.some(({ entity }) => entity.cloud === true) ? " That device is controlled through its maker's cloud service, so the command left your home network." : "";
   const fullText = `${failedKinds.length ? `${sentence} Some ${[...new Set(failedKinds)].join(" and ")} devices could not be changed.` : sentence}${cloudNote}`;
+  // HOME-03: any device that did not read back as intended ends the step "needs you", in the words of the check, not a generic failure.
+  const unmet = readBack.filter((entry) => entry.status === "mismatch" || entry.status === "unreachable");
+  if (unmet.length) return fail(callId, args, unmet.map((entry) => entry.line).join(" "), "failed", false, "unavailable");
   let blocks: Record<string, unknown>[] = [];
   if (undoReceipt) {
     const undo = undoPropsFor(undoReceipt.id) ?? { label: "Undo", action: "undo" };
@@ -422,5 +456,7 @@ async function executeHousePlan({ plan, actor, personId, args, callId, band, dep
     confirmation.id = undoReceipt.id;
     blocks = [confirmation];
   }
-  return outcomeOf({ callId, packageId: HOUSE_TOOL_ID, status: "succeeded", via: "tool_call", args, durationMs: 0, result: { reply: { text: fullText }, data: blocks.length ? { blocks } : {}, actions: [] } });
+  const skipped = readBack.filter((entry) => entry.status === "skipped").map((entry) => entry.line);
+  const data: Record<string, unknown> = { ...(blocks.length ? { blocks } : {}), ...(readBack.length ? { read_back: readBack } : {}) };
+  return outcomeOf({ callId, packageId: HOUSE_TOOL_ID, status: "succeeded", via: "tool_call", args, durationMs: 0, result: { reply: { text: skipped.length ? `${fullText} ${skipped.join(" ")}` : fullText }, data, actions: [] } });
 }
