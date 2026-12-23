@@ -841,7 +841,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingTestStamp.ts` | testCommandFor, summarizeTestOutput |
 | `backend/src/lib/codingTranscript.ts` | appendCodingMessage, replaceCodingMessageParts, listCodingMessages, listCodingMessagesAfter, pageCodingMessages, lastErrorStopCode |
 | `backend/src/lib/codingTranscriptImport.ts` | codeTranscriptShadow, setCodeTranscriptShadowForTest, importCodingTranscript |
-| `backend/src/lib/codingTranscriptJob.ts` | TRANSCRIPT_JOB_BY, TRANSCRIPT_JOB_DELAY_MS, TRANSCRIPT_JOB_INTERVAL_MS, RETRY_AFTER_UNCLEAN_MS, createTranscriptMoveJob, startTranscriptMoveJob |
+| `backend/src/lib/codingTranscriptJob.ts` | TRANSCRIPT_JOB_BY, TRANSCRIPT_JOB_DELAY_MS, TRANSCRIPT_JOB_INTERVAL_MS, RSS_CEILING_BYTES, RETRY_AFTER_UNCLEAN_MS, createTranscriptMoveJob |
 | `backend/src/lib/codingTranscriptMove.ts` | TRANSCRIPT_MOVE_TOOL, DEFAULT_MOVE_BATCH, MAX_MOVE_BATCH, independentTurnTexts, transcriptMoveCountsFor, transcriptMoveCounts |
 | `backend/src/lib/codingTranscriptTurns.ts` | mapTranscriptToTurns |
 | `backend/src/lib/codingTurns.ts` | CodingTurnError, setCodingRuntime, DEFAULT_MESSAGE_MINUTES, __setBudgetMsForTests, messageBudgetMs, DEFAULT_MAX_SESSIONS |
