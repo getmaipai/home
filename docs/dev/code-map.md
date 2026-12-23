@@ -478,7 +478,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/companionFlow/DraggablePicture.tsx` | DraggablePicture |
 | `frontend/src/shell/pages/companionFlow/KeyframeEditor.tsx` | KeyframeEditor |
 | `frontend/src/shell/pages/companionFlow/PackSection.tsx` | packPercent, PackSection |
+| `frontend/src/shell/pages/companionFlow/PersonalityHistory.tsx` | PersonalityHistory |
 | `frontend/src/shell/pages/companionFlow/PreviewControls.tsx` | DEFAULT_FRAME, PreviewControls |
+| `frontend/src/shell/pages/companionFlow/TryItChat.tsx` | TRY_MESSAGES, TryItChat |
 | `frontend/src/shell/pages/dashboard/ArrangeHome.tsx` | ARRANGE_KEY, HOME_SECTIONS, sectionTitle, defaultSectionLayout, displayTitle, moveCard |
 | `frontend/src/shell/pages/dashboard/AskBox.tsx` | installPlaceholder, askHref, AskBox |
 | `frontend/src/shell/pages/dashboard/Attention.tsx` | updatesWaiting, Attention |
@@ -834,6 +836,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionTalkAnchors.ts` | TALK_ANCHORS_UNAVAILABLE, __setTalkAnchorCompletionForTests, padAnchor, detectTalkAnchors |
 | `backend/src/lib/companionTalkJobs.ts` | talkJobBusy, talkJobFor, startCompanionTalk, publicTalkJob, cancelTalkJob, clearCompanionTalkJobs |
 | `backend/src/lib/companionTalkMaker.ts` | TALK_SHAPES, TALK_KEEP, TALK_EYES, talkCropGeometry, makeTalkPicture, cutTalkCrop |
+| `backend/src/lib/companionTryDraft.ts` | TRY_DRAFT_MESSAGES, TRY_DRAFT_PER_MINUTE, takeTryDraftMessage, resetTryDraft, __resetTryDraftForTests |
+| `backend/src/lib/companionVersions.ts` | PERSONALITY_VERSION_KEYS, PERSONALITY_VERSIONS_KEPT, personalityFieldsOf, listPersonalityVersions, recordPersonalityVersion, hasVersionFile |
 | `backend/src/lib/companions.ts` | companionsAllowed |
 | `backend/src/lib/companionsApp.ts` | currentCompanionId, registerCompanionNotificationResolver, mayUseCompanion, companionAreaOn, canCreateCompanion, cardOf |
 | `backend/src/lib/composer.ts` | COMPOSE_FALLBACK_LINE, COMPOSER_MAX_CALLS, COMPOSE_FAILURE_LINE, DEFAULT_MOVES, groundedIn, emptyLookupLine |
