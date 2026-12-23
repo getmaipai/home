@@ -236,6 +236,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/reminders/ListMenu.tsx` | ListMenu |
 | `frontend/src/apps/reminders/PriceWatchesView.tsx` | PRICE_WATCHES_QUERY_KEY, PriceWatchesView |
 | `frontend/src/apps/reminders/RemindersPage.tsx` | RemindersPage |
+| `frontend/src/apps/reminders/RoutineDraftView.tsx` | routineEntryText, RoutineDraftView |
 | `frontend/src/apps/reminders/SmartListView.tsx` | SmartListView |
 | `frontend/src/apps/reminders/TaskSchedulesView.tsx` | TaskSchedulesView |
 | `frontend/src/apps/scheduled/ScheduledPage.tsx` | ScheduledPage |
@@ -1735,6 +1736,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/schedules/executor.ts` | HUB_FIRE_JOB, nextRunOf, queueHubRun, ONCE_GRACE_MS, pauseTask, fireHubDeviceTask |
 | `backend/src/lib/schedules/guard.ts` | scheduleActor, parseTarget, schedulableDomain, isUnknownReason, checkTargets, loadScheduleRegistry |
 | `backend/src/lib/schedules/reconcile.ts` | reconcileSchedules, registerScheduleReconcile, hasActiveAutomationTasks, reconcileAllInstances, registerScheduleRecheck, __resetReconcileForTests |
+| `backend/src/lib/schedules/routineDraft.ts` | ROUTINE_DAYS, ROUTINE_MAX_ENTRIES, ROUTINE_TEXT_MAX, RoutineEntry, parseRoutineDraft, __setRoutineCompleterForTests |
 | `backend/src/lib/schedules/store.ts` | pendingAutomationIds, automationDeps, defaultZone, recordOf, wallClock, automationSpecOf |
 | `backend/src/lib/schedules/turnSchedules.ts` | TURN_TEXT_MAX, createTurnSchedule, updateTurnSchedule, setTurnSchedulePaused, runTurnScheduleNow, listTurnSchedules |
 | `backend/src/lib/scoreJobs.ts` | scoreNotesOf, startScoreJob, resumeScoreJob |
