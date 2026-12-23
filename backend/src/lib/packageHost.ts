@@ -52,6 +52,7 @@
 // other real method here already follows. See spec/llm/README.md and
 // docs/dev.md's Package Host section for everything else deferred and
 // why.
+import { toolWriteEvidence } from "./memoryEvidence";
 import { nameTheSpeaker } from "@/lib/memoryWording";
 import { RESEARCH_PAGES_PER_SEARCH, RESEARCH_PAGE_STEP_MS, RESEARCH_PAGE_TEXT_CHARS, currentResearchBudget, isUnreadableHost, noteDeclined, notePageRead, researchPageAllowed, waitForHostPace } from "@/lib/researchBudget";
 import { runAsBlockViewer } from "@/lib/blocklists/blockViewer";
@@ -2685,6 +2686,7 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
           person: resolvedPerson,
           source,
           importance: 0.5,
+          evidence: toolWriteEvidence(turn?.userText),
         });
         if (!result.ok) mapWriteFailure(result.status, result.error);
         return result.value.id;

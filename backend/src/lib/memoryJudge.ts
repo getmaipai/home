@@ -61,6 +61,7 @@
 // defaults to ADD, matching legacy's own catch block) - dedupe deciding
 // "keep both" safely is never wrong enough to burn a turn's whole budget
 // over.
+import { quoteIsInMessage } from "./memoryEvidence";
 import { maybeRememberCommitment, spokenSpeakerConfirmed } from "@/lib/openLoops";
 import { getSettingValueForPerson } from "@/lib/settings";
 import { audienceBand } from "@/lib/audience";
@@ -1778,13 +1779,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
   const extracted = extraction.facts;
   const noQuoteDropped: { fact: ExtractedFact; reason: "no_quote" }[] = [];
   const quotedFacts = extracted.filter((fact) => {
-    if (!fact.quote.trim() || fact.quote.length > 300) {
-      noQuoteDropped.push({ fact, reason: "no_quote" });
-      return false;
-    }
-    const normalizedMessage = turn.userText.toLocaleLowerCase().replace(/\s+/g, " ").trim();
-    const normalizedQuote = fact.quote.toLocaleLowerCase().replace(/\s+/g, " ").trim();
-    if (normalizedMessage.includes(normalizedQuote)) return true;
+    if (quoteIsInMessage(fact.quote, turn.userText)) return true;
     noQuoteDropped.push({ fact, reason: "no_quote" });
     return false;
   });
