@@ -24,7 +24,10 @@ let fault: (() => void) | null = null;
 export function __setPartsReadFaultForTests(fn: (() => void) | null): void { fault = fn; }
 export function __resetPartsReadCountsForTests(): void { for (const k of Object.keys(counts) as (keyof PartsReadCounts)[]) counts[k] = 0; fault = null; }
 
-export function readFromPartsOn(): boolean { return getHouseholdSettingValue(CODING_READ_FROM_PARTS_KEY) === true; }
+/** The flag read fails closed: a settings read that throws counts as OFF (counted failed), so no reader or stream ever fails because of the flag. */
+export function readFromPartsOn(): boolean {
+  try { return getHouseholdSettingValue(CODING_READ_FROM_PARTS_KEY) === true; } catch { counts.failed++; return false; }
+}
 
 /** The one gate for every reader of the copy: the session is this actor's, its chat is this actor's own (a workspace is never read through anyone else's or a shared chat),
  *  and the actor is its owner at adult band by the same helper the turns routes use. Returns the chat to read through, or null. */
