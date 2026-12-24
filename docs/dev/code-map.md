@@ -1157,7 +1157,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/images/collections.ts` | imageCollections, createImageCollection, addPictureToCollection, removePictureFromCollection, reorderImageCollection, renameImageCollection |
 | `backend/src/lib/imaging/backdrop.ts` | compositeOnNeutral, borderLooksKeyed, cutOutBackground |
 | `backend/src/lib/imaging/crop.ts` | cropToFrame |
-| `backend/src/lib/imaging/cutoutCache.ts` | cachedCutout, __resetCutoutCacheForTests |
+| `backend/src/lib/imaging/cutoutCache.ts` | cachedCutout, rememberCutoutJob, waitingCutoutJob, forgetCutoutJob, __resetCutoutCacheForTests |
 | `backend/src/lib/imaging/cutoutTiming.ts` | CUTOUT_DEFAULT_SECONDS, cutoutBucket, recordCutoutMs, cutoutEstimateSeconds, cutoutProgress, beginCutoutProgress |
 | `backend/src/lib/imaging/fill.ts` | planFillCutOff |
 | `backend/src/lib/imaging/fit.ts` | PLACEMENT_ZOOM_MAX, PLACEMENT_POSITION_MIN, PLACEMENT_POSITION_MAX, fitToFrame |
@@ -1168,7 +1168,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/imaging/prepare.ts` | preparePicture |
 | `backend/src/lib/imaging/subject.ts` | clippedEdges, subjectBounds, findSubject |
 | `backend/src/lib/imaging/targets.ts` | imagingTargets |
-| `backend/src/lib/imaging/tools.ts` | submitImageTool, fetchImageToolResult, runImageTool, removeBackground, upscale |
+| `backend/src/lib/imaging/tools.ts` | cutoutWait, __setCutoutWaitForTests, STILL_WAITING_LINE, ImageToolStillWaiting, submitImageTool, fetchImageToolResult |
 | `backend/src/lib/impressionState.ts` | startImpression, stopImpression, currentImpression, __resetImpressionStateForTests, styleImpressionBrief, synthImpressionBrief |
 | `backend/src/lib/impressionTool.ts` | IMPRESSION_UNKNOWN_LINE, IMPRESSION_NOT_ASKED_LINE, findSynthByName, impressionAvailable, runImpressionTool, hasImpressionCue |
 | `backend/src/lib/inbound/decide.ts` | decideInbound |

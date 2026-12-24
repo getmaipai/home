@@ -15,7 +15,7 @@ import { api, ApiError, type CompanionLook, type CompanionLookJob } from "@/lib/
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 import { useFillCutOff } from "@/lib/imaging/useFillCutOff";
-import { flowErrorText } from "@/shell/pages/companionFlow/errors";
+import { flowErrorText, isCutoutStillWaiting } from "@/shell/pages/companionFlow/errors";
 import { DraggablePicture } from "@/shell/pages/companionFlow/DraggablePicture";
 import { uploadProgressLine } from "@/shell/pages/companionFlow/uploadProgressLine";
 import { DEFAULT_FRAME, type PictureFrame } from "@/shell/pages/companionFlow/PreviewControls";
@@ -54,6 +54,8 @@ export function CreateCharacterStep({ creating, companionId, initialName, onDraf
   const [baked, setBaked] = useState<PictureFrame>(DEFAULT_FRAME);
   const [busyKind, setBusyKind] = useState<"generate" | "upload" | "prepare" | "complete" | "approve" | null>(null);
   const [uploadedId, setUploadedId] = useState<string | null>(null);
+  // The cutout is still in the Stack's line after the whole wait: waiting, not failed. Try again sends the same photo, and Home polls the same job.
+  const [stillInLine, setStillInLine] = useState(false);
   const [thumb, setThumb] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [previewError, setPreviewError] = useState("");
@@ -176,17 +178,17 @@ export function CreateCharacterStep({ creating, companionId, initialName, onDraf
   // Picking a photo never waits on the engine; a photo chosen while pictures are paused goes up when they are back.
   useEffect(() => { if (!making.disabled) maybeUpload(file); }, [making.disabled]); // eslint-disable-line react-hooks/exhaustive-deps
   async function uploadPhoto(chosen: File) {
-    setError(""); setPreviewError(""); setBusyKind("upload");
+    setError(""); setPreviewError(""); setStillInLine(false); setBusyKind("upload");
     try {
       const id = await ensureDraft();
       const body = new FormData(); body.append("image", chosen);
       const uploaded = await api.uploadCompanionLook(id, body);
       await client.invalidateQueries({ queryKey: lookKey(id) });
       setUploadedId(uploaded.id); choose(uploaded.id);
-    } catch (e) { uploadedFor.current = null; setError(flowErrorText(e)); } finally { setBusyKind(null); }
+    } catch (e) { uploadedFor.current = null; if (isCutoutStillWaiting(e)) setStillInLine(true); else setError(flowErrorText(e)); } finally { setBusyKind(null); }
   }
   async function generate() {
-    setError(""); setPreviewError(""); setBusyKind("generate");
+    setError(""); setPreviewError(""); setStillInLine(false); setBusyKind("generate");
     try {
       const id = await ensureDraft();
       const custom = customSelected ? { custom_style: customStyle.trim() } : {};
@@ -201,7 +203,7 @@ export function CreateCharacterStep({ creating, companionId, initialName, onDraf
         if (style === "keep") choose(sourceVersion);
         else setJobId((await api.restyleCompanionLook(id, { version_id: sourceVersion, style, ...custom })).job);
       }
-    } catch (e) { setError(flowErrorText(e)); } finally { setBusyKind(null); }
+    } catch (e) { if (isCutoutStillWaiting(e)) setStillInLine(true); else setError(flowErrorText(e)); } finally { setBusyKind(null); }
   }
   /** The person moved or zoomed the character: show it at once, and ask Home for the placed picture 400 ms after the last change. */
   function place(next: PictureFrame) {
@@ -305,6 +307,7 @@ export function CreateCharacterStep({ creating, companionId, initialName, onDraf
           {look && !look.can_generate && look.generate_reason ? <p className="text-sm text-muted-foreground">{look.generate_reason}</p> : null}
           {making.reason ? <p id={reasonId} role="status" className="text-sm text-muted-foreground">{making.reason}</p> : null}
           </> : null}
+          {stillInLine && file ? <StatusCard kind="waiting" title={i18n._({ id: "The computer is busy", message: "The computer is busy" })} line={i18n._({ id: "Your picture is still in line, it will finish on its own.", message: "Your picture is still in line, it will finish on its own." })} action={{ label: i18n._({ id: "Try again", message: "Try again" }), onSelect: () => void uploadPhoto(file) }} /> : null}
           {error ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={error} /> : null}
         </div>
       </div>

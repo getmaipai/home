@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { StackError } from "@/lib/stack/errors";
 import { __resetStackEngineForTests, __setStackClientForTests } from "@/lib/stackEngine";
-import { fetchImageToolResult, runImageTool, submitImageTool } from "./tools";
+import { fetchImageToolResult, ImageToolStillWaiting, runImageTool, submitImageTool } from "./tools";
 const png = new Uint8Array([1, 2, 3]);
 afterEach(() => __resetStackEngineForTests());
 function install(client: Record<string, unknown>) { __setStackClientForTests(client as never); }
@@ -62,5 +63,43 @@ describe("runImageTool", () => {
     install({ imageEdit: async () => ({ kind: "done", job: "j", item: { b64_json: Buffer.from(png).toString("base64"), width: 2, height: 3, ms: 900 } }) });
     const result = await runImageTool("remove_background", png, { mediaType: "image/png" });
     expect(result.ms).toBe(900); expect(result.timing?.queuedMs).toBe(0);
+  });
+  test("a job still queued when the budget runs out gets one more budget on the same job, then reads as still in line, never as a failure", async () => {
+    let submitted = 0, polls = 0; const phases: string[] = [];
+    install({ imageEdit: async () => { submitted += 1; return { kind: "running", job: "line-1" }; }, job: async () => { polls += 1; return { state: "queued" }; } });
+    const started = Date.now();
+    const error = await runImageTool("remove_background", png, { mediaType: "image/png", pollEveryMs: 5, pollTimeoutMs: 60, onPhase: (phase) => phases.push(phase) }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ImageToolStillWaiting); expect((error as ImageToolStillWaiting).job).toBe("line-1");
+    expect((error as Error).message).toBe("The computer is busy. Your picture is still in line, it will finish on its own.");
+    expect(Date.now() - started).toBeGreaterThanOrEqual(115); expect(submitted).toBe(1); expect(polls).toBeGreaterThan(10);
+    expect(new Set(phases)).toEqual(new Set(["waiting"]));
+  });
+  test("a job frozen for another job (paused_for) counts as waiting too", async () => {
+    install({ imageEdit: async () => ({ kind: "running", job: "frozen-1" }), job: async () => ({ state: "running", paused_for: "chat" }) });
+    const error = await runImageTool("remove_background", png, { mediaType: "image/png", pollEveryMs: 5, pollTimeoutMs: 30 }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ImageToolStillWaiting);
+  });
+  test("a queued job that starts during the extra budget finishes normally", async () => {
+    const t0 = Date.now();
+    // Starts after one budget (40 ms) has passed, inside the second one (to 80 ms): without the extension this would read as too slow.
+    install({ imageEdit: async () => ({ kind: "running", job: "late-1" }), job: async () => ({ state: Date.now() - t0 < 55 ? "queued" : "done" }), imageEditResult: async () => png });
+    const result = await runImageTool("remove_background", png, { mediaType: "image/png", pollEveryMs: 5, pollTimeoutMs: 40 });
+    expect([...result.png]).toEqual([...png]);
+  });
+  test("a job that is running (not waiting) past the budget still reads as too slow, and a failed job still fails with its own reason", async () => {
+    install({ imageEdit: async () => ({ kind: "running", job: "slow-1" }), job: async () => ({ state: "running" }) });
+    await expect(runImageTool("remove_background", png, { mediaType: "image/png", pollEveryMs: 5, pollTimeoutMs: 30 })).rejects.toThrow("The background remover took too long.");
+    install({ imageEdit: async () => ({ kind: "running", job: "bad-1" }), job: async () => ({ state: "failed", reason: "No subject." }) });
+    await expect(runImageTool("remove_background", png, { mediaType: "image/png", pollEveryMs: 0 })).rejects.toThrow("No subject.");
+  });
+  test("resumeJob polls that job and submits nothing", async () => {
+    let submitted = 0; const asked: string[] = [];
+    install({ imageEdit: async () => { submitted += 1; return { kind: "running", job: "new" }; }, job: async (id: string) => { asked.push(id); return { state: "done" }; }, imageEditResult: async () => png });
+    const result = await runImageTool("remove_background", png, { mediaType: "image/png", pollEveryMs: 0, resumeJob: "line-1" });
+    expect(submitted).toBe(0); expect(asked).toEqual(["line-1"]); expect([...result.png]).toEqual([...png]);
+  });
+  test("an unreachable Stack keeps the unreachable line", async () => {
+    install({ imageEdit: async () => { throw new StackError("unreachable", "down"); } });
+    await expect(runImageTool("remove_background", png, { mediaType: "image/png" })).rejects.toThrow("The editing tools aren't ready right now.");
   });
 });

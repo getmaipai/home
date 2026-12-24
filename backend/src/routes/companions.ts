@@ -38,7 +38,7 @@ import type { CompanionTalk } from "@/lib/companionLook";
 import { cutTalkCrop } from "@/lib/companionTalkMaker";
 import { cancelTalkJob, publicTalkJob, startCompanionTalk, talkJobBusy } from "@/lib/companionTalkJobs";
 import { join } from "node:path";
-import { removeBackground, upscale } from "@/lib/imaging/tools";
+import { ImageToolStillWaiting, removeBackground, upscale } from "@/lib/imaging/tools";
 import { beginCutoutProgress, cutoutProgress } from "@/lib/imaging/cutoutTiming";
 import { cachedCutout } from "@/lib/imaging/cutoutCache";
 import media from "@maipai/spec/vocab/companion-media.json";
@@ -962,8 +962,11 @@ companionsRoutes.openapi(uploadRoute, async (c) => {
     return c.json({ id: version.id, clipped }, 201);
   } catch (error) {
     if (kept) dropFindInputsPrefetch(id);
+    // The Stack still holds the cutout in its queue: that is waiting, not failing. The code lets the page keep its waiting line and offer Try again, which polls the same job.
+    if (error instanceof ImageToolStillWaiting) return c.json({ error: error.message, code: "cutout_still_waiting" }, 503);
     const message = error instanceof Error ? error.message : "That picture could not be added. Try again.";
-    return c.json({ error: message }, /background remover|editing tools/i.test(message) ? 503 : 400);
+    // A 503 with no code of its own reads as "Home is not answering" on the page, so a cutout that failed carries one and its own line shows.
+    return /background remover|editing tools/i.test(message) ? c.json({ error: message, code: "cutout_failed" }, 503) : c.json({ error: message }, 400);
   }
 });
 

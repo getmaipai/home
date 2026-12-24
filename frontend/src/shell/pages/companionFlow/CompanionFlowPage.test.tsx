@@ -359,6 +359,34 @@ test("a cutout the computer has queued says it is waiting for the computer", asy
   await finish();
 });
 
+test("a cutout still in the computer's line after the whole wait shows the busy card, not That did not work, and Try again sends the same photo again", async () => {
+  URL.createObjectURL = () => "blob:photo"; URL.revokeObjectURL = () => undefined;
+  const { view } = open(); await nameIt(view);
+  fireEvent.click(await view.findByRole("radio", { name: "Upload Photo" }));
+  let calls = 0;
+  api.uploadCompanionLook = async () => { calls += 1; if (calls === 1) throw new ApiError("The computer is busy. Your picture is still in line, it will finish on its own.", 503, "cutout_still_waiting"); return { id: "v-1", clipped: [] } as never; };
+  api.companionLookUploadProgress = async () => ({ active: true, phase: "waiting", estimate_seconds: 8 }) as never;
+  api.companionLook = async () => look({ versions: [version("v-1")], rest: null });
+  fireEvent.change(await view.findByLabelText("Photo"), { target: { files: [new File([new Uint8Array([1])], "me.jpeg", { type: "image/jpeg" })] } });
+  expect(await view.findByText("The computer is busy")).toBeTruthy();
+  expect(view.getByText("Your picture is still in line, it will finish on its own.")).toBeTruthy();
+  expect(view.queryByText("That did not work")).toBeNull();
+  fireEvent.click(await view.findByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(calls).toBe(2));
+  await waitFor(() => expect(view.queryByText("The computer is busy")).toBeNull());
+});
+
+test("a failed cutout (503 with its own code) shows That did not work with Home's line, not Home is not answering", async () => {
+  URL.createObjectURL = () => "blob:photo"; URL.revokeObjectURL = () => undefined;
+  const { view } = open(); await nameIt(view);
+  fireEvent.click(await view.findByRole("radio", { name: "Upload Photo" }));
+  api.uploadCompanionLook = async () => { throw new ApiError("The background remover could not finish. Try another picture.", 503, "cutout_failed"); };
+  fireEvent.change(await view.findByLabelText("Photo"), { target: { files: [new File([new Uint8Array([1])], "me.jpeg", { type: "image/jpeg" })] } });
+  expect(await view.findByText("That did not work")).toBeTruthy();
+  expect(view.getByText("The background remover could not finish. Try another picture.")).toBeTruthy();
+  expect(view.queryByText("The computer is busy")).toBeNull();
+});
+
 test("an empty progress reply keeps the plain Checking chip", async () => {
   const { view, finish } = await uploadPending({});
   expect(await view.findByText("Checking your photo...")).toBeTruthy();

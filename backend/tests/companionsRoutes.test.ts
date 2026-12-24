@@ -1,3 +1,4 @@
+import { __setCutoutWaitForTests } from "@/lib/imaging/tools";
 import { __setArtRetrySleepForTests } from "@/lib/companionArtCheck";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { OpenAPIHono } from "@hono/zod-openapi";
@@ -221,6 +222,39 @@ describe("companion look generation jobs", () => {
     const checksAfterFirst = checks;
     expect((await upload(`companions/${made.value.id}/look/upload`, adult, opaque)).status).toBe(201);
     expect(cutouts).toBe(1); expect(checks).toBeGreaterThanOrEqual(checksAfterFirst);
+  });
+  test("an upload whose cutout is still in the Stack's line is waiting, not failing: it answers still-in-line, and Try again polls the same job without a second submission", async () => {
+    const adult = addPerson("inline-upload-author", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "Inline upload" }, { display_name: "Author", person_id: "inline-upload-author" }); if (!made.ok) throw new Error(made.error);
+    __setAgeCheckRunnerForTests(async (images) => images.map(() => AGE_OK));
+    __setImageToolsForTests({ state: "idle", phase: null, vision: true, models: { isnet: true, lama: true, esrgan: true }, limits: {}, operations: ["remove_background", "resize"], reason: null } satisfies StackImageToolsStatus);
+    let submitted = 0, state = "queued", sent = new Uint8Array(0); const polled: string[] = [];
+    __setStackClientForTests({ imageEdit: async (form: FormData) => { submitted += 1; sent = new Uint8Array(await (form.get("image") as File).arrayBuffer()); return { kind: "running", job: "inline-1" }; }, job: async (job: string) => { polled.push(job); return { state }; }, imageEditResult: async () => sent } as never);
+    __setCutoutWaitForTests({ pollEveryMs: 5, budgetMs: 40 });
+    try {
+      const svg = Buffer.from('<svg width="1024" height="1024"><circle cx="512" cy="512" r="290" fill="red"/></svg>');
+      const opaque = new Uint8Array(await sharp({ create: { width: 1024, height: 1024, channels: 3, background: { r: 0, g: 255, b: 0 } } }).composite([{ input: svg }]).png().toBuffer());
+      const first = await upload(`companions/${made.value.id}/look/upload`, adult, opaque);
+      expect(first.status).toBe(503);
+      expect(await first.json()).toEqual({ error: "The computer is busy. Your picture is still in line, it will finish on its own.", code: "cutout_still_waiting" });
+      expect(submitted).toBe(1);
+      state = "done";
+      const again = await upload(`companions/${made.value.id}/look/upload`, adult, opaque);
+      expect(again.status).toBe(201);
+      expect(submitted).toBe(1); expect(new Set(polled)).toEqual(new Set(["inline-1"]));
+    } finally { __setCutoutWaitForTests(null); }
+  });
+  test("an upload whose cutout the Stack reports failed answers the plain failure line with its own code, so the page never reads it as Home being down", async () => {
+    const adult = addPerson("failed-upload-author", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "Failed upload" }, { display_name: "Author", person_id: "failed-upload-author" }); if (!made.ok) throw new Error(made.error);
+    __setAgeCheckRunnerForTests(async (images) => images.map(() => AGE_OK));
+    __setImageToolsForTests({ state: "idle", phase: null, vision: true, models: { isnet: true, lama: true, esrgan: true }, limits: {}, operations: ["remove_background", "resize"], reason: null } satisfies StackImageToolsStatus);
+    __setStackClientForTests({ imageEdit: async () => ({ kind: "running", job: "failed-1" }), job: async () => ({ state: "failed", reason: "The background remover could not finish. Try another picture." }) } as never);
+    __setCutoutWaitForTests({ pollEveryMs: 5, budgetMs: 40 });
+    try {
+      const svg = Buffer.from('<svg width="1024" height="1024"><circle cx="500" cy="500" r="280" fill="blue"/></svg>');
+      const opaque = new Uint8Array(await sharp({ create: { width: 1024, height: 1024, channels: 3, background: { r: 0, g: 255, b: 0 } } }).composite([{ input: svg }]).png().toBuffer());
+      const reply = await upload(`companions/${made.value.id}/look/upload`, adult, opaque);
+      const body = await reply.json() as { error: string; code?: string }; expect(reply.status).toBe(503); expect(body.code).toBe("cutout_failed"); expect(body.error).toBe("The background remover could not finish. Try another picture.");
+    } finally { __setCutoutWaitForTests(null); }
   });
   test("the upload progress route shows waiting while the Stack queues the cutout, cutting while it runs, and nothing afterwards", async () => {
     const adult = addPerson("progress-upload-author", "adult"), other = addPerson("progress-upload-other", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "Progress upload" }, { display_name: "Author", person_id: "progress-upload-author" }); if (!made.ok) throw new Error(made.error);

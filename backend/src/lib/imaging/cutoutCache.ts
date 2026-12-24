@@ -14,4 +14,16 @@ export async function cachedCutout(personId: string, bytes: Uint8Array, run: () 
   }
   return new Uint8Array(await entry.png);
 }
-export function __resetCutoutCacheForTests(): void { kept.clear(); }
+
+/** The Stack job of a cutout whose wait ran out while it was still in line, for the same person and bytes. A retry polls this job instead of submitting a second one. */
+const pendingJobs = new Map<string, { at: number; job: string }>();
+const keyOf = (personId: string, bytes: Uint8Array) => `${personId}:${createHash("sha256").update(bytes).digest("hex")}`;
+export function rememberCutoutJob(personId: string, bytes: Uint8Array, job: string, now: () => number = Date.now): void { pendingJobs.set(keyOf(personId, bytes), { at: now(), job }); while (pendingJobs.size > KEEP) pendingJobs.delete(pendingJobs.keys().next().value as string); }
+export function waitingCutoutJob(personId: string, bytes: Uint8Array, now: () => number = Date.now): string | undefined {
+  const key = keyOf(personId, bytes), entry = pendingJobs.get(key);
+  if (!entry) return undefined;
+  if (now() - entry.at > TTL_MS) { pendingJobs.delete(key); return undefined; }
+  return entry.job;
+}
+export function forgetCutoutJob(personId: string, bytes: Uint8Array): void { pendingJobs.delete(keyOf(personId, bytes)); }
+export function __resetCutoutCacheForTests(): void { kept.clear(); pendingJobs.clear(); }

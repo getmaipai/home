@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { ApiError } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
 
 const networkError = () => i18n._({ id: "Could not reach Home. Check your connection and try again.", message: "Could not reach Home. Check your connection and try again." });
@@ -12,3 +13,5 @@ export const flowErrorText = (error: unknown) => {
   if (line.startsWith("This synth is for everyone, so it can't use a photo")) return audiencePhotoLine();
   return line.startsWith("That is part of the synth") ? synthOwnedLine() : line;
 };
+/** Home answers an upload with this code when the Stack still holds the picture's cutout in its line after the whole wait: nothing failed, the picture is waiting, and sending the same photo again picks up the same job. */
+export const isCutoutStillWaiting = (error: unknown): boolean => error instanceof ApiError && error.code === "cutout_still_waiting";

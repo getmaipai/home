@@ -3,12 +3,26 @@ import type { PersonRow } from "@/types";
 import { editToolsStatus } from "@/lib/imageEdit";
 import { getStackClient } from "@/lib/stackEngine";
 import { StackError } from "@/lib/stack/errors";
+import { forgetCutoutJob, rememberCutoutJob, waitingCutoutJob } from "./cutoutCache";
 
+/** How one cutout waits for the Stack: each budget stays under the server's 120 s idle limit even with the automatic second budget (2 x 50 s). Tests shrink it. */
+export const cutoutWait = { pollEveryMs: 500, budgetMs: 50_000 };
+export function __setCutoutWaitForTests(next: { pollEveryMs: number; budgetMs: number } | null): void { cutoutWait.pollEveryMs = next?.pollEveryMs ?? 500; cutoutWait.budgetMs = next?.budgetMs ?? 50_000; }
+
+export const STILL_WAITING_LINE = "The computer is busy. Your picture is still in line, it will finish on its own.";
 const BUSY = "The picture tools are busy with another request. Try again in a moment.";
 /** Where one Stack picture call spent its time: the submit (the Stack answers a quick one itself), waiting in its queue, running, and fetching the result. */
 export interface ImageToolTiming { submitMs: number; queuedMs: number; runningMs: number; fetchMs: number; totalMs: number }
 export interface ImageToolResult { png: Uint8Array; width: number; height: number; engine: string; model: string; ms: number; timing?: ImageToolTiming }
-export interface ImageToolOptions { mediaType?: string; extra?: Record<string, string>; signal?: AbortSignal; timeoutMs?: number; pollEveryMs?: number; pollTimeoutMs?: number; onPhase?: (phase: "waiting" | "working") => void }
+export interface ImageToolOptions { mediaType?: string; extra?: Record<string, string>; signal?: AbortSignal; timeoutMs?: number; pollEveryMs?: number; pollTimeoutMs?: number; onPhase?: (phase: "waiting" | "working") => void;
+  /** Poll this Stack job instead of submitting a new one (a retry after the wait ran out while the job was still in line). */
+  resumeJob?: string;
+  /** Called once with the Stack job id as soon as it is known, so a wait that runs out can be picked up again. */
+  onJob?: (job: string) => void }
+/** The wait budget ran out while the Stack still held the job in its queue (or frozen for another job). The job has not failed: it carries the job id so the caller can keep waiting on it instead of starting over. */
+export class ImageToolStillWaiting extends Error {
+  constructor(public readonly job: string) { super(STILL_WAITING_LINE); this.name = "ImageToolStillWaiting"; }
+}
 export type ImageToolParams = { scale?: number | string; width?: number | string; height?: number | string; factor?: number | string; mask?: Uint8Array };
 export type ImageToolSubmission = { kind: "done"; png: Uint8Array; item: { width: number; height: number; engine?: string; model?: string; ms?: number } } | { kind: "job"; job: string };
 export async function submitImageTool(operation: string, bytes: Uint8Array, params: ImageToolParams = {}, options: { signal?: AbortSignal; timeoutMs?: number; mediaType?: string } = {}): Promise<ImageToolSubmission> {
@@ -35,17 +49,26 @@ function toolMissing(operation: string): string {
 export async function runImageTool(operation: string, bytes: Uint8Array, options: ImageToolOptions = {}): Promise<ImageToolResult> {
   try {
     const params = options.extra as ImageToolParams | undefined, started = Date.now();
-    const reply = await submitImageTool(operation, bytes, params, { mediaType: options.mediaType, signal: options.signal, timeoutMs: options.timeoutMs });
+    const reply: ImageToolSubmission = options.resumeJob ? { kind: "job", job: options.resumeJob } : await submitImageTool(operation, bytes, params, { mediaType: options.mediaType, signal: options.signal, timeoutMs: options.timeoutMs });
     const submitMs = Date.now() - started;
+    if (reply.kind === "job") options.onJob?.(reply.job);
     if (reply.kind === "done") return { png: reply.png, width: reply.item.width, height: reply.item.height, engine: reply.item.engine ?? operation, model: reply.item.model ?? operation, ms: reply.item.ms ?? 0, timing: { submitMs, queuedMs: 0, runningMs: 0, fetchMs: 0, totalMs: submitMs } };
-    const deadline = Date.now() + (options.pollTimeoutMs ?? 60_000);
+    const budget = options.pollTimeoutMs ?? 60_000;
+    let deadline = Date.now() + budget, extended = false, waitingNow = false;
     let queuedMs = 0, runningMs = 0, last = Date.now();
-    while (Date.now() < deadline) {
+    // A job the Stack is still holding (queued, or frozen for another job) is waiting, not failing: when the budget runs out on one, wait one more budget on the same job, then report it as still in line.
+    for (;;) {
+      if (Date.now() >= deadline) {
+        if (!waitingNow) break;
+        if (extended) throw new ImageToolStillWaiting(reply.job);
+        extended = true; deadline = Date.now() + budget;
+      }
       await pause(options.pollEveryMs ?? 500);
       const job = await getStackClient().job(reply.job, { signal: options.signal });
       const now = Date.now(), waited = now - last; last = now;
       // A running job the Stack froze for chat, vision or voice (`paused_for`) is waiting like a queued one; an older Stack never sends the field, so absent means not paused.
-      if (job.state === "queued" || job.state === "paused" || job.state === "stalled" || job.paused_for) { queuedMs += waited; options.onPhase?.("waiting"); } else { runningMs += waited; options.onPhase?.("working"); }
+      waitingNow = job.state === "queued" || job.state === "paused" || job.state === "stalled" || Boolean(job.paused_for);
+      if (waitingNow) { queuedMs += waited; options.onPhase?.("waiting"); } else { runningMs += waited; options.onPhase?.("working"); }
       if (job.state === "failed") throw new Error(job.reason ?? (operation === "remove_background" ? "The background remover could not finish. Try another picture." : BUSY));
       if (job.state === "cancelled") throw new Error(operation === "remove_background" ? "The background removal was cancelled. Add the picture again to retry." : "The picture edit was cancelled.");
       if (job.state === "done") {
@@ -55,7 +78,7 @@ export async function runImageTool(operation: string, bytes: Uint8Array, options
     }
     throw new Error(operation === "remove_background" ? "The background remover took too long. Try a smaller picture." : BUSY);
   } catch (error) {
-    if (error instanceof Error && !(error instanceof StackError)) throw error;
+    if (error instanceof Error && !(error instanceof StackError)) throw error; // includes ImageToolStillWaiting
     if (error instanceof StackError && (error.kind === "unreachable" || error.kind === "offline")) throw new Error("The editing tools aren't ready right now. Try again in a few minutes.");
     if (error instanceof StackError && error.kind === "timeout") throw new Error(operation === "remove_background" ? "The background remover took too long. Try a smaller picture." : BUSY);
     throw new Error(operation === "remove_background" ? "The background remover could not finish. Check the editing tools and try again." : BUSY);
@@ -68,7 +91,16 @@ export async function removeBackground(actor: PersonRow, bytes: Uint8Array, onPh
     const reason = status.tools.remove_background.reason ?? status.note ?? toolMissing("remove_background");
     throw new Error(/background remover.*isn't installed/i.test(reason) ? toolMissing("remove_background") : reason);
   }
-  const result = await runImageTool("remove_background", bytes, { timeoutMs: 2500, onPhase });
+  // A cutout that ran out of wait while still in line is picked up again on the next try (same job, no second submission).
+  const resumeJob = waitingCutoutJob(actor.id, bytes);
+  let result: ImageToolResult;
+  try {
+    result = await runImageTool("remove_background", bytes, { timeoutMs: 2500, onPhase, resumeJob, pollEveryMs: cutoutWait.pollEveryMs, pollTimeoutMs: cutoutWait.budgetMs, onJob: (job) => rememberCutoutJob(actor.id, bytes, job) });
+  } catch (error) {
+    if (!(error instanceof ImageToolStillWaiting)) forgetCutoutJob(actor.id, bytes);
+    throw error;
+  }
+  forgetCutoutJob(actor.id, bytes);
   if (result.timing) console.info(`[perf] cutout ${bytes.length} bytes: submit ${result.timing.submitMs} ms, queued ${result.timing.queuedMs} ms, running ${result.timing.runningMs} ms, fetch ${result.timing.fetchMs} ms, stack compute ${result.ms} ms, total ${result.timing.totalMs} ms`);
   return result.png;
 }
