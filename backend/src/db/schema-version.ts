@@ -41,7 +41,8 @@ import type { Database } from "bun:sqlite";
 // HOME-02: household errands (errands.household and the household_errands table)
 // HOME-09: goals and goal_reviews tables
 // HOME-03: errand_grants table (what a person lets one free-form errand do on the house)
-export const CURRENT_SCHEMA_VERSION = 235;
+// CODE-08: conversation_turn_parts table (lossless copy of a coding message, DDL only)
+export const CURRENT_SCHEMA_VERSION = 236;
 
 export class SchemaTooNewError extends Error {
   constructor(

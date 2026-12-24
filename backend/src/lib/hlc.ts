@@ -49,6 +49,7 @@ export const HLC_BEARING_TABLES = [
   "conversations",
   "chat_folders",
   "conversation_turns",
+  "conversation_turn_parts",
   "issues",
   "podcast_transcripts",
   "transcripts",

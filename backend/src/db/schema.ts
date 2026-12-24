@@ -779,6 +779,23 @@ export const conversations = sqliteTable(
   ],
 );
 
+// CODE-08 step 1 (DDL only, nothing reads or writes it yet): the lossless copy of one coding message, hung off the conversation turn that carries it.
+// One row per coding_messages row, parts byte for byte. Down path: DROP TABLE conversation_turn_parts (nothing else references it).
+export const conversationTurnParts = sqliteTable("conversation_turn_parts", {
+  id: text("id").primaryKey(),
+  turnId: text("turn_id").notNull().references(() => conversationTurns.id, { onDelete: "cascade" }),
+  messageId: text("message_id").notNull(),
+  seq: integer("seq").notNull(),
+  role: text("role", { enum: ["user", "agent", "system"] }).notNull(),
+  parts: text("parts", { mode: "json" }).$type<Record<string, unknown>[]>().notNull(),
+  messageCreatedAt: text("message_created_at").notNull(),
+  sourceHlc: text("source_hlc").notNull(),
+  hlc: text("hlc").notNull(),
+}, (t) => [
+  uniqueIndex("conversation_turn_parts_message_idx").on(t.messageId),
+  index("conversation_turn_parts_turn_idx").on(t.turnId, t.seq),
+]);
+
 // Conversation history (4.14, split): one row per completed turn, kept per person and surface.
 export const conversationTurns = sqliteTable(
   "conversation_turns",
