@@ -1470,7 +1470,8 @@ describe("COMP-23 progressive pack stages", () => {
 });
 
 // ---------------------------------------------------------------- COMP-22 click to loop: the instant stage's art check is sampled, once per picture, and never weakened
-import { __setArtRetrySleepForTests, checkCompanionArt, checkCompanionPictureRetrying } from "@/lib/companionArtCheck";
+import { PACK_PAUSE_BACKOFF_S } from "@/lib/companionRig/pauseBackoff";
+import { __setArtRetrySleepForTests, checkCompanionArt, checkCompanionPictureRetrying, UPLOAD_CHECK_RETRY_MS } from "@/lib/companionArtCheck";
 import { __setInstantDecodeForTests } from "@/lib/companionRig/instantCheck";
 import { sha256Of } from "@/lib/pictures/finishedCheck";
 
@@ -1589,13 +1590,13 @@ describe("COMP-22 the upload's picture check retries once", () => {
     const waits: number[] = []; __setArtRetrySleepForTests(async (ms) => { waits.push(ms); });
     let n = 0; __setAgeCheckRunnerForTests(async (imgs) => imgs.map(() => (++n === 1 ? ({ ok: false, why: "unavailable" } as ImageCheck) : okVerdict())));
     const first = await checkCompanionPictureRetrying(id, person("maker-owner"), [{ label: "That picture", bytes: new Uint8Array([1, 2, 3, 4]) }]);
-    expect(first.ok).toBe(true); expect(waits).toEqual([15_000]); expect(n).toBe(2);
+    expect(first.ok).toBe(true); expect(waits).toEqual([UPLOAD_CHECK_RETRY_MS]); expect(UPLOAD_CHECK_RETRY_MS).toBe(3000); expect(UPLOAD_CHECK_RETRY_MS).toBeLessThan(PACK_PAUSE_BACKOFF_S[0] * 1000); expect(n).toBe(2);
     let m = 0; waits.length = 0; __setAgeCheckRunnerForTests(async (imgs) => { m++; return imgs.map(() => okVerdict({ people_count: 1, apparent_min_age_estimate: 8, label: "child", is_nude_or_sexual: true })); });
     const refused = await checkCompanionPictureRetrying(id, person("maker-owner"), [{ label: "That picture", bytes: new Uint8Array([9, 9, 9, 9]) }]);
     expect(refused.ok).toBe(false); expect(waits).toEqual([]); expect(m).toBe(1);
     __setAgeCheckRunnerForTests(async (imgs) => imgs.map(() => ({ ok: false, why: "unavailable" } as ImageCheck)));
     const still = await checkCompanionPictureRetrying(id, person("maker-owner"), [{ label: "That picture", bytes: new Uint8Array([5, 5, 5, 5]) }]);
-    expect(still.ok).toBe(false); expect(waits).toEqual([15_000]); // once, then the plain failure
+    expect(still.ok).toBe(false); expect(waits).toEqual([UPLOAD_CHECK_RETRY_MS]); // once, then the plain failure
   });
 
   test("a verdict is kept by the picture's content hash, so a retry or a second step never looks at the same picture again, and a failed look is not kept", async () => {

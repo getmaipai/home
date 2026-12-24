@@ -19,7 +19,6 @@ import { dataDir } from "@/lib/paths";
 import { householdCompanionFolder, listHouseholdCompanionIds, holdHouseholdCompanionAudience, setHouseholdCompanionAudience, setHouseholdCompanionStatus } from "@/lib/householdCompanions";
 import { reloadPersonas } from "@/lib/persona";
 import { makeDir } from "@/lib/classFolders";
-import { PACK_PAUSE_BACKOFF_S } from "@/lib/companionRig/pauseBackoff";
 
 export type CompanionAudience = "adult" | "teen" | "all";
 
@@ -47,12 +46,14 @@ export async function checkCompanionArt(companionId: string, actor: PersonRow | 
 
 let retrySleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export function __setArtRetrySleepForTests(fn: ((ms: number) => Promise<void>) | null): void { retrySleep = fn ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))); }
-/** The upload-time check of one picture: a check that could not run (the reader was busy for a moment) is tried once more after the first step of the pack maker's own backoff before it is reported; a definite refusal is never retried. */
+/** The wait before the one retry of an upload check: a person is waiting on the upload, so it is 3 s, not the pack maker's 15 s first backoff step. */
+export const UPLOAD_CHECK_RETRY_MS = 3000;
+/** The upload-time check of one picture: a check that could not run (the reader was busy for a moment) is tried once more after UPLOAD_CHECK_RETRY_MS before it is reported; a definite refusal is never retried. */
 export async function checkCompanionPictureRetrying(companionId: string, actor: PersonRow | null, assets: readonly FinishedAsset[], kind: CheckedKind = "picture"): Promise<FinishedCheckResult> {
   let first: FinishedCheckResult | null = null;
   try { first = await checkCompanionArt(companionId, actor, assets, kind); } catch { first = null; }
   if (first?.ok || (first && (first.definite || !first.unavailable))) return first;
-  await retrySleep(PACK_PAUSE_BACKOFF_S[0] * 1000);
+  await retrySleep(UPLOAD_CHECK_RETRY_MS);
   return checkCompanionArt(companionId, actor, assets, kind);
 }
 

@@ -1,3 +1,4 @@
+import { __setArtRetrySleepForTests } from "@/lib/companionArtCheck";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { createHash } from "node:crypto";
@@ -1215,7 +1216,8 @@ describe("household companion routes", () => {
     // A verdict is kept per file, so each case needs its own picture.
     const second = new Uint8Array(await sharp({ create: { width: 1024, height: 1024, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: await sharp({ create: { width: 340, height: 340, channels: 4, background: { r: 40, g: 40, b: 220, alpha: 1 } } }).png().toBuffer(), left: 320, top: 320 }]).png().toBuffer());
     __setAgeCheckRunnerForTests(async (images) => images.map(() => ({ ok: false as const, why: "unavailable" as const })));
-    expect((await upload(path, adult, second)).status).toBe(422);
+    __setArtRetrySleepForTests(async () => {});
+    try { expect((await upload(path, adult, second)).status).toBe(422); } finally { __setArtRetrySleepForTests(null); }
     expect(((await (await request(`companions/${created.value.id}/look`, adult)).json()) as { versions: unknown[] }).versions).toHaveLength(0);
     __setAgeCheckRunnerForTests(async (images) => images.map(() => verdict("adult")));
     // A verdict is kept per file, so a different picture is needed to see the new answer.
