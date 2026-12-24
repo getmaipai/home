@@ -8,7 +8,7 @@ import { acknowledge, householdLedgerFor, lastIntent, lastLowTierSaidAt, ledgerF
 import { LOOK_BACK_WAIT_MS, pickPrecursor, type PrecursorKind } from "@/lib/proactive/precursor";
 import { noteSaid, ringFor } from "@/lib/phrasingRing";
 import { openerOf, pickIntent, safetyLine, writeLine, type Intent, type Writer } from "@/lib/proactive/phrasing";
-import { sendEphemeralDeviceCommand, sendEphemeralDeviceCommandForAck } from "@/lib/deviceCommands";
+import { listRobotsPairedUnderPerson, sendEphemeralDeviceCommand, sendEphemeralDeviceCommandForAck, type CommandAckResult } from "@/lib/deviceCommands";
 import { noteUnprompted } from "@/lib/unpromptedBudget";
 
 export interface Proposal {
@@ -94,16 +94,37 @@ export async function propose(p: Proposal, deps: Deps = {}): Promise<Outcome> {
     sendEphemeralDeviceCommand(p.deviceId, "notify_gesture", { gesture: "perk" });
     await sleep(LOOK_BACK_WAIT_MS);
   }
-  const waiting = sendEphemeralDeviceCommandForAck(p.deviceId, "announce", { text, urgent: decision.wake === "now" || decision.tier === 1 || p.urgent === true }, deps.ackTimeoutMs ?? 20_000);
-  if (!waiting) return done({ ...decision, action: "wait", reason: "not_connected" });
-  const ack = await waiting;
-  // No ack, or a refusal such as `refused:asleep`: not said, the item stays waiting.
-  if (!ack) return done({ ...decision, action: "wait", reason: "no_ack" }, true, false);
-  if (ack.result && ack.result !== "said") return done({ ...decision, action: "wait", reason: ack.result.replace(/[^a-z_:]/g, "").slice(0, 30) || "refused" }, true, false);
+  // WAKE-FIRST: speech implies awake. The body wakes itself before it speaks (one gate in the body); Home says how hard
+  // to wake and where to look. A failed wake or a busy body is tried once more, then another body of the same person.
+  const payload = { text, urgent: decision.wake === "now" || decision.tier === 1 || p.urgent === true, wake: decision.wake === "none" ? "none" : decision.wake === "now" ? "now" : "soft", ...(precursor !== "none" ? { precursor } : {}), look_at: "person" };
+  const timeout = deps.ackTimeoutMs ?? 20_000;
+  const bodies = [p.deviceId, ...listRobotsPairedUnderPerson(owner.id).filter((id) => id !== p.deviceId)];
+  let ack: CommandAckResult | null = null; let spokeOn = p.deviceId; let reason = "not_connected"; let reached = false;
+  for (const body of bodies) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const waiting = sendEphemeralDeviceCommandForAck(body, "announce", payload, timeout);
+      if (!waiting) { reason = "not_connected"; break; }
+      reached = true;
+      const got = await waiting;
+      if (!got) { reason = "no_ack"; break; }
+      if (!got.result || got.result === "said") { ack = got; spokeOn = body; break; }
+      reason = got.result.replace(/^refused:/, "").replace(/[^a-z_]/g, "").slice(0, 30) || "refused";
+      if (reason !== "wake_failed" && reason !== "busy") return done({ ...decision, action: "wait", reason }, true, false);   // quiet hours, muted, off: policy, final
+    }
+    if (ack) break;
+  }
+  if (!ack) {
+    const missed = { deviceId: p.deviceId, source: p.item.source, fingerprint: p.item.fingerprint, stateKey: p.item.stateKey, tier: decision.tier, intent, opener: openerOf(text), precursor, label: p.label, now };
+    if (reached && (reason === "wake_failed" || reason === "busy")) recordMissed(missed);   // kept in the ledger so one later retry is allowed
+    return done({ ...decision, action: "wait", reason }, reached, false);
+  }
+  void spokeOn;
   const row = { deviceId: p.deviceId, source: p.item.source, fingerprint: p.item.fingerprint, stateKey: p.item.stateKey, tier: decision.tier, intent, opener: openerOf(text), precursor, label: p.label, now };
   // A line nobody looked at or answered is unsaid: kept only so one retry in other words is allowed, never counted as spoken.
-  if (decision.tier >= 3 && ack.heardBySomeone === false) { recordMissed(row); return done({ ...decision, action: "wait", reason: "missed" }, true, false); }
-  recordSaid({ ...row, telling: decision.telling, heard: ack.heardBySomeone ?? scene.present });
+  // A signal that the microphone caught the body's own voice says nothing about a person: never heard, never confirmed.
+  const heardBySomeone = ack.selfVoice ? false : ack.heardBySomeone;
+  if (decision.tier >= 3 && !ack.selfVoice && heardBySomeone === false) { recordMissed(row); return done({ ...decision, action: "wait", reason: "missed" }, true, false); }
+  recordSaid({ ...row, telling: decision.telling, heard: ack.selfVoice ? false : (heardBySomeone ?? scene.present) });
   // The turn side reads this: the next reply on this robot's person does not open the way this line did. Hook for `origin: proactive` turns, which will store their own reply.
   noteSaid(owner.id, companionId, text, "proactive");
   if (decision.tier >= 3) noteUnprompted(owner.id, now);

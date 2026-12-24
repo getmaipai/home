@@ -179,7 +179,7 @@ export function sendEphemeralDeviceCommand(
 }
 
 /** PROACT-03: what a robot says in its ack of a spoken command. `result` is "said" or "refused:<reason>"; an older robot sends neither. */
-export interface CommandAckResult { result: string | null; heardBySomeone: boolean | null }
+export interface CommandAckResult { result: string | null; heardBySomeone: boolean | null; /** The body says what its microphone caught was its own voice (`self_voice` or `replay_suspect`). Never a person. */ selfVoice: boolean }
 const ackWaiters = new Map<string, { deviceId: string; done: (value: CommandAckResult | null) => void; timer: ReturnType<typeof setTimeout> }>();
 
 /** Like `sendEphemeralDeviceCommand` (live only, never replayed) and also reports the robot's own answer: `null` on timeout or a closed link. */
@@ -402,8 +402,8 @@ export function deviceCommandWebSocket(deviceId: string, lastEventId?: string, s
         const waiter = ackWaiters.get(message.id);
         if (waiter && waiter.deviceId === deviceId) {
           clearTimeout(waiter.timer); ackWaiters.delete(message.id);
-          const raw = message as unknown as { result?: unknown; heard_by_someone?: unknown };
-          waiter.done({ result: typeof raw.result === "string" ? raw.result.slice(0, 40) : null, heardBySomeone: typeof raw.heard_by_someone === "boolean" ? raw.heard_by_someone : null });
+          const raw = message as unknown as { result?: unknown; heard_by_someone?: unknown; self_voice?: unknown; replay_suspect?: unknown };
+          waiter.done({ result: typeof raw.result === "string" ? raw.result.slice(0, 40) : null, heardBySomeone: typeof raw.heard_by_someone === "boolean" ? raw.heard_by_someone : null, selfVoice: raw.self_voice === true || raw.replay_suspect === true });
           return;
         }
         const muted = message.state?.muted;
