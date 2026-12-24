@@ -35,7 +35,8 @@ import { pictureEngineReady, pictureEngineStatus, pictureNotReadyReason } from "
 import { videoEngineReady, videoEngineStatus, videoNotReadyReason } from "@/lib/videos/ready";
 import { promptHash } from "@/lib/companionArt";
 import { TALK_SHAPES, TALK_KEEP } from "@/lib/companionTalkMaker";
-import { PACK_FRAME_PX, cropToPack, packFrameOfSource, packLandmarks, packPoint, sizeOf, type Dims, type PackFrame } from "@/lib/companionPackFrame";
+import { MOUTH_SET_REFUSED, PACK_NOTE_DRAWN_MOUTH, PACK_NOTE_DRAWN_MOUTH_STYLISED, drawMouthSet, mouthStrategyFor, type MouthStrategy } from "@/lib/companionProceduralMouths";
+import { PACK_FRAME_PX, cropToPack, fitBrowBlock, packFrameOfSource, packLandmarks, packPoint, sizeOf, type Dims, type PackFrame } from "@/lib/companionPackFrame";
 import { makeDir } from "@/lib/classFolders";
 
 // ---------------------------------------------------------------- lines (what went wrong, then what to do)
@@ -678,17 +679,30 @@ async function stylisedShapes(ctx: Ctx): Promise<Record<string, unknown>> {
   const k = await restScale(ctx), source = bytesOf(sourcePath(ctx.id)), { frame, source: frameSource } = await ensureFrame(ctx), pk = PACK_FRAME_PX / frame.size;
   const dir = join(workDir(ctx.id), "shapes-in"); rmSync(dir, { recursive: true, force: true }); makeDir(join(dir, "calm"), { recursive: true });
   let outputs = 0;
-  for (const letter of STYLISED_LETTERS) {
-    if (ctx.run.controller.signal.aborted) return {};
-    // The source already passed prepareEditSource and the art check (stage source); generatedness is the pack maker's own.
-    const edit = await deps.ops.imageEdit({ image: source, instruction: stylisedLetterInstruction(letter), seed: seedOf(ctx.id) + 2, imageSource: "generated", ...hooks(ctx) });
-    await guard(ctx, [{ label: `The mouth picture ${letter}`, bytes: edit }], "picture"); outputs++;
-    writeFileSync(join(dir, "calm", `${letter}.png`), await cropToPack(edit, frame, frameSource));
-  }
+  const strategy = mouthStrategyFor({ shapes: "stylised", style: readLook(ctx.id).versions.find((v) => v.id === ctx.rec.still_id)?.style });
+  // COMP-20: a stylised character's mouths are drawn from its own mouth colors; the model's masked edits ran too big on a felt puppet. Every picture still goes through the same art check and the Stack's shape bake and quality measure.
+  const fill = async (how: MouthStrategy): Promise<void> => {
+    const drawn = how === "procedural" ? await drawMouthSet(source, [box[0]! * k.x, box[1]! * k.y, box[2]! * k.x, box[3]! * k.y], ctx.rec.face_height_px ? ctx.rec.face_height_px * k.y : null) : null;
+    for (const letter of STYLISED_LETTERS) {
+      if (ctx.run.controller.signal.aborted) return;
+      // The source already passed prepareEditSource and the art check (stage source); generatedness is the pack maker's own.
+      const edit = drawn ? drawn.frames[letter] : await deps.ops.imageEdit({ image: source, instruction: stylisedLetterInstruction(letter), seed: seedOf(ctx.id) + 2, imageSource: "generated", ...hooks(ctx) });
+      await guard(ctx, [{ label: `The mouth picture ${letter}`, bytes: edit }], "picture"); outputs++;
+      writeFileSync(join(dir, "calm", `${letter}.png`), await cropToPack(edit, frame, frameSource));
+    }
+  };
+  const note = (line: string): void => { ctx.rec.notes = [...new Set([...(ctx.rec.notes ?? []), line])]; save(ctx.rec); };
+  await fill(strategy); if (ctx.run.controller.signal.aborted) return {};
   const out = join(workDir(ctx.id), "shapes-out"); rmSync(out, { recursive: true, force: true }); makeDir(out, { recursive: true });
   const [bx, by, bw, bh] = box as [number, number, number, number], corner = packPoint(frame, frameSource, frameSource, [bx * k.x, by * k.y]); // the mouth box in the pack frame (480x480)
   // MAKER-F: { path: "stylised", rest, frames_dir, mouth_box, face_height_px?, sets, output_dir } -> <output_dir>/shapes/calm/..., report.json.
-  const result = await deps.ops.run("media.companion_shapes", { path: "stylised", rest: restPackPath(ctx.id), frames_dir: dir, mouth_box: [Math.round(corner[0]!), Math.round(corner[1]!), Math.round(bw * k.x * pk), Math.round(bh * k.y * pk)], ...(ctx.rec.face_height_px ? { face_height_px: Math.round(ctx.rec.face_height_px * k.y * pk) } : {}), sets: ["calm"], output_dir: out }, hooks(ctx));
+  const bake = (): Promise<PackOpResult> => deps.ops.run("media.companion_shapes", { path: "stylised", rest: restPackPath(ctx.id), frames_dir: dir, mouth_box: [Math.round(corner[0]!), Math.round(corner[1]!), Math.round(bw * k.x * pk), Math.round(bh * k.y * pk)], ...(ctx.rec.face_height_px ? { face_height_px: Math.round(ctx.rec.face_height_px * k.y * pk) } : {}), sets: ["calm"], output_dir: out }, hooks(ctx));
+  let result = await bake();
+  if (!result.ok && strategy === "model-edit" && result.reasons.some((r) => MOUTH_SET_REFUSED.test(r))) {
+    // Never silent: the same check refused the model's set, so the mouths are drawn, the same check runs again, and the pack says so.
+    await fill("procedural"); if (ctx.run.controller.signal.aborted) return {};
+    result = await bake(); if (result.ok) note(PACK_NOTE_DRAWN_MOUTH);
+  } else if (result.ok && strategy === "procedural") note(PACK_NOTE_DRAWN_MOUTH_STYLISED);
   if (!result.ok) opFailed("The mouth shapes", result);
   outputs += await guardDir(ctx, join(out, "shapes"), "A mouth shape tile");
   return { frames: outputs, ...result.report };
@@ -862,6 +876,7 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
       leftEye = face?.leftEye ?? face?.points?.slice(0, 24); rightEye = face?.rightEye ?? face?.points?.slice(24, 48);
       if (!leftEye?.length || !rightEye?.length) throw Object.assign(new Error("The face tools did not find the eyes. Choose a starting picture where the face is clear."), { reasons: ["The face tools did not find the eyes. Choose a starting picture where the face is clear."] });
     }
+    ({ left: leftEye, right: rightEye } = fitBrowBlock(leftEye, rightEye)); // eyes near the top of the head: shrink the brow reach so the block stays inside the 480 frame (a normal face is unchanged)
     const out = join(workDir(ctx.id), "emotion-out"); rmSync(out, { recursive: true, force: true }); makeDir(out, { recursive: true });
     // MAKER-H: { rest, landmarks: { leftEye, rightEye }, poses: { <emotion>: [path] }, output_dir } -> <output_dir>/emotion/.
     const result = await deps.ops.run("media.companion_emotion", { rest: restPackPath(ctx.id), landmarks: { leftEye, rightEye }, poses, output_dir: out }, hooks(ctx));

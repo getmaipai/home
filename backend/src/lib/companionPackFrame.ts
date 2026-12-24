@@ -120,3 +120,27 @@ export async function sizeOf(bytes: Uint8Array): Promise<Dims> {
   if (!meta.width || !meta.height) throw new Error("A picture could not be read.");
   return { width: meta.width, height: meta.height };
 }
+
+/** The emotion op works on a block round the eyes: x from the midline -2.6u to +2.6u, y from the eye line -2.7u to +1.5u, with u the mean eye width. It refuses a block that leaves the frame. */
+const BROW_BLOCK = { x: 2.6, up: 2.7, down: 1.5 };
+const BROW_MIN_U = 9; // the op refuses eyes under 8 px wide; stay one pixel clear
+const eyeWidth = (eye: number[][]): number => Math.max(...eye.map((p) => p[0]!)) - Math.min(...eye.map((p) => p[0]!));
+/**
+ * Eye points whose brow block fits the frame. A character with its eyes at the top of the head (or near a side or the bottom) would put the block
+ * outside the 480 frame; the points are then shrunk about each eye's own centre, just enough that the block fits, so the eye line and midline stay
+ * where the picture has them and only the brow reach gets shorter. A face whose block already fits is returned untouched (the same arrays); if the
+ * fit would need eyes under BROW_MIN_U wide, the points are returned untouched too and the op's own refusal stands.
+ */
+export function fitBrowBlock(left: number[][], right: number[][], frameSize = PACK_FRAME_PX): { left: number[][]; right: number[][]; scale: number } {
+  const same = { left, right, scale: 1 };
+  if (!left.length || !right.length) return same;
+  const cl = [0, 1].map((i) => left.reduce((a, p) => a + p[i]!, 0) / left.length), cr = [0, 1].map((i) => right.reduce((a, p) => a + p[i]!, 0) / right.length);
+  const mid = (cl[0]! + cr[0]!) / 2, eyeY = (cl[1]! + cr[1]!) / 2, u = (eyeWidth(left) + eyeWidth(right)) / 2;
+  if (!(u > 0)) return same;
+  // largest u that keeps every side of the block inside the frame (one pixel of slack for the op's integer rounding)
+  const room = Math.min((eyeY - 1) / BROW_BLOCK.up, (frameSize - 1 - eyeY) / BROW_BLOCK.down, (mid - 1) / BROW_BLOCK.x, (frameSize - 1 - mid) / BROW_BLOCK.x);
+  if (u <= room) return same;
+  if (room < BROW_MIN_U) return same;
+  const s = room / u, shrink = (eye: number[][], c: number[]): number[][] => eye.map((p) => [c[0]! + (p[0]! - c[0]!) * s, c[1]! + (p[1]! - c[1]!) * s, ...p.slice(2)]);
+  return { left: shrink(left, cl), right: shrink(right, cr), scale: s };
+}

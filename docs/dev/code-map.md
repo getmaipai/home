@@ -868,6 +868,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionPersonalityDials.ts` | COMPANION_DIAL_OPTIONS |
 | `backend/src/lib/companionPictureDraft.ts` | draftPlainText, FORMALITY, COMPLEXITY, ENGAGEMENT, FILLER, PICTURE_DRAFT_FALLBACK |
 | `backend/src/lib/companionPortrait.ts` | portraitPath, readRetainedPortrait, retainCompanionPortrait, voiceVersion, companionVoiceVersion |
+| `backend/src/lib/companionProceduralMouths.ts` | mouthStrategyFor, PACK_NOTE_DRAWN_MOUTH, PACK_NOTE_DRAWN_MOUTH_STYLISED, MOUTH_SET_REFUSED, DRAWN_LETTERS, readMouth |
 | `backend/src/lib/companionPromptPack.ts` | picturePromptPack, clipPromptPack |
 | `backend/src/lib/companionSpeechStyle.ts` | speechStyleForCompanion |
 | `backend/src/lib/companionStandingWork.ts` | companionStandingWork |

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import sharp from "sharp";
-import { PACK_FRAME_PX, clampSquare, cropToPack, frameForImage, frameInClip, frameOfBox, opaqueBox, packFrameOfSource, packLandmarks, packPoint } from "@/lib/companionPackFrame";
+import { PACK_FRAME_PX, clampSquare, cropToPack, frameForImage, frameInClip, frameOfBox, opaqueBox, fitBrowBlock, packFrameOfSource, packLandmarks, packPoint } from "@/lib/companionPackFrame";
 
 describe("the pack frame of the rest picture (the Stack's companionCrop rule: square around the opaque box, side x 1.06, clamped inside)", () => {
   test("a box in the middle of a picture", () => {
@@ -89,5 +89,44 @@ describe("the headshot frame (clips start from a bar-free band of the picture: f
     expect(headshotFrame({ minX: 300, minY: 0, maxX: 700, maxY: 900 }, 1024, 1024).y).toBe(0);
     const f = headshotFrame({ minX: 100, minY: 10, maxX: 300, maxY: 400 }, 1000, 500);
     expect(f.y + f.size).toBeLessThanOrEqual(500); expect(f.x).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("COMP-21: eyes near the top of the head (the brow block must stay inside the 480 frame)", () => {
+  /** The emotion op's block check: x mid -2.6u..+2.6u, y eye line -2.7u..+1.5u, inside the frame. */
+  const blockFits = (l: number[][], r: number[][]) => {
+    const c = (e: number[][], i: number) => e.reduce((a, p) => a + p[i]!, 0) / e.length, w = (e: number[][]) => Math.max(...e.map((p) => p[0]!)) - Math.min(...e.map((p) => p[0]!));
+    const mid = (c(l, 0) + c(r, 0)) / 2, y = (c(l, 1) + c(r, 1)) / 2, u = (w(l) + w(r)) / 2;
+    return Math.trunc(mid - 2.6 * u) >= 0 && Math.trunc(mid + 2.6 * u) <= 480 && Math.trunc(y - 2.7 * u) >= 0 && Math.trunc(y + 1.5 * u) <= 480;
+  };
+  /** A drawn character: a flat green head with two big dark eyes at its top edge; the eye points are measured from the dark pixels. */
+  async function drawnEyes(): Promise<{ left: number[][]; right: number[][] }> {
+    const W = 480, H = 480, raw = Buffer.alloc(W * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const o = (y * W + x) * 4, head = (x - 240) ** 2 / 200 ** 2 + (y - 260) ** 2 / 200 ** 2 <= 1, eye = [150, 330].some((cx) => (x - cx) ** 2 / 40 ** 2 + (y - 80) ** 2 / 30 ** 2 <= 1);
+      raw[o] = eye ? 20 : head ? 70 : 0; raw[o + 1] = eye ? 20 : head ? 160 : 255; raw[o + 2] = eye ? 20 : head ? 70 : 0; raw[o + 3] = 255;
+    }
+    const { data } = await sharp(raw, { raw: { width: W, height: H, channels: 4 } }).raw().toBuffer({ resolveWithObject: true });
+    const left: number[][] = [], right: number[][] = [];
+    for (let y = 0; y < H; y += 6) for (let x = 0; x < W; x += 6) { if (data[(y * W + x) * 4] === 20) (x < 240 ? left : right).push([x, y]); }
+    return { left, right };
+  }
+  test("the drawn head's eye points put the block above the frame; fitBrowBlock shrinks the reach so it fits, keeping the eye line and midline", async () => {
+    const { left, right } = await drawnEyes();
+    expect(left.length).toBeGreaterThan(3); expect(blockFits(left, right)).toBe(false); // today's refusal: the block starts above y 0
+    const fit = fitBrowBlock(left, right);
+    expect(fit.scale).toBeLessThan(1); expect(blockFits(fit.left, fit.right)).toBe(true);
+    const mean = (e: number[][], i: number) => e.reduce((a, p) => a + p[i]!, 0) / e.length;
+    expect(mean(fit.left, 1)).toBeCloseTo(mean(left, 1), 6); expect(mean(fit.right, 0)).toBeCloseTo(mean(right, 0), 6);
+    expect(fit.left.length).toBe(left.length);
+  });
+  test("a normal centred face comes back untouched (the same arrays, scale 1)", () => {
+    const left = [[180, 200], [200, 196], [220, 200]], right = [[260, 200], [280, 196], [300, 200]];
+    const fit = fitBrowBlock(left, right);
+    expect(fit.left).toBe(left); expect(fit.right).toBe(right); expect(fit.scale).toBe(1); expect(blockFits(left, right)).toBe(true);
+  });
+  test("eyes that would need to shrink under 9 px wide are left as given (the engine's own refusal stands)", () => {
+    const left = [[100, 6], [130, 4], [160, 6]], right = [[300, 6], [330, 4], [360, 6]];
+    expect(fitBrowBlock(left, right).scale).toBe(1);
   });
 });

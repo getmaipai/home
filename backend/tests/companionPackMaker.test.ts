@@ -18,6 +18,7 @@ import { setHouseholdSettingValue } from "@/lib/settings";
 import { VIDEO_DENIAL_LINE } from "@/lib/videos/policy";
 import { readCompanionPack, packFolder } from "@/lib/companionPack";
 import { renameSync } from "node:fs";
+import { PACK_NOTE_DRAWN_MOUTH, PACK_NOTE_DRAWN_MOUTH_STYLISED } from "@/lib/companionProceduralMouths";
 import { __setStackClientForTests } from "@/lib/stackEngine";
 import { __setKeyframesForTests } from "@/lib/pictures/keyframes";
 import { __setAgeCheckRunnerForTests, __resetAgeCheckForTests, type AgeVerdict, type ImageCheck } from "@/lib/pictures/ageCheck";
@@ -67,6 +68,13 @@ const post = (path: string, token: string, body: unknown) => app.request(`http:/
 const get = (path: string, token: string) => app.request(`http://localhost/api/${path}`, { headers: { cookie: `session=${token}` } });
 
 // ---- the fakes
+/** The engine's own check on the emotion block (same numbers as its worker): x mid -2.6u..+2.6u, y eye line -2.7u..+1.5u, all inside 480x480. */
+function browBlockRefusal(l: { leftEye: number[][]; rightEye: number[][] }): string | null {
+  const c = (e: number[][], i: number) => e.reduce((a, p) => a + p[i]!, 0) / e.length, w = (e: number[][]) => Math.max(...e.map((p) => p[0]!)) - Math.min(...e.map((p) => p[0]!));
+  const mid = (c(l.leftEye, 0) + c(l.rightEye, 0)) / 2, eyeY = (c(l.leftEye, 1) + c(l.rightEye, 1)) / 2, u = (w(l.leftEye) + w(l.rightEye)) / 2;
+  const X0 = Math.trunc(mid - 2.6 * u), X1 = Math.trunc(mid + 2.6 * u), Y0 = Math.trunc(eyeY - 2.7 * u), Y1 = Math.trunc(eyeY + 1.5 * u);
+  return X0 < 0 || Y0 < 0 || X1 > 480 || Y1 > 480 ? `The face is too close to the picture edge: the brow and eye block needs x ${X0} to ${X1} and y ${Y0} to ${Y1} inside 480x480.` : null;
+}
 interface Fakes { ops: PackOpsClient & { calls: string[]; inputs: Array<{ kind: string; input: any }>; restSizes: Array<Array<number | undefined>>; jobs: string[]; cancelled: string[]; edits: number; eyes?: number[]; shapesWrite: string[]; block?: { release(): void; kind: PackOpKind } | null; failKind?: PackOpKind | null }; clips: ClipMaker & { calls: number; frames: Array<{ frame?: unknown; frameSource?: unknown }>; artRefuse: boolean; uploadDuring: boolean; throwAfterCreate: boolean; block?: Promise<void>; editKeyframe?: boolean; settleMs: number; settled: boolean; uploadTake?: string }; checks: Array<{ label: string; actor: string; kind: string }>; deps: Partial<PackDeps> }
 
 function fakes(id: string): Fakes {
@@ -76,7 +84,7 @@ function fakes(id: string): Fakes {
     calls: [], inputs: [], restSizes: [], jobs: [], cancelled: [], edits: 0, block: null, failKind: null, shapesWrite: ["atlas.png", "weight.png"],
     async imageEdit(input) { ops.edits++; const job = `stack-edit-${++jobSeq}`; ops.jobs.push(job); input.onJob(job); return figure(); },
     async talkFrames(input) { const job = `stack-talk-${++jobSeq}`; ops.jobs.push(job); input.onJob(job); const face = { outerLips: [[10, 10], [30, 18]], innerLips: [[12, 12]], nose: [[20, 8]], contour: [[1, 1]], points: [[1, 1]] };
-      return { frames: Object.fromEntries(await Promise.all(input.letters.map(async (l) => [l, await figure()]))), sourceLandmarks: { ...face, points: Array.from({ length: 203 }, (_, i) => [i, i]) }, landmarks: Object.fromEntries(input.letters.map((l) => [l, face])) }; },
+      return { frames: Object.fromEntries(await Promise.all(input.letters.map(async (l) => [l, await figure()]))), sourceLandmarks: { ...face, points: Array.from({ length: 203 }, (_, i) => (i < 24 ? [26 + (i % 5), 19 + (i % 2)] : i < 48 ? [34 + (i % 5), 19 + (i % 2)] : [i, i])) }, landmarks: Object.fromEntries(input.letters.map((l) => [l, face])) }; },
     async run(kind, input, hooks) {
       ops.calls.push(kind); ops.inputs.push({ kind, input: JSON.parse(JSON.stringify(input)) });
       const job = `stack-${kind}-${++jobSeq}`; ops.jobs.push(job); hooks.onJob(job);
@@ -85,6 +93,7 @@ function fakes(id: string): Fakes {
       if (ops.failKind === kind) return { ok: false, reasons: [`The ${kind} measurement failed: the lighting step is over the limit. Make the clips again.`], report: {} };
       const out = String(input.output_dir);
       mkdirSync(out, { recursive: true });
+      if (kind === "media.companion_emotion") { const refusal = browBlockRefusal((input.landmarks as { leftEye: number[][]; rightEye: number[][] })); if (refusal) return { ok: false, reasons: [refusal], report: {} }; }
       if (kind === "media.companion_emotion") { const l = input.landmarks as { leftEye: number[][]; rightEye: number[][] }; ops.eyes = [l.leftEye.length, l.rightEye.length, l.leftEye[0]![0]!, l.rightEye[0]![0]!]; }
       if (kind === "media.companion_track") writeFileSync(join(out, "track.json"), JSON.stringify({ m: [], res: [], cc: [], low: [], frames: 0 }));
       if (kind === "media.companion_shapes") { mkdirSync(join(out, "shapes", "calm"), { recursive: true }); for (const name of ops.shapesWrite) writeFileSync(join(out, "shapes", "calm", name), png()); }
@@ -202,7 +211,7 @@ describe("the pack job state machine", () => {
     rec = await runTo(null, "done");
     expect(Object.values(rec.stages).every((s) => s.status === "done")).toBe(true);
     expect(f.ops.calls).toEqual([...Array(5 + PACK_GESTURES.length).fill("media.companion_track"), "media.companion_shapes", "media.companion_emotion", "media.companion_pack"]);
-    expect(f.ops.eyes!.slice(0, 2)).toEqual([24, 24]); expect(f.ops.eyes![2]).toBeCloseTo((0 - 14) * 480 / 36, 3); expect(f.ops.eyes![3]).toBeCloseTo((24 - 14) * 480 / 36, 3); // leftEye = points 0..23, rightEye = 24..47, in the pack frame
+    expect(f.ops.eyes!.slice(0, 2)).toEqual([24, 24]); expect(f.ops.eyes![2]).toBeCloseTo((26 - 14) * 480 / 36, 3); expect(f.ops.eyes![3]).toBeCloseTo((34 + (24 % 5) - 14) * 480 / 36, 3); // leftEye = points 0..23, rightEye = 24..47, in the pack frame
     expect(rec.notes).toContain("head and eyes layers: skipped, not supported yet");
     expect(readCompanionPack(id)).not.toBeNull(); // validateCompanionPack through packFolderProblems on the installed folder
     expect(existsSync(join(packFolder(id)!, "pack.json"))).toBe(true);
@@ -429,12 +438,72 @@ describe("MAKER-D2: previews and the stylised path", () => {
     for (const l of STYLISED_LETTERS) expect(labels).toContain(`The mouth picture ${l}`); // each letter picture checked once per lane
     expect(labels.filter((l) => l.startsWith("The mouth picture")).length).toBe(STYLISED_LETTERS.length);
     expect(labels.some((l) => l.startsWith("A mouth shape tile"))).toBe(true);
-    expect(instructions.filter((i) => i.startsWith("Change only the mouth")).length).toBe(STYLISED_LETTERS.length);
+    expect(instructions.filter((i) => i.startsWith("Change only the mouth")).length).toBe(0); // COMP-20: a stylised character's mouth pictures are drawn, not asked from the picture model
+    expect(rec.notes).toContain(PACK_NOTE_DRAWN_MOUTH_STYLISED);
     const emotion = calls.find((c) => c.kind === "media.companion_emotion")!.input as any;
     expect(emotion.landmarks.leftEye[0][0]).toBeCloseTo((300 - g.x) * pk, 3); expect(emotion.landmarks.leftEye[1][1]).toBeCloseTo((296 - g.y) * pk, 3);
     const pack = calls.find((c) => c.kind === "media.companion_pack")!.input as any;
     expect(pack.descriptor.mouth.anchor.w).toBeCloseTo(200 / g.size, 3); expect(pack.descriptor.mouth.anchor.x).toBeCloseTo((400 - g.x) / g.size, 3);
     await approvePackStage(id, person("maker-owner"), "C"); expect((await runTo(null, "done")).status).toBe("done");
+  });
+
+  test("COMP-20: adults, teens and children get the same art check on every drawn mouth picture and the same Stack measure", async () => {
+    const seen: Array<{ actor: string; labels: string[]; lanes: number; shapesCalls: number }> = [];
+    for (const [actor, audience] of [["maker-owner", "adult"], ["maker-teen", "teen"], ["maker-child", "all"]] as const) {
+      __clearPackJobsForTests(); resetDb(); rmSync(root, { recursive: true, force: true }); __resetCompanionStatesForTests();
+      owner = addPerson("maker-owner", "owner"); addPerson("maker-teen", "member", "2010-01-01"); child = addPerson("maker-child", "child", "2018-01-01"); id = setup(audience);
+      __setAgeCheckRunnerForTests(async (images) => images.map(() => okVerdict())); __setChildSafetyRunnerForTests(async (images) => images.map(() => cartoon) as never);
+      const f = fakes(id); __setPackDepsForTests(f.deps); f.ops.imageEdit = async (input) => { f.ops.edits++; input.onJob(`stack-edit-${f.ops.edits}`); return figure(1024); };
+      expect(await startPackJob({ actor: person(actor), companionId: id, stillId, shapes: "stylised", box: [400, 600, 200, 100], face_height_px: 700, eyes: { left: [[300, 300], [320, 296], [340, 300]], right: [[600, 300], [620, 296], [640, 300]] } })).toMatchObject({ ok: true });
+      await runTo(null, "waiting_approval"); await approvePackStage(id, person(actor === "maker-child" ? "maker-owner" : actor), "B"); await runTo(null, "waiting_approval");
+      const mouth = f.checks.filter((c) => c.label.startsWith("The mouth picture")); seen.push({ actor, labels: [...new Set(mouth.map((c) => c.label))], lanes: new Set(mouth.map((c) => c.actor)).size * STYLISED_LETTERS.length, shapesCalls: f.ops.calls.filter((k) => k === "media.companion_shapes").length, total: mouth.length } as never);
+    }
+    for (const row of seen as any[]) { expect(row.labels.length).toBe(STYLISED_LETTERS.length); expect(row.total).toBe(row.lanes); expect(row.shapesCalls).toBe(1); expect(row.labels).toEqual(seen[0]!.labels); } // every letter checked once for every person's lane
+  });
+
+  test("COMP-20: a photorealistic stylised start asks the model first, and when the Stack's mouth measure refuses that set it draws the mouths, checks them the same way and says so", async () => {
+    const v = addVersion(id, new Uint8Array([4, 5, 6]), { source: "upload", label: "real look", width: 1024, height: 1024, from: null, style: "photorealistic" }); setRest(id, v.id);
+    updateSheet(id, { views: { left: null, right: null, mouth: null }, card: { text: "a man", species: "human", colours: ["#CC3322"] }, key: "#00FF00", state: "needs_review", approved_by: null, approved_at: null } as never); approveSheet(id, "Author"); stillId = v.id;
+    const f = fakes(id); __setPackDepsForTests(f.deps); const instructions: string[] = [];
+    f.ops.imageEdit = async (input) => { instructions.push(input.instruction); input.onJob(`stack-edit-${++f.ops.edits}`); return figure(1024); };
+    let shapes = 0; const run = f.ops.run;
+    f.ops.run = async (kind, input, hooks) => { if (kind === "media.companion_shapes" && ++shapes === 1) return { ok: false, reasons: ["The calm in-between tiles jump by 60.6 grey levels between two steps (limit 30). Make mouth pictures that differ less in the character's drawing, or set flow_sigma higher."], report: {} }; return run(kind, input, hooks); };
+    expect(await stylisedStart()).toMatchObject({ ok: true });
+    await runTo(null, "waiting_approval"); await approvePackStage(id, person("maker-owner"), "B");
+    const rec = await runTo(null, "waiting_approval");
+    expect(instructions.filter((i) => i.startsWith("Change only the mouth")).length).toBe(STYLISED_LETTERS.length); // the model's seven edits came first
+    expect(shapes).toBe(2); expect(rec.notes).toContain(PACK_NOTE_DRAWN_MOUTH); // never a silent downgrade
+    expect(f.checks.filter((c) => c.label.startsWith("The mouth picture")).length).toBe(STYLISED_LETTERS.length * 2); // both sets went through the art check
+  });
+
+  test("COMP-20: when the measure refuses the drawn set too, the job fails with the Stack's own reason and nothing is weakened", async () => {
+    const f = fakes(id); __setPackDepsForTests(f.deps); let shapes = 0; const run = f.ops.run;
+    f.ops.run = async (kind, input, hooks) => { if (kind === "media.companion_shapes") { shapes++; return { ok: false, reasons: ["The calm in-between tiles jump by 60.6 grey levels between two steps (limit 30)."], report: {} }; } return run(kind, input, hooks); };
+    expect(await stylisedStart()).toMatchObject({ ok: true });
+    await runTo(null, "waiting_approval"); await approvePackStage(id, person("maker-owner"), "B");
+    const rec = await runTo(null, "failed");
+    expect(shapes).toBe(1); expect(rec.error).toContain("60.6 grey levels"); expect(rec.notes).not.toContain(PACK_NOTE_DRAWN_MOUTH_STYLISED);
+  });
+
+  test("COMP-21: eyes at the top of the head still pass the emotion step: the brow block is shrunk to fit, the frame size is unchanged", async () => {
+    const f = fakes(id); __setPackDepsForTests(f.deps);
+    const calls: Array<{ kind: string; input: Record<string, any> }> = []; const run = f.ops.run;
+    f.ops.run = async (kind, input, hooks) => { calls.push({ kind, input }); return run(kind, input, hooks); };
+    f.ops.imageEdit = async (input) => { input.onJob(`stack-edit-${++f.ops.edits}`); return figure(1024); };
+    // big eyes right at the top edge of the head (source y 150), far above where a human face would have them
+    const eyes = { left: [[290, 150], [330, 140], [370, 150]], right: [[590, 150], [630, 140], [670, 150]] };
+    expect(await stylisedStart({ eyes })).toMatchObject({ ok: true });
+    await runTo(null, "waiting_approval"); await approvePackStage(id, person("maker-owner"), "B");
+    const rec = await runTo(null, "waiting_approval");
+    expect(rec.stages.emotion.status).toBe("done"); expect(rec.error).toBeNull();
+    const emotion = calls.filter((c) => c.kind === "media.companion_emotion"); expect(emotion.length).toBe(1);
+    const sent = emotion[0]!.input.landmarks as { leftEye: number[][]; rightEye: number[][] };
+    expect(browBlockRefusal(sent)).toBeNull();
+    const g = { x: 224, y: 70, size: 576 }, pk = 480 / g.size, lineY = ((150 + 140 + 150) / 3 - g.y) * pk; // the eye line stays where the picture has it
+    expect(sent.leftEye.reduce((a, p) => a + p[1]!, 0) / 3).toBeCloseTo(lineY, 3); expect(lineY).toBeGreaterThan(0);
+    expect(sent.leftEye.length).toBe(3); expect(sent.rightEye.length).toBe(3);
+    const m = await sharp(String(emotion[0]!.input.rest)).metadata(); expect([m.width, m.height]).toEqual([480, 480]);
+    for (const e of EMOTIONS) { const pm = await sharp(join(householdCompanionFolder(id)!, "pack-job", "work", "emotion-in", `${e}.png`)).metadata(); expect([pm.width, pm.height]).toEqual([480, 480]); }
   });
 
   test("stylised without eyes stops the emotion stage with a plain reason before any pose is made", async () => {
@@ -443,7 +512,7 @@ describe("MAKER-D2: previews and the stylised path", () => {
     await runTo(null, "waiting_approval"); await approvePackStage(id, person("maker-owner"), "B");
     const rec = await runTo(null, "failed"); const edits = f.ops.edits;
     expect(rec.stage).toBe("emotion"); expect(rec.error).toBe(PACK_NO_EYES_LINE);
-    expect(f.checks.filter((c) => c.label.endsWith("pose")).length).toBe(0); expect(edits).toBe(1 + STYLISED_LETTERS.length);
+    expect(f.checks.filter((c) => c.label.endsWith("pose")).length).toBe(0); expect(edits).toBe(1); // the source only: the mouth pictures are drawn (COMP-20)
   });
 
   test("a stylised letter picture the art check refuses closes the job and keeps nothing", async () => {
@@ -958,7 +1027,7 @@ describe("one shared pack frame (the clips, rest, mouth pictures and poses all u
     const atX = ((10 - 14) * 480) / 36, atY = ((10 - 4) * 480) / 36; // the fake face has its first outer-lip point at (10, 10); the frame starts at (14, 4) and is 36 wide
     expect(shapes.landmarks.calm.B.outerLips[0][0]).toBeCloseTo(atX, 3); expect(shapes.landmarks.calm.B.outerLips[0][1]).toBeCloseTo(atY, 3);
     expect(shapes.landmarks.calm.H.outerLips[1][0]).toBeCloseTo((30 - 14) * 480 / 36, 3); expect(shapes.landmarks.calm.H.outerLips[1][1]).toBeCloseTo((18 - 4) * 480 / 36, 3);
-    expect(shapes.landmarks.rest.points[1][0]).toBeCloseTo((1 - 14) * 480 / 36, 3); // the rest's own landmarks too (a point left of the frame goes negative)
+    expect(shapes.landmarks.rest.points[1][0]).toBeCloseTo((27 - 14) * 480 / 36, 3); // the rest's own landmarks too (a point left of the frame goes negative)
     for (const letter of ["B", "H"]) { const m = await sharp(workFile("shapes-in", "calm", `${letter}.png`)).metadata(); expect([m.width, m.height]).toEqual([480, 480]); }
     for (const emotion of EMOTIONS) { const m = await sharp(workFile("emotion-in", `${emotion}.png`)).metadata(); expect([m.width, m.height]).toEqual([480, 480]); }
     const pack = f.ops.inputs.find((c) => c.kind === "media.companion_pack")!.input;
