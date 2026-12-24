@@ -46,6 +46,7 @@ import { musicPaneTabs } from "@/shell/music/MusicQueuePane";
 import { isMusicTab, musicPane, useMusicPane } from "@/shell/music/musicPane";
 import { useChatWorkspace, mergeWorkspaceTabs } from "@/shell/chatWorkspacePane";
 import { ChatWorkspaceTabs } from "@/shell/ChatWorkspaceTabs";
+import { useCodeLinkTab } from "@/shell/useCodeLinkTab";
 import { ChatWorkspaceControls } from "@/shell/ChatWorkspaceControls";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { IncognitoProvider, INCOGNITO_DISCARDED_EVENT, useIncognitoContext } from "@/shell/incognitoContext";
@@ -605,6 +606,8 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+  // CODE-08 step 7 (C24): an old Code link's ?tab=code-notes opens that workspace tab once it registers.
+  useCodeLinkTab({ search: location.search, scope: location.pathname, tabs: musicHosted ? chatWorkspace.tabs : [], select: (id) => ambientPaneProps.onActiveTabChange(id as never), open: () => updatePaneState({ ...paneState, open: true }) });
   const ambientRightPane = ambient ? <RightPane
     {...ambientPaneProps}
     {...(musicHosted ? {

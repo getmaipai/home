@@ -1,6 +1,6 @@
 // Rule 12 step 11: the redirect table for the old Code links. Pure: the page tests (CodeRedirect.test.tsx) cover the wiring.
 import { describe, expect, test } from "bun:test";
-import { CODE_REDIRECT_KEY, codeLinkOf, codeRedirectPath } from "@/shell/codeRedirect";
+import { CODE_REDIRECT_KEY, codeLinkOf, codeRedirectMode, codeRedirectPath } from "@/shell/codeRedirect";
 
 describe("codeLinkOf", () => {
   test.each([
@@ -25,4 +25,15 @@ describe("codeRedirectPath", () => {
   });
   test("an unknown session falls to the Code filter", () => { expect(codeRedirectPath({ kind: "session", sessionId: "csess-a", tab: "notes" }, null)).toBe("/chat?kind=workspace"); });
   test("the key is the one household setting", () => { expect(CODE_REDIRECT_KEY).toBe("coding.legacy_redirect"); });
+});
+
+describe("codeRedirectMode", () => {
+  test("a stored true is redirect, false is off, the three values are themselves", () => {
+    expect(codeRedirectMode(true)).toBe("redirect");
+    expect(codeRedirectMode(false)).toBe("off");
+    for (const v of ["redirect", "moved_page", "off"] as const) expect(codeRedirectMode(v)).toBe(v);
+  });
+  test("anything else, and nothing at all, is redirect (never the old Code screens by accident)", () => {
+    for (const v of [undefined, null, "", "on", "OFF", 0, 1, {}, []]) expect(codeRedirectMode(v)).toBe("redirect");
+  });
 });

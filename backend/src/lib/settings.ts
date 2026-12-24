@@ -3,6 +3,7 @@
 // definitions from the registry (3.2) and from package manifests." This
 // is the store and its API; the generic renderer and the UI rules in
 // 6.5/6.6 are shell/kit work (chapter 6, not started).
+import { CODING_LEGACY_REDIRECT_KEY, normalizeCodeRedirect } from "@/settings/codingRedirectKeys";
 import { isChildRestKey } from "@/settings/childRestKeys";
 import { resetQuietWindow } from "@/lib/memoryQuietAutoOff";
 import { ROBOT_ON_BY_DEFAULT, unsetDeviceValue } from "@/lib/robotDefaults";
@@ -375,6 +376,7 @@ export function resolveForResponse(
   const band = subject ? speakerAgeBand(subject, new Date()) : "adult";
   const viewer = context?.viewer ?? subject;
   let value = rawValue;
+  if (keyDef.key === CODING_LEGACY_REDIRECT_KEY) value = normalizeCodeRedirect(rawValue); // CODE-08 step 7: a stored boolean from the older key reads as its mode
   if (keyDef.scope === "person" && subject && source === "default" && band === "child"
     && (keyDef.key === "chat.photo_uploads" || keyDef.key === "reference.images")) value = false;
   // NAT-07b: off by default for a teen, and never for a child (conversationOpening gates the child whatever is stored).

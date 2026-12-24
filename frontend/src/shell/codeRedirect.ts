@@ -1,6 +1,7 @@
-// Rule 12 step 11 (Owner-approved 2026-12-22): household setting `coding.legacy_redirect`, on by default. While on, old Code links
-// (/apps/code, /apps/code/<session>, with its Terminal or Notes tab) land in the chat that holds the session, and the Code entry is hidden
-// from the rail, the phone bar and All apps. The Code screens stay; off restores today's behavior exactly.
+// Rule 12 step 11 (Owner-approved 2026-12-22), CODE-08 step 7: household setting `coding.legacy_redirect` has three values. `redirect` (the default):
+// old Code links (/apps/code, /apps/code/<session>, with its Terminal or Notes tab) land in the chat that holds the session. `moved_page`: one plain
+// page says Code moved and links to the Code filter; no session lookup. `off`: the old Code screens, as before. Outside `off` the Code entry is hidden
+// from the rail, the phone bar and All apps. An older stored boolean reads true as redirect and false as off; anything else reads as redirect.
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
@@ -31,12 +32,21 @@ export function codeRedirectPath(link: Exclude<CodeLink, { kind: "keep" }>, conv
   return `/chat?conversation=${encodeURIComponent(conversationId)}${link.tab ? `&tab=code-${link.tab}` : ""}`;
 }
 
-/** One rule for every nav surface: hide the Code package row while the redirect is on. */
+export type CodeRedirectMode = "redirect" | "moved_page" | "off";
+
+/** The mode a stored value means (the same mapping as the hub's `normalizeCodeRedirect`). Unknown is `redirect`, never `off`. */
+export function codeRedirectMode(value: unknown): CodeRedirectMode {
+  if (value === false) return "off";
+  return value === "moved_page" || value === "off" ? value : "redirect";
+}
+
+/** One rule for every nav surface: hide the Code package row while the redirect or the moved page is in force (`redirectOn`). */
 export const codeRowHidden = (redirectOn: boolean, pkg: string): boolean => redirectOn && pkg === CODE_PACKAGE;
 
-/** The household value. Default on: only an explicit false turns it off, so a failed or `{}` read keeps the default. `ready` is false only while the first read is in flight. */
-export function useCodeRedirectSetting(enabled = true): { on: boolean; ready: boolean } {
+/** The household value. Default `redirect`: a failed or `{}` read keeps it. `on` is true for `redirect` and `moved_page` (Code is gone from the nav); `ready` is false only while the first read is in flight. */
+export function useCodeRedirectSetting(enabled = true): { mode: CodeRedirectMode; on: boolean; ready: boolean } {
   const query = useQuery({ queryKey: ["settings-values", "household"], queryFn: () => api.settingsValues("household"), enabled, retry: false });
   const found = Array.isArray(query.data) ? query.data.find((value) => value.key === CODE_REDIRECT_KEY)?.value : undefined;
-  return { on: found !== false, ready: !enabled || !query.isPending };
+  const mode = codeRedirectMode(found);
+  return { mode, on: mode !== "off", ready: !enabled || !query.isPending };
 }

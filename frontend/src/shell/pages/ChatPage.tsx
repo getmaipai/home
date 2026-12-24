@@ -1538,7 +1538,9 @@ export function ChatPage({ person }: { person: Roster }) {
   // itself (`MessageDetailsMenuItem`), not the bar's own row, so it's
   // never exposed to `AssistantActionBar`'s own autohide unmount.
   // Rule 12 step 11: the Code filter of the chat column. While on, the list holds coding-workspace chats only.
-  const [codeOnly, setCodeOnly] = useState(false);
+  // CODE-08 step 7: the old Code link opens /chat?kind=workspace, which starts with the Code filter chosen.
+  const [codeLinkParams] = useSearchParams();
+  const [codeOnly, setCodeOnly] = useState(() => codeLinkParams.get("kind") === "workspace");
   const kindRef = useRef<"workspace" | undefined>(undefined);
   kindRef.current = codeOnly ? "workspace" : undefined;
   // HOME-12 translation mode: per conversation, adults only, never in the Code workspace chat.

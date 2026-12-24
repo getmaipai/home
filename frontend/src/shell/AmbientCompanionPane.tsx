@@ -1,3 +1,4 @@
+import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { CueMotion } from "@/shell/CueMotion";
 import { i18n } from "@lingui/core";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -336,7 +337,8 @@ export function useAmbientCompanionPane({ person, companionName, companionId, av
   useEffect(() => { if (params.get("tab") === "tasks" && (params.get("companion") === companionId || location.pathname === `/companions/${encodeURIComponent(companionId)}`)) { setTab("tasks"); if (!state.open) onStateChange({ ...state, open: true }); } }, [location.pathname, location.search, companionId, state, onStateChange]);
   // Rule 12 step 11: an old Code link to the Terminal or Notes tab lands here as ?tab=code-terminal; open the pane on that workspace tab.
   const codeTab = /^code-[a-z]+$/.test(params.get("tab") ?? "") ? params.get("tab")! : null;
-  useEffect(() => { if (codeTab) { setTab(codeTab); if (!state.open) onStateChange({ ...state, open: true }); } }, [codeTab]); // eslint-disable-line react-hooks/exhaustive-deps -- opens once per link
+  const phoneForCode = useIsPhoneLayout(); // on a phone the tab opens in the chat header's drawer instead (useCodeLinkTab)
+  useEffect(() => { if (codeTab && !phoneForCode) { setTab(codeTab); if (!state.open) onStateChange({ ...state, open: true }); } }, [codeTab]); // eslint-disable-line react-hooks/exhaustive-deps -- opens once per link
   const [openError, setOpenError] = useState(false);
   const [paneProblem, setPaneProblem] = useState("");
   const [finding, setFinding] = useState(false);

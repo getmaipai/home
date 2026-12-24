@@ -1,5 +1,6 @@
 "use client";
 
+import { useCodeLinkTab } from "@/shell/useCodeLinkTab";
 import { i18n } from "@lingui/core";
 // CHAT-HEADER-01: the conversation's own title and actions, in the
 // shell header - beside the sidebar trigger (ui-v0.5.35's headerExtra
@@ -199,6 +200,9 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const [workspaceTabsOpen, setWorkspaceTabsOpen] = useState(false);
   const workspace = useChatWorkspace();
   const [workspaceTab, setWorkspaceTab] = useState<string | null>(null);
+  // CODE-08 step 7 (C24): on a phone an old Code link's ?tab=code-notes opens the workspace drawer on that tab once it registers.
+  useCodeLinkTab({ search: typeof window === "undefined" ? "" : window.location.search, scope: typeof window === "undefined" ? "" : window.location.pathname, // read directly: some pages draw this bar outside a Router
+    tabs: onPhone ? workspace.tabs : [], select: setWorkspaceTab, open: () => setWorkspaceTabsOpen(true) });
 
   // Non-chat pages never call useSetChatHeaderData at all (they don't
   // import this file), so this is only ever null for one real reason:

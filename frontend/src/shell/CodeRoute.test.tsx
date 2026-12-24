@@ -1,7 +1,7 @@
 // Rule 12 step 11: with household coding.legacy_redirect on (the default), old Code links land in chat with a one-time notice and Code leaves every nav surface; off keeps today's Code.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { cleanup, render, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes as RouterRoutes, useLocation } from "react-router-dom";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes as RouterRoutes, useLocation, useNavigate } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@maipai/ui/src/queryClient";
 import { CodeMovedNotice, CodeRoute } from "@/shell/CodeRoute";
@@ -16,14 +16,19 @@ const realInfo = notify.info;
 
 function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname + l.search}</p>; }
 
-function open(path: string) {
+function Back() { const go = useNavigate(); return <button type="button" onClick={() => go(-1)}>back</button>; }
+function Forward() { const go = useNavigate(); return <button type="button" onClick={() => go(1)}>forward</button>; }
+
+function open(path: string, history: string[] = []) {
   return render(
     <QueryClientProvider client={createQueryClient()}>
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={[...history, path]} initialIndex={history.length}>
+        <Back /><Forward />
         <CodeMovedNotice />
         <RouterRoutes>
           <Route path="/apps/code/*" element={<CodeRoute legacy={<p>Old Code screen</p>} />} />
           <Route path="/chat" element={<Where />} />
+          <Route path="/notes" element={<Where />} />
         </RouterRoutes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -110,5 +115,108 @@ describe("redirect off or unknown", () => {
     const view = open("/apps/code");
     await waitFor(() => expect(view.queryByText("Old Code screen")).toBeNull());
     expect((await where(view)).textContent).toBe("/chat?kind=workspace");
+  });
+});
+
+describe("moved page (coding.legacy_redirect = moved_page)", () => {
+  const lookups = () => calls.filter((url) => url.includes("/api/code/sessions/"));
+  beforeEach(() => { setting = "moved_page"; });
+  test("an old list link shows the moved page, not the Code screen and not the chat", async () => {
+    const view = open("/apps/code");
+    expect(await view.findByRole("heading", { name: "Code sessions now open as chats." })).toBeTruthy();
+    expect(view.getByText("Open your chats and choose the Code filter.")).toBeTruthy();
+    expect(view.queryByText("Old Code screen")).toBeNull();
+    expect(view.queryByTestId("where")).toBeNull();
+  });
+  test("its one link goes to the Code filter of the chat list", async () => {
+    const view = open("/apps/code");
+    const link = await view.findByRole("link", { name: "Open your coding chats" });
+    expect(link.getAttribute("href")).toBe("/chat?kind=workspace");
+    expect(view.getAllByRole("link").length).toBe(1);
+  });
+  test("a session link, a tab link and a notes link all show the same page and never ask the hub about the session (no id probe)", async () => {
+    for (const path of ["/apps/code/csess-abc1", "/apps/code/csess-abc1?tab=terminal", "/apps/code/csess-abc1/notes", "/apps/code/csess-gone"]) {
+      const view = open(path);
+      expect(await view.findByRole("heading", { name: "Code sessions now open as chats." })).toBeTruthy();
+      cleanup();
+    }
+    await waitFor(() => expect(calls.some((url) => url.includes("/api/settings?scope=household"))).toBe(true));
+    expect(lookups()).toEqual([]);
+  });
+  test("it shows no session title, id, path or status, whatever the hub knows", async () => {
+    conversations = { "csess-abc1": "cv1" };
+    const view = open("/apps/code/csess-abc1/notes?tab=terminal");
+    await view.findByRole("heading", { name: "Code sessions now open as chats." });
+    const text = view.container.textContent ?? "";
+    for (const leak of ["csess-abc1", "cv1", "notes", "terminal", "/apps/code"]) expect(text).not.toContain(leak);
+    expect(view.container.innerHTML).not.toContain("csess-abc1");
+  });
+  test("the one-time notice never shows on the moved page (no double message)", async () => {
+    const view = open("/apps/code/csess-abc1");
+    await view.findByRole("heading", { name: "Code sessions now open as chats." });
+    expect(notices).toEqual([]);
+    expect(sessionStorage.getItem("maipai.code-moved-notice")).toBeNull();
+  });
+  test("the new-session link from a chat still keeps the Code screen", async () => {
+    const view = open("/apps/code?conversation=cv1");
+    expect(await view.findByText("Old Code screen")).toBeTruthy();
+  });
+  test("an empty {} reply is the default (redirect), not the moved page", async () => {
+    setting = undefined;
+    const view = open("/apps/code");
+    expect((await where(view)).textContent).toBe("/chat?kind=workspace");
+  });
+  test("Back from the moved page returns to where the person came from, and Forward returns to it", async () => {
+    const view = open("/apps/code/csess-abc1", ["/notes"]);
+    await view.findByRole("heading", { name: "Code sessions now open as chats." });
+    fireEvent.click(view.getByText("back"));
+    expect((await where(view)).textContent).toBe("/notes");
+    fireEvent.click(view.getByText("forward"));
+    expect(await view.findByRole("heading", { name: "Code sessions now open as chats." })).toBeTruthy();
+  });
+});
+
+describe("the three values and the older booleans", () => {
+  test("redirect (the string) behaves as the default", async () => {
+    setting = "redirect";
+    expect((await where(open("/apps/code/csess-abc1"))).textContent).toBe("/chat?conversation=cv1");
+  });
+  test("off (the string) keeps the Code screen with no notice and no lookup", async () => {
+    setting = "off";
+    const view = open("/apps/code/csess-abc1");
+    expect(await view.findByText("Old Code screen")).toBeTruthy();
+    expect(notices).toEqual([]);
+    expect(calls.filter((url) => url.includes("/api/code/sessions/"))).toEqual([]);
+  });
+  test("a stored true is redirect, a stored false is off, an unknown value is redirect", async () => {
+    setting = true; expect((await where(open("/apps/code"))).textContent).toBe("/chat?kind=workspace"); cleanup();
+    setting = false; expect(await open("/apps/code").findByText("Old Code screen")).toBeTruthy(); cleanup();
+    setting = "banana"; expect((await where(open("/apps/code"))).textContent).toBe("/chat?kind=workspace");
+  });
+});
+
+describe("redirect: back, forward, deep links and refusals", () => {
+  test("Back from the landing chat goes to the page before the old link, never into the old link (no loop)", async () => {
+    const view = open("/apps/code/csess-abc1", ["/notes"]);
+    expect((await where(view)).textContent).toBe("/chat?conversation=cv1");
+    fireEvent.click(view.getByText("back"));
+    expect((await where(view)).textContent).toBe("/notes");
+    fireEvent.click(view.getByText("forward"));
+    expect((await where(view)).textContent).toBe("/chat?conversation=cv1");
+  });
+  test("a notification deep link opened cold (nothing before it) reaches the chat once", async () => {
+    const view = open("/apps/code/csess-abc1?tab=notes");
+    expect((await where(view)).textContent).toBe("/chat?conversation=cv1&tab=code-notes");
+    await waitFor(() => expect(notices.length).toBe(1));
+  });
+  test("a teen, a child, a demoted owner and an admin on another person's session all get the same 404 and land exactly where an unknown id lands", async () => {
+    const unknown = (await where(open("/apps/code/csess-nobody"))).textContent;
+    cleanup();
+    for (const id of ["csess-teen", "csess-child", "csess-demoted", "csess-other"]) {
+      const landing = (await where(open(`/apps/code/${id}`))).textContent;
+      expect(landing).toBe(unknown ?? "");
+      expect(landing).toBe("/chat?kind=workspace");
+      cleanup();
+    }
   });
 });
