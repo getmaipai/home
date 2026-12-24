@@ -610,7 +610,7 @@ describe("the routes", () => {
     expect(started.status).toBe(202);
     await waitPackJob(id);
     const state = await (await get(`companions/${id}/pack-job`, owner)).json() as { status: string; waiting_for: string; stages: Array<{ name: string; status: string }> };
-    expect(state).toMatchObject({ status: "waiting_approval", waiting_for: "B" }); expect(state.stages.map((s) => s.name)).toEqual(["instant", "source", "clips", "track", "shapes", "emotion", "assemble", "validate", "install"]);
+    expect(state).toMatchObject({ status: "waiting_approval", waiting_for: "B" }); expect(state.stages.map((s) => s.name)).toEqual(["instant", "talking", "source", "clips", "track", "shapes", "emotion", "assemble", "validate", "install"]);
     expect((await post(`companions/${id}/pack-job/approve`, owner, { stage: "C" })).status).toBe(409);
     expect((await post(`companions/${id}/pack-job/approve`, other, { stage: "B" })).status).toBe(403);
     expect((await post(`companions/${id}/pack-job/approve`, owner, { stage: "B" })).status).toBe(200);
@@ -1263,7 +1263,7 @@ describe("COMP-22 the instant pack", () => {
   });
 
   test("a failing preview says what went wrong and installs nothing", async () => {
-    const f = fakes(id); __setInstantDepsForTests(rigFakes({ findMouthAndEyes: async () => ({ ok: false as const, reason: "The face is hidden", code: "no_face" as const, transient: false }) })); __setPackDepsForTests(okChecks(f));
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ findMouthAndEyes: async () => ({ ok: false as const, reason: "The face is hidden", code: "bad_picture" as const, transient: false }) })); __setPackDepsForTests(okChecks(f));
     await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
     const rec = await runTo(null, "failed");
     expect(rec.error).toMatch(/The face is hidden/); expect(rec.closed).toBe(false); expect(rec.stages.instant.status).toBe("failed");
@@ -1320,5 +1320,134 @@ describe("COMP-22 the instant pack", () => {
     __setPackDepsForTests({ ...f.deps }); await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo" }); await runTo(null, "waiting_approval");
     await approvePackStage(id, person("maker-owner"), "B"); const rec = await runTo(null, "failed");
     expect(rec.error).toMatch(/face tools did not find the face/); expect(instantInstalled(id)).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------- COMP-23: progressive stages (Idle ready, Talking ready, Improving)
+
+import { registerLipSyncProvider, type LipSyncProvider } from "@/lib/companionRig/lipSync";
+import { lipSyncProvider } from "@/lib/companionRig/lipSync";
+
+describe("COMP-23 progressive pack stages", () => {
+  beforeEach(async () => {
+    const real = addVersion(id, await frogCutout(), { source: "upload", label: "frog", width: 640, height: 360, from: null }); setRest(id, real.id); stillId = real.id; stackAsked = 0;
+  });
+  afterEach(() => { __setInstantDepsForTests(null); registerLipSyncProvider(null); });
+  const human = { kind: "ok" as const, landmarks: { leftEye: [[1, 1]] } }, noFace = { kind: "ok" as const, landmarks: null };
+  const states = (rec: ReturnType<typeof readPackJob>) => publicPackJob(rec!).progress.map((c) => `${c.id}:${c.state}`);
+  const mouthDiffers = async (): Promise<boolean> => { // the installed atlas holds different tiles for A and H
+    const dir = join(householdCompanionFolder(id)!, "pack", "mouth/calm"), meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf8")) as { tw: number; th: number; cols: number };
+    const atlas = await sharp(readFileSync(join(dir, "atlas.webp"))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const tile = (slot: number) => { const out = Buffer.alloc(meta.tw * meta.th * 4); for (let y = 0; y < meta.th; y++) atlas.data.copy(out, y * meta.tw * 4, (y * atlas.info.width + slot * meta.tw) * 4, (y * atlas.info.width + (slot + 1) * meta.tw) * 4); return out; };
+    const a = tile(0), b = tile(7); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i]! - b[i]!) + Math.abs(a[i + 1]! - b[i + 1]!) + Math.abs(a[i + 2]! - b[i + 2]!) > 60) n++;
+    return n / (a.length / 4) > 0.05; // a lossy atlas keeps equal tiles equal only to within noise
+  };
+
+  test("a stylised character: Idle ready is installed and playable BEFORE the mouth shapes are drawn, then Talking ready adds them", async () => {
+    const f = fakes(id), seen: string[] = [];
+    const deps = rigFakes({ faceGate: async () => noFace });
+    const draw = deps.drawMouthShapes; deps.drawMouthShapes = async (rig) => { seen.push(`idle installed=${instantInstalled(id)} playable=${readCompanionPack(id) !== null}`); return draw(rig); };
+    __setInstantDepsForTests(deps); __setPackDepsForTests(okChecks(f));
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    const rec = await runTo(null, "done");
+    expect(seen).toEqual(["idle installed=true playable=true"]); // the idle pack was already installed when the mouths were drawn
+    expect(rec.character).toMatchObject({ treatment: "stylised", source: "no_face" }); expect(rec.character!.reason).toMatch(/no face/);
+    expect(rec.stages.instant.status).toBe("done"); expect(rec.stages.talking).toMatchObject({ status: "done" }); expect(rec.stages.talking.report).toMatchObject({ cue: "mouth" });
+    expect(states(rec)).toEqual(["idle:ready", "talking:ready", "improving:pending"]); expect(await mouthDiffers()).toBe(true);
+    expect(f.ops.calls).toEqual([]); // no Stack generation: the face check is a fake here
+    expect(publicPackJob(rec).states.slice(0, 4).every((s) => s.status === "ready" && s.source === "procedural")).toBe(true);
+  });
+
+  test("a photo of a person: idle only, a nod while speaking, no drawn mouths, and Talking says it is not available yet", async () => {
+    const f = fakes(id), deps = rigFakes({ faceGate: async () => human }); __setInstantDepsForTests(deps); __setPackDepsForTests(okChecks(f));
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    const rec = await runTo(null, "done");
+    expect(rec.character).toMatchObject({ treatment: "photo_human", source: "landmarks" }); expect(rec.instant?.cue).toBe("nod");
+    expect(deps.calls).not.toContain("shapes"); expect(await mouthDiffers()).toBe(false); // every mouth shape is the rest mouth: nothing steps
+    expect(JSON.parse(readFileSync(join(householdCompanionFolder(id)!, "pack", "build-report.json"), "utf8"))).toMatchObject({ stage: "idle", cue: "nod" });
+    const chips = publicPackJob(rec).progress; expect(chips[1]).toMatchObject({ id: "talking", state: "unavailable", why: "no_lip_sync", cue: "nod", viewable: true });
+    expect(readCompanionPack(id)).not.toBeNull();
+  });
+
+  test("treat as stylised corrects a wrong photo call without asking the face check again", async () => {
+    const f = fakes(id); let asked = 0; const deps = rigFakes({ faceGate: async () => { asked++; return human; } }); __setInstantDepsForTests(deps); __setPackDepsForTests(okChecks(f));
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview", treat_as: "stylised" });
+    const rec = await runTo(null, "done");
+    expect(asked).toBe(0); expect(rec.character).toMatchObject({ treatment: "stylised", source: "override" }); expect(rec.treat_as).toBe("stylised");
+    expect(rec.instant?.cue).toBe("mouth"); expect(await mouthDiffers()).toBe(true);
+    // the same picture treated the other way is a different input, so it starts over rather than resuming
+    const again = await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview", treat_as: "photo_human", restart: true });
+    expect(again).toMatchObject({ ok: true, resumed: false }); const second = await runTo(null, "done");
+    expect(second.character).toMatchObject({ treatment: "photo_human", source: "override" }); expect(await mouthDiffers()).toBe(false);
+  });
+
+  test("no usable mouth: the character still animates and speaks with a body pulse, and the job says why", async () => {
+    const f = fakes(id), deps = rigFakes({ findMouthAndEyes: async () => ({ ok: false as const, reason: "No face was found", code: "no_face" as const, transient: false }) });
+    __setInstantDepsForTests(deps); __setPackDepsForTests(okChecks(f));
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "stylised", mode: "preview", box: undefined });
+    const rec = await runTo(null, "done");
+    expect(rec.error).toBeNull(); expect(rec.instant?.cue).toBe("pulse"); expect(rec.instant?.inputs?.mouthFound).toBe(false);
+    expect(deps.calls).not.toContain("shapes"); expect(deps.calls).toContain("idle"); expect(readCompanionPack(id)).not.toBeNull();
+    expect(rec.notes.join(" ")).toMatch(/body pulse/); expect(rec.stages.talking.report).toMatchObject({ cue: "pulse" });
+    expect(publicPackJob(rec).progress[1]).toMatchObject({ state: "ready", why: "no_mouth_pulse", cue: "pulse" });
+  });
+
+  test("a photo human with a lip-sync provider shows Making it talk progress and replaces the speak clip; without one nothing is called", async () => {
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human })); __setPackDepsForTests(okChecks(f));
+    const progressSeen: number[] = [];
+    const provider: LipSyncProvider = {
+      id: "fake-lip-sync", available: () => true,
+      async makeSpeakClip(input) { input.onProgress(40); progressSeen.push(readPackJob(id)!.stages.talking.report?.progress as number); input.onProgress(80); return { mp4: Buffer.from("0123456789abcdef-fake-talking-mp4"), transforms: Array.from({ length: 72 }, () => [1, 0, 0, 0, 1, 0] as [number, number, number, number, number, number]), frames: 72 }; },
+    };
+    registerLipSyncProvider(provider);
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    const rec = await runTo(null, "done");
+    expect(progressSeen).toEqual([40]); expect(rec.stages.talking.report).toMatchObject({ lipSync: true, provider: "fake-lip-sync" });
+    expect(readFileSync(join(householdCompanionFolder(id)!, "pack", "clips", "speak.mp4"), "utf8")).toBe("0123456789abcdef-fake-talking-mp4");
+    expect(publicPackJob(rec).progress[1]).toMatchObject({ state: "ready", why: null }); expect(readCompanionPack(id)).not.toBeNull();
+    expect(lipSyncProvider()?.id).toBe("fake-lip-sync");
+  });
+
+  test("a failing lip-sync provider fails only the Talking stage: the idle pack stays installed and Try again continues from Talking", async () => {
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human })); __setPackDepsForTests(okChecks(f));
+    let boom = true; registerLipSyncProvider({ id: "flaky", available: () => true, async makeSpeakClip() { if (boom) throw new Error("The lip-sync model stopped. Try again."); return { mp4: Buffer.from("0123456789abcdef-fake-mp4-two"), transforms: Array.from({ length: 72 }, () => [1, 0, 0, 0, 1, 0] as [number, number, number, number, number, number]), frames: 72 }; } });
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    const rec = await runTo(null, "failed");
+    expect(rec).toMatchObject({ closed: false, resumable: true, stage: "talking" }); expect(rec.stages.instant.status).toBe("done"); expect(rec.stages.talking.status).toBe("failed");
+    expect(instantInstalled(id)).toBe(true); expect(readCompanionPack(id)).not.toBeNull();
+    const chips = publicPackJob(rec).progress; expect(chips[0]).toMatchObject({ state: "ready", viewable: true }); expect(chips[1]).toMatchObject({ state: "failed", detail: "The lip-sync model stopped. Try again." });
+    boom = false;
+    expect(await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" })).toMatchObject({ ok: true, resumed: true });
+    expect(states(await runTo(null, "done"))).toEqual(["idle:ready", "talking:ready", "improving:pending"]);
+  });
+
+  test("a failure while drawing the mouths keeps the idle pack installed and wipes nothing; Try again draws them", async () => {
+    const f = fakes(id); let broken = true; const deps = rigFakes({ faceGate: async () => noFace }), draw = deps.drawMouthShapes;
+    deps.drawMouthShapes = async (rig) => { if (broken) throw new Error("boom"); return draw(rig); };
+    __setInstantDepsForTests(deps); __setPackDepsForTests(okChecks(f));
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    const rec = await runTo(null, "failed");
+    expect(rec).toMatchObject({ closed: false, stage: "talking", resumable: true }); expect(rec.error).toMatch(/could not make the mouth shapes/);
+    expect(instantInstalled(id)).toBe(true); expect(readCompanionPack(id)).not.toBeNull(); expect(rec.instant?.installed).toBe(true);
+    expect(states(rec)).toEqual(["idle:ready", "talking:failed", "improving:pending"]);
+    broken = false; await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    expect(states(await runTo(null, "done"))).toEqual(["idle:ready", "talking:ready", "improving:pending"]); expect(await mouthDiffers()).toBe(true);
+  });
+
+  test("a real refusal of the drawn mouths by the art check closes the job but leaves the checked idle pack installed", async () => {
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => noFace }));
+    __setPackDepsForTests({ ...okChecks(f), checkArt: async (_id, _actor, assets) => (assets.some((a) => a.label.startsWith("The mouth shapes")) ? { ok: false, reasons: ["That picture is not allowed."], unavailable: false, definite: true } : { ok: true, reasons: [], unavailable: false, definite: false }) });
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    const rec = await runTo(null, "failed");
+    expect(rec.closed).toBe(true); expect(rec.stages.talking.status).toBe("failed"); expect(instantInstalled(id)).toBe(true); expect(readCompanionPack(id)).not.toBeNull(); expect(await mouthDiffers()).toBe(false);
+  });
+
+  test("Improving keeps the chips honest: after Make higher quality starts, idle and talking stay ready and improving works", async () => {
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => noFace })); __setPackDepsForTests({ ...okChecks(f), readiness: async () => null });
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" }); await runTo(null, "done");
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo" });
+    const rec = await runTo(null, "waiting_approval");
+    expect(states(rec)).toEqual(["idle:ready", "talking:ready", "improving:working"]); expect(publicPackJob(rec).progress[2]).toMatchObject({ why: "waiting_for_you" });
+    expect(publicPackJob(rec).states[0]).toMatchObject({ key: "idle", status: "ready" });
   });
 });

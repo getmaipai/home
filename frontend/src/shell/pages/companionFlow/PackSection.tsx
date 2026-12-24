@@ -12,11 +12,13 @@ import { api, ApiError, request, type CompanionPackJob, type CompanionPackStageN
 import { useMakingAvailability } from "@/apps/chat/useMakingAvailability";
 import { flowErrorText } from "@/shell/pages/companionFlow/errors";
 import { usePackSpeech } from "@/shell/companionPack";
+import { PackStageChips, type PackView } from "@/shell/pages/companionFlow/PackStageChips";
 import { packHasMouthShapes, packSampleLine, speakPackSample, type SampleHandle } from "@/lib/packSample";
 
 const stageWord = (name: string | null): string => {
   switch (name as CompanionPackStageName | null) {
     case "instant": return i18n._({ id: "Making a quick preview", message: "Making a quick preview" });
+    case "talking": return i18n._({ id: "Making it talk...", message: "Making it talk..." });
     case "source": return i18n._({ id: "Making the picture", message: "Making the picture" });
     case "clips": return i18n._({ id: "Making the clips", message: "Making the clips" });
     case "track": return i18n._({ id: "Tracking the head", message: "Tracking the head" });
@@ -30,7 +32,7 @@ const stageWord = (name: string | null): string => {
 };
 /** The final preview: the idle loop, and when the pack has mouth shapes a Hear it button that speaks one fixed line in the companion's own voice
  * through the ordinary reply voice, so the mouth follows the same cues the chat uses. It sits inside the approval the pack maker already gates. */
-function PackPreview({ companionId, pack, baseUrl }: { companionId: string; pack: CompanionPackData; baseUrl: string }) {
+function PackPreview({ companionId, pack, baseUrl, showHear = true }: { companionId: string; pack: CompanionPackData; baseUrl: string; showHear?: boolean }) {
   const shapes = packHasMouthShapes(pack);
   const companion = useQuery({ queryKey: ["companions", companionId, "pack-sample-voice"], queryFn: () => api.companion(companionId), enabled: shapes, retry: false, staleTime: 60_000 });
   const [speaking, setSpeaking] = useState(false);
@@ -46,7 +48,7 @@ function PackPreview({ companionId, pack, baseUrl }: { companionId: string; pack
   return (
     <>
       <CompanionPackPlayer pack={pack} baseUrl={baseUrl} state={speaking ? "speak" : "idle"} tier="auto" {...(speaking && speech ? { speech } : {})} />
-      {shapes ? <div><Button variant="outline" shape="pill" disabled={speaking || companion.isPending} onClick={hear}>{i18n._({ id: "Hear it", message: "Hear it" })}</Button></div> : null}
+      {shapes && showHear ? <div><Button variant="outline" shape="pill" disabled={speaking || companion.isPending} onClick={hear}>{i18n._({ id: "Hear it", message: "Hear it" })}</Button></div> : null}
     </>
   );
 }
@@ -85,8 +87,12 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
   });
   const job = query.data ?? null;
   const quickDone = job?.status === "done" && job.mode === "preview";
-  const previewUrl = (job?.status === "waiting_approval" && job.waiting_for === "C") || quickDone ? job?.preview?.pack_json_url ?? null : null;
-  const manifest = useQuery({ queryKey: ["pack-preview", previewUrl, quickDone ? job?.job : null], queryFn: () => request<Record<string, unknown>>(previewUrl!), enabled: previewUrl !== null, retry: false });
+  // COMP-23: the installed pack is playable as soon as the idle stage finishes, while the later stages still work.
+  const chips = job?.progress ?? [];
+  const installedNow = job?.preview?.installed === true && (job.mode === "preview" || job.instant_installed === true);
+  const previewUrl = (job?.status === "waiting_approval" && job.waiting_for === "C") || quickDone || installedNow ? job?.preview?.pack_json_url ?? null : null;
+  const [view, setView] = useState<PackView>("idle");
+  const manifest = useQuery({ queryKey: ["pack-preview", previewUrl, quickDone || installedNow ? job?.job : null, chips.map((c) => c.state).join(",")], queryFn: () => request<Record<string, unknown>>(previewUrl!), enabled: previewUrl !== null, retry: false });
   const apply = (next: CompanionPackJob) => client.setQueryData(packKey(companionId), next);
   const act = async (run: () => Promise<CompanionPackJob>) => {
     setError(""); setBusy(true);
@@ -96,7 +102,7 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
   const blocked = pictures.disabled || clips.disabled;
   const make = (restart: boolean) => { if (stillId) void act(() => api.startCompanionPackJob(companionId, { still_id: stillId, restart })); };
   // The quick preview: made by code in seconds, no model, so it needs neither the picture nor the video engine.
-  const preview = (restart: boolean) => { if (stillId) void act(() => api.startCompanionPackJob(companionId, { still_id: stillId, restart, mode: "preview" })); };
+  const preview = (restart: boolean, treatAs?: "photo_human" | "stylised") => { if (stillId) void act(() => api.startCompanionPackJob(companionId, { still_id: stillId, restart, mode: "preview", ...(treatAs ? { treat_as: treatAs } : {}) })); };
   // One button elsewhere (Bring it to life) has already asked for this: start once, only when nothing exists yet and the engines are ready.
   const autoStarted = useRef(false);
   useEffect(() => {
@@ -109,6 +115,8 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
   const waiting = job?.status === "waiting_approval" ? job.waiting_for : null;
   const percent = job ? packPercent(job) : 0;
   const problem = error || (job?.status === "failed" ? (job.error ?? i18n._({ id: "The talking character could not be made. Try again.", message: "The talking character could not be made. Try again." })) : "");
+  const chipsBlock = chips.length > 0 && job ? <PackStageChips job={job} view={view} onView={setView} onTreat={(next) => preview(true, next)} busy={busy} /> : null;
+  const playerBlock = job && installedNow && manifest.data ? <PackPreview companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview!.pack_url_base} showHear={chips.length === 0 || view !== "idle"} /> : null;
   const previewKept = job?.status === "failed" && job.mode !== "preview" && job.instant_installed === true;
 
   return (
@@ -124,12 +132,16 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
         </>
       ) : quickRunning ? (
         <div role="status" className="flex flex-col gap-2">
-          <p className="text-body text-foreground">{previewLine(job)}</p>
-          <Progress mode="determinate" value={previewPercent(job)} label={i18n._({ id: "Making a quick preview", message: "Making a quick preview" })} />
+          {chips.length === 0 || chips[0]?.state === "working" ? <p className="text-body text-foreground">{previewLine(job)}</p> : null}
+          {chips.length === 0 || chips[0]?.state === "working" ? <Progress mode="determinate" value={previewPercent(job)} label={i18n._({ id: "Making a quick preview", message: "Making a quick preview" })} /> : null}
+          {chipsBlock}
+          {playerBlock}
           <Button variant="outline" shape="pill" disabled={busy} onClick={() => void act(() => api.cancelCompanionPackJob(companionId))}>{i18n._({ id: "Stop", message: "Stop" })}</Button>
         </div>
       ) : job.status === "running" ? (
         <div role="status" className="flex flex-col gap-2">
+          {chipsBlock}
+          {playerBlock}
           <p className="text-body text-foreground">{`${stageWord(job.stage)}... ${percent}%`}</p>
           <Progress mode="determinate" value={percent} label={stageWord(job.stage)} />
           {job.stages.find((s) => s.status === "waiting")?.reasons[0] ? <p className="text-body text-muted-foreground">{job.stages.find((s) => s.status === "waiting")!.reasons[0]}</p> : null}
@@ -160,13 +172,16 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
         </div>
       ) : job.status === "failed" ? (
         <div className="flex flex-col gap-3">
+          {chipsBlock}
+          {playerBlock}
           {previewKept ? <p role="status" className="text-body text-muted-foreground">{i18n._({ id: "Your quick preview is still installed and works in the chat pane.", message: "Your quick preview is still installed and works in the chat pane." })}</p> : null}
           <div><Button variant="outline" shape="pill" disabled={busy || (job.mode !== "preview" && blocked)} title={reason ?? undefined} onClick={() => (job.mode === "preview" ? preview(false) : make(job.resumable !== true))}>{i18n._({ id: "Try again", message: "Try again" })}</Button></div>
         </div>
       ) : quickDone ? (
         <div className="flex flex-col gap-3">
           <p className="text-body text-foreground">{i18n._({ id: "Your quick preview is ready and installed. Watch it move, and press Hear it to see its mouth follow a spoken line.", message: "Your quick preview is ready and installed. Watch it move, and press Hear it to see its mouth follow a spoken line." })}</p>
-          {job.preview && manifest.data ? <PackPreview companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview.pack_url_base} /> : null}
+          {chipsBlock}
+          {playerBlock ?? (job.preview && manifest.data ? <PackPreview companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview.pack_url_base} /> : null)}
           {manifest.isError ? <p role="status" className="text-body text-muted-foreground">{i18n._({ id: "The finished character could not be shown yet. Wait a moment and reload this page.", message: "The finished character could not be shown yet. Wait a moment and reload this page." })}</p> : null}
           <div className="flex flex-wrap gap-3">
             <Button shape="pill" disabled={busy || blocked} aria-describedby={reason ? reasonId : undefined} title={reason ?? undefined} onClick={() => make(false)}>{i18n._({ id: "Make higher quality", message: "Make higher quality" })}</Button>

@@ -4,7 +4,7 @@
 // packs use): slots 0..7 are the letters A..H, slots from `base` are the baked in-betweens of every ordered pair of letters.
 import sharp from "sharp";
 import { deflateSync } from "node:zlib";
-import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
@@ -92,8 +92,13 @@ export interface ClipFile { name: string; mp4: Uint8Array; transforms: Affine[];
 export interface FormatInput {
   id: string; name: string; kind: "photo" | "stylised"; created: string;
   rest: Uint8Array; /** RGBA PNG, already 480x480 */
-  letters: Record<Letter, Uint8Array>; /** RGBA PNG per letter, 480x480 */
+  /** RGBA PNG per letter, 480x480. Absent: every shape is the rest mouth (the idle stage; a photo human or a character with no mouth never gets drawn shapes). */
+  letters?: Record<Letter, Uint8Array>;
   mouthBox: Box; mp4: Uint8Array; transforms: Affine[]; fps?: number; frames: number;
+  /** COMP-23: the speak state's own clip (the idle loop plus a gentle nod or pulse). Absent: the speak state plays the idle loop. */
+  speak?: { mp4: Uint8Array; transforms: Affine[] };
+  /** Which stage wrote this pack and how the character speaks, kept in build-report.json (the pack spec's provenance has no room for it). */
+  stage?: "idle" | "talking"; cue?: "mouth" | "nod" | "pulse";
   dir: string;
 }
 export interface FormatResult { bytes: number; files: string[]; notes: string[]; atlasSlots: number }
@@ -107,17 +112,13 @@ const walkSize = (dir: string): number => { let total = 0; for (const e of readd
 
 export async function writeInstantPack(input: FormatInput): Promise<FormatResult> {
   const { dir } = input, fps = input.fps ?? IDLE_FPS, notes: string[] = [];
-  for (const sub of ["clips", "mouth/calm", "emotion"]) mkdirSync(join(dir, sub), { recursive: true });
+  for (const sub of ["clips", "emotion"]) mkdirSync(join(dir, sub), { recursive: true });
   writeFileSync(join(dir, "rest.webp"), await sharp(input.rest).ensureAlpha().webp({ lossless: true }).toBuffer());
-
-  // Mouth tile atlas: crop each letter picture to the tile, then bake the in-betweens.
-  const tile = mouthTileOf(input.mouthBox), [bx, by, tw, th] = tile.box, tiles = {} as Record<Letter, Uint8Array>;
-  for (const l of LETTERS) tiles[l] = new Uint8Array(await sharp(input.letters[l]).ensureAlpha().extract({ left: bx, top: by, width: tw, height: th }).raw().toBuffer());
-  const atlas = buildAtlas(tiles, tw, th);
-  writeFileSync(join(dir, "mouth/calm/atlas.webp"), await raw(atlas.data, atlas.width, atlas.height).webp({ quality: 92, alphaQuality: 100, effort: 2 }).toBuffer());
-  const body = new Uint8Array(await sharp(input.rest).ensureAlpha().extract({ left: bx, top: by, width: tw, height: th }).extractChannel(3).raw().toBuffer());
-  writeFileSync(join(dir, "mouth/calm/alpha.webp"), await raw(mouthMask(tw, th, body), tw, th).webp({ lossless: true }).toBuffer());
-  writeFileSync(join(dir, "mouth/calm/meta.json"), JSON.stringify({ tw, th, cols: ATLAS_COLS, box: [bx, by, tw, th], letters: "ABCDEFGH", ts: MORPH_TS, base: 8 }));
+  // The pack spec requires a mouth layer. Without drawn shapes (the idle stage; a photo human; a character with no mouth) all eight shapes are the rest picture's own
+  // mouth, so nothing moves there and the character speaks with the nod or pulse in its speak clip.
+  const restLetters = Object.fromEntries(LETTERS.map((l) => [l, input.rest])) as Record<Letter, Uint8Array>;
+  const atlasSlots = await writeMouthFiles(dir, input.rest, input.letters ?? restLetters, input.mouthBox);
+  if (!input.letters) notes.push("mouth layer: the rest mouth in every shape (no drawn mouth shapes, so the mouth does not move)");
 
   // Expression layer: the spec requires one, and the instant pack has no expression pictures, so every kind is a no-op (zero flow, transparent patch).
   const region: [number, number, number, number] = [0, 0, 16, 16];
@@ -132,8 +133,9 @@ export async function writeInstantPack(input: FormatInput): Promise<FormatResult
   const displacement = input.transforms.map(() => 0);
   for (const { state, names } of CLIP_PLAN) {
     states[state] = names.map((name) => {
-      writeFileSync(join(dir, "clips", `${name}.mp4`), input.mp4);
-      writeFileSync(join(dir, "clips", `${name}.track.json`), JSON.stringify({ fps, frames: input.frames, res: displacement, m: input.transforms }));
+      const own = state === "speak" && input.speak ? input.speak : { mp4: input.mp4, transforms: input.transforms };
+      writeFileSync(join(dir, "clips", `${name}.mp4`), own.mp4);
+      writeFileSync(join(dir, "clips", `${name}.track.json`), JSON.stringify({ fps, frames: input.frames, res: displacement, m: own.transforms }));
       return { id: `${input.id}-${name}`, file: `clips/${name}.mp4`, fps, frames: input.frames, rest: { first: 0, last: input.frames - 1 }, track: displacement, trackFile: `clips/${name}.track.json`, encoding: "stacked-alpha-h264" };
     });
   }
@@ -141,7 +143,7 @@ export async function writeInstantPack(input: FormatInput): Promise<FormatResult
   const b = input.mouthBox;
   const pack: Record<string, unknown> = {
     version: 1, id: input.id, name: input.name, source: { x0: 0, size: PACK_TILE }, tile: { desktop: PACK_TILE }, states,
-    mouth: { letters: { A: 0, B: 1, C: 2, D: 3, E: 4, F: 5, G: 6, H: 7, wide: 8 }, anchor: { x: b.x / PACK_TILE, y: b.y / PACK_TILE, w: b.w / PACK_TILE, h: b.h / PACK_TILE }, calm: { dir: "mouth/calm" } },
+    mouth: mouthManifest(b),
     emotion: { dir: "emotion", kinds: [...EMOTION_KINDS], flowEncoding: "int16-deflate" },
     rest: "rest.webp",
     life: { nod: 1, brow: 1, gazeL: 1, gazeR: 1, gazeU: 1, eyeWide: 1, eyeSquint: 1, eyeClosed: 1, eyeHalf: 1, mCorner: 1, mAsymL: 1, mAsymR: 1, mUpper: 1, mPress: 1, mNostril: 1, mWrinkle: 1, smile: 1, mBrow: 1 },
@@ -152,7 +154,39 @@ export async function writeInstantPack(input: FormatInput): Promise<FormatResult
   const total = Math.min(DESKTOP_BUDGET, walkSize(dir) + 64);
   (pack.budget as { bytes: number }).bytes = total;
   writeFileSync(join(dir, "pack.json"), JSON.stringify(pack));
-  writeFileSync(join(dir, "build-report.json"), JSON.stringify({ instant: true, notes }));
+  writeFileSync(join(dir, "build-report.json"), JSON.stringify({ instant: true, stage: input.stage ?? (input.letters ? "talking" : "idle"), cue: input.cue ?? (input.letters ? "mouth" : null), notes }));
   const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name).slice(dir.length + 1));
-  return { bytes: walkSize(dir), files, notes, atlasSlots: atlas.slots };
+  return { bytes: walkSize(dir), files, notes, atlasSlots };
+}
+
+const mouthManifest = (b: Box) => ({ letters: { A: 0, B: 1, C: 2, D: 3, E: 4, F: 5, G: 6, H: 7, wide: 8 }, anchor: { x: b.x / PACK_TILE, y: b.y / PACK_TILE, w: b.w / PACK_TILE, h: b.h / PACK_TILE }, calm: { dir: "mouth/calm" } });
+
+/** The mouth tile atlas, its blend mask and its meta, under `mouth/calm`. Returns the number of atlas slots. */
+async function writeMouthFiles(dir: string, rest: Uint8Array, letters: Record<Letter, Uint8Array>, mouthBox: Box): Promise<number> {
+  mkdirSync(join(dir, "mouth/calm"), { recursive: true });
+  const tile = mouthTileOf(mouthBox), [bx, by, tw, th] = tile.box, tiles = {} as Record<Letter, Uint8Array>;
+  for (const l of LETTERS) tiles[l] = new Uint8Array(await sharp(letters[l]).ensureAlpha().extract({ left: bx, top: by, width: tw, height: th }).raw().toBuffer());
+  const atlas = buildAtlas(tiles, tw, th);
+  writeFileSync(join(dir, "mouth/calm/atlas.webp"), await raw(atlas.data, atlas.width, atlas.height).webp({ quality: 92, alphaQuality: 100, effort: 2 }).toBuffer());
+  const body = new Uint8Array(await sharp(rest).ensureAlpha().extract({ left: bx, top: by, width: tw, height: th }).extractChannel(3).raw().toBuffer());
+  writeFileSync(join(dir, "mouth/calm/alpha.webp"), await raw(mouthMask(tw, th, body), tw, th).webp({ lossless: true }).toBuffer());
+  writeFileSync(join(dir, "mouth/calm/meta.json"), JSON.stringify({ tw, th, cols: ATLAS_COLS, box: [bx, by, tw, th], letters: "ABCDEFGH", ts: MORPH_TS, base: 8 }));
+  return atlas.slots;
+}
+
+/**
+ * COMP-23, the talking stage: adds the drawn mouth layer to an idle-stage pack folder (everything else, the clips and their tracks, stays byte for byte).
+ * The pack's budget is set again for the new total. The folder is a copy the caller made; it is not installed here.
+ */
+export async function addMouthLayer(dir: string, input: { rest: Uint8Array; letters: Record<Letter, Uint8Array>; mouthBox: Box }): Promise<{ atlasSlots: number; bytes: number }> {
+  const atlasSlots = await writeMouthFiles(dir, input.rest, input.letters, input.mouthBox);
+  const path = join(dir, "pack.json"), pack = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown> & { budget: { bytes: number } };
+  pack.mouth = mouthManifest(input.mouthBox);
+  writeFileSync(path, JSON.stringify(pack));
+  pack.budget.bytes = Math.min(DESKTOP_BUDGET, walkSize(dir) + 64);
+  writeFileSync(path, JSON.stringify(pack));
+  const reportPath = join(dir, "build-report.json");
+  let report: Record<string, unknown> = {}; try { report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown>; } catch { /* a fresh report */ }
+  writeFileSync(reportPath, JSON.stringify({ ...report, instant: true, stage: "talking", cue: "mouth" }));
+  return { atlasSlots, bytes: walkSize(dir) };
 }

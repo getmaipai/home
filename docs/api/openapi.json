@@ -134299,6 +134299,14 @@
                     ],
                     "description": "preview: make the quick preview pack only, by code in seconds with no Stack call. full (default): the whole pack; on a finished preview it upgrades the installed preview and keeps it if a later step fails."
                   },
+                  "treat_as": {
+                    "type": "string",
+                    "enum": [
+                      "photo_human",
+                      "stylised"
+                    ],
+                    "description": "Corrects what the picture is taken for. By default the face check decides (landmarks mean a photo of a person, no face means stylised); this overrides it either way."
+                  },
                   "box": {
                     "type": "array",
                     "items": {
@@ -134542,6 +134550,147 @@
                         "type": "string"
                       }
                     },
+                    "treat_as": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "photo_human",
+                        "stylised",
+                        null
+                      ],
+                      "description": "The person's correction of what the picture is, or null."
+                    },
+                    "character": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "treatment": {
+                          "type": "string",
+                          "enum": [
+                            "photo_human",
+                            "stylised"
+                          ]
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "treatment",
+                        "source",
+                        "reason"
+                      ],
+                      "description": "What the picture was taken for and why."
+                    },
+                    "progress": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "idle",
+                              "talking",
+                              "improving"
+                            ]
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "working",
+                              "ready",
+                              "failed",
+                              "unavailable"
+                            ]
+                          },
+                          "viewable": {
+                            "type": "boolean"
+                          },
+                          "progress": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "why": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "detail": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "cue": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "mouth",
+                              "nod",
+                              "pulse",
+                              null
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "state",
+                          "viewable",
+                          "progress",
+                          "why",
+                          "detail",
+                          "cue"
+                        ]
+                      },
+                      "description": "The build chips in order: Idle ready, Talking ready, Improving."
+                    },
+                    "states": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "enum": [
+                              "idle",
+                              "thinking",
+                              "listening",
+                              "speaking",
+                              "happy",
+                              "surprised"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ready",
+                              "making",
+                              "failed",
+                              "not-made"
+                            ]
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "procedural",
+                              "video"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "status",
+                          "source"
+                        ]
+                      },
+                      "description": "One entry per pack state with what its clip is today."
+                    },
                     "stages": {
                       "type": "array",
                       "items": {
@@ -134610,6 +134759,10 @@
                     "instant_installed",
                     "estimate_seconds",
                     "remaining_seconds",
+                    "treat_as",
+                    "character",
+                    "progress",
+                    "states",
                     "stages"
                   ]
                 }
@@ -134875,6 +135028,147 @@
                         "type": "string"
                       }
                     },
+                    "treat_as": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "photo_human",
+                        "stylised",
+                        null
+                      ],
+                      "description": "The person's correction of what the picture is, or null."
+                    },
+                    "character": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "treatment": {
+                          "type": "string",
+                          "enum": [
+                            "photo_human",
+                            "stylised"
+                          ]
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "treatment",
+                        "source",
+                        "reason"
+                      ],
+                      "description": "What the picture was taken for and why."
+                    },
+                    "progress": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "idle",
+                              "talking",
+                              "improving"
+                            ]
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "working",
+                              "ready",
+                              "failed",
+                              "unavailable"
+                            ]
+                          },
+                          "viewable": {
+                            "type": "boolean"
+                          },
+                          "progress": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "why": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "detail": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "cue": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "mouth",
+                              "nod",
+                              "pulse",
+                              null
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "state",
+                          "viewable",
+                          "progress",
+                          "why",
+                          "detail",
+                          "cue"
+                        ]
+                      },
+                      "description": "The build chips in order: Idle ready, Talking ready, Improving."
+                    },
+                    "states": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "enum": [
+                              "idle",
+                              "thinking",
+                              "listening",
+                              "speaking",
+                              "happy",
+                              "surprised"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ready",
+                              "making",
+                              "failed",
+                              "not-made"
+                            ]
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "procedural",
+                              "video"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "status",
+                          "source"
+                        ]
+                      },
+                      "description": "One entry per pack state with what its clip is today."
+                    },
                     "stages": {
                       "type": "array",
                       "items": {
@@ -134943,6 +135237,10 @@
                     "instant_installed",
                     "estimate_seconds",
                     "remaining_seconds",
+                    "treat_as",
+                    "character",
+                    "progress",
+                    "states",
                     "stages"
                   ]
                 }
@@ -135202,6 +135500,147 @@
                         "type": "string"
                       }
                     },
+                    "treat_as": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "photo_human",
+                        "stylised",
+                        null
+                      ],
+                      "description": "The person's correction of what the picture is, or null."
+                    },
+                    "character": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "treatment": {
+                          "type": "string",
+                          "enum": [
+                            "photo_human",
+                            "stylised"
+                          ]
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "treatment",
+                        "source",
+                        "reason"
+                      ],
+                      "description": "What the picture was taken for and why."
+                    },
+                    "progress": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "idle",
+                              "talking",
+                              "improving"
+                            ]
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "working",
+                              "ready",
+                              "failed",
+                              "unavailable"
+                            ]
+                          },
+                          "viewable": {
+                            "type": "boolean"
+                          },
+                          "progress": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "why": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "detail": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "cue": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "mouth",
+                              "nod",
+                              "pulse",
+                              null
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "state",
+                          "viewable",
+                          "progress",
+                          "why",
+                          "detail",
+                          "cue"
+                        ]
+                      },
+                      "description": "The build chips in order: Idle ready, Talking ready, Improving."
+                    },
+                    "states": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "enum": [
+                              "idle",
+                              "thinking",
+                              "listening",
+                              "speaking",
+                              "happy",
+                              "surprised"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ready",
+                              "making",
+                              "failed",
+                              "not-made"
+                            ]
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "procedural",
+                              "video"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "status",
+                          "source"
+                        ]
+                      },
+                      "description": "One entry per pack state with what its clip is today."
+                    },
                     "stages": {
                       "type": "array",
                       "items": {
@@ -135270,6 +135709,10 @@
                     "instant_installed",
                     "estimate_seconds",
                     "remaining_seconds",
+                    "treat_as",
+                    "character",
+                    "progress",
+                    "states",
                     "stages"
                   ]
                 }
@@ -135527,6 +135970,147 @@
                         "type": "string"
                       }
                     },
+                    "treat_as": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "photo_human",
+                        "stylised",
+                        null
+                      ],
+                      "description": "The person's correction of what the picture is, or null."
+                    },
+                    "character": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "treatment": {
+                          "type": "string",
+                          "enum": [
+                            "photo_human",
+                            "stylised"
+                          ]
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "treatment",
+                        "source",
+                        "reason"
+                      ],
+                      "description": "What the picture was taken for and why."
+                    },
+                    "progress": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "idle",
+                              "talking",
+                              "improving"
+                            ]
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "working",
+                              "ready",
+                              "failed",
+                              "unavailable"
+                            ]
+                          },
+                          "viewable": {
+                            "type": "boolean"
+                          },
+                          "progress": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "why": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "detail": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "cue": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "mouth",
+                              "nod",
+                              "pulse",
+                              null
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "state",
+                          "viewable",
+                          "progress",
+                          "why",
+                          "detail",
+                          "cue"
+                        ]
+                      },
+                      "description": "The build chips in order: Idle ready, Talking ready, Improving."
+                    },
+                    "states": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "enum": [
+                              "idle",
+                              "thinking",
+                              "listening",
+                              "speaking",
+                              "happy",
+                              "surprised"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ready",
+                              "making",
+                              "failed",
+                              "not-made"
+                            ]
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "procedural",
+                              "video"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "status",
+                          "source"
+                        ]
+                      },
+                      "description": "One entry per pack state with what its clip is today."
+                    },
                     "stages": {
                       "type": "array",
                       "items": {
@@ -135595,6 +136179,10 @@
                     "instant_installed",
                     "estimate_seconds",
                     "remaining_seconds",
+                    "treat_as",
+                    "character",
+                    "progress",
+                    "states",
                     "stages"
                   ]
                 }

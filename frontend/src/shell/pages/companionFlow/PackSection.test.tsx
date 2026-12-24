@@ -226,3 +226,55 @@ test("the spoken line is fixed text from the catalog: a translated catalog chang
     expect(spoken).toEqual([{ line: "Hola, así sueno yo.", voice: undefined }]);
   } finally { i18n.activate(before); }
 });
+
+// ---------------------------------------------------------------- COMP-23: the stage chips (Idle ready, Talking ready, Improving)
+
+type Chip = NonNullable<CompanionPackJob["progress"]>[number];
+const chip = (id: Chip["id"], state: Chip["state"], extra: Partial<Chip> = {}): Chip => ({ id, state, viewable: false, progress: null, why: null, detail: null, cue: null, ...extra });
+const staged = (chips: Chip[], extra: Partial<CompanionPackJob> = {}) => quick({ instant_installed: true, preview: installedPreview, character: { treatment: "stylised", source: "no_face", reason: "x" }, progress: chips, ...extra });
+const MOUTHS = { name: "frog", mouth: { calm: { dir: "mouth/calm" } } };
+
+test("the chips show in order with plain labels, idle is playable as soon as it is ready while talking is still being made", async () => {
+  withManifest(MOUTHS); api.companion = async () => ({ voice_value: "" }) as never;
+  const { view } = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "working", { viewable: true, progress: 40 }), chip("improving", "pending", { why: "not_started" })]));
+  await view.findByText("Idle ready"); view.getByText("Making it talk..."); view.getByText("Improving: not started");
+  const group = view.getByRole("group", { name: "Build stages" }); expect(group.textContent).toBe("Idle readyMaking it talk...Improving: not started");
+  expect((await view.findByTestId("pack-player")).getAttribute("data-state")).toBe("idle"); // idle plays now
+  expect(view.queryByText("Hear it")).toBeNull(); // viewing the idle stage: nothing to listen to yet
+  expect(view.getByRole("progressbar")).toBeTruthy(); view.getByText("Choose Make higher quality to start this step. The idle loop and talking keep working meanwhile.");
+  fireEvent.click(view.getByText("Making it talk...")); // look at the talking stage
+  await waitFor(() => expect(btn(view, "Hear it").disabled).toBe(false));
+});
+
+test("each state says what to do: not available yet, no mouth, failed with the earlier stage kept", async () => {
+  withManifest(MOUTHS);
+  const a = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "unavailable", { viewable: true, why: "no_lip_sync", cue: "nod" }), chip("improving", "pending", { why: "not_started" })], { status: "done", stage: null, character: { treatment: "photo_human", source: "landmarks", reason: "x" } }));
+  await a.view.findByText("Making it talk: not available yet"); a.view.getByText("Real lip sync for a photo of a person is not available yet. It nods gently while it speaks.");
+  a.view.getByText("Treated as a photo of a person: it breathes, blinks and nods while it speaks."); cleanup();
+  const b = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "ready", { viewable: true, why: "no_mouth_pulse", cue: "pulse" }), chip("improving", "pending")], { status: "done", stage: null }));
+  await b.view.findByText("Talking ready"); b.view.getByText(/No mouth was found on this character, so it speaks with a gentle pulse/); cleanup();
+  const c = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "failed", { viewable: true, detail: "The mouth shapes did not come out. Try again.", why: "kept_earlier" }), chip("improving", "pending")], { status: "failed", stage: "talking", error: "The mouth shapes did not come out. Try again." }));
+  await c.view.findByText("Talking failed"); c.view.getByText("The mouth shapes did not come out. Try again. The idle loop is still installed. Choose Try again to continue from here.");
+  expect((await c.view.findByTestId("pack-player")).getAttribute("data-state")).toBe("idle"); // the idle stage still plays after a later failure
+  fireEvent.click(btn(c.view, "Try again")); await waitFor(() => expect(c.calls.start).toEqual([{ still_id: "v-1", restart: false, mode: "preview" }]));
+});
+
+test("a chip that is not ready cannot be selected, and a ready one can", async () => {
+  withManifest(MOUTHS);
+  const { view } = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "pending"), chip("improving", "pending")], { status: "running" }));
+  await view.findByText("Idle ready");
+  expect(view.getByText("Idle ready").closest("[role=button]")).not.toBeNull(); expect(view.getByText("Talking: waiting").closest("[role=button]")).toBeNull();
+});
+
+test("Treat as corrects a wrong call: it starts the preview again with the override", async () => {
+  withManifest(MOUTHS);
+  const { view, calls } = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "ready", { viewable: true }), chip("improving", "pending")], { status: "done", stage: null }));
+  fireEvent.click(await waitFor(() => btn(view, "Treat as a photo of a person")));
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: true, mode: "preview", treat_as: "photo_human" }]));
+});
+
+test("a job from a Home without chips still renders (empty {} reply) with no chips and no crash", async () => {
+  withManifest({});
+  const { view } = open(quick({ status: "done", stage: null, remaining_seconds: null, instant_installed: true, preview: installedPreview }));
+  await view.findByTestId("pack-player"); expect(view.queryByTestId("pack-stage-chips")).toBeNull();
+});

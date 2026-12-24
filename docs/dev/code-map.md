@@ -508,6 +508,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/companionFlow/DraggablePicture.tsx` | DraggablePicture |
 | `frontend/src/shell/pages/companionFlow/KeyframeEditor.tsx` | KeyframeEditor |
 | `frontend/src/shell/pages/companionFlow/PackSection.tsx` | previewLine, previewPercent, packPercent, PackSection |
+| `frontend/src/shell/pages/companionFlow/PackStageChips.tsx` | chipLabel, chipLine, PackStageChips |
 | `frontend/src/shell/pages/companionFlow/PersonalityHistory.tsx` | PersonalityHistory |
 | `frontend/src/shell/pages/companionFlow/PreviewControls.tsx` | DEFAULT_FRAME, PreviewControls |
 | `frontend/src/shell/pages/companionFlow/SpeechFlavorPicker.tsx` | SPEECH_FLAVOR_DEFAULT, isSpeechFlavor, SpeechFlavorPicker |
@@ -875,9 +876,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionRig/idle.ts` | createIdleRenderer, idleTransforms, encodeStackedAlpha |
 | `backend/src/lib/companionRig/instantPack.ts` | INSTANT_SECONDS, INSTANT_FPS, InstantPackError, INSTANT_NO_FACE_LINE, INSTANT_NO_PICTURE_LINE, makeInstantPack |
 | `backend/src/lib/companionRig/instantPackFormat.ts` | LETTERS, PACK_TILE, IDLE_FPS, EMOTION_KINDS, DESKTOP_BUDGET, MORPH_TS |
+| `backend/src/lib/companionRig/lipSync.ts` | lipSyncProvider, registerLipSyncProvider |
+| `backend/src/lib/companionRig/packStages.ts` | REASON_LANDMARKS, REASON_NO_FACE, REASON_OVERRIDE_PHOTO, REASON_OVERRIDE_STYLISED, REASON_ASKED_PHOTO, REASON_ASKED_STYLISED |
 | `backend/src/lib/companionRig/pauseBackoff.ts` | PACK_PAUSE_BACKOFF_S, PACK_PAUSE_BUDGET_S |
 | `backend/src/lib/companionRig/rig.ts` | fitMouthCurve, cutoutRaw, buildRig |
 | `backend/src/lib/companionRig/shapes.ts` | drawMouthShapes |
+| `backend/src/lib/companionRig/speakMotion.ts` | idleFrameSize, speakMotionAt, warpSpeakFrame, speakTransformsFor |
 | `backend/src/lib/companionRig/visemes.ts` | letterForPhone, visemesFromTimings, visemesFromAudio, visemesFor |
 | `backend/src/lib/companionSpeechStyle.ts` | speechStyleForCompanion |
 | `backend/src/lib/companionStandingWork.ts` | companionStandingWork |

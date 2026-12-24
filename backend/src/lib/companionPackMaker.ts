@@ -39,7 +39,10 @@ import { TALK_SHAPES, TALK_KEEP } from "@/lib/companionTalkMaker";
 import { MOUTH_SET_REFUSED, PACK_NOTE_DRAWN_MOUTH, PACK_NOTE_DRAWN_MOUTH_STYLISED, drawMouthSet, mouthStrategyFor, type MouthStrategy } from "@/lib/companionProceduralMouths";
 import { PACK_FRAME_PX, cropToPack, fitBrowBlock, packFrameOfSource, packLandmarks, packPoint, sizeOf, type Dims, type PackFrame } from "@/lib/companionPackFrame";
 import { makeDir } from "@/lib/classFolders";
-import { INSTANT_ESTIMATE_SECONDS, INSTANT_SECONDS, REAL_INSTANT_DEPS, makeInstantPack, type InstantDeps } from "@/lib/companionRig/instantPack";
+import { INSTANT_ESTIMATE_SECONDS, INSTANT_SECONDS, INSTANT_FPS, REAL_INSTANT_DEPS, makeInstantPack, makeTalkingLayer, type InstantDeps, type InstantRigInputs } from "@/lib/companionRig/instantPack";
+import { findMouthAndEyesWaiting, landmarksFromOps, visionFromRole, type LandmarkAnswer } from "@/lib/companionRig/autoInputs";
+import { stageChips, stateList, type Classification, type SpeechCue, type Treatment } from "@/lib/companionRig/packStages";
+import { lipSyncProvider } from "@/lib/companionRig/lipSync";
 import { MAKER_NAME as INSTANT_MAKER } from "@/lib/companionRig/instantPackFormat";
 
 // ---------------------------------------------------------------- lines (what went wrong, then what to do)
@@ -253,7 +256,7 @@ export function __setPackDepsForTests(value: Partial<PackDeps> | null): void { d
 
 // ---------------------------------------------------------------- state
 
-export const PACK_STAGES = ["instant", "source", "clips", "track", "shapes", "emotion", "assemble", "validate", "install"] as const;
+export const PACK_STAGES = ["instant", "talking", "source", "clips", "track", "shapes", "emotion", "assemble", "validate", "install"] as const;
 export type PackStage = (typeof PACK_STAGES)[number];
 export type StageStatus = "pending" | "running" | "waiting" | "done" | "failed";
 export type PackShapes = "photo" | "stylised";
@@ -288,7 +291,11 @@ export interface PackJobRecord {
   /** COMP-22: `preview` runs only the instant stage; `full` runs the rest. Older records have no mode and are `full`. */
   mode: PackMode;
   /** COMP-22: set once the instant pack is installed. A later-stage failure keeps it (nothing is wiped) and offers Try again from that stage. */
-  instant: { installed: boolean; at: string; ms: Record<string, number>; total_ms: number } | null;
+  instant: { installed: boolean; at: string; ms: Record<string, number>; total_ms: number; /** COMP-23: how the character speaks, and the rig inputs (480 frame) the talking stage draws mouths from. Older records have neither (they are mouth packs). */ cue?: SpeechCue; inputs?: InstantRigInputs } | null;
+  /** COMP-23: the person's correction of what the picture is (photo of a person or stylised); null lets the face check decide. */
+  treat_as: Treatment | null;
+  /** COMP-23: what the picture was taken for and why (set by the first stage). */
+  character: Classification | null;
   /** Plain notes on what this job left out on purpose. */
   notes: string[];
   /** Takes this job made (also tagged `pack_job` in the states file), so a closed job can remove them. */
@@ -305,7 +312,7 @@ const statePath = (id: string): string => join(jobDir(id), "state.json");
 const workDir = (id: string): string => join(jobDir(id), "work");
 
 export function readPackJob(companionId: string): PackJobRecord | null {
-  try { const parsed = JSON.parse(readFileSync(statePath(companionId), "utf8")) as PackJobRecord; if (parsed?.version !== 1) return null; parsed.actors ??= [parsed.person_id]; parsed.keyframes = (parsed.keyframes ?? []).map((k) => (typeof k === "string" ? { state: k, sha: "" } : k)); parsed.notes ??= []; parsed.mode ??= "full"; parsed.instant ??= null; if (!parsed.stages.instant) parsed.stages = { ...parsed.stages, instant: { ...blankStage(), status: "done", report: { skipped: "older job" } } }; parsed.box ??= null; parsed.face_height_px ??= null; parsed.eyes ??= null; parsed.rest_size ??= null; parsed.frame ??= null; parsed.frame_source ??= null; return parsed; } catch { return null; }
+  try { const parsed = JSON.parse(readFileSync(statePath(companionId), "utf8")) as PackJobRecord; if (parsed?.version !== 1) return null; parsed.actors ??= [parsed.person_id]; parsed.keyframes = (parsed.keyframes ?? []).map((k) => (typeof k === "string" ? { state: k, sha: "" } : k)); parsed.notes ??= []; parsed.mode ??= "full"; parsed.instant ??= null; parsed.treat_as ??= null; parsed.character ??= null; if (!parsed.stages.talking) parsed.stages = { ...parsed.stages, talking: { ...blankStage(), status: "done", report: { skipped: "older job", cue: "mouth" } } }; if (!parsed.stages.instant) parsed.stages = { ...parsed.stages, instant: { ...blankStage(), status: "done", report: { skipped: "older job" } } }; parsed.box ??= null; parsed.face_height_px ??= null; parsed.eyes ??= null; parsed.rest_size ??= null; parsed.frame ??= null; parsed.frame_source ??= null; return parsed; } catch { return null; }
 }
 /** True when the pack installed for this companion is a quick preview (so a later stage that fails must keep it). Read from the installed pack itself, so it holds after a restart or a start-over. */
 export function instantInstalled(companionId: string): boolean {
@@ -318,7 +325,7 @@ function previewRemaining(rec: PackJobRecord): number | null {
   return Math.max(0, Math.round(INSTANT_ESTIMATE_SECONDS - (Date.now() - started) / 1000));
 }
 /** The stages this job runs: a preview is the instant stage alone. */
-const activeStages = (rec: PackJobRecord): readonly PackStage[] => (rec.mode === "preview" ? ["instant"] : PACK_STAGES);
+const activeStages = (rec: PackJobRecord): readonly PackStage[] => (rec.mode === "preview" ? ["instant", "talking"] : PACK_STAGES);
 function jobState(rec: PackJobRecord): string { return rec.status === "running" ? (rec.stage && rec.stages[rec.stage]?.status === "waiting" ? "waiting" : "running") : rec.status === "waiting_approval" ? "waiting" : rec.status; }
 function save(rec: PackJobRecord): void {
   rec.updated_at = new Date().toISOString();
@@ -371,7 +378,7 @@ class PausedError extends Error {}
 
 export type StartResult = { ok: true; job: PackJobRecord; resumed: boolean } | { ok: false; status: 403 | 404 | 409 | 422 | 503; error: string };
 
-export async function startPackJob(input: { actor: PersonRow; companionId: string; stillId: string; shapes: string; restart?: boolean; mode?: PackMode; box?: number[]; face_height_px?: number; eyes?: PackEyes }): Promise<StartResult> {
+export async function startPackJob(input: { actor: PersonRow; companionId: string; stillId: string; shapes: string; restart?: boolean; mode?: PackMode; treat_as?: Treatment | null; box?: number[]; face_height_px?: number; eyes?: PackEyes }): Promise<StartResult> {
   const { actor, companionId } = input;
   if (!getHouseholdCompanion(companionId)) return { ok: false, status: 404, error: "That household companion could not be found." };
   // The picture and video age and surface gates, as the take code applies them.
@@ -402,7 +409,8 @@ export async function startPackJob(input: { actor: PersonRow; companionId: strin
     if (live.has(companionId)) return { ok: false, status: 409, error: PACK_BUSY_LINE };
     let existing = readPackJob(companionId);
     if (existing && input.restart) { await wipeAll(existing); updateJob(existing.job, { state: "cancelled", errorKind: null, waitingReason: null }); existing = null; }
-    const sameInput = existing && existing.still_id === input.stillId && existing.shapes === shapes && JSON.stringify([existing.box, existing.face_height_px, existing.eyes]) === JSON.stringify([box, faceHeight, eyes]);
+    const treatAs: Treatment | null = input.treat_as === "photo_human" || input.treat_as === "stylised" ? input.treat_as : null;
+    const sameInput = existing && existing.still_id === input.stillId && existing.shapes === shapes && JSON.stringify([existing.box, existing.face_height_px, existing.eyes, existing.treat_as ?? null]) === JSON.stringify([box, faceHeight, eyes, treatAs]);
     // COMP-22: "Make higher quality" on a finished quick preview: the same job goes on with the full stages and its installed instant pack stays until the better one replaces it.
     if (existing && sameInput && mode === "full" && existing.mode === "preview" && existing.status === "done" && existing.instant?.installed && !existing.closed) {
       existing.mode = "full"; existing.status = "running"; existing.error = null; existing.waiting_for = null; existing.resumable = false; if (!existing.actors.includes(actor.id)) existing.actors.push(actor.id);
@@ -416,7 +424,7 @@ export async function startPackJob(input: { actor: PersonRow; companionId: strin
       return { ok: true, job: existing, resumed: true };
     }
     const now = new Date().toISOString(), id = crypto.randomUUID();
-    const rec: PackJobRecord = { version: 1, job: id, companion_id: companionId, person_id: actor.id, actors: [actor.id], still_id: input.stillId, shapes, box, face_height_px: faceHeight, eyes, rest_size: restSize, frame: null, frame_source: null, status: "running", stage: null, waiting_for: null, error: null, closed: false, approvals: { A: { by: actor.id, at: now }, B: null, C: null }, stages: Object.fromEntries(PACK_STAGES.map((s) => [s, s === "instant" && mode === "full" ? { ...blankStage(), status: "done", report: { skipped: "not asked for" } } : blankStage()])) as Record<PackStage, StageRecord>, mode, instant: null, notes: [], takes: [], clips: [], keyframes: [], created_at: now, updated_at: now };
+    const rec: PackJobRecord = { version: 1, job: id, companion_id: companionId, person_id: actor.id, actors: [actor.id], still_id: input.stillId, shapes, box, face_height_px: faceHeight, eyes, rest_size: restSize, frame: null, frame_source: null, status: "running", stage: null, waiting_for: null, error: null, closed: false, approvals: { A: { by: actor.id, at: now }, B: null, C: null }, stages: Object.fromEntries(PACK_STAGES.map((s) => [s, (s === "instant" || s === "talking") && mode === "full" ? { ...blankStage(), status: "done", report: { skipped: "not asked for" } } : blankStage()])) as Record<PackStage, StageRecord>, mode, instant: null, treat_as: treatAs, character: null, notes: [], takes: [], clips: [], keyframes: [], created_at: now, updated_at: now };
     // An older record that is not running (closed, failed, done, cancelled) is replaced; its work folder goes, its installed pack stays.
     if (existing) { await wipeAll(existing); updateJob(existing.job, { state: existing.status === "done" ? "done" : "cancelled" }); }
     rmSync(jobDir(companionId), { recursive: true, force: true });
@@ -503,6 +511,8 @@ function packPreviewBlock(rec: PackJobRecord): { pack_url_base: string; pack_jso
   const base = `/api/companions/${encodeURIComponent(rec.companion_id)}`;
   if (rec.status === "done" && (rec.stages.install.status === "done" || rec.instant?.installed)) return { pack_url_base: `${base}/pack/`, pack_json_url: `${base}/pack/pack.json`, installed: true };
   if (rec.status === "waiting_approval" && rec.waiting_for === "C") return { pack_url_base: `${base}/pack-job/preview/`, pack_json_url: `${base}/pack-job/preview/pack.json`, installed: false };
+  // COMP-23: the idle stage is installed and playable while the later stages still work (or after one failed): the installed pack is what to look at.
+  if (rec.instant?.installed && instantInstalled(rec.companion_id)) return { pack_url_base: `${base}/pack/`, pack_json_url: `${base}/pack/pack.json`, installed: true };
   return null;
 }
 
@@ -529,6 +539,13 @@ export function packPreviewFile(companionId: string, rel: string): { path: strin
   return { path, type };
 }
 
+/** COMP-23: the stage chips (Idle ready, Talking ready, Improving) and the per-state list, from the job's own stage records. */
+function progress(rec: PackJobRecord) {
+  const quality = PACK_STAGES.filter((s) => s !== "instant" && s !== "talking"), done = quality.filter((s) => rec.stages[s].status === "done").length;
+  const chips = stageChips({ mode: rec.mode, status: rec.status, stage: rec.stage, waiting_for: rec.waiting_for, stages: rec.stages, instantInstalled: instantInstalled(rec.companion_id), installDone: rec.stages.install.status === "done", percent: Math.round((done / quality.length) * 100), cue: rec.instant?.cue ?? null });
+  return { progress: chips, states: stateList(chips) };
+}
+
 export function publicPackJob(rec: PackJobRecord) {
   return {
     job: rec.job, notes: rec.notes ?? [], status: rec.status, stage: rec.stage, waiting_for: rec.waiting_for, error: rec.error, interrupted: packJobInterrupted(rec), still_id: rec.still_id, shapes: rec.shapes, box: rec.box ?? null, face_height_px: rec.face_height_px ?? null, eyes: rec.eyes ?? null,
@@ -538,6 +555,7 @@ export function publicPackJob(rec: PackJobRecord) {
     preview: packPreviewBlock(rec),
     approvals: rec.approvals, resumable: rec.resumable === true,
     mode: rec.mode, instant_installed: instantInstalled(rec.companion_id), remaining_seconds: previewRemaining(rec), estimate_seconds: rec.mode === "preview" ? INSTANT_ESTIMATE_SECONDS : null,
+    treat_as: rec.treat_as ?? null, character: rec.character ?? null, ...progress(rec),
     stages: PACK_STAGES.map((name) => ({ name, status: rec.stages[name].status, reasons: rec.stages[name].reasons, report: rec.stages[name].report, stack_jobs: rec.stages[name].stack_jobs })),
   };
 }
@@ -552,7 +570,7 @@ function launch(rec: PackJobRecord, actor: PersonRow): void {
 
 interface Ctx { id: string; actor: PersonRow; run: Live; rec: PackJobRecord; stage: PackStage }
 /** What a stage writes, so a stage found running after a restart starts from clean folders. */
-const STAGE_DIRS: Partial<Record<PackStage, string[]>> = { instant: ["instant-out"], track: ["track", "staging"], shapes: ["shapes-in", "shapes-out"], emotion: ["emotion-in", "emotion-out"], assemble: ["pack-out"] };
+const STAGE_DIRS: Partial<Record<PackStage, string[]>> = { instant: ["instant-out"], talking: ["talking-out"], track: ["track", "staging"], shapes: ["shapes-in", "shapes-out"], emotion: ["emotion-in", "emotion-out"], assemble: ["pack-out"] };
 
 async function drive(companionId: string, actor: PersonRow, run: Live): Promise<void> {
   const rec = readPackJob(companionId)!;
@@ -613,7 +631,7 @@ function wipe(rec: PackJobRecord): void {
   removeOwnKeyframes(rec);
   const root = householdCompanionFolder(rec.companion_id); if (root) rmSync(join(root, ".pack-installing"), { recursive: true, force: true });
   rec.takes = []; rec.clips = []; rec.keyframes = [];
-  for (const s of PACK_STAGES) if (s !== "instant" && rec.stages[s].status === "done") rec.stages[s] = blankStage();
+  for (const s of PACK_STAGES) if (s !== "instant" && s !== "talking" && rec.stages[s].status === "done") rec.stages[s] = blankStage();
 }
 /** Removes the keyframes this job wrote, and only while they are still what it wrote. */
 function removeOwnKeyframes(rec: PackJobRecord): void {
@@ -750,7 +768,7 @@ const NO_FACE = /did not find (the face|the eyes)|no face/i;
  * the face-model routes are skipped with a note and no error line, and the preview's own mouth and expression layers go into the assembled pack.
  */
 function noFaceKeep(ctx: Ctx, error: unknown): Record<string, unknown> | null {
-  if ((ctx.stage !== "shapes" && ctx.stage !== "emotion") || ctx.rec.shapes !== "photo" || !instantInstalled(ctx.id)) return null;
+  if ((ctx.stage !== "shapes" && ctx.stage !== "emotion") || ctx.rec.shapes !== "photo" || !instantInstalled(ctx.id) || !existsSync(join(householdCompanionFolder(ctx.id)!, "pack", "mouth", "calm"))) return null; // no drawn mouths installed (a photo of a person has a nod only): nothing to keep
   const reasons = (error as { reasons?: string[] }).reasons ?? [];
   if (!reasons.some((r) => NO_FACE.test(r))) return null;
   const root = householdCompanionFolder(ctx.id)!, work = workDir(ctx.id);
@@ -768,6 +786,18 @@ async function runStage(ctx: Ctx): Promise<Record<string, unknown> | void> {
   try { return await STAGE_RUNNERS[ctx.stage](ctx); } catch (error) { const kept = noFaceKeep(ctx, error); if (kept) return kept; throw error; }
 }
 
+export const PACK_NO_MOUTH_INPUTS_LINE = "The quick preview lost track of where the mouth is, so the mouth shapes could not be drawn. Choose Preview again to start over.";
+/** The real finders for one run: the face check and the mouth and eye lookup share one landmark answer (one Stack call), and a pause is waited out like every other check. */
+function realInstantDeps(ctx: Ctx): InstantDeps {
+  const lookup = landmarksFromOps(deps.ops);
+  let cached: LandmarkAnswer | null = null;
+  const landmarks = async (cutout: Buffer, signal?: AbortSignal): Promise<LandmarkAnswer> => { if (cached?.kind === "ok") return cached; cached = await lookup(cutout, signal ?? ctx.run.controller.signal); return cached; };
+  return {
+    ...REAL_INSTANT_DEPS,
+    faceGate: (cutout, signal) => landmarks(cutout, signal),
+    findMouthAndEyes: (cutout, kind) => findMouthAndEyesWaiting(cutout, kind, { landmarks, vision: visionFromRole() }, { sleep: (ms) => pauseSleep(ms, ctx.run.controller.signal) }),
+  };
+}
 let instantDepsOverride: InstantDeps | null = null;
 export function __setInstantDepsForTests(value: InstantDeps | null): void { instantDepsOverride = value; }
 
@@ -780,15 +810,53 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
     // RULES 0: the starting picture goes through the same screen the source stage uses.
     const screened = await prepareEditSource({ audience: routeAudience(ctx.actor), bytes: still, generated, text: "Show the character moving in place." });
     if (!screened.ok) throw Object.assign(new Error(screened.line), { reasons: [screened.line] });
-    const rigDeps = instantDepsOverride ?? REAL_INSTANT_DEPS;
+    const rigDeps = instantDepsOverride ?? realInstantDeps(ctx);
     const outDir = join(workDir(ctx.id), "instant-out", "pack");
-    const made = await makeInstantPack({ id: ctx.id, name: getHouseholdCompanion(ctx.id)?.companion?.display_name ?? ctx.id, kind: rec.shapes, cutout: still, box: rec.box, eyes: rec.eyes ? [rec.eyes.left, rec.eyes.right] : null, faceHeight: rec.face_height_px, outDir, signal: ctx.run.controller.signal }, rigDeps);
+    // COMP-23 stage 1, Idle ready: the idle loop and the speak clip, no mouth layer yet. The talking stage adds what the character speaks with.
+    const made = await makeInstantPack({ id: ctx.id, name: getHouseholdCompanion(ctx.id)?.companion?.display_name ?? ctx.id, kind: rec.shapes, cutout: still, box: rec.box, eyes: rec.eyes ? [rec.eyes.left, rec.eyes.right] : null, faceHeight: rec.face_height_px, outDir, signal: ctx.run.controller.signal, phase: "idle", treatAs: rec.treat_as }, rigDeps);
     await guardDir(ctx, outDir, "The quick preview", "video", INSTANT_SECONDS);
     swapInstall(ctx, outDir);
-    rec.instant = { installed: true, at: new Date().toISOString(), ms: made.ms, total_ms: made.totalMs };
+    rec.instant = { installed: true, at: new Date().toISOString(), ms: made.ms, total_ms: made.totalMs, cue: made.cue, inputs: made.inputs };
+    rec.character = made.character;
     rec.notes = [...new Set([...(rec.notes ?? []), ...made.notes])]; save(rec);
     rmSync(join(workDir(ctx.id), "instant-out"), { recursive: true, force: true });
-    return { ms: made.ms, total_ms: made.totalMs, bytes: made.bytes, frames: made.frames, found: made.found, installed: "pack" };
+    return { ms: made.ms, total_ms: made.totalMs, bytes: made.bytes, frames: made.frames, found: made.found, installed: "pack", cue: made.cue, treated_as: made.character.treatment };
+  },
+
+  /** COMP-23 stage 2, Talking ready. Drawn mouths for a stylised character; a photo human keeps its nod until a lip-sync provider can make a real clip; no mouth means the pulse stays. Each outcome keeps the installed idle pack. */
+  async talking(ctx) {
+    const rec = ctx.rec, inst = rec.instant, stage = rec.stages.talking;
+    if (!inst?.installed || !instantInstalled(ctx.id)) throw Object.assign(new Error(PACK_UPGRADE_NEEDS_PREVIEW_LINE), { reasons: [PACK_UPGRADE_NEEDS_PREVIEW_LINE] });
+    const cue: SpeechCue = inst.cue ?? "mouth", root = householdCompanionFolder(ctx.id)!, installed = join(root, "pack"), outDir = join(workDir(ctx.id), "talking-out", "pack");
+    if (cue === "pulse") return { cue, skipped: "no mouth was found, so there are no mouth shapes to draw" };
+    if (cue === "nod") {
+      const provider = lipSyncProvider();
+      if (!provider || !(await provider.available())) return { cue, unavailable: true, why: "no lip-sync provider is installed" };
+      const rest = await sharp(join(installed, "rest.webp")).ensureAlpha().png().toBuffer();
+      const progress = (percent: number) => { stage.report = { cue, progress: percent }; save(rec); };
+      progress(0);
+      const clip = await provider.makeSpeakClip({ rest, frames: INSTANT_SECONDS * INSTANT_FPS, fps: INSTANT_FPS, signal: ctx.run.controller.signal, onProgress: progress });
+      ctx.run.controller.signal.throwIfAborted();
+      rmSync(join(workDir(ctx.id), "talking-out"), { recursive: true, force: true }); makeDir(join(workDir(ctx.id), "talking-out"), { recursive: true });
+      cpSync(installed, outDir, { recursive: true });
+      writeFileSync(join(outDir, "clips", "speak.mp4"), clip.mp4);
+      const track = JSON.parse(readFileSync(join(outDir, "clips", "speak.track.json"), "utf8")) as Record<string, unknown>;
+      writeFileSync(join(outDir, "clips", "speak.track.json"), JSON.stringify({ ...track, frames: clip.frames, m: clip.transforms, res: clip.transforms.map(() => 0) }));
+      const pack = JSON.parse(readFileSync(join(outDir, "pack.json"), "utf8")) as { states: { speak: Array<Record<string, unknown>> } };
+      pack.states.speak = pack.states.speak.map((c) => ({ ...c, frames: clip.frames, rest: { first: 0, last: clip.frames - 1 }, track: clip.transforms.map(() => 0) }));
+      writeFileSync(join(outDir, "pack.json"), JSON.stringify(pack));
+      await guardDir(ctx, outDir, "The talking clip", "video", clip.frames / INSTANT_FPS);
+      swapInstall(ctx, outDir);
+      rmSync(join(workDir(ctx.id), "talking-out"), { recursive: true, force: true });
+      return { cue, lipSync: true, provider: provider.id, progress: 100 };
+    }
+    if (!inst.inputs) throw Object.assign(new Error(PACK_NO_MOUTH_INPUTS_LINE), { reasons: [PACK_NO_MOUTH_INPUTS_LINE] });
+    const rigDeps = instantDepsOverride ?? REAL_INSTANT_DEPS;
+    const made = await makeTalkingLayer({ id: ctx.id, fromDir: installed, outDir, inputs: inst.inputs, signal: ctx.run.controller.signal }, rigDeps);
+    await guardDir(ctx, outDir, "The mouth shapes", "video", INSTANT_SECONDS);
+    swapInstall(ctx, outDir);
+    rmSync(join(workDir(ctx.id), "talking-out"), { recursive: true, force: true });
+    return { cue, ms: made.ms, total_ms: made.totalMs, bytes: made.bytes, atlas_slots: made.atlasSlots };
   },
 
   async source(ctx) {

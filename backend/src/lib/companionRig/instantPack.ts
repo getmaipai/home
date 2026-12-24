@@ -3,14 +3,16 @@
 // pack maker's `instant` stage) art-checks the folder and installs it. The rig, shape, idle and encode functions are the real modules
 // (`REAL_INSTANT_DEPS`); `InstantDeps` stays an injection point so tests can pass fakes.
 import sharp from "sharp";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { PACK_FRAME_PX, cropToPack, headshotFrame, opaqueBox, packPoint, type Dims } from "@/lib/companionPackFrame";
 import { packFolderProblems } from "@/lib/companionPack";
-import { IDENTITY, LETTERS, writeInstantPack, type Affine, type Letter } from "@/lib/companionRig/instantPackFormat";
+import { IDENTITY, LETTERS, addMouthLayer, writeInstantPack, type Affine, type Letter } from "@/lib/companionRig/instantPackFormat";
+import { classifyCharacter, speechCueFor, type Classification, type GateResult, type SpeechCue, type Treatment } from "@/lib/companionRig/packStages";
 import type { Box, Point, Rig, RigInput } from "@/lib/companionRig/types";
 import { buildRig } from "@/lib/companionRig/rig";
 import { encodeStackedAlpha, idleTransforms, renderIdleFrames, type EncodeOptions } from "@/lib/companionRig/idle";
+import { speakTransformsFor, warpSpeakFrame, type SpeakMotion } from "@/lib/companionRig/speakMotion";
 import { drawMouthShapes } from "@/lib/companionRig/shapes";
 import { findMouthAndEyes, type AutoInputsResult } from "@/lib/companionRig/autoInputs";
 
@@ -26,6 +28,8 @@ export interface InstantDeps {
   idleTransforms?(rig: Rig, frameCount: number, options?: { seconds?: number; fps?: number }): Promise<Affine[]> | Affine[];
   /** Finds the mouth and eyes when the person has not marked them. */
   findMouthAndEyes?(cutout: Buffer, kind: "photo" | "stylised"): Promise<AutoInputsResult>;
+  /** COMP-23: the face check (the Stack's landmark gate) on the 480 rest picture, used once to tell a photo of a person from a stylised character. Absent: the picture is what the person chose. */
+  faceGate?(cutout: Buffer, signal?: AbortSignal): Promise<GateResult>;
 }
 
 export interface InstantPackContext {
@@ -36,8 +40,18 @@ export interface InstantPackContext {
   box?: number[] | null; eyes?: number[][][] | null; faceHeight?: number | null;
   /** Where the pack folder is written (made fresh). */
   outDir: string; created?: string; signal?: AbortSignal;
+  /** `all` (the default) makes everything in one pack: idle loop, mouth shapes. `idle` (COMP-23, the first stage) makes the idle loop and the speak clip only, no mouth layer; the talking stage adds the mouths later. */
+  phase?: "all" | "idle";
+  /** COMP-23: the person's correction of what the picture is (a wrong photo-human or stylised call). */
+  treatAs?: Treatment | null;
 }
-export interface InstantPackResult { dir: string; bytes: number; files: string[]; frames: number; notes: string[]; found: string; ms: Record<string, number>; totalMs: number; atlasSlots: number }
+/** The inputs the rig was built from, in the 480 frame, kept on the job so the talking stage can draw the mouths without finding them again. */
+export interface InstantRigInputs { mouthBox: Box; eyes: Point[][]; faceHeight: number | null; mouthFound: boolean }
+export interface InstantPackResult {
+  dir: string; bytes: number; files: string[]; frames: number; notes: string[]; found: string; ms: Record<string, number>; totalMs: number; atlasSlots: number;
+  /** COMP-23: what the character was taken for and why, how it speaks, and what the talking stage needs. */
+  character: Classification; cue: SpeechCue; inputs: InstantRigInputs;
+}
 
 /** Seconds of the loop and its frame rate: every idle motion period divides this length, so the loop closes exactly. */
 export const INSTANT_SECONDS = 3;
@@ -66,7 +80,7 @@ export async function makeInstantPack(ctx: InstantPackContext, deps: InstantDeps
   const step = async <T>(name: string, run: () => Promise<T> | T): Promise<T> => { ctx.signal?.throwIfAborted(); const t = clock(); try { return await run(); } finally { ms[name] = round(clock() - t); } };
 
   // 1. The 480 frame around the character, and the inputs in that frame.
-  const { rest, mouthBox, eyes, found, faceHeight } = await step("inputs", async () => {
+  const { rest, mouthBox, eyes, found, faceHeight, character, mouthFound } = await step("inputs", async () => {
     const decoded = await sharp(ctx.cutout, { limitInputPixels: 40_000_000 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }).catch(() => { throw new InstantPackError(INSTANT_NO_PICTURE_LINE); });
     const source: Dims = { width: decoded.info.width, height: decoded.info.height };
     const solid = opaqueBox(decoded.data, source.width, source.height);
@@ -76,24 +90,37 @@ export async function makeInstantPack(ctx: InstantPackContext, deps: InstantDeps
     let box = ctx.box && ctx.box.length === 4 ? toBox(frame, source, ctx.box) : null;
     let outlines: Point[][] = (ctx.eyes ?? []).filter((eye) => eye.length >= 3).map((eye) => eye.map((p) => { const [x, y] = packPoint(frame, source, source, p) as [number, number]; return { x, y }; }));
     let how = box ? "marked" : "";
+    // COMP-23: what the picture is. The face check runs once, only when it is a photo the person has not corrected.
+    const idleOnly = ctx.phase === "idle";
+    const gate: GateResult | null = idleOnly && !ctx.treatAs && ctx.kind === "photo" && deps.faceGate ? await deps.faceGate(restPng, ctx.signal) : null;
+    const character = classifyCharacter({ asked: ctx.kind, gate, treatAs: ctx.treatAs ?? null });
+    const findKind: "photo" | "stylised" = idleOnly ? (character.treatment === "photo_human" ? "photo" : "stylised") : ctx.kind;
+    let mouthFound = true;
     if (!box || outlines.length === 0) {
-      if (!deps.findMouthAndEyes) throw new InstantPackError(INSTANT_NO_FACE_LINE);
-      const auto = await deps.findMouthAndEyes(restPng, ctx.kind);
-      if (!auto.ok) throw new InstantPackError(`${auto.reason.replace(/[.\s]+$/, "")}. ${INSTANT_NO_FACE_LINE}`);
-      box = box ?? auto.mouthBox; if (outlines.length === 0) outlines = auto.eyes; how = box === auto.mouthBox ? `found (${auto.source}, confidence ${Math.round(auto.confidence * 100) / 100})` : "marked mouth, found eyes";
+      const auto = deps.findMouthAndEyes ? await deps.findMouthAndEyes(restPng, findKind) : null;
+      if (auto?.ok) { box = box ?? auto.mouthBox; if (outlines.length === 0) outlines = auto.eyes; how = how === "marked" ? "marked mouth, found eyes" : `found (${auto.source}, confidence ${Math.round(auto.confidence * 100) / 100})`; }
+      else if (idleOnly && box) { how = "marked mouth, eyes not found"; } // a marked mouth is enough: no eyes means no blink
+      else if (idleOnly && auto && !auto.transient && (auto.code === "no_face" || auto.code === "ambiguous")) { // nothing usable to find: still animate, speak with a pulse
+        box = fallbackMouthBox(decoded.data, source, frame); mouthFound = false; how = `not found (${auto.reason.replace(/[.\s]+$/, "")})`;
+      } else if (idleOnly && !deps.findMouthAndEyes) { box = fallbackMouthBox(decoded.data, source, frame); mouthFound = false; how = "not found (no finder)"; }
+      else if (!auto) throw new InstantPackError(INSTANT_NO_FACE_LINE);
+      else throw new InstantPackError(`${auto.reason.replace(/[.\s]+$/, "")}. ${INSTANT_NO_FACE_LINE}`);
     }
     const height = ctx.faceHeight && ctx.faceHeight > 0 ? ctx.faceHeight * (PACK_FRAME_PX / frame.size) : undefined;
-    return { rest: restPng, mouthBox: box, eyes: outlines, found: how, faceHeight: height };
+    return { rest: restPng, mouthBox: box!, eyes: outlines, found: how, faceHeight: height, character, mouthFound };
   });
   if (mouthBox.x < 0 || mouthBox.y < 0 || mouthBox.x + mouthBox.w > PACK_FRAME_PX + 1 || mouthBox.y + mouthBox.h > PACK_FRAME_PX + 1) throw new InstantPackError(INSTANT_NO_FACE_LINE);
+  const cue = ctx.phase === "idle" ? speechCueFor(character.treatment, mouthFound) : "mouth";
 
   // 2. Rig, mouth shapes, idle loop.
   const rig = await step("rig", () => deps.buildRig({ cutout: rest, mouthBox, eyes, ...(faceHeight ? { faceHeight } : {}) })).catch((e) => { throw e instanceof InstantPackError ? e : failed("the face rig"); });
-  const shapes = await step("shapes", () => deps.drawMouthShapes(rig)).catch((e) => { throw e instanceof InstantPackError ? e : failed("the mouth shapes"); });
   const letters = {} as Record<Letter, Uint8Array>;
-  for (const l of LETTERS) {
-    const png = shapes[l]; if (!png) throw failed(`the mouth shape ${l}`);
-    letters[l] = await sharp(png).ensureAlpha().resize(PACK_FRAME_PX, PACK_FRAME_PX, { fit: "fill" }).png().toBuffer();
+  if (ctx.phase !== "idle") { // the idle stage makes no mouth shapes; the talking stage draws them
+    const shapes = await step("shapes", () => deps.drawMouthShapes(rig)).catch((e) => { throw e instanceof InstantPackError ? e : failed("the mouth shapes"); });
+    for (const l of LETTERS) {
+      const png = shapes[l]; if (!png) throw failed(`the mouth shape ${l}`);
+      letters[l] = await sharp(png).ensureAlpha().resize(PACK_FRAME_PX, PACK_FRAME_PX, { fit: "fill" }).png().toBuffer();
+    }
   }
   const frames: Buffer[] = [];
   await step("idle", async () => { for await (const frame of deps.renderIdleFrames(rig, { seconds: INSTANT_SECONDS, fps: INSTANT_FPS })) { ctx.signal?.throwIfAborted(); frames.push(frame); } }).catch((e) => { throw e instanceof InstantPackError || (e as Error)?.name === "AbortError" ? e : failed("the idle loop"); });
@@ -101,14 +128,58 @@ export async function makeInstantPack(ctx: InstantPackContext, deps: InstantDeps
   const mp4 = await step("encode", () => deps.encodeStackedAlpha(frames, { width: rig.frame.w, height: rig.frame.h, fps: INSTANT_FPS })).catch((e) => { throw e instanceof InstantPackError ? e : failed("the idle clip"); });
   const transforms: Affine[] = deps.idleTransforms ? await step("follow", async () => deps.idleTransforms!(rig, frames.length, { seconds: INSTANT_SECONDS, fps: INSTANT_FPS })).catch((e) => { throw e instanceof InstantPackError ? e : failed("the head track"); }) : frames.map(() => IDENTITY);
 
+  // The speak clip: the idle loop with a gentle nod (a photo human) or a gentle pulse (no mouth to move). A character with drawn mouths speaks over the plain idle loop.
+  let speak: { mp4: Uint8Array; transforms: Affine[] } | undefined;
+  if (ctx.phase === "idle" && cue !== "mouth") {
+    const motion: SpeakMotion = cue === "nod" ? "nod" : "pulse";
+    const speakFrames = await step("speak", () => frames.map((f, i) => warpSpeakFrame(rig, f, motion, i / INSTANT_FPS, INSTANT_SECONDS))).catch((e) => { throw e instanceof InstantPackError ? e : failed("the speaking clip"); });
+    const speakMp4 = await step("encode_speak", () => deps.encodeStackedAlpha(speakFrames, { width: rig.frame.w, height: rig.frame.h, fps: INSTANT_FPS })).catch((e) => { throw e instanceof InstantPackError ? e : failed("the speaking clip"); });
+    speak = { mp4: speakMp4, transforms: speakTransformsFor(rig, transforms, motion, INSTANT_SECONDS, INSTANT_FPS) };
+  }
+
   // 3. Assemble in the pack format, then validate it with the same checks an installed pack gets.
   rmSync(ctx.outDir, { recursive: true, force: true }); mkdirSync(ctx.outDir, { recursive: true });
-  const written = await step("assemble", () => writeInstantPack({ id: ctx.id.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^[^a-z]+/, "c-") || "companion", name: ctx.name || ctx.id, kind: ctx.kind, created: ctx.created ?? new Date().toISOString(), rest, letters, mouthBox, mp4, transforms, frames: frames.length, dir: ctx.outDir }));
+  const written = await step("assemble", () => writeInstantPack({ id: ctx.id.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^[^a-z]+/, "c-") || "companion", name: ctx.name || ctx.id, kind: ctx.kind, created: ctx.created ?? new Date().toISOString(), rest, ...(ctx.phase === "idle" ? {} : { letters }), mouthBox, mp4, transforms, ...(speak ? { speak } : {}), frames: frames.length, ...(ctx.phase === "idle" ? { stage: "idle" as const, cue } : {}), dir: ctx.outDir }));
   const problems = await step("validate", () => packFolderProblems(ctx.outDir, JSON.parse(readFileSync(join(ctx.outDir, "pack.json"), "utf8"))));
   if (problems.length) throw Object.assign(new InstantPackError(`The quick preview came out wrong (${problems.slice(0, 2).join(" ")}). Try again.`), { reasons: problems });
   const notes = [...written.notes];
   if (!deps.idleTransforms) notes.push("head follow: the mouth tile stays at the rest mouth while the head bobs (no per-frame head transform was given)");
-  return { dir: ctx.outDir, bytes: written.bytes, files: written.files, frames: frames.length, notes, found, ms, totalMs: round(clock() - t0), atlasSlots: written.atlasSlots };
+  if (ctx.phase === "idle" && !mouthFound) notes.push("mouth: none found, so the character speaks with a gentle body pulse instead of a mouth");
+  const inputs: InstantRigInputs = { mouthBox, eyes, faceHeight: faceHeight ?? null, mouthFound };
+  return { dir: ctx.outDir, bytes: written.bytes, files: written.files, frames: frames.length, notes, found, ms, totalMs: round(clock() - t0), atlasSlots: written.atlasSlots, character, cue, inputs };
+}
+
+/** A box for the rig's geometry alone when no mouth was found: the lower middle of the character, never drawn. */
+function fallbackMouthBox(rgba: Buffer, source: Dims, frame: ReturnType<typeof headshotFrame>): Box {
+  const solid = opaqueBox(rgba, source.width, source.height)!;
+  const [x0, y0] = packPoint(frame, source, source, [solid.minX, solid.minY]) as [number, number], [x1, y1] = packPoint(frame, source, source, [solid.maxX + 1, solid.maxY + 1]) as [number, number];
+  const w = Math.max(8, (x1 - x0) * 0.3), h = Math.max(6, (y1 - y0) * 0.06), top = Math.max(0, y0);
+  const x = Math.max(0, Math.min(PACK_FRAME_PX - w, (x0 + x1) / 2 - w / 2)), y = Math.max(0, Math.min(PACK_FRAME_PX - h, top + (Math.min(PACK_FRAME_PX, y1) - top) * 0.42));
+  return { x, y, w, h };
+}
+
+/**
+ * COMP-23, the talking stage for a stylised character with a mouth: copies the installed idle pack, draws the mouth shapes A-H on its rest picture and adds the
+ * mouth layer. Only the mouth files and pack.json change, so the idle and speak clips stay exactly as the first stage made them. The caller art-checks and installs.
+ */
+export interface TalkingLayerContext { id: string; fromDir: string; outDir: string; inputs: InstantRigInputs; signal?: AbortSignal }
+export async function makeTalkingLayer(ctx: TalkingLayerContext, deps: Pick<InstantDeps, "buildRig" | "drawMouthShapes">): Promise<{ dir: string; bytes: number; atlasSlots: number; ms: Record<string, number>; totalMs: number }> {
+  const ms: Record<string, number> = {}, t0 = clock();
+  const step = async <T>(name: string, run: () => Promise<T> | T): Promise<T> => { ctx.signal?.throwIfAborted(); const t = clock(); try { return await run(); } finally { ms[name] = round(clock() - t); } };
+  const rest = await step("rest", () => sharp(join(ctx.fromDir, "rest.webp")).ensureAlpha().png().toBuffer());
+  const rig = await step("rig", () => deps.buildRig({ cutout: rest, mouthBox: ctx.inputs.mouthBox, eyes: ctx.inputs.eyes, ...(ctx.inputs.faceHeight ? { faceHeight: ctx.inputs.faceHeight } : {}) })).catch((e) => { throw e instanceof InstantPackError ? e : failed("the face rig"); });
+  const shapes = await step("shapes", () => deps.drawMouthShapes(rig)).catch((e) => { throw e instanceof InstantPackError ? e : failed("the mouth shapes"); });
+  const letters = {} as Record<Letter, Uint8Array>;
+  for (const l of LETTERS) {
+    const png = shapes[l]; if (!png) throw failed(`the mouth shape ${l}`);
+    letters[l] = await sharp(png).ensureAlpha().resize(PACK_FRAME_PX, PACK_FRAME_PX, { fit: "fill" }).png().toBuffer();
+  }
+  rmSync(ctx.outDir, { recursive: true, force: true }); mkdirSync(join(ctx.outDir, ".."), { recursive: true });
+  cpSync(ctx.fromDir, ctx.outDir, { recursive: true });
+  const added = await step("mouth", () => addMouthLayer(ctx.outDir, { rest, letters, mouthBox: ctx.inputs.mouthBox }));
+  const problems = await step("validate", () => packFolderProblems(ctx.outDir, JSON.parse(readFileSync(join(ctx.outDir, "pack.json"), "utf8"))));
+  if (problems.length) throw Object.assign(new InstantPackError(`The mouth shapes came out wrong (${problems.slice(0, 2).join(" ")}). Try again.`), { reasons: problems });
+  return { dir: ctx.outDir, bytes: added.bytes, atlasSlots: added.atlasSlots, ms, totalMs: round(clock() - t0) };
 }
 
 /** Measured seconds the quick preview takes on the slowest machine checked (rig 0.3, shapes 1, idle and encode 1, assemble 1, plus the picture check), used for the progress line. */

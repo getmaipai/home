@@ -518,7 +518,9 @@ export interface CompanionEditable {
   behavior: string[]; speech_style?: SpeechStyle; speech_style_editable?: boolean; examples: string[]; examples_child: string[]; examples_teen: string[]; examples_adult: string[]; voice_id: string; look_prompt: string; audience: "adult" | "teen" | "all"; status: CompanionStatus; review: unknown; can_edit: boolean; can_copy: boolean; can_set_audience: boolean; synth?: { pins: { dials: string[]; examples: string[] }; phrase_sources: Record<string, string> }; look: { versions: number; rest: string | null; sheet_state: "empty" | "making" | "needs_review" | "approved" }; states: { approved: number; total: number };
 }
 /** MAKER-D/D2: one stage of a talking-character job, in the order it runs. */
-export type CompanionPackStageName = "instant" | "source" | "clips" | "track" | "shapes" | "emotion" | "assemble" | "validate" | "install";
+export type CompanionPackStageName = "instant" | "talking" | "source" | "clips" | "track" | "shapes" | "emotion" | "assemble" | "validate" | "install";
+export type CompanionPackChip = { id: "idle" | "talking" | "improving"; state: "pending" | "working" | "ready" | "failed" | "unavailable"; viewable: boolean; progress: number | null; why: string | null; detail: string | null; cue: "mouth" | "nod" | "pulse" | null };
+export type CompanionPackState = { key: "idle" | "thinking" | "listening" | "speaking" | "happy" | "surprised"; label: string; status: "ready" | "making" | "failed" | "not-made"; source: "procedural" | "video" };
 export type CompanionPackJob = {
   job: string; status: "running" | "waiting_approval" | "failed" | "cancelled" | "done"; stage: string | null; waiting_for: "A" | "B" | "C" | null; error: string | null; interrupted?: boolean;
   /** True after a failure that was only the Stack pausing too long: Try again continues from the failed step and keeps the finished clips. */
@@ -535,6 +537,13 @@ export type CompanionPackJob = {
   instant_installed?: boolean;
   /** While a quick preview is made: the seconds left by the measured time, and the measured total. */
   remaining_seconds?: number | null; estimate_seconds?: number | null;
+  /** COMP-23: the person's correction of what the picture is, and what the picture was taken for and why. */
+  treat_as?: "photo_human" | "stylised" | null;
+  character?: { treatment: "photo_human" | "stylised"; source: string; reason: string } | null;
+  /** COMP-23: the build chips in order (Idle ready, Talking ready, Improving). Absent on a Home that predates it. */
+  progress?: CompanionPackChip[];
+  /** COMP-23: one entry per pack state with what its clip is today; room for the per-state presets. */
+  states?: CompanionPackState[];
   stages: Array<{ name: CompanionPackStageName; status: "pending" | "running" | "waiting" | "done" | "failed"; reasons: string[]; report: Record<string, unknown> | null; stack_jobs: string[] }>;
 };
 export type CompanionFields = Partial<Omit<CompanionEditable, "id" | "status" | "review" | "can_edit" | "can_set_audience" | "look" | "states" | "synth">>;
@@ -2167,7 +2176,7 @@ export const api = {
   setCompanionLookRest: (id: string, version_id: string) => request<{ rest: string; sheet_reset: boolean }>(`/api/companions/${encodeURIComponent(id)}/look/rest`, { method: "PUT", body: JSON.stringify({ version_id }) }),
   deleteCompanionLookVersion: (id: string, versionId: string) => request<void>(`/api/companions/${encodeURIComponent(id)}/look/${encodeURIComponent(versionId)}`, { method: "DELETE" }),
   generateCompanionLook: (id: string, body: { prompt?: string; style?: string; custom_style?: string; count?: number } = {}) => request<{ job: string }>(`/api/companions/${encodeURIComponent(id)}/look/generate`, { method: "POST", body: JSON.stringify(body) }),
-  startCompanionPackJob: (id: string, body: { still_id: string; shapes?: string; restart?: boolean; mode?: "preview" | "full" }) => request<CompanionPackJob>(`/api/companions/${encodeURIComponent(id)}/pack-job`, { method: "POST", body: JSON.stringify(body) }),
+  startCompanionPackJob: (id: string, body: { still_id: string; shapes?: string; restart?: boolean; mode?: "preview" | "full"; treat_as?: "photo_human" | "stylised" }) => request<CompanionPackJob>(`/api/companions/${encodeURIComponent(id)}/pack-job`, { method: "POST", body: JSON.stringify(body) }),
   companionPackJob: (id: string) => request<CompanionPackJob>(`/api/companions/${encodeURIComponent(id)}/pack-job`),
   approveCompanionPackStage: (id: string, stage: "A" | "B" | "C") => request<CompanionPackJob>(`/api/companions/${encodeURIComponent(id)}/pack-job/approve`, { method: "POST", body: JSON.stringify({ stage }) }),
   cancelCompanionPackJob: (id: string) => request<CompanionPackJob>(`/api/companions/${encodeURIComponent(id)}/pack-job/cancel`, { method: "POST" }),
