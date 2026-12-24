@@ -11,3 +11,10 @@ test("other lines pass through untouched", () => {
   expect(plainEngineLine("The picture could not be made. Try again.")).toBe("The picture could not be made. Try again.");
   expect(plainEngineLine("Pictures are limited to 20 MB each.")).toBe("Pictures are limited to 20 MB each.");
 });
+
+test("a size limit line passes through, a memory line with a size is replaced", () => {
+  for (const line of ["Pictures are limited to 20 MB each.", "Files can be up to 50 MB.", "Send at most 30 MB at a time."]) expect(plainEngineLine(line)).toBe(line);
+  for (const line of ["It needs about 13.5 GB and 30.0 GB is available, which would leave 16.5 GB; 10.2 GB is kept in reserve.", "Not enough memory (2 GB free)"]) {
+    expect(plainEngineLine(line)).toBe("Pictures and videos need a minute.");
+  }
+});

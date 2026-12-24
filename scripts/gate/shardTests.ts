@@ -25,6 +25,10 @@ import { cpus, freemem, loadavg, tmpdir, totalmem } from "node:os";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import flakesFile from "./flakes.json";
+import knownRedFile from "./known-red-src.json";
+
+/** KNOWN_RED_SRC_TESTS: backend/src tests left out of the run until fixed (single source: known-red-src.json). */
+export const KNOWN_RED_SRC_TESTS: string[] = knownRedFile.files.map((e) => e.file);
 import { familyPresent } from "../jobs/lease";
 
 export type Timings = Record<string, number>;
@@ -84,15 +88,18 @@ const SKIPPED_FILES: Record<string, string[]> = Object.fromEntries(
   }, {})).map(([workspace, files]) => [workspace, files]),
 );
 
-/** Test files bun would discover under `root` of `dir`, as paths relative to `dir`, sorted. */
+/** Test files bun would discover under `root` of `dir`, as paths relative to `dir`, sorted. `root` may list several folders separated by commas ("tests,src"). */
 export function discoverTests(dir: string, root = "."): string[] {
-  const base = join(dir, root);
   const out: string[] = [];
-  for (const f of new Glob(TEST_GLOB).scanSync({ cwd: base, onlyFiles: true })) {
-    if (f.includes("node_modules/") || f.startsWith("dist/") || f.includes("/dist/")) continue;
-    out.push(root === "." ? f : `${root}/${f}`);
+  for (const one of root.split(",").filter(Boolean)) {
+    const base = join(dir, one);
+    if (!existsSync(base)) continue;
+    for (const f of new Glob(TEST_GLOB).scanSync({ cwd: base, onlyFiles: true })) {
+      if (f.includes("node_modules/") || f.startsWith("dist/") || f.includes("/dist/")) continue;
+      out.push(one === "." ? f : `${one}/${f}`);
+    }
   }
-  return out.sort();
+  return [...new Set(out)].sort();
 }
 
 /**
@@ -496,7 +503,8 @@ export async function run(opts: RunOptions): Promise<number> {
   const serial = lane === "bench" ? [] : (SERIAL_FILES[label] ?? []);
   const skipped = SKIPPED_FILES[label] ?? [];
   const inLane = (f: string) => (lane === "bench" ? bench.includes(f) : !bench.includes(f));
-  const files = discovered.filter((f) => inLane(f) && !serial.includes(f) && !skipped.includes(f));
+  const knownRed = label === "backend" ? KNOWN_RED_SRC_TESTS : [];
+  const files = discovered.filter((f) => inLane(f) && !serial.includes(f) && !skipped.includes(f) && !knownRed.includes(f));
   const serialFiles = discovered.filter((f) => inLane(f) && serial.includes(f));
   if (lane === "bench") console.log(`shard: ${label}: bench lane, ${files.length} of ${bench.length} listed bench files found`);
   if (files.length === 0 && serialFiles.length === 0) {

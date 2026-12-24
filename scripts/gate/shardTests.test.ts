@@ -187,6 +187,17 @@ describe("run: the gate's pass/fail meaning", () => {
     }
   });
 
+  test("discoverTests takes a comma list of roots and skips a missing one", () => {
+    const dir = fixture({ "b.test.ts": "" });
+    mkdirSync(join(dir, "src"));
+    writeFileSync(join(dir, "src", "c.test.ts"), "");
+    try {
+      expect(discoverTests(dir, "tests,src,nope")).toEqual(["src/c.test.ts", "tests/b.test.ts"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("all green returns 0", async () => {
     const dir = fixture({
       "a.test.ts": `import {test,expect} from "bun:test"; test("a",()=>expect(1).toBe(1));`,

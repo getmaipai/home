@@ -33,7 +33,10 @@ done <<< "$CHANGED"
 while IFS= read -r line; do
   case "$line" in ''|'#'*) continue ;; esac
   prefix="${line%% => *}"; target="${line##* => }"
-  echo "$CHANGED" | grep -q "^$prefix" && [ -e "$target" ] && echo "$target" >> "$TESTS"
+  echo "$CHANGED" | grep -q "^$prefix" || continue
+  # A target may be a test file or a folder: a folder runs every test file under it.
+  if [ -d "$target" ]; then find "$target" \( -name '*.test.ts' -o -name '*.test.tsx' \) -type f >> "$TESTS"
+  elif [ -e "$target" ]; then echo "$target" >> "$TESTS"; fi
 done < scripts/test-changed.map
 sort -u "$TESTS" -o "$TESTS"
 if [ ! -s "$TESTS" ]; then echo "test-changed: NO TESTS MAPPED for this change (nothing run). The lander's suites still run at landing."; exit 0; fi

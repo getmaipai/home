@@ -320,7 +320,7 @@ run_suite() {
       leg_output="$output.$leg"
       leg_status="$output.$leg.status"
       case "$leg" in
-        backend) shards="${MAIPAI_WATCH_BACKEND_SHARDS:-10}"; root=tests ;;
+        backend) shards="${MAIPAI_WATCH_BACKEND_SHARDS:-10}"; root=tests,src ;;
         frontend) shards="${MAIPAI_WATCH_FRONTEND_SHARDS:-12}"; root=. ;;
         scripts) shards="${MAIPAI_WATCH_SCRIPTS_SHARDS:-8}"; root=. ;;
       esac

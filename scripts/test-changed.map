@@ -11,3 +11,7 @@ backend/src/lib/turnMachine/ => backend/tests/turnRouteU6a.test.ts
 backend/src/lib/conversationHistory.ts => backend/tests/composerHintRoute.test.ts
 backend/src/lib/conversationHistory.ts => backend/tests/chatTurn.test.ts
 backend/src/lib/sentUserMessages.ts => backend/tests/composerHintRoute.test.ts
+# failureCopy.ts is the one place the plain failure sentences are shaped: every picture and video folder test, and the user-copy word rule, run with it.
+backend/src/lib/failureCopy.ts => backend/src/lib/pictures
+backend/src/lib/failureCopy.ts => backend/src/lib/videos
+backend/src/lib/failureCopy.ts => backend/tests/noResourceWordsInUserCopy.test.ts
