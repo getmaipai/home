@@ -4,6 +4,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, statSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { spawnRobotProc, killRobotProc } from "./robotGuard";
 
 const MAIN = `${process.env.HOME}/Developer/github.com/getmaipai/reachy-mini`;
 /** The robot code: REACHY_MINI_DIR when set (a checkout under test), else the landed code (origin/main of the standard checkout), read without touching that checkout. */
@@ -36,7 +37,7 @@ export class RobotProcess {
     writeFileSync(micWav, opts.mic);
     for (const f of ["poses.jsonl", "queued.jsonl", "speaker.raw"]) writeFileSync(join(robot.dir, f), "");
     const accept = `${REACHY}/agent/tests/accept`;
-    robot.daemon = Bun.spawn([PYTHON, "-u", `${accept}/daemon_main.py`], { stdout: "pipe", stderr: "ignore", env: { ...process.env, ACCEPT_DOA_ANGLE: String(opts.doaAngle ?? Math.PI / 2), ACCEPT_DOA_FILE: join(robot.dir, "doa.json"), ACCEPT_FACE_FILE: join(robot.dir, "face.json"), ACCEPT_POSE_LOG: join(robot.dir, "poses.jsonl"), ACCEPT_SPEECH_DETECTED: opts.speechAtStart ? "1" : "0" } });
+    robot.daemon = spawnRobotProc([PYTHON, "-u", `${accept}/daemon_main.py`], { stdout: "pipe", stderr: "ignore", env: { ...process.env, ACCEPT_DOA_ANGLE: String(opts.doaAngle ?? Math.PI / 2), ACCEPT_DOA_FILE: join(robot.dir, "doa.json"), ACCEPT_FACE_FILE: join(robot.dir, "face.json"), ACCEPT_POSE_LOG: join(robot.dir, "poses.jsonl"), ACCEPT_SPEECH_DETECTED: opts.speechAtStart ? "1" : "0" } });
     const reader = (robot.daemon.stdout as ReadableStream<Uint8Array>).getReader();
     const first = await reader.read();
     const api = new TextDecoder().decode(first.value).trim();
@@ -47,7 +48,7 @@ export class RobotProcess {
     };
     // full: the whole MaiPai Agent (agent_service.py) runs, as on a robot; it starts the voice client itself and opens Home's command channel.
     const fullEnv = opts.full ? { AGENT_BRAIN_MODE: "home", AGENT_WAKE_WORD: "0", AGENT_SURVEY: "0", AGENT_AUTO_SLEEP_MIN: "0", AGENT_SOFT_WAKE: "0", AGENT_VOLUME: "70" } : {};
-    robot.client = Bun.spawn([PYTHON, "-u", `${REACHY}/agent/${opts.full ? "agent_service.py" : "home_client.py"}`], { stdin: "pipe", stdout: "pipe", stderr: "pipe", env: { ...env, ...fullEnv } });
+    robot.client = spawnRobotProc([PYTHON, "-u", `${REACHY}/agent/${opts.full ? "agent_service.py" : "home_client.py"}`], { stdin: "pipe", stdout: "pipe", stderr: "pipe", env: { ...env, ...fullEnv } });
     for (const stream of [robot.client.stdout, robot.client.stderr] as ReadableStream<Uint8Array>[]) {
       void (async () => { const dec = new TextDecoder(); for await (const chunk of stream as unknown as AsyncIterable<Uint8Array>) robot.lines.push(...dec.decode(chunk).split("\n").filter(Boolean)); })();
     }
@@ -68,5 +69,5 @@ export class RobotProcess {
   speakerBytes(): number { return statSync(join(this.dir, "speaker.raw")).size; }
   /** The agent log of a full agent (its own file, not the client's output). */
   agentLog(): string { const f = join(this.dir, "home", "maipai-agent", "agent.log"); return existsSync(f) ? readFileSync(f, "utf8") : ""; }
-  stop() { this.client?.kill(); this.daemon?.kill(); rmSync(this.dir, { recursive: true, force: true }); }
+  stop() { if (this.client) killRobotProc(this.client); if (this.daemon) killRobotProc(this.daemon); rmSync(this.dir, { recursive: true, force: true }); }
 }
