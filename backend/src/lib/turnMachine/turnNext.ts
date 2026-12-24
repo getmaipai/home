@@ -681,6 +681,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   const fieldAnswer = askAnswer && "values" in askAnswer ? askAnswer : undefined;
   const approvalOffer = pendingAsk?.kind === "confirm" && pendingAsk.packageId === "approval_offer" ? pendingAsk : null;
   const typedYes = !askAnswer && pendingAsk?.kind === "confirm" && (pendingAsk.packageId === "approval_offer" || pendingAsk.turnId === latestTurnId) && AFFIRMATIVE_RE.test(text);
+  // rule: approval.typed_no (docs/plans/turn-rule-literals-2026-12-24.md)
   const typedNo = !askAnswer && pendingAsk?.kind === "confirm" && (pendingAsk.packageId === "approval_offer" || pendingAsk.turnId === latestTurnId) && /^(?:no|nope|nah)\b/i.test(text.trim());
   const answeredCard = askAnswer && "approved" in askAnswer ? (pendingAsk && (!pendingAsk.turnId || pendingAsk.turnId === askAnswer.turn_id) ? pendingAsk : null) : typedYes || typedNo ? pendingAsk : null;
   if (answeredCard?.kind === "confirm" && answeredCard.packageId !== "approval_offer") {

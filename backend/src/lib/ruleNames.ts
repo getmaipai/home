@@ -148,6 +148,10 @@ export const RULES = {
   "search_assist.scored": "the search assist scored an adult written turn in shadow and changed nothing",
   "grounding.pure_number": "an argument token was dropped as a bare number, year, or date before the overlap check",
   "grounding.bare_pronoun": "a tool argument was refused for being a bare pronoun with no other content",
+  // docs/plans/turn-rule-literals-2026-12-24.md
+  "approval.typed_no": "a typed no, nope or nah declined a pending approval offer",
+  "tools.keep_pointed_at": "the tool cap kept the picture or music tools the conversation points at",
+  "context.robot_named": "the message named a robot, so the read-only robot status record joined the context",
 } as const;
 
 export type RuleName = keyof typeof RULES;

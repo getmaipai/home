@@ -270,8 +270,10 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
   // message that matched a pattern. Without `voiceover` in the set, nothing here changes any existing worst case.
   for (const id of [MAKE_INSPIRED_VOICE_TOOL_ID, CHANGE_VOICE_TOOL_ID]) { if (candidates.size <= cap) break; candidates.delete(id); }
   const structuralKeep = new Set<string>();
+  // rule: tools.keep_pointed_at (docs/plans/turn-rule-literals-2026-12-24.md)
   if (structural.hasPicture) for (const id of ["identify_thing", "who_is_that", "edit_picture", "investigate_screen"]) if (candidates.has(id)) structuralKeep.add(id);
   if (structural.songReference) structuralKeep.add("make_band");
+  // rule: tools.keep_pointed_at (docs/plans/turn-rule-literals-2026-12-24.md)
   if (structural.musicInConversation) for (const id of ["edit_music", "edit_band", "edit_album", "edit_song_style"]) if (candidates.has(id)) structuralKeep.add(id);
   // VIDEO-CHAT-01: the video set (at most four tools) keeps its place; when the total would pass the cap, the music set shrinks first, except for a structurally pointed-at tool.
   if (candidates.size > cap && candidates.has("video.frame_to_picture")) candidates.delete("video.frame_to_picture");

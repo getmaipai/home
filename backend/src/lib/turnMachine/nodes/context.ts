@@ -392,6 +392,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   // offline". Only when the person names a robot, so other turns carry nothing.
   if (!state.bare && state.surface === "chat") {
     const asked = input.utterance.toLowerCase();
+    // rule: context.robot_named (docs/plans/turn-rule-literals-2026-12-24.md)
     const lines = /\brobots?\b/.test(asked) || listDevicesByKind("robot").some((robot) => asked.includes(robot.name.trim().toLowerCase())) ? robotStatusLines() : [];
     if (lines.length > 0) items.push({ id: "robot-status-history", text: `Robot status (read-only record):\n${lines.join("\n")}`, source: "page", subjects: [], disclosure: "child_ok" });
   }
