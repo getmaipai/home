@@ -59,6 +59,15 @@ describe("redirect on", () => {
     const view = open("/apps/code/csess-abc1");
     expect((await where(view)).textContent).toBe("/chat?conversation=cv1");
   });
+  test("an adult owner's old session link redirects to its chat and the moved notice shows exactly once", async () => {
+    const view = open("/apps/code/csess-abc1");
+    expect((await where(view)).textContent).toBe("/chat?conversation=cv1");
+    await waitFor(() => expect(notices).toEqual(["Code now lives in chat. Your sessions are in the Code filter."]));
+  });
+  test("a refused session (the same 404 a demoted owner gets) lands on the Code filter, never on a chat id", async () => {
+    const view = open("/apps/code/csess-refused");
+    expect((await where(view)).textContent).toBe("/chat?kind=workspace");
+  });
   test("the Terminal and Notes tab links open that tab", async () => {
     expect((await where(open("/apps/code/csess-abc1?tab=terminal"))).textContent).toBe("/chat?conversation=cv1&tab=code-terminal");
     cleanup();

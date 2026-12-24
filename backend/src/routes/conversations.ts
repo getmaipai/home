@@ -46,6 +46,7 @@ import {
   batchDeleteConversations,
   clearConversations,
   chooseConversationTurn,
+  workspaceReadableBy,
   forkConversationAtTurn,
   type ConversationOpResult,
 } from "@/lib/conversationHistory";
@@ -610,7 +611,10 @@ conversationsRoutes.openapi(byWorkspaceRoute, (c) => {
     .get();
   // Unknown session, someone else's session, soft-deleted or archived-away:
   // every miss is the same 404 so ids cannot be probed.
-  if (!row || isTemporaryConversation(row.id) || workspaceSessionsInTrash([sessionId]).size) return c.json({ error: "No conversation for this workspace." }, 404);
+  // CODE-08 C20: the same work for every miss (the trash read and the gate always run), and a demoted owner is a miss like any other.
+  const trashed = workspaceSessionsInTrash([sessionId]).size > 0;
+  const readable = workspaceReadableBy(actor, actor.id);
+  if (!row || trashed || !readable || isTemporaryConversation(row.id)) return c.json({ error: "No conversation for this workspace." }, 404);
   return c.json({ conversation_id: row.id }, 200);
 });
 
@@ -729,6 +733,7 @@ type WqResolved = { person: PersonRow; sessionId: string } | { error: string; st
 function workspaceSessionOf(actor: PersonRow, id: string): WqResolved {
   const conversation = db.select().from(conversations).where(eq(conversations.id, id)).get();
   if (!conversation || conversation.personId !== actor.id || conversation.status === "deleted" || isTemporaryConversation(id)) return { error: "Conversation not found.", status: 404 };
+  if (conversation.codingSessionId && !workspaceReadableBy(actor, conversation.personId)) return { error: "Conversation not found.", status: 404 }; // CODE-08 C20: a demoted owner's workspace chat is gone
   if (!conversation.codingSessionId) return { error: "This conversation has no workspace. Start one first.", status: 409 };
   return { person: actor, sessionId: conversation.codingSessionId };
 }

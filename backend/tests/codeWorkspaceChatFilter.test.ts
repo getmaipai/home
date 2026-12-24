@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
+import { db, sqlite } from "@/db";
 import { codingMessages, codingSessions, conversations, people, sessions } from "@/db/schema";
 import { appendCodingMessage } from "@/lib/codingTranscript";
 import { setCodeTranscriptShadowForTest } from "@/lib/codingTranscriptImport";
@@ -15,6 +15,7 @@ import { renameSession, setSessionArchived, setSessionPinned } from "@/lib/codin
 import { conversationsRoutes } from "@/routes/conversations";
 import { codingSessionsRoutes } from "@/routes/codingSessions";
 import type { PersonRow } from "@/types";
+import { __clearSessionCacheForTests } from "@/middleware/auth";
 import { resetDb } from "./reset-db";
 
 const app = new OpenAPIHono(); app.route("/api/conversations", conversationsRoutes); app.route("/api/code/sessions", codingSessionsRoutes);
@@ -104,6 +105,67 @@ describe("the old session id to chat helper and its route", () => {
     expect(await res.json()).toEqual({ conversation_id: db.select().from(conversations).where(eq(conversations.codingSessionId, "csess-route01")).get()!.id });
     expect((await app.request("http://localhost/api/code/sessions/csess-nothere/conversation", { headers: { cookie } })).status).toBe(404);
     expect((await app.request("http://localhost/api/code/sessions/csess-route01/conversation")).status).toBe(401);
+  });
+});
+
+describe("CODE-08 C20: the old-link lookups refuse a demoted owner exactly as they refuse an unknown id", () => {
+  const bytes = async (res: Response) => ({ status: res.status, type: res.headers.get("content-type"), body: await res.text() });
+  const setRole = (id: string, role: string) => { db.update(people).set({ role }).where(eq(people.id, id)).run(); __clearSessionCacheForTests(); };
+  function seed() {
+    const owner = addPerson("person-c20ownerxxxxxxxx", "adult"); const admin = addPerson("person-c20adminxxxxxxxx", "admin"); const child = addPerson("person-c20childxxxxxxxx", "child");
+    addSession("csess-c20own01", owner.id); addSession("csess-c20child1", child.id);
+    const chat = workspaceConversationForSession(owner, "csess-c20own01")!; // the chat exists BEFORE the demotion
+    expect(chat).toBeTruthy();
+    return { owner, admin, child, chat };
+  }
+  const lookup = (cookie: string, id: string) => app.request(`http://localhost/api/code/sessions/${id}/conversation`, { headers: { cookie } });
+  const byWorkspace = (cookie: string, id: string) => app.request(`http://localhost/api/conversations/by-workspace/${id}`, { headers: { cookie } });
+
+  test("session lookup: unknown id, non-owner, admin on a child's session, and an owner demoted to teen or child are byte-identical 404s; the adult owner still gets the id", async () => {
+    const { owner, admin, child, chat } = seed();
+    const ownerCookie = signIn(owner); const adminCookie = signIn(admin);
+    const ok = await lookup(ownerCookie, "csess-c20own01");
+    expect(ok.status).toBe(200); expect(await ok.json()).toEqual({ conversation_id: chat });
+    const unknown = await bytes(await lookup(ownerCookie, "csess-nothere"));
+    expect(unknown.status).toBe(404);
+    expect(await bytes(await lookup(adminCookie, "csess-c20own01"))).toEqual(unknown); // non-owner
+    expect(await bytes(await lookup(adminCookie, "csess-c20child1"))).toEqual(unknown); // admin on a child's session
+    for (const role of ["teen", "child"]) {
+      setRole(owner.id, role);
+      const refused = await bytes(await lookup(ownerCookie, "csess-c20own01"));
+      expect(refused).toEqual(unknown);
+      expect(refused.body).not.toContain(chat);
+    }
+    void child;
+  });
+  test("the lookup runs the same statements for a refused id as for an unknown one", () => {
+    const { owner, admin } = seed();
+    setRole(owner.id, "teen");
+    const demoted = db.select().from(people).where(eq(people.id, owner.id)).get()! as PersonRow;
+    const count = (fn: () => unknown) => { const orig = sqlite.prepare.bind(sqlite); let n = 0; (sqlite as { prepare: unknown }).prepare = (...a: [string]) => { n++; return orig(...a); }; try { fn(); } finally { (sqlite as { prepare: unknown }).prepare = orig; } return n; };
+    const unknownN = count(() => workspaceConversationForSession(demoted, "csess-nothere"));
+    expect(unknownN).toBeGreaterThan(0);
+    expect(count(() => workspaceConversationForSession(demoted, "csess-c20own01"))).toBe(unknownN);
+    expect(count(() => workspaceConversationForSession(admin, "csess-c20own01"))).toBe(unknownN);
+  });
+  test("by-workspace: a demoted owner gets the same 404 as an unknown id and the adult owner still gets the id", async () => {
+    const { owner, admin, chat } = seed();
+    const cookie = signIn(owner);
+    const ok = await byWorkspace(cookie, "csess-c20own01");
+    expect(ok.status).toBe(200); expect(await ok.json()).toEqual({ conversation_id: chat });
+    const unknown = await bytes(await byWorkspace(cookie, "csess-nothere"));
+    expect(unknown.status).toBe(404);
+    expect(await bytes(await byWorkspace(signIn(admin), "csess-c20own01"))).toEqual(unknown);
+    setRole(owner.id, "teen");
+    expect(await bytes(await byWorkspace(cookie, "csess-c20own01"))).toEqual(unknown);
+    setRole(owner.id, "child");
+    expect(await bytes(await byWorkspace(cookie, "csess-c20own01"))).toEqual(unknown);
+  });
+  test("a trashed session answers the same 404 as an unknown id", async () => {
+    const { owner } = seed(); const cookie = signIn(owner);
+    db.update(codingSessions).set({ deletedAt: at(5) }).where(eq(codingSessions.id, "csess-c20own01")).run();
+    const unknown = await bytes(await lookup(cookie, "csess-nothere"));
+    expect(await bytes(await lookup(cookie, "csess-c20own01"))).toEqual(unknown);
   });
 });
 

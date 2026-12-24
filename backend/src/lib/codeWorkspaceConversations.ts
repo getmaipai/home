@@ -2,6 +2,7 @@ import { and, eq, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { codingSessions, conversations } from "@/db/schema";
 import { audienceBand } from "@/lib/audience";
+import { workspaceReadableBy } from "@/lib/conversationHistory";
 import { codeAdmission } from "@/lib/apiKeys";
 import { newConversationId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
@@ -54,9 +55,11 @@ export function ensureWorkspaceConversation(actor: PersonRow, sessionId: string)
  * workspace chat first, so an old link never lands on nothing.
  */
 export function workspaceConversationForSession(actor: PersonRow, sessionId: string): string | null {
-  const own = db.select({ id: codingSessions.id }).from(codingSessions)
-    .where(and(eq(codingSessions.id, sessionId), eq(codingSessions.personId, actor.id), isNull(codingSessions.deletedAt))).get();
-  if (!own) return null;
+  // CODE-08 C20: one statement for every refusal. The session is read by id alone and the owner and the adult band are judged by the one helper
+  // (workspaceReadableBy), so an unknown id, someone else's session, an admin on a child's session and a demoted owner all do the same work and answer null.
+  const own = db.select({ id: codingSessions.id, personId: codingSessions.personId }).from(codingSessions)
+    .where(and(eq(codingSessions.id, sessionId), isNull(codingSessions.deletedAt))).get();
+  if (!own || !workspaceReadableBy(actor, own.personId)) return null;
   const find = () => db.select({ id: conversations.id }).from(conversations)
     .where(and(eq(conversations.codingSessionId, sessionId), eq(conversations.personId, actor.id), ne(conversations.status, "deleted"), ne(conversations.mode, "temporary"))).get()?.id ?? null;
   const found = find();

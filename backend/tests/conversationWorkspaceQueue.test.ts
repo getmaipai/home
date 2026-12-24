@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { codingQueuedMessages, people } from "@/db/schema";
 import { createConversation } from "@/lib/conversationHistory";
 import { turnFinished } from "@/lib/codingTurns";
+import { __clearSessionCacheForTests } from "@/middleware/auth";
 import { TestClient } from "./client";
 import { ENV, person, settled, startRig } from "./codingRig";
 
@@ -25,6 +26,18 @@ async function workspaceChat(): Promise<{ chat: string; sessionId: string }> {
 }
 const q = (chat: string, tail = "") => `/api/conversations/${chat}/workspace/queue${tail}`;
 type Queue = { queued: { id: string; text: string }[]; waiting: { turn_id: string } | null };
+
+describe("CODE-08 C20: the queue of a demoted owner's workspace chat", () => {
+  test("a demoted owner gets the same 404 as an unknown chat on list and send", async () => {
+    const { chat } = await workspaceChat();
+    expect((await client.get(q(chat))).status).toBe(200);
+    const unknownGet = await client.get(q("conv-nothere01")); const unknownPost = await client.post(q("conv-nothere01"), { text: "x" });
+    db.update(people).set({ role: "teen" }).where(eq(people.id, actor.id)).run(); __clearSessionCacheForTests();
+    const get = await client.get(q(chat)); const post = await client.post(q(chat), { text: "x" });
+    expect([get.status, post.status]).toEqual([unknownGet.status, unknownPost.status]);
+    expect(await get.text()).toBe(await unknownGet.text()); expect(await post.text()).toBe(await unknownPost.text());
+  });
+});
 
 describe("workspace conversation queue", () => {
   test("a message starts a turn, later ones queue in order, through the conversation", async () => {
