@@ -85,6 +85,12 @@ describe("wake first", () => {
     expect(out.said).toBe(false);
     expect(sent.filter((c) => c.kind === "announce")).toHaveLength(1);
   });
+  test("an answer inside the ack state (the shared bot channel) is read the same way", async () => {
+    answers[first] = [{ state: { status: "delivered", result: "refused:quiet_hours" } } as never];
+    const out = await propose(flood(first), { now: NOW, writer, sleep });
+    expect(out.said).toBe(false);
+    expect(out.decision.reason).toBe("quiet_hours");
+  });
   test("a self-voice answer is said but never counts as heard or confirmed", async () => {
     answers[first] = [{ result: "said", heard_by_someone: true, self_voice: true }];
     const out = await propose(flood(first), { now: NOW, writer, sleep });

@@ -402,7 +402,10 @@ export function deviceCommandWebSocket(deviceId: string, lastEventId?: string, s
         const waiter = ackWaiters.get(message.id);
         if (waiter && waiter.deviceId === deviceId) {
           clearTimeout(waiter.timer); ackWaiters.delete(message.id);
-          const raw = message as unknown as { result?: unknown; heard_by_someone?: unknown; self_voice?: unknown; replay_suspect?: unknown };
+          // A body's answer rides at the top of the ack or, from the shared bot-host channel, inside `state`.
+          const top = message as unknown as Record<string, unknown>;
+          const inner = top.state && typeof top.state === "object" ? top.state as Record<string, unknown> : {};
+          const raw = { result: top.result ?? inner.result, heard_by_someone: top.heard_by_someone ?? inner.heard_by_someone, self_voice: top.self_voice ?? inner.self_voice, replay_suspect: top.replay_suspect ?? inner.replay_suspect };
           waiter.done({ result: typeof raw.result === "string" ? raw.result.slice(0, 40) : null, heardBySomeone: typeof raw.heard_by_someone === "boolean" ? raw.heard_by_someone : null, selfVoice: raw.self_voice === true || raw.replay_suspect === true });
           return;
         }
