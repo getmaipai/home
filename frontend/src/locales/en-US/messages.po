@@ -2478,7 +2478,7 @@ msgid "A visitor. The controls below decide which protections apply."
 msgstr "A visitor. The controls below decide which protections apply."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:27
+#: src/apps/settings/RobotCompanionChoices.tsx:28
 msgid "a voice made at home"
 msgstr "a voice made at home"
 
@@ -3211,14 +3211,14 @@ msgid "Adult"
 msgstr "Adult"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:21
+#: src/apps/settings/RobotCompanionChoices.tsx:22
 msgid "Adult answers. Any companion can be chosen."
 msgstr "Adult answers. Any companion can be chosen."
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:115
 #: src/apps/settings/PersonAccessEditor.tsx:34
-#: src/apps/settings/RobotCompanionChoices.tsx:17
+#: src/apps/settings/RobotCompanionChoices.tsx:18
 msgid "Adult controls"
 msgstr "Adult controls"
 
@@ -6978,7 +6978,7 @@ msgstr "Child"
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:115
 #: src/apps/settings/PersonAccessEditor.tsx:32
-#: src/apps/settings/RobotCompanionChoices.tsx:17
+#: src/apps/settings/RobotCompanionChoices.tsx:18
 msgid "Child controls"
 msgstr "Child controls"
 
@@ -8269,8 +8269,8 @@ msgstr "Companies, markets, jobs, prices, the economy and personal money."
 
 #. js-lingui-explicit-id
 #: src/apps/library/appPresentation.ts:9
-#: src/apps/settings/RobotCompanionChoices.tsx:65
-#: src/apps/settings/RobotCompanionChoices.tsx:74
+#: src/apps/settings/RobotCompanionChoices.tsx:66
+#: src/apps/settings/RobotCompanionChoices.tsx:75
 #: src/shell/pages/dashboard/ArrangeHome.tsx:106
 #: src/shell/pages/FamilyPage.tsx:66
 msgid "Companion"
@@ -8282,7 +8282,7 @@ msgid "Companion activity"
 msgstr "Companion activity"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:57
+#: src/apps/settings/RobotCompanionChoices.tsx:58
 msgid "Companion and controls"
 msgstr "Companion and controls"
 
@@ -8663,8 +8663,8 @@ msgstr "Control a smart-home device"
 #: src/apps/people/NewPersonForm.tsx:113
 #: src/apps/people/NewPersonForm.tsx:114
 #: src/apps/settings/PersonAccessEditor.tsx:124
-#: src/apps/settings/RobotCompanionChoices.tsx:60
 #: src/apps/settings/RobotCompanionChoices.tsx:61
+#: src/apps/settings/RobotCompanionChoices.tsx:62
 msgid "Controls"
 msgstr "Controls"
 
@@ -9570,7 +9570,7 @@ msgid "Could not load this person's blocked sites. Check your connection and try
 msgstr "Could not load this person's blocked sites. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:44
+#: src/apps/settings/RobotCompanionChoices.tsx:45
 msgid "Could not load this robot's companion. Check the connection and try again."
 msgstr "Could not load this robot's companion. Check the connection and try again."
 
@@ -10262,7 +10262,7 @@ msgid "Could not save this voice. Try again."
 msgstr "Could not save this voice. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:52
+#: src/apps/settings/RobotCompanionChoices.tsx:53
 msgid "Could not save this. Check the connection and try again."
 msgstr "Could not save this. Check the connection and try again."
 
@@ -12987,7 +12987,7 @@ msgid "Every change saves as you make it."
 msgstr "Every change saves as you make it."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:19
+#: src/apps/settings/RobotCompanionChoices.tsx:20
 msgid "Every child protection applies, whichever companion is chosen."
 msgstr "Every child protection applies, whichever companion is chosen."
 
@@ -16557,7 +16557,7 @@ msgid "setting.tts.home_voice.label"
 msgstr "Home's default voice"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:27
+#: src/apps/settings/RobotCompanionChoices.tsx:28
 msgid "Home's default voice"
 msgstr "Home's default voice"
 
@@ -23966,7 +23966,7 @@ msgid "No companion"
 msgstr "No companion"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:76
+#: src/apps/settings/RobotCompanionChoices.tsx:77
 msgid "No companion matches. Try a person's name or a synth's name."
 msgstr "No companion matches. Try a person's name or a synth's name."
 
@@ -31861,7 +31861,7 @@ msgid "Search synths"
 msgstr "Search synths"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:74
+#: src/apps/settings/RobotCompanionChoices.tsx:75
 msgid "Search synths and people"
 msgstr "Search synths and people"
 
@@ -32427,7 +32427,7 @@ msgid "Set for this person"
 msgstr "Set for this person"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:91
+#: src/apps/settings/RobotCompanionChoices.tsx:100
 msgid "Set it in Settings, Home, General."
 msgstr "Set it in Settings, Home, General."
 
@@ -34332,22 +34332,22 @@ msgid "Speaking"
 msgstr "Speaking"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:28
+#: src/apps/settings/RobotCompanionChoices.tsx:29
 msgid "Speaking in {name}, from the companion {companion}."
 msgstr "Speaking in {name}, from the companion {companion}."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:30
+#: src/apps/settings/RobotCompanionChoices.tsx:31
 msgid "Speaking in {name}, Home's default voice."
 msgstr "Speaking in {name}, Home's default voice."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:29
+#: src/apps/settings/RobotCompanionChoices.tsx:30
 msgid "Speaking in {name}, this robot's own voice."
 msgstr "Speaking in {name}, this robot's own voice."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:30
+#: src/apps/settings/RobotCompanionChoices.tsx:31
 msgid "Speaking in Home's default voice."
 msgstr "Speaking in Home's default voice."
 
@@ -35843,12 +35843,12 @@ msgstr "Teen"
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:115
 #: src/apps/settings/PersonAccessEditor.tsx:33
-#: src/apps/settings/RobotCompanionChoices.tsx:17
+#: src/apps/settings/RobotCompanionChoices.tsx:18
 msgid "Teen controls"
 msgstr "Teen controls"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:20
+#: src/apps/settings/RobotCompanionChoices.tsx:21
 msgid "Teen protections apply, whichever companion is chosen. Still no adult content."
 msgstr "Teen protections apply, whichever companion is chosen. Still no adult content."
 
@@ -37080,7 +37080,7 @@ msgid "setting.robot.face.color.help"
 msgstr "The color behind this robot's face during the day. Only an admin changes this, for each robot on its own."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:87
+#: src/apps/settings/RobotCompanionChoices.tsx:88
 msgid "The companion sets how this robot talks. The controls above set which protections apply. Who is speaking does not change either. A teen or adult companion is listed only when the controls allow it."
 msgstr "The companion sets how this robot talks. The controls above set which protections apply. Who is speaking does not change either. A teen or adult companion is listed only when the controls allow it."
 
@@ -38395,7 +38395,7 @@ msgid "The voice you chose in Settings"
 msgstr "The voice you chose in Settings"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:91
+#: src/apps/settings/RobotCompanionChoices.tsx:100
 msgid "The weather needs a Home location."
 msgstr "The weather needs a Home location."
 
@@ -38964,6 +38964,11 @@ msgstr "This robot is offline. Check that it is on and on your Wi-Fi, then try a
 #: src/apps/settings/HouseholdRobotsSection.tsx:205
 msgid "This robot runs a test firmware. Updating from here is off so it keeps its tailnet."
 msgstr "This robot runs a test firmware. Updating from here is off so it keeps its tailnet."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotCompanionChoices.tsx:94
+msgid "This robot's own voice is what speaks. The companion's own voice is not used while this robot has a voice of its own."
+msgstr "This robot's own voice is what speaks. The companion's own voice is not used while this robot has a voice of its own."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:109
@@ -40808,6 +40813,7 @@ msgstr "Use the account your family's phones and tablets will use."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:141
+#: src/apps/settings/RobotCompanionChoices.tsx:95
 msgid "Use the companion's voice"
 msgstr "Use the companion's voice"
 
@@ -43507,7 +43513,7 @@ msgid "You changed the address. Test it again, or clear it."
 msgstr "You changed the address. Test it again, or clear it."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotCompanionChoices.tsx:28
+#: src/apps/settings/RobotCompanionChoices.tsx:29
 msgid "you chose"
 msgstr "you chose"
 
