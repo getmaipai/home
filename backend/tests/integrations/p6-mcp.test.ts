@@ -10,6 +10,7 @@ import { __setConnectorDepsForTests, callConnectorTool } from "@/lib/mcp/registr
 const TOKEN = "fake-secret-token-7f3a9c";
 let seenAuth: (string | null)[] = [];
 const server = Bun.serve({
+  hostname: "127.0.0.1",
   port: 0,
   async fetch(req) {
     if (req.method !== "POST") return new Response("no", { status: 405 });
