@@ -1,6 +1,7 @@
 // CODE-UX-01: a deleted Code session lives in the household Trash like every other deleted record (docs/design/code-app-refresh-2026-11-21.md section 3).
 // Delete itself is lib/codingTurns.ts `deleteCodingSession` (it stops the turn and the sandbox, then `markSessionDeleted` keeps the record for TRASH_DAYS).
 // This provider lists, restores and purges. Only the owner sees a session here; an admin sees no one else's.
+import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { and, eq, inArray, isNotNull, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { codingEvents, codingMessages, codingQueuedMessages, codingSessions, conversationTurnParts, conversations } from "@/db/schema";
@@ -35,6 +36,7 @@ function purge(id: string): void {
       if (chat.status !== "deleted") tombstoneConversation(chat.id);
     }
   }
+  bumpTranscriptGeneration();
   db.transaction(() => {
     // CODE-08 step 4: the copy of a purged message goes with it (the chat's turns may outlive the session when deletion does not follow the chat).
     db.delete(conversationTurnParts).where(inArray(conversationTurnParts.messageId, db.select({ id: codingMessages.id }).from(codingMessages).where(eq(codingMessages.sessionId, id)))).run();

@@ -21,6 +21,7 @@
 //    that simply vanishes is indistinguishable, to a robot syncing later,
 //    from a row it has not been told about yet, so the delete would
 //    silently undo itself on the next sync. A tombstone transfers.
+import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { resendRobotSettings } from "@/lib/deviceCommands";
 import { clearMediaPresence } from "@/lib/handoff";
 import { emitScheduleRecheck } from "@/lib/house/connectHooks";
@@ -410,11 +411,14 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   sqlite.query("DELETE FROM jobs WHERE conversation_id IN (SELECT id FROM conversations WHERE person_id = ?)").run(personId);
   const conversationTurnIds = sqlite.query("SELECT id FROM conversation_turns WHERE person_id = ?").all(personId) as { id: string }[];
   const conversations = conversationTurnIds.length;
+  bumpTranscriptGeneration();
   sqlite.query("DELETE FROM conversation_turns WHERE person_id = ?").run(personId);
+  bumpTranscriptGeneration();
   // The thread record itself (step 3's `conversations` table), not just
   // its turns: left alone, this table's own person_id column would keep
   // holding rows about a deleted person forever (caught by the schema-
   // walking test below).
+  bumpTranscriptGeneration();
   const conversationThreads = sqlite.query("DELETE FROM conversations WHERE person_id = ?").run(personId).changes;
   // PROJECTS-01a: their projects (chat folders) go with their chats. After
   // the conversations above, which reference them.
@@ -450,6 +454,7 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   sqlite.query("DELETE FROM coding_queued_messages WHERE session_id IN (SELECT id FROM coding_sessions WHERE person_id = ?)").run(personId);
   sqlite.query("DELETE FROM api_keys WHERE session_id IN (SELECT id FROM coding_sessions WHERE person_id = ?)").run(personId);
   sqlite.query("DELETE FROM coding_events WHERE person_id = ?").run(personId);
+  bumpTranscriptGeneration();
   sqlite.query("DELETE FROM coding_messages WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM coding_sessions WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM computer_access WHERE person_id = ?").run(personId);

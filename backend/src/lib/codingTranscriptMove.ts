@@ -2,6 +2,7 @@
 // shadow flag (codingTranscriptImport.ts) is on, and the flag is off by default. coding_messages is only ever read: a transcript is never
 // edited or re-redacted. Every run writes ONE audit row (tool_audit, counts only, never message content) so the numbers can be read back
 // without access to the data directory.
+import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { createHash } from "node:crypto";
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { db, sqlite } from "@/db";
@@ -159,6 +160,7 @@ const emptyRun = (reason: string): MoveRun => ({ ran: false, reason, textEqual: 
 
 /** One bounded, resumable, idempotent batch. Does nothing while the shadow period is off. Pass `nextAfter` back as `after` to continue. */
 export function runTranscriptMove(admin: PersonRow, opts: { after?: string | null; limit?: number; by?: string } = {}): MoveRun {
+  bumpTranscriptGeneration();
   if (!codeTranscriptShadow()) return emptyRun("The transcript shadow period is off, so nothing ran.");
   const limit = Math.min(MAX_MOVE_BATCH, Math.max(1, Math.floor(opts.limit ?? DEFAULT_MOVE_BATCH)));
   const { ids, more } = batchSessions(opts.after ?? null, limit);
@@ -193,6 +195,7 @@ export function recentTranscriptMoveAudit(limit = 20): { id: string; at: string;
  * A move turn something else already points at is kept and counted. Safe to run twice. Writes one audit row.
  */
 export function undoTranscriptMove(admin: PersonRow, sessionId?: string): { removed: number; kept: number; sessionsSeen: number; auditId: string } {
+  bumpTranscriptGeneration();
   const rows = db.select({ id: conversations.id, sessionId: conversations.codingSessionId }).from(conversations)
     .where(sessionId ? eq(conversations.codingSessionId, sessionId) : undefined).all().filter((row) => row.sessionId !== null);
   let removed = 0, kept = 0;

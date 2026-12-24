@@ -1,4 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { db } from "@/db";
 import { codingSessions, conversationTurns, conversations } from "@/db/schema";
 import type { PersonRow } from "@/types";
@@ -19,6 +20,7 @@ export function setCodeTranscriptShadowForTest(value: boolean | null): void { sh
 function stableTurnId(key: string): string { return key; }
 
 export function importCodingTranscript(actor: PersonRow, sessionId: string): { imported: number; updated: number; skipped: number } {
+  bumpTranscriptGeneration();
   const session = db.select().from(codingSessions).where(and(eq(codingSessions.id, sessionId), eq(codingSessions.personId, actor.id), isNull(codingSessions.deletedAt))).get();
   if (!session) return { imported: 0, updated: 0, skipped: 0 };
   ensureWorkspaceConversation(actor, sessionId);

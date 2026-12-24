@@ -3,6 +3,7 @@
 import { and, asc, desc, eq, gt, lt, max, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { codingMessages } from "@/db/schema";
+import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { newCodingMessageId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { redactDeep } from "@/lib/codingRedact";
@@ -39,6 +40,7 @@ export function appendCodingMessage(input: { sessionId: string; personId: string
   const clean = redactDeep(input.parts.map((p) => (p.type === "text" && p.text.length > MAX_PARTS_TEXT ? { ...p, text: p.text.slice(0, MAX_PARTS_TEXT) } : p)));
   const seq = (db.select({ top: max(codingMessages.seq) }).from(codingMessages).where(eq(codingMessages.sessionId, input.sessionId)).get()?.top ?? 0) + 1;
   const id = newCodingMessageId();
+  bumpTranscriptGeneration();
   db.insert(codingMessages).values({ id, sessionId: input.sessionId, personId: input.personId, seq, role: input.role, parts: clean.value as unknown as Record<string, unknown>[], createdAt: new Date().toISOString(), hlc: nextHlc() }).run();
   writeThroughCodingMessage(id);
   notifyCodingChange(input.sessionId);
@@ -49,6 +51,7 @@ export function appendCodingMessage(input: { sessionId: string; personId: string
 export function replaceCodingMessageParts(personId: string, messageId: string, parts: CodingPart[]): void {
   const clean = redactDeep(parts);
   const row = db.select({ sessionId: codingMessages.sessionId }).from(codingMessages).where(and(eq(codingMessages.id, messageId), eq(codingMessages.personId, personId))).get();
+  bumpTranscriptGeneration();
   db.update(codingMessages).set({ parts: clean.value as unknown as Record<string, unknown>[], hlc: nextHlc() }).where(and(eq(codingMessages.id, messageId), eq(codingMessages.personId, personId))).run();
   if (row) { writeThroughCodingMessage(messageId); notifyCodingChange(row.sessionId); }
 }
@@ -82,10 +85,15 @@ export function lastErrorStopCode(personId: string, sessionId: string): { code: 
 }
 
 /** W2-A: every question part of a session, oldest first, with the message that holds it. */
-export function listQuestionParts(personId: string, sessionId: string): { messageId: string; parts: CodingPart[]; part: Extract<CodingPart, { type: "question" }> }[] {
-  return listCodingMessages(personId, sessionId)
-    .flatMap((m) => m.parts.map((part) => ({ messageId: m.id, parts: m.parts, part })))
-    .filter((row) => row.part.type === "question") as { messageId: string; parts: CodingPart[]; part: Extract<CodingPart, { type: "question" }> }[];
+export type QuestionPartRow = { messageId: string; parts: CodingPart[]; part: Extract<CodingPart, { type: "question" }> };
+export type ReviewPartRow = { messageId: string; parts: CodingPart[]; part: Extract<CodingPart, { type: "review" }> };
+/** The one extraction both readers use (the old one here, the copy reader in codingReadFromParts.ts), so the list, its order and its fields cannot differ. */
+export const questionPartsOf = (messages: CodingMessageWire[]): QuestionPartRow[] =>
+  messages.flatMap((m) => m.parts.map((part) => ({ messageId: m.id, parts: m.parts, part }))).filter((row) => row.part.type === "question") as QuestionPartRow[];
+export const reviewPartsOf = (messages: CodingMessageWire[]): ReviewPartRow[] =>
+  messages.flatMap((m) => m.parts.map((part) => ({ messageId: m.id, parts: m.parts, part }))).filter((row) => row.part.type === "review") as ReviewPartRow[];
+export function listQuestionParts(personId: string, sessionId: string): QuestionPartRow[] {
+  return questionPartsOf(listCodingMessages(personId, sessionId));
 }
 
 /** W2-A: true while the session has a question nobody has answered (the session reads needs_you until then). */
@@ -94,10 +102,8 @@ export function hasUnansweredQuestion(personId: string, sessionId: string): bool
 }
 
 /** W2-I: every review part of a session, oldest first, with the message that holds it. */
-export function listReviewParts(personId: string, sessionId: string): { messageId: string; parts: CodingPart[]; part: Extract<CodingPart, { type: "review" }> }[] {
-  return listCodingMessages(personId, sessionId)
-    .flatMap((m) => m.parts.map((part) => ({ messageId: m.id, parts: m.parts, part })))
-    .filter((row) => row.part.type === "review") as { messageId: string; parts: CodingPart[]; part: Extract<CodingPart, { type: "review" }> }[];
+export function listReviewParts(personId: string, sessionId: string): ReviewPartRow[] {
+  return reviewPartsOf(listCodingMessages(personId, sessionId));
 }
 
 /** W2-I: how many reviews of this session the owner has not marked reviewed yet (the list counts them and its Needs you filter reads them). */

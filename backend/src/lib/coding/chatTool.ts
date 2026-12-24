@@ -15,7 +15,7 @@ import {
 import { sendMessage, stopCodingSession } from "@/lib/codingTurns";
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { pendingRequestsFor } from "@/lib/codingBridge";
-import { listQuestionParts } from "@/lib/codingTranscript";
+import { readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
 import { readCodingMessagesFromParts } from "@/lib/codingReadFromParts";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 
@@ -109,7 +109,7 @@ function placeLine(actor: PersonRow): string {
 
 /** Counts and states only: never a question's words, command output, file text or a diff. */
 function statusLine(actor: PersonRow, s: CodingSessionWire): string {
-  const needs = s.state !== "needs_you" ? "" : listQuestionParts(actor.id, s.id).some((q) => q.part.answered === undefined) ? "; needs you: a question" : pendingRequestsFor(actor.id, s.id).length > 0 ? "; needs you: an approval" : "; needs you";
+  const needs = s.state !== "needs_you" ? "" : readQuestionPartsFromParts(actor.id, s.id, actor).some((q) => q.part.answered === undefined) ? "; needs you: a question" : pendingRequestsFor(actor.id, s.id).length > 0 ? "; needs you: an approval" : "; needs you";
   const place = computerOfEnvironment(s.environment_id)?.name ?? "this hub";
   return `${s.id} "${s.title}": ${s.state}${needs}; on ${place}; ${s.changes.files} files changed (+${s.changes.additions} -${s.changes.deletions})`;
 }

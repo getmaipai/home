@@ -5,6 +5,7 @@
 import { and, asc, eq, like } from "drizzle-orm";
 import { db, sqlite } from "@/db";
 import { codingMessages, conversationTurns, conversations } from "@/db/schema";
+import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { appendLogLine } from "@/lib/log";
 import { nextHlc } from "@/lib/hlc";
 import { MAX_COPY_PARTS_CHARS, mapMessagesToTurnParts, type CodingMessageRow } from "@/lib/codingTurnParts";
@@ -77,6 +78,7 @@ function copyOne(messageId: string): void {
 
 /** Copies one coding message into conversation_turn_parts. Never throws: a failure is counted and logged (counts only). */
 export function writeThroughCodingMessage(messageId: string): void {
+  bumpTranscriptGeneration();
   try { copyOne(messageId); } catch (e) {
     counts.failed++;
     try { appendLogLine(`coding turn_parts_write_failed failed=${counts.failed} written=${counts.written} updated=${counts.updated} unplaced=${counts.unplaced} tooLarge=${counts.tooLarge} kind=${e instanceof Error ? e.name : "error"}`); } catch { /* logging must not break the turn either */ }

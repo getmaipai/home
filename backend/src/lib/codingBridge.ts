@@ -13,7 +13,8 @@ import { brakeFor, type BrakeMode, type CodeEffect } from "@/lib/toolBrake";
 import { appendLogLine } from "@/lib/log";
 import { newCodingRequestId, randomSuffix } from "@/lib/id";
 import { redactDeep } from "@/lib/codingRedact";
-import { appendCodingMessage, listReviewParts, replaceCodingMessageParts, type CodingPart } from "@/lib/codingTranscript";
+import { appendCodingMessage, replaceCodingMessageParts, type CodingPart } from "@/lib/codingTranscript";
+import { readReviewPartsFromParts } from "@/lib/codingReadFromParts";
 import { projectKeyOf } from "@/lib/codingProjectKey";
 import { saveProjectNote } from "@/lib/codingProjectNotes";
 import { recordCodingEvent } from "@/lib/codingEvents";
@@ -161,16 +162,18 @@ export function denyAllPending(): number {
 }
 
 /** The person marks one review request reviewed, with an optional reply of their own. Owner only, like every other answer here. */
+const actorOf = (personId: string): PersonRow | undefined => db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined;
+
 export function assertReviewWaiting(personId: string, sessionId: string, requestId: string): void {
   if (!getSessionRow(personId, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
-  const row = listReviewParts(personId, sessionId).find((r) => r.part.request_id === requestId);
+  const row = readReviewPartsFromParts(personId, sessionId, () => actorOf(personId)).find((r) => r.part.request_id === requestId);
   if (!row) throw new CodingSessionError("not_found", "That review is no longer waiting. Send a message instead.");
   if (row.part.done === true) throw new CodingSessionError("busy", "That review is already marked reviewed. Send a message instead.");
 }
 
 export function markReviewDone(personId: string, sessionId: string, requestId: string): void {
   assertReviewWaiting(personId, sessionId, requestId);
-  const target = listReviewParts(personId, sessionId).find((r) => r.part.request_id === requestId)!;
+  const target = readReviewPartsFromParts(personId, sessionId, () => actorOf(personId)).find((r) => r.part.request_id === requestId)!;
   reviewed.add(requestId);
   replaceCodingMessageParts(personId, target.messageId, target.parts.map((p) => (p.type === "review" && p.request_id === requestId ? { ...p, done: true } : p)));
   recordCodingEvent({ sessionId, personId, kind: "approval", detail: { what: "review" } });

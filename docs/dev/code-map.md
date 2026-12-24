@@ -846,6 +846,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingTerminalRelay.ts` | MAX_INPUT_BYTES, terminalUpstream, terminalRefusal, stackErrorReason, inputKind, TerminalRelays |
 | `backend/src/lib/codingTestStamp.ts` | testCommandFor, summarizeTestOutput |
 | `backend/src/lib/codingTranscript.ts` | appendCodingMessage, replaceCodingMessageParts, listCodingMessages, listCodingMessagesAfter, pageCodingMessages, lastErrorStopCode |
+| `backend/src/lib/codingTranscriptGeneration.ts` | bumpTranscriptGeneration, transcriptGeneration |
 | `backend/src/lib/codingTranscriptImport.ts` | codeTranscriptShadow, setCodeTranscriptShadowForTest, importCodingTranscript |
 | `backend/src/lib/codingTranscriptJob.ts` | TRANSCRIPT_JOB_BY, TRANSCRIPT_JOB_DELAY_MS, TRANSCRIPT_JOB_INTERVAL_MS, RSS_CEILING_BYTES, RETRY_AFTER_UNCLEAN_MS, createTranscriptMoveJob |
 | `backend/src/lib/codingTranscriptMove.ts` | TRANSCRIPT_MOVE_TOOL, DEFAULT_MOVE_BATCH, MAX_MOVE_BATCH, independentTurnTexts, MOVE_BATCH_PART_BYTES, __setMoveByteBudgetForTests |

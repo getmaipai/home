@@ -1,4 +1,5 @@
 import { tookMediaTurn } from "@/lib/perception/mediaDialogue";
+import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { trackBackgroundWork } from "@/lib/backgroundWork";
 import { sentUserMessageFor } from "./sentUserMessages";
 import { setBounded } from "@/lib/boundedMap";
@@ -2676,6 +2677,7 @@ export function tombstoneConversation(id: string): void {
   sqlite
     .query("DELETE FROM reply_feedback WHERE turn_id IN (SELECT id FROM conversation_turns WHERE conversation_id = ?)")
     .run(id);
+  bumpTranscriptGeneration();
   sqlite.query("DELETE FROM conversation_turns WHERE conversation_id = ?").run(id);
   forgetConversationMemory(id);
   // Runtime-only scene state is discarded with its conversation.
@@ -3882,6 +3884,7 @@ export function runRetention(): { deleted: number } {
   // row delete under an otherwise-identical FTS5 trigger read back
   // `changes: 7`). `expiring.length` (read above, before either delete,
   // the same two cutoffs combined) is the real count instead.
+  bumpTranscriptGeneration();
   sqlite.query("DELETE FROM conversation_turns WHERE NOT (safety_flagged = 1 AND minor_speaker = 1) AND created_at < ?").run(generalCutoff);
   sqlite
     .query("DELETE FROM conversation_turns WHERE safety_flagged = 1 AND minor_speaker = 1 AND created_at < ?")

@@ -7,7 +7,8 @@ import { and, asc, desc, eq, inArray, lt, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { codingMessages, codingSessions, conversationTurnParts, conversationTurns, conversations } from "@/db/schema";
 import type { PersonRow } from "@/types";
-import { listCodingMessages, listCodingMessagesAfter, pageCodingMessages, type CodingMessageWire } from "@/lib/codingTranscript";
+import { listCodingMessages, listCodingMessagesAfter, listQuestionParts, listReviewParts, pageCodingMessages, questionPartsOf, reviewPartsOf, type CodingMessageWire, type QuestionPartRow, type ReviewPartRow } from "@/lib/codingTranscript";
+import { transcriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { MAX_COPY_PARTS_CHARS, type CodingMessageRow, type TurnPartRow } from "@/lib/codingTurnParts";
 import { compareTurnParts } from "@/lib/codingTurnPartsShadow";
 import { workspaceReadableBy } from "@/lib/conversationHistory";
@@ -15,14 +16,14 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { appendLogLine } from "@/lib/log";
 import { CODING_READ_FROM_PARTS_KEY } from "@/settings/codingTranscriptKeys";
 
-export interface PartsReadCounts { served: number; flagOff: number; gate: number; notEqual: number; incomplete: number; failed: number; polled: number }
-const counts: PartsReadCounts = { served: 0, flagOff: 0, gate: 0, notEqual: 0, incomplete: 0, failed: 0, polled: 0 };
+export interface PartsReadCounts { served: number; flagOff: number; gate: number; notEqual: number; incomplete: number; failed: number; polled: number; reused: number }
+const counts: PartsReadCounts = { served: 0, flagOff: 0, gate: 0, notEqual: 0, incomplete: 0, failed: 0, polled: 0, reused: 0 };
 export function codingReadFromPartsCounts(): Readonly<PartsReadCounts> { return { ...counts }; }
 
 let fault: (() => void) | null = null;
 /** Test hook: runs inside the parts read, so a thrown error stands for any read failure. */
 export function __setPartsReadFaultForTests(fn: (() => void) | null): void { fault = fn; }
-export function __resetPartsReadCountsForTests(): void { for (const k of Object.keys(counts) as (keyof PartsReadCounts)[]) counts[k] = 0; fault = null; }
+export function __resetPartsReadCountsForTests(): void { memo.clear(); memoScheduled = false; for (const k of Object.keys(counts) as (keyof PartsReadCounts)[]) counts[k] = 0; fault = null; }
 
 /** The flag read fails closed: a settings read that throws counts as OFF (counted failed), so no reader or stream ever fails because of the flag. */
 export function readFromPartsOn(): boolean {
@@ -38,7 +39,7 @@ function readGate(sessionId: string, actor: PersonRow): { id: string; personId: 
   return !session || !chat || !workspaceReadableBy(actor, chat.personId) ? null : chat;
 }
 
-type Fallback = Exclude<keyof PartsReadCounts, "served" | "polled">;
+type Fallback = Exclude<keyof PartsReadCounts, "served" | "polled" | "reused">;
 
 /** The session's messages, newest last, as the old reader returns them: from the copy when every guard holds, else from coding_messages. Never throws. */
 export function readCodingMessagesFromParts(sessionId: string, actor: PersonRow, after?: number): CodingMessageWire[] {
@@ -122,4 +123,43 @@ export function readCodingMessagePageFromParts(sessionId: string, actor: PersonR
     try { appendLogLine(`coding read_from_parts_failed failed=${counts.failed} kind=${e instanceof Error ? e.name : "error"}`); } catch { /* the log is never the reason a read fails */ }
     return old();
   }
+}
+
+// CODE-08 step 6a: the question and review finders. They DECIDE STATE (needs_you, a pending question, a review card), so a stale copy could hide an approval.
+// The copy serves them only through readCodingMessagesFromParts, whose compare for this session runs in the same synchronous block as the read it serves
+// (no await between the compare and the rows returned), so an answer that landed before this call is in the source and the copy is either equal to it or refused.
+// What is remembered, exactly: the list the one compare served (or the old reader's list when the compare refused), per session id, person id and role,
+// for the rest of the current synchronous tick only. A microtask clears it, and so does any write to the transcript or its copy (a generation counter every
+// writer bumps: append, replace, write-through, import, move and undo, purge, person erasure, conversation tombstone and retention deletes). Nothing is
+// remembered across ticks, across a changed role or person, or while the flag is off. The counter only grows and is compared for equality with the value
+// captured when the memo was made, so it needs no test reset and a test file that shares it with another cannot be affected. Same rows, same order, same message ids and part objects as the old finders (one shared extraction).
+// With no actor row (or one that is not the session's person) the old finder answers. Flag off: the old finder, same arguments, counted flagOff.
+// Cost: flag off is the old finder and nothing else (the flag is read first, `who` is never called, so no people lookup and no other query). Flag on: one compare
+// per session per tick, remembered until a microtask clears it or any transcript write bumps the generation (a list poll with 20 needs_you rows compares each
+// session once however many finders ask). The remembered list is only ever read by the finders, which build new rows from it.
+export type PartsActor = PersonRow | undefined | (() => PersonRow | undefined);
+const memo = new Map<string, { gen: number; messages: CodingMessageWire[] }>();
+let memoScheduled = false;
+export function __clearPartsMemoForTests(): void { memo.clear(); memoScheduled = false; }
+function remembered(sessionId: string, actor: PersonRow): CodingMessageWire[] {
+  const key = `${sessionId}|${actor.id}|${actor.role}`;
+  const hit = memo.get(key);
+  if (hit && hit.gen === transcriptGeneration()) { counts.reused++; return hit.messages; }
+  const gen = transcriptGeneration();
+  const messages = readCodingMessagesFromParts(sessionId, actor);
+  memo.set(key, { gen, messages });
+  if (!memoScheduled) { memoScheduled = true; queueMicrotask(() => { memo.clear(); memoScheduled = false; }); }
+  return messages;
+}
+function viaCopy<T>(personId: string, sessionId: string, who: PartsActor, old: () => T, extract: (m: CodingMessageWire[]) => T): T {
+  if (!readFromPartsOn()) { counts.flagOff++; return old(); }
+  const actor = typeof who === "function" ? who() : who;
+  if (!actor || actor.id !== personId) return old();
+  return extract(remembered(sessionId, actor));
+}
+export function readQuestionPartsFromParts(personId: string, sessionId: string, actor: PartsActor): QuestionPartRow[] {
+  return viaCopy(personId, sessionId, actor, () => listQuestionParts(personId, sessionId), questionPartsOf);
+}
+export function readReviewPartsFromParts(personId: string, sessionId: string, actor: PartsActor): ReviewPartRow[] {
+  return viaCopy(personId, sessionId, actor, () => listReviewParts(personId, sessionId), reviewPartsOf);
 }

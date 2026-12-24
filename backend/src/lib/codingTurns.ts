@@ -29,7 +29,8 @@ import { revertInstallArtifacts } from "@/lib/codingAgentDefaults";
 import { testCommandFor, summarizeTestOutput } from "@/lib/codingTestStamp";
 import { branchNameFor, commitMessageFor, nextAction } from "@/lib/codingUnattended";
 import type { ExecChunk } from "@/lib/codingSandbox";
-import { appendCodingMessage, hasUnansweredQuestion, lastErrorStopCode, lastUserText, listCodingMessages, listQuestionParts, replaceCodingMessageParts } from "@/lib/codingTranscript";
+import { appendCodingMessage, hasUnansweredQuestion, lastErrorStopCode, lastUserText, listCodingMessages, replaceCodingMessageParts } from "@/lib/codingTranscript";
+import { readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { PersonRow } from "@/types";
 import { measureFirstClosing } from "@/lib/codingInstructions";
@@ -575,7 +576,7 @@ export function sendMessage(person: PersonRow, sessionId: string, message: strin
 export function answerQuestion(person: PersonRow, sessionId: string, requestId: string, answer: string): { turn_id: string; tier: Tier } | { queued_message_id: string; position: number } {
   requireCodingAccess(person);
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
-  const rows = listQuestionParts(person.id, sessionId).filter((row) => row.part.request_id === requestId);
+  const rows = readQuestionPartsFromParts(person.id, sessionId, person).filter((row) => row.part.request_id === requestId);
   if (rows.length === 0) throw new CodingSessionError("not_found", "That question is no longer waiting. Send a message instead.");
   const target = rows[0]!;
   if (target.part.answered !== undefined) throw new CodingSessionError("busy", "That question is already answered. Send a message instead.");

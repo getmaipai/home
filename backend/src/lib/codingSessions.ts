@@ -17,7 +17,8 @@ import { missingCodingPiece } from "@/lib/stackCodingPieces";
 import { parseStoredRepoPath } from "@/lib/codingImportRoots";
 import { appendLogLine } from "@/lib/log";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
-import { appendCodingMessage, countWaitingReviews, lastErrorStopCode, listCodingMessages, listQuestionParts, replaceCodingMessageParts } from "@/lib/codingTranscript";
+import { appendCodingMessage, countWaitingReviews, lastErrorStopCode, listCodingMessages, replaceCodingMessageParts } from "@/lib/codingTranscript";
+import { readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
 import { pendingRequestsFor } from "@/lib/codingBridge";
 import { getHubName } from "@/lib/hubIdentity";
 import { mirrorSessionToConversation } from "@/lib/codeWorkspaceConversations";
@@ -110,7 +111,7 @@ function effectWaitingLine(effect: string): string {
 /** W2-H: why this session waits on the owner, or null. The newest unanswered question wins; else the first held request's effect line. Rule 6a: this rides on the owner's view only. */
 function waitingReason(row: Row): string | null {
   if (row.state !== "needs_you") return null;
-  const question = listQuestionParts(row.personId, row.id).filter((q) => q.part.answered === undefined).at(-1);
+  const question = readQuestionPartsFromParts(row.personId, row.id, () => ownerOf(row.personId)).filter((q) => q.part.answered === undefined).at(-1);
   if (question) return question.part.question;
   const held = pendingRequestsFor(row.personId, row.id)[0];
   return held ? effectWaitingLine(held.effect) : null;
