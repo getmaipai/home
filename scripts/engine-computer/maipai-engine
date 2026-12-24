@@ -1136,6 +1136,7 @@ commons_archive_sha256() {
     spec-v0.1.600) printf '%s\n' "61b9e8a7aba584c3a578a906c27855c470b7a06a3d04ae2d1684653456934be4" ;;
     spec-v0.1.601) printf '%s\n' "352093a47bf3199cf25438bc7f855dbb21c8e700e7a09d4493f0faabd35b74ac" ;;
     spec-v0.1.602) printf '%s\n' "a54f1174708d8c2adb8c9110132b268df7e2fb39d55c15c1c95e8470b5b80b43" ;;
+    spec-v0.1.603) printf '%s\n' "bce6ba7eb46b50dc381ddc63abe69de7cb507d76c617eef179306bad614ac88c" ;;
     *) return 1 ;;
   esac
 }
