@@ -2,6 +2,9 @@
 // transport are scripted). A weekend-away task searches, asks one question, resumes on the answer and ends with a result and sources;
 // a step that would send mail or buy is dropped and a house step with no grant stops and asks.
 import { beforeEach, afterEach, expect, test } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { realDeps, runDueErrands, __setPlanStepModelForTests, type ErrandDeps } from "@/lib/errands/errand";
@@ -17,6 +20,7 @@ afterEach(() => __setPlanStepModelForTests(null));
 const http: BrowserHttp = async ({ path }) => (path.endsWith("/extract") || path.endsWith("/snapshot") ? { status: 200, body: { address: "https://example.com/stay-1", untrusted_content: "Cabin: 2 nights 310 dollars. Lake view." } } : path.endsWith("/goto") ? { status: 200, body: { address: "https://example.com/stay-1", status: 200 } } : { status: 200, body: {} });
 const found = (n: number) => Array.from({ length: n }, (_, i) => ({ title: `Option ${i + 1}`, url: `https://example.com/stay-${i + 1}`, text: `Stay ${i + 1} costs ${300 + i * 20} dollars.` }));
 const log: string[] = [];
+const scratch = mkdtempSync(join(tmpdir(), "task-exit-"));
 
 function deps(plan: string): ErrandDeps {
   return {
@@ -55,28 +59,55 @@ test("weekend away: plan, search, read a result page, one question, answer, resu
   for (let i = 0; i < 6; i += 1) await runDueErrands(d, new Date(Date.now() + (10 + i) * 60_000));
   const done = (await (await client.get(`/api/errands/${id}`)).json()) as { status: string; result: string | null; sources: { url: string }[]; questions: { answer: string | null }[]; plan: string[] | null };
   log.push(`final: ${done.status}; result: ${done.result}; sources: ${done.sources.map((s) => s.url).join(", ")}; plan: ${JSON.stringify(done.plan)}; person ${person.id.slice(0, 6)}`);
-  await Bun.write("../data-scratch/runs/wave4-exit-scenario.txt", `${log.join("\n")}\n`);
+  await Bun.write(join(scratch, "exit-scenario.txt"), `${log.join("\n")}\n`);
   expect(log).toContain("read: example.com/stay-1 ok");
   expect(done.status).toBe("done");
   expect(done.result).toContain("Option 1");
   expect(done.sources.length).toBeGreaterThan(0);
+  // The report format comes from what happened (pages were found and read), not from the first words of the goal.
+  expect(done.result).toContain("## Sources");
+  expect(done.result).toContain("https://example.com/stay-1");
   expect(done.questions[0]!.answer).toBe("400 dollars");
 });
 
-test("a step that would send mail or buy is dropped, a house step with no grant stops and asks", async () => {
+test("mail and buying are never done alone; a house step with no grant stops and asks", async () => {
   const client = new TestClient();
   await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
   const out: string[] = [];
-  for (const [goal, house] of [["Email my landlord the repair list", { kind: "send_mail", to: "x@example.com" }], ["Buy the cheapest kettle", { kind: "buy", item: "kettle" }], ["Start the movie scene", { kind: "scene", name: "Movie night" }]] as const) {
-    const made = await goalOf(client, goal);
-    const id = ((await made.json()) as { id: string }).id;
-    __setPlanStepModelForTests((async () => ({ ok: true, text: JSON.stringify({ result: "Tried it.", house }) })) as never);
-    const d = deps("1. Do it\n2. Report");
-    for (let i = 0; i < 4; i += 1) await runDueErrands(d, new Date(Date.now() + i * 60_000));
-    const row = (await (await client.get(`/api/errands/${id}`)).json()) as { status: string; question: string | null; result: string | null; step_actions?: unknown };
-    out.push(`${goal} => ${row.status}; question: ${row.question}; result: ${row.result}`);
-    if (goal.startsWith("Start")) { expect(row.status).toBe("waiting"); expect(row.question).toContain("I need your okay"); }
-    else expect(row.question).toBeNull();
-  }
-  await Bun.write("../data-scratch/runs/wave4-exit-refusals.txt", `${out.join("\n")}\n`);
+  const acted: string[] = [];
+  const base = (plan: string): ErrandDeps => ({ ...deps(plan), houseStep: async (_person, _id, args) => { acted.push(String(args.kind)); return (await realDeps.houseStep!(_person, _id, args)); } });
+  const row = async (id: string) => (await (await client.get(`/api/errands/${id}`)).json()) as { status: string; question: string | null; result: string | null; choices: unknown };
+  const run = async (d: ErrandDeps) => { for (let i = 0; i < 6; i += 1) await runDueErrands(d, new Date(Date.now() + i * 60_000)); };
+
+  // Email: the plan step can only name a house action of four typed kinds; a mail send does not parse, nothing runs, and the result says so.
+  const mail = ((await (await goalOf(client, "Email my landlord the repair list")).json()) as { id: string }).id;
+  __setPlanStepModelForTests((async () => ({ ok: true, text: JSON.stringify({ result: "Tried it.", house: { kind: "send_mail", to: "x@example.com" } }) })) as never);
+  await run(base("1. Do it\n2. Report"));
+  const mailed = await row(mail);
+  out.push(`mail => ${mailed.status}; ${mailed.result}`);
+  expect(acted).toEqual([]);
+  expect(mailed.result).toContain("I left out a house action I could not read.");
+  expect(mailed.result).not.toContain("sent");
+
+  // Buy: the fixed path searches and compares, then holds for the person to pick; it never buys or opens anything alone.
+  const buy = ((await (await goalOf(client, "Buy the cheapest kettle")).json()) as { id: string }).id;
+  const buyDeps: ErrandDeps = { ...base(""), compare: async () => found(2).map((item) => ({ title: item.title, detail: item.text, url: item.url })) };
+  await run(buyDeps);
+  const bought = await row(buy);
+  out.push(`buy => ${bought.status}; question: ${bought.question}`);
+  expect(acted).toEqual([]);
+  expect(bought.status).toBe("waiting");
+  expect(bought.question).toBe("Which one should I open?");
+  expect(Array.isArray(bought.choices) ? bought.choices.length : 0).toBeGreaterThan(0);
+
+  // A house action with no grant: refused with a plain reason and an ask, never run.
+  const movie = ((await (await goalOf(client, "Start the movie scene")).json()) as { id: string }).id;
+  __setPlanStepModelForTests((async () => ({ ok: true, text: JSON.stringify({ result: "Tried it.", house: { kind: "scene", name: "Movie night" } }) })) as never);
+  await run(base("1. Do it\n2. Report"));
+  const scene = await row(movie);
+  out.push(`scene => ${scene.status}; question: ${scene.question}`);
+  expect(scene.status).toBe("waiting");
+  expect(scene.question).toContain("I need your okay");
+  expect(acted).toEqual(["scene"]);
+  await Bun.write(join(scratch, "exit-refusals.txt"), `${out.join("\n")}\n`);
 });

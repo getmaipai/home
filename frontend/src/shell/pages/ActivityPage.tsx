@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, type NavigateFunction } from "react-router-dom";
+import { Link, useNavigate, type NavigateFunction } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { Button } from "@maipai/ui/src/ui/button";
@@ -173,7 +173,10 @@ export function ActivityPage() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-6" data-testid="activity-page">
       <header className="flex items-center justify-between gap-3">
         <PageHeading eyebrow={i18n._({ id: "Your Home", message: "Your Home" })}>{i18n._({ id: "Activity", message: "Activity" })}</PageHeading>
-        {clearable ? <Button type="button" size="sm" shape="pill" variant="outline" disabled={busy} onClick={() => setConfirming(true)}>{i18n._({ id: "Clear all", message: "Clear all" })}</Button> : null}
+        <div className="flex items-center gap-3">
+          {person && ["owner", "admin", "adult"].includes(person.role) ? <Link to="/made" className="text-supporting underline">{i18n._({ id: "Made for you", message: "Made for you" })}</Link> : null}
+          {clearable ? <Button type="button" size="sm" shape="pill" variant="outline" disabled={busy} onClick={() => setConfirming(true)}>{i18n._({ id: "Clear all", message: "Clear all" })}</Button> : null}
+        </div>
       </header>
       <section aria-label={i18n._({ id: "Inbox", message: "Inbox" })} className="flex flex-col gap-3">
         <h2 className="text-section font-semibold">{i18n._({ id: "Inbox", message: "Inbox" })}{needsCount ? ` ${approvalBadge(needsCount)}` : ""}</h2>

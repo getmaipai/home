@@ -19,7 +19,7 @@ const originLine = (item: MadeItem): string => {
     : i18n._({ id: "From an errand, {when}", message: "From an errand, {when}", values: { when } });
 };
 
-const hrefOf = (item: MadeItem): string => "conversation_id" in item.open ? `/chat?conversation=${encodeURIComponent(item.open.conversation_id)}` : "/reminders";
+const hrefOf = (item: MadeItem): string => "conversation_id" in item.open ? `/chat?conversation=${encodeURIComponent(item.open.conversation_id)}` : `/activity/tasks/${encodeURIComponent(item.open.errand_id)}`;
 
 export function MadePage() {
   useTabItem(i18n._({ id: "Made for you", message: "Made for you" }));
@@ -33,7 +33,7 @@ export function MadePage() {
       </header>
       <AsyncState data={query.data} error={query.isError} onRetry={() => void query.refetch()}>
         {() => items.length === 0 ? (
-          <StatusCard kind="info" stateWord={i18n._({ id: "Good to know", message: "Good to know" })} title={i18n._({ id: "Nothing made yet", message: "Nothing made yet" })} line={i18n._({ id: "What your scheduled tasks and errands finish shows up here.", message: "What your scheduled tasks and errands finish shows up here." })} icon={leadIcon("done")} />
+          <StatusCard kind="info" stateWord={i18n._({ id: "Good to know", message: "Good to know" })} title={i18n._({ id: "Nothing made yet", message: "Nothing made yet" })} line={i18n._({ id: "Tasks that read pages come back as a report with their sources.", message: "Tasks that read pages come back as a report with their sources." })} icon={leadIcon("done")} />
         ) : (
           <ul className="flex flex-col gap-3">
             {items.map((item) => (

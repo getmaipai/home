@@ -59,7 +59,11 @@ describe("ActivityPage", () => {
       expect(view.getByRole("region", { name: "Done" }).textContent).toContain("Rain on a tin roof");
       expect(text).toContain("I couldn't make that video. Try again, or ask for something simpler.");
       expect(within(view.getByText("Rain on a tin roof").closest("section")!).getByRole("button", { name: "Try again" })).toBeTruthy();
-      expect(view.getByRole("heading", { name: "Activity" }).parentElement?.parentElement).toBe(view.getByRole("button", { name: "Clear all" }).parentElement);
+      // Clear all sits in the header row beside the title, in the right-hand group (the Made for you link shares that group for an adult).
+      const header = view.getByRole("heading", { name: "Activity" }).parentElement?.parentElement;
+      const group = view.getByRole("button", { name: "Clear all" }).parentElement;
+      expect(group?.parentElement).toBe(header);
+      expect(header?.lastElementChild).toBe(group);
       expect(view.getByText("42%")).toBeTruthy();
       expect(text).toContain("Made in Pictures.");
     } finally { api.restore(); }

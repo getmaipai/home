@@ -1,6 +1,7 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import { cleanup, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { fireEvent } from "@testing-library/react";
 import { MadePage } from "@/shell/pages/MadePage";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
@@ -25,4 +26,18 @@ test("an errand result says so, and an empty list says nothing is made yet", asy
   stub([]);
   const second = page();
   await waitFor(() => expect(second.getByText("Nothing made yet")).toBeTruthy());
+});
+
+test("Open on a finished errand goes to its task page, not the Reminders list", async () => {
+  stub([{ id: "errand-aaaaaa", title: "Find a good travel kettle", origin: "errand", created_at: new Date().toISOString(), open: { errand_id: "errand-aaaaaa" } }]);
+  const view = renderWithQueryClient(<MemoryRouter initialEntries={["/made"]}><Routes><Route path="/made" element={<MadePage />} /><Route path="/activity/tasks/:id" element={<p>task page</p>} /><Route path="*" element={<p>elsewhere</p>} /></Routes></MemoryRouter>);
+  await waitFor(() => view.getByRole("button", { name: "Open" }));
+  fireEvent.click(view.getByRole("button", { name: "Open" }));
+  await waitFor(() => expect(view.getByText("task page")).toBeTruthy());
+});
+
+test("the empty list says what makes a report", async () => {
+  stub([]);
+  const view = page();
+  await waitFor(() => expect(view.getByText(/Tasks that read pages come back as a report with their sources/)).toBeTruthy());
 });

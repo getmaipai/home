@@ -521,7 +521,7 @@ msgid "{count} episodes are ready. New ones are prepared as they come out; the r
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:199
+#: src/shell/pages/ActivityPage.tsx:202
 #, needs-review
 msgid "{count} failed"
 msgstr "{count} con error"
@@ -580,7 +580,7 @@ msgid "{count} rows"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:199
+#: src/shell/pages/ActivityPage.tsx:202
 #, needs-review
 msgid "{count} running"
 msgstr "{count} en curso"
@@ -624,7 +624,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/notes/NotesPage.tsx:167
-#: src/shell/pages/ActivityPage.tsx:199
+#: src/shell/pages/ActivityPage.tsx:202
 msgid "{count} waiting"
 msgstr ""
 
@@ -2989,7 +2989,7 @@ msgid "area.Activity"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:228
+#: src/shell/pages/ActivityPage.tsx:231
 #, needs-review
 msgid "Activity could not load. Check that this computer is online, then try again."
 msgstr "No se pudo cargar la actividad. Revisa que este equipo tenga conexión y vuelve a intentarlo."
@@ -3001,7 +3001,7 @@ msgid "setting.ui.activity_seen_at.label"
 msgstr "Última vez que viste la actividad (avanzado)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:190
+#: src/shell/pages/ActivityPage.tsx:193
 #, needs-review
 msgid "Activity was not cleared"
 msgstr "No se borró la actividad"
@@ -6568,8 +6568,8 @@ msgstr ""
 #: src/apps/setup/StorageStep.tsx:190
 #: src/shell/ChatWorkspaceCards.tsx:32
 #: src/shell/components/DataTableRowActions.tsx:53
-#: src/shell/pages/ActivityPage.tsx:240
-#: src/shell/pages/ActivityPage.tsx:265
+#: src/shell/pages/ActivityPage.tsx:243
+#: src/shell/pages/ActivityPage.tsx:268
 #: src/shell/pages/ChatPage.tsx:1863
 #: src/shell/pages/ChatPage.tsx:1879
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
@@ -7475,10 +7475,10 @@ msgid "failure.advice.unreachable.next_step"
 msgstr "Comprueba que el Stack de MaiPai se ejecuta en Reparaciones."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:190
-#: src/shell/pages/ActivityPage.tsx:206
-#: src/shell/pages/ActivityPage.tsx:218
+#: src/shell/pages/ActivityPage.tsx:193
+#: src/shell/pages/ActivityPage.tsx:209
 #: src/shell/pages/ActivityPage.tsx:221
+#: src/shell/pages/ActivityPage.tsx:224
 #, needs-review
 msgid "Check that this computer is online, then try again."
 msgstr "Revisa que este equipo tenga conexión y vuelve a intentarlo."
@@ -8156,7 +8156,7 @@ msgid "Choose the part to use"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:237
+#: src/shell/pages/ActivityPage.tsx:240
 #, needs-review
 msgid "Choose this conversation only, or everything from this sender."
 msgstr "Elige solo esta conversación o todo lo de este remitente."
@@ -8609,8 +8609,8 @@ msgstr "Borrar {name}"
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:444
 #: src/apps/settings/VoiceLibraryBrowser.tsx:204
-#: src/shell/pages/ActivityPage.tsx:176
-#: src/shell/pages/ActivityPage.tsx:266
+#: src/shell/pages/ActivityPage.tsx:178
+#: src/shell/pages/ActivityPage.tsx:269
 #: src/shell/pages/StoragePage.tsx:231
 #: src/shell/pages/StoragePage.tsx:241
 #, needs-review
@@ -8624,7 +8624,7 @@ msgid "Clear All"
 msgstr "Borrar todo"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:261
+#: src/shell/pages/ActivityPage.tsx:264
 #, needs-review
 msgid "Clear all finished activity?"
 msgstr "¿Borrar toda la actividad terminada?"
@@ -9604,7 +9604,7 @@ msgid "setting.household.conversation_retention_days.label"
 msgstr "Retención del historial de conversación"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:209
+#: src/shell/pages/ActivityPage.tsx:212
 #, needs-review
 msgid "Conversation muted"
 msgstr "Conversación silenciada"
@@ -10164,12 +10164,12 @@ msgstr "No se pudieron exportar esas memorias. Revisa tu conexión e inténtalo 
 #: src/shell/InstallDock.tsx:259
 #: src/shell/InstallDock.tsx:314
 #: src/shell/pages/ActivityPage.tsx:165
-#: src/shell/pages/ActivityPage.tsx:190
 #: src/shell/pages/ActivityPage.tsx:193
 #: src/shell/pages/ActivityPage.tsx:196
-#: src/shell/pages/ActivityPage.tsx:206
-#: src/shell/pages/ActivityPage.tsx:218
+#: src/shell/pages/ActivityPage.tsx:199
+#: src/shell/pages/ActivityPage.tsx:209
 #: src/shell/pages/ActivityPage.tsx:221
+#: src/shell/pages/ActivityPage.tsx:224
 #: src/shell/pages/HouseholdApprovals.tsx:48
 #: src/shell/pages/musicSongStatus.tsx:37
 #, needs-review
@@ -13248,11 +13248,11 @@ msgstr "No me notifiques sobre compartidos de"
 #: src/shell/pages/ActivityPage.tsx:165
 #: src/shell/pages/ActivityPage.tsx:166
 #: src/shell/pages/ActivityPage.tsx:169
-#: src/shell/pages/ActivityPage.tsx:186
-#: src/shell/pages/ActivityPage.tsx:203
-#: src/shell/pages/ActivityPage.tsx:209
+#: src/shell/pages/ActivityPage.tsx:189
+#: src/shell/pages/ActivityPage.tsx:206
 #: src/shell/pages/ActivityPage.tsx:212
 #: src/shell/pages/ActivityPage.tsx:215
+#: src/shell/pages/ActivityPage.tsx:218
 #: src/shell/pages/AllAppsPage.tsx:118
 #: src/shell/pages/ChatPage.tsx:1594
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:97
@@ -15405,7 +15405,7 @@ msgid "setting.robot.follow_reactions.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:212
+#: src/shell/pages/ActivityPage.tsx:215
 #, needs-review
 msgid "Follow-ups are off"
 msgstr "Los seguimientos están desactivados"
@@ -16690,7 +16690,7 @@ msgid "Good morning, {displayName}"
 msgstr "Buenos días, {displayName}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:198
+#: src/shell/pages/ActivityPage.tsx:201
 #: src/shell/pages/MadePage.tsx:36
 #, needs-review
 msgid "Good to know"
@@ -16726,7 +16726,7 @@ msgstr "recibió una solicitud que no podía usar"
 #. js-lingui-explicit-id
 #: src/apps/settings/AiMigrationNotice.tsx:32
 #: src/shell/incognitoContext.tsx:63
-#: src/shell/pages/ActivityPage.tsx:215
+#: src/shell/pages/ActivityPage.tsx:218
 #, needs-review
 msgid "Got it"
 msgstr "Entendido"
@@ -18327,7 +18327,7 @@ msgid "Household"
 msgstr "Hogar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:198
+#: src/shell/pages/ActivityPage.tsx:201
 #, needs-review
 msgid "Household activity"
 msgstr "Actividad del hogar"
@@ -19452,8 +19452,8 @@ msgid "Inbound connections"
 msgstr "Conexiones entrantes"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:178
-#: src/shell/pages/ActivityPage.tsx:179
+#: src/shell/pages/ActivityPage.tsx:181
+#: src/shell/pages/ActivityPage.tsx:182
 #, needs-review
 msgid "Inbox"
 msgstr "Bandeja de entrada"
@@ -19906,13 +19906,13 @@ msgid "It is shared with everyone in the home."
 msgstr "Está compartido con todos del hogar."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:193
+#: src/shell/pages/ActivityPage.tsx:196
 #, needs-review
 msgid "It may have changed since. Refresh the page and try again."
 msgstr "Puede que haya cambiado desde entonces. Actualiza la página y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:196
+#: src/shell/pages/ActivityPage.tsx:199
 #, needs-review
 msgid "It may have finished already. Refresh the page and try again."
 msgstr "Puede que ya haya terminado. Actualiza la página y vuelve a intentarlo."
@@ -20193,7 +20193,7 @@ msgstr "Conservar generados, o avisar cuando el almacenamiento total esté lleno
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:85
-#: src/shell/pages/ActivityPage.tsx:253
+#: src/shell/pages/ActivityPage.tsx:256
 #, needs-review
 msgid "Keep going"
 msgstr "Seguir"
@@ -22132,7 +22132,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:401
-#: src/shell/pages/ActivityPage.tsx:229
+#: src/shell/pages/ActivityPage.tsx:232
 #, needs-review
 msgid "Loading activity"
 msgstr "Cargando la actividad"
@@ -23127,6 +23127,7 @@ msgid "Made by this companion"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/ActivityPage.tsx:177
 #: src/shell/pages/MadePage.tsx:25
 #: src/shell/pages/MadePage.tsx:32
 msgid "Made for you"
@@ -27556,7 +27557,7 @@ msgid "Nothing can be cleared right now."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:186
+#: src/shell/pages/ActivityPage.tsx:189
 #, needs-review
 msgid "Nothing finished yet."
 msgstr "Aún no hay nada terminado."
@@ -27619,7 +27620,7 @@ msgstr "No hay nada en marcha ni en espera."
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:88
 #: src/shell/ActivityBell.tsx:128
-#: src/shell/pages/ActivityPage.tsx:185
+#: src/shell/pages/ActivityPage.tsx:188
 #: src/shell/pages/CompanionsPage.tsx:349
 #, needs-review
 msgid "Nothing is running."
@@ -27657,8 +27658,8 @@ msgid "Nothing needs clearing. No picture was locked by Home on its own."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:180
-#: src/shell/pages/ActivityPage.tsx:181
+#: src/shell/pages/ActivityPage.tsx:183
+#: src/shell/pages/ActivityPage.tsx:184
 #: src/shell/pages/CompanionsPage.tsx:349
 #, needs-review
 msgid "Nothing needs you right now."
@@ -28924,7 +28925,7 @@ msgstr "Ah, qué divertido."
 #: src/shell/library/useSaveAsCharacter.tsx:63
 #: src/shell/pages/ActivityPage.tsx:165
 #: src/shell/pages/ActivityPage.tsx:166
-#: src/shell/pages/ActivityPage.tsx:182
+#: src/shell/pages/ActivityPage.tsx:185
 #: src/shell/pages/dashboard/HomeHero.tsx:22
 #: src/shell/pages/FilesPage.tsx:414
 #: src/shell/pages/MadePage.tsx:41
@@ -35443,7 +35444,7 @@ msgid "setting.notifications.timer.done.bark.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:203
+#: src/shell/pages/ActivityPage.tsx:206
 #, needs-review
 msgid "Sender muted"
 msgstr "Remitente silenciado"
@@ -38515,7 +38516,7 @@ msgstr "Piedra"
 #: src/shell/ChatWorkspaceControls.tsx:44
 #: src/shell/InstallDock.tsx:293
 #: src/shell/pages/ActivityPage.tsx:30
-#: src/shell/pages/ActivityPage.tsx:254
+#: src/shell/pages/ActivityPage.tsx:257
 #: src/shell/pages/companionFlow/AnimateStep.tsx:158
 #: src/shell/pages/companionFlow/AnimateStep.tsx:167
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:338
@@ -38623,7 +38624,7 @@ msgid "Stop task"
 msgstr "Detener la tarea"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:236
+#: src/shell/pages/ActivityPage.tsx:239
 #, needs-review
 msgid "Stop these reply alerts?"
 msgstr "¿Dejar de recibir estos avisos de respuesta?"
@@ -38640,7 +38641,7 @@ msgid "Stop this task?"
 msgstr "¿Detener esta tarea?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:249
+#: src/shell/pages/ActivityPage.tsx:252
 #, needs-review
 msgid "Stop this work?"
 msgstr "¿Detener este trabajo?"
@@ -39323,6 +39324,11 @@ msgid "Tasks are saved but will not run yet: the model in use has not been appro
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MadePage.tsx:36
+msgid "Tasks that read pages come back as a report with their sources."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2466
 #, needs-review
 msgid "setting.ui.look.option_label.taupe"
@@ -39780,7 +39786,7 @@ msgid "api.error.backup_unreadable"
 msgstr "Esa copia de seguridad no se pudo leer. Prueba con otra."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:193
+#: src/shell/pages/ActivityPage.tsx:196
 #, needs-review
 msgid "That change was not undone"
 msgstr "Ese cambio no se deshizo"
@@ -39864,7 +39870,7 @@ msgid "that device"
 msgstr "ese dispositivo"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:218
+#: src/shell/pages/ActivityPage.tsx:221
 #, needs-review
 msgid "That did not save"
 msgstr "Eso no se guardó"
@@ -40759,7 +40765,7 @@ msgid "The contact sheet could not be made. Check that Home is running, then try
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:221
+#: src/shell/pages/ActivityPage.tsx:224
 #, needs-review
 msgid "The conversation was not muted"
 msgstr "No se silenció la conversación"
@@ -41749,7 +41755,7 @@ msgid "The seed is a whole number from 1 up, or leave it empty."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:206
+#: src/shell/pages/ActivityPage.tsx:209
 #, needs-review
 msgid "The sender was not muted"
 msgstr "No se silenció al remitente"
@@ -42156,7 +42162,7 @@ msgid "The weather needs a Home location."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:196
+#: src/shell/pages/ActivityPage.tsx:199
 #, needs-review
 msgid "The work was not stopped"
 msgstr "No se detuvo el trabajo"
@@ -42476,7 +42482,7 @@ msgid "This computer offers no folder yet. Add one in the helper's window on tha
 msgstr "Esta computadora todavía no ofrece ninguna carpeta. Agregue una en la ventana del asistente en esa computadora y luego conéctela."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:241
+#: src/shell/pages/ActivityPage.tsx:244
 #, needs-review
 msgid "This conversation"
 msgstr "Esta conversación"
@@ -42634,7 +42640,7 @@ msgid "This note has changes that are not saved. Leaving now throws them away."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:262
+#: src/shell/pages/ActivityPage.tsx:265
 #, needs-review
 msgid "This only removes the list. Your pictures, videos and songs stay where they are."
 msgstr "Esto solo quita la lista. Tus imágenes, videos y canciones se quedan donde están."
@@ -42789,7 +42795,7 @@ msgid "This role requires a PIN or password. Enter one above, then try again."
 msgstr "Este rol requiere un PIN o contraseña. Ingresa uno arriba y luego inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:242
+#: src/shell/pages/ActivityPage.tsx:245
 #, needs-review
 msgid "This sender"
 msgstr "Este remitente"
@@ -45605,7 +45611,7 @@ msgstr "Esperar al final de una frase antes de responder"
 
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:13
-#: src/shell/pages/ActivityPage.tsx:182
+#: src/shell/pages/ActivityPage.tsx:185
 #: src/shell/pages/HouseholdApprovals.tsx:42
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/status/StatusComponents.tsx:159
@@ -45727,7 +45733,7 @@ msgid "Waiting its turn"
 msgstr "Esperando su turno"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:181
+#: src/shell/pages/ActivityPage.tsx:184
 #, needs-review
 msgid "Waiting on you"
 msgstr "Esperando tu respuesta"
@@ -46132,7 +46138,7 @@ msgid "area.What is doing the work behind the scenes?"
 msgstr "¿Qué hace el trabajo entre bastidores?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:250
+#: src/shell/pages/ActivityPage.tsx:253
 #, needs-review
 msgid "What is done so far is lost."
 msgstr "Lo que se hizo hasta ahora se pierde."
@@ -46339,11 +46345,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1506
 msgid "setting.persona.assistant_name.help"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/pages/MadePage.tsx:36
-msgid "What your scheduled tasks and errands finish shows up here."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -47226,7 +47227,7 @@ msgstr "Trabajó durante {seconds, plural, one {# segundo} other {# segundos}}, 
 #: src/apps/code/codeTranscript.ts:58
 #: src/apps/settings/CodingSettings.tsx:76
 #: src/shell/companionWork.tsx:58
-#: src/shell/pages/ActivityPage.tsx:185
+#: src/shell/pages/ActivityPage.tsx:188
 #: src/shell/pages/ChatPage.tsx:1592
 #: src/shell/pages/CompanionsPage.tsx:326
 #: src/shell/pages/CompanionsPage.tsx:341
@@ -47933,13 +47934,13 @@ msgid "You were signed out. Sign in again to continue."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:209
+#: src/shell/pages/ActivityPage.tsx:212
 #, needs-review
 msgid "You will not get reply alerts for this conversation. You can change the muted conversations list in Settings."
 msgstr "No recibirás avisos de respuesta de esta conversación. Puedes cambiar la lista de conversaciones silenciadas en Ajustes."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:203
+#: src/shell/pages/ActivityPage.tsx:206
 #, needs-review
 msgid "You will not get reply alerts from them. You can change the muted senders list in Settings."
 msgstr "No recibirás avisos de respuesta de ellos. Puedes cambiar la lista de remitentes silenciados en Ajustes."
@@ -48117,13 +48118,13 @@ msgid "setting.notifications.read_aloud.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:215
+#: src/shell/pages/ActivityPage.tsx:218
 #, needs-review
 msgid "Your companion will not ask about that again."
 msgstr "Tu compañía no volverá a preguntar sobre eso."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:212
+#: src/shell/pages/ActivityPage.tsx:215
 #, needs-review
 msgid "Your companion will not ask how things are going. You can turn them back on in Settings, under Notifications."
 msgstr "Tu compañía no preguntará cómo van las cosas. Puedes volver a activarlo en Ajustes, en Notificaciones."

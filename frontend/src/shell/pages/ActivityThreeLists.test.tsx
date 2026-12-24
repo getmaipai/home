@@ -120,3 +120,16 @@ test("a long list shows the first five and a Show more button that reveals the r
     expect(within(done).queryByRole("button", { name: /Show more/ })).toBeNull();
   } finally { restore(); }
 });
+
+test("an adult finds the Made for you page from Activity, and a child does not", async () => {
+  const adult = show({ role: "adult" });
+  try {
+    await waitFor(() => expect(adult.view.getByRole("link", { name: "Made for you" }).getAttribute("href")).toBe("/made"));
+  } finally { adult.restore(); }
+  cleanup();
+  const child = show({ role: "child" });
+  try {
+    await waitFor(() => expect(child.view.getByRole("heading", { name: /Inbox/ })).toBeTruthy());
+    expect(child.view.queryByRole("link", { name: "Made for you" })).toBeNull();
+  } finally { child.restore(); }
+});

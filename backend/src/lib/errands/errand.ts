@@ -15,7 +15,6 @@ import { helperLinkForErrand } from "@/lib/helperThread";
 import { runPlugin } from "@/lib/plugins";
 import { urlCarriesPrivateDetails } from "@/lib/fetchPrivacy";
 import { householdPrivateDetails } from "@/lib/householdPrivateDetails";
-import { isResearchGoal } from "@/lib/isResearchGoal";
 import { gateText } from "@/lib/projects/gate";
 import { modelAllowsBackgroundTurns } from "@/lib/schedules/backgroundTurns";
 import { topicMessagesForId } from "@/lib/topicPrompt";
@@ -457,7 +456,8 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
       // Keep the pages it read as links, without their text, so the task page can list sources.
       const sources = claimed.found.map((item) => ({ title: item.title, url: item.url, text: "" }));
       let result = final.text;
-      if (isResearchGoal(claimed.goal)) {
+      // The report format follows what happened: any errand that found pages comes back with its sources, whatever the goal said first.
+      if (sources.length > 0) {
         const report = researchReportText({ goal: claimed.goal, answer: final.text, sources });
         if (report && gateText(claimed.personId, report).gate !== "passed") return end(claimed, "failed", "It could not write a result it can show you.");
         result = report ?? final.text;
