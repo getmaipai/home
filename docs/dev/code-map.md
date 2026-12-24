@@ -882,6 +882,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionRig/rig.ts` | fitMouthCurve, cutoutRaw, buildRig |
 | `backend/src/lib/companionRig/shapes.ts` | drawMouthShapes |
 | `backend/src/lib/companionRig/speakMotion.ts` | idleFrameSize, speakMotionAt, warpSpeakFrame, speakTransformsFor |
+| `backend/src/lib/companionRig/statePresets.ts` | COMPANION_STATES, STATE_PRESETS, stateChips, defaultSpeechEnvelope |
+| `backend/src/lib/companionRig/states.ts` | buildBodyRig, envelopeFromAudio, loopSeamScore, renderStateFrames |
 | `backend/src/lib/companionRig/visemes.ts` | letterForPhone, visemesFromTimings, visemesFromAudio, visemesFor |
 | `backend/src/lib/companionSpeechStyle.ts` | speechStyleForCompanion |
 | `backend/src/lib/companionStandingWork.ts` | companionStandingWork |
