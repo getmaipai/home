@@ -26,6 +26,26 @@ export function boxOfPoints(points: ReadonlyArray<ReadonlyArray<number>>): FaceB
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }
 
+const area = (b: FaceBox) => b.w * b.h;
+const overlapArea = (a: FaceBox, b: FaceBox) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+/** A box counts as tiny when its longer side is under this share of the picture's shorter side (the finder gives 8 to 12 pixel dots when it cannot place a face). */
+export const TINY_BOX_SHARE = 0.06;
+/** Two boxes count as the same spot when they overlap by more than this share of the smaller one. */
+export const SAME_SPOT_SHARE = 0.5;
+
+/**
+ * Where the boxes start. The finder's boxes are kept when they are usable; when any is tiny or two overlap by more than half,
+ * the boxes start from sensible centred defaults (eyes on the upper third left and right, the mouth on the lower third), sized from the picture, so the person only nudges them.
+ */
+export function startingBoxes(found: Layout, width: number, height: number): Layout {
+  const side = Math.min(width, height), all = [found.mouth, found.left, found.right];
+  const tiny = all.some((b) => Math.max(b.w, b.h) < side * TINY_BOX_SHARE);
+  const same = [[found.mouth, found.left], [found.mouth, found.right], [found.left, found.right]].some(([a, b]) => overlapArea(a!, b!) > SAME_SPOT_SHARE * Math.min(area(a!), area(b!)));
+  if (!tiny && !same) return found;
+  const eye = (cx: number): FaceBox => fitBox({ x: cx * width - side * 0.09, y: height * 0.36 - side * 0.06, w: side * 0.18, h: side * 0.12 }, width, height);
+  return { left: eye(0.33), right: eye(0.67), mouth: fitBox({ x: width / 2 - side * 0.15, y: height * 0.66, w: side * 0.3, h: side * 0.1 }, width, height) };
+}
+
 const label: Record<Which, () => string> = {
   mouth: () => i18n._({ id: "Mouth box. Drag it, or use the arrow keys to move it and Shift with the arrow keys to resize it.", message: "Mouth box. Drag it, or use the arrow keys to move it and Shift with the arrow keys to resize it." }),
   left: () => i18n._({ id: "Left eye box. Drag it, or use the arrow keys to move it and Shift with the arrow keys to resize it.", message: "Left eye box. Drag it, or use the arrow keys to move it and Shift with the arrow keys to resize it." }),
@@ -48,13 +68,14 @@ export function MarkFaceBoxes({ src, alt, size, mouth, left, right, noMouth = fa
 }) {
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
   const dims = size ?? natural;
-  const [layout, setLayout] = useState<Layout>({ mouth, left, right });
+  const [edited, setEdited] = useState<Layout | null>(null);
   const [none, setNone] = useState(noMouth);
   const frame = useRef<HTMLDivElement>(null);
   const drag = useRef<{ which: Which; mode: "move" | "resize"; x: number; y: number; from: FaceBox } | null>(null);
   const W = dims?.width ?? 0, H = dims?.height ?? 0;
+  const layout: Layout = edited ?? (W > 0 ? startingBoxes({ mouth, left, right }, W, H) : { mouth, left, right });
 
-  const set = (which: Which, next: FaceBox) => { if (W > 0) setLayout((cur) => ({ ...cur, [which]: fitBox(next, W, H) })); };
+  const set = (which: Which, next: FaceBox) => { if (W > 0) setEdited({ ...layout, [which]: fitBox(next, W, H) }); };
   const begin = (which: Which, mode: "move" | "resize") => (event: ReactPointerEvent<HTMLElement>) => {
     if (busy) return;
     event.stopPropagation();
@@ -94,10 +115,10 @@ export function MarkFaceBoxes({ src, alt, size, mouth, left, right, noMouth = fa
             // One custom control (drag, arrow keys) with no native element that fits, the same way the picture placement box is built.
             // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
             <div key={which} role="application" aria-label={label[which]()} tabIndex={busy ? -1 : 0} data-mark={which}
-              className={`absolute top-(--t) left-(--l) h-(--h) w-(--w) touch-none rounded-sm border-2 ${which === "mouth" ? "border-primary bg-primary/15" : "border-ring bg-ring/15"} ${busy ? "" : "cursor-grab active:cursor-grabbing"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
+              className={`absolute top-(--t) left-(--l) h-(--h) w-(--w) touch-none rounded-sm border-2 before:absolute before:-inset-3 ${which === "mouth" ? "border-primary bg-primary/15" : "border-ring bg-ring/15"} ${busy ? "" : "cursor-grab active:cursor-grabbing"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
               style={{ "--l": pct(b.x, W), "--t": pct(b.y, H), "--w": pct(b.w, W), "--h": pct(b.h, H) } as CSSProperties}
               onPointerDown={begin(which, "move")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onKeyDown={key(which)}>
-              <span aria-hidden="true" className="pointer-events-none absolute -top-5 left-0 rounded-sm bg-background px-1 text-caption text-foreground">{tag[which]()}</span>
+              <span aria-hidden="true" data-tag={which === "mouth" ? "below" : "above"} className={`pointer-events-none absolute left-0 rounded-sm bg-background px-1 text-caption text-foreground ${which === "mouth" ? "top-full mt-1" : "-top-5"}`}>{tag[which]()}</span>
               <span aria-hidden="true" data-handle={which} className="absolute right-0 bottom-0 flex size-11 translate-x-1/2 translate-y-1/2 touch-none items-center justify-center"
                 onPointerDown={begin(which, "resize")} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
                 <span className="size-3 rounded-full border-2 border-background bg-foreground" />

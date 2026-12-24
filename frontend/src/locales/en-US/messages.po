@@ -12273,7 +12273,7 @@ msgid "Drafting"
 msgstr "Drafting"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:88
+#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:109
 msgid "Drag the boxes onto the mouth and the eyes"
 msgstr "Drag the boxes onto the mouth and the eyes"
 
@@ -13342,8 +13342,8 @@ msgid "Extract stems"
 msgstr "Extract stems"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:34
-#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:34
+#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:54
+#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:54
 msgid "Eye"
 msgstr "Eye"
 
@@ -19051,7 +19051,7 @@ msgid "Left and right balance"
 msgstr "Left and right balance"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:31
+#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:51
 msgid "Left eye box. Drag it, or use the arrow keys to move it and Shift with the arrow keys to resize it."
 msgstr "Left eye box. Drag it, or use the arrow keys to move it and Shift with the arrow keys to resize it."
 
@@ -20687,7 +20687,7 @@ msgid "Looks good, continue"
 msgstr "Looks good, continue"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:115
+#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:136
 msgid "Looks right, make it"
 msgstr "Looks right, make it"
 
@@ -22720,12 +22720,12 @@ msgid "motors"
 msgstr "motors"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:34
+#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:54
 msgid "Mouth"
 msgstr "Mouth"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:30
+#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:50
 msgid "Mouth box. Drag it, or use the arrow keys to move it and Shift with the arrow keys to resize it."
 msgstr "Mouth box. Drag it, or use the arrow keys to move it and Shift with the arrow keys to resize it."
 
@@ -24117,7 +24117,7 @@ msgid "No messages match."
 msgstr "No messages match."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:111
+#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:132
 msgid "No mouth"
 msgstr "No mouth"
 
@@ -30435,7 +30435,7 @@ msgid "Right"
 msgstr "Right"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:32
+#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:52
 msgid "Right eye box. Drag it, or use the arrow keys to move it and Shift with the arrow keys to resize it."
 msgstr "Right eye box. Drag it, or use the arrow keys to move it and Shift with the arrow keys to resize it."
 
@@ -38542,7 +38542,7 @@ msgid "This cannot be undone. The file is gone from the Library; a copy that a c
 msgstr "This cannot be undone. The file is gone from the Library; a copy that a chat still shows stays in that chat."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:113
+#: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:134
 msgid "This character will speak with a gentle body pulse instead of a moving mouth."
 msgstr "This character will speak with a gentle body pulse instead of a moving mouth."
 

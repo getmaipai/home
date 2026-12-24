@@ -508,7 +508,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/companionFlow/DraggablePicture.tsx` | DraggablePicture |
 | `frontend/src/shell/pages/companionFlow/EditChoice.tsx` | EditChoice |
 | `frontend/src/shell/pages/companionFlow/KeyframeEditor.tsx` | KeyframeEditor |
-| `frontend/src/shell/pages/companionFlow/MarkFaceBoxes.tsx` | MIN_MARK_PX, fitBox, boxOfPoints, MarkFaceBoxes |
+| `frontend/src/shell/pages/companionFlow/MarkFaceBoxes.tsx` | MIN_MARK_PX, fitBox, boxOfPoints, TINY_BOX_SHARE, SAME_SPOT_SHARE, startingBoxes |
 | `frontend/src/shell/pages/companionFlow/PackSection.tsx` | previewLine, previewPercent, packPollMs, packPercent, PackSection |
 | `frontend/src/shell/pages/companionFlow/PackStageChips.tsx` | TALKING_ESTIMATE_SECONDS, chipLabel, chipLine, PackStageChips |
 | `frontend/src/shell/pages/companionFlow/PersonalityHistory.tsx` | PersonalityHistory |

@@ -1,6 +1,6 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { MarkFaceBoxes, boxOfPoints, fitBox, type FaceMarks } from "@/shell/pages/companionFlow/MarkFaceBoxes";
+import { MarkFaceBoxes, boxOfPoints, fitBox, startingBoxes, type FaceMarks } from "@/shell/pages/companionFlow/MarkFaceBoxes";
 
 afterEach(cleanup);
 const SIZE = { width: 400, height: 400 };
@@ -96,4 +96,37 @@ test("fitBox keeps a box inside the picture at 8 pixels or more, and boxOfPoints
   expect(fitBox({ x: -5, y: 395, w: 3, h: 50 }, 400, 400)).toEqual({ x: 0, y: 350, w: 8, h: 50 });
   expect(fitBox({ x: 390, y: 0, w: 50, h: 50 }, 400, 400)).toEqual({ x: 350, y: 0, w: 50, h: 50 });
   expect(boxOfPoints([[10, 20], [30, 25], [20, 50]])).toEqual({ x: 10, y: 20, w: 20, h: 30 });
+});
+
+const TINY = { mouth: { x: 100, y: 300, w: 8, h: 15.6 }, left: { x: 100, y: 290, w: 12, h: 12 }, right: { x: 101, y: 291, w: 12, h: 12 } };
+const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+test("startingBoxes keeps the finder's boxes when they are sensible", () => {
+  const good = { mouth: { x: 110, y: 250, w: 180, h: 24 }, left: { x: 100, y: 90, w: 80, h: 80 }, right: { x: 220, y: 90, w: 80, h: 80 } };
+  expect(startingBoxes(good, 400, 400)).toEqual(good);
+});
+
+test("startingBoxes replaces tiny boxes (under 6 percent of the picture side) with centred defaults: eyes at the upper third, mouth lower, none overlapping", () => {
+  const d = startingBoxes(TINY, 1000, 1000);
+  expect(d.left.x + d.left.w / 2).toBeLessThan(500); expect(d.right.x + d.right.w / 2).toBeGreaterThan(500);
+  expect(d.left.y + d.left.h / 2).toBeLessThan(400); expect(d.mouth.y).toBeGreaterThan(600);
+  for (const b of [d.mouth, d.left, d.right]) { expect(b.w).toBeGreaterThanOrEqual(60); expect(b.h).toBeGreaterThanOrEqual(60 * 0.5); expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.w).toBeLessThanOrEqual(1000); expect(b.y + b.h).toBeLessThanOrEqual(1000); }
+  expect(overlap(d.left, d.right) || overlap(d.left, d.mouth) || overlap(d.right, d.mouth)).toBe(false);
+});
+
+test("startingBoxes replaces boxes that overlap by more than half even when they are not tiny", () => {
+  const same = { x: 100, y: 100, w: 100, h: 60 };
+  const d = startingBoxes({ mouth: same, left: same, right: { x: 105, y: 100, w: 100, h: 60 } }, 400, 400);
+  expect(overlap(d.left, d.mouth) || overlap(d.left, d.right) || overlap(d.right, d.mouth)).toBe(false);
+});
+
+test("the screen starts from the defaults for tiny finder boxes, puts the mouth label below its box and the eye labels above theirs, and keeps 44 pixel handles", () => {
+  const view = render(<MarkFaceBoxes src="/p.png" alt="p" size={{ width: 400, height: 400 }} {...TINY} busy={false} skipLabel="Skip" onSubmit={() => {}} onSkip={() => {}} />);
+  const q = (n: string) => view.container.querySelector(`[data-mark='${n}']`) as HTMLElement;
+  expect(Number.parseFloat(q("left").style.getPropertyValue("--w"))).toBeGreaterThan(8);
+  const tagOf = (n: string) => q(n).querySelector("[data-tag]") as HTMLElement;
+  expect(tagOf("mouth").getAttribute("data-tag")).toBe("below"); expect(tagOf("left").getAttribute("data-tag")).toBe("above"); expect(tagOf("right").getAttribute("data-tag")).toBe("above");
+  for (const n of ["mouth", "left", "right"]) { expect((view.container.querySelector(`[data-handle='${n}']`) as HTMLElement).className).toContain("size-11"); expect(q(n).className).toContain("before:-inset-3"); }
+  const l = q("left"), r = q("right"), lx = Number.parseFloat(l.style.getPropertyValue("--l")), rx = Number.parseFloat(r.style.getPropertyValue("--l")), lw = Number.parseFloat(l.style.getPropertyValue("--w"));
+  expect(rx).toBeGreaterThan(lx + lw);
 });
