@@ -76,7 +76,7 @@ describe("wake first", () => {
     answers[second] = [{ result: "refused:busy" }, { result: "refused:busy" }];
     const out = await propose(flood(first), { now: NOW, writer, sleep });
     expect(out).toMatchObject({ said: false });
-    expect(out.decision.reason).toBe("wake_failed");
+    expect(out.decision.reason).toBe("busy");   // the last body's reason code
     expect(rows().every((r) => r.telling === "missed")).toBe(true);
   });
   test("a policy refusal (quiet hours, muted) is final: no retry, no other body", async () => {
