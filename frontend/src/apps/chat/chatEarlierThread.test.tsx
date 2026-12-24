@@ -13,6 +13,9 @@ import type { ConversationTurnWithMemoryIds } from "@/lib/api";
 const CHAT = "conv-long123";
 const realFetch = globalThis.fetch;
 const ROW = 100;
+// Rendering 100 to 300 real kit messages takes 0.15 to 0.4 s (alone 0.38 s, chat folder 0.21 s, full run 0.15 s) but a loaded run stretches it past the 1 s findBy/waitFor default.
+// Only this file names a wider bound; a passing run is not slower for it.
+const WAIT = { timeout: 15000 };
 
 function turn(n: number): ConversationTurnWithMemoryIds {
   return {
@@ -77,7 +80,7 @@ describe("CHAT-18: a long chat in the thread", () => {
 
   test("pressing it adds the older 50, keeps the newest, and keeps the first message where it was", async () => {
     const view = render(<Harness />);
-    await view.findByText("answer 119");
+    await view.findByText("answer 119", undefined, WAIT);
     const viewport = document.querySelector<HTMLElement>('[data-slot="aui_thread-viewport"]')!;
     const layout = simulateLayout(viewport);
     try {
@@ -86,11 +89,11 @@ describe("CHAT-18: a long chat in the thread", () => {
       const firstId = firstBefore.getAttribute("data-message-id");
       const topBefore = firstBefore.getBoundingClientRect().top;
       fireEvent.click(view.getByRole("button", { name: "Show earlier messages" }));
-      await view.findByText("answer 69");
-      await waitFor(() => expect(view.queryByText("answer 119")).toBeTruthy());
+      await view.findByText("answer 69", undefined, WAIT);
+      expect(view.queryByText("answer 119")).toBeTruthy();
       const moved = () => [...document.querySelectorAll("[data-message-id]")].find((el) => el.getAttribute("data-message-id") === firstId)!;
       // 100 messages are now on screen; the one that was first sits at the same height as before (the move is made in an effect after the render).
-      await waitFor(() => expect(moved().getBoundingClientRect().top).toBe(topBefore));
+      await waitFor(() => expect(moved().getBoundingClientRect().top).toBe(topBefore), WAIT);
       expect(layout.scrollTop()).toBeGreaterThan(30);
       expect(requests.filter((r) => r.includes("before=70"))).toHaveLength(1);
     } finally { layout.restore(); }
@@ -98,7 +101,7 @@ describe("CHAT-18: a long chat in the thread", () => {
 
   test("reaching the top does the same as pressing it, once", async () => {
     const view = render(<Harness />);
-    await view.findByText("answer 119");
+    await view.findByText("answer 119", undefined, WAIT);
     const viewport = document.querySelector<HTMLElement>('[data-slot="aui_thread-viewport"]')!;
     const layout = simulateLayout(viewport);
     try {
@@ -107,20 +110,20 @@ describe("CHAT-18: a long chat in the thread", () => {
       expect(requests.filter((r) => r.includes("before="))).toHaveLength(0);
       layout.setScrollTop(20);
       act(() => { viewport.dispatchEvent(new Event("scroll")); });
-      await view.findByText("answer 69");
+      await view.findByText("answer 69", undefined, WAIT);
       expect(requests.filter((r) => r.includes("before="))).toHaveLength(1);
     } finally { layout.restore(); }
   });
 
   test("the oldest page ends the offer", async () => {
     const view = render(<Harness />);
-    await view.findByText("answer 119");
+    await view.findByText("answer 119", undefined, WAIT);
     fireEvent.click(view.getByRole("button", { name: "Show earlier messages" }));
-    await view.findByText("answer 69");
-    fireEvent.click(await view.findByRole("button", { name: "Show earlier messages" }));
-    await view.findByText("answer 0");
-    await waitFor(() => expect(view.queryByRole("button", { name: "Show earlier messages" })).toBeNull());
-  });
+    await view.findByText("answer 69", undefined, WAIT);
+    fireEvent.click(await view.findByRole("button", { name: "Show earlier messages" }, WAIT));
+    await view.findByText("answer 0", undefined, WAIT);
+    await waitFor(() => expect(view.queryByRole("button", { name: "Show earlier messages" })).toBeNull(), WAIT);
+  }, 30000);
 
   test("while a reply streams the control is not offered", async () => {
     const view = render(<Harness running />);
