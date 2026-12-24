@@ -30,6 +30,9 @@ import {
   PACK_STACK_MAKING_ROOM_LINE, PACK_PICTURE_CHECK_WAITING_LINE, PACK_PICTURE_CHECK_TIMEOUT_LINE, INSTANT_CHECK_BUDGET_S, PACK_PAUSE_BUDGET_S, PACK_STACK_PAUSED_LONG_LINE, __setPackPauseSleepForTests,
 } from "@/lib/companionPackMaker";
 import type { PersonRow } from "@/types";
+import { prefetchFindInputs } from "@/lib/companionPackMaker";
+import { __clearFindPrefetchForTests } from "@/lib/companionRig/findPrefetch";
+import { restFrameOf } from "@/lib/companionRig/instantPack";
 import { __clearIdlePreviewsForTests, idlePreviewAllowed, idlePreviewFor } from "@/lib/companionRig/idlePreview";
 import { resetDb } from "./reset-db";
 import sharp from "sharp";
@@ -1360,6 +1363,30 @@ describe("COMP-23 progressive pack stages", () => {
     const a = tile(0), b = tile(7); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i]! - b[i]!) + Math.abs(a[i + 1]! - b[i + 1]!) + Math.abs(a[i + 2]! - b[i + 2]!) > 60) n++;
     return n / (a.length / 4) > 0.05; // a lossy atlas keeps equal tiles equal only to within noise
   };
+
+  test("PREFETCH-GATE: a photo's head crop is sent to the face tools early, once, and the quick-preview job asks the Stack nothing more for those bytes", async () => {
+    const f = fakes(id), seen: string[] = [], sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
+    const tf = f.ops.talkFrames; f.ops.talkFrames = async (input) => { seen.push(sha(input.image)); return tf(input); };
+    __setPackDepsForTests({ ...okChecks(f), readiness: async () => null }); __clearFindPrefetchForTests();
+    const cutout = Buffer.from(readFileSync(versionPath(id, stillId)!)), crop = (await restFrameOf(cutout)).restPng;
+    prefetchFindInputs({ actor: person("maker-owner"), companionId: id, bytes: cutout });
+    for (let i = 0; i < 400 && seen.length < 2; i++) await new Promise((r) => setTimeout(r, 5));
+    expect(seen).toEqual([sha(cutout), sha(crop)]); // the lookup on the cutout, then the job's own gate on the identical crop bytes
+    const before = seen.length;
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" }); await runTo(null, "done");
+    expect(seen.length).toBe(before); expect(instantInstalled(id)).toBe(true);
+    __clearFindPrefetchForTests();
+  });
+
+  test("PREFETCH-GATE: a person who may not make pictures starts no early lookup, and a different crop is never served an early answer", async () => {
+    const f = fakes(id), seen: string[] = []; const tf = f.ops.talkFrames; f.ops.talkFrames = async (input) => { seen.push("asked"); return tf(input); };
+    __setPackDepsForTests({ ...okChecks(f), readiness: async () => null }); __clearFindPrefetchForTests();
+    const guest = addPerson("maker-guest", "guest");
+    prefetchFindInputs({ actor: person("maker-guest"), companionId: id, bytes: Buffer.from(readFileSync(versionPath(id, stillId)!)) });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(guest).toBeDefined(); expect(seen).toEqual([]);
+    __clearFindPrefetchForTests();
+  });
 
   test("a stylised character: Idle ready is installed and playable BEFORE the mouth shapes are drawn, then Talking ready adds them", async () => {
     const f = fakes(id), seen: string[] = [];

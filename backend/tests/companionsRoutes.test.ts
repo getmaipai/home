@@ -42,6 +42,9 @@ import { mock } from "bun:test";
 import { seedBundledSynths } from "@/lib/bundledSynthsMigration";
 import { COMPANION_PERSONALITIES } from "@/lib/companionPersonality";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
+import { __setFindInputsDepsForTests, readPackJob } from "@/lib/companionPackMaker";
+import { __clearFindPrefetchForTests, __findPrefetchCountForTests } from "@/lib/companionRig/findPrefetch";
+import { idlePreviewFor } from "@/lib/companionRig/idlePreview";
 
 const app = new OpenAPIHono();
 app.route("/api/companions", companionsRoutes);
@@ -217,6 +220,69 @@ describe("companion look generation jobs", () => {
     const read = await (await request(`companions/${made.value.id}/look`, adult)).json() as { versions: Array<{ id: string; clipped?: string[] }> };
     expect(read.versions.find((version) => version.id === cutBody.id)?.clipped).toContain("bottom");
     expect(read.versions.find((version) => version.id === centeredBody.id)?.clipped).toEqual([]);
+  });
+
+  describe("upload and find-inputs overlap (click to preview)", () => {
+    const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+    /** An opaque picture, so the upload sends it to the Stack's background remover. */
+    const opaquePng = async () => new Uint8Array(await sharp({ create: { width: 1024, height: 1024, channels: 3, background: { r: 250, g: 250, b: 250 } } }).composite([{ input: await sharp({ create: { width: 400, height: 400, channels: 3, background: { r: 30, g: 140, b: 60 } } }).png().toBuffer(), left: 300, top: 300 }]).png().toBuffer());
+    const tools = () => __setImageToolsForTests({ state: "idle", phase: null, vision: true, models: { isnet: true, lama: true, esrgan: true }, limits: {}, operations: ["remove_background", "resize"], reason: null } satisfies StackImageToolsStatus);
+    const until = async (done: () => boolean) => { for (let i = 0; i < 400 && !done(); i++) await new Promise((resolve) => setTimeout(resolve, 5)); };
+    afterEach(() => { __setFindInputsDepsForTests(null); __clearFindPrefetchForTests(); });
+
+    test("UPLOAD-PAR-01: the check of the sent bytes starts before the cutout is back; both verdicts are still needed before anything is kept", async () => {
+      const adult = addPerson("par-sent-author", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "Par sent" }, { display_name: "Author", person_id: "par-sent-author" }); if (!made.ok) throw new Error(made.error);
+      const sent = await opaquePng(), looked: string[] = []; let releaseCutout!: () => void; const cutoutGate = new Promise<void>((resolve) => { releaseCutout = resolve; }); let cutoutAsked = false;
+      tools();
+      __setStackClientForTests({ imageEdit: async (form: FormData) => { cutoutAsked = true; await cutoutGate; return { kind: "done", item: { width: 1024, height: 1024, b64_json: Buffer.from(await transparentPng()).toString("base64") } }; } } as never);
+      __setAgeCheckRunnerForTests(async (images) => { for (const image of images) if (image) looked.push(sha(image)); return images.map(() => AGE_OK); });
+      const pending = upload(`companions/${made.value.id}/look/upload`, adult, sent);
+      await until(() => cutoutAsked && looked.length > 0);
+      expect(cutoutAsked).toBe(true);
+      expect(looked).toContain(sha(sent)); // the sent bytes are being looked at while the cutout is still being made
+      expect(readLook(made.value.id).versions).toHaveLength(0); // nothing kept yet
+      releaseCutout();
+      const done = await pending; expect([done.status, await done.clone().text()]).toEqual([201, expect.anything()]);
+      expect(looked.length).toBeGreaterThanOrEqual(2); // the kept picture was looked at too, after the cutout
+    });
+
+    test("UPLOAD-PAR-02: the mouth and eye lookup of the kept picture starts while its art checks run, and find-inputs reuses the answer (one lookup, nothing shown or stored early)", async () => {
+      const adult = addPerson("par-find-author", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "Par find", audience: "adult" }, { display_name: "Author", person_id: "par-find-author" }); if (!made.ok) throw new Error(made.error);
+      const id = made.value.id; let landmarkCalls = 0, checking = 0; let releaseCheck!: () => void; const checkGate = new Promise<void>((resolve) => { releaseCheck = resolve; });
+      __setFindInputsDepsForTests({ landmarks: async () => { landmarkCalls += 1; return { kind: "ok", landmarks: {} }; } });
+      __setAgeCheckRunnerForTests(async (images) => { checking += 1; await checkGate; return images.map(() => AGE_OK); });
+      const pending = upload(`companions/${id}/look/upload`, adult, await transparentPng());
+      await until(() => landmarkCalls > 0 && checking > 0);
+      expect(landmarkCalls).toBe(1); // started during the checks
+      expect(readLook(id).versions).toHaveLength(0); expect(readPackJob(id)).toBeNull(); expect(idlePreviewFor(id, adult)).toBeNull(); // nothing kept, made or shown before the verdicts
+      releaseCheck();
+      const done = await pending; expect(done.status).toBe(201); const version = (await done.json()) as { id: string };
+      const found = await request(`companions/${id}/pack-job/find-inputs`, adult, "POST", { still_id: version.id });
+      expect(found.status).toBe(200); expect(((await found.json()) as { status: string }).status).toBe("photo");
+      expect(landmarkCalls).toBe(1); // find-inputs used the held answer: no second lookup
+    });
+
+    test("UPLOAD-PAR-03: a refused picture drops the early lookup and keeps nothing", async () => {
+      const adult = addPerson("par-refuse-author", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "Par refuse", audience: "adult" }, { display_name: "Author", person_id: "par-refuse-author" }); if (!made.ok) throw new Error(made.error);
+      const id = made.value.id; let landmarkCalls = 0;
+      __setFindInputsDepsForTests({ landmarks: async () => { landmarkCalls += 1; return { kind: "ok", landmarks: {} }; } });
+      __setAgeCheckRunnerForTests(async (images) => images.map(() => ({ ok: true as const, verdict: { people_count: 1, apparent_min_age_estimate: 15, label: "possibly_minor" as const, is_nude_or_sexual: true, confidence: 1 } })));
+      const refused = await upload(`companions/${id}/look/upload`, adult, await transparentPng());
+      expect(refused.status).toBe(422);
+      expect(readLook(id).versions).toHaveLength(0);
+      expect(__findPrefetchCountForTests()).toBe(0);
+      expect(landmarkCalls).toBeLessThanOrEqual(1); // it may have started, but its answer is gone
+    });
+
+    test("UPLOAD-PAR-04: a lookup that fails early does not stop the upload or find-inputs", async () => {
+      const adult = addPerson("par-down-author", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "Par down", audience: "adult" }, { display_name: "Author", person_id: "par-down-author" }); if (!made.ok) throw new Error(made.error);
+      __setAgeCheckRunnerForTests(async (images) => images.map(() => AGE_OK));
+      __setFindInputsDepsForTests({ landmarks: async () => { throw new Error("face tools down"); }, vision: async () => ({ kind: "down" }) });
+      const up = await upload(`companions/${made.value.id}/look/upload`, adult, await transparentPng());
+      expect(up.status).toBe(201);
+      const found = await request(`companions/${made.value.id}/pack-job/find-inputs`, adult, "POST", { still_id: ((await up.json()) as { id: string }).id });
+      expect(found.status).toBe(200); // made fresh and answered (a guess or the marking screen), never an error that blocks the preview
+    });
   });
 
   test("requires a prompt, refuses minors, refuses policy prompts, and reports engine readiness", async () => {

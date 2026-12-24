@@ -77,18 +77,23 @@ function toBox(frame: ReturnType<typeof headshotFrame>, source: Dims, box: numbe
 }
 
 /** The whole instant pack, written to `outDir`. Every step is timed. Throws an InstantPackError with a plain line. */
+/** The 480 frame around the character and the head crop the pack starts from. One definition: the job and the early face lookup (companionRig/findPrefetch.ts) must hand the face tools the very same bytes. */
+export async function restFrameOf(cutout: Uint8Array): Promise<{ decoded: { data: Buffer; info: { width: number; height: number } }; source: Dims; frame: ReturnType<typeof headshotFrame>; restPng: Buffer }> {
+  const decoded = await sharp(cutout, { limitInputPixels: 40_000_000 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }).catch(() => { throw new InstantPackError(INSTANT_NO_PICTURE_LINE); });
+  const source: Dims = { width: decoded.info.width, height: decoded.info.height };
+  const solid = opaqueBox(decoded.data, source.width, source.height);
+  if (!solid) throw new InstantPackError(INSTANT_NO_PICTURE_LINE);
+  const frame = headshotFrame(solid, source.width, source.height);
+  return { decoded, source, frame, restPng: Buffer.from(await cropToPack(cutout, frame, source)) };
+}
+
 export async function makeInstantPack(ctx: InstantPackContext, deps: InstantDeps): Promise<InstantPackResult> {
   const ms: Record<string, number> = {}, t0 = clock();
   const step = async <T>(name: string, run: () => Promise<T> | T): Promise<T> => { ctx.signal?.throwIfAborted(); const t = clock(); try { return await run(); } finally { ms[name] = round(clock() - t); } };
 
   // 1. The 480 frame around the character, and the inputs in that frame.
   const { rest, mouthBox, eyes, found, faceHeight, character, mouthFound } = await step("inputs", async () => {
-    const decoded = await sharp(ctx.cutout, { limitInputPixels: 40_000_000 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }).catch(() => { throw new InstantPackError(INSTANT_NO_PICTURE_LINE); });
-    const source: Dims = { width: decoded.info.width, height: decoded.info.height };
-    const solid = opaqueBox(decoded.data, source.width, source.height);
-    if (!solid) throw new InstantPackError(INSTANT_NO_PICTURE_LINE);
-    const frame = headshotFrame(solid, source.width, source.height);
-    const restPng = Buffer.from(await cropToPack(ctx.cutout, frame, source));
+    const { decoded, source, frame, restPng } = await restFrameOf(ctx.cutout);
     let box = ctx.box && ctx.box.length === 4 ? toBox(frame, source, ctx.box) : null;
     let outlines: Point[][] = (ctx.eyes ?? []).filter((eye) => eye.length >= 3).map((eye) => eye.map((p) => { const [x, y] = packPoint(frame, source, source, p) as [number, number]; return { x, y }; }));
     let how = box ? "marked" : "";

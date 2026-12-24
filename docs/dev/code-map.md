@@ -875,10 +875,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionPromptPack.ts` | picturePromptPack, clipPromptPack |
 | `backend/src/lib/companionRig/autoInputs.ts` | AUTO_NO_FACE_LINE, AUTO_AMBIGUOUS_LINE, AUTO_UNAVAILABLE_LINE, AUTO_BAD_PICTURE_LINE, landmarksFromOps, visionFromRole |
 | `backend/src/lib/companionRig/despill.ts` | despillEdge |
+| `backend/src/lib/companionRig/findPrefetch.ts` | FIND_PREFETCH_TTL_MS, startFindPrefetch, heldFindPrefetch, takeFindPrefetch, dropFindPrefetch, dropAllFindPrefetch |
 | `backend/src/lib/companionRig/idle.ts` | createIdleRenderer, idleTransforms, encodeStackedAlpha |
 | `backend/src/lib/companionRig/idlePreview.ts` | IDLE_PREVIEW_TTL_MS, holdIdlePreview, dropIdlePreview, idlePreviewFor, __clearIdlePreviewsForTests, idlePreviewAllowed |
 | `backend/src/lib/companionRig/instantCheck.ts` | INSTANT_SAMPLE_FRAMES, sampledFrameNumbers, displacementOf, __setInstantDecodeForTests, isOwnInstantFolder, instantAssets |
-| `backend/src/lib/companionRig/instantPack.ts` | INSTANT_SECONDS, INSTANT_FPS, InstantPackError, INSTANT_NO_FACE_LINE, INSTANT_NO_PICTURE_LINE, makeInstantPack |
+| `backend/src/lib/companionRig/instantPack.ts` | INSTANT_SECONDS, INSTANT_FPS, InstantPackError, INSTANT_NO_FACE_LINE, INSTANT_NO_PICTURE_LINE, restFrameOf |
 | `backend/src/lib/companionRig/instantPackFormat.ts` | LETTERS, PACK_TILE, IDLE_FPS, EMOTION_KINDS, DESKTOP_BUDGET, MORPH_TS |
 | `backend/src/lib/companionRig/lipSync.ts` | LIP_SYNC_CODES, lipSyncLine, LipSyncError, lipSyncCodeOf, lipSyncProvider, registerLipSyncProvider |
 | `backend/src/lib/companionRig/openMouth.ts` | OPEN_REST_SHARE, OPEN_REST_THICKNESS, INNER_DIST, measureMouth, measureOpenMouth, closeMouth |

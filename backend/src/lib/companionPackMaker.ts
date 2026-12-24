@@ -41,7 +41,8 @@ import { PACK_FRAME_PX, cropToPack, fitBrowBlock, packFrameOfSource, packLandmar
 import { makeDir } from "@/lib/classFolders";
 import { instantAssets, isOwnInstantFolder } from "@/lib/companionRig/instantCheck";
 import { dropIdlePreview, holdIdlePreview, idlePreviewAllowed } from "@/lib/companionRig/idlePreview";
-import { INSTANT_ESTIMATE_SECONDS, INSTANT_SECONDS, INSTANT_FPS, REAL_INSTANT_DEPS, makeInstantPack, makeTalkingLayer, type InstantDeps, type InstantRigInputs } from "@/lib/companionRig/instantPack";
+import { dropAllFindPrefetch, heldFindPrefetch, startFindPrefetch, takeFindPrefetch } from "@/lib/companionRig/findPrefetch";
+import { restFrameOf, INSTANT_ESTIMATE_SECONDS, INSTANT_SECONDS, INSTANT_FPS, REAL_INSTANT_DEPS, makeInstantPack, makeTalkingLayer, type InstantDeps, type InstantRigInputs } from "@/lib/companionRig/instantPack";
 import { findMouthAndEyesWaiting, landmarksFromOps, noMouthFinder, suggestMarks, visionFromRole, type AutoInputDeps, type LandmarkAnswer, type MarkSuggestion } from "@/lib/companionRig/autoInputs";
 import { stageChips, stateList, type Classification, type SpeechCue, type Treatment } from "@/lib/companionRig/packStages";
 import { LipSyncError, lipSyncProvider, type LipSyncProvider } from "@/lib/companionRig/lipSync";
@@ -840,8 +841,19 @@ export const PACK_TALK_TOO_BIG_LINE = "The talking clip came out too large for t
 export const PACK_NO_MOUTH_INPUTS_LINE = "The quick preview lost track of where the mouth is, so the mouth shapes could not be drawn. Choose Preview again to start over.";
 /** What the Bring-it-to-life marking screen starts from: the finder's answer for the approved picture (or its best guess and why it was unsure), in the picture's own pixels. A face the face tools find in a photo of a person needs no marking. Nothing is made and no job starts; the vision role is asked at most once and a pause never holds it up. */
 export type FindInputsResult = { ok: true; found: (MarkSuggestion & { status: "found" | "needs_marking" }) | { status: "photo" } } | { ok: false; status: 403 | 404 | 422; error: string };
-let findDepsOverride: { landmarks?: (cutout: Buffer) => Promise<LandmarkAnswer>; vision?: AutoInputDeps["vision"] } | null = null;
+let findDepsOverride: { landmarks?: (cutout: Buffer, signal?: AbortSignal) => Promise<LandmarkAnswer>; vision?: AutoInputDeps["vision"] } | null = null;
 export function __setFindInputsDepsForTests(value: typeof findDepsOverride): void { findDepsOverride = value; }
+/** The lookup itself: the same function on the same bytes whether find-inputs runs it or the upload started it early (see companionRig/findPrefetch.ts). */
+async function lookUpInputs(cutout: Buffer, companionId: string, signal?: AbortSignal): Promise<FindInputsResult> {
+  // A photo of a person: the face tools place the mouth and eyes, so there is nothing to mark. A pause or no face means the analysis below.
+  const gate = findDepsOverride?.landmarks ?? ((c: Buffer, s?: AbortSignal) => landmarksFromOps(deps.ops)(c, s));
+  const face = await gate(cutout, signal).catch((): LandmarkAnswer => ({ kind: "down" }));
+  if (face.kind === "ok" && face.landmarks) { if (!findDepsOverride) warmJobFaceGate(companionId, cutout); return { ok: true, found: { status: "photo" } }; }
+  if (signal?.aborted) return { ok: false, status: 422, error: PACK_NO_STILL_LINE };
+  const found = await suggestMarks(cutout, { vision: findDepsOverride ? findDepsOverride.vision : visionFromRole() });
+  if (found.status === "bad_picture") return { ok: false, status: 422, error: found.reason };
+  return { ok: true, found };
+}
 export async function findPackInputs(input: { actor: PersonRow; companionId: string; stillId: string }): Promise<FindInputsResult> {
   const { actor, companionId } = input;
   if (!getHouseholdCompanion(companionId)) return { ok: false, status: 404, error: "That household companion could not be found." };
@@ -851,20 +863,36 @@ export async function findPackInputs(input: { actor: PersonRow; companionId: str
   const path = input.stillId ? versionPath(companionId, input.stillId) : null;
   if (!path || !existsSync(path)) return { ok: false, status: 422, error: PACK_NO_STILL_LINE };
   const cutout = Buffer.from(bytesOf(path));
-  // A photo of a person: the face tools place the mouth and eyes, so there is nothing to mark. A pause or no face means the analysis below.
-  const gate = findDepsOverride?.landmarks ?? ((c: Buffer) => landmarksFromOps(deps.ops)(c));
-  const face = await gate(cutout).catch((): LandmarkAnswer => ({ kind: "down" }));
-  if (face.kind === "ok" && face.landmarks) return { ok: true, found: { status: "photo" } };
-  const found = await suggestMarks(cutout, { vision: findDepsOverride ? findDepsOverride.vision : visionFromRole() });
-  if (found.status === "bad_picture") return { ok: false, status: 422, error: found.reason };
-  return { ok: true, found };
+  // The upload may have started this very lookup while its art checks ran: a stored picture means both said ok, and the answer is for exactly these bytes.
+  const early = heldFindPrefetch<FindInputsResult>(companionId, cutout);
+  if (early) { try { return await early; } catch { /* the early lookup failed: make it fresh below */ } }
+  return lookUpInputs(cutout, companionId);
+}
+/** Start the mouth-and-eye lookup of a picture whose art checks are still running. The same age and surface gates as find-inputs come first; a person who may not make pictures or videos starts nothing. Numbers only, held in memory, read only by find-inputs for a stored picture. */
+export function prefetchFindInputs(input: { actor: PersonRow; companionId: string; bytes: Uint8Array }): void {
+  if (!getHouseholdCompanion(input.companionId)) return;
+  const audience = routeAudience(input.actor);
+  if (pictureDenial(audience) || videoDenial(audience)) return;
+  startFindPrefetch(input.companionId, input.bytes, (signal) => lookUpInputs(Buffer.from(input.bytes), input.companionId, signal));
+}
+/** The picture was refused or the upload failed: every early answer of this companion goes with it. */
+export function dropFindInputsPrefetch(companionId: string): void { dropAllFindPrefetch(companionId); }
+/** The picture is a photo of a person: the quick-preview job will ask the face tools about the pack's head crop of it. Ask now, for exactly those bytes (the shared crop helper), so the job finds the answer waiting. Used once, and only for identical bytes. */
+function warmJobFaceGate(companionId: string, cutout: Buffer): void {
+  void restFrameOf(cutout).then(({ restPng }) => startFindPrefetch(companionId, restPng, (signal) => landmarksFromOps(deps.ops)(restPng, signal), "gate")).catch(() => undefined);
 }
 
 /** The real finders for one run: the face check and the mouth and eye lookup share one landmark answer (one Stack call), and a pause is waited out like every other check. */
 function realInstantDeps(ctx: Ctx, marks: Record<string, number> = {}): InstantDeps {
   const lookup = landmarksFromOps(deps.ops);
   let cached: LandmarkAnswer | null = null;
-  const landmarks = async (cutout: Buffer, signal?: AbortSignal): Promise<LandmarkAnswer> => { if (cached?.kind === "ok") return cached; cached = await lookup(cutout, signal ?? ctx.run.controller.signal); return cached; };
+  const landmarks = async (cutout: Buffer, signal?: AbortSignal): Promise<LandmarkAnswer> => {
+    if (cached?.kind === "ok") return cached;
+    // The early answer for exactly these bytes, if the upload asked while its checks ran; anything but an ok answer means asking the Stack as before.
+    const early = takeFindPrefetch<LandmarkAnswer>(ctx.id, cutout, "gate");
+    if (early) { try { const answer = await early; if (answer.kind === "ok") { cached = answer; return answer; } } catch { /* ask the Stack */ } }
+    cached = await lookup(cutout, signal ?? ctx.run.controller.signal); return cached;
+  };
   return {
     ...REAL_INSTANT_DEPS,
     faceGate: async (cutout, signal) => { const at = performance.now(); try { return await landmarks(cutout, signal); } finally { marks.face_gate = Math.round((performance.now() - at) * 10) / 10; } },

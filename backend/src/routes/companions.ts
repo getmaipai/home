@@ -45,7 +45,7 @@ import { householdCompanionFolder, householdCompanionReadFolder, setHouseholdCom
 import { activeTakeRun, cancelTakeRun, companionHasTakeRun, publicTakeRun, startStateTakes, takeRunFor, TAKE_NO_REST_LINE } from "@/lib/companionTakes";
 import { clipPromptPack, picturePromptPack } from "@/lib/companionPromptPack";
 import { idlePreviewFor } from "@/lib/companionRig/idlePreview";
-import { packPreviewFile, PACK_PREVIEW_NOT_WAITING_LINE, approvePackStage, cancelPackJob, publicPackJob, readPackJobReconciled, startPackJob, findPackInputs, answerPhotoSubject } from "@/lib/companionPackMaker";
+import { packPreviewFile, PACK_PREVIEW_NOT_WAITING_LINE, approvePackStage, cancelPackJob, publicPackJob, readPackJobReconciled, startPackJob, findPackInputs, prefetchFindInputs, dropFindInputsPrefetch, answerPhotoSubject } from "@/lib/companionPackMaker";
 import { portraitPath, readRetainedPortrait, retainCompanionPortrait } from "@/lib/companionPortrait";
 import { checkFinishedAssets, type FinishedAsset } from "@/lib/pictures/finishedCheck";
 import { createSynth, chooseSynth, removeLink, getSynth, shareFork, synthById, maySeeSynth, updateSynth } from "@/lib/synths";
@@ -921,22 +921,37 @@ const uploadRoute = createRoute({ method: "post", path: "/{id}/look/upload", tag
   responses: { 201: { content: { "application/json": { schema: z.object({ id: z.string(), clipped: z.array(z.string()) }) } }, description: "Picture added." }, ...errorResponses({ 400: "Picture or required confirmations are invalid", 401: "Not signed in", 403: "Only the author or an admin can change this companion's pictures", 404: "No household companion", 413: "Picture exceeds the upload size limit", 422: "The picture did not pass the age check", 503: "Background removal is unavailable" }) } });
 companionsRoutes.openapi(uploadRoute, async (c) => {
   const { id } = c.req.valid("param"), denied = lookAccess(c.get("person"), id); if (denied) return refuseWith(c, denied);
+  let kept: Uint8Array | null = null;
   try {
     const form = await c.req.parseBody(), file = form.image;
     if (!(file instanceof File)) return c.json({ error: "Choose a PNG, JPEG or WebP picture to upload." }, 400);
     if (file.size > media.image.max_upload_bytes) return c.json({ error: "That picture is over 20 MB. Choose a smaller PNG, JPEG or WebP picture." }, 413);
     const bytes = new Uint8Array(await file.arrayBuffer()), detected = await fileTypeFromBuffer(bytes);
     if (!detected || !["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif", "image/tiff"].includes(detected.mime)) return c.json({ error: "Use a PNG, JPEG, WebP, GIF, AVIF or TIFF picture." }, 400);
-    const prepared = await preparePicture(bytes, { ...imagingTargets.portrait, removeBackground: (image) => removeBackground(c.get("person"), image), upscale: (image) => upscale(c.get("person"), image) });
-    const png = prepared.bytes;
-    // The picture as sent and the picture as kept are both looked at (together; a check that could not run is tried once more). The kept picture's verdict is stored by its bytes, so the quick preview, which starts from exactly those bytes, does not look at it a second time.
-    const [checked, checkedKept] = await Promise.all([checkCompanionPictureRetrying(id, c.get("person"), [{ label: "That picture", bytes }]), checkCompanionPictureRetrying(id, c.get("person"), [{ label: "That picture", bytes: png }])]);
-    if (!checked.ok) return c.json({ error: checked.reasons.join(" ") }, 422);
-    if (!checkedKept.ok) return c.json({ error: checkedKept.reasons.join(" ") }, 422);
+    const person = c.get("person");
+    // The check of the bytes as sent does not read the cutout, so it runs beside it. Both verdicts are still needed before anything is kept, in the same order as before.
+    const sentCheck = checkCompanionPictureRetrying(id, person, [{ label: "That picture", bytes }]);
+    sentCheck.catch(() => undefined);
+    let prepared: Awaited<ReturnType<typeof preparePicture>>;
+    try {
+      prepared = await preparePicture(bytes, { ...imagingTargets.portrait, removeBackground: (image) => removeBackground(person, image), upscale: (image) => upscale(person, image) });
+    } catch (cutoutError) {
+      const early = await sentCheck.catch(() => null); // a refusal of the picture as sent outranks a cutout that could not be made
+      if (early && !early.ok) return c.json({ error: early.reasons.join(" ") }, 422);
+      throw cutoutError;
+    }
+    const png = prepared.bytes; kept = png;
+    // The mouth and eyes of the kept picture are looked up while its art checks run (numbers only; find-inputs reads them for a stored picture, and a refusal drops them).
+    prefetchFindInputs({ actor: person, companionId: id, bytes: png });
+    // The picture as sent and the picture as kept are both looked at (a check that could not run is tried once more). The kept picture's verdict is stored by its bytes, so the quick preview, which starts from exactly those bytes, does not look at it a second time.
+    const [checked, checkedKept] = await Promise.all([sentCheck, checkCompanionPictureRetrying(id, person, [{ label: "That picture", bytes: png }])]);
+    if (!checked.ok) { dropFindInputsPrefetch(id); return c.json({ error: checked.reasons.join(" ") }, 422); }
+    if (!checkedKept.ok) { dropFindInputsPrefetch(id); return c.json({ error: checkedKept.reasons.join(" ") }, 422); }
     const clipped = prepared.clipped;
     const version = addVersion(id, png, { source: "upload", label: uploadLabel(file.name), width: media.image.size, height: media.image.size, from: null, style: "keep", clipped });
     return c.json({ id: version.id, clipped }, 201);
   } catch (error) {
+    if (kept) dropFindInputsPrefetch(id);
     const message = error instanceof Error ? error.message : "That picture could not be added. Try again.";
     return c.json({ error: message }, /background remover|editing tools/i.test(message) ? 503 : 400);
   }
