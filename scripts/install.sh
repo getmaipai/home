@@ -1278,6 +1278,71 @@ deno_zip_sha256() {
   esac
 }
 
+# The robot gateway (commons bot-host, ROBOT-NET-02): Home starts it for a robot added in gateway mode. It is plain Python 3.12 with no
+# dependencies beyond the standard library, so it gets its own small environment under <install_root>/.bot-host, built with a pinned uv
+# (downloaded and checked here, like Deno). The tarball of the commit behind the tag is checked against the digest below. Never fatal:
+# without it "Add a robot" in gateway mode says the command is not configured. Re-running with the pinned commit there changes nothing.
+BOT_HOST_TAG="bot-host-v0.57.1"
+BOT_HOST_COMMIT="0851a55a38fac62359d7fd46710b2652b19244e4"
+BOT_HOST_TARBALL_SHA256="c4ce79d8d563c17d383e85f8e8d7546367b54494db4bd6ce75b945d8aa72c4cb"
+UV_VERSION="0.13.1"
+
+uv_tar_sha256() {
+  case "$1" in
+    aarch64-apple-darwin) echo "cfe454573412ff7380d15fc7dae5997ab53ffce72fce0a78e91ddbc84001acd2" ;;
+    x86_64-apple-darwin) echo "bb7b805bdcf3d0bc8c74ceb94569e6b3e8aa35bd492acdbb9d46bf46d9d4ff6b" ;;
+    aarch64-unknown-linux-gnu) echo "9041c73c99fdc5892cf128140beb354eca9231d502068cc36e6cb53a8e59ad14" ;;
+    x86_64-unknown-linux-gnu) echo "eadd9d27c134ab5ac1ffd4473b97a741407f3ea238288f03121fc4deddf90220" ;;
+    *) return 1 ;;
+  esac
+}
+
+bot_host_command() { echo "${1}/.bot-host/venv/bin/maipai-bot-host"; }
+
+# One line for the service definition: the env var when the gateway is installed, nothing otherwise.
+bot_host_env_line() {
+  local cmd; cmd=$(bot_host_command "$1")
+  [ -x "$cmd" ] || return 0
+  case "$2" in
+    plist) printf '    <key>MAIPAI_BOT_HOST_COMMAND</key><string>%s</string>\n' "$cmd" ;;
+    unit) printf 'Environment=MAIPAI_BOT_HOST_COMMAND=%s\n' "$cmd" ;;
+  esac
+}
+
+ensure_bot_host() {
+  local install_root="$1" os="$2" arch="$3" dry_run="${4:-no}"
+  local home="${install_root}/.bot-host" target tmp uv_bin
+  target=$(deno_target "$os" "$arch") || { log "There is no robot gateway build for ${os}/${arch}, so robots cannot be added in gateway mode."; return 0; }
+  if [ "$dry_run" = "yes" ]; then
+    log "[dry-run] would install the robot gateway ${BOT_HOST_TAG} (commit ${BOT_HOST_COMMIT}) with uv ${UV_VERSION} into ${home}"
+    return 0
+  fi
+  if [ -x "$(bot_host_command "$install_root")" ] && [ "$(read_marker "${home}/.installed")" = "${BOT_HOST_COMMIT}" ]; then
+    return 0
+  fi
+  log "Installing the robot gateway ${BOT_HOST_TAG} into ${home}..."
+  tmp=$(mktemp -d) || { log "Could not create a temporary folder for the robot gateway, so robots cannot be added in gateway mode. Check that the temp folder is writable, then run the installer again."; return 0; }
+  uv_bin="${tmp}/uv-${target}/uv"
+  if curl -fsSL "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-${target}.tar.gz" -o "${tmp}/uv.tar.gz" \
+    && [ "$(sha256_file "${tmp}/uv.tar.gz")" = "$(uv_tar_sha256 "$target")" ] \
+    && tar -xzf "${tmp}/uv.tar.gz" -C "$tmp" \
+    && curl -fsSL "https://github.com/getmaipai/commons/archive/${BOT_HOST_COMMIT}.tar.gz" -o "${tmp}/commons.tar.gz" \
+    && [ "$(sha256_file "${tmp}/commons.tar.gz")" = "$BOT_HOST_TARBALL_SHA256" ] \
+    && mkdir -p "${tmp}/src" && tar -xzf "${tmp}/commons.tar.gz" -C "${tmp}/src" --strip-components=1 "commons-${BOT_HOST_COMMIT}/bot-host" \
+    && rm -rf "$home" && mkdir -p "$home" \
+    && export UV_PYTHON_INSTALL_DIR="${home}/python" UV_CACHE_DIR="${tmp}/uv-cache" \
+    && "$uv_bin" venv --managed-python --python 3.12 "${home}/venv" >/dev/null \
+    && "$uv_bin" pip install --python "${home}/venv/bin/python" --no-deps "${tmp}/src/bot-host" >/dev/null \
+    && printf '%s\n' "$BOT_HOST_COMMIT" > "${home}/.installed" \
+    && "$(bot_host_command "$install_root")" run --help >/dev/null 2>&1; then
+    unset UV_PYTHON_INSTALL_DIR UV_CACHE_DIR; rm -rf "$tmp"
+    return 0
+  fi
+  unset UV_PYTHON_INSTALL_DIR UV_CACHE_DIR; rm -rf "$tmp" "$home"
+  log "Could not install the robot gateway ${BOT_HOST_TAG} (a download, a checksum or the Python setup failed), so robots cannot be added in gateway mode. Check the internet connection, then run the installer again."
+  return 0
+}
+
 # Installs the pinned Deno into <install_root>/.deno/bin/deno. Never fatal: Home runs without
 # Deno, with the Deno-backed packages off, and prime_deno_cache says what to do. Re-running
 # with the pinned version already there changes nothing.
@@ -1544,6 +1609,7 @@ Environment=MAIPAI_SUPERVISED=1
 Environment=PORT=${port}
 Environment=MAIPAI_STACK_PORT=${stack_port}
 Environment=DENO_DIR=${dir}/data/deno
+$(bot_host_env_line "$dir" unit)
 ExecStart=${bun_bin} run start
 Restart=on-failure
 RestartSec=5
@@ -1621,6 +1687,7 @@ install_launchd_daemon() {
     <key>PORT</key><string>${port}</string>
     <key>MAIPAI_STACK_PORT</key><string>${stack_port}</string>
     <key>DENO_DIR</key><string>${dir}/data/deno</string>
+$(bot_host_env_line "$dir" plist)
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
@@ -3548,6 +3615,7 @@ main() {
     fi
     log "[dry-run] Home port ${APP_PORT} (or the next free one)"
     ensure_deno "$install_root" "$os" "$arch" yes
+    ensure_bot_host "$install_root" "$os" "$arch" yes
     record_setup_plan "${install_root}/data" "$requested_plan" yes
     log "[dry-run] the MaiPai Stack (the AI engine) is not installed now: the setup wizard installs it if you choose to run the AI on this computer"
     log "[dry-run] would wait for Home at http://127.0.0.1:${APP_PORT}/ and print the address to open"
@@ -3770,6 +3838,7 @@ main() {
 
   ensure_bun_system_wide "$bun_home"
   ensure_deno "$install_root" "$os" "$arch"
+  ensure_bot_host "$install_root" "$os" "$arch"
   local bun_bin="${bun_home}/bin/bun"
   local deps_now reuse_deps="no"
   deps_now=$(deps_hash "$install_root" "$bun_bin" "$os" "$arch")

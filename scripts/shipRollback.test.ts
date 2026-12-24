@@ -137,7 +137,7 @@ describe("a rollback across a migration", () => {
       record_setup_plan() { :; }; launchctl() { t "launchctl $1"; }; rsync() { t rsync; }
       fetch_release_source() { mkdir -p "$2/backend"; }; check_home_pins() { :; }
       release_schema() { echo "185 0"; }; wait_for_port_free() { :; }
-      find_free_port() { echo "$1"; }; ensure_bun_system_wide() { :; }; ensure_deno() { :; }; clear_quarantine_and_sign() { :; }
+      find_free_port() { echo "$1"; }; ensure_bun_system_wide() { :; }; ensure_deno() { :; }; ensure_bot_host() { :; }; clear_quarantine_and_sign() { :; }
       build_app() { :; }; run_install_preflight() { :; }; setup_stack() { :; }; install_launchd_daemon() { :; }; install_log_rotation() { :; }
       install_app_helper() { :; }; install_maipai_command() { :; }; wait_for_url() { :; }; print_reboot_note() { :; }; open_setup_page() { :; }
       ${extra}
