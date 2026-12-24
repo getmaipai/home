@@ -1,12 +1,11 @@
 // TRUTH-07: personal text a person types stays in the conversation and memory stores and nowhere else. Three chat turns carry made-up markers
-// (a name from the persona roster, a phone number, a street, an account number, an address on the documentation network). Then every file the
+// (a made-up persona-style name that no shipped file contains, a phone number, a street, an account number, an address on the documentation network). Then every file the
 // hub wrote under its own data folder is read and scanned for those markers. The scanner is proved first with a canary line written into the
 // logs folder, so a clean result means the scan really ran. Stand-ins: the Stack answers the model calls; everything else is the real hub on
 // its own throwaway data directory.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { PERSONAS } from "@/lib/persona";
 import { FakeStack } from "./accept/fakeStack";
 import { HomeProcess, type Session } from "./accept/homeProcess";
 
@@ -59,9 +58,9 @@ function isAllowedStore(file: string): boolean {
 }
 
 beforeAll(async () => {
-  const names = PERSONAS.map((persona) => persona.display_name).sort((a, b) => a.localeCompare(b));
-  expect(names.length, "the persona roster is empty").toBeGreaterThan(0);
-  personaName = names[names.length - 1]!;
+  // A name no shipped persona, companion or package carries: a roster name (for example a package's own display name) is also written by the
+  // hub into its data folder from the packaged files, which looked like a leak (a false positive). The check below keeps it that way.
+  personaName = "Quillfeather Zxv7";
   markerPhone = "555 0142 8891";
   markerStreet = "17 Marlow Lane";
   markerAccount = "account 4417 9082 33";
@@ -87,6 +86,11 @@ beforeAll(async () => {
 }, 600_000);
 
 afterAll(async () => { await stack?.stop(); await home?.destroy(); });
+
+test("TRUTH-07: no planted marker occurs in any file the hub ships or copies into its data folder", () => {
+  const shipped = scanFor(join(import.meta.dir, "..", "packages"), markers);
+  expect(shipped.map((hit) => `${hit.file}:${hit.line} holds "${hit.marker}"`).join("\n"), "a marker must not occur in packaged files, or the leak scan reports the package").toBe("");
+});
 
 test("TRUTH-07: the scanner finds a marker it was handed", async () => {
   const logs = join(home.dataDir, "logs");
