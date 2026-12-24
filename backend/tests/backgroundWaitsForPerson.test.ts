@@ -31,23 +31,9 @@ describe("background work waits for household activity", () => {
     expect(ran).toContain("heavy");
   });
 
-  test("local read-only route returns only busy", async () => {
-    const lease = acquireTurnLease(); lease.engage();
-    const request = () => app.request("http://localhost/api/background/busy", {}, { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } });
-    expect(await (await request()).json()).toEqual({ busy: true });
-    lease.release();
-    clock += 91_000;
-    expect(await (await request()).json()).toEqual({ busy: false });
-  });
-
-  test("refuses loopback requests carrying forwarding headers", async () => {
-    const names = ["x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "forwarded", "x-real-ip", "tailscale-user-login", "tailscale-user-name", "tailscale-tailnet"];
-    for (const name of names) {
-      const response = await app.request("http://localhost/api/background/busy", { headers: { [name]: "proxy-value" } }, { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } });
-      expect(response.status).toBe(403);
-    }
-    const direct = await app.request("http://localhost/api/background/busy", {}, { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } });
-    expect(direct.status).toBe(200);
+  test("the scheduler reads household activity in process; no HTTP route exposes it", async () => {
+    const response = await app.request("http://localhost/api/background/busy", {}, { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } });
+    expect(response.status).toBe(404);
   });
 
   test("delivers held notifications during a household turn", async () => {

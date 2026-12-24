@@ -885,7 +885,9 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     publishChatWorkspaceForAudience(person.age_band ?? "child", trying || incognito, conversationId ? conversation.data?.coding_session_id ?? null : null, conversationId ?? null);
     return () => setChatWorkspace(null);
   }, [conversation.data?.coding_session_id, conversationId, incognito, person.age_band, trying]);
-  const codingSessions = useQuery({ queryKey: ["chat-workspace-sessions"], queryFn: codeApi.list, enabled: person.age_band === "adult" && Boolean(conversationId) && !trying });
+  // The hub refuses the sessions list (403) when Coding is off for this person, so ask for it only once the shell's own access check says yes.
+  const codingAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: person.age_band === "adult" && Boolean(conversationId) && !trying, retry: false });
+  const codingSessions = useQuery({ queryKey: ["chat-workspace-sessions"], queryFn: codeApi.list, enabled: person.age_band === "adult" && Boolean(conversationId) && !trying && codingAccess.data?.allowed === true });
   const onWorkspaceChange = useCallback(async (sessionId: string | null) => {
     if (!conversationId || person.age_band !== "adult") return;
     await api.setConversationWorkspace(conversationId, sessionId);

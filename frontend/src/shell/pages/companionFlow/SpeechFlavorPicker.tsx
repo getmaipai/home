@@ -25,7 +25,7 @@ export function SpeechFlavorPicker({ value, onChange, disabled }: { value: Speec
     <div className="flex flex-col gap-2">
       <p className="text-body font-medium">{i18n._({ id: "How it talks", message: "How it talks" })}</p>
       <ToggleGroup type="single" variant="chip" wrap value={value} disabled={disabled} onValueChange={(next) => { if (isSpeechFlavor(next)) onChange(next); }} aria-label={i18n._({ id: "How it talks", message: "How it talks" })}>
-        {(Object.keys(vocab.flavors) as SpeechFlavor[]).map((id) => { const copy = COPY[id](); return <ToggleGroupItem key={id} value={id}>{copy.label} <span className="text-muted-foreground">{copy.example}</span></ToggleGroupItem>; })}
+        {(Object.keys(vocab.flavors) as SpeechFlavor[]).map((id) => { const copy = COPY[id](); return <ToggleGroupItem key={id} value={id}>{copy.label} <span className="text-muted-foreground [[data-state=on]_&]:text-inherit">{copy.example}</span></ToggleGroupItem>; })}
       </ToggleGroup>
     </div>
   );
