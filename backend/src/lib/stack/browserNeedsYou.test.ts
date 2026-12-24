@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { notificationDeliveries, people } from "@/db/schema";
@@ -11,6 +11,7 @@ function addPerson(id: string, role: "owner" | "adult") {
   return db.insert(people).values({ id, displayName: id, role, avatarSeed: id, source: "local", createdAt: stamp, updatedAt: stamp, hlc: "1:0:browser" }).returning().get();
 }
 
+beforeEach(() => resetDb());
 afterEach(() => resetDb());
 
 test("an app-key browser session notifies only admins", async () => {

@@ -28,7 +28,7 @@ import flakesFile from "./flakes.json";
 import knownRedFile from "./known-red-src.json";
 
 /** KNOWN_RED_SRC_TESTS: backend/src tests left out of the run until fixed (single source: known-red-src.json). */
-export const KNOWN_RED_SRC_TESTS: string[] = knownRedFile.files.map((e) => e.file);
+export const KNOWN_RED_SRC_TESTS: string[] = (knownRedFile.files as Array<{ file: string }>).map((e) => e.file);
 import { familyPresent } from "../jobs/lease";
 
 export type Timings = Record<string, number>;

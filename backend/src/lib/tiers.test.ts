@@ -30,7 +30,13 @@ describe("clampTier", () => {
     expect(run("teen", "teen", "pictures", "max", { who: () => "everyone" }).tier).toBe("max");
   });
   test("an adult without the grant gets Boost with a note", () => {
-    expect(run("adult", "adult", "chat", "max", { holdsMax: () => false })).toEqual({ tier: "boost", note: "no_max_access" });
+    expect(run("adult", "adult", "video", "max", { holdsMax: () => false })).toEqual({ tier: "boost", note: "no_max_access" });
+  });
+  test("chat and coding have the Standard level only, whatever the pass holds (QWEN4-ONLY-01: one chat and coding engine for everyone)", () => {
+    for (const category of ["chat", "coding"] as const) {
+      expect(run("owner", "adult", category, "max")).toEqual({ tier: "standard", note: "no_max_access" });
+      expect(run("admin", "adult", category, "boost")).toEqual({ tier: "standard", note: "no_max_access" });
+    }
   });
   test("a switched-off Max falls back to Boost, and Boost off to Standard", () => {
     expect(run("admin", "adult", "video", "max", { slotOff: (_c, t) => t === "max" })).toEqual({ tier: "boost", note: "slot_off" });
@@ -58,11 +64,11 @@ describe("authorizeTier against real grants and slots", () => {
   test("tier.max:<category> opens Max for one category only; an admin always holds it", () => {
     const owner = addPerson("person-owner001", "owner");
     const adult = addPerson("person-adult001", "adult");
-    expect(authorizeTier({ person: owner, category: "chat", requested: "max" }).tier).toBe("max");
+    expect(authorizeTier({ person: owner, category: "video", requested: "max" }).tier).toBe("max");
     expect(authorizeTier({ person: adult, category: "video", requested: "max" }).tier).toBe("boost");
     expect(createGrant({ id: owner.id, role: "owner" }, { person: adult.id, action: "tier.max:video", effect: "allow" }).ok).toBe(true);
     expect(authorizeTier({ person: adult, category: "video", requested: "max" }).tier).toBe("max");
-    expect(authorizeTier({ person: adult, category: "chat", requested: "max" }).tier).toBe("boost");
+    expect(authorizeTier({ person: adult, category: "pictures", requested: "max" }).tier).toBe("boost");
   });
 
   test("a child's grant is refused by the spec policy, and a stored one never lifts the clamp", () => {
@@ -110,7 +116,7 @@ describe("Quick and Detailed migrate into the slots", () => {
     }
     expect(householdQuickModel()).toBe("ernie");
     expect(migrateTierSlots()).toBe("migrated");
-    expect(readSlot("pictures", "standard").model).toBe("flux2-klein-4b");
+    expect(readSlot("pictures", "standard").model).toBe("recommended");
     expect(readSlot("pictures", "boost").model).toBe("off");
     expect(migrateTierSlots()).toBe("already_ran");
   });
@@ -118,9 +124,9 @@ describe("Quick and Detailed migrate into the slots", () => {
   test("the AI card writes the slots directly, and a write to an old key no longer touches them (VIDEO-SETTINGS-04)", () => {
     expect(writeChoiceSetting("engines.pictures.tier.standard", "klein")).toEqual({ ok: true });
     expect(writeChoiceSetting("engines.pictures.tier.boost", false)).toEqual({ ok: true });
-    expect(readSlot("pictures", "standard").model).toBe("flux2-klein-4b");
+    expect(readSlot("pictures", "standard").model).toBe("recommended");
     expect(readSlot("pictures", "boost").model).toBe("off");
-    expect(householdQuickModel()).toBe("klein");
+    expect(householdQuickModel()).toBe("ernie"); // Home names no picture model (MODELPACK-HOME-02): the reader is fixed and the Stack picks the part
     expect(householdDetailedEnabled()).toBe(false);
     expect(writeChoiceSetting("engines.pictures.tier.boost", true)).toEqual({ ok: true });
     expect(householdDetailedEnabled()).toBe(true);
@@ -128,7 +134,7 @@ describe("Quick and Detailed migrate into the slots", () => {
     // The old keys are still storable and readable, and no longer move a slot.
     setHouseholdSettingValue("generation.picture_quick_model", "ernie");
     setHouseholdSettingValue("generation.picture_detailed.enabled", false);
-    expect(readSlot("pictures", "standard").model).toBe("flux2-klein-4b");
+    expect(readSlot("pictures", "standard").model).toBe("recommended");
     expect(householdDetailedEnabled()).toBe(true);
     expect(getHouseholdSettingValue("generation.picture_quick_model")).toBe("ernie");
   });
@@ -136,7 +142,7 @@ describe("Quick and Detailed migrate into the slots", () => {
   test("a slot write keeps the slot's options", () => {
     setHouseholdSettingValue(slotKey("pictures", "standard"), { model: "ernie-image-turbo", options: { steps: 12 } });
     writeChoiceSetting("engines.pictures.tier.standard", "klein");
-    expect(getHouseholdSettingValue(slotKey("pictures", "standard"))).toMatchObject({ model: "flux2-klein-4b", options: { steps: 12 } });
+    expect(getHouseholdSettingValue(slotKey("pictures", "standard"))).toMatchObject({ model: "recommended", options: { steps: 12 } });
   });
 });
 
@@ -198,23 +204,18 @@ describe("the coding slots (CODE-FIX-03)", () => {
   test("every coding level defaults to the Stack's recommended model, not off", () => {
     for (const tier of ["standard", "boost", "max"] as const) expect(readSlot("coding", tier).model).toBe("recommended");
   });
-  test("an admin is authorized for coding Boost and Max, and a slot set to off still lowers", () => {
+  test("coding has the Standard level only, even for an owner, and a slot set to off changes nothing (QWEN4-ONLY-01)", () => {
     const owner = addPerson("person-owner001", "owner");
-    expect(authorizeTier({ person: owner, category: "coding", requested: "max" }).tier).toBe("max");
-    expect(authorizeTier({ person: owner, category: "coding", requested: "boost" }).tier).toBe("boost");
+    for (const requested of ["boost", "max"] as const) expect(authorizeTier({ person: owner, category: "coding", requested })).toEqual({ tier: "standard", note: "no_max_access" });
     expect(setHouseholdSettingValue(slotKey("coding", "max"), { model: "off", options: {} }).ok).toBe(true);
-    expect(authorizeTier({ person: owner, category: "coding", requested: "max" })).toEqual({ tier: "boost", note: "slot_off" });
+    expect(authorizeTier({ person: owner, category: "coding", requested: "max" })).toEqual({ tier: "standard", note: "no_max_access" });
   });
-  test("offeredCodingTiers lists Boost and Max for an admin and only the granted tiers for a member", () => {
+  test("offeredCodingTiers lists Standard alone for an admin, a member and a member holding a Max grant", () => {
     const owner = addPerson("person-owner001", "owner");
-    expect(offeredCodingTiers(owner).tiers).toEqual(["standard", "boost", "max"]);
+    expect(offeredCodingTiers(owner).tiers).toEqual(["standard"]);
     const member = addPerson("person-adult001", "adult");
-    expect(offeredCodingTiers(member).tiers).not.toContain("max");
+    expect(offeredCodingTiers(member).tiers).toEqual(["standard"]);
     createGrant({ id: owner.id, role: "owner" }, { person: member.id, action: "tier.max:coding", effect: "allow" });
-    expect(offeredCodingTiers(member).tiers).toContain("max");
-  });
-  test("an adult member's pass holds coding Boost by the role default", () => {
-    const member = addPerson("person-adult001", "adult");
-    expect(offeredCodingTiers(member).tiers).toContain("boost");
+    expect(offeredCodingTiers(member).tiers).toEqual(["standard"]);
   });
 });

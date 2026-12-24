@@ -56,7 +56,7 @@
             "id": "describe-video",
             "title": "Describe the video",
             "body": "Write what you want to see, then try a calm lake at sunrise.",
-            "placement": "top",
+            "placement": "center",
             "order": 10,
             "media": {
               "src": "/api/plugins/video/assets/showcase/mtpl-inspirationvalleyaerial.mp4",
@@ -73,7 +73,7 @@
             "id": "pick-look",
             "title": "Pick a look",
             "body": "Choose a visual style for your video, or start with Film.",
-            "placement": "bottom",
+            "placement": "center",
             "order": 20,
             "media": {
               "src": "/api/plugins/video/assets/showcase/mtpl-inspirationmorningcartoon.mp4",

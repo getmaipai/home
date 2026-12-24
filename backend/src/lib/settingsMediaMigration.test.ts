@@ -120,7 +120,7 @@ describe("writeChoiceSetting on the picture slots", () => {
     expect(writeChoiceSetting("engines.pictures.tier.standard", "no-such-model")).toMatchObject({ ok: false, status: 400 });
     expect(writeChoiceSetting("engines.pictures.tier.boost", "klein")).toMatchObject({ ok: false, status: 400 });
     expect(writeChoiceSetting("engines.pictures.tier.standard", "klein")).toEqual({ ok: true });
-    expect(getHouseholdSettingValue("engines.pictures.tier.standard")).toMatchObject({ model: "flux2-klein-4b" });
+    expect(getHouseholdSettingValue("engines.pictures.tier.standard")).toMatchObject({ model: "recommended" });
   });
 
 });

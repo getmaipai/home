@@ -12,12 +12,12 @@ import type { PersonRow } from "@/types";
 import type { SetupChecklistItem } from "@/wire";
 
 export const SETUP_CHECKLIST_ITEMS = [
-  { id: "face-sign-in", title: "Set up face sign-in", reason: "A face print lets Home recognise you.", open: { label: "Open", href: "face" } },
+  { id: "face-sign-in", title: "Set up face sign-in", reason: "A face print lets Home recognise you.", open: { label: "Open", href: "/people/:id/enroll-face" } },
   { id: "family", title: "Add your family", reason: "Home works best when everyone has their own account.", open: { label: "Open", href: "/settings/household?tab=people" } },
   { id: "backup-target", title: "Choose where backups go", reason: "A second place keeps a copy if this computer fails.", open: { label: "Open", href: "/settings/backups?tab=storage" } },
   { id: "phone-or-tablet", title: "Add a phone or tablet", reason: "Sign in on another device to use Home there.", open: { label: "Open", href: "/settings/profile?tab=profile" } },
   { id: "web-search", title: "Fix web search", reason: "Home cannot complete its web search check yet.", open: { label: "Open", href: "/settings/search?tab=search" } },
-  { id: "apps", title: "Add apps", reason: "Add an app to give Home another useful skill.", open: { label: "Open", href: "/store" } },
+  { id: "apps", title: "Add apps", reason: "Add an app to give Home another useful skill.", open: { label: "Open", href: "/all-apps" } },
   { id: "away-access", title: "Set up access away from home", reason: "Tailscale lets your family reach Home when they are away.", open: { label: "Open", href: "/setup/away" } },
   { id: "backup-key", title: "Save your backup key", reason: "This key helps restore your Home if this computer is lost.", open: { label: "Open", href: "/settings/backups?tab=storage" } },
   { id: "voice", title: "Choose a speaking voice", reason: "Home can read replies aloud in this voice.", open: { label: "Open", href: "/settings/home-voice?tab=voices" } },
@@ -28,10 +28,15 @@ export const SETUP_CHECKLIST_ITEMS = [
 export type SetupChecklist = SetupChecklistItem[];
 type ChecklistId = (typeof SETUP_CHECKLIST_ITEMS)[number]["id"];
 
-export function checklistFromFacts(doneById: Record<ChecklistId, boolean>, dismissed: ReadonlySet<string> = new Set()): SetupChecklist {
+/** `ownerId` fills the ":id" of the face sign-in link (the enroll-face page is per person); without an owner the link opens the people list. */
+export function checklistFromFacts(doneById: Record<ChecklistId, boolean>, dismissed: ReadonlySet<string> = new Set(), ownerId?: string): SetupChecklist {
   return SETUP_CHECKLIST_ITEMS
     .filter((item) => !dismissed.has(item.id))
-    .map((item) => ({ ...item, done: doneById[item.id] }));
+    .map((item) => ({
+      ...item,
+      open: { ...item.open, href: item.open.href.includes(":id") ? (ownerId ? item.open.href.replace(":id", encodeURIComponent(ownerId)) : "/people") : item.open.href },
+      done: doneById[item.id],
+    }));
 }
 
 const DISMISSED_CHECKLIST_KEY = "setup.checklist_dismissed";
@@ -83,5 +88,5 @@ export async function getSetupChecklist(actor: PersonRow): Promise<SetupChecklis
     "remote-engine": enginePaired,
   };
 
-  return checklistFromFacts(doneById, new Set([...dismissed, ...(!engineIsRemote ? ["remote-engine"] : [])]));
+  return checklistFromFacts(doneById, new Set([...dismissed, ...(!engineIsRemote ? ["remote-engine"] : [])]), owner?.id);
 }

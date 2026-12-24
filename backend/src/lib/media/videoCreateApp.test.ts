@@ -114,18 +114,24 @@ test("Video first-run tours validate and point to package pages and Studio contr
   const validatorPath = "@maipai/spec/scripts/tour-validator.js";
   const { validateTour } = (await import(validatorPath)) as { validateTour: (...args: any[]) => any };
   const tours = manifest.contributes.tours ?? [];
-  expect(tours.map((tour) => tour.id)).toEqual(["tour.video.edit-hub", "tour.video.studio"]);
+  expect(tours.map((tour) => tour.id)).toEqual(["tour.video.create", "tour.video.edit-hub", "tour.video.studio"]); // the Create tour came with VC8
   expect(new Set(tours.map((tour) => tour.id)).size).toBe(tours.length);
   const pageIds = new Set(["edit.json", "studio.json"].map((file) => JSON.parse(readFileSync(`${dir}/pages/${file}`, "utf8")).id));
   for (const tour of tours) {
     expect(tour.version).toBe(1);
-    expect(tour.audience).toEqual(["adult", "teen"]);
-    expect(tour.steps.length).toBe(3);
-    expect(pageIds.has(tour.starts_on.replace("page:", ""))).toBe(true);
+    // Create is adults only (it starts on the adult Create page) and has two steps; the Edit hub and Studio tours cover teens too and have three.
+    const isCreate = tour.id === "tour.video.create";
+    expect(tour.audience).toEqual(isCreate ? ["adult"] : ["adult", "teen"]);
+    expect(tour.steps.length).toBe(isCreate ? 2 : 3);
+    // The Create tour starts on the frontend's own tour key for /apps/video/create (Routes.tsx `packageTourPage`), not on a package page id.
+    expect(isCreate ? tour.starts_on : pageIds.has(tour.starts_on.replace("page:", ""))).toBe(isCreate ? "page:video-create" : true);
     expect(validateTour(tour)).toEqual([]);
   }
-  expect(tours[0]?.steps.every((step) => !step.target && step.placement === "center")).toBe(true);
-  expect(tours[1]?.steps.map((step) => step.target)).toEqual(["studio.picture", "studio.split", "studio.export"]);
+  const byId = (id: string) => tours.find((tour) => tour.id === id);
+  // A step with no target has nothing to anchor to, so the spec's validator allows only a centered card (the Create page has no tour targets).
+  expect(byId("tour.video.create")?.steps.every((step) => !step.target && step.placement === "center")).toBe(true);
+  expect(byId("tour.video.edit-hub")?.steps.every((step) => !step.target && step.placement === "center")).toBe(true);
+  expect(byId("tour.video.studio")?.steps.map((step) => step.target)).toEqual(["studio.picture", "studio.split", "studio.export"]);
 });
 
 test("a finished film's row carries its file id and opens it in Studio; an unfinished one has none", async () => {

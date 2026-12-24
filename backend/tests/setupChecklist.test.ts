@@ -20,8 +20,9 @@ async function checklist(client: TestClient): Promise<Array<{ id: string; title:
 
 describe("GET /api/setup-checklist", () => {
   test("returns the existing seven and the four additional setup facts", async () => {
-    const { client } = await owner();
+    const { client, row: ownerRow } = await owner();
     const result = await checklist(client);
+    expect(result.find((item) => item.id === "face-sign-in")?.open.href).toBe(`/people/${ownerRow.id}/enroll-face`);
     expect(result.map((item) => item.id)).toEqual([
       "face-sign-in", "family", "backup-target", "phone-or-tablet", "web-search", "apps", "away-access",
       "backup-key", "voice", "photos",

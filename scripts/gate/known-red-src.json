@@ -1,10 +1,4 @@
 {
   "note": "KNOWN_RED_SRC_TESTS: backend/src tests that failed on 2026-12-24 when first run. The watcher leaves them out so it stays green; each is fixed as its own change and then removed from this list (bash scripts/gate/recheck-known-red.sh says which now pass). The list may only shrink: scripts/gate/shardCoverage.test.ts fails on an entry that is not a real file.",
-  "files": [
-    { "file": "src/lib/media/videoCreateApp.test.ts", "reason": "toEqual mismatch", "commit": "56588da7e persist planned clips" },
-    { "file": "src/lib/settingsMediaMigration.test.ts", "reason": "toMatchObject mismatch", "commit": "70b3f4103 one default level" },
-    { "file": "src/lib/setupChecklist.test.ts", "reason": "face-sign-in links to a missing Settings page", "commit": "2bfba51e6 one Stack section" },
-    { "file": "src/lib/stack/browserNeedsYou.test.ts", "reason": "toEqual mismatch", "commit": "9515c0195 browser session owners" },
-    { "file": "src/lib/tiers.test.ts", "reason": "toEqual mismatch", "commit": "3031f1b0c repair age/tier tests" }
-  ]
+  "files": []
 }

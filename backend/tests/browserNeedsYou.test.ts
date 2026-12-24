@@ -1,5 +1,5 @@
 // HOME-BROWSER-05 (plan slice 12): the "needs you" alert for a held browser step says fixed words; a link carries ids only.
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { notificationDeliveries, people } from "@/db/schema";
@@ -9,6 +9,7 @@ import { renderNotification } from "@/lib/i18nServer";
 import { resetDb } from "./reset-db";
 
 const stamp = "2026-12-01T12:00:00.000Z";
+beforeEach(() => resetDb());
 afterEach(() => resetDb());
 
 test("a planted page title and address appear in neither the text nor the link", async () => {
