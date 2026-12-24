@@ -512,6 +512,8 @@ export type CompanionStatus = "draft" | "ready" | "rendering" | "needs_review";
 /** SPEECH-STYLE-03: the spoken-sounds style on a companion (the commons spec's `companion.speech_style`). */
 export interface SpeechStyle { rate?: "none" | "sparse" | "light" | "natural" | "lively"; sounds?: Array<{ id: string; weight: number }>; custom?: Array<{ id: string; kind: "filler" | "interjection"; text: string; where: Array<"start" | "inline" | "before" | "after">; on?: string[] }> }
 export interface CompanionEditable {
+  /** LINK-01: present when this companion is a link; the look, animations, audience and status belong to `synth_id`, which this person may change only when `can_edit_synth`. */
+  link?: { synth_id: string; can_edit_synth: boolean };
   id: string; name: string; pronouns: string | null; tagline: string; backstory: string; interests: string[];
   formality: "casual" | "neutral" | "formal"; complexity: "simple" | "standard" | "advanced"; engagement: "brief" | "balanced" | "curious"; filler_density: "none" | "light" | "frequent"; speech_flavor?: string;
   clock_style?: "formal" | "plain" | "loose"; hedging?: "low" | "medium" | "high"; humor?: "low" | "medium" | "high"; warmth?: "low" | "medium" | "high"; initiative?: "low" | "medium" | "high";
@@ -554,7 +556,7 @@ export interface CompanionPackBox { x: number; y: number; w: number; h: number }
 /** Where the mouth and eyes of the approved picture are: found, a guess to move by hand (needs_marking), or a photo of a person the face tools handle (photo). Boxes are in the picture's pixels. */
 export interface CompanionPackFind { status: "found" | "needs_marking" | "photo"; reason: string | null; source: string | null; confidence: number | null; width: number | null; height: number | null; mouth: CompanionPackBox | null; eyes: { left: CompanionPackBox; right: CompanionPackBox } | null }
 export interface CompanionPackStartBody { still_id: string; shapes?: string; restart?: boolean; mode?: "preview" | "full"; treat_as?: "photo_human" | "stylised"; box?: number[]; eyes?: { left: number[][]; right: number[][] }; no_mouth?: boolean }
-export type CompanionFields = Partial<Omit<CompanionEditable, "id" | "status" | "review" | "can_edit" | "can_set_audience" | "look" | "states" | "synth">>;
+export type CompanionFields = Partial<Omit<CompanionEditable, "id" | "status" | "review" | "can_edit" | "can_set_audience" | "link" | "look" | "states" | "synth">>;
 export type CompanionUpdateFields = CompanionFields & { pins?: { dials: string[]; examples: string[] } };
 export type CompanionCreateFields = CompanionFields & { status?: CompanionStatus; based_on?: { kind: "none" | "household_member" | "real_person"; person_id?: string | null; name?: string | null }; life?: { enabled: boolean; seed: string } };
 /** CREATOR-05: one line of GET /api/cast (the fields the `@` list needs). */

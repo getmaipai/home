@@ -2215,7 +2215,7 @@ msgid "setting.music.dj.help"
 msgstr "Una voz de DJ puede hablar entre canciones. Minimal solo dice qué suena a continuación. Full también añade un dato breve sobre la canción o el artista cuando Home tiene uno."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:71
 #, needs-review
 msgid "A draft with no picture can wait in your list until you come back."
 msgstr "Un borrador sin foto puede esperar en tu lista hasta que vuelvas."
@@ -4458,6 +4458,12 @@ msgid "Animate this picture"
 msgstr "Anima esta imagen"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:34
+#, needs-review
+msgid "Animation belongs to the synth"
+msgstr "La animación pertenece al synth"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2401
 #, needs-review
 msgid "setting.tts.voice_id.option_label.anna"
@@ -5369,6 +5375,7 @@ msgstr "Azelma"
 #: src/shell/ImmersivePlayerBack.tsx:35
 #: src/shell/pageHeaderTitle.tsx:149
 #: src/shell/pages/companionFlow/AnimateStep.tsx:155
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:34
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:315
 #: src/shell/pages/packageAppHeaderBar.tsx:158
 #: src/shell/pages/PackageAppPage.tsx:326
@@ -9428,6 +9435,7 @@ msgstr ""
 #: src/apps/setup/SetupWizard.tsx:508
 #: src/shell/AmbientCompanionPane.tsx:310
 #: src/shell/pages/companionFlow/AnimateStep.tsx:156
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:34
 #: src/shell/pages/CompanionsPage.tsx:173
 #: src/shell/pages/CompanionsPage.tsx:179
 #: src/shell/pages/dashboard/HomeShelves.tsx:46
@@ -12977,7 +12985,7 @@ msgstr "Dirige el trabajo de visión a su paquete seleccionado."
 #: src/apps/memory/MemoryReview.tsx:65
 #: src/apps/reminders/RoutineDraftView.tsx:100
 #: src/apps/settings/ReferenceLibrarySettings.tsx:232
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:71
 #, needs-review
 msgid "Discard"
 msgstr "Descartar"
@@ -13003,7 +13011,7 @@ msgid "Discard: {title}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:71
 #, needs-review
 msgid "Discarding"
 msgstr "Descartando"
@@ -17896,7 +17904,7 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr "Home no pudo activar la búsqueda de DuckDuckGo. Pulsa Omitir por ahora para continuar, o configura la búsqueda web más tarde en Ajustes."
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:1024
+#: src/lib/api.ts:1026
 msgid "Home did not answer in time. Try again in a moment."
 msgstr ""
 
@@ -20098,7 +20106,7 @@ msgid "setting.storage.library.documents.mode.help"
 msgstr "Conservar documentos, o avisar cuando el almacenamiento total esté lleno. Después de un día, eliminar los elementos más antiguos no fijados creados por Home. Los elementos fijados siempre permanecen."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:71
 #, needs-review
 msgid "Keep draft"
 msgstr "Guardar borrador"
@@ -20278,7 +20286,7 @@ msgid "Keep this app in the sidebar so it is one tap away."
 msgstr "Deja esta app en la barra lateral para tenerla a un toque."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:71
 #, needs-review
 msgid "Keep this draft or discard it?"
 msgstr "¿Guardas este borrador o lo descartas?"
@@ -28729,6 +28737,12 @@ msgstr "Solo la persona que añadió este archivo puede cambiarlo."
 #, needs-review
 msgid "api.error.file_delete_owner_only"
 msgstr "Solo la persona que añadió este archivo puede borrarlo. Puedes dejar de verlo pidiendo que deje de compartirlo."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/errors.ts:6
+#, needs-review
+msgid "Only the synth's maker or an admin can change its look and animations. You can still change your companion's name, voice and personality."
+msgstr "Solo quien creó el synth o un administrador puede cambiar su aspecto y sus animaciones. Aún puedes cambiar el nombre, la voz y la personalidad de tu compañero."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1229
@@ -38288,13 +38302,13 @@ msgid "Step {n} worked."
 msgstr "El paso {n} funcionó."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:65
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:70
 #, needs-review
 msgid "Step {step} of 3"
 msgstr "Paso {step} de 3"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:63
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:68
 #, needs-review
 msgid "Step {step} of 3 · {line}"
 msgstr "Paso {step} de 3 · {line}"
@@ -39800,7 +39814,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/shell/pages/CompanionAudienceDialog.tsx:49
 #: src/shell/pages/CompanionAudienceDialog.tsx:62
 #: src/shell/pages/companionFlow/AnimateStep.tsx:132
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:67
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:72
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:271
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:290
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:317

@@ -1968,7 +1968,7 @@ msgid "setting.music.dj.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:71
 msgid "A draft with no picture can wait in your list until you come back."
 msgstr ""
 
@@ -4034,6 +4034,11 @@ msgid "Animate this picture"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:34
+msgid "Animation belongs to the synth"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2401
 msgid "setting.tts.voice_id.option_label.anna"
 msgstr ""
@@ -4867,6 +4872,7 @@ msgstr ""
 #: src/shell/ImmersivePlayerBack.tsx:35
 #: src/shell/pageHeaderTitle.tsx:149
 #: src/shell/pages/companionFlow/AnimateStep.tsx:155
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:34
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:315
 #: src/shell/pages/packageAppHeaderBar.tsx:158
 #: src/shell/pages/PackageAppPage.tsx:326
@@ -8557,6 +8563,7 @@ msgstr ""
 #: src/apps/setup/SetupWizard.tsx:508
 #: src/shell/AmbientCompanionPane.tsx:310
 #: src/shell/pages/companionFlow/AnimateStep.tsx:156
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:34
 #: src/shell/pages/CompanionsPage.tsx:173
 #: src/shell/pages/CompanionsPage.tsx:179
 #: src/shell/pages/dashboard/HomeShelves.tsx:46
@@ -11780,7 +11787,7 @@ msgstr ""
 #: src/apps/memory/MemoryReview.tsx:65
 #: src/apps/reminders/RoutineDraftView.tsx:100
 #: src/apps/settings/ReferenceLibrarySettings.tsx:232
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:71
 msgid "Discard"
 msgstr ""
 
@@ -11805,7 +11812,7 @@ msgid "Discard: {title}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:71
 msgid "Discarding"
 msgstr ""
 
@@ -16235,7 +16242,7 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:1024
+#: src/lib/api.ts:1026
 msgid "Home did not answer in time. Try again in a moment."
 msgstr ""
 
@@ -18231,7 +18238,7 @@ msgid "setting.storage.library.documents.mode.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:71
 msgid "Keep draft"
 msgstr ""
 
@@ -18393,7 +18400,7 @@ msgid "Keep this app in the sidebar so it is one tap away."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:66
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:71
 msgid "Keep this draft or discard it?"
 msgstr ""
 
@@ -26122,6 +26129,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:85
 msgid "api.error.file_delete_owner_only"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/errors.ts:6
+msgid "Only the synth's maker or an admin can change its look and animations. You can still change your companion's name, voice and personality."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -34839,12 +34851,12 @@ msgid "Step {n} worked."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:65
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:70
 msgid "Step {step} of 3"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:63
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:68
 msgid "Step {step} of 3 · {line}"
 msgstr ""
 
@@ -36223,7 +36235,7 @@ msgstr ""
 #: src/shell/pages/CompanionAudienceDialog.tsx:49
 #: src/shell/pages/CompanionAudienceDialog.tsx:62
 #: src/shell/pages/companionFlow/AnimateStep.tsx:132
-#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:67
+#: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:72
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:271
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:290
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:317

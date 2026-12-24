@@ -21,5 +21,5 @@ export function CompanionFlowPage() {
   if (!id) return <CompanionFlowDialog companionId={null} initialName="" />;
   if (existing.isError) return <AsyncState data={null} error onRetry={() => void existing.refetch()} errorMessage={flowErrorText(existing.error)} loadingLabel={i18n._({ id: "Loading synth", message: "Loading synth" })}>{() => null}</AsyncState>;
   if (!existing.data) return <AsyncState data={undefined} isFetching onRetry={() => void existing.refetch()} loadingLabel={i18n._({ id: "Loading synth", message: "Loading synth" })}>{() => null}</AsyncState>;
-  return <CompanionFlowDialog companionId={id} initialName={existing.data.name} initialStep={initialStep} />;
+  return <CompanionFlowDialog companionId={id} initialName={existing.data.name} initialStep={initialStep} link={existing.data.link ?? null} />;
 }
