@@ -19,7 +19,10 @@ import { makeDir } from "@/lib/classFolders";
 import { ROBOT_CAPABILITY_ROLES, ROBOT_PORT_MIN, ROBOT_PORT_MAX } from "@maipai/spec/records/robot.js";
 
 export type HostPorts = Record<string, number>;
-export type HostRecord = { deviceId: string; label: string; personId: string; ports: HostPorts; serve?: "gateway" | "translating"; secretHash?: string; enrollCodeId?: string; createdAt: string };
+/** The program's encrypted link ports (voice, avatar and camera, photo upload). The program defaults them to 18775, 18776 and 8777, so a
+ * second hosted robot could not bind them; each robot leases its own three and gets them in its environment. */
+export type LinkPorts = { voice: number; avatar: number; http: number };
+export type HostRecord = { deviceId: string; label: string; personId: string; ports: HostPorts; linkPorts?: LinkPorts; serve?: "gateway" | "translating"; secretHash?: string; enrollCodeId?: string; createdAt: string };
 
 const roots = join(dataDir, "robots");
 const configs = new Map<string, HostRecord>();
@@ -163,6 +166,26 @@ async function firstPortInUse(host: HostRecord): Promise<number | null> {
   return null;
 }
 
+/** Every port any known host holds, its brain ports and its link ports, so a new lease never repeats one. */
+function takenPorts(): Set<number> {
+  return new Set([...configs.values()].flatMap((h) => [...Object.values(h.ports), ...(h.linkPorts ? Object.values(h.linkPorts) : [])]));
+}
+/** Leases the three link ports once and keeps them in host.json; a host that has them keeps them. */
+export async function ensureLinkPorts(host: HostRecord): Promise<LinkPorts> {
+  if (host.linkPorts) return host.linkPorts;
+  configs.set(host.deviceId, host);
+  const reserved = takenPorts();
+  const lease = async (): Promise<number> => { const port = await choosePort(reserved); reserved.add(port); await releasePort(port); return port; };
+  host.linkPorts = { voice: await lease(), avatar: await lease(), http: await lease() };
+  writeHost(host);
+  return host.linkPorts;
+}
+/** The program reads these to open its encrypted listeners on this robot's own ports. */
+export function linkEnvironment(host: HostRecord): Record<string, string> {
+  const ports = host.linkPorts;
+  return ports ? { MAIPAI_LINK_VOICE_PORT: String(ports.voice), MAIPAI_LINK_AVATAR_PORT: String(ports.avatar), MAIPAI_LINK_HTTP_PORT: String(ports.http) } : {};
+}
+
 async function migratePorts(host: HostRecord): Promise<void> {
   let changed = false;
   for (const [role, port] of Object.entries(host.ports)) {
@@ -235,6 +258,8 @@ function register(host: HostRecord, releaseDir: string): void {
     label: `Robot brain for ${host.label}`,
     backupMode: "include",
     command: [executable ?? join(releaseDir, "bot/bin/maipai-bot-host"), "run", ...portArgs],
+    // The registered environment is read when the process starts, and beforeStart (below) has leased the link ports by then.
+    env: () => (gateway ? {} : linkEnvironment(host)),
     // Healthy means the voice port accepts a connection. No port is given to the sidecar: it never frees a port by killing its holder.
     healthCheck: () => tcpConnects(host.ports.voice ?? Object.values(host.ports)[0]!),
     // Robots off refuses every start, the timer restart and the Repairs Restart button included.
@@ -243,6 +268,7 @@ function register(host: HostRecord, releaseDir: string): void {
     // unpaired robot a fresh single-use secret.
     beforeStart: async () => {
       await migratePorts(host);
+      if (!gateway) await ensureLinkPorts(host);
       await reapStaleBotApp(host);
       // Home leases are released, then each port is trial-bound and immediately released
       // so the child can claim it. Never retain a lease while the child runs.
@@ -305,7 +331,7 @@ export async function createRobotHost({ label, personId, serve = "translating", 
   const device = createHostedRobot(cleanLabel, personId, capabilities ?? (serve === "translating" ? ["no_vendor_login", "mic", "speaker", "screen", "camera"] : ["no_vendor_login"]));
   try {
     // Every known host's ports stay off the table even while its child (not Home) holds them.
-    const reserved = new Set<number>([...configs.values()].flatMap((h) => Object.values(h.ports)));
+    const reserved = takenPorts();
     const roles = rolesFor(device.id, serve);
     const ports: HostPorts = {};
     for (const role of roles) { const port = await choosePort(reserved); reserved.add(port); ports[role] = port; }

@@ -318,6 +318,8 @@ export interface SidecarConfig {
   label?: string;
   command: string[];
   cwd?: string;
+  /** Extra environment for the process, read at every start (after beforeStart). Merged over this process's environment. */
+  env?: () => Record<string, string>;
   /** Fixed port the sidecar binds - freed (see freePort()) before every
    * spawn, and how its base URL is derived. Omit for a sidecar with no
    * HTTP surface of its own. */
@@ -1320,6 +1322,7 @@ export async function startSidecar(id: string): Promise<void> {
     const proc = await spawnAndWaitHealthy({
       command: config.command,
       cwd: config.cwd,
+      ...(config.env ? { env: { ...process.env, ...config.env() } } : {}),
       port: config.port,
       healthCheck,
       minUptimeMs: config.healthUrl || config.healthCheck ? 0 : NO_HEALTH_URL_GRACE_MS,
