@@ -3,7 +3,7 @@
 // same decision (apparent age for everyone, the child lane's cartoon and safety question on top, a check that cannot run withholds) for a
 // list of images with no job, with a verdict cache keyed by the image's sha256 so a file is looked at once.
 import { createHash } from "node:crypto";
-import { checkImages, recordWithheld, type CheckedKind, type ImageCheck } from "./ageCheck";
+import { checkImages, recordWithheld, withCheckWidth, type CheckedKind, type ImageCheck } from "./ageCheck";
 import { checkChildSafety, childSafetyOk, decideForLane, type ChildSafetyCheck } from "./laneGate";
 import type { Lane } from "./lane";
 
@@ -44,6 +44,8 @@ export interface FinishedCheckInput {
   cache?: VerdictCache;
   /** Who asked and what for: a withheld item is then reported to the admins (no image, rate limited) like a withheld picture. Omit for a sweep with no one asking. */
   report?: { personId: string; jobId: string };
+  /** How many distinct pictures are looked at at once (default 1, one after another). Only latency changes: every picture gets the same check and the same verdict logic, and the verdicts are read back in order. */
+  parallel?: number;
 }
 
 export async function checkFinishedAssets(input: FinishedCheckInput): Promise<FinishedCheckResult> {
@@ -51,21 +53,37 @@ export async function checkFinishedAssets(input: FinishedCheckInput): Promise<Fi
   const reasons: string[] = [];
   const ageChecks: ImageCheck[] = [];
   const childChecks: ChildSafetyCheck[] = [];
+  // `parallel` > 1: look at the distinct uncached pictures together first (a failed look is never cached and is not retried below).
+  const looked = new Map<string, { age?: ImageCheck; child?: ChildSafetyCheck }>();
+  const width = Math.max(1, Math.min(8, Math.floor(input.parallel ?? 1)));
+  if (width > 1) {
+    const todo: Array<{ hash: string; bytes: Uint8Array }> = [];
+    for (const asset of input.assets) { if (!asset.bytes) continue; const hash = sha256Of(asset.bytes); if (looked.has(hash)) continue; looked.set(hash, {}); if (!cache[hash]?.age || (input.lane === "child" && !cache[hash]?.child)) todo.push({ hash, bytes: asset.bytes }); }
+    let next = 0;
+    await withCheckWidth(width, () => Promise.all(Array.from({ length: Math.min(width, todo.length) }, async () => {
+      while (next < todo.length) {
+        const { hash, bytes } = todo[next++]!, got: { age?: ImageCheck; child?: ChildSafetyCheck } = {};
+        if (!cache[hash]?.age) { try { [got.age] = await checkImages([bytes], input.kind); } catch { got.age = undefined; } }
+        if (input.lane === "child" && !cache[hash]?.child) { try { [got.child] = await checkChildSafety([bytes]); } catch { got.child = undefined; } }
+        looked.set(hash, got);
+      }
+    })));
+  }
   for (const asset of input.assets) {
     if (!asset.bytes) { reasons.push(`${asset.label} could not be checked because its file is missing or unreadable. Replace it or try again.`); continue; }
-    const hash = sha256Of(asset.bytes);
-    let age = cache[hash]?.age;
+    const hash = sha256Of(asset.bytes), pre = looked.get(hash); // a picture whose wide look gave no answer is looked at again here, one at a time, exactly like the narrow path
+    let age = cache[hash]?.age ?? pre?.age;
     if (!age) {
       try { [age] = await checkImages([asset.bytes], input.kind); } catch { age = undefined; }
-      if (age?.ok) cache[hash] = { ...cache[hash], age };
     }
+    if (age?.ok) cache[hash] = { ...cache[hash], age };
     ageChecks.push(age ?? { ok: false, why: "unavailable" });
     if (input.lane === "child") {
-      let child = cache[hash]?.child;
+      let child = cache[hash]?.child ?? pre?.child;
       if (!child) {
         try { [child] = await checkChildSafety([asset.bytes]); } catch { child = undefined; }
-        if (child?.ok) cache[hash] = { ...cache[hash], child };
       }
+      if (child?.ok) cache[hash] = { ...cache[hash], child };
       childChecks.push(child ?? { ok: false, why: "unavailable" });
     }
   }

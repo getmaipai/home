@@ -39,7 +39,12 @@ const fail = (code: AutoInputFailure, reason: string, transient = false): AutoIn
 export function landmarksFromOps(ops: Pick<PackOpsClient, "talkFrames">): NonNullable<AutoInputDeps["landmarks"]> {
   return async (cutout, signal) => {
     try { const reply = await ops.talkFrames({ image: new Uint8Array(cutout), letters: ["A"], onJob: () => {}, ...(signal ? { signal } : {}) }); return { kind: "ok", landmarks: reply.sourceLandmarks }; }
-    catch { return { kind: "down" }; }
+    catch (error) {
+      // The Stack answered and said the picture has no face (a puppet, an animal, a mug): that is an answer, not an outage. Treating it as "down" made the lookup wait out the whole pause budget (ten minutes) on every drawn character.
+      const status = (error as { status?: number } | null)?.status, message = error instanceof Error ? error.message : "";
+      if (status === 422 || /no face was (found|detected)|did not find the face/i.test(message)) return { kind: "ok", landmarks: null };
+      return { kind: "down" };
+    }
   };
 }
 

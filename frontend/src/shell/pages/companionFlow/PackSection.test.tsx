@@ -16,7 +16,7 @@ mock.module("@maipai/ui/src/elements/companion-pack", () => ({
 }));
 // Module mocks outlive the file in Bun: one process runs every file of a shard, so the real player goes back when this file ends.
 afterAll(() => { mock.module("@maipai/ui/src/elements/companion-pack", () => realKit); });
-const { PackSection, previewPercent } = await import("@/shell/pages/companionFlow/PackSection");
+const { PackSection, packPollMs, previewPercent } = await import("@/shell/pages/companionFlow/PackSection");
 
 const methods = ["companion", "health", "companionPackJob", "startCompanionPackJob", "findCompanionPackInputs", "approveCompanionPackStage", "cancelCompanionPackJob", "answerCompanionPhotoSubject"] as const;
 const originals = Object.fromEntries(methods.map((key) => [key, api[key]]));
@@ -305,6 +305,15 @@ test("a job from a Home without chips still renders (empty {} reply) with no chi
   withManifest({});
   const { view } = open(quick({ status: "done", stage: null, remaining_seconds: null, instant_installed: true, preview: installedPreview }));
   await view.findByTestId("pack-player"); expect(view.queryByTestId("pack-stage-chips")).toBeNull();
+});
+
+test("the job is read every 400 ms until the idle loop is installed, then slowly, and not at all when it is not running", () => {
+  expect(packPollMs({ status: "running", mode: "preview", instant_installed: false, preview: null })).toBe(400);
+  expect(packPollMs({ status: "running", mode: "full", instant_installed: false, preview: { installed: false } })).toBe(400);
+  expect(packPollMs({ status: "running", mode: "preview", instant_installed: true, preview: { installed: true } })).toBe(1000);
+  expect(packPollMs({ status: "running", mode: "full", instant_installed: true, preview: { installed: true } })).toBe(2000);
+  expect(packPollMs({ status: "done", mode: "preview", instant_installed: true, preview: { installed: true } })).toBe(false);
+  expect(packPollMs(null)).toBe(false);
 });
 
 // ---- mark by hand

@@ -68,6 +68,13 @@ export function previewPercent(job: Pick<CompanionPackJob, "remaining_seconds" |
 const clipWord = (state: string) => state[0]!.toUpperCase() + state.slice(1);
 const packKey = (id: string) => ["companions", id, "pack-job"] as const;
 
+/** How often the running job is read: every 400 ms until the idle loop is installed (the person is waiting for it to play, one small read of the job record), then the later stages are not urgent. False: not running, no polling. */
+export function packPollMs(job: Pick<CompanionPackJob, "status" | "mode" | "instant_installed"> & { preview?: { installed?: boolean } | null } | null): number | false {
+  if (job?.status !== "running") return false;
+  if (job.preview?.installed !== true && job.instant_installed !== true) return 400;
+  return job.mode === "preview" ? 1000 : 2000;
+}
+
 /** How far a job is: finished stages out of all of them. Home sends no percent, so this counts the steps. */
 export function packPercent(job: CompanionPackJob): number {
   const total = job.stages.length || 8;
@@ -90,7 +97,7 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
   const query = useQuery<CompanionPackJob | null>({
     queryKey: packKey(companionId), retry: false, staleTime: 0, refetchOnMount: "always",
     queryFn: async () => { try { return await api.companionPackJob(companionId); } catch (e) { if (e instanceof ApiError && e.status === 404) return null; throw e; } },
-    refetchInterval: (q) => q.state.data?.status === "running" ? (q.state.data.mode === "preview" ? 1000 : 2000) : false,
+    refetchInterval: (q) => packPollMs(q.state.data ?? null),
   });
   const job = query.data ?? null;
   const quickDone = job?.status === "done" && job.mode === "preview";

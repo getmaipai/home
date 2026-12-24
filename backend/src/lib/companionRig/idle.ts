@@ -200,8 +200,8 @@ export async function createIdleRenderer(rig: Rig, opts: IdleOptions = {}): Prom
     return { bob: down, sway, cosT: Math.cos(theta), sinT: Math.sin(theta), rise: P.breath.rise * k * breath, widen: P.breath.widen * breath, gsx, gsy, gc, gsn, tx, ty, identity, gaze: hump((cyc(P.gaze.period) * t) / seconds) };
   }
   type Motion = ReturnType<typeof motionAt>;
-  // where in its cycle the loop starts: the instant the figure moves slowest, so the loop point is no bigger a step than any other (the head-mode idle and the voice-driven state keep their own start)
-  if (!((state === "idle" && !whole) || needEnv)) {
+  // where in its cycle the loop starts: the instant the figure moves slowest, so the loop point is no bigger a step than any other (the voice-driven state keeps its own start)
+  if (!needEnv) {
     const sig = (j: number): number[] => { const m = motionAt(j / fps); return [m.bob, m.sway, m.rise * 0.5, Math.atan2(m.sinT, m.cosT) * 100, m.gsx * 200, m.gsy * 200, m.ty, Math.atan2(m.gsn, m.gc) * 200, m.tx, m.gaze * 20]; };
     const sigs = Array.from({ length: frames + 1 }, (_, j) => sig(j)), speed = (j: number): number => { const a = sigs[j]!, b = sigs[j + 1]!; let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(b[i]! - a[i]!); return d; };
     let best = 0, bestV = Infinity; for (let j = 0; j < frames; j++) { const v = (speed(j) + speed((j + frames - 1) % frames)) / 2 + 1e-4 * j; if (v < bestV) { bestV = v; best = j; } }
@@ -270,7 +270,7 @@ export async function encodeStackedAlpha(frames: AsyncIterable<Buffer> | Iterabl
   if (width % 2 || height % 2) throw new Error(`the clip size ${width}x${height} must be even`);
   const dir = mkdtempSync(join(tmpdir(), "maipai-rig-")), out = join(dir, "idle.mp4");
   try {
-    const proc = Bun.spawn([ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", `${width}x${height * 2}`, "-r", String(fps), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], { stdin: "pipe", stdout: "ignore", stderr: "pipe" });
+    const proc = Bun.spawn([ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", `${width}x${height * 2}`, "-r", String(fps), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "8", "-bf", "0", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], { stdin: "pipe", stdout: "ignore", stderr: "pipe" });
     const stack = Buffer.alloc(width * height * 2 * 3);
     for await (const f of frames as AsyncIterable<Buffer>) {
       if (f.length !== width * height * 4) throw new Error("a frame is not the clip size");

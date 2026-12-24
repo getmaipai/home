@@ -9,6 +9,7 @@ import { inflateSync } from "node:zlib";
 import { packFolderProblems } from "@/lib/companionPack";
 import { findFfmpeg } from "@/lib/ffmpegPath";
 import { REAL_INSTANT_DEPS, makeInstantPack, type InstantDeps } from "@/lib/companionRig/instantPack";
+import { loopSeamScore } from "@/lib/companionRig/states";
 
 // The kit is a browser package (its types need the DOM), so the backend type check does not follow it: it is loaded by path at run time.
 const KIT = new URL("../../frontend/node_modules/@maipai/ui/src/elements/companion-pack/", import.meta.url).pathname;
@@ -158,5 +159,16 @@ describe("COMP-22 the instant pack made by the real code", () => {
     expect(r.notes.join(" ")).toContain("head follow");
     const { worst } = await followError(dir);
     expect(worst).toBeGreaterThan(1);
+  });
+});
+
+describe("COMP-22 the quick preview's idle loop is the periodic idle preset", () => {
+  test("it renders the idle state (no other state asked for) and its loop closes with a seam score of at most 1.2", async () => {
+    const asked: Array<Record<string, unknown> | undefined> = [], frames: Buffer[] = [];
+    const deps: InstantDeps = { ...REAL_INSTANT_DEPS, renderIdleFrames: (rig, options) => { asked.push(options as Record<string, unknown>); return (async function* () { for await (const f of REAL_INSTANT_DEPS.renderIdleFrames(rig, options)) { frames.push(f); yield f; } })(); } };
+    await make(deps, join(work, "seam"));
+    expect(asked.length).toBe(1); expect((asked[0] as { state?: string }).state ?? "idle").toBe("idle");
+    expect(frames.length).toBe(72);
+    expect(loopSeamScore(frames).score).toBeLessThanOrEqual(1.2);
   });
 });

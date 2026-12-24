@@ -41,8 +41,8 @@ describe("COMP-22 polish: the blink lid", () => {
     let t = r.blink.start, best = 0; for (let k = 0; k < 400; k++) { const tt = r.blink.start + (r.blink.length * k) / 800; const f = r.frameAt(tt); let white = 0; for (let y = 85; y <= 175; y++) if (col(f, y) > 235) white++; const open = 91; if (Math.abs(white - open / 2) < Math.abs(best - open / 2) || k === 0) { best = white; t = tt; } }
     const f = r.frameAt(t), ys: number[] = []; for (let y = 85; y <= 175; y++) ys.push(col(f, y));
     let steps = 0; for (let i = 1; i < ys.length; i++) { const d = Math.abs(ys[i]! - ys[i - 1]!); if (d > 6 && d < 150) steps++; } // gradual changes along the column
-    let hard = 0; for (let i = 1; i < ys.length; i++) if (ys[i - 1]! > 235 && ys[i]! < 180) hard++;
-    expect(hard).toBe(0); // white never jumps straight to lid in one pixel
+    let hard = 0; for (let i = 1; i < ys.length; i++) if (ys[i - 1]! < 180 && ys[i]! > 235) hard++; // going down the column the lid is first, then the eye white
+    expect(hard).toBe(0); // the lid edge never jumps straight to white in one pixel (the white's own lower rim meeting the fur is the eye outline, not the lid)
     expect(steps).toBeGreaterThan(0);
   });
   // The lid reads as the same fur: its colour is within a tolerance of the fur sampled just outside the eye (at most ~10 percent darker, a shadow only along its lower edge).

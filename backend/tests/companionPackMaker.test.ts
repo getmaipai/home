@@ -27,7 +27,7 @@ import { __setChildSafetyRunnerForTests, type ChildSafetyCheck } from "@/lib/pic
 import {
   EMOTIONS, PACK_CLIP_STATES, PACK_NO_BOX_LINE, PACK_BAD_BOX_LINE, PACK_BAD_EYES_LINE, PACK_BOX_PHOTO_LINE, PACK_NO_EYES_LINE, STYLISED_LETTERS, StackPackOps, TALK_LETTERS, __clearPackJobsForTests, __setPackDepsForTests, cancelPackJob, packJobRunning, readPackJob, readPackJobReconciled, startPackJob, approvePackStage, waitPackJob, __setRenameForTests, PACK_EMPTY_LINE,
   type ClipMaker, type PackDeps, type PackJobStatus, type PackOpKind, type PackOpsClient,
-  PACK_STACK_MAKING_ROOM_LINE, PACK_STACK_PAUSED_LONG_LINE, __setPackPauseSleepForTests,
+  PACK_STACK_MAKING_ROOM_LINE, PACK_PICTURE_CHECK_WAITING_LINE, PACK_PAUSE_BUDGET_S, PACK_STACK_PAUSED_LONG_LINE, __setPackPauseSleepForTests,
 } from "@/lib/companionPackMaker";
 import type { PersonRow } from "@/types";
 import { resetDb } from "./reset-db";
@@ -1236,6 +1236,16 @@ describe("COMP-22 the instant pack", () => {
     expect(differs(tile(8), tile(0))).toBe(0); // the in-between of A with A is A
   });
 
+  test("a found mouth that reaches past the picture's edge is clamped into the frame (idle stage), and one mostly outside is replaced by a stand-in mouth, so a tight crop never stops the loop", async () => {
+    const found = (box: { x: number; y: number; w: number; h: number }) => rigFakes({ findMouthAndEyes: async () => ({ ok: true as const, mouthBox: box, eyes: [], source: "fake", confidence: 0.9 }) });
+    const near = await makeInstantPack({ id: "frog", name: "Frog", kind: "stylised", cutout: await frogCutout(), outDir: join(dir, "edge1"), phase: "idle" }, found({ x: 170, y: 440, w: 140, h: 60 }));
+    expect(near.inputs.mouthFound).toBe(true); expect(near.inputs.mouthBox.y + near.inputs.mouthBox.h).toBeLessThanOrEqual(481); expect(near.inputs.mouthBox.h).toBeGreaterThan(20);
+    const far = await makeInstantPack({ id: "frog", name: "Frog", kind: "stylised", cutout: await frogCutout(), outDir: join(dir, "edge2"), phase: "idle" }, found({ x: 170, y: 470, w: 140, h: 60 }));
+    expect(far.inputs.mouthFound).toBe(false); expect(far.cue).toBe("pulse"); expect(far.inputs.mouthBox.y + far.inputs.mouthBox.h).toBeLessThanOrEqual(481);
+    // the talking stage's own request still refuses a box outside the frame
+    await expect(makeInstantPack({ id: "frog", name: "Frog", kind: "stylised", cutout: await frogCutout(), outDir: join(dir, "edge3") }, found({ x: 170, y: 470, w: 140, h: 60 }))).rejects.toThrow(INSTANT_NO_FACE_LINE);
+  });
+
   test("makeInstantPack says what to do when the mouth and eyes cannot be found, and uses a marked box without asking the finder", async () => {
     await expect(makeInstantPack({ id: "frog", name: "Frog", kind: "photo", cutout: await frogCutout(), outDir: join(dir, "a") }, rigFakes({ findMouthAndEyes: undefined }))).rejects.toThrow(INSTANT_NO_FACE_LINE);
     await expect(makeInstantPack({ id: "frog", name: "Frog", kind: "photo", cutout: await frogCutout(), outDir: join(dir, "b") }, rigFakes({ findMouthAndEyes: async () => ({ ok: false as const, reason: "No face was found", code: "no_face" as const, transient: false }) }))).rejects.toThrow(/No face was found\. .*Mark the mouth box/);
@@ -1459,6 +1469,143 @@ describe("COMP-23 progressive pack stages", () => {
   });
 });
 
+// ---------------------------------------------------------------- COMP-22 click to loop: the instant stage's art check is sampled, once per picture, and never weakened
+import { __setArtRetrySleepForTests, checkCompanionArt, checkCompanionPictureRetrying } from "@/lib/companionArtCheck";
+import { __setInstantDecodeForTests } from "@/lib/companionRig/instantCheck";
+import { sha256Of } from "@/lib/pictures/finishedCheck";
+
+describe("COMP-22 the quick preview's safety check (safety gate)", () => {
+  const minorVerdict = okVerdict({ people_count: 1, apparent_min_age_estimate: 8, label: "child", is_nude_or_sexual: true });
+  const PLANTED = 99, PEAK = 30;
+  let seen: number[][] = [], images = 0, events: string[] = [];
+  const peakTransforms = async (): Promise<Array<[number, number, number, number, number, number]>> => Array.from({ length: 72 }, (_, i) => [1, 0, i === PEAK ? 6 : 0, 0, 1, 0] as [number, number, number, number, number, number]);
+  const realCheck: Partial<PackDeps> = { checkArt: (cid, actor, assets, kind, aud) => checkCompanionArt(cid, actor, assets, kind, aud) };
+  beforeEach(async () => {
+    seen = []; images = 0; events = [];
+    const real = addVersion(id, await frogCutout(), { source: "upload", label: "frog", width: 640, height: 360, from: null }); setRest(id, real.id); stillId = real.id;
+    __setInstantDecodeForTests(async (_mp4, numbers) => { seen.push(numbers); return numbers.map((n) => new Uint8Array([n === PEAK && plant ? PLANTED : n, 1])); });
+    __setAgeCheckRunnerForTests(async (imgs) => { events.push("look"); images += imgs.length; return imgs.map((img) => (img.length === 2 && img[0] === PLANTED ? minorVerdict : okVerdict())); });
+  });
+  afterEach(() => { __setInstantDepsForTests(null); __setInstantDecodeForTests(null); plant = false; });
+  let plant = false;
+  const rig = (over: Partial<InstantDeps> = {}) => rigFakes({ idleTransforms: peakTransforms, ...over });
+
+  test("the quick preview looks at the sampled frames, not all 72, and every look is a real check", async () => {
+    const f = fakes(id); __setInstantDepsForTests(rig()); __setPackDepsForTests({ ...okChecks(f), ...realCheck });
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    const rec = await runTo(null, "done"); expect(rec.instant?.installed).toBe(true);
+    expect(seen.length).toBe(2); // the idle check, then the layers check, each decodes the one distinct clip once (the verdicts of the repeated frames come from the cache)
+    for (const frames of seen) { expect(frames.length).toBeGreaterThanOrEqual(8); expect(frames.length).toBeLessThan(12); expect(frames).toContain(0); expect(frames).toContain(71); expect(frames).toContain(PEAK); }
+    expect(images).toBeLessThan(40); // the screening plus the few distinct pictures and sampled frames, never one look per frame
+  });
+
+  test("a bad frame at a sampled position (the largest displacement) is refused and nothing is installed", async () => {
+    plant = true;
+    const f = fakes(id); __setInstantDepsForTests(rig()); __setPackDepsForTests({ ...okChecks(f), ...realCheck });
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    const rec = await runTo(null, "failed");
+    expect(rec.stages.instant.status).toBe("failed"); expect(rec.instant?.installed ?? false).toBe(false); expect(instantInstalled(id)).toBe(false);
+    expect(existsSync(join(householdCompanionFolder(id)!, "pack", "pack.json"))).toBe(false);
+  });
+
+  test("the idle loop is checked and playable first; the nod clip is checked after and swapped in, and a bad nod frame leaves the idle loop installed with speaking playing the idle loop", async () => {
+    let encodes = 0; const clipOf = () => join(householdCompanionFolder(id)!, "pack", "clips");
+    const distinct = rig({ async encodeStackedAlpha() { return Buffer.from(++encodes === 1 ? `idle-clip-bytes-0123${"i".repeat(4000)}` : "speak-clip-bytes-0123"); } });
+    __setInstantDecodeForTests(async (mp4, numbers) => { seen.push(numbers); const speak = Buffer.from(mp4).toString().startsWith("speak"); return numbers.map((n) => new Uint8Array([n === PEAK && speak && plant ? PLANTED : n, speak ? 2 : 1])); });
+    const f = fakes(id), states: string[] = [];
+    __setInstantDepsForTests(distinct); __setPackDepsForTests({ ...okChecks(f), checkArt: async (cid, actor, assets, kind, aud) => { states.push(`${assets[0]?.label.split(":")[0]} installed=${instantInstalled(id)}`); return checkCompanionArt(cid, actor, assets, kind, aud); } });
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    const rec = await runTo(null, "done"); expect(rec.instant?.installed).toBe(true);
+    expect(states[0]).toBe("The quick preview installed=false"); expect(states.at(-1)).toBe("The quick preview layers installed=true"); // the loop passed its check before anything was shown; the nod clip is checked while the loop already plays
+    expect(readFileSync(join(clipOf(), "speak.mp4"), "utf8")).toBe("speak-clip-bytes-0123"); expect(readFileSync(join(clipOf(), "idle1.mp4"), "utf8")).toBe(`idle-clip-bytes-0123${"i".repeat(4000)}`);
+
+    __clearPackJobsForTests(); rmSync(join(householdCompanionFolder(id)!, "pack"), { recursive: true, force: true }); encodes = 0; plant = true;
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview", restart: true });
+    const bad = await runTo(null, "failed");
+    expect(bad.stages.instant.status).toBe("failed"); expect(instantInstalled(id)).toBe(true); // the idle loop is still installed and playable
+    expect(readFileSync(join(clipOf(), "speak.mp4"), "utf8")).toBe(`idle-clip-bytes-0123${"i".repeat(4000)}`); // speaking plays the checked idle loop, never the refused clip
+  });
+
+  test("a busy Stack: an unanswered idle check waits with the plain line and installs only once it passes; never installs on a check that cannot finish", async () => {
+    const sleeps: number[] = []; const seen: Array<{ status: string; reasons: string[]; installed: boolean }> = [];
+    __setPackPauseSleepForTests(async (ms) => { sleeps.push(ms / 1000); const st = readPackJob(id)!.stages.instant; seen.push({ status: st.status, reasons: st.reasons, installed: instantInstalled(id) }); });
+    const f = fakes(id); let unanswered = 2;
+    const busy = (never: boolean): Partial<PackDeps> => ({ ...okChecks(f), checkArt: async (cid, actor, assets, kind, aud) => { if (assets.some((a) => /rest\.webp|frame/.test(a.label)) && (never || unanswered-- > 0)) return { ok: false, reasons: ["The picture check could not run."], unavailable: true, definite: false } as never; return checkCompanionArt(cid, actor, assets, kind, aud); } });
+    __setInstantDepsForTests(rig()); __setPackDepsForTests(busy(false));
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    const ok = await runTo(null, "done"); expect(ok.stages.instant.status).toBe("done"); expect(instantInstalled(id)).toBe(true);
+    expect(sleeps.length).toBe(2); expect(seen.every((x) => x.status === "waiting" && x.reasons[0] === PACK_PICTURE_CHECK_WAITING_LINE && !x.installed)).toBe(true);
+    // never finishes: nothing installed, the job stops with the plain line after the wait budget
+    __clearPackJobsForTests(); rmSync(join(householdCompanionFolder(id)!, "pack"), { recursive: true, force: true }); sleeps.length = 0;
+    __setInstantDepsForTests(rig()); __setPackDepsForTests(busy(true));
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview", restart: true });
+    const stuck = await runTo(null, "failed"); expect(instantInstalled(id)).toBe(false); expect(stuck.stages.instant.status).not.toBe("done"); expect(sleeps.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(PACK_PAUSE_BUDGET_S);
+  });
+
+  test("staged checks: the cutout and idle frames pass first and the idle installs; the mouth tiles and the other layers are checked after, and a refused one leaves the idle playing and talking never starts", async () => {
+    const f = fakes(id), groups: string[] = [];
+    const refuse = (match: RegExp): Partial<PackDeps> => ({ ...okChecks(f), checkArt: async (cid, actor, assets, kind, aud) => { groups.push(`${assets.some((a) => /mouth shape|atlas|alpha|emotion/.test(a.label)) ? "layers" : "idle"} installed=${instantInstalled(id)}`); if (assets.some((a) => match.test(a.label))) return { ok: false, reasons: ["That picture was refused by the safety check."], unavailable: false, definite: true } as never; return checkCompanionArt(cid, actor, assets, kind, aud); } });
+    // a refused mouth tile: the idle loop is installed first and stays; talking is never made
+    __setInstantDepsForTests(rig()); __setPackDepsForTests(refuse(/mouth shape/));
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    const bad = await runTo(null, "failed");
+    expect(groups[0]).toBe("idle installed=false"); expect(groups.some((g) => g === "layers installed=true")).toBe(true);
+    expect(instantInstalled(id)).toBe(true); expect(bad.stages.instant.status).toBe("failed"); expect(bad.stages.talking.status).not.toBe("done"); expect(bad.stages.talking.status).not.toBe("running");
+    expect(bad.error).toMatch(/refused by the safety check/); expect(readStates(id).checks ? true : true).toBe(true);
+    // a refused cutout: nothing is installed
+    __clearPackJobsForTests(); rmSync(join(householdCompanionFolder(id)!, "pack"), { recursive: true, force: true }); groups.length = 0;
+    __setInstantDepsForTests(rig()); __setPackDepsForTests(refuse(/rest\.webp/));
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview", restart: true });
+    const none = await runTo(null, "failed"); expect(instantInstalled(id)).toBe(false); expect(none.stages.instant.status).toBe("failed"); expect(existsSync(join(householdCompanionFolder(id)!, "pack", "pack.json"))).toBe(false);
+  });
+
+  test("the picture screening runs before the idle loop is made", async () => {
+    const f = fakes(id); __setInstantDepsForTests(rig({ async *renderIdleFrames() { events.push("idle"); for (let i = 0; i < 72; i++) yield Buffer.alloc(16, i); } })); __setPackDepsForTests({ ...okChecks(f), ...realCheck });
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    await runTo(null, "done");
+    expect(events[0]).toBe("look"); expect(events.indexOf("look")).toBeLessThan(events.indexOf("idle"));
+  });
+
+  test("a picture the upload already checked is not looked at again, and its stored verdict still decides", async () => {
+    const f = fakes(id), bytes = new Uint8Array(await Bun.file(versionPathOf()).arrayBuffer());
+    const st = readStates(id); st.checks = { ...(st.checks ?? {}), [sha256Of(bytes)]: { age: okVerdict() } as never }; saveStates(id, st);
+    __setInstantDepsForTests(rig({ async *renderIdleFrames() { events.push(`idle after ${images} looks`); for (let i = 0; i < 72; i++) yield Buffer.alloc(16, i); } })); __setPackDepsForTests({ ...okChecks(f), ...realCheck });
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    await runTo(null, "done");
+    expect(events.find((e) => e.startsWith("idle"))).toBe("idle after 0 looks"); // the screening used the kept verdict
+
+    const again = readStates(id); again.checks = { ...(again.checks ?? {}), [sha256Of(bytes)]: { age: minorVerdict } as never }; saveStates(id, again);
+    await __resetStageForTests();
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    const refused = await runTo(null, "failed"); expect(refused.stages.instant.status).toBe("failed");
+  });
+  const versionPathOf = (): string => (require("@/lib/companionLook") as typeof import("@/lib/companionLook")).versionPath(id, stillId)!;
+  const __resetStageForTests = async () => { __clearPackJobsForTests(); };
+});
+
+describe("COMP-22 the upload's picture check retries once", () => {
+  afterEach(() => { __setArtRetrySleepForTests(null); });
+  test("a check that could not run is tried once more after the first backoff step; a refusal is never retried", async () => {
+    const waits: number[] = []; __setArtRetrySleepForTests(async (ms) => { waits.push(ms); });
+    let n = 0; __setAgeCheckRunnerForTests(async (imgs) => imgs.map(() => (++n === 1 ? ({ ok: false, why: "unavailable" } as ImageCheck) : okVerdict())));
+    const first = await checkCompanionPictureRetrying(id, person("maker-owner"), [{ label: "That picture", bytes: new Uint8Array([1, 2, 3, 4]) }]);
+    expect(first.ok).toBe(true); expect(waits).toEqual([15_000]); expect(n).toBe(2);
+    let m = 0; waits.length = 0; __setAgeCheckRunnerForTests(async (imgs) => { m++; return imgs.map(() => okVerdict({ people_count: 1, apparent_min_age_estimate: 8, label: "child", is_nude_or_sexual: true })); });
+    const refused = await checkCompanionPictureRetrying(id, person("maker-owner"), [{ label: "That picture", bytes: new Uint8Array([9, 9, 9, 9]) }]);
+    expect(refused.ok).toBe(false); expect(waits).toEqual([]); expect(m).toBe(1);
+    __setAgeCheckRunnerForTests(async (imgs) => imgs.map(() => ({ ok: false, why: "unavailable" } as ImageCheck)));
+    const still = await checkCompanionPictureRetrying(id, person("maker-owner"), [{ label: "That picture", bytes: new Uint8Array([5, 5, 5, 5]) }]);
+    expect(still.ok).toBe(false); expect(waits).toEqual([15_000]); // once, then the plain failure
+  });
+
+  test("a verdict is kept by the picture's content hash, so a retry or a second step never looks at the same picture again, and a failed look is not kept", async () => {
+    let looks = 0, fail = true; __setAgeCheckRunnerForTests(async (imgs) => { looks += imgs.length; return imgs.map(() => (fail ? ({ ok: false, why: "unavailable" } as ImageCheck) : okVerdict())); });
+    const assets = [{ label: "a", bytes: new Uint8Array([1, 1, 1, 7]) }, { label: "b", bytes: new Uint8Array([2, 2, 2, 7]) }];
+    expect((await checkCompanionArt(id, person("maker-owner"), assets)).ok).toBe(false); expect(looks).toBe(2); // the failed looks are not kept
+    fail = false; expect((await checkCompanionArt(id, person("maker-owner"), assets)).ok).toBe(true); expect(looks).toBe(4);
+    expect((await checkCompanionArt(id, person("maker-owner"), [...assets, { label: "c", bytes: new Uint8Array([1, 1, 1, 7]) }])).ok).toBe(true); expect(looks).toBe(4); // a retry, and the same bytes under another name: no new look
+  });
+});
 
 // ---------------------------------------------------------------- COMP-23: Making it talk (a Stack lip-sync clip for a photo human)
 

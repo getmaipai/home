@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import sharp from "sharp";
-import { AUTO_AMBIGUOUS_LINE, AUTO_NO_FACE_LINE, findMouthAndEyes, findMouthAndEyesWaiting, needsMarking, noMouthFinder, suggestMarks, tightenMouth, type AutoInputDeps } from "./autoInputs";
+import { AUTO_AMBIGUOUS_LINE, AUTO_NO_FACE_LINE, findMouthAndEyes, findMouthAndEyesWaiting, landmarksFromOps, needsMarking, noMouthFinder, suggestMarks, tightenMouth, type AutoInputDeps } from "./autoInputs";
+import { StackError } from "@/lib/stack/errors";
 
 // A drawn frog-like character on a transparent background: green head, two white eyes with dark pupils, a dark curved mouth.
 const W = 400, H = 400;
@@ -220,6 +221,17 @@ describe("findMouthAndEyesWaiting", () => {
     let n = 0;
     const r = await findMouthAndEyesWaiting(await frog({ eyes: false }), "stylised", { onVisionDown: "classical" }, { sleep: async () => { n++; } });
     expect(r.ok).toBe(false); expect(n).toBe(0);
+  });
+});
+
+describe("landmarksFromOps: the Stack saying there is no face is an answer, not an outage", () => {
+  const ops = (error: unknown) => ({ talkFrames: async () => { throw error; } }) as never;
+  test("a 422 no-face rejection means no landmarks (so the picture is a drawn character), never down", async () => {
+    expect(await landmarksFromOps(ops(new StackError("unexpected", "No face was found in this picture. Choose a picture where the face is clear.", { status: 422 })))(Buffer.from([1]))).toEqual({ kind: "ok", landmarks: null });
+    expect(await landmarksFromOps(ops(new Error("No face was found in this picture.")))(Buffer.from([1]))).toEqual({ kind: "ok", landmarks: null });
+  });
+  test("an outage, a timeout or an unreachable Stack is still down (the lookup waits and retries)", async () => {
+    for (const error of [new StackError("offline", "The Stack is paused", { status: 503 }), new StackError("timeout", "slow", { status: 504 }), new Error("socket closed")]) expect(await landmarksFromOps(ops(error))(Buffer.from([1]))).toEqual({ kind: "down" });
   });
 });
 

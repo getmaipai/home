@@ -15,7 +15,7 @@ import type { PersonRow } from "@/types";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
-import type { FinishedAsset, FinishedCheckResult } from "@/lib/pictures/finishedCheck";
+import { sha256Of, type FinishedAsset, type FinishedCheckResult } from "@/lib/pictures/finishedCheck";
 import type { CheckedKind } from "@/lib/pictures/ageCheck";
 import { getHouseholdCompanion, householdCompanionFolder, listHouseholdCompanionIds } from "@/lib/householdCompanions";
 import { checkCompanionArt, dirAssets, takeAssets, type CompanionAudience } from "@/lib/companionArtCheck";
@@ -39,6 +39,7 @@ import { TALK_SHAPES, TALK_KEEP } from "@/lib/companionTalkMaker";
 import { MOUTH_SET_REFUSED, PACK_NOTE_DRAWN_MOUTH, PACK_NOTE_DRAWN_MOUTH_STYLISED, drawMouthSet, mouthStrategyFor, type MouthStrategy } from "@/lib/companionProceduralMouths";
 import { PACK_FRAME_PX, cropToPack, fitBrowBlock, packFrameOfSource, packLandmarks, packPoint, sizeOf, type Dims, type PackFrame } from "@/lib/companionPackFrame";
 import { makeDir } from "@/lib/classFolders";
+import { instantAssets, isOwnInstantFolder } from "@/lib/companionRig/instantCheck";
 import { INSTANT_ESTIMATE_SECONDS, INSTANT_SECONDS, INSTANT_FPS, REAL_INSTANT_DEPS, makeInstantPack, makeTalkingLayer, type InstantDeps, type InstantRigInputs } from "@/lib/companionRig/instantPack";
 import { findMouthAndEyesWaiting, landmarksFromOps, noMouthFinder, suggestMarks, visionFromRole, type AutoInputDeps, type LandmarkAnswer, type MarkSuggestion } from "@/lib/companionRig/autoInputs";
 import { stageChips, stateList, type Classification, type SpeechCue, type Treatment } from "@/lib/companionRig/packStages";
@@ -78,6 +79,9 @@ export function faceToolsReady(status: { state: string; models?: Record<string, 
 }
 export const PACK_NO_TALK_FRAMES_LINE = "Making a talking pack needs the face tools, which are not ready on this computer yet. An admin can check Settings, Pictures and videos.";
 export const PACK_CHECK_CLOSED_LINE = "The safety check could not look at a picture, so the pack was stopped and nothing was kept. Try again when the picture check is ready.";
+/** The quick preview asks again after 3 s, 6 s, 12 s, then every 15 s (a look the Stack did not answer is usually a model busy for a moment), until the same ten minutes as every other Stack wait. */
+const INSTANT_CHECK_BACKOFF_S = [3, 6, 12, 15] as const;
+export const PACK_PICTURE_CHECK_WAITING_LINE = "The picture check is waiting for the computer to catch up. The preview shows as soon as it passes.";
 export const PACK_STACK_MAKING_ROOM_LINE = "The Stack is making room. This will continue on its own.";
 export const PACK_STACK_PAUSED_LONG_LINE = "The Stack stayed busy making room for too long. Your finished steps and clips were kept. Choose Try again to continue from this step.";
 /** The wait for a transient Stack pause (15 s, 30 s, then 60 s, ten minutes in all) lives in a tiny shared file, also used by the automatic mouth and eye lookup. */
@@ -88,6 +92,7 @@ export const PACK_NOTE_SHOUT = "shout mouth set: not made yet (TODO: the shout l
 export const PACK_CHECK_KEPT_LINE = "The safety check could not look at a picture, so the higher quality steps stopped. Your quick preview is still installed. Choose Try again to continue from this step.";
 export const PACK_PREVIEW_KEPT_LINE = "The higher quality steps did not finish. Your quick preview is still installed. Choose Try again to continue from this step.";
 export const PACK_NOTE_NO_FACE_INSTANT = "face tools: no face was found, so the quick preview's mouth and expression layers were kept";
+export const PACK_LAYERS_UNCHECKED_LINE = "The quick preview's other pictures have not passed the safety check, so the mouth shapes were not made. The loop keeps playing. Choose Try again.";
 export const PACK_UPGRADE_NEEDS_PREVIEW_LINE = "There is no finished quick preview to upgrade. Make the preview first, then choose Make higher quality.";
 export const PACK_CANCELLED_LINE = "The pack was stopped. If you start it again, the clips and the steps after them are made again.";
 
@@ -209,7 +214,7 @@ export interface ClipMaker {
 export interface PackDeps {
   ops: PackOpsClient;
   clips: ClipMaker;
-  checkArt(companionId: string, actor: PersonRow, assets: readonly FinishedAsset[], kind: CheckedKind, audience?: CompanionAudience): Promise<FinishedCheckResult>;
+  checkArt(companionId: string, actor: PersonRow, assets: readonly FinishedAsset[], kind: CheckedKind, audience?: CompanionAudience, options?: { parallel?: number }): Promise<FinishedCheckResult>;
   /** Null when the image and video roles and the face tools are ready, else the plain reason. */
   readiness(shapes?: PackShapes, adult?: boolean): Promise<{ status: 503; error: string } | null>;
 }
@@ -256,7 +261,7 @@ const TALK_WAIT_MS = 120_000;
 const defaultDeps: PackDeps = {
   ops: StackPackOps,
   clips: TakeClipMaker,
-  checkArt: (companionId, actor, assets, kind, audience) => checkCompanionArt(companionId, actor, assets, kind, audience),
+  checkArt: (companionId, actor, assets, kind, audience, options) => checkCompanionArt(companionId, actor, assets, kind, audience, options),
   readiness: (shapes, adult) => packReadiness(shapes, adult),
 };
 let deps: PackDeps = defaultDeps;
@@ -301,7 +306,7 @@ export interface PackJobRecord {
   /** COMP-22: `preview` runs only the instant stage; `full` runs the rest. Older records have no mode and are `full`. */
   mode: PackMode;
   /** COMP-22: set once the instant pack is installed. A later-stage failure keeps it (nothing is wiped) and offers Try again from that stage. */
-  instant: { installed: boolean; at: string; ms: Record<string, number>; total_ms: number; /** COMP-23: how the character speaks, and the rig inputs (480 frame) the talking stage draws mouths from. Older records have neither (they are mouth packs). */ cue?: SpeechCue; inputs?: InstantRigInputs } | null;
+  instant: { installed: boolean; at: string; ms: Record<string, number>; total_ms: number; /** COMP-23: how the character speaks, and the rig inputs (480 frame) the talking stage draws mouths from. Older records have neither (they are mouth packs). */ cue?: SpeechCue; inputs?: InstantRigInputs; /** The layers after the idle loop (expression pictures, mouth atlas and mask, the mouth shapes, the speak clip) have passed the art check. False while they are checked: the talking stage waits for true. Absent on older records. */ layers_checked?: boolean } | null;
   /** COMP-23: the person's correction of what the picture is (photo of a person or stylised); null lets the face check decide. */
   treat_as: Treatment | null;
   /** COMP-23: what the picture was taken for and why (set by the first stage). */
@@ -674,22 +679,24 @@ function lanes(ctx: Ctx): PersonRow[] {
   return [...seen.values()];
 }
 /** RULES 0 and 10: the one place every generated output is checked before a later stage reads it. A check that cannot run closes the job. The audience is read when the check runs. */
-async function guard(ctx: Ctx, assets: FinishedAsset[], kind: CheckedKind): Promise<void> {
+async function guard(ctx: Ctx, assets: FinishedAsset[], kind: CheckedKind, options?: { parallel?: number; waitUnanswered?: boolean }): Promise<void> {
   for (const person of lanes(ctx)) {
     let waited = 0, step = 0;
     for (;;) {
       let result: FinishedCheckResult;
       const keep = instantInstalled(ctx.id); // a quick preview is installed: a check that could not run keeps it and everything made so far
-      try { result = await deps.checkArt(ctx.id, person, assets, kind); } catch { throw keep ? Object.assign(new ClosedError(PACK_CHECK_KEPT_LINE), { reasons: [PACK_CHECK_KEPT_LINE], keep: true }) : Object.assign(new ClosedError(PACK_CHECK_CLOSED_LINE), { reasons: [PACK_CHECK_CLOSED_LINE] }); }
+      try { result = await (options ? deps.checkArt(ctx.id, person, assets, kind, undefined, options) : deps.checkArt(ctx.id, person, assets, kind)); } catch { throw keep ? Object.assign(new ClosedError(PACK_CHECK_KEPT_LINE), { reasons: [PACK_CHECK_KEPT_LINE], keep: true }) : Object.assign(new ClosedError(PACK_CHECK_CLOSED_LINE), { reasons: [PACK_CHECK_CLOSED_LINE] }); }
       if (result.ok) break;
       // Only a check that said so itself (the Stack pausing for a moment, no verdict on any picture) is waited out; every other failure to check closes the job as before.
-      if (result.transient !== true || result.definite) {
+      // The quick preview waits out a look the busy Stack did not answer (nothing unchecked is ever shown: it installs only after the check passes); a refusal (definite) never waits.
+      const waitOut = result.transient === true || (options?.waitUnanswered === true && result.unavailable === true);
+      if (!waitOut || result.definite) {
         if (keep && result.unavailable && !result.definite) throw Object.assign(new ClosedError(PACK_CHECK_KEPT_LINE), { reasons: [PACK_CHECK_KEPT_LINE], keep: true });
         throw Object.assign(new ClosedError(result.reasons.join(" ")), { reasons: result.reasons.length ? result.reasons : [PACK_CHECK_CLOSED_LINE] });
       }
       if (waited >= PACK_PAUSE_BUDGET_S) throw Object.assign(new PausedError(PACK_STACK_PAUSED_LONG_LINE), { reasons: [PACK_STACK_PAUSED_LONG_LINE] });
-      const delay = Math.min(PACK_PAUSE_BACKOFF_S[Math.min(step++, PACK_PAUSE_BACKOFF_S.length - 1)]!, PACK_PAUSE_BUDGET_S - waited);
-      markStage(ctx, "waiting", [PACK_STACK_MAKING_ROOM_LINE]);
+      const ladder = options?.waitUnanswered === true ? INSTANT_CHECK_BACKOFF_S : PACK_PAUSE_BACKOFF_S, delay = Math.min(ladder[Math.min(step++, ladder.length - 1)]!, PACK_PAUSE_BUDGET_S - waited);
+      markStage(ctx, "waiting", [options?.waitUnanswered === true ? PACK_PICTURE_CHECK_WAITING_LINE : PACK_STACK_MAKING_ROOM_LINE]);
       await pauseSleep(delay * 1000, ctx.run.controller.signal); waited += delay;
     }
     if (ctx.rec.stages[ctx.stage].status === "waiting") markStage(ctx, "running", []);
@@ -704,6 +711,7 @@ const bytesOf = (path: string): Uint8Array => new Uint8Array(readFileSync(path))
 const hooks = (ctx: Ctx): PackOpHooks => ({ signal: ctx.run.controller.signal, onJob: (id) => { ctx.run.stackJobs.add(id); if (!ctx.rec.stages[ctx.stage].stack_jobs.includes(id)) { ctx.rec.stages[ctx.stage].stack_jobs.push(id); save(ctx.rec); } } });
 const seedOf = (id: string): number => { let h = 2166136261; for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h % 2_147_483_647; };
 function opFailed(label: string, result: PackOpResult): never { throw Object.assign(new Error(result.reasons.join(" ") || `${label} did not pass its checks. Try again.`), { reasons: result.reasons.length ? result.reasons : [`${label} did not pass its checks. Try again.`] }); }
+export const PACK_TOO_LARGE_LINE = "The quick preview came out too large to keep, so nothing was shown. Try again.";
 export const PACK_EMPTY_LINE = "A step wrote no pictures or clips the safety check can look at, so the pack was stopped and nothing was kept. Try again.";
 /** Checks every file under a folder (images, the frames of every mp4 or webm, nothing else readable passes): no files, or a file the check cannot read, closes the job. */
 /** The length finishTake used for a clip (its report), so the pack scan takes the same number of frames; a file that is not a known clip gets the longest. */
@@ -716,6 +724,18 @@ async function guardDir(ctx: Ctx, dir: string, label: string, kind: CheckedKind 
   const found = await dirAssets(dir, label, seconds);
   if (found.assets.length === 0) throw Object.assign(new ClosedError(PACK_EMPTY_LINE), { reasons: [PACK_EMPTY_LINE] });
   await guard(ctx, found.assets, kind);
+  return found.assets.length;
+}
+/** COMP-22 safety gate: the instant stage's own code-made pack goes through the art check with its sampled clip frames (see companionRig/instantCheck.ts); every distinct picture is checked in full, and any model-made output keeps `guardDir`. */
+/** How many of the quick preview's pictures the picture reader looks at at once (measured on a private dev hub: the idle-stage look took about 10 s at 1, 6 to 11 s at 2 and 3, a steady 6.5 s at 4 but 4 left one picture unanswered on a busy Stack, so the default is 3 with one sequential retry per unanswered look; the Stack kept answering and free memory stayed near half). */
+export const INSTANT_CHECK_WIDTH = Math.max(1, Math.min(4, Number(process.env.MAIPAI_INSTANT_CHECK_WIDTH ?? 3)));
+async function guardInstantDir(ctx: Ctx, dir: string, label: string, scope: "idle" | "all" = "all"): Promise<number> {
+  // Only a folder this stage's own code wrote may be sampled: anything else (no build report, or one that does not say `instant`) keeps every frame.
+  const own = isOwnInstantFolder(dir);
+  if (!own) return guardDir(ctx, dir, label, "video", INSTANT_SECONDS);
+  const found = await instantAssets(dir, label, scope);
+  if (found.assets.length === 0) throw Object.assign(new ClosedError(PACK_EMPTY_LINE), { reasons: [PACK_EMPTY_LINE] });
+  await guard(ctx, found.assets, "video", { parallel: INSTANT_CHECK_WIDTH, waitUnanswered: true });
   return found.assets.length;
 }
 const sourcePath = (id: string): string => join(workDir(id), "source.png");
@@ -832,14 +852,14 @@ export async function findPackInputs(input: { actor: PersonRow; companionId: str
 }
 
 /** The real finders for one run: the face check and the mouth and eye lookup share one landmark answer (one Stack call), and a pause is waited out like every other check. */
-function realInstantDeps(ctx: Ctx): InstantDeps {
+function realInstantDeps(ctx: Ctx, marks: Record<string, number> = {}): InstantDeps {
   const lookup = landmarksFromOps(deps.ops);
   let cached: LandmarkAnswer | null = null;
   const landmarks = async (cutout: Buffer, signal?: AbortSignal): Promise<LandmarkAnswer> => { if (cached?.kind === "ok") return cached; cached = await lookup(cutout, signal ?? ctx.run.controller.signal); return cached; };
   return {
     ...REAL_INSTANT_DEPS,
-    faceGate: (cutout, signal) => landmarks(cutout, signal),
-    findMouthAndEyes: ctx.rec.no_mouth === true ? noMouthFinder : (cutout, kind) => findMouthAndEyesWaiting(cutout, kind, { landmarks, vision: visionFromRole() }, { sleep: (ms) => pauseSleep(ms, ctx.run.controller.signal) }),
+    faceGate: async (cutout, signal) => { const at = performance.now(); try { return await landmarks(cutout, signal); } finally { marks.face_gate = Math.round((performance.now() - at) * 10) / 10; } },
+    findMouthAndEyes: ctx.rec.no_mouth === true ? noMouthFinder : async (cutout, kind) => { const at = performance.now(); try { return await findMouthAndEyesWaiting(cutout, kind, { landmarks, vision: visionFromRole() }, { sleep: (ms) => pauseSleep(ms, ctx.run.controller.signal) }); } finally { marks.finder = Math.round((performance.now() - at) * 10) / 10; } },
   };
 }
 let instantDepsOverride: InstantDeps | null = null;
@@ -856,27 +876,46 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
   async instant(ctx) {
     const rec = ctx.rec, path = versionPath(ctx.id, rec.still_id);
     if (!path || !existsSync(path)) throw Object.assign(new Error(PACK_NO_STILL_LINE), { reasons: [PACK_NO_STILL_LINE] });
+    const clockAt = performance.now(), around: Record<string, number> = {}, lap = (name: string, from: number) => { around[name] = Math.round((performance.now() - from) * 10) / 10; };
     const still = bytesOf(path), generated = Boolean(versionOriginalPath(ctx.id, rec.still_id));
     // RULES 0: the starting picture goes through the same screen the source stage uses.
-    const screened = await prepareEditSource({ audience: routeAudience(ctx.actor), bytes: still, generated, text: "Show the character moving in place." });
+    // The upload already looked at these very bytes (the prepare route checks the picture it saves, and the verdict is kept by hash): use that verdict, never a second look at the same picture.
+    const screenAt = performance.now();
+    const known = readStates(ctx.id).checks?.[sha256Of(still)]?.age ?? null;
+    const screened = await prepareEditSource({ audience: routeAudience(ctx.actor), bytes: still, generated, text: "Show the character moving in place.", known });
     if (!screened.ok) throw Object.assign(new Error(screened.line), { reasons: [screened.line] });
-    const rigDeps = instantDepsOverride ?? realInstantDeps(ctx);
+    lap("screen", screenAt); around.screen_reused = known ? 1 : 0;
+    const rigDeps = instantDepsOverride ?? realInstantDeps(ctx, around);
     const outDir = join(workDir(ctx.id), "instant-out", "pack");
     // COMP-23 stage 1, Idle ready: the idle loop and the speak clip, no mouth layer yet. The talking stage adds what the character speaks with.
     const made = await makeInstantPack({ id: ctx.id, name: getHouseholdCompanion(ctx.id)?.companion?.display_name ?? ctx.id, kind: rec.shapes, cutout: still, box: rec.box, eyes: rec.eyes ? [rec.eyes.left, rec.eyes.right] : null, faceHeight: rec.face_height_px, outDir, signal: ctx.run.controller.signal, phase: "idle", treatAs: rec.treat_as }, rigDeps);
-    await guardDir(ctx, outDir, "The quick preview", "video", INSTANT_SECONDS);
-    swapInstall(ctx, outDir);
-    rec.instant = { installed: true, at: new Date().toISOString(), ms: made.ms, total_ms: made.totalMs, cue: made.cue, inputs: made.inputs };
+    // The idle loop is checked and installed FIRST, with the speak state playing that same loop: the person sees it move as soon as the loop itself has passed the art check.
+    // The speak clip (the same loop with a nod or pulse) is checked next and swapped in over it; until then speaking plays the idle loop, so nothing unchecked is ever shown.
+    const firstDir = join(workDir(ctx.id), "instant-first", "pack");
+    rmSync(join(workDir(ctx.id), "instant-first"), { recursive: true, force: true });
+    cpSync(outDir, firstDir, { recursive: true });
+    const idleBytes = readFileSync(join(outDir, "clips", "idle1.mp4")), speakDiffers = !readFileSync(join(outDir, "clips", "speak.mp4")).equals(idleBytes);
+    cpSync(join(outDir, "clips", "idle1.mp4"), join(firstDir, "clips", "speak.mp4")); cpSync(join(outDir, "clips", "idle1.track.json"), join(firstDir, "clips", "speak.track.json")); if (!refitBudget(firstDir)) throw Object.assign(new ClosedError(PACK_TOO_LARGE_LINE), { reasons: [PACK_TOO_LARGE_LINE] }); // the speak clip changed size: the pack's own byte budget follows
+    // 1. The cutout and the idle frames: the only pixels the loop shows. Pass, and the loop is installed and plays.
+    const checkAt = performance.now(); const looked = await guardInstantDir(ctx, firstDir, "The quick preview", "idle"); lap("art_check", checkAt); around.art_check_pictures = looked;
+    const installAt = performance.now(); swapInstall(ctx, firstDir); lap("install", installAt);
+    rec.instant = { installed: true, at: new Date().toISOString(), ms: { ...made.ms, ...around }, total_ms: made.totalMs, cue: made.cue, inputs: made.inputs, layers_checked: false };
     rec.character = made.character;
     rec.notes = [...new Set([...(rec.notes ?? []), ...made.notes])]; save(rec);
-    rmSync(join(workDir(ctx.id), "instant-out"), { recursive: true, force: true });
-    return { ms: made.ms, total_ms: made.totalMs, bytes: made.bytes, frames: made.frames, found: made.found, installed: "pack", cue: made.cue, treated_as: made.character.treatment };
+    lap("idle_ready", clockAt);
+    // 2. While the loop plays: every other distinct picture in full (expression pictures, mouth atlas and mask, the 8 mouth shapes) and the speak clip. The talking stage waits for this; a refusal leaves the loop playing and ends the stage with the plain reason.
+    const layersAt = performance.now(); await guardInstantDir(ctx, outDir, "The quick preview layers", "all"); if (speakDiffers) swapInstall(ctx, outDir); lap("layers_check", layersAt);
+    rec.instant.layers_checked = true; save(rec);
+    rmSync(join(workDir(ctx.id), "instant-out"), { recursive: true, force: true }); rmSync(join(workDir(ctx.id), "instant-first"), { recursive: true, force: true });
+    lap("stage_total", clockAt); rec.instant.ms = { ...made.ms, ...around }; save(rec);
+    return { ms: { ...made.ms, ...around }, total_ms: made.totalMs, bytes: made.bytes, frames: made.frames, found: made.found, installed: "pack", cue: made.cue, treated_as: made.character.treatment };
   },
 
   /** COMP-23 stage 2, Talking ready. Drawn mouths for a stylised character; a photo human keeps its nod until a lip-sync provider can make a real clip; no mouth means the pulse stays. Each outcome keeps the installed idle pack. */
   async talking(ctx) {
     const rec = ctx.rec, inst = rec.instant, stage = rec.stages.talking;
     if (!inst?.installed || !instantInstalled(ctx.id)) throw Object.assign(new Error(PACK_UPGRADE_NEEDS_PREVIEW_LINE), { reasons: [PACK_UPGRADE_NEEDS_PREVIEW_LINE] });
+    if (inst.layers_checked === false) throw Object.assign(new Error(PACK_LAYERS_UNCHECKED_LINE), { reasons: [PACK_LAYERS_UNCHECKED_LINE] });
     const cue: SpeechCue = inst.cue ?? "mouth", root = householdCompanionFolder(ctx.id)!, installed = join(root, "pack"), outDir = join(workDir(ctx.id), "talking-out", "pack");
     if (cue === "pulse") return { cue, skipped: "no mouth was found, so there are no mouth shapes to draw" };
     if (cue === "nod") {
@@ -924,7 +963,7 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
     if (!inst.inputs) throw Object.assign(new Error(PACK_NO_MOUTH_INPUTS_LINE), { reasons: [PACK_NO_MOUTH_INPUTS_LINE] });
     const rigDeps = instantDepsOverride ?? REAL_INSTANT_DEPS;
     const made = await makeTalkingLayer({ id: ctx.id, fromDir: installed, outDir, inputs: inst.inputs, signal: ctx.run.controller.signal }, rigDeps);
-    await guardDir(ctx, outDir, "The mouth shapes", "video", INSTANT_SECONDS);
+    await guardInstantDir(ctx, outDir, "The mouth shapes");
     swapInstall(ctx, outDir);
     rmSync(join(workDir(ctx.id), "talking-out"), { recursive: true, force: true });
     return { cue, ms: made.ms, total_ms: made.totalMs, bytes: made.bytes, atlas_slots: made.atlasSlots };

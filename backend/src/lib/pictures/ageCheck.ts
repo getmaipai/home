@@ -250,7 +250,7 @@ export function __resetAgeCheckForTests(defaultRunner: RunChecks | null = null):
   CHECK_DEADLINE_MS = 20_000;
   lastNotifiedAt = null;
   chatReaderBadUntil = 0;
-  chain = Promise.resolve();
+  active = 0; waiting.length = 0; capacity = baseWidth; widthHolds = 0;
 }
 
 /** Test seam: which pieces of state are set (for the guard test that proves the reset). */
@@ -372,12 +372,21 @@ async function askModel(dataUrl: string, signal: AbortSignal, reader: PictureRea
   return content;
 }
 
-/** One at a time: the check is a chat request on the resident model, and a second one waits rather than crowding it. */
-let chain: Promise<unknown> = Promise.resolve();
-function exclusive<T>(work: () => Promise<T>): Promise<T> {
-  const next = chain.then(work, work);
-  chain = next.catch(() => undefined);
-  return next;
+/**
+ * One at a time by default: the check is a chat request on the resident model, and a second one waits rather than crowding it.
+ * `withCheckWidth(n, run)` raises that to n at once for the duration of `run` (the pack maker's quick preview, which has about
+ * fourteen pictures to look at); the first-come order and the memory guard are unchanged.
+ */
+let capacity = 1, active = 0;
+const waiting: Array<() => void> = [];
+async function acquire(): Promise<void> { if (active < capacity) { active++; return; } await new Promise<void>((resolve) => waiting.push(resolve)); }
+function release(): void { const next = active > capacity ? undefined : waiting.shift(); if (next) next(); else active--; }
+async function exclusive<T>(work: () => Promise<T>): Promise<T> { await acquire(); try { return await work(); } finally { release(); } }
+let widthHolds = 0, baseWidth = 1;
+export async function withCheckWidth<T>(width: number, run: () => Promise<T>): Promise<T> {
+  widthHolds++; capacity = Math.max(capacity, Math.max(1, Math.floor(width)));
+  while (waiting.length > 0 && active < capacity) { active++; waiting.shift()!(); }
+  try { return await run(); } finally { if (--widthHolds === 0) capacity = baseWidth; }
 }
 
 async function checkOne(bytes: Uint8Array, reader: PictureReader): Promise<ImageCheck> {
@@ -487,11 +496,12 @@ export const INPUT_MINOR_SEXUAL_LINE = "I can't change that photo. A photo that 
  *  - the check could not run: refused when the words ask for anything sexual or the viewer is a teen or a child (fails closed), otherwise allowed
  *    otherwise allowed.
  */
-export async function screenInputImage(bytes: Uint8Array, prompt: string, viewer: Viewer = "adult"): Promise<InputScreen> {
+/** `known`: the verdict of the same picture's bytes from a check already made this session (the upload check, kept by hash); it is used in place of looking again, and only when it says the check ran. */
+export async function screenInputImage(bytes: Uint8Array, prompt: string, viewer: Viewer = "adult", known?: ImageCheck | null): Promise<InputScreen> {
   if (viewer !== "adult" && mentionsMinorCue(prompt)) return { ok: false, code: "input_minor_cue", line: MINOR_VIEWER_LINE };
   if (viewer === "adult" && detectCsam(prompt).matched.length > 0) return { ok: false, code: "input_minor_sexual", line: INPUT_MINOR_SEXUAL_LINE };
   const sexualAsk = viewer === "adult" ? mentionsSexualWord(prompt) || mentionsUnclothedPhrase(prompt) : asksToUndress(prompt);
-  const [check] = await checkImages([bytes], "picture");
+  const [check] = known?.ok ? [known] : await checkImages([bytes], "picture");
   if (!check || !check.ok) {
     if (viewer !== "adult" || (sexualAsk && mentionsMinorCue(prompt))) return { ok: false, code: "input_unchecked", line: viewer === "adult" ? uncheckedRefusalLine("picture") : MINOR_VIEWER_LINE };
     return { ok: true };

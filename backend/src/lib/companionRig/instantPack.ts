@@ -106,6 +106,12 @@ export async function makeInstantPack(ctx: InstantPackContext, deps: InstantDeps
       else if (!auto) throw new InstantPackError(INSTANT_NO_FACE_LINE);
       else throw new InstantPackError(`${auto.reason.replace(/[.\s]+$/, "")}. ${INSTANT_NO_FACE_LINE}`);
     }
+    // A tight crop can leave a found mouth reaching past the frame (a dog's chin, a portrait cropped at the lips). The idle stage keeps the part inside the frame; a mouth that is mostly outside is not a usable one, so the stand-in is used and the character speaks with the pulse.
+    if (idleOnly && box && !boxInFrame(box)) {
+      const kept = clampBox(box);
+      if (kept && kept.w * kept.h >= 0.6 * box.w * box.h) { box = kept; how = `${how} (clamped into the frame)`; }
+      else { box = fallbackMouthBox(decoded.data, source, frame); mouthFound = false; how = `not found (the mouth was outside the picture's frame)`; }
+    }
     const height = ctx.faceHeight && ctx.faceHeight > 0 ? ctx.faceHeight * (PACK_FRAME_PX / frame.size) : undefined;
     return { rest: restPng, mouthBox: box!, eyes: outlines, found: how, faceHeight: height, character, mouthFound };
   });
@@ -150,6 +156,12 @@ export async function makeInstantPack(ctx: InstantPackContext, deps: InstantDeps
 }
 
 /** A box for the rig's geometry alone when no mouth was found: the lower middle of the character, never drawn. */
+const boxInFrame = (b: Box): boolean => b.x >= 0 && b.y >= 0 && b.x + b.w <= PACK_FRAME_PX + 1 && b.y + b.h <= PACK_FRAME_PX + 1;
+/** The part of a box inside the frame, or null when none of it is. */
+function clampBox(b: Box): Box | null {
+  const x0 = Math.max(0, b.x), y0 = Math.max(0, b.y), x1 = Math.min(PACK_FRAME_PX, b.x + b.w), y1 = Math.min(PACK_FRAME_PX, b.y + b.h);
+  return x1 - x0 >= 1 && y1 - y0 >= 1 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+}
 function fallbackMouthBox(rgba: Buffer, source: Dims, frame: ReturnType<typeof headshotFrame>): Box {
   const solid = opaqueBox(rgba, source.width, source.height)!;
   const [x0, y0] = packPoint(frame, source, source, [solid.minX, solid.minY]) as [number, number], [x1, y1] = packPoint(frame, source, source, [solid.maxX + 1, solid.maxY + 1]) as [number, number];

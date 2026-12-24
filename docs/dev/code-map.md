@@ -508,7 +508,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/companionFlow/DraggablePicture.tsx` | DraggablePicture |
 | `frontend/src/shell/pages/companionFlow/KeyframeEditor.tsx` | KeyframeEditor |
 | `frontend/src/shell/pages/companionFlow/MarkFaceBoxes.tsx` | MIN_MARK_PX, fitBox, boxOfPoints, MarkFaceBoxes |
-| `frontend/src/shell/pages/companionFlow/PackSection.tsx` | previewLine, previewPercent, packPercent, PackSection |
+| `frontend/src/shell/pages/companionFlow/PackSection.tsx` | previewLine, previewPercent, packPollMs, packPercent, PackSection |
 | `frontend/src/shell/pages/companionFlow/PackStageChips.tsx` | chipLabel, chipLine, PackStageChips |
 | `frontend/src/shell/pages/companionFlow/PersonalityHistory.tsx` | PersonalityHistory |
 | `frontend/src/shell/pages/companionFlow/PhotoSubjectAsk.tsx` | PhotoSubjectAsk |
@@ -855,7 +855,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/comingUp.ts` | listComingUp, createTimer, extendTimer, doneComingUp, snoozeComingUp |
 | `backend/src/lib/commands.ts` | __resetCommandsCacheForTests, createCommand, listCommands, deleteCommand, matchCommand, runCommand |
 | `backend/src/lib/companionArt.ts` | COMPANION_STILL_MODEL_MISSING_LINE, COMPANION_CLIP_MODEL_MISSING_LINE, COMPANION_MODEL_MISMATCH_LINE, __setCompanionArtStatusReadersForTests, promptHash, resolveCompanionStillFromCatalog |
-| `backend/src/lib/companionArtCheck.ts` | ArtWithheldError, audienceLane, companionAudience, __setCompanionArtCheckThrowForTests, checkCompanionArt, requireCompanionPictureOk |
+| `backend/src/lib/companionArtCheck.ts` | ArtWithheldError, audienceLane, companionAudience, __setCompanionArtCheckThrowForTests, checkCompanionArt, __setArtRetrySleepForTests |
 | `backend/src/lib/companionClipSize.ts` | takeClipSize |
 | `backend/src/lib/companionCue.ts` | COMPANION_CUES, CUE_GAP_MS, cueMayFire, __resetCuesForTests, turnCueFor |
 | `backend/src/lib/companionDefault.ts` | setPersonDefaultCompanion, switchableCompanions, matchCompanionName, switchCompanionByName |
@@ -876,6 +876,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionRig/autoInputs.ts` | AUTO_NO_FACE_LINE, AUTO_AMBIGUOUS_LINE, AUTO_UNAVAILABLE_LINE, AUTO_BAD_PICTURE_LINE, landmarksFromOps, visionFromRole |
 | `backend/src/lib/companionRig/despill.ts` | despillEdge |
 | `backend/src/lib/companionRig/idle.ts` | createIdleRenderer, idleTransforms, encodeStackedAlpha |
+| `backend/src/lib/companionRig/instantCheck.ts` | INSTANT_SAMPLE_FRAMES, sampledFrameNumbers, displacementOf, __setInstantDecodeForTests, isOwnInstantFolder, instantAssets |
 | `backend/src/lib/companionRig/instantPack.ts` | INSTANT_SECONDS, INSTANT_FPS, InstantPackError, INSTANT_NO_FACE_LINE, INSTANT_NO_PICTURE_LINE, makeInstantPack |
 | `backend/src/lib/companionRig/instantPackFormat.ts` | LETTERS, PACK_TILE, IDLE_FPS, EMOTION_KINDS, DESKTOP_BUDGET, MORPH_TS |
 | `backend/src/lib/companionRig/lipSync.ts` | LIP_SYNC_CODES, lipSyncLine, LipSyncError, lipSyncCodeOf, lipSyncProvider, registerLipSyncProvider |

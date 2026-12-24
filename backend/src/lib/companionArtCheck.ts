@@ -19,6 +19,7 @@ import { dataDir } from "@/lib/paths";
 import { householdCompanionFolder, listHouseholdCompanionIds, holdHouseholdCompanionAudience, setHouseholdCompanionAudience, setHouseholdCompanionStatus } from "@/lib/householdCompanions";
 import { reloadPersonas } from "@/lib/persona";
 import { makeDir } from "@/lib/classFolders";
+import { PACK_PAUSE_BACKOFF_S } from "@/lib/companionRig/pauseBackoff";
 
 export type CompanionAudience = "adult" | "teen" | "all";
 
@@ -32,16 +33,27 @@ export function companionAudience(companionId: string): CompanionAudience { retu
 /** Checks art for a companion for the person asking (null: a sweep with no one asking, held to the companion's audience alone). */
 let throwForTests: (() => Error) | null = null;
 export function __setCompanionArtCheckThrowForTests(fn: (() => Error) | null): void { throwForTests = fn; }
-export async function checkCompanionArt(companionId: string, actor: PersonRow | null, assets: readonly FinishedAsset[], kind: CheckedKind = "picture", audience: CompanionAudience = companionAudience(companionId)): Promise<FinishedCheckResult> {
+export async function checkCompanionArt(companionId: string, actor: PersonRow | null, assets: readonly FinishedAsset[], kind: CheckedKind = "picture", audience: CompanionAudience = companionAudience(companionId), options: { parallel?: number } = {}): Promise<FinishedCheckResult> {
   if (throwForTests) throw throwForTests();
   const lane = actor ? stricterLane(audienceLane(audience), laneOfPerson(actor)) : audienceLane(audience);
   const cache = { ...(readStates(companionId).checks ?? {}) };
-  const result = await checkFinishedAssets({ assets, lane, adultOnly: audience === "adult", kind, cache, ...(actor ? { report: { personId: actor.id, jobId: `companion:${companionId}` } } : {}) });
+  const result = await checkFinishedAssets({ assets, lane, adultOnly: audience === "adult", kind, cache, ...(options.parallel ? { parallel: options.parallel } : {}), ...(actor ? { report: { personId: actor.id, jobId: `companion:${companionId}` } } : {}) });
   // The checks can take a while: merge only the verdicts gained into a fresh read.
   const fresh = readStates(companionId);
   fresh.checks = { ...(fresh.checks ?? {}), ...cache };
   saveStates(companionId, fresh);
   return result;
+}
+
+let retrySleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+export function __setArtRetrySleepForTests(fn: ((ms: number) => Promise<void>) | null): void { retrySleep = fn ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))); }
+/** The upload-time check of one picture: a check that could not run (the reader was busy for a moment) is tried once more after the first step of the pack maker's own backoff before it is reported; a definite refusal is never retried. */
+export async function checkCompanionPictureRetrying(companionId: string, actor: PersonRow | null, assets: readonly FinishedAsset[], kind: CheckedKind = "picture"): Promise<FinishedCheckResult> {
+  let first: FinishedCheckResult | null = null;
+  try { first = await checkCompanionArt(companionId, actor, assets, kind); } catch { first = null; }
+  if (first?.ok || (first && (first.definite || !first.unavailable))) return first;
+  await retrySleep(PACK_PAUSE_BACKOFF_S[0] * 1000);
+  return checkCompanionArt(companionId, actor, assets, kind);
 }
 
 /** One picture, refused with its reason when it fails. */
