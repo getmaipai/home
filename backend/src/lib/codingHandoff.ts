@@ -2,7 +2,8 @@
 // their own OpenCode with their own coding key. Nothing syncs back, and the sandbox is never exposed. Gated like every Code call, and only the person's own session.
 import { CodingSessionError, codingSessionRefusal, getSessionRow } from "@/lib/codingSessions";
 import { codingWorkspace } from "@/lib/codingShare";
-import { listCodingMessages, type CodingPart } from "@/lib/codingTranscript";
+import type { CodingPart } from "@/lib/codingTranscript";
+import { readCodingMessagesFromParts } from "@/lib/codingReadFromParts";
 import { redactCredentials, redactDeep } from "@/lib/codingRedact";
 import { committedPatch, GitHostError } from "@/lib/gitHost";
 import { appendLogLine } from "@/lib/log";
@@ -61,7 +62,7 @@ export async function sessionHandoff(person: PersonRow, sessionId: string): Prom
   else lines.push("## Changes", "", problem ?? "There are no committed changes to download. Work that was not committed is not included.", "");
   if (left_out.length > 0) lines.push("Left out of the patch (not text, or a key sits on a line the patch needs):", "", ...left_out.map((name) => `- ${name}`), "");
   lines.push("## Transcript", "");
-  for (const message of redactDeep(listCodingMessages(person.id, sessionId)).value) {
+  for (const message of redactDeep(readCodingMessagesFromParts(sessionId, person)).value) {
     const body = message.parts.map(partText).filter((t): t is string => Boolean(t));
     if (body.length > 0) lines.push(`### ${message.role === "user" ? "You" : message.role === "agent" ? "Agent" : "Home"}`, "", body.join("\n\n"), "");
   }
