@@ -110,3 +110,7 @@ describe("useMemoryStatusPoll", () => {
     }
   }, 15000);
 });
+
+test("HOME-01: a turn the judge skipped on purpose (a helper post) is not saved, never pending, so nothing polls for it", () => {
+  expect(deriveMemoryStatus({ source: "model", judgeStatus: "skipped", memoryIds: [] })).toBe("not_saved");
+});

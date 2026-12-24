@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, mock } from "bun:test";
-import { chosenBranchHeadId, createChatHistoryAdapter, rowsToBranchableMessages } from "@/apps/chat/chatHistoryAdapter";
+import { deriveMemoryStatus } from "@/apps/chat/chatMemoryState";
+import { chosenBranchHeadId, createChatHistoryAdapter, rowsToBranchableMessages, threadItems } from "@/apps/chat/chatHistoryAdapter";
 import type { ConversationTurnWithMemoryIds } from "@/lib/api";
 import { SHOWCASE_BLOCKS } from "@maipai/home-backend/src/lib/uiFixtureBlocks";
 import type { Source } from "@maipai/spec/gen/ts/source.js";
@@ -36,6 +37,30 @@ function flatten(turns: ReturnType<typeof rowsToBranchableMessages>) {
 }
 
 describe("rowsToBranchableMessages", () => {
+  test("HOME-01: a helper post as the hub stores it loads as a finished assistant message and its memory state is not pending", () => {
+    const row = { ...makeRow("row-1", "Which one should I open?"), userText: "", pluginId: "helper", commandId: "errand-abc123", judgeStatus: "skipped", stats: null, status: "done", answered_by: { companion_id: "tessa", name: "Tessa", look: null, via: "conversation", portrait: null } } as unknown as ConversationTurnWithMemoryIds;
+    const [message] = threadItems(rowsToBranchableMessages([row], "Nova", "conv-example123")).map((item) => item.message);
+    expect(message).toMatchObject({ role: "assistant", status: { type: "complete", reason: "stop" } });
+    const custom = message!.metadata!.custom as { source: string; judgeStatus: string | null; memoryIds: string[] };
+    expect(deriveMemoryStatus({ source: custom.source, judgeStatus: custom.judgeStatus, memoryIds: custom.memoryIds })).not.toBe("pending");
+  });
+
+  test("HOME-01: a stored row whose stats hold no generations (only the memory pass's stamp) still loads", () => {
+    const row = { ...makeRow("row-1", "Two things today."), userText: "", pluginId: "helper", stats: { memory_hindsight_at: "2026-12-24T10:00:00.000Z" } } as unknown as ConversationTurnWithMemoryIds;
+    const items = threadItems(rowsToBranchableMessages([row], "Nova", "conv-example123"));
+    expect(items).toHaveLength(1);
+    expect(items[0]!.message.metadata?.custom).toMatchObject({ failedGeneration: false });
+  });
+
+  test("HOME-01: a message the helper posted on its own shows no empty message from the person, and the next turn still hangs under it", () => {
+    const post = { ...makeRow("row-1", "Two things today."), userText: "", pluginId: "helper" } as ConversationTurnWithMemoryIds;
+    const rows = [post, makeRow("row-2", "Got it.")];
+    const items = threadItems(rowsToBranchableMessages(rows, "Nova", "conv-example123"));
+    expect(items.map(({ message }) => message.id)).toEqual(["row-1-reply", "row-2-user", "row-2-reply"]);
+    expect(items.map(({ parentId }) => parentId)).toEqual([null, "row-1-reply", "row-2-user"]);
+    expect(chosenBranchHeadId(rows)).toBe("row-2-reply");
+  });
+
   test("one row becomes a user message and a reply message, oldest first", () => {
     const rows = [makeRow("row-1", "first reply"), makeRow("row-2", "second reply")]; // per-thread route is oldest first
     const items = flatten(rowsToBranchableMessages(rows, "Nova", "conv-example123"));

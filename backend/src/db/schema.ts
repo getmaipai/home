@@ -736,6 +736,9 @@ export const conversations = sqliteTable(
     // CONV-ARCHIVE-01: a shelved chat leaves the default list but keeps its turns. Hub-internal
     // (not on the spec Conversation record), surfaced on ConversationSummary only.
     archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    // HOME-01: the one helper thread an adult has (briefs, task questions and task reports arrive in it). Hub-internal;
+    // the partial unique index below is what stops a second one after a restart or on a second device.
+    helper: integer("helper", { mode: "boolean" }).notNull().default(false),
     // ACCT-TAINT-02: the two taint bits belong to the conversation, not one run.
     // Set on the first read that sees untrusted or private content and never
     // cleared, so they survive a summary fold and a restart. A flagged chat is
@@ -776,6 +779,7 @@ export const conversations = sqliteTable(
     index("conversations_person_surface_status_idx").on(table.personId, table.surface, table.status),
     index("conversations_mode_idx").on(table.mode),
     index("conversations_device_id_idx").on(table.deviceId),
+    uniqueIndex("conversations_helper_one_idx").on(table.personId).where(sql`helper = 1`),
   ],
 );
 

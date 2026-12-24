@@ -145,6 +145,12 @@ function sentAudioAttachments(audio: NonNullable<TurnWithAudio["audio"]>): Compl
   return audio.map((item) => ({ id: item.id, type: "file", name: item.name, contentType: item.media_type, status: { type: "complete" }, content: [{ type: "text", text: `Audio: ${item.name}${item.duration_ms === undefined ? "" : ` (${formatUnit(Math.round(item.duration_ms / 1000), "second", { unitDisplay: "narrow" })})`}` }] }));
 }
 
+/** HOME-01: what the thread holds for these turns, in order. A message the helper posted on its own has no words from the person before it,
+ * so only the companion's message is kept, hung where the empty one would have hung. */
+export function threadItems(turns: BranchableTurnMessages[]): Array<{ message: ThreadMessageLike; parentId: string | null }> {
+  return turns.flatMap((turn) => turn.user.message.content === "" && !("attachments" in turn.user.message) ? [{ message: turn.reply.message, parentId: turn.user.parentId }] : [turn.user, turn.reply]);
+}
+
 export function rowsToBranchableMessages(
   rows: ConversationTurnWithMemoryIds[],
   selfName: string,
@@ -287,7 +293,7 @@ export function rowsToBranchableMessages(
           // CHAT-CALM-ERRORS-01c: the reload twin of the live flags the
           // details control reads. Only an admin's rows carry the raw
           // generation errors and outcomes, so for anyone else both are false.
-          failedGeneration: row.status === "failed" || Boolean(row.stats?.generations.some((g) => g.error || g.stack_error)),
+          failedGeneration: row.status === "failed" || Boolean(row.stats?.generations?.some((g) => g.error || g.stack_error)),
           failedTool: storedToolFailed(row.outcomes),
         },
       },
@@ -327,7 +333,7 @@ export function createChatHistoryAdapter(
       if (id && window) storeFeedback(id, new Map(ratingsRead), window.newestIds);
       const feedbackByTurn = new Map(ratingsRead.flatMap(([turnId, verdict]) => (verdict ? [[turnId, verdict] as const] : [])));
       const turns = id ? rowsToBranchableMessages(rows, selfName, id, feedbackByTurn) : [];
-      const items = turns.flatMap((t) => [t.user, t.reply]);
+      const items = threadItems(turns);
       const headId = id ? chosenBranchHeadId(rows) : undefined;
       return ExportedMessageRepository.fromBranchableArray(items, { headId });
     },

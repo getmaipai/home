@@ -6,7 +6,7 @@ import { eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { morningNoteRuns, people } from "@/db/schema";
 import { audienceBand } from "@/lib/audience";
-import { trigger } from "@/lib/notifications";
+import { helperBriefNotify } from "@/lib/helperThread";
 import { getPersonSettingValue } from "@/lib/settings";
 import { getStackUrl } from "@/lib/stackEngine";
 import { knownModelAllowsBackgroundTurns, modelAllowsBackgroundTurns } from "@/lib/schedules/backgroundTurns";
@@ -78,7 +78,8 @@ const realBrief = (person: PersonRow): BriefDeps => ({
       closeBriefConversation(conversationId);
     }
   },
-  notify: async (typeId, vars, personId) => { await trigger(typeId, vars, { personId }); },
+  // HOME-01: the note is posted into the person's helper thread, and its notice opens the thread at it.
+  notify: helperBriefNotify(person),
 });
 
 /** Who gets a note: the stored choice, which AUTO-03 keeps in step with reality. An adult who never chose and has a live

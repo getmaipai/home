@@ -573,6 +573,8 @@ export interface ConversationSummary {
   pinned: boolean;
   /** CONV-ARCHIVE-01: shelved chats leave the default list. */
   archived: boolean;
+  /** HOME-01: present and true only on the adult's own helper thread; the list names it "From your helper". */
+  helper?: true;
   /** PROJECTS-01a: the project (chat folder) this chat sits in, or null. */
   folder_id: string | null;
   /** PROJECTS-UI-02a: read-time preview of the latest user turn. Null when

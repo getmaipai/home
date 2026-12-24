@@ -33,6 +33,7 @@ Rules that override everything: [../design/RULES.md](../design/RULES.md).
 | Auth and credentials | `routes/auth.ts`, `routes/authSessions.ts`, `lib/session.ts`, `lib/apiKeys.ts`, `middleware/auth.ts` |
 | Background jobs, scheduler | `lib/jobs/`, `lib/schedules/`, `lib/backgroundWork.ts` |
 | Errands | `lib/errands/errand.ts`: people-started research goals use a model-written, bounded read-only plan and one step per background tick; phone calls and a request to choose one booking or purchase option retain the fixed compare-and-ask flow. Each tick stores progress and the written answer on the errand. `lib/planSteps.ts` limits generated plans to the configured step ceiling. |
+| Helper thread | `lib/helperThread.ts`: each adult has at most one helper thread, an ordinary chat (`conversations.helper`, one per person by a partial unique index) tied to their default companion. Briefs, task questions and finished task reports are posted into it as assistant messages (no episode, no judge pass); their notices link to `/chat?conversation=...&turn=...`. A reply typed there answers the waiting task question through `answerTaskQuestion` or `answerErrand`. A child or teen gets none. |
 | Backups, updates, install | `routes/backups.ts`, `lib/backup*.ts`, `lib/stackUpdates.ts`, `setup/` |
 
 ## Frontend (`frontend/src`)

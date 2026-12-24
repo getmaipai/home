@@ -6511,7 +6511,7 @@ msgid "setting.chat.context_size_override.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadListAdapter.ts:278
+#: src/apps/chat/chatThreadListAdapter.ts:279
 msgid "Chat deleted"
 msgstr ""
 
@@ -8895,7 +8895,7 @@ msgid "Could not archive that memory. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadListAdapter.ts:255
+#: src/apps/chat/chatThreadListAdapter.ts:256
 msgid "Could not archive this chat. Try again."
 msgstr ""
 
@@ -9154,7 +9154,7 @@ msgid "Could not delete the voice sample."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadListAdapter.ts:277
+#: src/apps/chat/chatThreadListAdapter.ts:278
 msgid "Could not delete this chat. It is back in your list."
 msgstr ""
 
@@ -10027,7 +10027,7 @@ msgid "Could not restore that version."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadListAdapter.ts:264
+#: src/apps/chat/chatThreadListAdapter.ts:265
 msgid "Could not restore this chat. Try again."
 msgstr ""
 
@@ -14465,6 +14465,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:94
 msgid "From your file"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatThreadListAdapter.ts:224
+msgid "From your helper"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -40134,7 +40139,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:119
-#: src/apps/chat/chatThreadListAdapter.ts:278
+#: src/apps/chat/chatThreadListAdapter.ts:279
 #: src/apps/code/ActivityTab.tsx:57
 #: src/apps/code/sessionActions.ts:63
 #: src/apps/goals/GoalItem.tsx:48

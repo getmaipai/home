@@ -59,6 +59,7 @@ import { classifyTurnSignal } from "@/lib/turnSignal";
 import { speakerIsAnonymous, turnAgeBand } from "./speaker";
 import { ASK_FORM_TTL_MS, ASK_SUBMITTED_LINE, RESUMED_ASK_CALL_PREFIX, validateAskValues } from "@/lib/askForm";
 import { carriesCrisisSignal } from "@/lib/safety";
+import { answerFromHelperThread, HELPER_ANSWER_ACK } from "@/lib/helperThread";
 import { resolvePersona, adaptPersonaToBand, DEFAULT_PERSONA, personaFromManifest, type Persona } from "@/lib/persona";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -577,6 +578,8 @@ interface BegunTurn {
   conversationId: string;
   offerContext?: { tool: string; action: string; count: number };
   approvalOfferReply?: string;
+  /** HOME-01: this message answered a task question waiting in the helper thread; the task resumed and no model turn runs. */
+  helperAnswerReply?: string;
   captureDecision?: CaptureDecision;
 }
 
@@ -630,6 +633,8 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // The robot device id is session evidence and is carried through the
   // conversation so its post-turn judge can assign robot-only memories.
   const temporary = isTemporaryConversation(conversation.id) || conversation.mode === "temporary";
+  // HOME-01: a message typed in the helper thread answers the task question waiting there, through the task's own resume functions.
+  const helperAnswered = !temporary && surface === "chat" && !opts.bare && !opts.supersedes && !opts.background && await answerFromHelperThread(actor, conversation.id, text).catch(() => false);
   if (opts.tryCompanionId && surface !== "chat") return { ok: false, result: { ok: false, status: 400, code: "invalid_input", error: "Try it only works in the chat. Open it from the companion's Appearance tab." } };
   if (opts.tryCompanionId && !temporary) return { ok: false, result: { ok: false, status: 400, code: "invalid_input", error: "Try it only works in a temporary chat. Open it from the companion's Appearance tab." } };
   let tryPersona: Persona | null = null;
@@ -1126,8 +1131,8 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   try {
     const machineActor = createActor(turnMachine, { input: { turnState: state, abortSignal, preConfirmed } });
     // Answering the stop-asking offer is the whole turn: no model or tool runs for it.
-    if (!approvalOfferReply && !captureDecision) machineActor.start();
-    return { ok: true, value: { lease, state, machineActor, abortSignal, startedAt, temporary, conversationId: conversation.id, ...(offerContext ? { offerContext } : {}), ...(approvalOfferReply ? { approvalOfferReply } : {}), ...(captureDecision ? { captureDecision } : {}) } };
+    if (!approvalOfferReply && !captureDecision && !helperAnswered) machineActor.start();
+    return { ok: true, value: { lease, state, machineActor, abortSignal, startedAt, temporary, conversationId: conversation.id, ...(offerContext ? { offerContext } : {}), ...(approvalOfferReply ? { approvalOfferReply } : {}), ...(helperAnswered ? { helperAnswerReply: HELPER_ANSWER_ACK } : {}), ...(captureDecision ? { captureDecision } : {}) } };
   } catch (err) {
     lease.release();
     throw err;
@@ -1154,6 +1159,7 @@ function formSubmitText(text: string, opts: RunTurnNextOpts): string {
 async function finishTurn(begun: BegunTurn): Promise<TurnValue> {
   try {
     if (begun.approvalOfferReply) return buildTurnValue(begun.state, begun.startedAt, "confirm", begun.approvalOfferReply);
+    if (begun.helperAnswerReply) return buildTurnValue(begun.state, begun.startedAt, "policy", begun.helperAnswerReply);
     if (begun.captureDecision) return buildTurnValue(begun.state, begun.startedAt, "confirm", await runCaptureDecision({ decision: begun.captureDecision, conversationId: begun.conversationId, actor: begun.state.actor, text: begun.state.utterance, turnId: begun.state.turnId, surface: begun.state.surface }));
     const value = await runMachine(begun);
     const pending = getPendingAsk(begun.conversationId);

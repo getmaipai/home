@@ -1696,6 +1696,8 @@ function judgeRoster(speaker: PersonRow): string[] {
 }
 
 export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat" } = {}): Promise<JudgeTurnResult> {
+  // HOME-01: what the helper posts on its own may hold page-derived text and is not the person's conversation: never read, never stamped.
+  if (turn.pluginId === "helper") return { ok: true, factsWritten: 0 };
   // isNull(deletedAt) matters here the same way it does everywhere else
   // a person id becomes a write target (remember()'s own person-exists
   // check, resolveSession()): a soft-deleted person is not a valid
@@ -2306,6 +2308,7 @@ export async function runHindsightBatch(): Promise<{ processed: number; factsWri
     inArray(conversationTurns.judgeStatus, ["done", "failed"]),
     sql`${conversationTurns.createdAt} >= ${recentCutoff}`,
     eq(conversationTurns.minorSpeaker, false),
+    sql`${conversationTurns.pluginId} IS NOT 'helper'`,
     sql`json_extract(${conversationTurns.stats}, '$.memory_hindsight_at') IS NULL`,
     // HINDSIGHT-LEARN-01: a chat idle for 10 minutes, or one that has run on to 10 unreviewed turns or 10 tool calls.
     sql`((SELECT MAX(newest.created_at) FROM conversation_turns AS newest WHERE newest.conversation_id = ${conversationTurns.conversationId}) < ${conversationIdleBefore}

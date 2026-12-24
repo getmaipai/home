@@ -42,7 +42,8 @@ import type { Database } from "bun:sqlite";
 // HOME-09: goals and goal_reviews tables
 // HOME-03: errand_grants table (what a person lets one free-form errand do on the house)
 // CODE-08: conversation_turn_parts table (lossless copy of a coding message, DDL only)
-export const CURRENT_SCHEMA_VERSION = 236;
+// HOME-01: conversations.helper (the one helper thread an adult has) and its partial unique index
+export const CURRENT_SCHEMA_VERSION = 237;
 
 export class SchemaTooNewError extends Error {
   constructor(

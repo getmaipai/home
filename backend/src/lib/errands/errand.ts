@@ -11,6 +11,7 @@ import { nextHlc } from "@/lib/hlc";
 import { newErrandId } from "@/lib/id";
 import { completeBackground } from "@/lib/llm";
 import { trigger } from "@/lib/notifications";
+import { helperLinkForErrand } from "@/lib/helperThread";
 import { runPlugin } from "@/lib/plugins";
 import { urlCarriesPrivateDetails } from "@/lib/fetchPrivacy";
 import { householdPrivateDetails } from "@/lib/householdPrivateDetails";
@@ -251,7 +252,9 @@ export const canControlErrand = (personId: string, row: ErrandRow): boolean => !
 async function notifyErrand(row: ErrandRow, kind: "question" | "done" | "stopped"): Promise<void> {
   const page = `/activity/tasks/${encodeURIComponent(row.id)}`;
   if (row.visibility === "private") {
-    await trigger(`errand.${kind}`, { link: kind === "question" ? (row.companionId ? `/companions/${encodeURIComponent(row.companionId)}?tab=tasks` : "/companions?tab=tasks") : page }, { personId: row.personId, senderCompanionId: row.companionId });
+    // HOME-01: a question or a finished report is also one message in the owner's helper thread, and its notice opens the thread there.
+    const inThread = await helperLinkForErrand(row.id, kind);
+    await trigger(`errand.${kind}`, { link: inThread ?? (kind === "question" ? (row.companionId ? `/companions/${encodeURIComponent(row.companionId)}?tab=tasks` : "/companions?tab=tasks") : page) }, { personId: row.personId, senderCompanionId: row.companionId });
     return;
   }
   for (const adult of listActivePeople().filter((person) => isAdultRole(person.role))) {
@@ -323,7 +326,10 @@ export function resumeErrand(personId: string, id: string): ErrandRow | null {
 
 export function cancelErrand(personId: string, id: string): ErrandRow | null {
   const row = own(personId, id, "control");
-  return row && isOpen(row.status) ? write(row, { status: "stopped", found: [] }) : null;
+  const stopped = row && isOpen(row.status) ? write(row, { status: "stopped", found: [] }) : null;
+  // HOME-01: stopping a task says so in its owner's helper thread (one line; it never throws).
+  if (stopped && stopped.visibility === "private") void helperLinkForErrand(stopped.id, "stopped");
+  return stopped;
 }
 
 async function buildCallSheet(row: ErrandRow, deps: ErrandDeps): Promise<CallSheet | null> {
@@ -414,7 +420,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
           if (!acted.done) {
             // "Needs you": the step stays where it is, the line is the question, and the person sees why on the task page.
             const asked = (deps.now?.() ?? new Date()).toISOString();
-            if (write(claimed, { status: "waiting", question: acted.line, pendingAnswer: null, waitStartedAt: asked, planState: { ...nextState, asked: [...(state.asked ?? []), { question: acted.line, asked_at: asked, answer: null, answered_at: null }] } })) await trigger("errand.question", { link: claimed.companionId ? `/companions/${encodeURIComponent(claimed.companionId)}?tab=tasks` : "/companions?tab=tasks" }, { personId: claimed.personId });
+            if (write(claimed, { status: "waiting", question: acted.line, pendingAnswer: null, waitStartedAt: asked, planState: { ...nextState, asked: [...(state.asked ?? []), { question: acted.line, asked_at: asked, answer: null, answered_at: null }] } })) await trigger("errand.question", { link: (await helperLinkForErrand(claimed.id, "question")) ?? (claimed.companionId ? `/companions/${encodeURIComponent(claimed.companionId)}?tab=tasks` : "/companions?tab=tasks") }, { personId: claimed.personId });
             return;
           }
           result = `${result}\n${acted.line}`;

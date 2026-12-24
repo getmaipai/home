@@ -28,7 +28,7 @@ export type MemoryStatus = "pending" | "saved" | "not_saved" | "failed";
 export function deriveMemoryStatus(row: { source: string; judgeStatus: string | null | undefined; memoryIds: readonly string[] }): MemoryStatus {
   if (row.memoryIds.length > 0) return "saved";
   if (row.judgeStatus === "failed") return "failed";
-  if (row.judgeStatus === "done") return "not_saved";
+  if (row.judgeStatus === "done" || row.judgeStatus === "skipped") return "not_saved"; // skipped on purpose: never judged, never waiting
   if (row.source !== "model") return "not_saved"; // never queued for judging at all
   return "pending";
 }

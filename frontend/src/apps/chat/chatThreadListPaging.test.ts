@@ -27,6 +27,12 @@ function hub(rows: () => ReturnType<typeof chat>[]) {
 }
 
 describe("CHAT-18: the chat list pages", () => {
+  test("HOME-01: the adult's helper thread is listed as From your helper, whatever title the row carries", async () => {
+    hub(() => [chat(1, { helper: true, title: "From your helper" }), chat(2, { title: "Garden" }), chat(3, { helper: true, title: null })]);
+    const { threads } = await createChatThreadListAdapter("Nova").list();
+    expect(threads.map((thread) => thread.title)).toEqual(["From your helper", "Garden", "From your helper"]);
+  });
+
   test("the first read asks for one page of 30, and a longer list says there is more", async () => {
     const rows = Array.from({ length: 70 }, (_, i) => chat(i));
     const requests = hub(() => rows);

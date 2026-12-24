@@ -83,6 +83,10 @@ import { pictureJobIdsByTurnRedacted, redactLockedPictureOutcome } from "@/lib/p
 import { videoJobIdsByTurnRedacted } from "@/lib/videos/lock";
 import { getFilmRun } from "@/lib/films/store";
 import { nextHlc, compareHlc } from "@/lib/hlc";
+import { canUseHelperThread, HELPER_POST_PLUGIN_ID, HELPER_THREAD_TITLE } from "@/lib/helperThread";
+
+/** HOME-01: a helper thread is its owner's alone and only while the owner may use one; anyone else, or a demoted owner, gets "not found". */
+const helperRowBlocked = (actor: PersonRow, row: { helper: boolean; personId: string }): boolean => row.helper && (row.personId !== actor.id || !canUseHelperThread(actor));
 import { Conversation } from "@maipai/spec/gen/ts/conversation.js";
 import type { Surface } from "@/lib/turnShared";
 import type { TurnStats } from "@/lib/turnStats";
@@ -1327,7 +1331,7 @@ export function resolveOrCreateConversation(
     //
     // Closed conversations require the explicit resume operation. A stale
     // turn request must never silently undo retention or reactivate a chat.
-    if (!row || row.personId !== actor.id || row.status !== "open" || row.surface !== surface || (surface === "robot" && row.deviceId !== (opts.deviceId ?? null))) {
+    if (!row || helperRowBlocked(actor, row) || row.personId !== actor.id || row.status !== "open" || row.surface !== surface || (surface === "robot" && row.deviceId !== (opts.deviceId ?? null))) {
       return { ok: false, status: 400, error: "This chat can no longer take a new message. Start a new chat to keep going." };
     }
     // The persistence-boundary design (docs/plans/privacy-mode-2026-09-24.md,
@@ -1633,6 +1637,30 @@ export function closeBriefConversation(id: string): void {
   db.update(conversations).set({ status: "closed", updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(conversations.id, id)).run();
 }
 
+/** HOME-01: the one helper thread of an adult. It is a normal chat row, closed until the person opens it (so a bare turn never lands in it),
+ * titled for good, and marked `helper`; the partial unique index on `conversations.helper` makes a second one impossible. */
+export function insertHelperConversation(actor: PersonRow, companionId: string | null): string {
+  const record = buildNewConversationRecord(actor, "chat", companionId, "chat", "chat");
+  db.insert(conversations).values({ ...conversationToDbValues({ ...record, status: "closed", title: HELPER_THREAD_TITLE }), helper: true, titleSource: "user" }).run();
+  return record.id;
+}
+
+/** HOME-01: writes one assistant message into a conversation with no message from the person before it. No episode, no judge pass and no
+ * title work: nothing the helper says unprompted becomes a memory of any companion. A shelved chat comes back to the list. */
+export function appendAssistantPost(actor: PersonRow, conversationId: string, post: { replyText: string; answeredBy: import("@/wire").AnsweredBy | null; pluginId: string; commandId: string | null; rules?: string | null }): string {
+  const id = newConversationTurnId();
+  const now = new Date().toISOString();
+  sqlite.transaction(() => {
+    db.insert(conversationTurns).values({
+      id, personId: actor.id, surface: "chat", conversationId, userText: "", replyText: redactCredentials(post.replyText), source: "model", pluginId: post.pluginId, commandId: post.commandId, rules: post.rules ?? null,
+      answeredBy: post.answeredBy ? JSON.stringify(post.answeredBy) : null, safetyAction: "allow", createdAt: now, parentTurnId: branchParentFor(conversationId, null), branchChosen: true, judgeStatus: "skipped", hlc: nextHlc(), status: "done",
+    }).run();
+    db.update(conversations).set({ updatedAt: now, archived: false, hlc: nextHlc() }).where(eq(conversations.id, conversationId)).run();
+    dropWindowRows(conversationId);
+  })();
+  return id;
+}
+
 export function createConversation(
   actor: PersonRow,
   opts: { surface?: Surface; placement?: Conversation["placement"]; companionId?: string | null; mode?: Conversation["mode"]; carryFrom?: string | null; folderId?: string | null; deviceId?: string | null } = {},
@@ -1788,7 +1816,7 @@ export const resumeConversation = sqlite.transaction((actor: PersonRow, id: stri
     return { ok: true, value: session.conversation };
   }
   const row = db.select().from(conversations).where(eq(conversations.id, id)).get();
-  if (!row || row.personId !== actor.id || row.status === "deleted") {
+  if (!row || row.personId !== actor.id || row.status === "deleted" || helperRowBlocked(actor, row)) {
     return { ok: false, status: 404, error: "conversation not found" };
   }
   if (row.status === "open") return { ok: true, value: toConversationRecord(row) };
@@ -1815,6 +1843,7 @@ function toConversationSummary(row: ConversationRow, turnCount: number, lastTurn
     title: row.title,
     pinned: row.pinned,
     archived: row.archived,
+    ...(row.helper ? { helper: true as const } : {}),
     folder_id: row.folderId,
     turn_count: turnCount,
     last_turn_at: lastTurnAt,
@@ -1942,6 +1971,7 @@ export function listConversationPage(
     .from(conversations)
     .where(and(eq(conversations.personId, target), not(eq(conversations.status, "deleted")), not(eq(conversations.mode, "temporary"))))
     .all()
+    .filter((row) => !helperRowBlocked(actor, row))
     .filter((row) => (placementMode === "all" || row.placement === placementMode) && (archivedMode === "include" || row.archived === (archivedMode === "only")));
   // Rule 12 step 10: a chat whose workspace sits in the trash is in the trash with it, not in the list.
   const inTrash = workspaceSessionsInTrash(rows.map((row) => row.codingSessionId));
@@ -2089,7 +2119,7 @@ export function getConversation(actor: PersonRow, id: string): ConversationOpRes
     return { ok: true, value: session.conversation };
   }
   const row = db.select().from(conversations).where(eq(conversations.id, id)).get();
-  if (!row || row.status === "deleted" || !canAccessPerson(actor, row.personId) || (row.codingSessionId && workspaceSessionsInTrash([row.codingSessionId]).size)) {
+  if (!row || row.status === "deleted" || !canAccessPerson(actor, row.personId) || helperRowBlocked(actor, row) || (row.codingSessionId && workspaceSessionsInTrash([row.codingSessionId]).size)) {
     return { ok: false, status: 404, error: "conversation not found" };
   }
   return { ok: true, value: { ...toConversationRecord(row), coding_session_id: row.codingSessionId ?? null } as Conversation & { coding_session_id: string | null } };
@@ -2767,6 +2797,8 @@ function mediaToolNote(pluginId: string | null, turnId?: string): string | null 
 }
 
 function turnTextMessages(t: WindowTurnRow): LlmMessage[] {
+  // HOME-01: a helper post has no message from the person before it; it replays as the companion's own words.
+  if (t.pluginId === HELPER_POST_PLUGIN_ID && t.userText === "") return [{ role: "assistant", content: redactCredentials(t.replyText) }];
   // UPLOAD-IMG-02: an earlier message's pictures stay a known, unseen
   // fact in the window (chatImageNote.ts), so a follow-up never reads as
   // if the picture had been described. VISION-02c: a picture the model
