@@ -5,11 +5,11 @@ import { AUTO_AMBIGUOUS_LINE, AUTO_NO_FACE_LINE, findMouthAndEyes, findMouthAndE
 // A drawn frog-like character on a transparent background: green head, two white eyes with dark pupils, a dark curved mouth.
 const W = 400, H = 400;
 const FROG = { eyeL: { cx: 140, cy: 130, r: 38 }, eyeR: { cx: 260, cy: 130, r: 38 }, mouth: { x: 110, y: 255, w: 180, h: 14 } };
-async function frog(opts: { eyes?: boolean; mouth?: boolean } = {}): Promise<Buffer> {
+async function frog(opts: { eyes?: boolean; mouth?: boolean; eyeFill?: string } = {}): Promise<Buffer> {
   const eyes = opts.eyes !== false, mouth = opts.mouth !== false;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
     <ellipse cx="200" cy="200" rx="170" ry="150" fill="#4caf50"/>
-    ${eyes ? `<circle cx="${FROG.eyeL.cx}" cy="${FROG.eyeL.cy}" r="${FROG.eyeL.r}" fill="#fafafa"/><circle cx="${FROG.eyeR.cx}" cy="${FROG.eyeR.cy}" r="${FROG.eyeR.r}" fill="#fafafa"/>
+    ${eyes ? `<circle cx="${FROG.eyeL.cx}" cy="${FROG.eyeL.cy}" r="${FROG.eyeL.r}" fill="${opts.eyeFill ?? "#fafafa"}"/><circle cx="${FROG.eyeR.cx}" cy="${FROG.eyeR.cy}" r="${FROG.eyeR.r}" fill="${opts.eyeFill ?? "#fafafa"}"/>
     <circle cx="${FROG.eyeL.cx}" cy="${FROG.eyeL.cy + 4}" r="12" fill="#101010"/><circle cx="${FROG.eyeR.cx}" cy="${FROG.eyeR.cy + 4}" r="12" fill="#101010"/>` : ""}
     ${mouth ? `<rect x="${FROG.mouth.x}" y="${FROG.mouth.y}" width="${FROG.mouth.w}" height="${FROG.mouth.h}" rx="7" fill="#1a0a0a"/>` : ""}
   </svg>`;
@@ -58,10 +58,16 @@ describe("findMouthAndEyes: classical analysis on a drawn frog", () => {
 describe("findMouthAndEyes: vision box for drawn art", () => {
   const good = JSON.stringify({ face_found: true, mouth: { x: 0.275, y: 0.636, w: 0.45, h: 0.04 }, eyes: [{ cx: 0.35, cy: 0.325, rx: 0.095, ry: 0.095 }, { cx: 0.65, cy: 0.325, rx: 0.095, ry: 0.095 }] });
   const withVision = (text: string): AutoInputDeps => ({ vision: async () => ({ kind: "ok", text }) });
-  test("a valid answer is used, scaled to cutout pixels", async () => {
+  test("a valid answer gives the mouth (cutout pixels), the eyes come from the analysis: source mixed", async () => {
     const r = await findMouthAndEyes(await frog(), "stylised", withVision(good));
     expect(r.ok).toBe(true); if (!r.ok) return;
-    expect(r.source).toBe("vision"); expect(r.mouthBox.x).toBeCloseTo(110, 0); expect(r.mouthBox.w).toBeCloseTo(180, 0); expect(r.eyes.length).toBe(2);
+    expect(r.source).toBe("mixed"); expect(r.parts).toEqual({ eyes: "classical", mouth: "vision" });
+    expect(Math.abs(r.mouthBox.x - 110)).toBeLessThan(6); expect(Math.abs(r.mouthBox.w - 180)).toBeLessThan(10); expect(r.eyes.length).toBe(2);
+  });
+  test("eyes the analysis cannot see (coloured, not white) come from vision: source vision", async () => {
+    const r = await findMouthAndEyes(await frog({ eyeFill: "#e0a000" }), "stylised", withVision(good));
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.source).toBe("vision"); expect(r.parts).toEqual({ eyes: "vision", mouth: "vision" }); expect(r.mouthBox.x).toBeCloseTo(110, 0); expect(r.mouthBox.w).toBeCloseTo(180, 0);
   });
   test("the request is a JPEG, the prompt and a strict schema", async () => {
     let seen: { jpeg: Buffer; schema: unknown } | null = null;
@@ -92,6 +98,49 @@ describe("findMouthAndEyes: vision box for drawn art", () => {
     const blank = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><ellipse cx="100" cy="100" rx="80" ry="70" fill="#4caf50"/></svg>`)).png().toBuffer();
     const r = await findMouthAndEyes(blank, "stylised", { vision: async () => ({ kind: "bad" }) });
     expect(r.ok).toBe(false); if (!r.ok) expect(["no_face", "ambiguous"]).toContain(r.code);
+  });
+});
+
+// The measured failure of the vision role on a real drawn frog: a mouth box too wide (about 1.27x) and eye centres about 40 px too low.
+// "Truth" boxes are the mouth with the lip margin the maker expects (a half-height pad above and below), the same convention the analysis uses.
+const iou = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => {
+  const w = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)), h = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)), i = w * h;
+  return i / (a.w * a.h + b.w * b.h - i);
+};
+const bounds = (pts: { x: number; y: number }[]) => { const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), x = Math.min(...xs), y = Math.min(...ys); return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }; };
+const truthMouth = { x: FROG.mouth.x, y: FROG.mouth.y - FROG.mouth.h / 2, w: FROG.mouth.w, h: FROG.mouth.h * 2 };
+const truthEye = (e: { cx: number; cy: number; r: number }) => ({ x: e.cx - e.r, y: e.cy - e.r, w: e.r * 2, h: e.r * 2 });
+describe("findMouthAndEyes: mixing vision and analysis on a drawn frog", () => {
+  const wideAndLow = JSON.stringify({ face_found: true, mouth: { x: 0.12, y: 0.60, w: 0.76, h: 0.10 }, eyes: [{ cx: 0.35, cy: 0.43, rx: 0.095, ry: 0.095 }, { cx: 0.65, cy: 0.43, rx: 0.095, ry: 0.095 }] });
+  test("a too-wide mouth and low eyes: classical eyes, a tightened mouth", async () => {
+    const r = await findMouthAndEyes(await frog(), "stylised", { vision: async () => ({ kind: "ok", text: wideAndLow }) });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.source).toBe("mixed"); expect(r.parts).toEqual({ eyes: "classical", mouth: "vision" });
+    expect(iou(bounds(r.eyes[0]!), truthEye(FROG.eyeL))).toBeGreaterThanOrEqual(0.7);
+    expect(iou(bounds(r.eyes[1]!), truthEye(FROG.eyeR))).toBeGreaterThanOrEqual(0.7);
+    expect(iou(r.mouthBox, truthMouth)).toBeGreaterThanOrEqual(0.6);
+    expect(r.mouthBox.w).toBeLessThanOrEqual(2.0 * 120 + 1); // never wider than the ratio to the eye distance
+    expect(mid(r.mouthBox).y).toBeGreaterThan(FROG.eyeL.cy + FROG.eyeL.r); // below the eyes
+  });
+  test("vision down (transient) with the analysis allowed: classical result with a note", async () => {
+    const r = await findMouthAndEyes(await frog(), "stylised", { vision: async () => ({ kind: "down" }), onVisionDown: "classical" });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.source).toBe("classical"); expect(r.parts).toEqual({ eyes: "classical", mouth: "classical" });
+    expect(r.notes?.some((n) => /picture reader/i.test(n))).toBe(true);
+  });
+  test("face_found false is still no_face, even though the analysis could see a face", async () => {
+    const r = await findMouthAndEyes(await frog(), "stylised", { vision: async () => ({ kind: "ok", text: JSON.stringify({ face_found: false, mouth: { x: 0, y: 0, w: 0, h: 0 }, eyes: [] }) }) });
+    expect(r.ok).toBe(false); if (!r.ok) { expect(r.code).toBe("no_face"); expect(r.transient).toBe(false); }
+  });
+  test("a vision mouth off the eye midline or above the eyes is replaced by the analysis mouth", async () => {
+    const offCentre = JSON.stringify({ face_found: true, mouth: { x: 0.0, y: 0.64, w: 0.3, h: 0.04 }, eyes: [{ cx: 0.35, cy: 0.325, rx: 0.095, ry: 0.095 }, { cx: 0.65, cy: 0.325, rx: 0.095, ry: 0.095 }] });
+    const r = await findMouthAndEyes(await frog(), "stylised", { vision: async () => ({ kind: "ok", text: offCentre }) });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.parts).toEqual({ eyes: "classical", mouth: "classical" }); expect(iou(r.mouthBox, truthMouth)).toBeGreaterThanOrEqual(0.6);
+  });
+  test("the pause backoff is the maker's own constants, not a copy", async () => {
+    const maker = await import("@/lib/companionPackMaker"), shared = await import("./pauseBackoff"), auto = await import("./autoInputs");
+    expect(maker.PACK_PAUSE_BACKOFF_S).toBe(shared.PACK_PAUSE_BACKOFF_S); expect(auto.AUTO_PAUSE_BACKOFF_S).toBe(shared.PACK_PAUSE_BACKOFF_S); expect(auto.AUTO_PAUSE_BUDGET_S).toBe(shared.PACK_PAUSE_BUDGET_S);
   });
 });
 

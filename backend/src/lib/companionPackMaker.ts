@@ -8,6 +8,7 @@
 // `guard()` before the next stage reads it. A check that cannot run, or a refusal, closes the job: the work folder and this job's
 // takes are removed and nothing is installed. Who may start follows the picture and video denials (`startPackJob`).
 import sharp from "sharp";
+import { PACK_PAUSE_BACKOFF_S, PACK_PAUSE_BUDGET_S } from "@/lib/companionRig/pauseBackoff";
 import { chmodSync, cpSync, existsSync, lstatSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import type { PersonRow } from "@/types";
@@ -70,9 +71,8 @@ export const PACK_NO_TALK_FRAMES_LINE = "Making a talking pack needs the face to
 export const PACK_CHECK_CLOSED_LINE = "The safety check could not look at a picture, so the pack was stopped and nothing was kept. Try again when the picture check is ready.";
 export const PACK_STACK_MAKING_ROOM_LINE = "The Stack is making room. This will continue on its own.";
 export const PACK_STACK_PAUSED_LONG_LINE = "The Stack stayed busy making room for too long. Your finished steps and clips were kept. Choose Try again to continue from this step.";
-/** The wait for a transient Stack pause: 15 s, 30 s, then 60 s, until 10 minutes have passed in all. */
-export const PACK_PAUSE_BACKOFF_S = [15, 30, 60] as const;
-export const PACK_PAUSE_BUDGET_S = 600;
+/** The wait for a transient Stack pause (15 s, 30 s, then 60 s, ten minutes in all) lives in a tiny shared file, also used by the automatic mouth and eye lookup. */
+export { PACK_PAUSE_BACKOFF_S, PACK_PAUSE_BUDGET_S };
 export const PACK_APPROVAL_NOT_WAITING_LINE = "The pack is not waiting for that approval right now.";
 export const PACK_NOTE_HEAD_EYES = "head and eyes layers: skipped, not supported yet";
 export const PACK_NOTE_SHOUT = "shout mouth set: not made yet (TODO: the shout letter frames need a higher-openness talk-frames set the Stack route does not define); the calm set is used";
