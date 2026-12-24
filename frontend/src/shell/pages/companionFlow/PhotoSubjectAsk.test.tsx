@@ -32,3 +32,8 @@ test("after No it says You said no. with Change answer, which asks again and rec
   expect(answers).toEqual([]); expect(view.getByText("Is this you, or someone who said yes to this?")).toBeTruthy();
   fireEvent.click(view.getByRole("button", { name: "Yes" })); expect(answers).toEqual([true]);
 });
+
+test("PS-4: Yes and No are tap targets of at least 44 px (the control size)", () => {
+  const view = render(<PhotoSubjectAsk answer={null} busy={false} onAnswer={() => undefined} />);
+  for (const name of ["Yes", "No"]) expect(view.getByRole("button", { name }).className).toContain("h-[var(--control-height)]");
+});

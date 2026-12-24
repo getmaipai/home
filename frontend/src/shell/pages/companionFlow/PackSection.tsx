@@ -35,7 +35,7 @@ const stageWord = (name: string | null): string => {
 };
 /** The final preview: the idle loop, and when the pack has mouth shapes a Hear it button that speaks one fixed line in the companion's own voice
  * through the ordinary reply voice, so the mouth follows the same cues the chat uses. It sits inside the approval the pack maker already gates. */
-function PackPreview({ companionId, pack, baseUrl, showHear = true, clipUrl = null }: { companionId: string; pack: CompanionPackData; baseUrl: string; showHear?: boolean; /** The installed talking clip of a photo of a person (a photo of a person speaks with the lip-synced clip, not mouth shapes): Hear it plays it, with the line it was made from, after a click. */ clipUrl?: string | null }) {
+function PackPreview({ companionId, pack, baseUrl, showHear = true, clipUrl = null, onBeforeSwap }: { companionId: string; pack: CompanionPackData; baseUrl: string; showHear?: boolean; /** The installed talking clip of a photo of a person (a photo of a person speaks with the lip-synced clip, not mouth shapes): Hear it plays it, with the line it was made from, after a click. */ clipUrl?: string | null; /** Called at the start of Hear it, before the player is swapped, so the caller can hold the box height. */ onBeforeSwap?: () => void }) {
   const shapes = packHasMouthShapes(pack);
   const clip = clipUrl;
   const companion = useQuery({ queryKey: ["companions", companionId, "pack-sample-voice"], queryFn: () => api.companion(companionId), enabled: shapes || clip !== null, retry: false, staleTime: 60_000 });
@@ -46,11 +46,13 @@ function PackPreview({ companionId, pack, baseUrl, showHear = true, clipUrl = nu
   const [clipRun, setClipRun] = useState(0), [clipPlaying, setClipPlaying] = useState(false);
   const hear = () => {
     handle.current?.stop();
+    onBeforeSwap?.();
     if (clip) { setClipRun((n) => n + 1); setClipPlaying(true); handle.current = speakPackSample(TALKING_SAMPLE_LINE, companion.data?.voice_value || undefined, () => undefined); return; }
     setSpeaking(true);
     const voice = companion.data?.voice_value;
     handle.current = speakPackSample(packSampleLine(), voice ? voice : undefined, () => setSpeaking(false));
   };
+  const hearButton = clip !== null || (shapes && showHear);
   return (
     <>
       {clip && clipPlaying
@@ -58,8 +60,16 @@ function PackPreview({ companionId, pack, baseUrl, showHear = true, clipUrl = nu
         : <CompanionPackPlayer pack={pack} baseUrl={baseUrl} state={speaking ? "speak" : "idle"} tier="auto" {...(speaking && speech ? { speech } : {})} />}
       {clip ? <div><Button variant="outline" shape="pill" disabled={clipPlaying || companion.isPending} onClick={hear}>{i18n._({ id: "Hear it", message: "Hear it" })}</Button></div> : null}
       {shapes && showHear && !clip ? <div><Button variant="outline" shape="pill" disabled={speaking || companion.isPending} onClick={hear}>{i18n._({ id: "Hear it", message: "Hear it" })}</Button></div> : null}
+      {hearButton ? <p className="text-body text-muted-foreground">{i18n._({ id: "Press Hear it to see its mouth follow a spoken line.", message: "Press Hear it to see its mouth follow a spoken line." })}</p> : null}
     </>
   );
+}
+/** The preview and its Hear it button in one box that keeps its painted height from the first press, so swapping the player for the clip (or back) never moves the page. */
+function PreviewBox(props: Parameters<typeof PackPreview>[0]) {
+  const box = useRef<HTMLDivElement>(null);
+  const [lockedHeight, setLockedHeight] = useState<number | null>(null);
+  const lock = () => { const h = box.current?.offsetHeight ?? 0; if (h > 0) setLockedHeight((prev) => Math.max(prev ?? 0, h)); };
+  return <div ref={box} data-testid="pack-preview-box" className="flex flex-col gap-2" {...(lockedHeight !== null ? { style: { minHeight: `${lockedHeight}px` } } : {})}><PackPreview {...props} onBeforeSwap={lock} /></div>;
 }
 /** The quick preview's progress line from the measured time: seconds left, then "nearly done" once the estimate has run out (never a count below zero). */
 export function previewLine(job: Pick<CompanionPackJob, "remaining_seconds">): string {
@@ -178,7 +188,7 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false,
   // The talking clip of a photo of a person, when Talking is ready: the manifest names its file, the pack base serves it.
   const speakFile = (manifest.data as { states?: { speak?: Array<{ file?: unknown }> } } | undefined)?.states?.speak?.[0]?.file;
   const clipUrl = job?.preview && job.character?.treatment === "photo_human" && typeof speakFile === "string" && chips.some((c) => c.id === "talking" && c.state === "ready" && !c.why) ? `${job.preview.pack_url_base}${speakFile}` : null;
-  const playerBlock = job && installedNow && manifest.data ? <PackPreview companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview!.pack_url_base} showHear={chips.length === 0 || view !== "idle"} clipUrl={clipUrl} /> : null;
+  const playerBlock = job && installedNow && manifest.data ? <PreviewBox companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview!.pack_url_base} showHear={chips.length === 0 || view !== "idle"} clipUrl={clipUrl} /> : null;
   // "Is this you, or someone who said yes?": directly under the preview as soon as a photo of a person is waiting for it (never while a job runs, never for a drawn character).
   const askBlock = job && job.status !== "running" && job.character?.treatment === "photo_human" && chips.some((c) => c.id === "talking" && c.why === "needs_yes")
     ? <PhotoSubjectAsk answer={job.photo_subject ?? null} busy={busy} onAnswer={answerSubject} /> : null;
@@ -244,7 +254,7 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false,
       ) : waiting === "C" ? (
         <div className="flex flex-col gap-3">
           <p className="text-body text-foreground">{i18n._({ id: "Your talking character is ready. Watch it move, then decide.", message: "Your talking character is ready. Watch it move, then decide." })}</p>
-          {job.preview && manifest.data ? <PackPreview companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview.pack_url_base} /> : null}
+          {job.preview && manifest.data ? <PreviewBox companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview.pack_url_base} /> : null}
           {manifest.isError ? <p role="status" className="text-body text-muted-foreground">{i18n._({ id: "The finished character could not be shown yet. Wait a moment and reload this page.", message: "The finished character could not be shown yet. Wait a moment and reload this page." })}</p> : null}
           <div className="flex flex-wrap gap-3">
             <Button shape="pill" disabled={busy} onClick={() => void act(() => api.approveCompanionPackStage(companionId, "C"))}>{i18n._({ id: "Use this character", message: "Use this character" })}</Button>
@@ -261,9 +271,9 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false,
         </div>
       ) : quickDone ? (
         <div className="flex flex-col gap-3">
-          <p className="text-body text-foreground">{i18n._({ id: "Your quick preview is ready and installed. Watch it move, and press Hear it to see its mouth follow a spoken line.", message: "Your quick preview is ready and installed. Watch it move, and press Hear it to see its mouth follow a spoken line." })}</p>
+          <p className="text-body text-foreground">{i18n._({ id: "Your quick preview is ready and installed. Watch it move.", message: "Your quick preview is ready and installed. Watch it move." })}</p>
           {chipsBlock}
-          {playerBlock ?? (job.preview && manifest.data ? <PackPreview companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview.pack_url_base} /> : null)}
+          {playerBlock ?? (job.preview && manifest.data ? <PreviewBox companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview.pack_url_base} /> : null)}
           {askBlock}
           {manifest.isError ? <p role="status" className="text-body text-muted-foreground">{i18n._({ id: "The finished character could not be shown yet. Wait a moment and reload this page.", message: "The finished character could not be shown yet. Wait a moment and reload this page." })}</p> : null}
           <div className="flex flex-wrap gap-3">

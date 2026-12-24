@@ -257,7 +257,7 @@ test("the chips show in order with plain labels, idle is playable as soon as it 
   const group = view.getByRole("group", { name: "Build stages" }); expect(group.textContent).toBe("Idle readyMaking it talk...Improving: not started");
   expect((await view.findByTestId("pack-player")).getAttribute("data-state")).toBe("idle"); // idle plays now
   expect(view.queryByText("Hear it")).toBeNull(); // viewing the idle stage: nothing to listen to yet
-  expect(view.getByRole("progressbar")).toBeTruthy(); view.getByText("Choose Make higher quality to start this step. The idle loop and talking keep working meanwhile.");
+  expect(view.getByRole("progressbar")).toBeTruthy(); expect(view.queryByText(/Choose Make higher quality to start this step/)).toBeNull(); // only Stop is available while it runs
   fireEvent.click(view.getByText("Making it talk...")); // look at the talking stage
   await waitFor(() => expect(btn(view, "Hear it").disabled).toBe(false));
 });
@@ -429,7 +429,7 @@ test("the photo question sits directly under the preview (before the action butt
     const { view } = open(photoJob(null));
     const player = await view.findByTestId("pack-player"), ask = await view.findByTestId("photo-subject-ask");
     expect(follows(player, ask)).toBe(true); expect(follows(ask, btn(view, "Make higher quality"))).toBe(true);
-    expect(ask.previousElementSibling).toBe(player);
+    expect(ask.previousElementSibling).toBe(player.closest("[data-testid=pack-preview-box]"));
     expect(scrolled).toContain(ask);
     expect(view.queryByText("Making it talk: not available yet")).toBeNull(); view.getByText("Making it talk: needs your yes");
   } finally { HTMLElement.prototype.scrollIntoView = realScroll; }
@@ -499,4 +499,37 @@ test("while Talking runs, the line says about how long it takes (40 s without a 
   withManifest({ name: "photo" });
   const { view } = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "working", { viewable: true, cue: "nod", progress: 10 }), chip("improving", "pending")], { status: "running", stage: "talking" }));
   await view.findByText("Making it talk, about 40 s");
+});
+
+const IMPROVE_LINE = "Choose Make higher quality to start this step. The idle loop and talking keep working meanwhile.";
+test("PS-1: the Make higher quality line shows only when that button exists (not while a job runs)", async () => {
+  withManifest(MOUTHS);
+  const running = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "working", { viewable: true, progress: 10 }), chip("improving", "pending", { why: "not_started" })], { status: "running", stage: "talking" }));
+  await running.view.findByTestId("pack-player"); expect(running.view.queryByText(IMPROVE_LINE)).toBeNull(); cleanup();
+  const done = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "ready", { viewable: true }), chip("improving", "pending", { why: "not_started" })], { status: "done", stage: null }));
+  await done.view.findByText(IMPROVE_LINE); btn(done.view, "Make higher quality");
+});
+
+test("PS-2: the press Hear it instruction shows only with a Hear it button", async () => {
+  withManifest(talkingPack);
+  const needs = open(photoJob(null)); await needs.view.findByTestId("pack-player");
+  expect(needs.view.queryByText(/Press Hear it/)).toBeNull(); expect(needs.view.queryByText("Hear it")).toBeNull(); cleanup();
+  api.companion = async () => ({ voice_value: "" }) as never; sampleCalls();
+  const ready = open(talkingReady());
+  await waitFor(() => expect(btn(ready.view, "Hear it").disabled).toBe(false)); ready.view.getByText(/Press Hear it/);
+});
+
+test("PS-3: pressing Hear it keeps the preview box and its height, so the page does not jump", async () => {
+  withManifest(talkingPack); api.companion = async () => ({ voice_value: "" }) as never; sampleCalls();
+  const heights = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+  Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get() { return (this as HTMLElement).dataset.testid === "pack-preview-box" ? 312 : 0; } });
+  try {
+    const { view } = open(talkingReady());
+    const hear = await waitFor(() => { const b = btn(view, "Hear it"); expect(b.disabled).toBe(false); return b; });
+    const box = view.getByTestId("pack-preview-box"), top = document.scrollingElement?.scrollTop ?? 0;
+    fireEvent.click(hear);
+    await waitFor(() => expect(view.container.querySelector("video")).not.toBeNull());
+    expect(view.getByTestId("pack-preview-box")).toBe(box); // same node, not re-mounted
+    expect(box.style.minHeight).toBe("312px"); expect(document.scrollingElement?.scrollTop ?? 0).toBe(top);
+  } finally { if (heights) Object.defineProperty(HTMLElement.prototype, "offsetHeight", heights); }
 });

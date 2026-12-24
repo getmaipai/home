@@ -82,6 +82,15 @@ describe("find-inputs: where the mouth and eyes are, or a guess to move", () => 
     expect(body.reason).toMatch(/by hand/i);
     for (const b of [body.mouth, body.eyes.left, body.eyes.right] as { x: number; y: number; w: number; h: number }[]) { expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.w).toBeLessThanOrEqual(400); }
   });
+  test("PS-6: a face finder that could not be reached never says no face was found; one that answered no face keeps the old line", async () => {
+    await setupWith(BLOB);
+    __setFindInputsDepsForTests({ landmarks: async () => ({ kind: "down" }), vision: async () => ({ kind: "down" }) });
+    const unreachable = await (await find()).json() as { status: string; reason: string };
+    expect(unreachable.status).toBe("needs_marking"); expect(unreachable.reason).toContain("The computer is busy or restarting, try again in a minute"); expect(unreachable.reason).not.toMatch(/no face was found/i);
+    __setFindInputsDepsForTests({ landmarks: async () => ({ kind: "ok", landmarks: null }), vision: async () => ({ kind: "ok", text: JSON.stringify({ face_found: false }) }) });
+    const answered = await (await find()).json() as { status: string; reason: string };
+    expect(answered.status).toBe("needs_marking"); expect(answered.reason).toMatch(/no face was found/i); expect(answered.reason).not.toMatch(/busy or restarting/);
+  });
   test("a vision role that is down never holds it up", async () => {
     await setupWith(BLOB); __setFindInputsDepsForTests({ landmarks: async () => ({ kind: "down" }), vision: async () => ({ kind: "down" }) });
     expect(((await (await find()).json()) as { status: string }).status).toBe("needs_marking");

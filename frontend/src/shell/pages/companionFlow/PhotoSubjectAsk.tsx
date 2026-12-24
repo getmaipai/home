@@ -18,7 +18,7 @@ export function PhotoSubjectAsk({ answer, busy, onAnswer }: { answer: "yes" | "n
     return (
       <div ref={root} className="flex flex-wrap items-center gap-2" data-testid="photo-subject-ask">
         <p role="status" className="text-body">{i18n._({ id: "You said no.", message: "You said no." })}</p>
-        <Button variant="outline" shape="pill" disabled={busy} onClick={() => setChanging(true)}>{i18n._({ id: "Change answer", message: "Change answer" })}</Button>
+        <Button variant="outline" shape="pill" size="control" disabled={busy} onClick={() => setChanging(true)}>{i18n._({ id: "Change answer", message: "Change answer" })}</Button>
       </div>
     );
   }
@@ -27,8 +27,8 @@ export function PhotoSubjectAsk({ answer, busy, onAnswer }: { answer: "yes" | "n
     <div ref={root} role="group" aria-labelledby={labelId} className="flex flex-col gap-2" data-testid="photo-subject-ask">
       <p id={labelId} className="text-body">{i18n._({ id: "Is this you, or someone who said yes to this?", message: "Is this you, or someone who said yes to this?" })}</p>
       <div className="flex flex-wrap gap-2">
-        <Button variant={answer === "yes" ? "default" : "outline"} shape="pill" aria-pressed={answer === "yes"} disabled={busy} onClick={() => answerWith(true)}>{i18n._({ id: "Yes", message: "Yes" })}</Button>
-        <Button variant={answer === "no" ? "default" : "outline"} shape="pill" aria-pressed={answer === "no"} disabled={busy} onClick={() => answerWith(false)}>{i18n._({ id: "No", message: "No" })}</Button>
+        <Button variant={answer === "yes" ? "default" : "outline"} shape="pill" size="control" aria-pressed={answer === "yes"} disabled={busy} onClick={() => answerWith(true)}>{i18n._({ id: "Yes", message: "Yes" })}</Button>
+        <Button variant={answer === "no" ? "default" : "outline"} shape="pill" size="control" aria-pressed={answer === "no"} disabled={busy} onClick={() => answerWith(false)}>{i18n._({ id: "No", message: "No" })}</Button>
       </div>
     </div>
   );

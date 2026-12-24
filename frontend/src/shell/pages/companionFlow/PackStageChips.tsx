@@ -52,7 +52,7 @@ function talkFailureLine(code: string | null | undefined): string | null {
 }
 
 /** One plain line under the chips for a stage that needs explaining (null when the label says it all). */
-export function chipLine(chip: CompanionPackChip, photoSubject: "yes" | "no" | null = null): string | null {
+export function chipLine(chip: CompanionPackChip, photoSubject: "yes" | "no" | null = null, running = false): string | null {
   if (chip.id === "talking" && chip.state === "working" && !chip.why) return i18n._({ id: "Making it talk, about {seconds} s", message: "Making it talk, about {seconds} s", values: { seconds: TALKING_ESTIMATE_SECONDS } });
   if (chip.state === "failed" && chip.id === "talking") { const line = talkFailureLine(chip.code); if (line) return line; }
   if (chip.state === "failed") {
@@ -67,7 +67,8 @@ export function chipLine(chip: CompanionPackChip, photoSubject: "yes" | "no" | n
   if (chip.why === "needs_yes") return photoSubject === "no" ? null :  i18n._({ id: "Making it talk needs a yes: is this you, or someone who said yes? The picture still idles and nods.", message: "Making it talk needs a yes: is this you, or someone who said yes? The picture still idles and nods." });
   if (chip.why === "waiting_for_you") return i18n._({ id: "Improving is waiting for your answer below.", message: "Improving is waiting for your answer below." });
   if (chip.why === "stack_waiting") return i18n._({ id: "Waiting for the engine to have room. This continues on its own.", message: "Waiting for the engine to have room. This continues on its own." });
-  if (chip.id === "improving" && chip.state === "pending") return i18n._({ id: "Choose Make higher quality to start this step. The idle loop and talking keep working meanwhile.", message: "Choose Make higher quality to start this step. The idle loop and talking keep working meanwhile." });
+  // Only while Make higher quality can be chosen: a running job offers Stop alone.
+  if (chip.id === "improving" && chip.state === "pending" && !running) return i18n._({ id: "Choose Make higher quality to start this step. The idle loop and talking keep working meanwhile.", message: "Choose Make higher quality to start this step. The idle loop and talking keep working meanwhile." });
   return null;
 }
 
@@ -95,7 +96,7 @@ export function PackStageChips({ job, view, onView, onTreat, busy }: { job: Comp
         ))}
       </div>
       {chips.map((chip) => {
-        const line = chipLine(chip, job.photo_subject ?? null);
+        const line = chipLine(chip, job.photo_subject ?? null, job.status === "running");
         return line || (chip.state === "working" && chip.progress !== null) ? (
           <div key={chip.id} className="flex flex-col gap-1">
             {chip.state === "working" && chip.progress !== null ? <Progress mode="determinate" value={chip.progress} label={chipLabel(chip)} /> : null}

@@ -43,7 +43,7 @@ import { instantAssets, isOwnInstantFolder } from "@/lib/companionRig/instantChe
 import { dropIdlePreview, holdIdlePreview, idlePreviewAllowed } from "@/lib/companionRig/idlePreview";
 import { dropAllFindPrefetch, heldFindPrefetch, startFindPrefetch, takeFindPrefetch } from "@/lib/companionRig/findPrefetch";
 import { restFrameOf, INSTANT_ESTIMATE_SECONDS, INSTANT_SECONDS, INSTANT_FPS, REAL_INSTANT_DEPS, makeInstantPack, makeTalkingLayer, type InstantDeps, type InstantRigInputs } from "@/lib/companionRig/instantPack";
-import { findMouthAndEyesWaiting, landmarksFromOps, noMouthFinder, suggestMarks, visionFromRole, type AutoInputDeps, type LandmarkAnswer, type MarkSuggestion } from "@/lib/companionRig/autoInputs";
+import { AUTO_FINDER_BUSY_LINE, AUTO_NO_FACE_LINE, findMouthAndEyesWaiting, landmarksFromOps, noMouthFinder, suggestMarks, visionFromRole, type AutoInputDeps, type LandmarkAnswer, type MarkSuggestion } from "@/lib/companionRig/autoInputs";
 import { stageChips, stateList, type Classification, type SpeechCue, type Treatment } from "@/lib/companionRig/packStages";
 import { LipSyncError, lipSyncProvider, type LipSyncProvider } from "@/lib/companionRig/lipSync";
 import { stackLipSyncProvider, stackTalkingHeadApi, type TalkingHeadApi } from "@/lib/companionRig/stackLipSync";
@@ -852,6 +852,8 @@ async function lookUpInputs(cutout: Buffer, companionId: string, signal?: AbortS
   if (signal?.aborted) return { ok: false, status: 422, error: PACK_NO_STILL_LINE };
   const found = await suggestMarks(cutout, { vision: findDepsOverride ? findDepsOverride.vision : visionFromRole() });
   if (found.status === "bad_picture") return { ok: false, status: 422, error: found.reason };
+  // The face tools could not be reached (restarting, busy, a connection error): that is not an answer of "no face", so the line says the computer is busy.
+  if (found.status === "needs_marking" && face.kind === "down" && found.reason === AUTO_NO_FACE_LINE) return { ok: true, found: { ...found, reason: AUTO_FINDER_BUSY_LINE } };
   return { ok: true, found };
 }
 export async function findPackInputs(input: { actor: PersonRow; companionId: string; stillId: string }): Promise<FindInputsResult> {

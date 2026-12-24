@@ -800,7 +800,7 @@ msgid "{label} animation"
 msgstr "{label} animation"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:236
+#: src/shell/pages/companionFlow/PackSection.tsx:246
 msgid "{label} clip"
 msgstr "{label} clip"
 
@@ -2432,7 +2432,7 @@ msgid "setting.robot.companion.guise.help"
 msgstr "A synth the robot is temporarily taking on."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:195
+#: src/shell/pages/companionFlow/PackSection.tsx:205
 msgid "A talking character is a headshot: the clips show the head to the upper chest, never hands or the body, and your own wording is not used for these clips."
 msgstr "A talking character is a headshot: the clips show the head to the upper chest, never hands or the body, and your own wording is not used for these clips."
 
@@ -3154,7 +3154,7 @@ msgid "setting.news.feeds.teen.does"
 msgstr "Adds feed addresses to the shelf on top of the checked lists."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:272
+#: src/shell/pages/companionFlow/PackSection.tsx:282
 msgid "Adjust the mouth and eyes"
 msgstr "Adjust the mouth and eyes"
 
@@ -4388,7 +4388,7 @@ msgid "Approve & Continue"
 msgstr "Approve & Continue"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:209
+#: src/shell/pages/companionFlow/PackSection.tsx:219
 msgid "Approve a picture on the first screen before making a talking character."
 msgstr "Approve a picture on the first screen before making a talking character."
 
@@ -5719,7 +5719,7 @@ msgid "Buffering"
 msgstr "Buffering"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackStageChips.tsx:92
+#: src/shell/pages/companionFlow/PackStageChips.tsx:93
 msgid "Build stages"
 msgstr "Build stages"
 
@@ -5963,7 +5963,7 @@ msgstr "Can use it now"
 #: src/shell/pages/ChatPage.tsx:1863
 #: src/shell/pages/ChatPage.tsx:1879
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
-#: src/shell/pages/companionFlow/PackSection.tsx:202
+#: src/shell/pages/companionFlow/PackSection.tsx:212
 #: src/shell/pages/CompanionsPage.tsx:198
 #: src/shell/pages/FilesPage.tsx:492
 #: src/shell/pages/MusicSongDetails.tsx:144
@@ -7300,7 +7300,7 @@ msgid "setting.unprompted.dial.help"
 msgstr "Choose how often Home sends messages you did not ask for. Safety messages and reminders you asked for always arrive."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackStageChips.tsx:70
+#: src/shell/pages/companionFlow/PackStageChips.tsx:71
 msgid "Choose Make higher quality to start this step. The idle loop and talking keep working meanwhile."
 msgstr "Choose Make higher quality to start this step. The idle loop and talking keep working meanwhile."
 
@@ -12052,7 +12052,7 @@ msgid "Done today"
 msgstr "Done today"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:276
+#: src/shell/pages/companionFlow/PackSection.tsx:286
 msgid "Done. Your talking character is installed and shows in the chat pane."
 msgstr "Done. Your talking character is installed and shows in the chat pane."
 
@@ -15314,8 +15314,8 @@ msgstr "Hear {value}"
 #: src/apps/settings/PronunciationsEditor.tsx:68
 #: src/apps/settings/PronunciationsEditor.tsx:79
 #: src/apps/settings/VoiceLibraryBrowser.tsx:251
-#: src/shell/pages/companionFlow/PackSection.tsx:59
-#: src/shell/pages/companionFlow/PackSection.tsx:60
+#: src/shell/pages/companionFlow/PackSection.tsx:61
+#: src/shell/pages/companionFlow/PackSection.tsx:62
 msgid "Hear it"
 msgstr "Hear it"
 
@@ -15385,7 +15385,7 @@ msgid "setting.person.voice_print.enrollment.does"
 msgstr "Helps Home tell your voice apart from other voices."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:233
+#: src/shell/pages/companionFlow/PackSection.tsx:243
 msgid "Here are the short clips it will move with. Do they look right?"
 msgstr "Here are the short clips it will move with. Do they look right?"
 
@@ -20662,7 +20662,7 @@ msgid "Looking at this computer…"
 msgstr "Looking at this computer…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:205
+#: src/shell/pages/companionFlow/PackSection.tsx:215
 msgid "Looking for the mouth and eyes..."
 msgstr "Looking for the mouth and eyes..."
 
@@ -20682,7 +20682,7 @@ msgid "Looks after the household: people, settings and what each person can use.
 msgstr "Looks after the household: people, settings and what each person can use."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:240
+#: src/shell/pages/companionFlow/PackSection.tsx:250
 msgid "Looks good, continue"
 msgstr "Looks good, continue"
 
@@ -21198,7 +21198,7 @@ msgid "Make a band"
 msgstr "Make a band"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:194
+#: src/shell/pages/companionFlow/PackSection.tsx:204
 msgid "Make a character that moves its mouth and face when it talks. It starts from your approved picture, shown above. Preview makes a quick version in seconds; Make higher quality then replaces it with the full set."
 msgstr "Make a character that moves its mouth and face when it talks. It starts from your approved picture, shown above. Preview makes a quick version in seconds; Make higher quality then replaces it with the full set."
 
@@ -21364,7 +21364,7 @@ msgid "Make from a picture"
 msgstr "Make from a picture"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:270
+#: src/shell/pages/companionFlow/PackSection.tsx:280
 msgid "Make higher quality"
 msgstr "Make higher quality"
 
@@ -21379,7 +21379,7 @@ msgid "Make it"
 msgstr "Make it"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:241
+#: src/shell/pages/companionFlow/PackSection.tsx:251
 msgid "Make it again"
 msgstr "Make it again"
 
@@ -21545,17 +21545,17 @@ msgstr "Making a picture"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/PackSection.tsx:23
-#: src/shell/pages/companionFlow/PackSection.tsx:214
+#: src/shell/pages/companionFlow/PackSection.tsx:224
 msgid "Making a quick preview"
 msgstr "Making a quick preview"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:68
+#: src/shell/pages/companionFlow/PackSection.tsx:78
 msgid "Making a quick preview, about {seconds, plural, one {# second} other {# seconds}} left"
 msgstr "Making a quick preview, about {seconds, plural, one {# second} other {# seconds}} left"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:69
+#: src/shell/pages/companionFlow/PackSection.tsx:79
 msgid "Making a quick preview, nearly done"
 msgstr "Making a quick preview, nearly done"
 
@@ -24960,7 +24960,7 @@ msgid "Not working"
 msgstr "Not working"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:251
+#: src/shell/pages/companionFlow/PackSection.tsx:261
 msgid "Not yet"
 msgstr "Not yet"
 
@@ -28299,6 +28299,11 @@ msgid "setting.ease.word_help.help"
 msgstr "Press a word to see what it means in plain words. \"Preset\" follows your ease of use choice."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/PackSection.tsx:63
+msgid "Press Hear it to see its mouth follow a spoken line."
+msgstr "Press Hear it to see its mouth follow a spoken line."
+
+#. js-lingui-explicit-id
 #: src/apps/notes/NotesPage.tsx:114
 msgid "Press Save to try again; your text is still here."
 msgstr "Press Save to try again; your text is still here."
@@ -28323,13 +28328,13 @@ msgstr "Pretend the next Tailscale step is done"
 #: src/shell/library/TranscriptFindReplace.tsx:107
 #: src/shell/pages/companionFlow/AnimateStep.tsx:134
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:231
-#: src/shell/pages/companionFlow/PackSection.tsx:208
+#: src/shell/pages/companionFlow/PackSection.tsx:218
 #: src/shell/pages/settings/ClockCardRenderer.tsx:20
 msgid "Preview"
 msgstr "Preview"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:271
+#: src/shell/pages/companionFlow/PackSection.tsx:281
 msgid "Preview again"
 msgstr "Preview again"
 
@@ -28350,8 +28355,8 @@ msgid "Preview version"
 msgstr "Preview version"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:187
-#: src/shell/pages/companionFlow/PackSection.tsx:187
+#: src/shell/pages/companionFlow/PackSection.tsx:197
+#: src/shell/pages/companionFlow/PackSection.tsx:197
 msgid "Preview, checking"
 msgstr "Preview, checking"
 
@@ -33485,7 +33490,7 @@ msgid "Skills you write"
 msgstr "Skills you write"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:202
+#: src/shell/pages/companionFlow/PackSection.tsx:212
 #: src/shell/pages/dashboard/GettingStarted.tsx:32
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:17
 msgid "Skip"
@@ -35017,8 +35022,8 @@ msgstr "Stone"
 #: src/shell/pages/companionFlow/AnimateStep.tsx:167
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:338
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:231
-#: src/shell/pages/companionFlow/PackSection.tsx:219
 #: src/shell/pages/companionFlow/PackSection.tsx:229
+#: src/shell/pages/companionFlow/PackSection.tsx:239
 #: src/shell/pages/CompanionsPage.tsx:442
 #: src/shell/pages/EnginesPage.tsx:192
 #: src/shell/pages/musicSongStatus.tsx:43
@@ -35681,7 +35686,7 @@ msgid "Talk to {name}..."
 msgstr "Talk to {name}..."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:193
+#: src/shell/pages/companionFlow/PackSection.tsx:203
 msgid "Talking character"
 msgstr "Talking character"
 
@@ -36342,7 +36347,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:281
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:309
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:95
-#: src/shell/pages/companionFlow/PackSection.tsx:196
+#: src/shell/pages/companionFlow/PackSection.tsx:206
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:34
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:52
 #: src/shell/pages/companionFlow/TryItChat.tsx:40
@@ -36903,7 +36908,7 @@ msgid "The apply did not go through. Check the session is still running, then tr
 msgstr "The apply did not go through. Check the session is still running, then try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:200
+#: src/shell/pages/companionFlow/PackSection.tsx:210
 msgid "The approved picture, to mark the mouth and eyes on"
 msgstr "The approved picture, to mark the mouth and eyes on"
 
@@ -37183,8 +37188,8 @@ msgid "The files, changes and activity of the workspace attached to this chat."
 msgstr "The files, changes and activity of the workspace attached to this chat."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:248
-#: src/shell/pages/companionFlow/PackSection.tsx:268
+#: src/shell/pages/companionFlow/PackSection.tsx:258
+#: src/shell/pages/companionFlow/PackSection.tsx:278
 msgid "The finished character could not be shown yet. Wait a moment and reload this page."
 msgstr "The finished character could not be shown yet. Wait a moment and reload this page."
 
@@ -38112,12 +38117,12 @@ msgid "setting.synths.real_people_allowed.help"
 msgstr "The synths based on real people that a parent said yes to for this person. A yes is added when a parent allows an ask; it can be removed here."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:176
+#: src/shell/pages/companionFlow/PackSection.tsx:186
 msgid "The talking character could not be made. Try again."
 msgstr "The talking character could not be made. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:57
+#: src/shell/pages/companionFlow/PackSection.tsx:59
 msgid "The talking clip"
 msgstr "The talking clip"
 
@@ -39551,22 +39556,22 @@ msgid "Travel guides."
 msgstr "Travel guides."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackStageChips.tsx:110
+#: src/shell/pages/companionFlow/PackStageChips.tsx:111
 msgid "Treat as a drawn character"
 msgstr "Treat as a drawn character"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackStageChips.tsx:110
+#: src/shell/pages/companionFlow/PackStageChips.tsx:111
 msgid "Treat as a photo of a person"
 msgstr "Treat as a photo of a person"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackStageChips.tsx:79
+#: src/shell/pages/companionFlow/PackStageChips.tsx:80
 msgid "Treated as a drawn character: it speaks with drawn mouth shapes."
 msgstr "Treated as a drawn character: it speaks with drawn mouth shapes."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackStageChips.tsx:78
+#: src/shell/pages/companionFlow/PackStageChips.tsx:79
 msgid "Treated as a photo of a person: it breathes, blinks and nods while it speaks."
 msgstr "Treated as a photo of a person: it breathes, blinks and nods while it speaks."
 
@@ -39654,7 +39659,7 @@ msgstr "Try a phrase"
 #: src/shell/pages/companionFlow/AnimateStep.tsx:152
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:310
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:349
-#: src/shell/pages/companionFlow/PackSection.tsx:260
+#: src/shell/pages/companionFlow/PackSection.tsx:270
 #: src/shell/pages/dashboard/ArrangeHome.tsx:94
 #: src/shell/pages/EnginesPage.tsx:138
 #: src/shell/pages/FamilyPage.tsx:49
@@ -40830,7 +40835,7 @@ msgid "Use these keys while Music is active and focus is outside a text field."
 msgstr "Use these keys while Music is active and focus is outside a text field."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:250
+#: src/shell/pages/companionFlow/PackSection.tsx:260
 msgid "Use this character"
 msgstr "Use this character"
 
@@ -44111,12 +44116,12 @@ msgid "api.error.upload_profile_gone"
 msgstr "Your profile is no longer available. Sign in again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:264
-msgid "Your quick preview is ready and installed. Watch it move, and press Hear it to see its mouth follow a spoken line."
-msgstr "Your quick preview is ready and installed. Watch it move, and press Hear it to see its mouth follow a spoken line."
+#: src/shell/pages/companionFlow/PackSection.tsx:274
+msgid "Your quick preview is ready and installed. Watch it move."
+msgstr "Your quick preview is ready and installed. Watch it move."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:259
+#: src/shell/pages/companionFlow/PackSection.tsx:269
 msgid "Your quick preview is still installed and works in the chat pane."
 msgstr "Your quick preview is still installed and works in the chat pane."
 
@@ -44275,7 +44280,7 @@ msgid "Your takes"
 msgstr "Your takes"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/PackSection.tsx:246
+#: src/shell/pages/companionFlow/PackSection.tsx:256
 msgid "Your talking character is ready. Watch it move, then decide."
 msgstr "Your talking character is ready. Watch it move, then decide."
 

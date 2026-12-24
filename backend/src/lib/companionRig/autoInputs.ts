@@ -18,6 +18,8 @@ export type AutoInputsResult =
   | { ok: false; reason: string; code: AutoInputFailure; transient: boolean };
 
 export const AUTO_NO_FACE_LINE = "No face was found in this picture. Mark the mouth and eyes by hand, or choose a picture where the face is clear.";
+/** Shown instead of AUTO_NO_FACE_LINE when the face tools could not be reached: no one answered, so nothing says the face is missing. */
+export const AUTO_FINDER_BUSY_LINE = "The computer is busy or restarting, try again in a minute. You can also mark the mouth and eyes by hand.";
 export const AUTO_AMBIGUOUS_LINE = "The mouth and eyes could not be found for certain. Mark them by hand to continue.";
 export const AUTO_UNAVAILABLE_LINE = "The picture reader is busy or not ready. This will continue on its own.";
 export const AUTO_BAD_PICTURE_LINE = "The cutout picture could not be read. Choose the picture again.";
