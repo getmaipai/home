@@ -4,6 +4,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, statSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { checkRobotVenv } from "./robotVenv";
 import { spawnRobotProc, killRobotProc } from "./robotGuard";
 
 const MAIN = `${process.env.HOME}/Developer/github.com/getmaipai/reachy-mini`;
@@ -37,6 +38,7 @@ export class RobotProcess {
     writeFileSync(micWav, opts.mic);
     for (const f of ["poses.jsonl", "queued.jsonl", "speaker.raw"]) writeFileSync(join(robot.dir, f), "");
     const accept = `${REACHY}/agent/tests/accept`;
+    await checkRobotVenv(PYTHON, `${accept}/hw:${REACHY}/agent`);
     robot.daemon = spawnRobotProc([PYTHON, "-u", `${accept}/daemon_main.py`], { stdout: "pipe", stderr: "ignore", env: { ...process.env, ACCEPT_DOA_ANGLE: String(opts.doaAngle ?? Math.PI / 2), ACCEPT_DOA_FILE: join(robot.dir, "doa.json"), ACCEPT_FACE_FILE: join(robot.dir, "face.json"), ACCEPT_POSE_LOG: join(robot.dir, "poses.jsonl"), ACCEPT_SPEECH_DETECTED: opts.speechAtStart ? "1" : "0" } });
     const reader = (robot.daemon.stdout as ReadableStream<Uint8Array>).getReader();
     const first = await reader.read();
