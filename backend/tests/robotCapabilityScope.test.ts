@@ -18,9 +18,9 @@ const backfill = readFileSync(join(import.meta.dir, "../src/db/migrations/0270_r
 beforeEach(resetDb);
 
 describe("robot capability scope", () => {
-  test("all 28 StackChan example routes remain reachable with its migrated capabilities", () => {
+  test("every StackChan route in the spec vocabulary (28 at first, more as the spec grows) is reachable with its migrated capabilities", () => {
     const capabilities = ["mic", "speaker", "screen", "camera"];
-    expect(network.routes).toHaveLength(28);
+    expect(network.routes.length).toBeGreaterThanOrEqual(28);
     for (const route of network.routes) {
       const path = route.path.replace(/\/\?$/, "").replace(/\/$/, "").replace(/\(\?:\/app\.bin\)\?/, "").replace(/\[A-Za-z0-9_-\]\{1,64\}/, "survey-1").replace("(frame|finish)", "frame");
       expect(robotSessionMayReach(route.method, path, capabilities), `${route.method} ${route.path}`).toBe(true);

@@ -243,6 +243,19 @@ import { describePictureBytes } from "@/lib/chatPictures";
 import { callConnectorTool, approvedConnectorTools } from "@/lib/mcp/registry";
 import { markConversationTaint } from "@/lib/accounts/taintConversation";
 
+// These packages accept free-form expressions. Their write calls have no action at all; when an action is present, only the
+// manifest-backed write actions count (list/read actions must remain repeatable).
+const REMINDER_TIMER_WRITE_ACTIONS: Record<string, ReadonlySet<string>> = {
+  remind: new Set(["add_items", "create_reminder", "edit_reminder", "complete_reminder", "cancel_reminder", "create_list", "rename_list", "delete_list", "remove_items", "check_items", "uncheck_items", "edit_item", "move_items", "copy_list", "reorder", "clear_done"]), // rule: tool.repeated_write_refused (TRUTH-04)
+  timer: new Set(["set_alarm", "edit_alarm", "enable_alarm", "disable_alarm", "skip_next_alarm", "cancel_alarm", "delete_alarm"]), // rule: tool.repeated_write_refused (TRUTH-04)
+};
+function isReminderOrTimerWriteCall(tool: string, args: Record<string, unknown>): boolean {
+  const allowed = tool === "remind" || tool === "timer" ? REMINDER_TIMER_WRITE_ACTIONS[tool] : undefined;
+  if (allowed === undefined) return false;
+  const action = args.action;
+  return action === undefined ? typeof args.expression === "string" && args.expression.length > 0 : typeof action === "string" && allowed.has(action);
+}
+
 const TOOL_PARALLEL_MAX = 4;
 
 export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal) => {
@@ -267,6 +280,9 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     };
   }
   const allOutcomes: ToolExecutionOutcome[] = [];
+  // Outcomes of finished proposals, in finishing order; the round joins them into allOutcomes only after every group ran, so the
+  // repeated-write check reads this list to see a write that ran just before it in the same round (TRUTH-06).
+  const finishedOutcomes: ToolExecutionOutcome[] = [];
   let impressionUsed = false;
   const allEvents: ToolStreamEvent[] = [];
   // RESEARCH-EMPTY-01: research searches of this round that returned no rows or failed, with what they ran on.
@@ -313,21 +329,8 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     // Reads and failed attempts remain eligible, and args are compared as
     // structured values rather than by their serialized key order.
     const writeArgs = modelFacingArgs(tool, proposal.request.args);
-    const writeCallArgs = proposal.request.args;
-    const action = writeCallArgs.action;
-    // These packages accept free-form expressions. Their write calls have
-    // no action at all; when an action is present, only the manifest-backed
-    // write actions count (list/read actions must remain repeatable).
-    const writeActions: Record<string, ReadonlySet<string>> = {
-      remind: new Set(["add_items", "create_reminder", "edit_reminder", "complete_reminder", "cancel_reminder", "create_list", "rename_list", "delete_list", "remove_items", "check_items", "uncheck_items", "edit_item", "move_items", "copy_list", "reorder", "clear_done"]), // rule: tool.repeated_write_refused (TRUTH-04)
-      timer: new Set(["set_alarm", "edit_alarm", "enable_alarm", "disable_alarm", "skip_next_alarm", "cancel_alarm", "delete_alarm"]), // rule: tool.repeated_write_refused (TRUTH-04)
-    };
-    const allowedWriteActions = tool === "remind" || tool === "timer" ? writeActions[tool] : undefined;
-    const isReminderOrTimerWrite = allowedWriteActions !== undefined &&
-      (action === undefined
-        ? typeof writeCallArgs.expression === "string" && writeCallArgs.expression.length > 0
-        : typeof action === "string" && allowedWriteActions.has(action));
-    if (isReminderOrTimerWrite && [...(state.outcomes ?? []), ...allOutcomes, ...(outcomes ?? [])].some((prior) =>
+    const isReminderOrTimerWrite = isReminderOrTimerWriteCall(tool, proposal.request.args);
+    if (isReminderOrTimerWrite && [...(state.outcomes ?? []), ...allOutcomes, ...finishedOutcomes, ...(outcomes ?? [])].some((prior) =>
       prior.status === "succeeded" && prior.packageId === tool && sameStructuredValue(modelFacingArgs(prior.packageId, prior.args ?? {}), writeArgs))) {
       const outcome = outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args: proposal.request.args, durationMs: 0, result: { reply: { text: "This identical action was already done earlier in this turn." }, actions: [] } });
       outcomes.push(outcome);
@@ -1071,9 +1074,9 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     }
   };
   // Read-only calls of one model turn run together (at most TOOL_PARALLEL_MAX); anything that changes something runs alone, in
-  // order. A tool with no read-only declaration is a side-effecting proposal. A search inside a research run stays serial: its
+  // order. A reminder, list or timer write also runs alone, so the repeated-write check sees the write before it (TRUTH-06). A tool with no read-only declaration is a side-effecting proposal. A search inside a research run stays serial: its
   // page budget and repeat check read the searches before it.
-  const runsAlone = (p: ActionProposal) => p.kind !== "read_only" || (researchRun !== undefined && p.request.tool === "websearch");
+  const runsAlone = (p: ActionProposal) => p.kind !== "read_only" || isReminderOrTimerWriteCall(p.request.tool, p.request.args) || (researchRun !== undefined && p.request.tool === "websearch");
   const isolate = input.proposals.length > 1;
   const parts = await runInGroups(
     input.proposals,
@@ -1090,6 +1093,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
         part.outcomes.push(outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", ...(proposal.redactArgs === true ? {} : { args: proposal.request.args }), errorCode: "tool_threw", durationMs: 0, failureKind: "unavailable" }));
         part.events.push({ t: "tool_error", call_id: callId, package_id: tool, error: "unavailable" });
       }
+      finishedOutcomes.push(...part.outcomes);
       return part;
     },
     TOOL_PARALLEL_MAX,
