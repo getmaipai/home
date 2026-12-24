@@ -1443,7 +1443,7 @@ msgid "{name}, {role} · checked just now"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:296
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:301
 #, needs-review
 msgid "{name}, preview"
 msgstr "{name}, vista previa"
@@ -2318,7 +2318,7 @@ msgid "setting.tours.autostart.enabled.help"
 msgstr "Una guía se abre en la primera visita a una página si está activada. Ayuda puede abrir Show me around en cualquier momento."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:235
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:238
 msgid "A household member"
 msgstr ""
 
@@ -2557,7 +2557,7 @@ msgid "A read-only notes folder keeps its notes as they are. Nobody can save, ad
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:236
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:239
 msgid "A real person"
 msgstr ""
 
@@ -4820,7 +4820,7 @@ msgid "Approve"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:315
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:326
 #, needs-review
 msgid "Approve & Continue"
 msgstr "Aprobar y continuar"
@@ -5666,10 +5666,10 @@ msgid "Bark settings saved."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:231
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:231
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:239
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:269
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:234
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:234
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:242
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:272
 msgid "Based on"
 msgstr ""
 
@@ -6879,7 +6879,7 @@ msgid "Change robot password"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:309
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:316
 #, needs-review
 msgid "Change the description or style and generate again until you're happy with your character."
 msgstr "Cambia la descripción o el estilo. Genera de nuevo hasta que te guste tu personaje."
@@ -7023,14 +7023,14 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:48
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:264
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:267
 #, needs-review
 msgid "Character"
 msgstr "Personaje"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:252
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:253
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:255
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:256
 #, needs-review
 msgid "Character name"
 msgstr "Nombre del personaje"
@@ -7042,7 +7042,7 @@ msgid "Character position. Drag the character or use the arrow keys to move it, 
 msgstr "Posición del personaje. Arrastra al personaje o usa las flechas para moverlo. Usa la rueda del ratón o las teclas de más y menos para hacer zoom."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:293
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:296
 #, needs-review
 msgid "Character Preview"
 msgstr "Vista previa del personaje"
@@ -7573,6 +7573,16 @@ msgid "Checking your computers"
 msgstr "Comprobando tus ordenadores"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:319
+msgid "Checking your photo. Approve & Continue turns on when the check passes."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:310
+msgid "Checking your photo..."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/StatusPage.tsx:101
 #, needs-review
 msgid "Checking..."
@@ -7802,7 +7812,7 @@ msgid "Choose a name for this list."
 msgstr "Elige un nombre para esta lista."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:241
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:244
 msgid "Choose a person"
 msgstr ""
 
@@ -7843,7 +7853,7 @@ msgid "Choose a start and end time."
 msgstr "Elige la hora de inicio y fin."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:276
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:279
 #, needs-review
 msgid "Choose a style"
 msgstr "Elige un estilo"
@@ -11851,7 +11861,7 @@ msgid "setting.resources.preset.option_label.custom"
 msgstr "Personalizado"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:282
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:285
 #, needs-review
 msgid "Custom style"
 msgstr "Estilo personalizado"
@@ -12622,7 +12632,7 @@ msgid "Deny"
 msgstr "Denegar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:258
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:261
 #, needs-review
 msgid "Describe"
 msgstr "Describe"
@@ -12657,13 +12667,13 @@ msgid "Describe the changes to this {kind}"
 msgstr "Describe los cambios para este {kind}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:263
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:266
 #, needs-review
 msgid "Describe the character"
 msgstr "Describe al personaje"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:264
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:267
 #, needs-review
 msgid "Describe the character you want to create..."
 msgstr "Describe el personaje que quieres crear..."
@@ -13467,7 +13477,7 @@ msgid "Drag the boxes onto the mouth and the eyes"
 msgstr "Arrastra los cuadros sobre la boca y los ojos"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:309
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:316
 #, needs-review
 msgid "Drag the character to move it. Use the mouse wheel to zoom. Change the description or style and generate again until you're happy."
 msgstr "Arrastra al personaje para moverlo. Usa la rueda del ratón para hacer zoom. Cambia la descripción o el estilo. Genera de nuevo hasta que te guste."
@@ -14052,7 +14062,7 @@ msgid "Enter a port number between 1 and 65535. It is usually 22."
 msgstr "Introduce un número de puerto entre 1 y 65535. Suele ser el 22."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:270
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:273
 msgid "Enter a real person's name"
 msgstr ""
 
@@ -14062,7 +14072,7 @@ msgid "setting.ui.enter_sends.option_label.off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:253
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:256
 #, needs-review
 msgid "Enter character name"
 msgstr "Introduce el nombre del personaje"
@@ -14911,6 +14921,11 @@ msgid "Fill in at least one thing to change."
 msgstr "Rellena al menos un cambio."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:322
+msgid "Fill in the rest of the body"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/scheduled/PersonalWatchRows.tsx:19
 msgid "Fill in the title, what to check and what to look for."
 msgstr ""
@@ -14928,19 +14943,19 @@ msgid "Filler density"
 msgstr "Cantidad de muletillas"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:305
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:312
 #, needs-review
 msgid "Filling in the parts that were cut off"
 msgstr "Completando las partes recortadas"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:306
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:313
 #, needs-review
 msgid "Filling in the parts that were cut off. This can take a minute."
 msgstr "Completando las partes recortadas. Esto puede tardar un minuto."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:313
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:324
 #, needs-review
 msgid "Filling in the parts that were cut off..."
 msgstr "Completando las partes recortadas..."
@@ -16104,8 +16119,8 @@ msgid "Generate and review your animations"
 msgstr "Genera y revisa tus animaciones"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:265
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:286
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:268
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:289
 #, needs-review
 msgid "Generate Character"
 msgstr "Generar personaje"
@@ -16361,34 +16376,16 @@ msgid "Getting your character ready"
 msgstr "Preparando a tu personaje"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:315
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:326
 #, needs-review
 msgid "Getting your character ready..."
 msgstr "Preparando tu personaje..."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:299
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:304
 #, needs-review
 msgid "Getting your character started"
 msgstr "Iniciando tu personaje"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:305
-#, needs-review
-msgid "Getting your photo ready"
-msgstr "Preparando tu foto"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:306
-#, needs-review
-msgid "Getting your photo ready. This can take up to a minute."
-msgstr "Preparando tu foto. Esto puede tardar hasta un minuto."
-
-#. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:312
-#, needs-review
-msgid "Getting your photo ready..."
-msgstr "Preparando tu foto..."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2417
@@ -18281,7 +18278,7 @@ msgid "Household commands"
 msgstr "Comandos del hogar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:239
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:242
 msgid "Household member"
 msgstr ""
 
@@ -22445,7 +22442,7 @@ msgid "Loading the song"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:281
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:284
 #, needs-review
 msgid "Loading the styles"
 msgstr "Cargando los estilos"
@@ -23796,15 +23793,15 @@ msgid "Making transcript…"
 msgstr "Creando transcripción…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:302
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:303
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:307
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:308
 #, needs-review
 msgid "Making your character"
 msgstr "Creando tu personaje"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:265
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:286
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:268
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:289
 #, needs-review
 msgid "Making your character..."
 msgstr "Creando tu personaje..."
@@ -26969,7 +26966,7 @@ msgstr "No. Todo lo que le dices a MaiPai, todo lo que recuerda y todas las pers
 
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerCells.tsx:38
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:234
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:237
 msgid "Nobody"
 msgstr ""
 
@@ -30033,7 +30030,7 @@ msgid "Phone"
 msgstr "Teléfono"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:268
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:271
 #, needs-review
 msgid "Photo"
 msgstr "Foto"
@@ -30581,7 +30578,7 @@ msgid "Places the robot knows"
 msgstr "Lugares que conoce el robot"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:311
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:318
 #, needs-review
 msgid "Placing your character..."
 msgstr "Colocando tu personaje..."
@@ -31856,7 +31853,7 @@ msgid "Real lip sync for a photo of a person is not available yet. It nods gentl
 msgstr "La sincronía labial real para la foto de una persona aún no está disponible. Asiente suavemente mientras habla."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:270
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:273
 msgid "Real person name"
 msgstr ""
 
@@ -38042,8 +38039,8 @@ msgid "setting.tours.autostart.enabled.label"
 msgstr "Iniciar recorridos automáticamente"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:256
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:257
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:259
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:260
 #, needs-review
 msgid "Start with"
 msgstr "Empezar con"
@@ -38374,7 +38371,7 @@ msgstr "Piedra"
 #: src/shell/pages/ActivityPage.tsx:254
 #: src/shell/pages/companionFlow/AnimateStep.tsx:139
 #: src/shell/pages/companionFlow/AnimateStep.tsx:148
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:310
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:317
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:231
 #: src/shell/pages/companionFlow/PackSection.tsx:199
 #: src/shell/pages/companionFlow/PackSection.tsx:208
@@ -39815,9 +39812,9 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/shell/pages/CompanionAudienceDialog.tsx:62
 #: src/shell/pages/companionFlow/AnimateStep.tsx:132
 #: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:72
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:271
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:290
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:317
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:274
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:293
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:328
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:233
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:236
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:281
@@ -41305,7 +41302,7 @@ msgid "The person may have grown attached to their AI companions. Turn them off 
 msgstr "La persona puede haberse apegado a sus compañías de IA. Apágalas con cuidado. Se conservarán los datos de su compañía y personalidad."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:107
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:108
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:42
 #, needs-review
 msgid "The picture could not be made. Change the description and try again."
@@ -42522,6 +42519,11 @@ msgstr "Anulación del límite de almacenamiento de esta persona (bytes)"
 #, needs-review
 msgid "setting.storage.person_quota_gb.label"
 msgstr "Cuota de almacenamiento de esta persona (GB)"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:321
+msgid "This photo is cut off at the edge. It is drawn in when you approve, or now if you choose."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:54
@@ -43854,7 +43856,7 @@ msgid "Type a name for this person."
 msgstr "Escribe un nombre para esta persona."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:244
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:247
 msgid "Type a name for your character first."
 msgstr ""
 
@@ -43871,7 +43873,7 @@ msgid "Type a style and press Enter. Words only, never lyrics."
 msgstr "Escribe un estilo y pulsa Intro. Solo palabras, nunca letras."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:282
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:285
 #, needs-review
 msgid "Type a style, for example paper cut-out"
 msgstr "Escribe un estilo, por ejemplo recorte de papel"
@@ -43923,7 +43925,7 @@ msgid "Type your answer"
 msgstr "Escribe tu respuesta"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:245
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:248
 msgid "Type your own style first, or pick one of the styles."
 msgstr ""
 
@@ -44462,7 +44464,7 @@ msgid "Upload failed. Choose the file and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:259
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:262
 #, needs-review
 msgid "Upload Photo"
 msgstr "Subir foto"
@@ -47863,13 +47865,13 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/AnimateStep.tsx:78
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:296
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:301
 #, needs-review
 msgid "Your character"
 msgstr "Tu personaje"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:299
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:304
 #, needs-review
 msgid "Your character will appear here"
 msgstr "Tu personaje aparecerá aquí"
@@ -48245,6 +48247,11 @@ msgid "Your password is set."
 msgstr "Tu contraseña está establecida."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:299
+msgid "Your photo, being checked"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/InstallDock.tsx:123
 msgid "Your picture is ready."
 msgstr ""
@@ -48475,7 +48482,7 @@ msgid "setting.notifications.telegram.chat_id.label"
 msgstr "Tu id de chat de Telegram"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:272
+#: src/shell/pages/companionFlow/CreateCharacterStep.tsx:275
 #, needs-review
 msgid "Your upload"
 msgstr "Tu carga"

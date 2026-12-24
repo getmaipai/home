@@ -81,6 +81,9 @@ export const PACK_NO_TALK_FRAMES_LINE = "Making a talking pack needs the face to
 export const PACK_CHECK_CLOSED_LINE = "The safety check could not look at a picture, so the pack was stopped and nothing was kept. Try again when the picture check is ready.";
 /** The quick preview asks again after 3 s, 6 s, 12 s, then every 15 s (a look the Stack did not answer is usually a model busy for a moment), until the same ten minutes as every other Stack wait. */
 const INSTANT_CHECK_BACKOFF_S = [3, 6, 12, 15] as const;
+/** The most the quick preview waits for a picture check the busy computer has not answered, in seconds. */
+export const INSTANT_CHECK_BUDGET_S = 45;
+export const PACK_PICTURE_CHECK_TIMEOUT_LINE = "We could not check this picture. Try again in a minute.";
 export const PACK_PICTURE_CHECK_WAITING_LINE = "The picture check is waiting for the computer to catch up. The preview shows as soon as it passes.";
 export const PACK_STACK_MAKING_ROOM_LINE = "The Stack is making room. This will continue on its own.";
 export const PACK_STACK_PAUSED_LONG_LINE = "The Stack stayed busy making room for too long. Your finished steps and clips were kept. Choose Try again to continue from this step.";
@@ -694,8 +697,12 @@ async function guard(ctx: Ctx, assets: FinishedAsset[], kind: CheckedKind, optio
         if (keep && result.unavailable && !result.definite) throw Object.assign(new ClosedError(PACK_CHECK_KEPT_LINE), { reasons: [PACK_CHECK_KEPT_LINE], keep: true });
         throw Object.assign(new ClosedError(result.reasons.join(" ")), { reasons: result.reasons.length ? result.reasons : [PACK_CHECK_CLOSED_LINE] });
       }
-      if (waited >= PACK_PAUSE_BUDGET_S) throw Object.assign(new PausedError(PACK_STACK_PAUSED_LONG_LINE), { reasons: [PACK_STACK_PAUSED_LONG_LINE] });
-      const ladder = options?.waitUnanswered === true ? INSTANT_CHECK_BACKOFF_S : PACK_PAUSE_BACKOFF_S, delay = Math.min(ladder[Math.min(step++, ladder.length - 1)]!, PACK_PAUSE_BUDGET_S - waited);
+      const quick = options?.waitUnanswered === true, budget = quick ? INSTANT_CHECK_BUDGET_S : PACK_PAUSE_BUDGET_S;
+      if (waited >= budget) {
+        if (quick) throw Object.assign(new ClosedError(PACK_PICTURE_CHECK_TIMEOUT_LINE), { reasons: [PACK_PICTURE_CHECK_TIMEOUT_LINE] });
+        throw Object.assign(new PausedError(PACK_STACK_PAUSED_LONG_LINE), { reasons: [PACK_STACK_PAUSED_LONG_LINE] });
+      }
+      const ladder = quick ? INSTANT_CHECK_BACKOFF_S : PACK_PAUSE_BACKOFF_S, delay = Math.min(ladder[Math.min(step++, ladder.length - 1)]!, budget - waited);
       markStage(ctx, "waiting", [options?.waitUnanswered === true ? PACK_PICTURE_CHECK_WAITING_LINE : PACK_STACK_MAKING_ROOM_LINE]);
       await pauseSleep(delay * 1000, ctx.run.controller.signal); waited += delay;
     }

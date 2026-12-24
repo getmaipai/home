@@ -17,7 +17,7 @@ import { resetDb } from "./reset-db";
 import sharp from "sharp";
 import { __setPicturesFetchForTests } from "@/lib/pictures/stack";
 import { __setPictureStatusForTests, readyStatusForTests } from "@/lib/pictures/ready";
-import { __clearCompanionLookJobsForTests } from "@/lib/companionLookJobs";
+import { __clearCompanionLookJobsForTests, __setLookPollWaitForTests } from "@/lib/companionLookJobs";
 import { __setCharacterPictureCapabilityForTests } from "@/lib/companionLook";
 import { portraitPath } from "@/lib/companionPortrait";
 import { addTake, takePath, saveStates, readStates, bestTake, __resetCompanionStatesForTests, keyframePath, writeKeyframe } from "@/lib/companionStates";
@@ -1267,6 +1267,29 @@ describe("household companion routes", () => {
     expect(prepared.status).toBe(201);
     const { id: preparedId } = await prepared.json() as { id: string };
     expect(readLook(made.value.id).versions.find((version) => version.id === preparedId)?.clipped).toEqual(["bottom", "left"]);
+  });
+
+  test("a poll never waits on a slow safety check: it answers Checking the picture in bounded time, then done", async () => {
+    const adult = addPerson("slowcheck-author", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "Slow check fixture" }, { display_name: "Author", person_id: "slowcheck-author" }); if (!made.ok) throw new Error(made.error);
+    const sourcePng = await clippedPng("bottom"), returned = await transparentPng(); __setPictureStatusForTests(readyStatusForTests());
+    __setAgeCheckRunnerForTests(async (images) => { await new Promise((resolve) => setTimeout(resolve, 500)); return images.map(() => AGE_OK); });
+    __setLookPollWaitForTests(60);
+    try {
+      __setPicturesFetchForTests((async (input, init) => {
+        const url = String(input);
+        if (url.endsWith("/v1/images/edits") && init?.method === "POST") return Response.json({ job: "slow-job" }, { status: 202 });
+        if (url.endsWith("/slow-job")) return Response.json({ job: "slow-job", state: "done", progress: 1, data: [] });
+        if (url.endsWith("/slow-job/0.png")) return new Response(returned, { headers: { "content-type": "image/png" } });
+        return new Response("Not found", { status: 404 });
+      }) as typeof fetch);
+      const source = addVersion(made.value.id, sourcePng, { source: "upload", label: "Cut picture", width: 1024, height: 1024, from: null, style: "keep", clipped: ["bottom"] });
+      const started = await request(`companions/${made.value.id}/look/complete`, adult, "POST", { version_id: source.id }); expect(started.status).toBe(202);
+      const job = (await started.json() as { job: string }).job, begun = Date.now();
+      const first = await (await request(`companions/${made.value.id}/look/jobs/${job}`, adult)).json() as { state: string; label: string };
+      expect(Date.now() - begun).toBeLessThan(450); expect(first.state).toBe("running"); expect(first.label).toBe("Checking the picture");
+      let last = first; for (let attempt = 0; attempt < 40 && last.state !== "done"; attempt++) { last = await (await request(`companions/${made.value.id}/look/jobs/${job}`, adult)).json() as { state: string; label: string }; await new Promise((resolve) => setTimeout(resolve, 50)); }
+      expect(last.state).toBe("done");
+    } finally { __setLookPollWaitForTests(null); }
   });
 
   test("complete sends the clipped picture on a neutral backdrop and stores a normalized edit", async () => {

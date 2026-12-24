@@ -10,6 +10,7 @@ import { PromptBar } from "@maipai/ui/src/elements/prompt-bar";
 import { ComposerChipPopover, type ComposerChipData } from "@maipai/ui/src/elements/composer-parts";
 import { GenerationStage } from "@maipai/ui/src/elements/generation-stage";
 import { Progress } from "@maipai/ui/src/primitives/Progress";
+import { Chip } from "@maipai/ui/src/primitives/Chip";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api, ApiError, type CompanionLook, type CompanionLookJob } from "@/lib/api";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
@@ -116,8 +117,10 @@ export function CreateCharacterStep({ creating, companionId, initialName, onDraf
   const ready = name.trim().length > 0 && (mode === "describe" ? description.trim().length > 0 : file !== null) && (!customSelected || customStyle.trim().length > 0);
   const canGenerate = ready && !locked && !making.disabled && (look?.can_generate ?? true);
 
-  // A picture that is cut off at an edge has the missing parts drawn in, once, without asking.
-  useFillCutOff(picture, { skip: locked || making.disabled || (picture?.id === look?.rest && look?.sheet != null), fill: () => void complete() });
+  // A kept photo is never drawn on by itself: the body is filled in at Approve & Continue, or when the person asks.
+  const keptPhoto = mode === "upload" && style === "keep";
+  // A picture that is cut off at an edge has the missing parts drawn in, once, without asking (not a kept photo).
+  useFillCutOff(picture, { skip: keptPhoto || locked || making.disabled || (picture?.id === look?.rest && look?.sheet != null), fill: () => void complete() });
   /** A new picture (made, uploaded or reopened) starts centred; any pending move for the old one is dropped. */
   function choose(id: string) {
     if (placing.current.timer) { clearTimeout(placing.current.timer); placing.current.timer = null; }
@@ -291,8 +294,10 @@ export function CreateCharacterStep({ creating, companionId, initialName, onDraf
         </div>
       </div>
       <DialogSection title={i18n._({ id: "Character Preview", message: "Character Preview" })}>
-        <GenerationStage generating={generating || preparingPhoto || busyKind === "complete"} shape="panel" frame="strong" transparency="checker" aspectRatio="1 / 1">
-          {picture
+        <GenerationStage generating={generating || busyKind === "complete"} shape="panel" frame="strong" transparency="checker" aspectRatio="1 / 1">
+          {preparingPhoto && thumb
+            ? <img src={thumb} alt={i18n._({ id: "Your photo, being checked", message: "Your photo, being checked" })} draggable={false} className="absolute inset-0 size-full object-contain" />
+            : picture
             ? <DraggablePicture src={picture.url} alt={i18n._({ id: "{name}, preview", message: "{name}, preview", values: { name: name.trim() || i18n._({ id: "Your character", message: "Your character" }) } })} frame={frame} baked={baked} disabled={placeLocked} onFrameChange={place} />
             : <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground">
               <User className="size-12" aria-hidden="true" />
@@ -301,15 +306,21 @@ export function CreateCharacterStep({ creating, companionId, initialName, onDraf
           {generating ? <div className="absolute inset-x-4 bottom-4 flex flex-col gap-2 rounded-2xl bg-background/90 p-3">
             <p className="text-center text-sm text-foreground">{job?.label ?? i18n._({ id: "Making your character", message: "Making your character" })}</p>
             <Progress mode="determinate" value={job?.percent ?? 0} label={job?.label ?? i18n._({ id: "Making your character", message: "Making your character" })} />
-          </div> : preparingPhoto || busyKind === "complete" ? <div className="absolute inset-x-4 bottom-4 flex items-center justify-center gap-2 rounded-2xl bg-background/90 p-3">
-            <Progress mode="spinner" label={preparingPhoto ? i18n._({ id: "Getting your photo ready", message: "Getting your photo ready" }) : i18n._({ id: "Filling in the parts that were cut off", message: "Filling in the parts that were cut off" })} />
-            <p className="text-sm text-foreground">{preparingPhoto ? i18n._({ id: "Getting your photo ready. This can take up to a minute.", message: "Getting your photo ready. This can take up to a minute." }) : i18n._({ id: "Filling in the parts that were cut off. This can take a minute.", message: "Filling in the parts that were cut off. This can take a minute." })}</p>
+          </div> : preparingPhoto ? <div className="absolute inset-x-4 bottom-4 flex items-center justify-center">
+            <Chip tone="outline">{i18n._({ id: "Checking your photo...", message: "Checking your photo..." })}</Chip>
+          </div> : busyKind === "complete" ? <div className="absolute inset-x-4 bottom-4 flex items-center justify-center gap-2 rounded-2xl bg-background/90 p-3">
+            <Progress mode="spinner" label={i18n._({ id: "Filling in the parts that were cut off", message: "Filling in the parts that were cut off" })} />
+            <p className="text-sm text-foreground">{i18n._({ id: "Filling in the parts that were cut off. This can take a minute.", message: "Filling in the parts that were cut off. This can take a minute." })}</p>
           </div> : null}
         </GenerationStage>
         <p className="text-sm text-muted-foreground">{picture ? i18n._({ id: "Drag the character to move it. Use the mouse wheel to zoom. Change the description or style and generate again until you're happy.", message: "Drag the character to move it. Use the mouse wheel to zoom. Change the description or style and generate again until you're happy." }) : i18n._({ id: "Change the description or style and generate again until you're happy with your character.", message: "Change the description or style and generate again until you're happy with your character." })}</p>
         {generating ? <Button variant="outline" shape="pill" onClick={() => void stop()}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null}
         {busyKind === "prepare" ? <p role="status" className="text-sm text-muted-foreground">{i18n._({ id: "Placing your character...", message: "Placing your character..." })}</p> : null}
-        {preparingPhoto ? <p role="status" className="text-sm text-muted-foreground">{i18n._({ id: "Getting your photo ready...", message: "Getting your photo ready..." })}</p> : null}
+        {preparingPhoto ? <p role="status" className="text-caption text-muted-foreground">{i18n._({ id: "Checking your photo. Approve & Continue turns on when the check passes.", message: "Checking your photo. Approve & Continue turns on when the check passes." })}</p> : null}
+        {keptPhoto && picture?.clipped?.length && !locked ? <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-muted-foreground">{i18n._({ id: "This photo is cut off at the edge. It is drawn in when you approve, or now if you choose.", message: "This photo is cut off at the edge. It is drawn in when you approve, or now if you choose." })}</p>
+          <Button variant="outline" shape="pill" disabled={making.disabled} onClick={() => void complete()}>{i18n._({ id: "Fill in the rest of the body", message: "Fill in the rest of the body" })}</Button>
+        </div> : null}
         {busyKind === "complete" ? <p role="status" className="text-sm text-muted-foreground">{i18n._({ id: "Filling in the parts that were cut off...", message: "Filling in the parts that were cut off..." })}</p> : null}
         <Button shape="pill" width="full" disabled={!picture || locked || making.disabled} aria-describedby={making.reason ? reasonId : undefined} title={making.reason ?? undefined} aria-busy={busyKind === "approve"} onClick={() => void approve()}>
           {busyKind === "approve" ? <><Spinner className="animate-spin" aria-hidden="true" />{i18n._({ id: "Getting your character ready...", message: "Getting your character ready..." })}</> : <>{i18n._({ id: "Approve & Continue", message: "Approve & Continue" })}</>}

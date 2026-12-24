@@ -326,6 +326,26 @@ test("a chosen photo uploads at once, shows a thumbnail and shows on the right a
   expect(button(view, "Generate Character").disabled).toBe(true);
 });
 
+test("a kept photo shows at once with a Checking chip, Approve stays off until the check passes, and a cut-off kept photo is never filled in by itself", async () => {
+  URL.createObjectURL = () => "blob:photo"; URL.revokeObjectURL = () => undefined;
+  const { view } = open(); await nameIt(view);
+  fireEvent.click(await view.findByRole("radio", { name: "Upload Photo" }));
+  let finish: (value: never) => void = () => undefined; const completes: string[] = [];
+  api.uploadCompanionLook = () => new Promise((resolve) => { finish = resolve as never; });
+  api.completeCompanionLook = async (_id, versionId) => { completes.push(versionId); return { job: "job-1" }; };
+  api.companionLook = async () => look({ versions: [{ ...version("v-1"), clipped: ["bottom"] }], rest: null });
+  const input = await view.findByLabelText("Photo"); fireEvent.change(input, { target: { files: [new File([new Uint8Array([1])], "me.jpeg", { type: "image/jpeg" })] } });
+  expect(await view.findByText("Checking your photo...")).toBeTruthy();
+  expect(await view.findByAltText("Your photo, being checked")).toBeTruthy();
+  expect(button(view, "Approve & Continue").disabled).toBe(true);
+  await act(async () => { finish({ id: "v-1", clipped: ["bottom"] } as never); });
+  expect(await view.findByRole("button", { name: "Fill in the rest of the body" })).toBeTruthy();
+  await waitFor(() => expect(button(view, "Approve & Continue").disabled).toBe(false));
+  expect(completes).toEqual([]);
+  fireEvent.click(view.getByRole("button", { name: "Fill in the rest of the body" }));
+  await waitFor(() => expect(completes).toEqual(["v-1"]));
+});
+
 test("Approve opens screen 2 at once and screen 2 waits for the character to be made ready", async () => {
   const { view, calls } = open({ path: "/companions/hc-one/create", lookData: look({ versions: [version("v-1")], rest: "v-1" }) });
   api.companionLookJob = async () => ({ state: "running", percent: 40, label: "Making character sheet", versions: [], error: null });

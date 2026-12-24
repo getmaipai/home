@@ -58,6 +58,8 @@ export interface LookJob {
   /** The person's own picture: after the body is drawn, their real face is put on it with a head swap, so the face is never the model's invention. */
   faceRef?: Uint8Array;
   finalising?: Promise<void>;
+  /** True while the finished picture is being saved and safety checked. */
+  checking?: boolean;
 }
 interface SheetJob { companionId: string; personId: string; state: LookJobState; percent: number; versions: string[]; error: string | null; stackJob: string; index: number; model: string | null; quality: "quick" | "detailed"; promptHash: string; modelReported: string | null; finalising?: Promise<void> }
 const jobs = new Map<string, LookJob>();
@@ -236,8 +238,18 @@ export function lookJobFor(id: string, actor: PersonRow, companionId: string): L
 
 function publicJob(job: LookJob) {
   const look = readLook(job.companionId);
-  return { state: job.state, percent: job.percent, label: job.state === "queued" ? "Waiting to make the picture" : job.state === "running" ? "Making the picture" : job.state === "done" ? "Pictures ready" : job.state === "cancelled" ? "Picture making stopped" : "Picture making failed",
+  return { state: job.state, percent: job.percent, label: job.state === "queued" ? "Waiting to make the picture" : job.state === "running" ? (job.checking ? "Checking the picture" : "Making the picture") : job.state === "done" ? "Pictures ready" : job.state === "cancelled" ? "Picture making stopped" : "Picture making failed",
     versions: job.versions.map((id) => { const version = look.versions.find((item) => item.id === id); return { id, url: `/api/companions/${encodeURIComponent(job.companionId)}/look/${id}/image`, label: version?.label ?? "Picture" }; }), error: job.error };
+}
+
+/** The longest one poll waits for the saving and checks of a finished picture (the client polls again). */
+export const LOOK_POLL_WAIT_MS = 3000;
+let pollWaitOverride: number | null = null;
+export function __setLookPollWaitForTests(ms: number | null): void { pollWaitOverride = ms; }
+const lookPollWaitMs = (): number => pollWaitOverride ?? LOOK_POLL_WAIT_MS;
+/** Resolves true when the work finished, false when the wait ran out first. */
+function waitBounded(work: Promise<void>, ms: number): Promise<boolean> {
+  return new Promise((resolve) => { const timer = setTimeout(() => resolve(false), ms); work.then(() => { clearTimeout(timer); resolve(true); }, () => { clearTimeout(timer); resolve(true); }); });
 }
 
 export async function pollLookJob(id: string, actor: PersonRow, companionId: string) {
@@ -295,7 +307,10 @@ export async function pollLookJob(id: string, actor: PersonRow, companionId: str
         if (job.versions.length === 0 && withheld.length > 0) throw new ArtWithheldError([...new Set(withheld)].join(" "));
         job.state = "done"; job.percent = 100; activeByCompanion.delete(companionId);
       })();
-      try { await job.finalising; } catch (error) { if (!wasCancelled()) { job.state = "failed"; job.error = error instanceof Error ? error.message : "The picture could not be saved. Try again."; activeByCompanion.delete(companionId); } }
+      // The saving and safety checks run on their own; a poll never holds its request open past LOOK_POLL_WAIT_MS for them, it reports "checking" and the client asks again.
+      job.finalising = job.finalising.catch((error) => { if (!wasCancelled()) { job.state = "failed"; job.error = error instanceof Error ? error.message : "The picture could not be saved. Try again."; activeByCompanion.delete(companionId); } });
+      const settled = await waitBounded(job.finalising, lookPollWaitMs());
+      if (!settled && !(["done", "failed", "cancelled"] as LookJobState[]).includes(job.state)) { job.state = "running"; job.percent = 99; job.checking = true; }
     }
   } catch (error) {
     job.state = "failed"; job.error = error instanceof Error ? error.message : "The picture job could not be checked. Try again."; activeByCompanion.delete(companionId);

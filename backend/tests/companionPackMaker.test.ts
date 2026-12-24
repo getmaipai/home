@@ -27,7 +27,7 @@ import { __setChildSafetyRunnerForTests, type ChildSafetyCheck } from "@/lib/pic
 import {
   EMOTIONS, PACK_CLIP_STATES, PACK_NO_BOX_LINE, PACK_BAD_BOX_LINE, PACK_BAD_EYES_LINE, PACK_BOX_PHOTO_LINE, PACK_NO_EYES_LINE, STYLISED_LETTERS, StackPackOps, TALK_LETTERS, __clearPackJobsForTests, __setPackDepsForTests, cancelPackJob, packJobRunning, readPackJob, readPackJobReconciled, startPackJob, approvePackStage, waitPackJob, __setRenameForTests, PACK_EMPTY_LINE,
   type ClipMaker, type PackDeps, type PackJobStatus, type PackOpKind, type PackOpsClient,
-  PACK_STACK_MAKING_ROOM_LINE, PACK_PICTURE_CHECK_WAITING_LINE, PACK_PAUSE_BUDGET_S, PACK_STACK_PAUSED_LONG_LINE, __setPackPauseSleepForTests,
+  PACK_STACK_MAKING_ROOM_LINE, PACK_PICTURE_CHECK_WAITING_LINE, PACK_PICTURE_CHECK_TIMEOUT_LINE, INSTANT_CHECK_BUDGET_S, PACK_PAUSE_BUDGET_S, PACK_STACK_PAUSED_LONG_LINE, __setPackPauseSleepForTests,
 } from "@/lib/companionPackMaker";
 import type { PersonRow } from "@/types";
 import { resetDb } from "./reset-db";
@@ -1539,7 +1539,7 @@ describe("COMP-22 the quick preview's safety check (safety gate)", () => {
     __clearPackJobsForTests(); rmSync(join(householdCompanionFolder(id)!, "pack"), { recursive: true, force: true }); sleeps.length = 0;
     __setInstantDepsForTests(rig()); __setPackDepsForTests(busy(true));
     await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview", restart: true });
-    const stuck = await runTo(null, "failed"); expect(instantInstalled(id)).toBe(false); expect(stuck.stages.instant.status).not.toBe("done"); expect(sleeps.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(PACK_PAUSE_BUDGET_S);
+    const stuck = await runTo(null, "failed"); expect(instantInstalled(id)).toBe(false); expect(stuck.stages.instant.status).not.toBe("done"); expect(sleeps.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(INSTANT_CHECK_BUDGET_S); expect(INSTANT_CHECK_BUDGET_S).toBeLessThan(PACK_PAUSE_BUDGET_S); expect(stuck.error).toBe(PACK_PICTURE_CHECK_TIMEOUT_LINE);
   });
 
   test("staged checks: the cutout and idle frames pass first and the idle installs; the mouth tiles and the other layers are checked after, and a refused one leaves the idle playing and talking never starts", async () => {
