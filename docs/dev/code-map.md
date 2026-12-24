@@ -1169,6 +1169,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/imaging/subject.ts` | clippedEdges, subjectBounds, findSubject |
 | `backend/src/lib/imaging/targets.ts` | imagingTargets |
 | `backend/src/lib/imaging/tools.ts` | CUTOUT_RUNNING_CEILING_MS, cutoutWait, __setCutoutWaitForTests, STILL_WAITING_LINE, ImageToolStillWaiting, submitImageTool |
+| `backend/src/lib/imaging/warmup.ts` | IMAGE_WARM_MIN_GAP_MS, IMAGE_WARM_TIMEOUT_MS, __resetImageToolsWarmupForTests, warmImageTools |
 | `backend/src/lib/impressionState.ts` | startImpression, stopImpression, currentImpression, __resetImpressionStateForTests, styleImpressionBrief, synthImpressionBrief |
 | `backend/src/lib/impressionTool.ts` | IMPRESSION_UNKNOWN_LINE, IMPRESSION_NOT_ASKED_LINE, findSynthByName, impressionAvailable, runImpressionTool, hasImpressionCue |
 | `backend/src/lib/inbound/decide.ts` | decideInbound |

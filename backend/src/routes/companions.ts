@@ -38,6 +38,7 @@ import type { CompanionTalk } from "@/lib/companionLook";
 import { cutTalkCrop } from "@/lib/companionTalkMaker";
 import { cancelTalkJob, publicTalkJob, startCompanionTalk, talkJobBusy } from "@/lib/companionTalkJobs";
 import { join } from "node:path";
+import { warmImageTools } from "@/lib/imaging/warmup";
 import { ImageToolStillWaiting, removeBackground, upscale } from "@/lib/imaging/tools";
 import { beginCutoutProgress, cutoutProgress } from "@/lib/imaging/cutoutTiming";
 import { cachedCutout } from "@/lib/imaging/cutoutCache";
@@ -1374,6 +1375,9 @@ companionsRoutes.openapi(describePictureRoute, async (c) => {
 
 const draftRoute = createRoute({ method: "post", path: "/draft", tags: ["Companions"], summary: "Create a name-only companion draft", middleware: [requireAuth] as const, request: { body: { content: { "application/json": { schema: z.object({ name: z.string().trim().min(1).max(40) }) } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ id: z.string() }) } }, description: "Existing draft returned." }, 201: { content: { "application/json": { schema: z.object({ id: z.string() }) } }, description: "Draft created." }, ...errorResponses({ 400: "Invalid name", 403: "Not available" }) } });
 companionsRoutes.openapi(draftRoute, (c) => { const actor = c.get("person"), band = speakerAgeBand(actor, new Date()); if (!canMakeCompanion(actor)) return c.json({ error: COMPANION_BAND_LINE }, 403); const { name } = c.req.valid("json"); for (const existing of listHouseholdCompanionIds()) { const found = getHouseholdCompanion(existing), author = householdCompanionAuthorId(existing); if (author === actor.id && found?.companion?.display_name.toLowerCase() === name.toLowerCase() && found.companion.status === "draft" && readLook(existing).versions.length === 0) return c.json({ id: existing }, 200); } const made = createHouseholdCompanion({ display_name: name, formality: "neutral", complexity: "standard", engagement: "balanced", filler_density: "light", status: "draft" } as never, { display_name: actor.displayName, person_id: actor.id }, band === "teen" ? "teen" : "adult"); if (!made.ok) return c.json({ error: made.error }, 400); const draftFolder = householdCompanionFolder(made.value.id); if (draftFolder) writeFileSync(join(draftFolder, ".name-only-draft"), ""); return c.json({ id: made.value.id }, 201); });
+
+const warmupRoute = createRoute({ method: "post", path: "/warmup", tags: ["Companions"], summary: "Warm the Stack's picture tools while the look page opens", description: "Sends one tiny synthetic picture to the Stack so its image worker is loaded before a real one arrives. Uses nothing from the request, at most once per 10 minutes, and always answers ok.", middleware: [requireAuth] as const, responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "Accepted; the warm-up runs on its own." }, ...errorResponses({ 401: "Not signed in" }) } });
+companionsRoutes.openapi(warmupRoute, (c) => { void warmImageTools(); return c.json({ ok: true as const }, 200); });
 
 const copyRoute = createRoute({ method: "post", path: "/{id}/copy", tags: ["Companions"], summary: "Copy a companion into a household draft", middleware: [requireAuth] as const,
   request: { params: idPath }, responses: { 201: { content: { "application/json": { schema: z.object({ id: z.string() }) } }, description: "Draft copied." }, ...errorResponses({ 401: "Not signed in", 403: "Not available", 404: "No such companion" }) } });

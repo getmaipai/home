@@ -20463,15 +20463,15 @@ msgid "Loading suggestions…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CompanionFlowPage.tsx:24
-#: src/shell/pages/companionFlow/CompanionFlowPage.tsx:25
+#: src/shell/pages/companionFlow/CompanionFlowPage.tsx:33
+#: src/shell/pages/companionFlow/CompanionFlowPage.tsx:34
 #: src/shell/pages/CompanionsPage.tsx:225
 msgid "Loading synth"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CompanionFlowPage.tsx:19
-#: src/shell/pages/companionFlow/CompanionFlowPage.tsx:20
+#: src/shell/pages/companionFlow/CompanionFlowPage.tsx:28
+#: src/shell/pages/companionFlow/CompanionFlowPage.tsx:29
 #: src/shell/pages/CompanionsPage.tsx:153
 msgid "Loading synths"
 msgstr ""

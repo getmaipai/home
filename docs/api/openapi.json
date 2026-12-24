@@ -137941,6 +137941,48 @@
         }
       }
     },
+    "/api/companions/warmup": {
+      "post": {
+        "tags": [
+          "Companions"
+        ],
+        "summary": "Warm the Stack's picture tools while the look page opens",
+        "description": "Sends one tiny synthetic picture to the Stack so its image worker is loaded before a real one arrives. Uses nothing from the request, at most once per 10 minutes, and always answers ok.",
+        "responses": {
+          "200": {
+            "description": "Accepted; the warm-up runs on its own.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/companions/{id}/copy": {
       "post": {
         "tags": [

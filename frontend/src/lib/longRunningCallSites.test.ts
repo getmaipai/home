@@ -20,6 +20,7 @@ const REVIEWED_FAST = new Set<string>([
   "/api/auth/totp/enroll", // creates a secret and a QR string
   "/api/companions/x/personality-versions/x/restore", // copies a small JSON file
   "/api/companions/x/remove", // deletes a folder of small files
+  "/api/companions/warmup", // answers at once; the Stack call runs on its own with a 10 s limit
   "/api/health-checks", // reads stored results
   "/api/jobs", // lists stored jobs
   "/api/jobs/x/stop", // flips a flag

@@ -7,7 +7,7 @@ import { CompanionShellViewer } from "@/lib/companionShells";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { CompanionFlowPage } from "@/shell/pages/companionFlow/CompanionFlowPage";
 
-const methods = ["uploadCompanionLook", "setCompanionLookRest", "startCompanionPackJob", "companionPackJob", "health", "companionPersonalityVersions", "settingsValues", "people", "companions", "editCompanion", "createCompanion", "describeCompanion", "describeCompanionPicture", "saveCompanion", "createCompanionDraft", "companionLook", "generateCompanionLook", "companionLookJob", "uploadCompanionLook", "restyleCompanionLook", "prepareCompanionLook", "approveCompanionLook", "deleteCompanion", "updateCompanion", "cancelCompanionLookJob", "completeCompanionLook", "companionStates", "getCompanionLookStyles"] as const;
+const methods = ["warmCompanionPictureTools", "uploadCompanionLook", "setCompanionLookRest", "startCompanionPackJob", "companionPackJob", "health", "companionPersonalityVersions", "settingsValues", "people", "companions", "editCompanion", "createCompanion", "describeCompanion", "describeCompanionPicture", "saveCompanion", "createCompanionDraft", "companionLook", "generateCompanionLook", "companionLookJob", "uploadCompanionLook", "restyleCompanionLook", "prepareCompanionLook", "approveCompanionLook", "deleteCompanion", "updateCompanion", "cancelCompanionLookJob", "completeCompanionLook", "companionStates", "getCompanionLookStyles"] as const;
 const originals = Object.fromEntries(methods.map((key) => [key, api[key]]));
 afterEach(() => { cleanup(); Object.assign(api, originals); });
 
@@ -482,4 +482,27 @@ test("an API error shows as one line under the button", async () => {
   fireEvent.change(view.getByLabelText("Describe the character"), { target: { value: "A fox" } });
   await act(async () => { fireEvent.click(button(view, "Generate Character")); });
   expect((await view.findByRole("alert")).textContent).toContain("That picture was withheld. Change the description and try again.");
+});
+
+test("opening the look page warms the picture tools once, even as the page renders again when the synth loads", async () => {
+  let warm = 0;
+  const { view } = open({ path: "/companions/hc-one/create?step=1" });
+  api.warmCompanionPictureTools = async () => { warm++; return { ok: true as const }; };
+  await view.findByText("Marlow", {}, { timeout: 3000 }).catch(() => undefined);
+  await waitFor(() => expect(warm).toBe(1));
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  expect(warm).toBe(1);
+});
+
+test("a person who may not make a synth warms nothing, and a failed warm-up shows nothing", async () => {
+  let warm = 0;
+  open({ path: "/companions/create", canCreate: false });
+  api.warmCompanionPictureTools = async () => { warm++; throw new Error("down"); };
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  expect(warm).toBe(0);
+  cleanup();
+  const again = open({ path: "/companions/create" });
+  api.warmCompanionPictureTools = async () => { warm++; throw new Error("down"); };
+  await waitFor(() => expect(warm).toBe(1));
+  expect(again.view.queryByText(/down/)).toBeNull();
 });
