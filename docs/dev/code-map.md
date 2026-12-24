@@ -834,7 +834,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingProjectKey.ts` | projectKeyOf |
 | `backend/src/lib/codingProjectNotes.ts` | NOTE_MAX, NOTE_LABEL, saveProjectNote, getProjectNote, undoProjectNote, removeProjectNote |
 | `backend/src/lib/codingPullRequest.ts` | __setPullRequestDepsForTests, createCodingPullRequest |
-| `backend/src/lib/codingReadFromParts.ts` | codingReadFromPartsCounts, codingVerdictCountForTests, codingCompareStats, __setPartsReadFaultForTests, __resetPartsReadCountsForTests, readFromPartsOn |
+| `backend/src/lib/codingReadFromParts.ts` | codingReadFromPartsCounts, codingVerdictCountForTests, codingCompareStats, __setPartsReadFaultForTests, __resetPartsReadCountsForTests, readFromPartsPeek |
 | `backend/src/lib/codingReadiness.ts` | readinessFrom, codingReadiness, readinessLineFor, __setCodingReadinessForTests, __READY_FOR_TESTS |
 | `backend/src/lib/codingRedact.ts` | REDACTED, redactCredentials, redactDeep |
 | `backend/src/lib/codingRuntime.ts` | mintSessionKeyFor, startCodingRuntime |
@@ -845,7 +845,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingStream.ts` | notifyCodingChange, waitForCodingChange, codingChangeGeneration, framesAfter |
 | `backend/src/lib/codingTerminalRelay.ts` | MAX_INPUT_BYTES, terminalUpstream, terminalRefusal, stackErrorReason, inputKind, TerminalRelays |
 | `backend/src/lib/codingTestStamp.ts` | testCommandFor, summarizeTestOutput |
-| `backend/src/lib/codingTranscript.ts` | appendCodingMessage, replaceCodingMessageParts, listCodingMessages, listCodingMessagesAfter, pageCodingMessages, lastErrorStopCode |
+| `backend/src/lib/codingTranscript.ts` | appendCodingMessage, replaceCodingMessageParts, toWire, listCodingMessages, listCodingMessagesAfter, pageCodingMessages |
 | `backend/src/lib/codingTranscriptGeneration.ts` | bumpTranscriptGeneration, transcriptGeneration |
 | `backend/src/lib/codingTranscriptImport.ts` | codeTranscriptShadow, setCodeTranscriptShadowForTest, importCodingTranscript |
 | `backend/src/lib/codingTranscriptJob.ts` | TRANSCRIPT_JOB_BY, TRANSCRIPT_JOB_DELAY_MS, TRANSCRIPT_JOB_INTERVAL_MS, RSS_CEILING_BYTES, RETRY_AFTER_UNCLEAN_MS, createTranscriptMoveJob |

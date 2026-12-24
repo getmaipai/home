@@ -17,8 +17,8 @@ import { missingCodingPiece } from "@/lib/stackCodingPieces";
 import { parseStoredRepoPath } from "@/lib/codingImportRoots";
 import { appendLogLine } from "@/lib/log";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
-import { appendCodingMessage, countWaitingReviews, listCodingMessages, replaceCodingMessageParts } from "@/lib/codingTranscript";
-import { readLastErrorStopFromParts, readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
+import { appendCodingMessage, countWaitingReviews, listCodingMessages, replaceCodingMessageParts, waitingReviewsOf } from "@/lib/codingTranscript";
+import { listReadContext, readFromPartsPeek, readLastErrorStopFromParts, readQuestionPartsFromParts, type ListReadContext } from "@/lib/codingReadFromParts";
 import { pendingRequestsFor } from "@/lib/codingBridge";
 import { getHubName } from "@/lib/hubIdentity";
 import { mirrorSessionToConversation } from "@/lib/codeWorkspaceConversations";
@@ -109,15 +109,15 @@ function effectWaitingLine(effect: string): string {
 }
 
 /** W2-H: why this session waits on the owner, or null. The newest unanswered question wins; else the first held request's effect line. Rule 6a: this rides on the owner's view only. */
-function waitingReason(row: Row): string | null {
+function waitingReason(row: Row, ctx?: ListReadContext): string | null {
   if (row.state !== "needs_you") return null;
-  const question = readQuestionPartsFromParts(row.personId, row.id, () => ownerOf(row.personId)).filter((q) => q.part.answered === undefined).at(-1);
+  const question = readQuestionPartsFromParts(row.personId, row.id, ctx ? ctx.actor : () => ownerOf(row.personId), ctx).filter((q) => q.part.answered === undefined).at(-1);
   if (question) return question.part.question;
   const held = pendingRequestsFor(row.personId, row.id)[0];
   return held ? effectWaitingLine(held.effect) : null;
 }
 
-function wire(row: Row): CodingSessionWire {
+function wire(row: Row, ctx?: ListReadContext): CodingSessionWire {
   const spec = CodingSessionHomeWire.parse({
     id: row.id, person_id: row.personId, title: row.title, repo: row.repo, environment_id: row.environmentId, mode: row.mode, state: row.state, tier: row.tier,
     network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints } : {}), ...(row.pullRequest ? { pull_request: row.pullRequest } : {}), usage: row.usage, changes: row.changes, tests: row.tests ?? null,
@@ -126,10 +126,10 @@ function wire(row: Row): CodingSessionWire {
   });
   // Only a failed or quiet session can hold a kept failure: the newest message is its stopped card (rule 6a: the sentence comes from the stored code).
   // A later run (a retry that worked, or a new message) moves the activity time past the card, so a kept failure never outlives a good turn.
-  const found = row.state === "failed" || row.state === "idle" ? readLastErrorStopFromParts(row.personId, row.id, () => ownerOf(row.personId)) : null;
+  const found = row.state === "failed" || row.state === "idle" ? readLastErrorStopFromParts(row.personId, row.id, ctx ? ctx.actor : () => ownerOf(row.personId), ctx) : null;
   const kept = found && (row.state === "failed" || row.lastActivityAt <= found.at) ? found : null;
   const blockedReason = row.state === "blocked" ? row.unattendedCycles?.at(-1)?.reason ?? "Stopped after repeated failing test cycles." : null;
-  return { ...spec, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: blockedReason ?? (kept ? codingFailureLine(kept.code) : (row.state === "failed" ? codingFailureLine(null) : null)), waiting_reason: waitingReason(row), reviews_waiting: countWaitingReviews(row.personId, row.id) };
+  return { ...spec, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: blockedReason ?? (kept ? codingFailureLine(kept.code) : (row.state === "failed" ? codingFailureLine(null) : null)), waiting_reason: waitingReason(row, ctx), reviews_waiting: ctx?.has(row.id) ? waitingReviewsOf(ctx.wire(row.id)) : countWaitingReviews(row.personId, row.id) };
 }
 
 /** What an admin sees (rule 6a): ids, state and tier only. No title, repository or path. */
@@ -209,7 +209,13 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
 }
 
 export function listCodingSessions(person: Pick<PersonRow, "id">): CodingSessionWire[] {
-  return db.select().from(codingSessions).where(and(eq(codingSessions.personId, person.id), isNull(codingSessions.deletedAt))).orderBy(desc(codingSessions.lastActivityAt)).all().map(wire);
+  const rows = db.select().from(codingSessions).where(and(eq(codingSessions.personId, person.id), isNull(codingSessions.deletedAt))).orderBy(desc(codingSessions.lastActivityAt)).all();
+  // CODE-08 step 6d: one context for the whole list, so the statements do not grow with the sessions (actor, chats, messages and copy rows load in batches).
+  // Only these states read the copy (the question finder, the failure line); the others only need their messages for the review count.
+  const wanted = rows.filter((r) => r.state === "needs_you" || r.state === "failed" || r.state === "idle").map((r) => r.id);
+  // Flag off: no context at all, the list runs the old per-session statements exactly (no batch message load, no transcripts held in memory).
+  const ctx = readFromPartsPeek() ? listReadContext(person.id, rows.map((r) => r.id), wanted, () => ownerOf(person.id)) : undefined;
+  return rows.map((r) => wire(r, ctx));
 }
 export function listCodingSessionsForAdmin(): CodingSessionAdminWire[] {
   return db.select().from(codingSessions).where(isNull(codingSessions.deletedAt)).all()

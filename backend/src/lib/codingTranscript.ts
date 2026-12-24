@@ -56,7 +56,7 @@ export function replaceCodingMessageParts(personId: string, messageId: string, p
   if (row) { writeThroughCodingMessage(messageId); notifyCodingChange(row.sessionId); }
 }
 
-const toWire = (r: typeof codingMessages.$inferSelect): CodingMessageWire => ({ id: r.id, session_id: r.sessionId, seq: r.seq, role: r.role, parts: r.parts as unknown as CodingPart[], created_at: r.createdAt });
+export const toWire = (r: typeof codingMessages.$inferSelect): CodingMessageWire => ({ id: r.id, session_id: r.sessionId, seq: r.seq, role: r.role, parts: r.parts as unknown as CodingPart[], created_at: r.createdAt });
 
 export function listCodingMessages(personId: string, sessionId: string): CodingMessageWire[] {
   return db.select().from(codingMessages).where(and(eq(codingMessages.sessionId, sessionId), eq(codingMessages.personId, personId))).orderBy(asc(codingMessages.seq)).all().map(toWire);
@@ -116,8 +116,10 @@ export function listReviewParts(personId: string, sessionId: string): ReviewPart
 
 /** W2-I: how many reviews of this session the owner has not marked reviewed yet (the list counts them and its Needs you filter reads them). */
 export function countWaitingReviews(personId: string, sessionId: string): number {
-  return listReviewParts(personId, sessionId).filter((row) => row.part.done !== true).length;
+  return waitingReviewsOf(listCodingMessages(personId, sessionId));
 }
+/** The one count both the per-session reader above and the batched list use. */
+export const waitingReviewsOf = (messages: CodingMessageWire[]): number => reviewPartsOf(messages).filter((row) => row.part.done !== true).length;
 
 /** CODE-FIX-01: the text of the person's newest message, for Retry. Null when there is none. */
 export function lastUserText(personId: string, sessionId: string): string | null {
