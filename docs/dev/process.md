@@ -18,6 +18,7 @@ script is for: [../../scripts/INDEX.md](../../scripts/INDEX.md). Where code live
 
 ## 2. Edit and look
 - Backend: `cd backend && bun test <file>`. Frontend: `cd frontend && bun test <file>`.
+- A full suite (a whole test root, `shardTests`, a full gate) starts as `bash scripts/jobs/lease.sh run --slots suite:2 -- <command>`; a third run waits for a slot ([dev-jobs.md](dev-jobs.md)).
 - UI: `bun run dev` from the worktree (`bash scripts/dev.sh url` prints links, `bun run dev:stop` stops it). Open it, sign in as Sage, screenshot desktop and phone width.
 - One failure: a start refused because another session holds the dev checkout names the holder; retry when it is returned.
 

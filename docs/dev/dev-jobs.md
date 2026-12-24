@@ -110,6 +110,20 @@ through the launcher, returns it. Also `take --manual`, `extend`, `acquire` / `r
   wait for it and held ones are told to yield. It never queues, caps or slows a turn, and a failed write is ignored. In direct mode it
   changes nothing.
 
+## Suite slots: at most 2 full test runs at once
+
+Summary: a full suite (bun test over a whole root, `shardTests`, a full gate) takes one of 2 slots through `lease.sh run --slots`; a third run waits, so the machine stays under load.
+
+```bash
+bash scripts/jobs/lease.sh run --slots suite:2 --what "backend suite" -- bun test --bail ./tests
+```
+
+- **Why:** on 2026-12-24 four suites started by workers at once pushed the load average to 15 and runs took 2200 to 3000 seconds instead of 700.
+- **Waiting:** a run with no free slot prints `Waiting for a test slot (2 of 2 in use by <session>: <what>)` and polls. After `--wait` (default 30 minutes) it prints `Gave up waiting for a test slot` and exits 75 without starting the command.
+- **Return:** the slot is returned when the command ends, fails or is interrupted. A holder whose process is gone is reclaimed on the next attempt. The command's exit code passes through.
+- **Not the dev checkout:** a slot only limits load. It does not take the one dev checkout (above). The watcher and lander have their own caps and do not use it.
+- Code: `scripts/jobs/slots.ts`; test: `scripts/jobs/slots.test.ts`. State: `~/.local/state/maipai/jobs/slots/<class>/`.
+
 ## Voice first (VOICE-FIRST-01, 2026-12-22)
 
 Why: three robot turns on the live hub were silent for 12 s to 74 s while ten test shards shared the machine (load 8, low-memory reports).

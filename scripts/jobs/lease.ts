@@ -4,6 +4,7 @@
 // first served, except Jesse's own work (--owner or MAIPAI_CHECKOUT_OWNER=1: his clips, manual tests from the app), which goes first.
 //
 //   lease.sh run  [--kind K] [--what "text"] [--owner] [--whole-machine] [--timeout 4h] -- <command...>   (take, run through job.sh, return)
+//   lease.sh run --slots suite:2 [--what "text"] [--wait 30m] -- <command...>   (at most 2 full test runs at once; others wait; see slots.ts)
 //   lease.sh take --manual [--minutes 30] [--what "text"]   a hold while the holder waits for Jesse to test by hand: visible timer, then auto-return
 //   lease.sh extend <id> --owner-asked [--minutes 30]       only when Jesse says so in that turn
 //   lease.sh acquire|release <id> | check <id> | beat <id> | status | mode      (job.sh takes and returns it for everything it runs)
@@ -17,6 +18,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { runInSlot } from "./slots";
 import { alive, audit, devLeaseFile, ensureDirs, leaseIdleS, parseDuration, stateDir, treeActive } from "./lib";
 
 const repoRoot = resolve(import.meta.dir, "..", "..");
@@ -215,6 +217,7 @@ if (import.meta.main) {
   } else if (sub === "run") {
     const dd = rest.indexOf("--"); if (dd < 0) { console.error("lease.sh run: command after --"); process.exit(2); }
     const opts = rest.slice(0, dd); const cmd = rest.slice(dd + 1);
+    if (opts.includes("--slots")) process.exit(await runInSlot(opts, cmd)); // a counting slot for full suites, not the dev checkout (slots.ts)
     const r = await acquire([...opts, "--pid", String(process.pid)]); if (r.code) process.exit(r.code);
     const timeout = opts.indexOf("--timeout") >= 0 ? opts[opts.indexOf("--timeout") + 1]! : "4h";
     const child = Bun.spawn(["bun", join(import.meta.dir, "job.ts"), "run", "--type", "other", "--timeout", timeout, "--", ...cmd], { stdio: ["inherit", "inherit", "inherit"], env: { ...process.env, MAIPAI_CHECKOUT_ID: r.id } });
