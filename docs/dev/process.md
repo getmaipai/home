@@ -19,6 +19,7 @@ script is for: [../../scripts/INDEX.md](../../scripts/INDEX.md). Where code live
 ## 2. Edit and look
 - Backend: `cd backend && bun test <file>`. Frontend: `cd frontend && bun test <file>`.
 - A full suite (a whole test root, `shardTests`, a full gate) starts as `bash scripts/jobs/lease.sh run --slots suite:2 -- <command>`; a third run waits for a slot ([dev-jobs.md](dev-jobs.md)).
+- A ready check before landing is the watcher's sharded run (`bun scripts/gate/shardTests.ts --dir frontend --root . --shards 4`, one process per shard, last line `shard: frontend: N pass, M fail`), never one `bun test` over the whole frontend: the single process stalls at random and fails a different slow test each run. Name any override of a ready check, and the test, in the commit message.
 - UI: `bun run dev` from the worktree (`bash scripts/dev.sh url` prints links, `bun run dev:stop` stops it). Open it, sign in as Sage, screenshot desktop and phone width.
 - One failure: a start refused because another session holds the dev checkout names the holder; retry when it is returned.
 
