@@ -39,21 +39,38 @@ export function companionOwnVoice(id: string): string | undefined {
   return typeof own === "string" && own && own !== VOICE_ENGINE_DEFAULT ? own : undefined;
 }
 
+/** Who a robot's voice comes from: the robot's own saved voice, its companion (or guise), or Home's default. The one definition speech and the device routes share. */
+export type RobotVoicePick = { voice: string; source: "robot" | "companion" | "home"; companionId?: string };
+
+export function robotVoicePick(input: { actor: PersonRow; deviceId: string; companionVoice?: string; band?: AgeBand }): RobotVoicePick {
+  // The most specific choice wins: the robot's own voice, then its companion's voice (a household setting, one per companion, else the voice in
+  // the companion's own details), then Home's default. A robot with a companion that has no voice of its own speaks Home's default voice, not its person's.
+  const robotVoice = getDeviceSettingValue(input.deviceId, "robot.voice.id");
+  // Layers (robotCompanion.ts companionLayersOf): a guise is the synth layer without the customization layer, so its voice outranks the robot's own.
+  // When the guise does not apply to this speaker, the layers are the assigned companion's and the order above holds.
+  const layers = companionLayersOf(input.deviceId, input.actor, input.band ?? recentRobotTurnBand(input.deviceId) ?? "child");
+  const guiseSynth = layers.guise ? layers.synth : null;
+  const ofCompanion = (id: string, voice: string | undefined): RobotVoicePick => ({ voice: voice ?? VOICE_ENGINE_DEFAULT, source: voice && voice !== VOICE_ENGINE_DEFAULT ? "companion" : "home", companionId: id });
+  if (guiseSynth) return ofCompanion(guiseSynth.id, companionOwnVoice(guiseSynth.id));
+  if (typeof robotVoice === "string" && robotVoice !== VOICE_ENGINE_DEFAULT) return { voice: robotVoice, source: "robot" };
+  if (layers.customization) return ofCompanion(layers.customization.id, input.companionVoice ?? companionOwnVoice(layers.customization.id));
+  return { voice: VOICE_ENGINE_DEFAULT, source: "home" };
+}
+
+/** What Settings, Devices says a robot speaks with: the pick above, with a no-voice result reading as Home's voice, exactly as speech resolves it. */
+export function robotSpeaking(actor: PersonRow, deviceId: string, band?: AgeBand): { voice_id: string; source: "robot" | "companion" | "home"; companion_id?: string } {
+  const pick = robotVoicePick({ actor, deviceId, ...(band ? { band } : {}) });
+  const home = String(getHouseholdSettingValue("tts.home_voice") ?? VOICE_ENGINE_DEFAULT);
+  return { voice_id: pick.voice === VOICE_ENGINE_DEFAULT ? (home === VOICE_ENGINE_DEFAULT ? "default" : home) : pick.voice, source: pick.source, ...(pick.companionId ? { companion_id: pick.companionId } : {}) };
+}
+
 export function voiceForSpeech(input: { actor: PersonRow; deviceId?: string; companionVoice?: string; band?: AgeBand; spoken?: string }): string {
   const personVoice = String(getPersonSettingValue(input.actor, "tts.voice_id") ?? VOICE_ENGINE_DEFAULT);
   let selected = input.companionVoice ?? personVoice;
   if (input.deviceId && getDeviceById(input.deviceId)?.kind === "robot") {
-    // The most specific choice wins: the robot's own voice, then its companion's voice (a household setting, one per companion), then
-    // the person's. A robot with a companion that has no voice of its own speaks Home's default voice, not its person's.
-    const robotVoice = getDeviceSettingValue(input.deviceId, "robot.voice.id");
-    // Layers (robotCompanion.ts companionLayersOf): a guise is the synth layer without the customization layer, so its voice outranks the robot's own.
-    // When the guise does not apply to this speaker, the layers are the assigned companion's and the order above holds.
-    const layers = companionLayersOf(input.deviceId, input.actor, input.band ?? recentRobotTurnBand(input.deviceId) ?? "child");
-    const guiseSynth = layers.guise ? layers.synth : null;
-    const synthVoice = (id: string) => companionOwnVoice(id) ?? VOICE_ENGINE_DEFAULT;
-    if (guiseSynth) selected = synthVoice(guiseSynth.id);
-    else if (typeof robotVoice === "string" && robotVoice !== VOICE_ENGINE_DEFAULT) selected = robotVoice;
-    else if (layers.customization) selected = input.companionVoice ?? synthVoice(layers.customization.id);
+    const pick = robotVoicePick({ actor: input.actor, deviceId: input.deviceId, ...(input.companionVoice ? { companionVoice: input.companionVoice } : {}), ...(input.band ? { band: input.band } : {}) });
+    // No robot voice and no companion: the person's voice, as before. Any other pick (a companion with no voice reads as the engine default) is the pick.
+    if (pick.source !== "home" || pick.companionId) selected = pick.voice;
   }
   // Nobody (companion, robot or person) chose a voice: Home's default voice, which is the engine's own voice until an admin picks one.
   if (selected === VOICE_ENGINE_DEFAULT) selected = String(getHouseholdSettingValue("tts.home_voice") ?? VOICE_ENGINE_DEFAULT);

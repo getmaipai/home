@@ -45,7 +45,7 @@ import { robotLinkChoices } from "@/lib/robotLinkChoices";
 import { companionsForControls, robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
 import { mayUseCompanion } from "@/lib/companionsApp";
 import { resolvePersona } from "@/lib/persona";
-import { companionVoiceKey } from "@/settings/companionVoiceKeys";
+import { robotSpeaking } from "@/lib/voiceForSpeech";
 import { getHouseholdCompanion } from "@/lib/householdCompanions";
 import { listRobotPeople } from "@/lib/robotPeople";
 import { acceptRobotSelfTestResult, startRobotSelfTest } from "@/lib/robotSelfTestRuns";
@@ -171,12 +171,8 @@ devicesRoutes.openapi(listRobotsRoute, (c) => {
       const companion = robotCompanionOf(d.id);
       const guise = typeof getDeviceSettingValue(d.id, "robot.companion.guise") === "string" ? String(getDeviceSettingValue(d.id, "robot.companion.guise")) : "";
       const companionUsable = companion && mayUseCompanion(viewer, resolvePersona(companion.id)) ? companion : null;
-      const named = (value: unknown): string | null => typeof value === "string" && value && value !== "default" ? value : null;
-      const own = guise ? null : named(getDeviceSettingValue(d.id, "robot.voice.id"));
-      const chosen = guise ? named(getHouseholdSettingValue(companionVoiceKey(guise))) : companionUsable ? named(getHouseholdSettingValue(companionVoiceKey(companionUsable.id))) : null;
-      const speaking = own ? { voice_id: own, source: "robot" as const }
-        : chosen ? { voice_id: chosen, source: "companion" as const, companion_name: guise ? getHouseholdCompanion(guise)?.companion?.display_name ?? guise : companionUsable!.name }
-        : { voice_id: named(getHouseholdSettingValue("tts.home_voice")) ?? "default", source: "home" as const };
+      const spoken = robotSpeaking(viewer, d.id, robotControlsOf(d.id));
+      const speaking = { voice_id: spoken.voice_id, source: spoken.source, ...(spoken.source === "companion" && spoken.companion_id ? { companion_name: getHouseholdCompanion(spoken.companion_id)?.companion?.display_name ?? spoken.companion_id } : {}) };
       const faceColor = getDeviceSettingValue(d.id, "robot.face.color");
       const night = getDeviceSettingValue(d.id, "robot.night.mode");
       return { id: d.id, kind: d.kind, name: d.name, area: d.area, lastSeenAt: d.lastSeenAt, ...(d.kind === "robot" ? { online: getRobotCheckin(d.id)?.online ?? false } : {}), createdAt: d.createdAt, ...(admin && getRobotSocketAddress(d.id) ? { ipAddress: getRobotSocketAddress(d.id)! } : {}), ...(ownerNames.has(d.personId) ? { ownerName: ownerNames.get(d.personId)!, ownerId: d.personId } : {}), capabilities: d.capabilities, offlineScope: d.offlineScope as Array<"media.offline" | "offline.records">, listening: listeningFor(d), state: stateForViewer(getDeviceState(d.id), viewer), ...(companionUsable ? { companion_id: companionUsable.id, companion_name: companionUsable.name, ...(typeof faceColor === "string" ? { face_color: faceColor } : {}), ...(typeof night === "boolean" ? { night } : {}), speaking } : {}) };
@@ -460,12 +456,8 @@ devicesRoutes.openapi(robotCompanionRoute, (c) => {
   const controls = robotControlsOf(device.id);
   const companion = robotCompanionOf(device.id);
   const guise = typeof getDeviceSettingValue(device.id, "robot.companion.guise") === "string" ? String(getDeviceSettingValue(device.id, "robot.companion.guise")) : "";
-  const named = (value: unknown): string | null => (typeof value === "string" && value && value !== "default" ? value : null);
-  const own = guise ? null : named(getDeviceSettingValue(device.id, "robot.voice.id"));
-  const theirs = guise ? named(getHouseholdSettingValue(companionVoiceKey(guise))) : companion ? named(getHouseholdSettingValue(companionVoiceKey(companion.id))) : null;
-  const speaking = own ? { voice_id: own, source: "robot" as const }
-    : theirs ? { voice_id: theirs, source: "companion" as const, companion_name: guise ? getHouseholdCompanion(guise)?.companion?.display_name ?? guise : companion!.name }
-    : { voice_id: named(getHouseholdSettingValue("tts.home_voice")) ?? "default", source: "home" as const };
+  const spoken = robotSpeaking(c.get("person"), device.id, controls);
+  const speaking = { voice_id: spoken.voice_id, source: spoken.source, ...(spoken.source === "companion" && spoken.companion_id ? { companion_name: getHouseholdCompanion(spoken.companion_id)?.companion?.display_name ?? spoken.companion_id } : {}) };
   return c.json({
     controls,
     guise: getHouseholdCompanion(guise)?.companion?.display_name ?? null,

@@ -31,6 +31,31 @@ describe("RobotCompanionChoices", () => {
   });
 });
 
+describe("a robot with its own voice and a companion", () => {
+  test("says the robot's own voice is what speaks and one tap gives the companion's voice back", async () => {
+    spyOn(api, "stackVoices").mockResolvedValue({ voices: [voice("voice-own1234", "Own Voice")] });
+    const load = spyOn(api, "robotCompanion");
+    load.mockResolvedValueOnce(info({ speaking: { voice_id: "voice-own1234", source: "robot" } }));
+    load.mockResolvedValue(info({ speaking: { voice_id: "voice-bee1234", source: "companion", companion_name: "Rivet" } }));
+    const save = spyOn(api, "setSetting").mockResolvedValue(undefined as never);
+    const view = render(<MemoryRouter><RobotCompanionChoices deviceId="d1" /></MemoryRouter>);
+    await view.findByText(/This robot's own voice is what speaks/);
+    fireEvent.click(view.getByRole("button", { name: "Use the companion's voice" }));
+    await view.findByText(/from the companion Rivet/);
+    expect(save).toHaveBeenCalledWith("device:d1", "robot.voice.id", "default");
+    expect(view.queryByRole("button", { name: "Use the companion's voice" })).toBeNull();
+  });
+
+  test("no notice and no button without a companion, or when the companion's voice already speaks", async () => {
+    spyOn(api, "stackVoices").mockResolvedValue({ voices: [] });
+    spyOn(api, "robotCompanion").mockResolvedValue(info({ companion_id: "", speaking: { voice_id: "voice-own1234", source: "robot" } }));
+    const view = render(<MemoryRouter><RobotCompanionChoices deviceId="d1" /></MemoryRouter>);
+    await view.findByText(/Speaking in/);
+    expect(view.queryByText(/is what speaks/)).toBeNull();
+    expect(view.queryByRole("button", { name: "Use the companion's voice" })).toBeNull();
+  });
+});
+
 describe("RobotCompanionPicker", () => {
   const people = (): RobotCompanionInfo => info({
     controls: "adult", companion_id: "hc-link-bmo-aaaaaa",

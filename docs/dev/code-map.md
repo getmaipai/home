@@ -2209,7 +2209,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/visionFocalAsset.ts` | visionAssetPath, VISION_FOCAL_CROP, ensureFocalCropAsset |
 | `backend/src/lib/voiceCatalog.ts` | voiceCatalogUrl, getVoiceCatalog, isVoiceCatalogPath, __resetVoiceCatalogForTests |
 | `backend/src/lib/voiceCues.ts` | HESITATION_LEVELS, DEFAULT_HESITATION_LEVEL, KNOWN_CUE_TAGS, normalizeTagName, normalizeTagList, freshCueState |
-| `backend/src/lib/voiceForSpeech.ts` | LANGUAGE_VOICES, isPresetVoice, companionOwnVoice, voiceForSpeech |
+| `backend/src/lib/voiceForSpeech.ts` | LANGUAGE_VOICES, isPresetVoice, companionOwnVoice, robotVoicePick, robotSpeaking, voiceForSpeech |
 | `backend/src/lib/voiceHeardBefore.ts` | PRINT_TTL_MS, HEARD_COSINE, HEARD_MEDIA_MIN, HEARD_PERSON_MIN, MAX_PRINTS, makeHeardBefore |
 | `backend/src/lib/voiceLevel.ts` | __resetVoiceLevelsForTests, makeLeveler |
 | `backend/src/lib/voiceLibrary.ts` | VCTK_ATTRIBUTION, buildVoiceLibrary, searchVoiceLibrary |

@@ -9,6 +9,7 @@ import {
 } from "@maipai/ui/src/dashboard/components/ui/combobox";
 import { companionGroups, NONE_COMPANION, type CompanionEntry, type CompanionGroup } from "@/apps/settings/robotCompanionGroups";
 import { Section } from "@maipai/ui/src/primitives/Section";
+import { Button } from "@maipai/ui/src/ui/button";
 import { api, type RobotCompanionInfo, type StackVoice } from "@/lib/api";
 import { voiceFriendlyName } from "@/lib/voice/voiceBrowserRows";
 import { errorLine } from "@/lib/hubReachability";
@@ -45,7 +46,7 @@ export function RobotCompanionChoices({ deviceId }: { deviceId: string }) {
   }, [deviceId]);
   useEffect(() => { void load(); }, [load]);
 
-  async function save(key: "robot.controls" | "robot.companion.id", value: string): Promise<void> {
+  async function save(key: "robot.controls" | "robot.companion.id" | "robot.voice.id", value: string): Promise<void> {
     setBusy(true);
     setError(null);
     try { await api.setSetting(`device:${deviceId}`, key, value); await load(); }
@@ -87,6 +88,14 @@ export function RobotCompanionChoices({ deviceId }: { deviceId: string }) {
           <FieldDescription>{i18n._({ id: "The companion sets how this robot talks. The controls above set which protections apply. Who is speaking does not change either. A teen or adult companion is listed only when the controls allow it.", message: "The companion sets how this robot talks. The controls above set which protections apply. Who is speaking does not change either. A teen or adult companion is listed only when the controls allow it." })}</FieldDescription>
         </Field>
         <FieldDescription>{info.guise ? `Taking on ${info.guise}.` : speakingLine(info.speaking, voices)}</FieldDescription>
+        {!info.guise && info.companion_id && info.speaking.source === "robot" ? (
+          <Alert>
+            <AlertDescription>
+              {i18n._({ id: "This robot's own voice is what speaks. The companion's own voice is not used while this robot has a voice of its own.", message: "This robot's own voice is what speaks. The companion's own voice is not used while this robot has a voice of its own." })}{" "}
+              <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void save("robot.voice.id", "default")}>{i18n._({ id: "Use the companion's voice", message: "Use the companion's voice" })}</Button>
+            </AlertDescription>
+          </Alert>
+        ) : null}
         {!info.home_location_set ? (
           <Alert><AlertDescription>{i18n._({ id: "The weather needs a Home location.", message: "The weather needs a Home location." })} <Link to="/settings/household?tab=general">{i18n._({ id: "Set it in Settings, Home, General.", message: "Set it in Settings, Home, General." })}</Link></AlertDescription></Alert>
         ) : null}
