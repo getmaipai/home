@@ -8012,12 +8012,12 @@ msgid "setting.coding.legacy_redirect.help"
 msgstr "Code links go to the chat that holds the session, and Code leaves the sidebar. Your sessions are in the chat list's Code filter."
 
 #. js-lingui-explicit-id
-#: src/shell/CodeRoute.tsx:15
+#: src/shell/CodeRoute.tsx:18
 msgid "Code now lives in chat. Your sessions are in the Code filter."
 msgstr "Code now lives in chat. Your sessions are in the Code filter."
 
 #. js-lingui-explicit-id
-#: src/shell/CodeRoute.tsx:29
+#: src/shell/CodeRoute.tsx:32
 msgid "Code sessions now open as chats."
 msgstr "Code sessions now open as chats."
 
@@ -26606,12 +26606,12 @@ msgid "Open Weather"
 msgstr "Open Weather"
 
 #. js-lingui-explicit-id
-#: src/shell/CodeRoute.tsx:30
+#: src/shell/CodeRoute.tsx:33
 msgid "Open your chats and choose the Code filter."
 msgstr "Open your chats and choose the Code filter."
 
 #. js-lingui-explicit-id
-#: src/shell/CodeRoute.tsx:31
+#: src/shell/CodeRoute.tsx:34
 msgid "Open your coding chats"
 msgstr "Open your coding chats"
 
@@ -36491,7 +36491,7 @@ msgid "That did not work. Open the session in Code and try again."
 msgstr "That did not work. Open the session in Code and try again."
 
 #. js-lingui-explicit-id
-#: src/lib/notify.ts:19
+#: src/lib/notify.ts:21
 msgid "That did not work. Try again."
 msgstr "That did not work. Try again."
 

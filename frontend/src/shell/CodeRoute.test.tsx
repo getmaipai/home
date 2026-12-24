@@ -12,6 +12,7 @@ let conversations: Record<string, string>;
 let baseFetch: typeof fetch;
 const calls: string[] = [];
 let notices: string[] = [];
+let noticeOptions: Array<{ position?: string } | undefined> = [];
 const realInfo = notify.info;
 
 function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname + l.search}</p>; }
@@ -36,8 +37,8 @@ function open(path: string, history: string[] = []) {
 }
 
 beforeEach(() => {
-  notices = [];
-  (notify as { info: unknown }).info = (line: string) => { notices.push(line); return 0; };
+  notices = []; noticeOptions = [];
+  (notify as { info: unknown }).info = (line: string, options?: { position?: string }) => { notices.push(line); noticeOptions.push(options); return 0; };
   setting = true; conversations = { "csess-abc1": "cv1" }; calls.length = 0; sessionStorage.clear();
   baseFetch = globalThis.fetch;
   globalThis.fetch = ((input: RequestInfo | URL) => {
@@ -59,6 +60,21 @@ describe("redirect on", () => {
     const view = open("/apps/code");
     expect((await where(view)).textContent).toBe("/chat?kind=workspace");
     await waitFor(() => expect(notices).toEqual(["Code now lives in chat. Your sessions are in the Code filter."]));
+  });
+  test("on a phone the moved notice sits at the top, clear of the workspace drawer; on desktop it keeps the default place", async () => {
+    const real = window.matchMedia;
+    try {
+      window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
+      const phone = open("/apps/code/csess-abc1?tab=notes");
+      await where(phone);
+      await waitFor(() => expect(noticeOptions.length).toBe(1));
+      expect(noticeOptions[0]?.position).toBe("top-center");
+      cleanup(); sessionStorage.clear(); noticeOptions = [];
+      window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
+      await where(open("/apps/code/csess-abc1"));
+      await waitFor(() => expect(noticeOptions.length).toBe(1));
+      expect(noticeOptions[0]?.position).toBeUndefined();
+    } finally { window.matchMedia = real; }
   });
   test("a session goes to its chat", async () => {
     const view = open("/apps/code/csess-abc1");

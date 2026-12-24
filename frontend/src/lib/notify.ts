@@ -12,6 +12,8 @@ export type NotifyOptions = {
   /** Milliseconds; leave out for the toaster's own length. */
   duration?: number;
   dismissible?: boolean;
+  /** Where this one notice sits; leave out for the toaster's own place (bottom). */
+  position?: "top-center";
   action?: { label: string; onClick: () => void };
   cancel?: { label: string; onClick: () => void };
 };

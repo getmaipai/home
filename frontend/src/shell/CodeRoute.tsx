@@ -12,6 +12,9 @@ import { RouteFallback } from "@/shell/RouteFallback";
 import { CODE_FILTER_PATH, codeLinkOf, codeRedirectPath, useCodeRedirectSetting } from "@/shell/codeRedirect";
 
 const SEEN_KEY = "maipai.code-moved-notice";
+// The phone workspace drawer rises from the bottom and the toaster's bottom place sits on its tabs, so on a phone this one notice goes to the top.
+const PHONE = "(max-width: 639.98px)";
+const onPhone = () => typeof window !== "undefined" && window.matchMedia?.(PHONE).matches === true;
 const movedLine = () => i18n._({ id: "Code now lives in chat. Your sessions are in the Code filter.", message: "Code now lives in chat. Your sessions are in the Code filter." });
 
 export function CodeRoute({ legacy }: { legacy: ReactNode }) {
@@ -45,7 +48,7 @@ export function CodeMovedNotice() {
     if (!moved) return;
     let seen = false;
     try { seen = sessionStorage.getItem(SEEN_KEY) === "1"; sessionStorage.setItem(SEEN_KEY, "1"); } catch { /* storage blocked: show it */ }
-    if (!seen) notify.info(movedLine(), { id: "code-moved", dismissible: true });
+    if (!seen) notify.info(movedLine(), { id: "code-moved", dismissible: true, ...(onPhone() ? { position: "top-center" as const } : {}) });
     navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
   }, [moved, location.pathname, location.search, navigate]);
   return null;
