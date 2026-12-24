@@ -186,7 +186,10 @@ describe("the turn's capability note", () => {
       const system = String(request.messages[0]?.content ?? "");
       expect(system).toContain("Connected accounts");
       expect(system.toLowerCase()).toContain("never guess");
-      expect(JSON.stringify(request.tools ?? [])).not.toContain("\"mail\"");
+      // the offered tool names (the assistant tool's watch "source" enum also says "mail", which is not a mail tool)
+      const toolNames = (request.tools ?? []).map((t: { function?: { name?: string } }) => t.function?.name);
+      expect(toolNames).not.toContain("mail");
+      expect(toolNames.length).toBeGreaterThan(0);
       // cache-stable: a second turn in the same conversation carries the same note bytes
       await drainStream(await runTurnNextStream(who.owner, "chat", "and my calendar", { conversationId: out.value.conversation_id }));
       const again = String(mainRequests(seen).at(-1)!.messages[0]?.content ?? "");

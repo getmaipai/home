@@ -44,9 +44,10 @@ describe("Shazam helper", () => {
     expect(await makeSignature(new Int16Array([1]), 11025)).toEqual({ uri: "data:audio/vnd.shazam.sig;base64,AA==", sampleMs: 10000 });
     writeFileSync(script, "#!/bin/sh\ncat >/dev/null\necho nope\n"); chmodSync(script, 0o755);
     expect(await makeSignature(new Int16Array([1]))).toBeNull();
-    writeFileSync(script, "#!/bin/sh\ncat >/dev/null\nsleep 20\n"); chmodSync(script, 0o755);
+    // exec: the kill must reach the sleeping process itself, not a shell whose child keeps the pipe open.
+    writeFileSync(script, "#!/bin/sh\ncat >/dev/null\nexec sleep 20\n"); chmodSync(script, 0o755);
     const start = Date.now();
     expect(await makeSignature(new Int16Array([1]))).toBeNull();
     expect(Date.now() - start).toBeLessThan(17_000);
-  }, 20_000);
+  }, 25_000);
 });

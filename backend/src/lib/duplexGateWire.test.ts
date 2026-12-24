@@ -375,6 +375,9 @@ describe("makeDuplexDeps gate", () => {
 
   test("carries no gate at all while the setting is off", () => {
     const actor = addPerson("person-sage", "adult");
+    // The switch is on by default (owner, 2026-12-21), so off is set explicitly.
+    expect(setHouseholdSettingValue(GATE_KEY, false).ok).toBe(true);
+    __resetSettingsCacheForTests();
     const deps = makeDuplexDeps(actor, (() => Promise.resolve({ ok: false })) as never);
     expect(deps.gate).toBeUndefined();
   });

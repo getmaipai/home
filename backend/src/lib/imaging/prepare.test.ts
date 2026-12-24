@@ -20,7 +20,7 @@ describe("preparePicture", () => {
     expect(removed).toBe(0); expect(out.steps).toEqual(["find_subject", "fit"]);
   });
   test("throws one plain sentence when a required tool is missing", async () => {
-    await expect(preparePicture(await png(false, 20), { size: 40, marginPercent: 10, upscaleBelowShortSide: 40, removeBackground: async (bytes) => bytes, fit })).rejects.toThrow("The upscaler isn't installed. Install it from the engine's model list, then try again.");
+    await expect(preparePicture(await png(false, 20), { size: 40, marginPercent: 10, upscaleBelowShortSide: 40, removeBackground: async (bytes) => bytes, fit })).rejects.toThrow("The upscaler isn't installed. Ask an admin to install it, then try again.");
   });
   test("a remover that finds nothing keeps the picture as it was instead of refusing it", async () => {
     const opaque = await png(false, 40);

@@ -1,13 +1,7 @@
 {
   "note": "KNOWN_RED_SRC_TESTS: backend/src tests that failed on 2026-12-24 when first run. The watcher leaves them out so it stays green; each is fixed as its own change and then removed from this list (bash scripts/gate/recheck-known-red.sh says which now pass). The list may only shrink: scripts/gate/shardCoverage.test.ts fails on an entry that is not a real file.",
   "files": [
-    { "file": "src/lib/accounts/integrationReady.test.ts", "reason": "tool list unexpectedly contains \"mail\" (not.toContain)", "commit": "ad1310309 INTEGRATION-READY-03" },
-    { "file": "src/lib/duplexGateWire.test.ts", "reason": "gate is not undefined while the setting is off", "commit": "c38b12444 VOICE-DUPLEX" },
-    { "file": "src/lib/fpcalcPath.test.ts", "reason": "toMatchObject mismatch", "commit": "cefb9428b MUSIC-ID-05" },
-    { "file": "src/lib/imaging/prepare.test.ts", "reason": "upscaler 'isn't installed' message wording differs", "commit": "964d83280 no engine word in copy" },
-    { "file": "src/lib/installPlanWording.test.ts", "reason": "count expected > 0", "commit": "7dabb1206 STACK_TAG 32e347e" },
     { "file": "src/lib/media/videoCreateApp.test.ts", "reason": "toEqual mismatch", "commit": "56588da7e persist planned clips" },
-    { "file": "src/lib/music/shazamHelper.test.ts", "reason": "fake Python helper test times out at 20 s", "commit": "cefb9428b MUSIC-ID-05" },
     { "file": "src/lib/settingsMediaMigration.test.ts", "reason": "toMatchObject mismatch", "commit": "70b3f4103 one default level" },
     { "file": "src/lib/setupChecklist.test.ts", "reason": "face-sign-in links to a missing Settings page", "commit": "2bfba51e6 one Stack section" },
     { "file": "src/lib/stack/browserNeedsYou.test.ts", "reason": "toEqual mismatch", "commit": "9515c0195 browser session owners" },

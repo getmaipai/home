@@ -37,8 +37,9 @@ test("the shipped disk plan includes the optional default fpcalc row", () => {
     const plan = shippedDiskPlan(tier);
     expect(plan.rows.find((row) => row.id === "fpcalc")).toMatchObject({ label: "Song naming tool (chromaprint)", need: "recommended", selectable: true, download_bytes: 1_300_000 });
     expect(plan.default_selected).toContain("fpcalc");
-    expect(plan.rows.find((row) => row.id === "shazam-signature")).toMatchObject({ label: "Song signature tool (shazamio-core)", need: "recommended", selectable: true, download_bytes: 1_700_000 });
-    expect(plan.default_selected).toContain("shazam-signature");
+    expect(plan.rows.find((row) => row.id === "shazam-signature")).toMatchObject({ label: "Shazam signature", need: "optional", selectable: true, download_bytes: 1_700_000 });
+    // The Stack's pinned row is optional, so it is offered but not on by default.
+    expect(plan.default_selected).not.toContain("shazam-signature");
   }
 });
 

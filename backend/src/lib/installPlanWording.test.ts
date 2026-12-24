@@ -60,7 +60,9 @@ test("the disk list comes from the Stack's plan, or from the table shipped with 
 
 test("every row has a size and a need, and the size line is the default selection's total", () => {
   const w = wordPlan({ ...p64, free_disk_bytes: 500 * GIB });
-  for (const row of w.disk!.plan.rows) { expect(row.installed_bytes).toBeGreaterThan(0); expect(["required", "recommended", "optional"]).toContain(row.need); }
+  // A row that ships inside Home's own bundle (Basic Pitch) downloads and installs nothing; every other row has a size.
+  const bundled = new Set(["score-transcription"]);
+  for (const row of w.disk!.plan.rows) { if (bundled.has(row.id)) { expect(row.installed_bytes).toBe(0); expect(row.download_bytes).toBe(0); } else { expect(row.installed_bytes).toBeGreaterThan(0); } expect(["required", "recommended", "optional"]).toContain(row.need); }
   const plan = w.disk!.plan;
   const totals = selectionTotals(plan, plan.default_selected);
   expect(w.sizeLine).toContain("On disk:");
