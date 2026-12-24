@@ -7,7 +7,7 @@ import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { codingMessages, codingSessions, conversationTurnParts, conversationTurns, conversations } from "@/db/schema";
 import type { PersonRow } from "@/types";
-import { listCodingMessages, type CodingMessageWire } from "@/lib/codingTranscript";
+import { listCodingMessages, listCodingMessagesAfter, type CodingMessageWire } from "@/lib/codingTranscript";
 import { MAX_COPY_PARTS_CHARS, type CodingMessageRow, type TurnPartRow } from "@/lib/codingTurnParts";
 import { compareTurnParts } from "@/lib/codingTurnPartsShadow";
 import { workspaceReadableBy } from "@/lib/conversationHistory";
@@ -15,8 +15,8 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { appendLogLine } from "@/lib/log";
 import { CODING_READ_FROM_PARTS_KEY } from "@/settings/codingTranscriptKeys";
 
-export interface PartsReadCounts { served: number; flagOff: number; gate: number; notEqual: number; incomplete: number; failed: number }
-const counts: PartsReadCounts = { served: 0, flagOff: 0, gate: 0, notEqual: 0, incomplete: 0, failed: 0 };
+export interface PartsReadCounts { served: number; flagOff: number; gate: number; notEqual: number; incomplete: number; failed: number; polled: number }
+const counts: PartsReadCounts = { served: 0, flagOff: 0, gate: 0, notEqual: 0, incomplete: 0, failed: 0, polled: 0 };
 export function codingReadFromPartsCounts(): Readonly<PartsReadCounts> { return { ...counts }; }
 
 let fault: (() => void) | null = null;
@@ -26,16 +26,20 @@ export function __resetPartsReadCountsForTests(): void { for (const k of Object.
 
 export function readFromPartsOn(): boolean { return getHouseholdSettingValue(CODING_READ_FROM_PARTS_KEY) === true; }
 
-type Fallback = Exclude<keyof PartsReadCounts, "served">;
+type Fallback = Exclude<keyof PartsReadCounts, "served" | "polled">;
 
 /** The session's messages, newest last, as the old reader returns them: from the copy when every guard holds, else from coding_messages. Never throws. */
-export function readCodingMessagesFromParts(sessionId: string, actor: PersonRow): CodingMessageWire[] {
+export function readCodingMessagesFromParts(sessionId: string, actor: PersonRow, after?: number): CodingMessageWire[] {
+  // The poll cursor (`after`) always uses the old tail reader: one indexed seq filter, never a whole-transcript load, on every path (flag off, flag on, any fallback).
+  // Serving a tail from the copy would need the full compare anyway, so the old reader is both the cheaper and the correct answer.
+  const old = (): CodingMessageWire[] => (after === undefined ? listCodingMessages(actor.id, sessionId) : listCodingMessagesAfter(actor.id, sessionId, after));
   const fallback = (why: Fallback): CodingMessageWire[] => {
     counts[why]++;
     appendLogLine(`coding read_from_parts_fallback why=${why} served=${counts.served} flagOff=${counts.flagOff} gate=${counts.gate} notEqual=${counts.notEqual} incomplete=${counts.incomplete} failed=${counts.failed}`);
-    return listCodingMessages(actor.id, sessionId);
+    return old();
   };
-  if (!readFromPartsOn()) { counts.flagOff++; return listCodingMessages(actor.id, sessionId); }
+  if (!readFromPartsOn()) { counts.flagOff++; return old(); }
+  if (after !== undefined) { counts.polled++; return old(); }
   try {
     fault?.();
     // The gate: the session is this actor's, its chat is this actor's own (a workspace is never read through anyone else's or a shared chat), and the
@@ -62,6 +66,6 @@ export function readCodingMessagesFromParts(sessionId: string, actor: PersonRow)
   } catch (e) {
     counts.failed++;
     try { appendLogLine(`coding read_from_parts_failed failed=${counts.failed} kind=${e instanceof Error ? e.name : "error"}`); } catch { /* the log is never the reason a read fails */ }
-    return listCodingMessages(actor.id, sessionId);
+    return old();
   }
 }

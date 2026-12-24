@@ -1,6 +1,7 @@
 // CODE-08 step 5a: the transcript GET route may read the chat copy (conversation_turn_parts) behind the household flag coding.read_from_parts.
 // The response must be byte for byte the old reader's, flag off, flag on with an equal copy, and flag on with any doubt (which falls back and is counted).
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import * as transcript from "@/lib/codingTranscript";
 import { createHash } from "node:crypto";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
@@ -80,7 +81,7 @@ describe("the same response either way", () => {
     const on = await get(actor, session.id); const onAfter = await get(actor, session.id, "?after=2");
     expect(on).toEqual(off);
     expect(onAfter).toEqual(offAfter);
-    expect(codingReadFromPartsCounts()).toMatchObject({ served: 2, gate: 0, notEqual: 0, incomplete: 0, failed: 0 });
+    expect(codingReadFromPartsCounts()).toMatchObject({ served: 1, polled: 1, gate: 0, notEqual: 0, incomplete: 0, failed: 0 });
     expect(JSON.parse(on.body).map((m: { seq: number }) => m.seq)).toEqual([1, 2, 3, 4, 5]);
   });
   test("a copy that differs falls back to the old reader and is counted: same response", async () => {
@@ -152,6 +153,46 @@ describe("the same response either way", () => {
     const off = await get(actor, session.id); flag(true);
     expect(await get(actor, session.id)).toEqual(off);
     expect(off.body).toBe("[]");
+  });
+});
+
+describe("the poll cursor keeps the old tail reader", () => {
+  // The route's own session wire reads the transcript for its state line, so the spies watch the reader function itself, called as the route calls it.
+  const spies = () => ({ tail: spyOn(transcript, "listCodingMessagesAfter"), full: spyOn(transcript, "listCodingMessages") });
+  const done = (s: ReturnType<typeof spies>) => { s.tail.mockRestore(); s.full.mockRestore(); };
+  test("flag off: after= calls the tail reader with the same arguments and never the full list; the route answers the tail", async () => {
+    const { actor, session } = seeded();
+    const s = spies();
+    const got = readCodingMessagesFromParts(session.id, actor, 2);
+    expect(s.tail).toHaveBeenCalledWith(actor.id, session.id, 2);
+    expect(s.full).not.toHaveBeenCalled();
+    expect(got.map((m) => m.seq)).toEqual([3, 4, 5]);
+    done(s);
+    expect(JSON.parse((await get(actor, session.id, "?after=2")).body).map((m: { seq: number }) => m.seq)).toEqual([3, 4, 5]);
+  });
+  test("flag on and a copy that differs (falling back): after= calls the tail reader only", async () => {
+    const { actor, session } = seeded();
+    const off = await get(actor, session.id, "?after=2");
+    db.update(conversationTurnParts).set({ parts: [text("tampered")] }).where(eq(conversationTurnParts.id, partRows(session.id)[1]!.id)).run();
+    flag(true);
+    const s = spies();
+    const got = readCodingMessagesFromParts(session.id, actor, 2);
+    expect(s.tail).toHaveBeenCalledTimes(1); expect(s.tail).toHaveBeenCalledWith(actor.id, session.id, 2);
+    expect(s.full).not.toHaveBeenCalled();
+    done(s);
+    expect(JSON.stringify(got)).toBe(off.body);
+    expect(await get(actor, session.id, "?after=2")).toEqual(off);
+  });
+  test("flag on and equal: after= bytes equal the flag-off answer, from the tail reader", async () => {
+    const { actor, session } = seeded();
+    const off = await get(actor, session.id, "?after=3");
+    flag(true);
+    const s = spies();
+    const got = readCodingMessagesFromParts(session.id, actor, 3);
+    expect(s.tail).toHaveBeenCalledTimes(1); expect(s.full).not.toHaveBeenCalled();
+    done(s);
+    expect(JSON.stringify(got)).toBe(off.body);
+    expect(await get(actor, session.id, "?after=3")).toEqual(off);
   });
 });
 

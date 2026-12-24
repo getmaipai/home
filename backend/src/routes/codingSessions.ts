@@ -326,8 +326,7 @@ codingSessionsRoutes.openapi(transcriptR, (c) => {
   if (!getCodingSession(person, id)) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
   const { after } = c.req.valid("query");
   // CODE-08 step 5a: the one reader that may read the chat copy (flag, gate and compare inside; the old reader answers on any doubt).
-  const messages = readCodingMessagesFromParts(id, person);
-  return c.json(after === undefined ? messages : messages.filter((m) => m.seq > after), 200);
+  return c.json(readCodingMessagesFromParts(id, person, after), 200);
 });
 
 /** W2-E: one page of the transcript for walking back through a long session. `before` is the seq to stop below (omit for the newest window); `limit` caps the page at 1..100. */
