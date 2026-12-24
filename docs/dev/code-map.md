@@ -1672,7 +1672,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/placeSurvey.ts` | PLACE_MODEL_ID, PLACE_MODEL_SHA256, __resetSurveysForTests, __setSurveyDepsForTests, acceptSurveyFrame, nameFor |
 | `backend/src/lib/placement.ts` | defaultModelBytes, minimum, checkPlacement |
 | `backend/src/lib/places.ts` | householdHomeCountryName, householdHomeSkyInput, homeOrAway, householdHomePlaceName, resolvePlace, PlaceSearchUnavailable |
-| `backend/src/lib/plainRuleDecision.ts` | actionCategories, strictestRule, plainRuleDecision, parsePlainRule |
+| `backend/src/lib/plainRuleDecision.ts` | actionCategories, strictestRule, plainRuleDecision, parsePlainRule, parsePlainRules |
 | `backend/src/lib/planStepTitle.ts` | planStepTitle |
 | `backend/src/lib/planSteps.ts` | planSteps |
 | `backend/src/lib/planStepsFrom.ts` | planStepsFrom |

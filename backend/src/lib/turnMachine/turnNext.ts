@@ -129,7 +129,7 @@ import { unchangedStreak } from "@/lib/unchangedStreak";
 import { offerDue } from "@/lib/offerDue";
 import { offerAllowedAgain } from "@/lib/offerAllowedAgain";
 import { declinedOfferAt, declineOffer } from "@/lib/approvalOfferStore";
-import { plainRuleDecision } from "@/lib/plainRuleDecision";
+import { parsePlainRules, plainRuleDecision } from "@/lib/plainRuleDecision";
 import { recordAskAnswer } from "@/lib/accounts/denyMemo";
 import { mayRetain } from "@/lib/gate/retention";
 import { readLook } from "@/lib/companionLook";
@@ -234,7 +234,9 @@ export interface RunTurnNextOpts {
 export function reportedServedModel(id: string | undefined): string | undefined {
   const value = id?.trim();
   if (!value || value.length > 200) return undefined;
-  if (/^[/~\\]|^[A-Za-z]:|\.\.|\s/.test(value)) return undefined;
+  const driveLetter = value.charAt(1) === ":" && value.charAt(0).toLowerCase() !== value.charAt(0).toUpperCase();
+  const hasSpace = [...value].some((ch) => ch.trim() === "");
+  if ("/~\\".includes(value.charAt(0)) || driveLetter || value.includes("..") || hasSpace) return undefined;
   return value;
 }
 
@@ -1073,7 +1075,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     const tool = answeredCard.packageId;
     const action = typeof answeredCard.args.action === "string" && answeredCard.args.action.length > 0 ? answeredCard.args.action : tool;
     let rules: Array<{ action: string; decision: "allow" | "ask" | "block" }> = [];
-    try { const parsed: unknown = JSON.parse(String(getPersonSettingValue(actor, "approvals.plain_rules") ?? "[]")); if (Array.isArray(parsed)) rules = parsed.filter((r): r is { action: string; decision: "allow" | "ask" | "block" } => !!r && typeof r === "object" && typeof r.action === "string" && ["allow", "ask", "block"].includes(String(r.decision))); } catch { /* no usable rules */ }
+    rules = parsePlainRules(getPersonSettingValue(actor, "approvals.plain_rules"));
     if (rules.some((rule) => rule.decision === "ask") && plainRuleDecision(rules, `${tool}.${action}`) === "ask" && getHouseholdSettingValue(`tools.${tool}.mode`) !== "ask") {
       const history = approvalHistory(listOwnToolAudit(actor.id, 1000).reverse(), tool).map((entry) => ({ answer: entry.accepted ? "yes" as const : "no" as const, edited: entry.edited }));
       const count = unchangedStreak(history);

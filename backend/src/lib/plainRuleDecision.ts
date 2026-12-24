@@ -63,3 +63,12 @@ export function parsePlainRule(sentence: string): { action: string; decision: Pl
   const action = /\b(?:approve|approving|approval)\b.{0,24}\bcomputer grants?\b|\bcomputer grants?\b/.test(text) ? "computer_grant" : /\b(?:publish|share|publishing|sharing)\b.{0,24}\bcompanions?\b|\bcompanions?\b.{0,24}\b(?:publish|share|publishing|sharing)\b/.test(text) ? "companion_publish" : /\bpair(?:ing)?\b|\bconnect(?:ing)? (?:a |any |new )*(?:device|tv|phone|robot)s?\b|\b(?:grant|allow|approve|approving) (?:a |the |any )?robots?\b/.test(text) ? "pair_device" : /\b(?:buy|purchase|shopping|buying)\b/.test(text) ? "purchase" : /\b(?:email|e-mail|send(?:ing)?)\b/.test(text) ? "send_message" : /\b(?:delete|remove)\b/.test(text) ? "delete" : /\b(?:change|edit|update)\b/.test(text) ? "change" : /\b(?:run|execute)\b/.test(text) ? "run_command" : null;
   return action ? { action, decision } : null;
 }
+
+/** The stored plain rules (the `approvals.plain_rules` setting value) as rows with a known decision; anything unusable gives none. */
+export function parsePlainRules(raw: unknown): PlainRule[] {
+  try {
+    const parsed: unknown = JSON.parse(String(raw ?? "[]"));
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((row): row is PlainRule => !!row && typeof row === "object" && typeof row.action === "string" && (row.decision === "allow" || row.decision === "ask" || row.decision === "block"));
+  } catch { return []; }
+}
