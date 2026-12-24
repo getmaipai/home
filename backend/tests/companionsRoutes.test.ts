@@ -18,7 +18,7 @@ import { resetDb } from "./reset-db";
 import sharp from "sharp";
 import { __setPicturesFetchForTests } from "@/lib/pictures/stack";
 import { __setPictureStatusForTests, readyStatusForTests } from "@/lib/pictures/ready";
-import { __clearCompanionLookJobsForTests, __setLookPollWaitForTests } from "@/lib/companionLookJobs";
+import { __clearCompanionLookJobsForTests, __setLookPollWaitForTests, __setLookJobStaleMsForTests } from "@/lib/companionLookJobs";
 import { __setCharacterPictureCapabilityForTests } from "@/lib/companionLook";
 import { portraitPath } from "@/lib/companionPortrait";
 import { addTake, takePath, saveStates, readStates, bestTake, __resetCompanionStatesForTests, keyframePath, writeKeyframe } from "@/lib/companionStates";
@@ -399,6 +399,31 @@ describe("companion look generation jobs", () => {
     const cancelledStart = await request(`companions/${created.value.id}/look/generate`, adult, "POST", {});
     const cancelledJob = (await cancelledStart.json() as { job: string }).job;
     expect((await request(`companions/${created.value.id}/look/jobs/${cancelledJob}`, adult, "DELETE")).status).toBe(204);
+  });
+
+  test("a picture job nobody has asked about for a while is checked against the picture engine before a new one is refused as busy", async () => {
+    const adult = addPerson("person-look-stale", "adult");
+    const created = createHouseholdCompanion({ ...fixture(), display_name: "Stale character", look_prompt: "a red fox" }, { display_name: "Author", person_id: "person-look-stale" });
+    if (!created.ok) throw new Error(created.error);
+    __setPictureStatusForTests(readyStatusForTests());
+    let posts = 0, engineAlive = true;
+    __setPicturesFetchForTests((async (input) => {
+      const url = String(input);
+      if (url.endsWith("/v1/images/generations")) return Response.json({ job: `stale-job-${++posts}` }, { status: 202 });
+      if (/\/stale-job-1$/.test(url)) return engineAlive ? Response.json({ job: "stale-job-1", state: "running", progress: 0.2, data: [] }) : Response.json({ job: "stale-job-1", state: "failed", error: "gone", data: [] });
+      return Response.json({ job: "x", state: "running", progress: 0, data: [] });
+    }) as typeof fetch);
+    const path = `companions/${created.value.id}/look/generate`;
+    expect((await request(path, adult, "POST", {})).status).toBe(202);
+    __setLookJobStaleMsForTests(0);
+    try {
+      // A page reload lost the job id, and the engine still has it running: still busy, honestly.
+      expect((await request(path, adult, "POST", {})).status).toBe(409);
+      // The engine no longer has it: the stale job is cleared and a new one starts.
+      engineAlive = false;
+      expect((await request(path, adult, "POST", {})).status).toBe(202);
+      expect(posts).toBe(2);
+    } finally { __setLookJobStaleMsForTests(null); }
   });
 
   test("COMPANION-ART-CHECK-01: generated look candidates that fail the age check are not kept and the job says why", async () => {

@@ -10,8 +10,10 @@ import { flowErrorText } from "@/shell/pages/companionFlow/errors";
 export function CompanionFlowPage() {
   const { id } = useParams<{ id: string }>();
   const [search] = useSearchParams();
-  // /companions/:id/create?step=2 opens editing on the animations screen, ?step=3 on the customize screen.
-  const initialStep = search.get("step") === "3" ? 2 : search.get("step") === "2" ? 1 : 0;
+  // /companions/:id/create?step=1 opens editing on the look screen, ?step=2 on the animations screen, ?step=3 on the customize screen. With no step, editing opens on a short choice.
+  const stepParam = search.get("step");
+  const initialStep = stepParam === "3" ? 2 : stepParam === "2" ? 1 : 0;
+  const choose = !stepParam;
   const list = useQuery({ queryKey: ["companions"], queryFn: () => api.companions(), retry: false });
   const existing = useQuery({ queryKey: ["companions", id, "edit"], queryFn: () => api.editCompanion(id!), enabled: Boolean(id) && list.data?.can_create === true, retry: false });
   if (list.isError) return <AsyncState data={null} error onRetry={() => void list.refetch()} errorMessage={flowErrorText(list.error)} loadingLabel={i18n._({ id: "Loading synths", message: "Loading synths" })}>{() => null}</AsyncState>;
@@ -21,5 +23,5 @@ export function CompanionFlowPage() {
   if (!id) return <CompanionFlowDialog companionId={null} initialName="" />;
   if (existing.isError) return <AsyncState data={null} error onRetry={() => void existing.refetch()} errorMessage={flowErrorText(existing.error)} loadingLabel={i18n._({ id: "Loading synth", message: "Loading synth" })}>{() => null}</AsyncState>;
   if (!existing.data) return <AsyncState data={undefined} isFetching onRetry={() => void existing.refetch()} loadingLabel={i18n._({ id: "Loading synth", message: "Loading synth" })}>{() => null}</AsyncState>;
-  return <CompanionFlowDialog companionId={id} initialName={existing.data.name} initialStep={initialStep} link={existing.data.link ?? null} />;
+  return <CompanionFlowDialog companionId={id} initialName={existing.data.name} initialStep={initialStep} choose={choose} link={existing.data.link ?? null} />;
 }

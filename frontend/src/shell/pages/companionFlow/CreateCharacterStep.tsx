@@ -13,6 +13,7 @@ import { Progress } from "@maipai/ui/src/primitives/Progress";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api, ApiError, type CompanionLook, type CompanionLookJob } from "@/lib/api";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
+import { useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 import { useFillCutOff } from "@/lib/imaging/useFillCutOff";
 import { flowErrorText } from "@/shell/pages/companionFlow/errors";
 import { DraggablePicture } from "@/shell/pages/companionFlow/DraggablePicture";
@@ -56,10 +57,14 @@ export function CreateCharacterStep({ creating, companionId, initialName, onDraf
   const [thumb, setThumb] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [previewError, setPreviewError] = useState("");
+  // The fill-in was refused because a picture job is still counted as running: a retry asks again (Home clears a job the picture engine no longer has).
+  const [previewRetry, setPreviewRetry] = useState(false);
   const placing = useRef<{ timer: ReturnType<typeof setTimeout> | null; seq: number }>({ timer: null, seq: 0 });
   const seeded = useRef(false);
   const Sparkles = getIcon("sparkles"), Palette = getIcon("palette"), User = getIcon("user"), Spinner = getIcon("loader");
 
+  // A synth that already has a picture of its own (a shipped pack, say) shows it here until a new one is made.
+  const existingStill = useCompanionStills(companionId ? [companionId] : [])[companionId ?? ""];
   const lookQuery = useQuery({ queryKey: draftId ? lookKey(draftId) : ["companions", "none", "look"], queryFn: () => api.companionLook(draftId!), enabled: draftId !== null, retry: false });
   const look: CompanionLook | undefined = lookQuery.data;
   // The tiles come from Home for the viewer's age band and need no draft, so they show at once.
@@ -218,10 +223,10 @@ export function CreateCharacterStep({ creating, companionId, initialName, onDraf
   }
   async function complete() {
     if (!draftId || !shownId) return;
-    setPreviewError(""); setBusyKind("complete");
+    setPreviewError(""); setPreviewRetry(false); setBusyKind("complete");
     try { setJobId((await api.completeCompanionLook(draftId, shownId)).job); }
     catch (e) {
-      setPreviewError(flowErrorText(e));
+      setPreviewError(flowErrorText(e)); setPreviewRetry(e instanceof ApiError && e.status === 409);
       if (e instanceof ApiError && e.status === 409) await client.invalidateQueries({ queryKey: lookKey(draftId) });
     } finally { setBusyKind(null); }
   }
@@ -309,6 +314,8 @@ export function CreateCharacterStep({ creating, companionId, initialName, onDraf
             ? <img src={thumb} alt={i18n._({ id: "Your photo, being checked", message: "Your photo, being checked" })} draggable={false} className="absolute inset-0 size-full object-contain" />
             : picture
             ? <DraggablePicture src={picture.url} alt={i18n._({ id: "{name}, preview", message: "{name}, preview", values: { name: name.trim() || i18n._({ id: "Your character", message: "Your character" }) } })} frame={frame} baked={baked} disabled={placeLocked} onFrameChange={place} />
+            : existingStill && !generating
+            ? <img src={existingStill} alt={i18n._({ id: "{name}, current picture", message: "{name}, current picture", values: { name: name.trim() || i18n._({ id: "Your character", message: "Your character" }) } })} draggable={false} className="absolute inset-0 size-full object-contain" />
             : <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground">
               <User className="size-12" aria-hidden="true" />
               <p>{generating ? i18n._({ id: "Getting your character started", message: "Getting your character started" }) : i18n._({ id: "Your character will appear here", message: "Your character will appear here" })}</p>
@@ -336,7 +343,7 @@ export function CreateCharacterStep({ creating, companionId, initialName, onDraf
         <Button shape="pill" width="full" disabled={!picture || locked || making.disabled} aria-describedby={making.reason ? reasonId : undefined} title={making.reason ?? undefined} aria-busy={busyKind === "approve"} onClick={() => void approve()}>
           {busyKind === "approve" ? <><Spinner className="animate-spin" aria-hidden="true" />{i18n._({ id: "Getting your character ready...", message: "Getting your character ready..." })}</> : <>{i18n._({ id: "Approve & Continue", message: "Approve & Continue" })}</>}
         </Button>
-        {previewError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={previewError} /> : null}
+        {previewError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={previewError} {...(previewRetry ? { action: { label: i18n._({ id: "Try again", message: "Try again" }), onSelect: () => void complete() } } : {})} /> : null}
       </DialogSection>
     </DialogBody>
     </>

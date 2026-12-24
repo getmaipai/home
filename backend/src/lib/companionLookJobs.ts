@@ -60,6 +60,8 @@ export interface LookJob {
   finalising?: Promise<void>;
   /** True while the finished picture is being saved and safety checked. */
   checking?: boolean;
+  /** When this job was last started or asked about; a job only moves forward when someone asks, so one nobody asked about is checked before it blocks a new one. */
+  seenAt?: number;
 }
 interface SheetJob { companionId: string; personId: string; state: LookJobState; percent: number; versions: string[]; error: string | null; stackJob: string; index: number; model: string | null; quality: "quick" | "detailed"; promptHash: string; modelReported: string | null; finalising?: Promise<void> }
 const jobs = new Map<string, LookJob>();
@@ -116,7 +118,17 @@ export async function canGenerateLook(actor: PersonRow, companionId: string): Pr
   return { can_generate: true };
 }
 
+let staleMs = 20_000;
+export function __setLookJobStaleMsForTests(ms: number | null): void { staleMs = ms ?? 20_000; }
+/** A page reload loses the job id, so nobody polls and the job would stay "running" here for good. Before refusing a new picture as busy, ask the picture engine about a job nobody has asked about for a while: a job it no longer has is cleared. */
+async function settleStaleLookJob(companionId: string, actor: PersonRow): Promise<void> {
+  const id = activeByCompanion.get(companionId), job = id ? jobs.get(id) : undefined;
+  if (!id || !job || job.personId !== actor.id || !(job.state === "queued" || job.state === "running") || job.finalising || Date.now() - (job.seenAt ?? 0) < staleMs) return;
+  await pollLookJob(id, actor, companionId).catch(() => undefined);
+}
+
 function register(jobId: string, job: LookJob): void {
+  job.seenAt = Date.now();
   jobs.set(jobId, job);
   activeByCompanion.set(job.companionId, jobId);
 }
@@ -134,6 +146,7 @@ export async function startLookGeneration(input: { actor: PersonRow; companionId
   if (denied) throw Object.assign(new Error(denied.error), { status: denied.status });
   if (!(await pictureEngineReady())) throw Object.assign(new Error(LOOK_ENGINE_NOT_READY_LINE), { status: 503 });
   const art = await resolveCompanionStill();
+  await settleStaleLookJob(input.companionId, input.actor);
   if (activeLookJob(input.companionId) || companionHasFinishingJob(input.companionId) || companionHasTakeRun(input.companionId)) throw Object.assign(new Error(busyLineFor(input.companionId)), { status: 409 });
   const key = readLook(input.companionId).key;
   startingCompanions.add(input.companionId);
@@ -156,6 +169,7 @@ export async function startLookEdit(input: { actor: PersonRow; companionId: stri
   if (denied) throw Object.assign(new Error(denied.error), { status: denied.status });
   if (!(await pictureEngineReady())) throw Object.assign(new Error(LOOK_ENGINE_NOT_READY_LINE), { status: 503 });
   const art = resolveCompanionEdit();
+  await settleStaleLookJob(input.companionId, input.actor);
   if (activeLookJob(input.companionId) || companionHasFinishingJob(input.companionId) || companionHasTakeRun(input.companionId)) throw Object.assign(new Error(busyLineFor(input.companionId)), { status: 409 });
   startingCompanions.add(input.companionId);
   try {
@@ -214,6 +228,7 @@ export function companionSeed(companionId: string): number {
 export async function startLookSheet(input: { actor: PersonRow; companionId: string; lookPrompt: string }): Promise<{ job: null; card_source: "model" | "look_prompt" }> {
   const gate = lookGenerationGate(input.actor, "Create a consistent character reference picture.");
   if (gate) throw Object.assign(new Error(gate.error), { status: gate.status });
+  await settleStaleLookJob(input.companionId, input.actor);
   if (activeLookJob(input.companionId) || companionHasFinishingJob(input.companionId) || companionHasTakeRun(input.companionId)) throw Object.assign(new Error(busyLineFor(input.companionId)), { status: 409 });
   startingCompanions.add(input.companionId);
   try {
@@ -257,6 +272,7 @@ export async function pollLookJob(id: string, actor: PersonRow, companionId: str
   if (sheetJob) return pollSheetJob(id, sheetJob, actor, companionId);
   const job = lookJobFor(id, actor, companionId);
   if (!job) return null;
+  job.seenAt = Date.now();
   if (job.state === "done" || job.state === "failed" || job.state === "cancelled") return publicJob(job);
   const wasCancelled = (): boolean => job.state === "cancelled";
   try {

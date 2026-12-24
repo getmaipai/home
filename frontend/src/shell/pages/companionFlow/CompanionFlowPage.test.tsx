@@ -215,7 +215,7 @@ test("Approve is disabled until a picture exists, then approves and moves to ste
   expect(button(empty.view, "Approve & Continue").disabled).toBe(true);
   expect(empty.view.getByText("Your character will appear here")).toBeTruthy();
   cleanup();
-  const { view, calls } = open({ path: "/companions/hc-one/create", lookData: look({ versions: [version("v-1")], rest: "v-1" }) });
+  const { view, calls } = open({ path: "/companions/hc-one/create?step=1", lookData: look({ versions: [version("v-1")], rest: "v-1" }) });
   await waitFor(() => expect(button(view, "Approve & Continue").disabled).toBe(false));
   expect(view.queryByLabelText("Remove background")).toBeNull();
   fireEvent.click(button(view, "Approve & Continue"));
@@ -224,7 +224,7 @@ test("Approve is disabled until a picture exists, then approves and moves to ste
   expect(view.getByText("Generate Required")).toBeTruthy();
 });
 
-const reopened = (overrides: Partial<CompanionLook> = {}) => open({ path: "/companions/hc-one/create", lookData: look({ versions: [version("v-1")], rest: "v-1", ...overrides }) });
+const reopened = (overrides: Partial<CompanionLook> = {}) => open({ path: "/companions/hc-one/create?step=1", lookData: look({ versions: [version("v-1")], rest: "v-1", ...overrides }) });
 const dragBox = async (view: ReturnType<typeof open>["view"]) => {
   const box = (await view.findByRole("application", { name: /Character position/ })) as HTMLElement;
   box.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 200, bottom: 200, width: 200, height: 200, toJSON: () => ({}) });
@@ -297,7 +297,7 @@ test("Approve shows its busy label while the request is in flight and an error u
 });
 
 test("a cut-off picture is completed once by itself, with no Fill in button", async () => {
-  const { view } = open({ path: "/companions/hc-one/create", lookData: look({ versions: [{ ...version("v-1"), clipped: ["bottom"] }], rest: null }) });
+  const { view } = open({ path: "/companions/hc-one/create?step=1", lookData: look({ versions: [{ ...version("v-1"), clipped: ["bottom"] }], rest: null }) });
   const asked: string[] = [];
   api.completeCompanionLook = async (_id, versionId) => { asked.push(versionId); return { job: "job-9" }; };
   await waitFor(() => expect(asked).toEqual(["v-1"]));
@@ -306,9 +306,18 @@ test("a cut-off picture is completed once by itself, with no Fill in button", as
 });
 
 test("a 409 from the automatic fill-in shows Home's sentence", async () => {
-  const { view } = open({ path: "/companions/hc-one/create", lookData: look({ versions: [{ ...version("v-1"), clipped: ["left"] }], rest: null }) });
+  const { view } = open({ path: "/companions/hc-one/create?step=1", lookData: look({ versions: [{ ...version("v-1"), clipped: ["left"] }], rest: null }) });
   api.completeCompanionLook = async () => { throw new ApiError("A picture is already being made for this companion. Wait for it or stop it.", 409); };
   expect((await view.findByRole("alert")).textContent).toContain("A picture is already being made for this companion. Wait for it or stop it.");
+});
+
+test("a busy refusal of the fill-in offers Try again, which asks Home again once it is free", async () => {
+  const { view } = open({ path: "/companions/hc-one/create?step=1", lookData: look({ versions: [{ ...version("v-1"), clipped: ["left"] }], rest: null }) });
+  let calls = 0;
+  api.completeCompanionLook = async () => { calls++; if (calls === 1) throw new ApiError("A picture is already being made for this companion. Wait for it or stop it.", 409); return { job: "job-3" }; };
+  fireEvent.click(await view.findByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(calls).toBe(2));
+  await waitFor(() => expect(view.queryByRole("alert")).toBeNull());
 });
 
 test("a chosen photo uploads at once, shows a thumbnail and shows on the right as it is, with Generate switched off", async () => {
@@ -379,7 +388,7 @@ test("a kept photo shows at once with a Checking chip, Approve stays off until t
 });
 
 test("Approve opens screen 2 at once and screen 2 waits for the character to be made ready", async () => {
-  const { view, calls } = open({ path: "/companions/hc-one/create", lookData: look({ versions: [version("v-1")], rest: "v-1" }) });
+  const { view, calls } = open({ path: "/companions/hc-one/create?step=1", lookData: look({ versions: [version("v-1")], rest: "v-1" }) });
   api.companionLookJob = async () => ({ state: "running", percent: 40, label: "Making character sheet", versions: [], error: null });
   api.companionStates = async () => ({ sheet_ready: false, start_ready: false, key: "#00FF00", states: [], run: null, counts: { approved: 0, total: 0, required_missing: [] } });
   await waitFor(() => expect(button(view, "Approve & Continue").disabled).toBe(false));
@@ -389,7 +398,7 @@ test("Approve opens screen 2 at once and screen 2 waits for the character to be 
 });
 
 test("when the character could not be made ready, screen 2 says so and Try again approves the picture again", async () => {
-  const { view, calls } = open({ path: "/companions/hc-one/create", lookData: look({ versions: [version("v-1")], rest: "v-1" }) });
+  const { view, calls } = open({ path: "/companions/hc-one/create?step=1", lookData: look({ versions: [version("v-1")], rest: "v-1" }) });
   api.companionLookJob = async () => ({ state: "failed", percent: 0, label: "Failed", versions: [], error: "The side view did not work. Try again." });
   api.companionStates = async () => ({ sheet_ready: false, start_ready: false, key: "#00FF00", states: [], run: null, counts: { approved: 0, total: 0, required_missing: [] } });
   await waitFor(() => expect(button(view, "Approve & Continue").disabled).toBe(false));

@@ -94,7 +94,7 @@ interface MarkingStart { size: { width: number; height: number } | null; mouth: 
 const marksBody = (m: FaceMarks): Pick<CompanionPackStartBody, "shapes" | "treat_as" | "box" | "eyes" | "no_mouth"> => ({ shapes: "stylised", treat_as: "stylised", ...(m.box ? { box: m.box } : {}), eyes: m.eyes, ...(m.no_mouth ? { no_mouth: true } : {}) });
 
 /** The Talking character section of the Animate screen: make a talking pack from the approved look, with the owner's two checks along the way. */
-export function PackSection({ companionId, stillId, reasonId, autoStart = false }: { companionId: string; stillId: string | null; reasonId?: string; autoStart?: boolean }) {
+export function PackSection({ companionId, stillId, reasonId, autoStart = false, hasOwnPicture = false }: { companionId: string; stillId: string | null; reasonId?: string; autoStart?: boolean; hasOwnPicture?: boolean }) {
   const client = useQueryClient();
   const pictures = useMakingAvailability("image"), clips = useMakingAvailability("video");
   const [error, setError] = useState("");
@@ -206,7 +206,7 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
       ) : !open || job === null || job.status === "cancelled" ? (
         <>
           <Button shape="pill" disabled={busy || !stillId} onClick={() => { setStarted(true); preview(false); }}>{i18n._({ id: "Preview", message: "Preview" })}</Button>
-          {!stillId ? <p className="text-body text-muted-foreground">{i18n._({ id: "Approve a picture on the first screen before making a talking character.", message: "Approve a picture on the first screen before making a talking character." })}</p> : null}
+          {!stillId && !hasOwnPicture ? <p className="text-body text-muted-foreground">{i18n._({ id: "Approve a picture on the first screen before making a talking character.", message: "Approve a picture on the first screen before making a talking character." })}</p> : null}
         </>
       ) : quickRunning ? (
         <div role="status" className="flex flex-col gap-2">

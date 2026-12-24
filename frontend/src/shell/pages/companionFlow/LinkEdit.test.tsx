@@ -67,3 +67,9 @@ test("the synth-only refusal never shows as 'That did not work' text", () => {
   expect(shown).not.toContain("That is part of the synth");
   expect(shown).toContain("synth's maker or an admin");
 });
+
+test("a photo refused for a synth that is for everyone reads as the audience reason, in the person's language", () => {
+  const raw = "This synth is for everyone, so it can't use a photo. Make it for adults only first, or pick a drawn character.";
+  expect(flowErrorText(new ApiError(raw, 422))).toBe(raw);
+  expect(flowErrorText(new ApiError(raw, 422))).not.toContain("friendly dragon");
+});

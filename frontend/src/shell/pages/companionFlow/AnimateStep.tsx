@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@maipai/ui/src/ui/button";
 import { DialogBody, DialogFooter, DialogSection } from "@maipai/ui/src/ui/dialog";
 import { Separator } from "@maipai/ui/src/ui/separator";
@@ -10,6 +10,7 @@ import { GenerationStage } from "@maipai/ui/src/elements/generation-stage";
 import { StackedAlphaVideo } from "@maipai/ui/src/elements/stacked-alpha-video";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api, type CompanionStateRow, type CompanionStateUrls } from "@/lib/api";
+import { useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 import { useCompanionStates } from "@/shell/pages/useCompanionStates";
 import { useClipPreview } from "@/shell/pages/companionFlow/useClipPreview";
 import { lookKey } from "@/shell/pages/companionFlow/CreateCharacterStep";
@@ -54,6 +55,11 @@ export function AnimateStep({ companionId, name, sheetJob = null, autoMake = fal
   const clips = useMakingAvailability("video"), pictures = useMakingAvailability("image");
   const reasonId = useId();
   const look = useQuery({ queryKey: lookKey(companionId), queryFn: () => api.companionLook(companionId), retry: false });
+  const client = useQueryClient();
+  // A synth that has a picture but no saved starting picture (a shipped pack, say) can keep that picture as its starting picture in one press; the talking character then starts from it.
+  const ownPicture = useCompanionStills([companionId])[companionId];
+  const [adopting, setAdopting] = useState(false);
+  const [adoptError, setAdoptError] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [editing, setEditing] = useState(false);
@@ -64,6 +70,19 @@ export function AnimateStep({ companionId, name, sheetJob = null, autoMake = fal
   const selected = rows.find((row) => row.id === selectedId) ?? null;
   // The first animation to finish plays in the preview at once, so the person can watch it while the rest are made; any later choice of theirs stays.
   useEffect(() => { if (selectedId === null) { const first = states.data?.states.find((row) => row.approved); if (first) setSelectedId(first.id); } }, [states.data?.states, selectedId]);
+  async function adoptPicture() {
+    if (!ownPicture) return;
+    setAdopting(true); setAdoptError("");
+    try {
+      const response = await fetch(ownPicture, { credentials: "same-origin" });
+      if (!response.ok) throw new Error("picture");
+      const blob = await response.blob(), form = new FormData();
+      form.append("image", new File([blob], "current-picture.png", { type: blob.type || "image/png" }));
+      const added = await api.uploadCompanionLook(companionId, form);
+      await api.setCompanionLookRest(companionId, added.id);
+      await client.invalidateQueries({ queryKey: lookKey(companionId) });
+    } catch (e) { setAdoptError(e instanceof Error && e.message === "picture" ? i18n._({ id: "We could not open its current picture. Try again.", message: "We could not open its current picture. Try again." }) : flowErrorText(e)); } finally { setAdopting(false); }
+  }
   const rest = look.data?.versions.find((v) => v.id === look.data?.rest) ?? look.data?.versions[look.data.versions.length - 1] ?? null;
   const portrait = rest?.url ?? null;
   const sheet = useSheetWait(companionId, sheetJob, rest?.id ?? null);
@@ -147,7 +166,8 @@ export function AnimateStep({ companionId, name, sheetJob = null, autoMake = fal
           <Button variant="secondary" shape="pill" width="full" disabled={running || clips.disabled || pending.length === 0} aria-describedby={clips.reason ? reasonId : undefined} title={clips.reason ?? undefined} onClick={() => generate(pending, "optional")}>{group === "optional" ? doing : i18n._({ id: "Generate Optional ({count})", message: "Generate Optional ({count})", values: { count: pending.length } })}</Button>
           {group === "optional" ? <Button variant="outline" shape="pill" width="full" onClick={stop}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null}
         </DialogSection>
-        <Separator /><PackSection companionId={companionId} stillId={rest?.id ?? null} reasonId={reasonId} />
+        {look.isFetched && !look.isError && !look.data?.versions.length && ownPicture ? <StatusCard kind="info" lead={<div className="size-14 shrink-0"><GenerationStage generating={false} frame="strong" transparency="checker" aspectRatio="1 / 1"><img data-testid="starting-picture-thumb" src={ownPicture} alt="" draggable={false} className="absolute inset-0 size-full object-contain" /></GenerationStage></div>} title={i18n._({ id: "Starting picture", message: "Starting picture" })} line={adoptError || i18n._({ id: "Keep its current picture to make a talking character.", message: "Keep its current picture to make a talking character." })} action={{ label: adopting ? i18n._({ id: "Saving", message: "Saving" }) : i18n._({ id: "Use this picture", message: "Use this picture" }), onSelect: () => { if (!adopting) void adoptPicture(); } }} /> : null}
+        <Separator /><PackSection companionId={companionId} stillId={rest?.id ?? null} reasonId={reasonId} hasOwnPicture={Boolean(ownPicture)} />
         {states.data && !states.data.sheet_ready && !errorLine ? <p className="text-sm text-muted-foreground">{i18n._({ id: "Finish your character on the first screen before making animations.", message: "Finish your character on the first screen before making animations." })}</p> : null}
       </div>
     </DialogBody>

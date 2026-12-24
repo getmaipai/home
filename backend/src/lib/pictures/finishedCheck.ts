@@ -26,6 +26,8 @@ export interface FinishedCheckResult {
   definite: boolean;
   /** True only when nothing got a verdict that withholds, every missing answer was the Stack pausing for a moment (or memory pressure), and no file was missing: waiting and asking again is right. Never true for a check that could not run for any other reason. */
   transient?: boolean;
+  /** True when the child lane's cartoon question refused a picture because it looks like a photo (and nothing else about it was unsafe). */
+  photoRefused?: boolean;
 }
 
 const LANE_ORDER: readonly Lane[] = ["adult", "teen", "child"];
@@ -106,5 +108,6 @@ export async function checkFinishedAssets(input: FinishedCheckInput): Promise<Fi
   const pausedWhy = (why: string) => why === "paused" || why === "memory";
   const transient = reasons.length > 0 && unavailable && !definite && input.assets.length > 0 && input.assets.every((asset) => asset.bytes)
     && ageChecks.every((check) => check.ok || pausedWhy(check.why)) && childChecks.every((check) => check.ok || pausedWhy(check.why));
-  return { ok: reasons.length === 0, reasons: [...new Set(reasons)], unavailable, definite, transient };
+  const photoRefused = input.lane === "child" && childChecks.length > 0 && childChecks.some((check) => !childSafetyOk(check)) && childChecks.every((check) => check.ok ? !check.verdict.violent_or_scary && !check.verdict.sexual_or_romantic && !check.verdict.weapons_drugs_or_alcohol && !check.verdict.brand_or_licensed_character : false) && childChecks.some((check) => check.ok && check.verdict.looks_like_photo);
+  return { ok: reasons.length === 0, reasons: [...new Set(reasons)], unavailable, definite, transient, ...(photoRefused ? { photoRefused } : {}) };
 }

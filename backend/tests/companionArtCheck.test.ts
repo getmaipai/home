@@ -11,7 +11,7 @@ import { __setAgeCheckRunnerForTests, __resetAgeCheckForTests, type AgeVerdict, 
 import { __setChildSafetyRunnerForTests, type ChildSafetyCheck } from "@/lib/pictures/laneGate";
 import { __setKeyframesForTests } from "@/lib/pictures/keyframes";
 import { checkFinishedAssets, stricterLane } from "@/lib/pictures/finishedCheck";
-import { checkCompanionArt, sweepLiveCompanionArt, __setCompanionArtCheckThrowForTests } from "@/lib/companionArtCheck";
+import { AUDIENCE_PHOTO_LINE, checkCompanionArt, sweepLiveCompanionArt, __setCompanionArtCheckThrowForTests } from "@/lib/companionArtCheck";
 
 const dataRoot = process.env.MAIPAI_DATA_DIR!;
 const root = join(dataRoot, "companions");
@@ -87,6 +87,23 @@ describe("companion art", () => {
     const result = await checkCompanionArt(id, adult, [{ label: "A", bytes: bytes(7) }]);
     expect(result.ok).toBe(false);
     expect(readStates(id).checks).toBeDefined();
+  });
+
+  test("a photo refused for an everyone synth names the audience, and the verdict is unchanged", async () => {
+    const id = companion("all");
+    __setAgeCheckRunnerForTests(async (images) => images.map(() => verdict()));
+    __setChildSafetyRunnerForTests(async (images) => images.map(() => photo));
+    const adult = { id: "p-adult", role: "owner", birthdate: null } as never;
+    const result = await checkCompanionArt(id, adult, [{ label: "A", bytes: bytes(31) }]);
+    expect(result.ok).toBe(false);
+    expect(result.reasons).toEqual([AUDIENCE_PHOTO_LINE]);
+    expect(AUDIENCE_PHOTO_LINE).toContain("for everyone");
+    expect(AUDIENCE_PHOTO_LINE).toContain("adults only");
+    // A drawn picture that is unsafe for another reason keeps the plain line, and an adults-only synth is not touched.
+    __setChildSafetyRunnerForTests(async (images) => images.map(() => ({ ok: true, verdict: { ...(cartoon.ok ? cartoon.verdict : {}), violent_or_scary: true } }) as ChildSafetyCheck));
+    const scary = await checkCompanionArt(id, adult, [{ label: "B", bytes: bytes(41) }]);
+    expect(scary.ok).toBe(false);
+    expect(scary.reasons).not.toContain(AUDIENCE_PHOTO_LINE);
   });
 
   test("a finished clip that fails the check is withheld: its files are removed and the take says why", async () => {

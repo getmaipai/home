@@ -11,7 +11,7 @@ import { checkFinishedAssets, stricterLane, type FinishedAsset, type FinishedChe
 import { laneOfPerson } from "@/lib/pictures/laneGate";
 import { extractKeyframes } from "@/lib/pictures/keyframes";
 import type { CheckedKind } from "@/lib/pictures/ageCheck";
-import type { Lane } from "@/lib/pictures/lane";
+import { CHILD_CONTENT_LINE, type Lane } from "@/lib/pictures/lane";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import media from "@maipai/spec/vocab/companion-media.json";
 import { dirname, join } from "node:path";
@@ -29,6 +29,9 @@ export function audienceLane(audience: CompanionAudience): Lane { return audienc
 
 export function companionAudience(companionId: string): CompanionAudience { return getHouseholdCompanion(companionId)?.companion?.audience ?? "adult"; }
 
+/** The refusal of a photo for a synth that is for everyone: it names the audience as the reason and says what to do. Wording only; the check and its gate are unchanged. */
+export const AUDIENCE_PHOTO_LINE = "This synth is for everyone, so it can't use a photo. Make it for adults only first, or pick a drawn character.";
+
 /** Checks art for a companion for the person asking (null: a sweep with no one asking, held to the companion's audience alone). */
 let throwForTests: (() => Error) | null = null;
 export function __setCompanionArtCheckThrowForTests(fn: (() => Error) | null): void { throwForTests = fn; }
@@ -41,6 +44,7 @@ export async function checkCompanionArt(companionId: string, actor: PersonRow | 
   const fresh = readStates(companionId);
   fresh.checks = { ...(fresh.checks ?? {}), ...cache };
   saveStates(companionId, fresh);
+  if (audience === "all" && result.photoRefused) return { ...result, reasons: [...new Set(result.reasons.filter((line) => !line.startsWith("Some artwork could not be confirmed safe for children")).map((line) => (line === CHILD_CONTENT_LINE ? AUDIENCE_PHOTO_LINE : line)))] };
   return result;
 }
 
