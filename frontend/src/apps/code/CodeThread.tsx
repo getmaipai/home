@@ -326,6 +326,7 @@ export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, sp
     // CODE-UI-04: acting without asking is the risky mode, so the row draws its name in the attention colour.
     { id: "auto_edit", label: modeName("auto_edit"), icon: "pencil", placeholder: opening, description: modeHelp("auto_edit"), tone: "risky" },
     { id: "plan", label: modeName("plan"), icon: "square-pen", placeholder: opening, description: modeHelp("plan") },
+    { id: "measure_first", label: modeName("measure_first"), icon: "gauge", placeholder: opening, description: modeHelp("measure_first") },
   ];
   const quality: ComposerQualityData = { value: tier, onValueChange: (v) => onTier(v as CodeTier), options: tiers.map((t) => ({ value: t, label: tierWord(t) })), band: "adult", label: i18n._({ id: "Level", message: "Level" }) };
   // CODE-UI-04: the row spans the box; one tier on offer shows as plain words (the kit draws it), never hidden.

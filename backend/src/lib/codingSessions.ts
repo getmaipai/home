@@ -284,7 +284,7 @@ function requireEditsAllow(person: PersonRow, given: boolean): void {
 }
 
 /** The person switches the permission mode now; it applies at the next turn (the engine config is built per turn). */
-export function setSessionMode(person: PersonRow, id: string, mode: "plan" | "ask" | "auto_edit", confirm?: "allow"): CodingSessionWire {
+export function setSessionMode(person: PersonRow, id: string, mode: "plan" | "ask" | "auto_edit" | "measure_first", confirm?: "allow"): CodingSessionWire {
   requireCodingAccess(person);
   const row = getSessionRow(person.id, id);
   if (!row) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");

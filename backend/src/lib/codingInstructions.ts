@@ -6,7 +6,7 @@ import { notVerified, type Ledger } from "@/lib/codingLedger";
 const DEFAULT_PERSONA_ID = "default";
 const DEFAULT_PERSONA_NAME = "MaiPai";
 
-export const MEASURE_FIRST_INSTRUCTIONS = "Write ledger lines in your normal replies, each on its own line, exactly: LEDGER measure: <text>, LEDGER fix: <text>, LEDGER verify: <text> (fixes 3), LEDGER note: <text>. Before each fix, measure. Verify fixes and name their fix entry number.";
+export const MEASURE_FIRST_INSTRUCTIONS = "Write ledger lines in your normal replies, each on its own line, exactly: LEDGER measure: <text>, LEDGER fix: <text>, LEDGER verify: <text> (fixes 3), LEDGER note: <text>. Before each fix, measure. Write one LEDGER entry per line and never put several on one line (wrong: LEDGER measure: a, LEDGER fix: b; right: two lines). Rows are numbered 1, 2, 3 across all verbs (measure, fix, verify and note together), in the order you write them. A verify names the row number of the fix it checks: if the fix is the second line you wrote, write LEDGER verify: tests pass [exit 0] (fixes 2), with the result in square brackets.";
 const HABITS = [
   "Before you act on a group of steps, say in one sentence what you are about to do.",
   "When something fails, say what failed and what you will try next. Never hide a failure.",
@@ -46,6 +46,7 @@ export function codingInstructions({ habits = true, mode }: { habits?: boolean; 
 }
 
 export function measureFirstClosing(text: string, ledger: Ledger): string {
+  if (!ledger.entries.length) return `${text}${text.trim() ? "\n\n" : ""}Not verified: Nothing was measured or checked in this session, so nothing is verified.`;
   const pending = notVerified(ledger);
   if (!pending.length) return text;
   return `${text}${text.trim() ? "\n\n" : ""}Not verified (nothing is fixed for these):\n${pending.map((item) => `- ${item.text}: ${item.reason}`).join("\n")}`;

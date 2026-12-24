@@ -128,7 +128,7 @@ export function NewSession({ conversationId, onStarted }: { conversationId?: str
     // CODE-UI-04: the small New session card carries its own picks (?mode=, ?folder=) over the source session's.
     const params = new URLSearchParams(location.search);
     const pickedMode = params.get("mode");
-    setMode(pickedMode === "ask" || pickedMode === "auto_edit" || pickedMode === "plan" ? pickedMode : choices.mode);
+    setMode(pickedMode === "ask" || pickedMode === "auto_edit" || pickedMode === "plan" || pickedMode === "measure_first" ? pickedMode : choices.mode);
     if (choices.tier) setTier(choices.tier);
     setConnectionId(choices.connectionId);
     setFullName(choices.fullName);

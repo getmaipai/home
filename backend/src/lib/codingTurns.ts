@@ -34,7 +34,7 @@ import { recordCodingEvent } from "@/lib/codingEvents";
 import type { PersonRow } from "@/types";
 import { measureFirstClosing } from "@/lib/codingInstructions";
 import { appendSessionLedger } from "@/lib/codingSessions";
-import { parseLedgerLines } from "@/lib/codingLedger";
+import { parseLedgerLines, resolveFixOrdinal } from "@/lib/codingLedger";
 
 /** What the agent bridge returns for a finished turn. `modelId` is provenance from the Stack's reply (never chosen or branched on). */
 export interface CodingTurnResult { modelId?: string; finalMessage?: string; usage?: { input_tokens: number; output_tokens: number } }
@@ -391,7 +391,13 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
       const segments = collectedAssistantText.get(turn.id);
       const ownText = segments?.length ? segments.join("") : result.finalMessage || "";
       const parsed = parseLedgerLines(ownText);
-      for (const entry of parsed.entries) appendSessionLedger(turn.sessionId, entry);
+      for (const { fixOrdinal, ...entry } of parsed.entries) {
+        if (fixOrdinal !== undefined) {
+          const row = resolveFixOrdinal(getSessionRow(turn.personId, turn.sessionId)?.ledger ?? { entries: [] }, fixOrdinal);
+          if (row !== undefined) entry.fixes = [row];
+        }
+        appendSessionLedger(turn.sessionId, entry);
+      }
       const unknownNote = parsed.unknown ? `Ignored ${parsed.unknown} unknown ledger line${parsed.unknown === 1 ? "" : "s"}.` : "";
       const latest = getSessionRow(turn.personId, turn.sessionId);
       const suffix = measureFirstClosing(unknownNote, latest?.ledger ?? row.ledger);

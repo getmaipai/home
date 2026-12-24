@@ -16,6 +16,7 @@ import { codeErrorLine } from "./codeShared";
 import { codeApi, type CodeContext, type CodeSession, type ProjectNoteView } from "./codeApi";
 import { ApplyBar } from "./ApplyBar";
 import { ContextRing } from "./ContextRing";
+import { MeasureLedger } from "./MeasureLedger";
 import { Stack } from "./layout";
 import { checkpointLine, fileTreeOf, languageOf, parseDiff, repoLine, type SessionActivity } from "./codeTranscript";
 
@@ -44,6 +45,7 @@ export function ChangesTab({ session, activity, context, onUndo, onPush, onPullR
       <h3 className="text-body font-semibold">{i18n._({ id: "Context", message: "Context" })}</h3>
       {context ? <ContextRing context={context} /> : <p className="text-body text-muted-foreground">{i18n._({ id: "Not measured yet.", message: "Not measured yet." })}</p>}
     </Stack>
+    {session.mode === "measure_first" ? <MeasureLedger ledger={session.ledger ?? { entries: [] }} notVerified={session.not_verified ?? []} /> : null}
     <h3 className="text-body font-semibold">{i18n._({ id: "Changes", message: "Changes" })}</h3>
     <p className="text-body text-muted-foreground">{files === 0 && listed.length === 0 ? i18n._({ id: "No changes yet.", message: "No changes yet." }) : i18n._({ id: "{files} files changed, +{additions} -{deletions}", message: "{files} files changed, +{additions} -{deletions}", values: { files: files || listed.length, additions, deletions } })}</p>
     {changes.isError ? <ErrorState title={codeErrorLine(changes.error, i18n._({ id: "Could not read the changes. Check that the session is still running, then try again.", message: "Could not read the changes. Check that the session is still running, then try again." }))} retrying={changes.isFetching} onRetry={() => void changes.refetch()} layout="inline" /> : null}

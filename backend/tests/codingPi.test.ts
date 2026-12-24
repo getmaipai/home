@@ -212,3 +212,28 @@ describe("real pinned Pi: what the web page receives", () => {
     expect(emitted).toContainEqual(expect.objectContaining({ kind: "subagent", task: "Find the entry point", ok: true }));
   }, 40_000);
 });
+
+describe("the approval mode Home passes to the pinned code agent", () => {
+  test("every session mode reaches approval.mjs as a value it accepts; existing modes map to themselves and measure_first asks", async () => {
+    const { createRequire } = await import("node:module");
+    const pkgJson = createRequire(import.meta.url).resolve("@maipai/code-agent/package.json");
+    const source = readFileSync(join(resolve(pkgJson, ".."), "extensions", "approval.mjs"), "utf8");
+    const listed = /\[((?:"[a-z_]+",?\s*)+)\]\.includes\(config\.mode\)/.exec(source);
+    expect(listed).not.toBeNull();
+    const accepted = [...listed![1]!.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]!);
+    const sent: Record<string, string> = {};
+    for (const mode of ["ask", "auto_edit", "plan", "unattended", "measure_first"] as const) {
+      rig = startRig();
+      const sbx = fakeSandbox(() => once([]));
+      const agent = createPiAgent({ sandbox: sbx.sandbox, gatewayUrl: () => "http://127.0.0.1:1/v1", canMintKeys: () => true, sessionKey: async () => "k" });
+      const session = createCodingSession(owner(), input({ mode, confirm: "allow" } as never));
+      await agent.runTurn({ sessionId: session.id, turnId: "turn", tier: "standard", message: "go", signal: new AbortController().signal, host: { emit: () => undefined, permit: async () => "deny" } });
+      const approval = JSON.parse(sbx.calls[0]!.env!.MAIPAI_APPROVAL!) as { mode: string; allowWrites: boolean };
+      expect(accepted).toContain(approval.mode);
+      sent[mode] = approval.mode;
+      if (mode === "measure_first") expect(approval.allowWrites).toBe(false);
+      rig.restore();
+    }
+    expect(sent).toMatchObject({ ask: "ask", auto_edit: "auto_edit", plan: "plan", measure_first: "ask" });
+  });
+});

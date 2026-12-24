@@ -82546,7 +82546,8 @@
                     "enum": [
                       "plan",
                       "ask",
-                      "auto_edit"
+                      "auto_edit",
+                      "measure_first"
                     ]
                   },
                   "confirm": {

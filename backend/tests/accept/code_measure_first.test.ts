@@ -108,7 +108,7 @@ describe("CODE-14 measure first", () => {
     const session = createCodingSession(person, { title: "Reply", repo: { kind: "none", base_branch: "main", work_branch: "code/reply" }, environment_id: "cenv-default", mode: "measure_first" });
     const { turn_id } = submitTurn(person, session.id, "work"); await turnFinished(turn_id);
     const texts = listCodingMessages(person.id, session.id).filter((m) => m.role === "agent").flatMap((m) => m.parts.filter((p) => p.type === "text").map((p) => p.text));
-    expect(texts).toEqual(["LEDGER measure: baseline\nLEDGER fix: guard null\nLEDGER verify: guarded (fixes 2)\nFinished.\n\nNot verified (nothing is fixed for these):\n- guard null: no verify after this fix"]);
+    expect(texts).toEqual(["LEDGER measure: baseline\nLEDGER fix: guard null\nLEDGER verify: guarded (fixes 2)\nFinished."]);
   });
 
   test("ledger lines at text segment boundaries stay separate lines", async () => {

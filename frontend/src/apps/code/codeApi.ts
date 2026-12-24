@@ -10,7 +10,7 @@ export interface CodeSession {
   environment_id?: string;
   title: string;
   repo: { kind: "github" | "gitea" | "hub_folder" | "none"; full_name?: string; path?: string; base_branch: string; work_branch: string };
-  mode: "plan" | "ask" | "auto_edit" | "unattended";
+  mode: "plan" | "ask" | "auto_edit" | "unattended" | "measure_first";
   state: CodeState;
   tier?: CodeTier;
   changes: { files: number; additions: number; deletions: number };
@@ -29,6 +29,9 @@ export interface CodeSession {
   /** W2-I: how many reviews the agent asked for and the owner has not marked reviewed yet. It counts whatever state the session is in. */
   reviews_waiting?: number;
   /** The unattended run's recent test cycles, oldest first. */
+  /** CODE-14: the measure-first ledger and the fixes nothing proved. */
+  ledger?: { entries: { n: number; verb: "measure" | "fix" | "verify" | "note"; text: string; evidence?: string; fixes?: number[] }[] };
+  not_verified?: { n: number; text: string; reason: string }[];
   unattended_cycles?: { passed: boolean; reason?: string }[];
 }
 

@@ -230,7 +230,7 @@ codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
 
 const modeR = createRoute({
   method: "put", path: "/{id}/mode", tags: ["Code"], summary: "Switch the session's permission mode; it applies at the next message", middleware: [requireAuth] as const,
-  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ mode: z.enum(["plan", "ask", "auto_edit"]), confirm: z.literal("allow").optional() }).strict() } } } },
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ mode: z.enum(["plan", "ask", "auto_edit", "measure_first"]), confirm: z.literal("allow").optional() }).strict() } } } },
   responses: { 200: { content: { "application/json": { schema: CodingSessionListed } }, description: "The session with its new mode." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(modeR, (c) => {

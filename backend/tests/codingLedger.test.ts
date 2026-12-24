@@ -61,7 +61,7 @@ describe("ledgerLines", () => {
 
 test("line protocol accepts only known assistant text lines and counts unknown verbs", () => {
   expect(parseLedgerLines("tool output: LEDGER fix: ignored\nLEDGER fix: real\nLEDGER bogus: ignored\nLEDGER verify: passed (fixes 3)")).toEqual({
-    entries: [{ verb: "fix", text: "real" }, { verb: "verify", text: "passed", fixes: [3] }], unknown: 1,
+    entries: [{ verb: "fix", text: "real" }, { verb: "verify", text: "passed", evidence: "passed", fixes: [3] }], unknown: 1,
   });
 });
 
@@ -70,4 +70,17 @@ test("line protocol caps entries at 50 and truncates each entry to 500 character
   const parsed = parseLedgerLines(entries);
   expect(parsed.entries).toHaveLength(50);
   expect(parsed.entries[0]?.text).toHaveLength(500);
+});
+
+test("several entries on one line split at each known marker, in order", () => {
+  // The shape the live run 3 agent wrote, from the pieces its stored row quotes (the full original was not saved).
+  const line = "LEDGER measure: npm test showed 1 of 2 tests failing [exit 1], LEDGER fix: changed slugify.mjs regex from /[^a-z]+/g to /[^a-z0-9]+/g, LEDGER verify: npm test re-run shows 2 pass / 0 fail [exit 0] (fixes 2), LEDGER note: none";
+  expect(parseLedgerLines(line).entries.map((e) => [e.verb, e.text, e.fixes])).toEqual([["measure", "npm test showed 1 of 2 tests failing [exit 1]", undefined], ["fix", "changed slugify.mjs regex from /[^a-z]+/g to /[^a-z0-9]+/g", undefined], ["verify", "npm test re-run shows 2 pass / 0 fail", [2]], ["note", "none", undefined]]);
+});
+test("a normal one-per-line text is unchanged, an unknown verb mid-line is not split, a marker inside brackets is not split, other lines are never split", () => {
+  expect(parseLedgerLines("LEDGER measure: a\nLEDGER fix: b").entries.map((e) => e.text)).toEqual(["a", "b"]);
+  expect(parseLedgerLines("LEDGER measure: a, LEDGER blah: b")).toMatchObject({ entries: [{ verb: "measure", text: "a, LEDGER blah: b" }], unknown: 0 });
+  expect(parseLedgerLines("LEDGER verify: ok [saw LEDGER fix: x] (fixes 2)").entries).toHaveLength(1);
+  expect(parseLedgerLines("see: LEDGER fix: a, LEDGER note: b").entries).toHaveLength(0);
+  expect(parseLedgerLines("LEDGER blah: x").unknown).toBe(1);
 });
