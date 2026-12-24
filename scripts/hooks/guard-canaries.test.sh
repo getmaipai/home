@@ -2,6 +2,9 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 HOOKS="$ROOT/scripts/hooks"
+# The scratch-weights guard also blocks when its root is over the size cap, so these canaries run against an empty throwaway root: the result must not depend on how much the real root holds (it was 168 GB on 2026-12-23 and turned main red).
+SCRATCH_TMP="$(mktemp -d)"; trap 'rm -rf "${SCRATCH_TMP:?}"' EXIT
+export MAIPAI_SCRATCH_WEIGHTS="$SCRATCH_TMP"
 found=0
 while IFS= read -r guard; do
   [[ -f "$guard" ]] || continue
