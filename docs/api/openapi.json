@@ -134542,6 +134542,10 @@
                       "type": "boolean",
                       "description": "True while the pack installed for this companion is a quick preview: a failure in a later step keeps it."
                     },
+                    "idle_preview": {
+                      "type": "boolean",
+                      "description": "True only for the person making the pack, only while the quick preview's picture check still runs: a code-made loop is ready to show at the idle-preview route. It is held in memory, never installed or stored."
+                    },
                     "estimate_seconds": {
                       "type": "number",
                       "nullable": true,
@@ -135041,6 +135045,10 @@
                     "instant_installed": {
                       "type": "boolean",
                       "description": "True while the pack installed for this companion is a quick preview: a failure in a later step keeps it."
+                    },
+                    "idle_preview": {
+                      "type": "boolean",
+                      "description": "True only for the person making the pack, only while the quick preview's picture check still runs: a code-made loop is ready to show at the idle-preview route. It is held in memory, never installed or stored."
                     },
                     "estimate_seconds": {
                       "type": "number",
@@ -135740,6 +135748,10 @@
                       "type": "boolean",
                       "description": "True while the pack installed for this companion is a quick preview: a failure in a later step keeps it."
                     },
+                    "idle_preview": {
+                      "type": "boolean",
+                      "description": "True only for the person making the pack, only while the quick preview's picture check still runs: a code-made loop is ready to show at the idle-preview route. It is held in memory, never installed or stored."
+                    },
                     "estimate_seconds": {
                       "type": "number",
                       "nullable": true,
@@ -136231,6 +136243,10 @@
                     "instant_installed": {
                       "type": "boolean",
                       "description": "True while the pack installed for this companion is a quick preview: a failure in a later step keeps it."
+                    },
+                    "idle_preview": {
+                      "type": "boolean",
+                      "description": "True only for the person making the pack, only while the quick preview's picture check still runs: a code-made loop is ready to show at the idle-preview route. It is held in memory, never installed or stored."
                     },
                     "estimate_seconds": {
                       "type": "number",

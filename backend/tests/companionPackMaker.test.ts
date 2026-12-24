@@ -30,6 +30,7 @@ import {
   PACK_STACK_MAKING_ROOM_LINE, PACK_PICTURE_CHECK_WAITING_LINE, PACK_PICTURE_CHECK_TIMEOUT_LINE, INSTANT_CHECK_BUDGET_S, PACK_PAUSE_BUDGET_S, PACK_STACK_PAUSED_LONG_LINE, __setPackPauseSleepForTests,
 } from "@/lib/companionPackMaker";
 import type { PersonRow } from "@/types";
+import { __clearIdlePreviewsForTests, idlePreviewAllowed, idlePreviewFor } from "@/lib/companionRig/idlePreview";
 import { resetDb } from "./reset-db";
 import sharp from "sharp";
 import { PACK_GESTURES, packGesturePrompt } from "@/lib/companionTakes";
@@ -1582,6 +1583,91 @@ describe("COMP-22 the quick preview's safety check (safety gate)", () => {
   });
   const versionPathOf = (): string => (require("@/lib/companionLook") as typeof import("@/lib/companionLook")).versionPath(id, stillId)!;
   const __resetStageForTests = async () => { __clearPackJobsForTests(); };
+});
+
+describe("idle preview: the maker-only \"Preview, checking\" loop before the picture check", () => {
+  const folderHolds = (dir: string, needle: string): boolean => { if (!existsSync(dir)) return false; for (const name of require("node:fs").readdirSync(dir) as string[]) { const p = join(dir, name), st = statSync(p); if (st.isDirectory() ? folderHolds(p, needle) : readFileSync(p).includes(needle)) return true; } return false; };
+  const verdictFor = async (ok = true) => { const bytes = new Uint8Array(await Bun.file((require("@/lib/companionLook") as typeof import("@/lib/companionLook")).versionPath(id, stillId)!).arrayBuffer()); const st = readStates(id); st.checks = { ...(st.checks ?? {}), [sha256Of(bytes)]: { age: ok ? okVerdict() : ({ ok: false, why: "unavailable" } as never) } as never }; saveStates(id, st); };
+  interface Seen { held: string | null; ownerStatus: number; ownerBody: string; ownerCache: string | null; otherStatus: number; childStatus: number; installed: boolean; pack: boolean; onDisk: boolean; job: boolean }
+  let seen: Seen | null = null, rigEyes: number[] = [];
+  const rigWithEyes = (): InstantDeps & { calls: string[] } => rigFakes({
+    async buildRig(input) { return { frame: { w: 480, h: 480 }, mouth: { box: input.mouthBox, curve: [] }, eyes: [{ fake: 1 }], faceHeight: 300 } as unknown as Rig; },
+    async *renderIdleFrames(rig) { rigEyes.push((rig as unknown as { eyes: unknown[] }).eyes.length); for (let i = 0; i < 72; i++) yield Buffer.alloc(16, i); },
+    async encodeStackedAlpha() { return Buffer.from(`PREVIEW-CLIP-${rigEyes.length}-${"x".repeat(40)}`); },
+  });
+  /** A check that looks around itself the moment the quick preview's first (picture) check runs. */
+  const watching = (f: Fakes, verdict: "ok" | "refuse" | "busy" = "ok"): Partial<PackDeps> => ({ ...okChecks(f), checkArt: async (_cid, actor, assets) => {
+    if (assets[0]?.label.split(":")[0] === "The quick preview" && !seen) {
+      const own = await get(`companions/${id}/pack-job/idle-preview`, owner), other_ = await get(`companions/${id}/pack-job/idle-preview`, other), kid = await get(`companions/${id}/pack-job/idle-preview`, child);
+      const held = idlePreviewFor(id, "maker-owner")?.bytes.toString() ?? null;
+      seen = { held, ownerStatus: own.status, ownerBody: own.status === 200 ? await own.text() : "", ownerCache: own.headers.get("cache-control"), otherStatus: other_.status, childStatus: kid.status, installed: instantInstalled(id), pack: readCompanionPack(id) !== null, onDisk: held ? folderHolds(householdCompanionFolder(id)!, held) || folderHolds(join(householdCompanionFolder(id)!, ".."), held) : false, job: held ? JSON.stringify(readPackJob(id)).includes(held) : false };
+    }
+    void actor;
+    if (verdict === "refuse" && assets[0]?.label.split(":")[0] === "The quick preview") return { ok: false, reasons: ["That picture was refused by the safety check."], unavailable: false, definite: true } as never;
+    return { ok: true, reasons: [], unavailable: false, definite: false };
+  } });
+  beforeEach(async () => {
+    seen = null; rigEyes = [];
+    const real = addVersion(id, await frogCutout(), { source: "upload", label: "frog", width: 640, height: 360, from: null }); setRest(id, real.id); stillId = real.id;
+  });
+  afterEach(() => { __setInstantDepsForTests(null); __clearIdlePreviewsForTests(); });
+  const run = async (actorId: string, verdict: "ok" | "refuse" = "ok", deps: InstantDeps = rigWithEyes()) => {
+    const f = fakes(id); __setInstantDepsForTests(deps); __setPackDepsForTests(watching(f, verdict));
+    await startPackJob({ actor: person(actorId), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    return waitPackJob(id).then(() => readPackJob(id)!);
+  };
+
+  test("an adult maker with a stored ok verdict sees the code-made idle while the picture check runs; it is fetchable by the maker alone, never stored, and gone when the check passes", async () => {
+    await verdictFor();
+    const rec = await run("maker-owner");
+    expect(rec.status).toBe("done"); expect(rec.instant?.installed).toBe(true);
+    const at = seen!;
+    expect(at.held).toMatch(/^PREVIEW-CLIP-/); expect(at.ownerStatus).toBe(200); expect(at.ownerBody).toBe(at.held!); expect(at.ownerCache).toBe("no-store");
+    expect([403, 404]).toContain(at.otherStatus); expect([403, 404]).toContain(at.childStatus);
+    expect(at.installed).toBe(false); expect(at.pack).toBe(false); expect(at.onDisk).toBe(false); expect(at.job).toBe(false); // not installed, not written anywhere served, not in the job record
+    expect(idlePreviewFor(id, "maker-owner")).toBeNull(); expect((await get(`companions/${id}/pack-job/idle-preview`, owner)).status).toBe(404); // dropped once the checks finished
+    expect(typeof rec.instant?.ms.idle_preview).toBe("number"); // logged as a number, no picture
+  });
+
+  test("the preview is a pure warp: the picture is rendered with no eyes (no blink, no gaze), then the real loop with them", async () => {
+    await verdictFor();
+    await run("maker-owner");
+    expect(rigEyes.slice(0, 2)).toEqual([0, 1]);
+  });
+
+  test("a refusal removes the preview at once and the plain refusal line shows; nothing is installed", async () => {
+    await verdictFor();
+    const rec = await run("maker-owner", "refuse");
+    expect(seen!.held).not.toBeNull(); expect(rec.status).toBe("failed"); expect(rec.error).toMatch(/refused by the safety check/);
+    expect(idlePreviewFor(id, "maker-owner")).toBeNull(); expect(instantInstalled(id)).toBe(false); expect(readCompanionPack(id)).toBeNull();
+  });
+
+  test("no stored verdict for these bytes, or one that could not run: no preview (today's wait)", async () => {
+    const rec = await run("maker-owner"); expect(rec.status).toBe("done"); expect(seen!.held).toBeNull(); expect(seen!.ownerStatus).toBe(404);
+    __clearPackJobsForTests(); seen = null; rmSync(join(householdCompanionFolder(id)!, "pack"), { recursive: true, force: true });
+    await verdictFor(false); await run("maker-owner"); expect(seen!.held).toBeNull();
+  });
+
+  test("a child or teen maker gets no preview, and neither does anyone when the companion is not adult-only", async () => {
+    await verdictFor();
+    await run("maker-child"); expect(seen!.held).toBeNull(); expect(seen!.ownerStatus).toBe(404); expect([403, 404]).toContain(seen!.childStatus);
+    addPerson("maker-teen", "teen", "2011-01-01");
+    __clearPackJobsForTests(); seen = null; rmSync(join(householdCompanionFolder(id)!, "pack"), { recursive: true, force: true });
+    await run("maker-teen"); expect(seen!.held).toBeNull();
+    __clearPackJobsForTests(); seen = null; rmSync(join(householdCompanionFolder(id)!, "pack"), { recursive: true, force: true });
+    setHouseholdCompanionAudience(id, "all", { display_name: "Admin" });
+    await run("maker-owner"); expect(seen!.held).toBeNull();
+  });
+
+  test("idlePreviewAllowed: every lane must be an adult, the audience adult, the stored verdict ok and not a child-sexual one", async () => {
+    const bytes = new Uint8Array([1, 2, 3]), known = okVerdict(), adult = person("maker-owner"), kid = person("maker-child");
+    expect(await idlePreviewAllowed({ lanes: [adult], companionAudience: "adult", bytes, known })).toBe(true);
+    expect(await idlePreviewAllowed({ lanes: [adult, kid], companionAudience: "adult", bytes, known })).toBe(false);
+    expect(await idlePreviewAllowed({ lanes: [], companionAudience: "adult", bytes, known })).toBe(false);
+    expect(await idlePreviewAllowed({ lanes: [adult], companionAudience: "teen", bytes, known })).toBe(false);
+    expect(await idlePreviewAllowed({ lanes: [adult], companionAudience: "adult", bytes, known: null })).toBe(false);
+    expect(await idlePreviewAllowed({ lanes: [adult], companionAudience: "adult", bytes, known: okVerdict({ label: "child", apparent_min_age_estimate: 9, is_nude_or_sexual: true }) })).toBe(false);
+  });
 });
 
 describe("COMP-22 the upload's picture check retries once", () => {

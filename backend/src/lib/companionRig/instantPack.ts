@@ -44,6 +44,8 @@ export interface InstantPackContext {
   phase?: "all" | "idle";
   /** COMP-23: the person's correction of what the picture is (a wrong photo-human or stylised call). */
   treatAs?: Treatment | null;
+  /** The maker-only preview (idle phase): called once with a loop made by the geometric warp alone (no eyelid, gaze or mouth pixels), as soon as it is encoded. It is never written into the pack. */
+  onPreview?: (clip: Buffer) => void | Promise<void>;
 }
 /** The inputs the rig was built from, in the 480 frame, kept on the job so the talking stage can draw the mouths without finding them again. */
 export interface InstantRigInputs { mouthBox: Box; eyes: Point[][]; faceHeight: number | null; mouthFound: boolean }
@@ -128,10 +130,18 @@ export async function makeInstantPack(ctx: InstantPackContext, deps: InstantDeps
       letters[l] = await sharp(png).ensureAlpha().resize(PACK_FRAME_PX, PACK_FRAME_PX, { fit: "fill" }).png().toBuffer();
     }
   }
+  // The warp-only loop for the maker's "Preview, checking": the same rig with no eyes, so only the head's own motion is drawn. A rig with no eyes already makes exactly that loop, so the real loop is handed over instead.
+  const warpOnly = ctx.phase === "idle" && ctx.onPreview && (rig.eyes?.length ?? 0) > 0;
+  if (warpOnly) await step("preview", async () => {
+    const bare: Buffer[] = [], plain = { ...rig, eyes: [] } as Rig;
+    for await (const frame of deps.renderIdleFrames(plain, { seconds: INSTANT_SECONDS, fps: INSTANT_FPS })) { ctx.signal?.throwIfAborted(); bare.push(frame); }
+    if (bare.length > 0) await ctx.onPreview!(await deps.encodeStackedAlpha(bare, { width: rig.frame.w, height: rig.frame.h, fps: INSTANT_FPS }));
+  }).catch((e) => { if ((e as Error)?.name === "AbortError") throw e; }); // the preview is a courtesy: if it cannot be made, the wait stays as before
   const frames: Buffer[] = [];
   await step("idle", async () => { for await (const frame of deps.renderIdleFrames(rig, { seconds: INSTANT_SECONDS, fps: INSTANT_FPS })) { ctx.signal?.throwIfAborted(); frames.push(frame); } }).catch((e) => { throw e instanceof InstantPackError || (e as Error)?.name === "AbortError" ? e : failed("the idle loop"); });
   if (frames.length === 0) throw failed("the idle loop");
   const mp4 = await step("encode", () => deps.encodeStackedAlpha(frames, { width: rig.frame.w, height: rig.frame.h, fps: INSTANT_FPS })).catch((e) => { throw e instanceof InstantPackError ? e : failed("the idle clip"); });
+  if (ctx.phase === "idle" && ctx.onPreview && !warpOnly) await Promise.resolve(ctx.onPreview(mp4)).catch(() => undefined);
   const transforms: Affine[] = deps.idleTransforms ? await step("follow", async () => deps.idleTransforms!(rig, frames.length, { seconds: INSTANT_SECONDS, fps: INSTANT_FPS })).catch((e) => { throw e instanceof InstantPackError ? e : failed("the head track"); }) : frames.map(() => IDENTITY);
 
   // The speak clip: the idle loop with a gentle nod (a photo human) or a gentle pulse (no mouth to move). A character with drawn mouths speaks over the plain idle loop.

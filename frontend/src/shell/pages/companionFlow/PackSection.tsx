@@ -168,6 +168,10 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
   const problem = error || (job?.status === "failed" ? (job.error ?? i18n._({ id: "The talking character could not be made. Try again.", message: "The talking character could not be made. Try again." })) : "");
   const chipsBlock = chips.length > 0 && job ? <PackStageChips job={job} view={view} onView={setView} onTreat={(next) => preview(true, next)} onAnswer={answerSubject} busy={busy} /> : null;
   const playerBlock = job && installedNow && manifest.data ? <PackPreview companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview!.pack_url_base} showHear={chips.length === 0 || view !== "idle"} /> : null;
+  // The maker's own "Preview, checking": the code-made loop while the picture check still runs. The server sends the flag only to the person making it, and only until the checks finish; once the idle loop is installed the real player takes over.
+  const checking = job?.status === "running" && job.idle_preview === true && !installedNow
+    ? <div className="flex flex-col gap-2"><StackedAlphaVideo src={`/api/companions/${encodeURIComponent(companionId)}/pack-job/idle-preview?job=${encodeURIComponent(job.job)}`} loop label={i18n._({ id: "Preview, checking", message: "Preview, checking" })} /><p role="status" className="text-body text-muted-foreground">{i18n._({ id: "Preview, checking", message: "Preview, checking" })}</p></div>
+    : null;
   const previewKept = job?.status === "failed" && job.mode !== "preview" && job.instant_installed === true;
 
   return (
@@ -195,6 +199,7 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
           {chips.length === 0 || chips[0]?.state === "working" ? <p className="text-body text-foreground">{previewLine(job)}</p> : null}
           {chips.length === 0 || chips[0]?.state === "working" ? <Progress mode="determinate" value={previewPercent(job)} label={i18n._({ id: "Making a quick preview", message: "Making a quick preview" })} /> : null}
           {chipsBlock}
+          {checking}
           {playerBlock}
           <Button variant="outline" shape="pill" disabled={busy} onClick={() => void act(() => api.cancelCompanionPackJob(companionId))}>{i18n._({ id: "Stop", message: "Stop" })}</Button>
         </div>

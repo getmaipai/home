@@ -40,6 +40,7 @@ import { MOUTH_SET_REFUSED, PACK_NOTE_DRAWN_MOUTH, PACK_NOTE_DRAWN_MOUTH_STYLISE
 import { PACK_FRAME_PX, cropToPack, fitBrowBlock, packFrameOfSource, packLandmarks, packPoint, sizeOf, type Dims, type PackFrame } from "@/lib/companionPackFrame";
 import { makeDir } from "@/lib/classFolders";
 import { instantAssets, isOwnInstantFolder } from "@/lib/companionRig/instantCheck";
+import { dropIdlePreview, holdIdlePreview, idlePreviewAllowed } from "@/lib/companionRig/idlePreview";
 import { INSTANT_ESTIMATE_SECONDS, INSTANT_SECONDS, INSTANT_FPS, REAL_INSTANT_DEPS, makeInstantPack, makeTalkingLayer, type InstantDeps, type InstantRigInputs } from "@/lib/companionRig/instantPack";
 import { findMouthAndEyesWaiting, landmarksFromOps, noMouthFinder, suggestMarks, visionFromRole, type AutoInputDeps, type LandmarkAnswer, type MarkSuggestion } from "@/lib/companionRig/autoInputs";
 import { stageChips, stateList, type Classification, type SpeechCue, type Treatment } from "@/lib/companionRig/packStages";
@@ -502,6 +503,7 @@ export async function approvePackStage(companionId: string, actor: PersonRow, st
 }
 
 export async function cancelPackJob(companionId: string): Promise<{ ok: boolean; job: PackJobRecord | null }> {
+  dropIdlePreview(companionId); // a stopped job shows nothing
   const rec = readPackJob(companionId), run = live.get(companionId);
   if (!rec) return { ok: false, job: null };
   if (run) {
@@ -895,16 +897,23 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
     const rigDeps = instantDepsOverride ?? realInstantDeps(ctx, around);
     const outDir = join(workDir(ctx.id), "instant-out", "pack");
     // COMP-23 stage 1, Idle ready: the idle loop and the speak clip, no mouth layer yet. The talking stage adds what the character speaks with.
-    const made = await makeInstantPack({ id: ctx.id, name: getHouseholdCompanion(ctx.id)?.companion?.display_name ?? ctx.id, kind: rec.shapes, cutout: still, box: rec.box, eyes: rec.eyes ? [rec.eyes.left, rec.eyes.right] : null, faceHeight: rec.face_height_px, outDir, signal: ctx.run.controller.signal, phase: "idle", treatAs: rec.treat_as }, rigDeps);
+    // The maker-only "Preview, checking" (architect verdict, adult lanes only): the warp-only loop is held in memory for the signed-in maker while the picture check runs. See companionRig/idlePreview.ts.
+    dropIdlePreview(ctx.id);
+    const showPreview = await idlePreviewAllowed({ lanes: lanes(ctx), companionAudience: getHouseholdCompanion(ctx.id)?.companion?.audience, bytes: still, known });
+    const onPreview = showPreview ? (clip: Buffer) => { holdIdlePreview(ctx.id, { actor: ctx.actor.id, job: rec.job, bytes: clip }); lap("idle_preview", clockAt); } : undefined;
+    let made: Awaited<ReturnType<typeof makeInstantPack>>;
+    try { made = await makeInstantPack({ id: ctx.id, name: getHouseholdCompanion(ctx.id)?.companion?.display_name ?? ctx.id, kind: rec.shapes, cutout: still, box: rec.box, eyes: rec.eyes ? [rec.eyes.left, rec.eyes.right] : null, faceHeight: rec.face_height_px, outDir, signal: ctx.run.controller.signal, phase: "idle", treatAs: rec.treat_as, ...(onPreview ? { onPreview } : {}) }, rigDeps); } catch (e) { dropIdlePreview(ctx.id); throw e; }
     // The idle loop is checked and installed FIRST, with the speak state playing that same loop: the person sees it move as soon as the loop itself has passed the art check.
     // The speak clip (the same loop with a nod or pulse) is checked next and swapped in over it; until then speaking plays the idle loop, so nothing unchecked is ever shown.
     const firstDir = join(workDir(ctx.id), "instant-first", "pack");
     rmSync(join(workDir(ctx.id), "instant-first"), { recursive: true, force: true });
     cpSync(outDir, firstDir, { recursive: true });
     const idleBytes = readFileSync(join(outDir, "clips", "idle1.mp4")), speakDiffers = !readFileSync(join(outDir, "clips", "speak.mp4")).equals(idleBytes);
-    cpSync(join(outDir, "clips", "idle1.mp4"), join(firstDir, "clips", "speak.mp4")); cpSync(join(outDir, "clips", "idle1.track.json"), join(firstDir, "clips", "speak.track.json")); if (!refitBudget(firstDir)) throw Object.assign(new ClosedError(PACK_TOO_LARGE_LINE), { reasons: [PACK_TOO_LARGE_LINE] }); // the speak clip changed size: the pack's own byte budget follows
+    cpSync(join(outDir, "clips", "idle1.mp4"), join(firstDir, "clips", "speak.mp4")); cpSync(join(outDir, "clips", "idle1.track.json"), join(firstDir, "clips", "speak.track.json")); if (!refitBudget(firstDir)) { dropIdlePreview(ctx.id); throw Object.assign(new ClosedError(PACK_TOO_LARGE_LINE), { reasons: [PACK_TOO_LARGE_LINE] }); } // the speak clip changed size: the pack's own byte budget follows
     // 1. The cutout and the idle frames: the only pixels the loop shows. Pass, and the loop is installed and plays.
-    const checkAt = performance.now(); const looked = await guardInstantDir(ctx, firstDir, "The quick preview", "idle"); lap("art_check", checkAt); around.art_check_pictures = looked;
+    const checkAt = performance.now(); let looked: number;
+    try { looked = await guardInstantDir(ctx, firstDir, "The quick preview", "idle"); } finally { dropIdlePreview(ctx.id); } // passed, refused, cancelled or could not run: the preview is gone either way
+    lap("art_check", checkAt); around.art_check_pictures = looked;
     const installAt = performance.now(); swapInstall(ctx, firstDir); lap("install", installAt);
     rec.instant = { installed: true, at: new Date().toISOString(), ms: { ...made.ms, ...around }, total_ms: made.totalMs, cue: made.cue, inputs: made.inputs, layers_checked: false };
     rec.character = made.character;

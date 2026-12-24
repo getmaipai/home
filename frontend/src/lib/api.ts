@@ -537,6 +537,8 @@ export type CompanionPackJob = {
   mode?: "preview" | "full";
   /** True while the pack installed for this companion is a quick preview: a failure in a later step keeps it. */
   instant_installed?: boolean;
+  /** True only for the person making the pack, while the quick preview's picture check still runs: a code-made loop can be shown now (the idle-preview route). Never installed or stored. */
+  idle_preview?: boolean;
   /** While a quick preview is made: the seconds left by the measured time, and the measured total. */
   remaining_seconds?: number | null; estimate_seconds?: number | null;
   /** COMP-23: the person's correction of what the picture is, and what the picture was taken for and why. */

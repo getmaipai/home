@@ -152,6 +152,20 @@ test("a running quick preview shows the measured time left, then nearly done onc
   expect(previewPercent({ estimate_seconds: 8, remaining_seconds: 0 })).toBe(95); expect(previewPercent({ estimate_seconds: null, remaining_seconds: null })).toBe(0);
 });
 
+test("Preview, checking: a maker whose job carries idle_preview sees the code-made loop with that label, only while it runs and not installed; without the flag, or once installed, nothing", async () => {
+  const withFlag = open(quick({ idle_preview: true }));
+  await withFlag.view.findByText("Preview, checking");
+  const video = withFlag.view.container.querySelector("video") as HTMLVideoElement | null;
+  expect(video?.getAttribute("src") ?? video?.querySelector("source")?.getAttribute("src") ?? "").toContain("/api/companions/hc-one/pack-job/idle-preview");
+  cleanup();
+  const plain = open(quick());
+  await plain.view.findByText(/Making a quick preview/);
+  expect(plain.view.queryByText("Preview, checking")).toBeNull();
+  cleanup();
+  const installed = open(quick({ idle_preview: true, instant_installed: true, preview: { pack_url_base: "/api/companions/hc-one/pack/", pack_json_url: "/api/companions/hc-one/pack/pack.json", installed: true } }));
+  await waitFor(() => expect(installed.view.queryByText("Preview, checking")).toBeNull());
+});
+
 test("a finished quick preview plays in the real player with Hear it; Make higher quality continues the job and Preview again starts over", async () => {
   withManifest({ name: "frog", mouth: { calm: { dir: "mouth/calm" } } }); api.companion = async () => ({ voice_value: "" }) as never;
   const { view, calls } = open(quick({ status: "done", stage: null, remaining_seconds: null, instant_installed: true, preview: installedPreview }));

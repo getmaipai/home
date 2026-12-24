@@ -876,6 +876,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionRig/autoInputs.ts` | AUTO_NO_FACE_LINE, AUTO_AMBIGUOUS_LINE, AUTO_UNAVAILABLE_LINE, AUTO_BAD_PICTURE_LINE, landmarksFromOps, visionFromRole |
 | `backend/src/lib/companionRig/despill.ts` | despillEdge |
 | `backend/src/lib/companionRig/idle.ts` | createIdleRenderer, idleTransforms, encodeStackedAlpha |
+| `backend/src/lib/companionRig/idlePreview.ts` | IDLE_PREVIEW_TTL_MS, holdIdlePreview, dropIdlePreview, idlePreviewFor, __clearIdlePreviewsForTests, idlePreviewAllowed |
 | `backend/src/lib/companionRig/instantCheck.ts` | INSTANT_SAMPLE_FRAMES, sampledFrameNumbers, displacementOf, __setInstantDecodeForTests, isOwnInstantFolder, instantAssets |
 | `backend/src/lib/companionRig/instantPack.ts` | INSTANT_SECONDS, INSTANT_FPS, InstantPackError, INSTANT_NO_FACE_LINE, INSTANT_NO_PICTURE_LINE, makeInstantPack |
 | `backend/src/lib/companionRig/instantPackFormat.ts` | LETTERS, PACK_TILE, IDLE_FPS, EMOTION_KINDS, DESKTOP_BUDGET, MORPH_TS |
