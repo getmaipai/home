@@ -167,6 +167,21 @@ describe.serial("pin.sh", () => {
     expect(gitRepo("log", "-1", "--format=%s")).toBe("Pin bot 9.9.9");
   }, 60_000);
 
+  test("bot release takes the unit version from the release's own note and drops an old one when the release has none", () => {
+    const assets = [
+      { name: "bot-darwin.tar.gz", size: 900, digest: `sha256:${"a".repeat(64)}` },
+      { name: "bot-linux.tar.gz", size: 901, digest: `sha256:${"b".repeat(64)}` },
+      { name: "stackchan-firmware-9.9.9.tar.gz", size: 902, digest: `sha256:${"c".repeat(64)}` },
+    ];
+    writeFileSync(fixture.env.GH_JSON!, JSON.stringify({ assets: [...assets, { name: "unit-version.json", size: 10, url: "https://example.com/unit-version.json" }] }));
+    fixture.env.MAIPAI_PIN_FETCH_CMD = `printf '{"unit_version":"1.6.2-maipai.1","release_version":"9.9.9"}'`;
+    expect(run("bot", "9.9.9").status).toBe(0);
+    expect(JSON.parse(read("backend/src/lib/botReleasePin.json")).firmware.stackchan.unit_version).toBe("1.6.2-maipai.1");
+    writeFileSync(fixture.env.GH_JSON!, JSON.stringify({ assets: assets.map((a) => ({ ...a, name: a.name.replace("9.9.9", "9.9.10") })) }));
+    expect(run("bot", "9.9.10").status).toBe(0);
+    expect(JSON.parse(read("backend/src/lib/botReleasePin.json")).firmware.stackchan.unit_version).toBeUndefined();
+  }, 60_000);
+
   test("dry run is read only and dirty tracked trees are refused", () => {
     const before = read("backend/package.json");
     const dry = run("commons", "ui-v9.9.9", "--dry-run");

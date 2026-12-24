@@ -1,5 +1,5 @@
 import { getDeviceSettingValue } from "@/lib/settings";
-import { botReleaseVersion } from "@/lib/botRelease";
+import { botReleaseUnitVersion, botReleaseVersion } from "@/lib/botRelease";
 import { robotHostRunningVersion } from "@/lib/robotHost";
 
 export type FirmwareStatus = "up_to_date" | "update_available" | "unknown";
@@ -51,8 +51,10 @@ function tryCompare(left: string, right: string): number | null {
   try { return compareSemver(left, right); } catch { return null; }
 }
 
-export function robotSoftwareStatus(input: { installed: InstalledFirmware | null; running: string | null; available: string }): RobotSoftware {
-  const fw = input.installed ? tryCompare(input.installed.version, input.available) : null;
+/** unitVersion: what a unit running the pinned firmware reports about itself. A unit names its own image version, not the release it came in, so that exact version counts as current. */
+export function robotSoftwareStatus(input: { installed: InstalledFirmware | null; running: string | null; available: string; unitVersion?: string | null }): RobotSoftware {
+  const current = !!input.installed && !!input.unitVersion && input.installed.version === input.unitVersion;
+  const fw = current ? 0 : input.installed ? tryCompare(input.installed.version, input.available) : null;
   const firmwareStatus: FirmwareStatus = fw === 0 ? "up_to_date" : fw !== null && fw < 0 ? "update_available" : "unknown";
   const bot = input.running ? tryCompare(input.running, input.available) : null;
   const botStatus: BotStatus = bot === 0 ? "up_to_date" : bot !== null && bot < 0 ? "restart_needed" : "unknown";
@@ -65,5 +67,6 @@ export function getRobotSoftware(deviceId: string): RobotSoftware {
     installed: installedFirmwareValue(getDeviceSettingValue(deviceId, "robot.firmware.installed")),
     running: robotHostRunningVersion(deviceId),
     available,
+    unitVersion: botReleaseUnitVersion(),
   });
 }

@@ -165,6 +165,18 @@ for entry in [*pin.get("assets", {}).values(), *pin.get("firmware", {}).values()
         if len(digest) != 64 or any(c not in "0123456789abcdefABCDEF" for c in digest): raise SystemExit(f"invalid SHA-256 for {entry.get('name')}")
         if digest.lower() == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": raise SystemExit(f"digest is the SHA-256 of an empty file; the download of {url} failed; check the URL and the network, then retry.")
         entry["sha256"] = digest
+# What a unit running this firmware reports about itself (the release's unit-version.json). It only labels the firmware as
+# current in Home's Software card, so a release without the file, or a failed read, drops the field instead of keeping an old one.
+stackchan = pin.get("firmware", {}).get("stackchan")
+if isinstance(stackchan, dict):
+    stackchan.pop("unit_version", None)
+    note = next((a for a in assets if a.get("name") == "unit-version.json" and a.get("url")), None)
+    if note is not None:
+        fetch = os.environ.get("MAIPAI_PIN_FETCH_CMD", "curl -fsSL $1")
+        got = subprocess.run(["bash", "-c", fetch, "--", note["url"]], text=True, capture_output=True)
+        try: unit = json.loads(got.stdout).get("unit_version") if got.returncode == 0 else None
+        except ValueError: unit = None
+        if isinstance(unit, str) and re.fullmatch(r"[0-9A-Za-z.+-]{1,64}", unit): stackchan["unit_version"] = unit
 pin["version"] = version
 with open(path, "w") as f: json.dump(pin, f, indent=2); f.write("\n")
 PY

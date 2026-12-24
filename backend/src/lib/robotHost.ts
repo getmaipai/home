@@ -60,6 +60,15 @@ export function updateRobotHostRecord(id: string, update: Partial<Pick<HostRecor
   configs.set(id, host);
   return host;
 }
+/** The unit has connected, so its single-use enrollment code is spent: the install is no longer pending. Returns whether anything changed. */
+export function settleRobotEnrollment(id: string): boolean {
+  const host = readHost(id);
+  if (!host?.enrollCodeId) return false;
+  delete host.enrollCodeId;
+  writeHost(host);
+  configs.set(id, host);
+  return true;
+}
 export function robotHostDataDir(id: string): string { return join(roots, id); }
 function writeHost(host: HostRecord): void {
   const file = hostPath(host.deviceId);

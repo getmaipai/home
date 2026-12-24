@@ -17,6 +17,7 @@ import { eq } from "drizzle-orm";
 import { FLASH_BACKUP_MAX_BYTES } from "@/lib/stackchanInstall";
 import { dataDir as homeDataDir } from "@/lib/paths";
 import { issueDeviceToken } from "@/lib/deviceTokens";
+import { recordRobotCheckin, type RobotCheckin } from "@/lib/robotCheckin";
 
 const dataDir = robotHostDataDir("device-stacktest");
 const temps: string[] = [];
@@ -176,6 +177,19 @@ describe("StackChan install integrity and backup", () => {
     expect(readdirSync(join(homeDataDir, "robots", host.deviceId)).filter((name) => name.startsWith("enroll-") && name.endsWith(".bin"))).toEqual([]);
     expect(bytes.toString()).not.toContain("token-id");
     expect(JSON.stringify(await (await client.get(`/api/robots/hosts/${host.deviceId}/install-status`)).json())).not.toContain("token-id");
+  });
+
+  test("a unit that connects ends the pending enrollment, and one that is not connected leaves it", async () => {
+    const { client, id } = await owner(); provisionRelease();
+    const host = await createRobotHost({ label: "Rivet", personId: id });
+    expect((await client.post(`/api/robots/hosts/${host.deviceId}/enroll-image`)).status).toBe(200);
+    const pending = async () => ((await (await client.get(`/api/robots/hosts/${host.deviceId}/install-status`)).json()) as { enrollment_pending: boolean }).enrollment_pending;
+    const report = (online: boolean) => ({ device_id: "", board: "m5stack-stack-chan", online, last_seen: new Date().toISOString(), firmware_version: null }) as unknown as RobotCheckin;
+    recordRobotCheckin(host.deviceId, report(false), id);
+    expect(await pending()).toBe(true);
+    recordRobotCheckin(host.deviceId, report(true), id);
+    expect(await pending()).toBe(false);
+    expect(getRobotHostRecord(host.deviceId)?.enrollCodeId).toBeUndefined();
   });
 
   test("a second enroll-image revokes the earlier code first", async () => {

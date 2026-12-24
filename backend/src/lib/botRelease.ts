@@ -19,7 +19,8 @@ export interface BotReleasePin {
   assets: Record<string, { name: string; sha256: string; size?: number } | null>;
   signing_keys?: string[];
   /** Firmware sets shipped in the same release, keyed by body (today only "stackchan"). */
-  firmware?: Record<string, { name: string; sha256: string; size?: number } | null>;
+  /** unit_version: the version the firmware image itself reports (the release's signed unit-version.json), which differs from the release version. */
+  firmware?: Record<string, { name: string; sha256: string; size?: number; unit_version?: string } | null>;
 }
 export type BotReleaseFetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 type ReleaseOptions = { dataDir?: string; fetch?: BotReleaseFetch; pin?: BotReleasePin };
@@ -51,6 +52,8 @@ export function hasBotReleaseAssets(): boolean {
 }
 /** The release Home ships; kept as the single source for software status and install validation. */
 export function botReleaseVersion(): string { return (pinOverride ?? (pin as BotReleasePin)).version; }
+/** The version a unit running the pinned StackChan firmware reports about itself, or null when the pin does not say. */
+export function botReleaseUnitVersion(): string | null { return (pinOverride ?? (pin as BotReleasePin)).firmware?.stackchan?.unit_version ?? null; }
 /** The keys a release's SHA256SUMS and the StackChan flash manifest must be signed by. */
 export function botReleaseSigningKeys(): string[] {
   return (pinOverride ?? (pin as BotReleasePin)).signing_keys ?? [];

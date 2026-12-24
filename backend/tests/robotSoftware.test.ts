@@ -45,6 +45,13 @@ describe("robot software versions", () => {
     expect(robotSoftwareStatus({ installed: { ...stamp, version: "0.3.0" }, running: "0.3.0", available: ready })).toMatchObject({ firmware: { status: "unknown" }, bot: { status: "unknown" } });
   });
 
+  test("a unit that reports its own image version is current when the pinned firmware reports that version", () => {
+    const stamp = { version: "1.6.2-maipai.1", at: "2026-12-24T12:00:00.000Z" };
+    expect(robotSoftwareStatus({ installed: stamp, running: "0.3.2", available: "0.3.2", unitVersion: "1.6.2-maipai.1" }).firmware.status).toBe("up_to_date");
+    expect(robotSoftwareStatus({ installed: stamp, running: "0.3.2", available: "0.3.2", unitVersion: "1.6.3-maipai.1" }).firmware.status).toBe("unknown");
+    expect(robotSoftwareStatus({ installed: { ...stamp, version: "0.2.9" }, running: "0.3.2", available: "0.3.2", unitVersion: "1.6.2-maipai.1" }).firmware.status).toBe("update_available");
+  });
+
   test("requires owner or admin, records only the pinned firmware version, and returns the software shape", async () => {
     const anonymous = await new TestClient().get(`/api/robots/hosts/${deviceId}/software`);
     expect(anonymous.status).toBe(401);

@@ -1,5 +1,6 @@
 import { setRobotFirmwareInstalled, getDeviceSettingValue } from "@/lib/settings";
 import { touchDevice } from "@/lib/devices";
+import { settleRobotEnrollment } from "@/lib/robotHost";
 
 export const ROBOT_CHECKIN_ONLINE_MS = 150_000;
 
@@ -46,7 +47,7 @@ const unitOnlineAt = new Map<string, number>();
 export function recordRobotCheckin(deviceId: string, value: RobotCheckin, setBy: string): void {
   const now = Date.now();
   latest.set(deviceId, { value: { ...value, device_id: deviceId }, receivedAt: now });
-  if (value.online) unitOnlineAt.set(deviceId, now);
+  if (value.online) { unitOnlineAt.set(deviceId, now); settleRobotEnrollment(deviceId); }
   touchDevice(deviceId);
   if (value.firmware_version !== null) {
     // Read the stored value directly: the software status compares versions and must never decide whether a check-in succeeds.

@@ -13,7 +13,8 @@
     "stackchan": {
       "name": "stackchan-firmware-0.3.2.tar.gz",
       "sha256": "bdcfabe13a453e64943e1fe68bfdc2c17ddfa1c6953c2e3569fb4dbb3026b401",
-      "size": 4214450
+      "size": 4214450,
+      "unit_version": "1.6.2-maipai.1"
     }
   },
   "signing_keys": [
