@@ -5,7 +5,7 @@
 # `#` comments); anything else printed is a gap: commit it as a default or record why it is a person's choice.
 # Read-only. Token: a file, never a command line. Usage: bash scripts/install-parity.sh
 set -u
-URL="${MAIPAI_STACK_URL:-http://127.0.0.1:8770}"
+_sp="$(tr -dc 0-9 < /usr/local/maipai-home/stack/.port 2>/dev/null || true)"; URL="${MAIPAI_STACK_URL:-http://127.0.0.1:${_sp:-8770}}"
 TOKEN_FILE="${MAIPAI_STACK_TOKEN_FILE:-/usr/local/maipai-home/stack/data/keys/home-view-token}"
 ALLOW="$(dirname "$0")/install-parity.allow"
 [ -r "$TOKEN_FILE" ] || { echo "parity: cannot read the Stack token file; set MAIPAI_STACK_TOKEN_FILE" >&2; exit 2; }

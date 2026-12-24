@@ -178,6 +178,22 @@ stack_answers_on() {
   curl -sf -m 3 "http://127.0.0.1:${1}/healthz" 2>/dev/null | grep -q '"ok":true'
 }
 
+# The Stack's port for this install (2026-12-24: a ship moved it to 8771 because the old Stack was still stopping and did not answer in 3 s).
+# A Stack answering on its last port keeps it. A port nobody holds is taken: the standard one first, so a Stack that drifted returns to it.
+# While the old Stack still holds a port without answering, wait up to MAIPAI_STACK_PORT_WAIT_S (15) before treating the holder as a stranger.
+choose_stack_port() {
+  local prev="$1" base="$STACK_PORT_BASE" waited=0 limit="${MAIPAI_STACK_PORT_WAIT_S:-15}" poll="${MAIPAI_STACK_PORT_POLL_S:-1}" start now
+  start=$(date +%s)
+  while :; do
+    if valid_port "$prev" && stack_answers_on "$prev"; then echo "$prev"; return 0; fi
+    if ! port_in_use "$base"; then echo "$base"; return 0; fi
+    if valid_port "$prev" && ! port_in_use "$prev"; then echo "$prev"; return 0; fi
+    now=$(date +%s); (( now - start < limit )) || break
+    sleep "$poll"
+  done
+  find_free_port "$base"
+}
+
 find_free_port() {
   local port="$1"
   local tries=0
@@ -2976,11 +2992,7 @@ install_stack_service() {
   # until the setting was fixed by hand (2026-10-28).
   local stack_port previous_stack_port
   previous_stack_port=$(read_marker "${stack_dir}/.port")
-  if valid_port "$previous_stack_port" && { stack_answers_on "$previous_stack_port" || ! port_in_use "$previous_stack_port"; }; then
-    stack_port="$previous_stack_port"
-  else
-    stack_port=$(find_free_port "$STACK_PORT_BASE")
-  fi
+  stack_port=$(choose_stack_port "$previous_stack_port")
 
   # `set -e` is suppressed for this whole function (called under `if !`
   # in main()/setup_stack()), which also suppresses bash's normal

@@ -366,7 +366,7 @@ case "$action" in
 
     stack_url=""
     if ((no_stack == 0)); then
-      stack_url="${stack_override:-http://127.0.0.1:8770}"
+      stack_url="${stack_override:-http://127.0.0.1:$(tr -dc 0-9 < /usr/local/maipai-home/stack/.port 2>/dev/null || true)}"; [[ "$stack_url" != *: ]] || stack_url="http://127.0.0.1:8770"
       if ! curl -fsS -m 3 "$stack_url/stack/v1/roles" >/dev/null 2>&1; then
         echo "Stack not answering at $stack_url; starting without it (chat will say the engine is unavailable). Pass --stack <url> or --no-stack."
         stack_url=""

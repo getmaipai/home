@@ -710,3 +710,28 @@ describe("an unchanged Stack stays running (DIRECT-FAST-06)", () => {
   });
 });
 
+
+describe("choose_stack_port: the Stack keeps its port while the old one is still stopping, and returns to the standard port", () => {
+  // port_in_use and stack_answers_on are stubbed from files so each case sets who holds which port and when the old Stack answers.
+  function choose(opts: { prev: string; held: string[]; answersAfterCalls?: number; waitS?: string }) {
+    const dir = mkdtempSync(join(tmpdir(), "maipai-chooseport-"));
+    try {
+      writeFileSync(join(dir, "held"), opts.held.join("\n") + "\n"); writeFileSync(join(dir, "calls"), "0");
+      const script = `source "${INSTALL_SH}"
+port_in_use() { grep -qx "$1" "${dir}/held"; }
+stack_answers_on() { local n; n=$(( $(cat "${dir}/calls") + 1 )); echo "$n" > "${dir}/calls"; [ "$1" = "${opts.prev}" ] && [ "$n" -ge ${opts.answersAfterCalls ?? 999} ]; }
+MAIPAI_STACK_PORT_WAIT_S=${opts.waitS ?? "3"} MAIPAI_STACK_PORT_POLL_S=0.1 STACK_PORT_BASE=8770 choose_stack_port "${opts.prev}"`;
+      const out = Bun.spawnSync(["bash", "-c", script]);
+      return out.stdout.toString().trim();
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+  test("the old Stack holds 8770 and answers late: 8770 is kept, not 8771", () => {
+    expect(choose({ prev: "8770", held: ["8770"], answersAfterCalls: 4 })).toBe("8770");
+  });
+  test("the old Stack is gone and the last port was 8771: back to 8770", () => {
+    expect(choose({ prev: "8771", held: [] })).toBe("8770");
+  });
+  test("a stranger holds 8770 for good: the next free port, after the wait", () => {
+    expect(choose({ prev: "8770", held: ["8770"], waitS: "1" })).toBe("8771");
+  });
+});

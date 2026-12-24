@@ -590,7 +590,8 @@ PY
           key_file="${MAIPAI_STACK_TOKEN_FILE:-${MAIPAI_STACK_DATA_DIR:-/usr/local/maipai-home/stack/data}/keys/home-view-token}"
           if [[ -r "$key_file" ]]; then
             hdr="$(mktemp)"; chmod 600 "$hdr"; printf 'x-maipai-home-token: %s\n' "$(tr -d '\n' < "$key_file")" > "$hdr"
-            status_json="$(curl -fsS -m 6 -H @"$hdr" "http://127.0.0.1:8770/stack/v1/status" 2>/dev/null)" || status_json=""
+            stack_live_port="$(tr -dc 0-9 < "${MAIPAI_STACK_DIR:-/usr/local/maipai-home/stack}/.port" 2>/dev/null || true)"; stack_live_port="${stack_live_port:-8770}"
+            status_json="$(curl -fsS -m 6 -H @"$hdr" "http://127.0.0.1:${stack_live_port}/stack/v1/status" 2>/dev/null)" || status_json=""
             rm -f "$hdr"
           fi
         fi
