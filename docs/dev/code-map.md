@@ -877,6 +877,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionRig/instantPack.ts` | INSTANT_SECONDS, INSTANT_FPS, InstantPackError, INSTANT_NO_FACE_LINE, INSTANT_NO_PICTURE_LINE, makeInstantPack |
 | `backend/src/lib/companionRig/instantPackFormat.ts` | LETTERS, PACK_TILE, IDLE_FPS, EMOTION_KINDS, DESKTOP_BUDGET, MORPH_TS |
 | `backend/src/lib/companionRig/lipSync.ts` | lipSyncProvider, registerLipSyncProvider |
+| `backend/src/lib/companionRig/openMouth.ts` | OPEN_REST_SHARE, OPEN_REST_THICKNESS, INNER_DIST, measureMouth, measureOpenMouth, closeMouth |
 | `backend/src/lib/companionRig/packStages.ts` | REASON_LANDMARKS, REASON_NO_FACE, REASON_OVERRIDE_PHOTO, REASON_OVERRIDE_STYLISED, REASON_ASKED_PHOTO, REASON_ASKED_STYLISED |
 | `backend/src/lib/companionRig/pauseBackoff.ts` | PACK_PAUSE_BACKOFF_S, PACK_PAUSE_BUDGET_S |
 | `backend/src/lib/companionRig/rig.ts` | fitMouthCurve, cutoutRaw, buildRig |

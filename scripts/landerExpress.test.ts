@@ -142,6 +142,47 @@ describe("the express lane", () => {
     } finally { env.MAIPAI_LAND_RETENTION_CMD = prior.r; env.MAIPAI_LAND_RETENTION_SECONDS = prior.s; if (prior.r === undefined) delete env.MAIPAI_LAND_RETENTION_CMD; if (prior.s === undefined) delete env.MAIPAI_LAND_RETENTION_SECONDS; }
   }, 120_000);
 
+  test("API-DOCS-GATE-01: an express landing that touches backend/src runs the API docs generator and a real failure bounces it naming the first error; DIRECT only warns; a harness timeout lets it through; docs-only skips it", () => {
+    const marker = join(scratch, "gendocs-ran");
+    const prior = { c: env.MAIPAI_LAND_GENDOCS_CMD, s: env.MAIPAI_LAND_GENDOCS_SECONDS };
+    try {
+      rmSync(marker, { force: true });
+      env.MAIPAI_LAND_GENDOCS_CMD = `echo ran >> ${marker}; echo 'ReferenceError: Cannot access X before initialization'; exit 1`;
+      const bad = change("gd_bad", "backend/src/gd_bad.ts");
+      enqueue("gd_bad", bad.sha, bad.w, { express: true });
+      const out = run("lander.sh", ["run-once"]).stdout;
+      expect(out).toContain("bounced: wt/gd_bad");
+      expect(out).toContain("API docs generator crashed (ReferenceError: Cannot access X before initialization)");
+      expect(readFileSync(marker, "utf8")).toContain("ran");
+      expect(git(origin, "rev-parse", "refs/heads/main")).toBe(originMain());
+
+      rmSync(marker, { force: true });
+      const docs = change("gd_docs", "docs/gd_docs.md");
+      enqueue("gd_docs", docs.sha, docs.w, { express: true });
+      expect(run("lander.sh", ["run-once"]).stdout).toContain("landed: wt/gd_docs");
+      expect(existsSync(marker)).toBe(false);
+
+      env.MAIPAI_LAND_GENDOCS_CMD = "sleep 30"; env.MAIPAI_LAND_GENDOCS_SECONDS = "1";
+      const slow = change("gd_slow", "backend/src/gd_slow.ts");
+      enqueue("gd_slow", slow.sha, slow.w, { express: true });
+      expect(run("lander.sh", ["run-once"]).stdout).toContain("landed: wt/gd_slow");
+
+      copyFileSync(join(import.meta.dir, "lib", "mode.sh"), join(main, "scripts", "lib", "mode.sh"));
+      const priorMode = env.MAIPAI_MODE; env.MAIPAI_MODE = "direct";
+      env.MAIPAI_LAND_GENDOCS_CMD = "echo ReferenceError; exit 1";
+      try {
+        const dir = change("gd_direct", "backend/src/gd_direct.ts");
+        enqueue("gd_direct", dir.sha, dir.w, { express: true });
+        expect(run("lander.sh", ["run-once"]).stdout).toContain("landed: wt/gd_direct");
+        expect(readFileSync(join(data, "lander.log"), "utf8")).toContain("DIRECT landing touches backend/src: the API docs generator was not run");
+      } finally { if (priorMode === undefined) delete env.MAIPAI_MODE; else env.MAIPAI_MODE = priorMode; rmSync(join(main, "scripts", "lib", "mode.sh"), { force: true }); }
+    } finally { env.MAIPAI_LAND_GENDOCS_CMD = prior.c; env.MAIPAI_LAND_GENDOCS_SECONDS = prior.s; if (prior.c === undefined) delete env.MAIPAI_LAND_GENDOCS_CMD; if (prior.s === undefined) delete env.MAIPAI_LAND_GENDOCS_SECONDS; }
+  }, 120_000);
+
+  test("BOOT-GRAPH-01: the retention gate's default command runs backend/tests/bootGraph.test.ts", () => {
+    expect(readFileSync(join(import.meta.dir, "lander.sh"), "utf8")).toContain("tests/bootGraph.test.ts");
+  });
+
   test("DIRECT-FAST-02: in direct mode land.sh --detach queues an express entry; gated and unset keep the normal lane; explicit --express --detach stays refused", () => {
     const land = (name: string, args: string[], mode: string) => {
       const { w } = change(name);

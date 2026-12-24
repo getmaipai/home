@@ -45,11 +45,17 @@ describe("COMP-22 polish: the blink lid", () => {
     expect(hard).toBe(0); // white never jumps straight to lid in one pixel
     expect(steps).toBeGreaterThan(0);
   });
-  test("the eye mask still drops below 0.55 of its open brightness at the lowest point", async () => {
-    const rig = await buildRig(await input()), r = await createIdleRenderer(rig, { seconds: 3, fps: 24 });
-    const meanEye = (f: Buffer) => { let s = 0, n = 0; for (const eye of rig.eyes) for (let i = 0; i < W * H; i++) if (eye.mask[i]) { s += luma(f, i * 4); n++; } return s / n; };
-    let least = 1e9; for (let i = 0; i < r.frames; i++) least = Math.min(least, meanEye(r.frameAt(i / 24)));
-    expect(least).toBeLessThan(meanEye(r.frameAt(0)) * 0.55);
+  // The lid reads as the same fur: its colour is within a tolerance of the fur sampled just outside the eye (at most ~10 percent darker, a shadow only along its lower edge).
+  // This replaces an older cap that demanded the eye's brightness fall below 0.55 of open, which forced a dark olive lid.
+  test("at the lowest point the lid colour is within 12 percent of the fur just outside the eye, and no white is left in the eye mask", async () => {
+    const rig = await buildRig(await input()), r = await createIdleRenderer(rig, { seconds: 3, fps: 24 }), shut = r.frameAt(r.blink.start + r.blink.length / 2), open = r.frameAt(0);
+    for (const ex of EYE_CENTERS) {
+      const lid = [0, 0, 0], fur = [0, 0, 0]; let n = 0, m = 0;
+      for (let y = 112; y <= 146; y++) for (let x = ex - 30; x <= ex + 30; x++) { n++; for (let c = 0; c < 3; c++) lid[c]! += shut[(y * W + x) * 4 + c]!; }
+      for (let y = 186; y <= 206; y++) for (let x = ex - 40; x <= ex + 40; x++) { m++; for (let c = 0; c < 3; c++) fur[c]! += open[(y * W + x) * 4 + c]!; }
+      for (let c = 0; c < 3; c++) { const ratio = lid[c]! / n / (fur[c]! / m); expect(ratio).toBeGreaterThan(0.84); expect(ratio).toBeLessThan(1.1); }
+    }
+    for (const eye of rig.eyes) for (let i = 0; i < W * H; i++) if (eye.mask[i] && luma(shut, i * 4) > 235) expect("white left").toBe("none");
   });
 });
 

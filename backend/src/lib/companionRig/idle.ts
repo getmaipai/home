@@ -37,7 +37,10 @@ const frac = (v: number): number => v - Math.floor(v);
 /** One slow out-hold-back swing for a whole number of cycles: 0, up to 1 with a plateau, back to 0. */
 const hump = (u: number): number => smooth((0.5 - 0.5 * Math.cos(2 * Math.PI * u)) * 1.7);
 const BLINK_S = 0.21;
-const LID_SHADE = 0.78;
+/** A lid reads as the same fur: at most about 10 percent darker than the fur just outside the eyeball (the shadow is only along its lower edge). */
+const LID_SHADE = 0.93;
+/** A dot eye's blink: the dot gives way to the face colour by this closure, and the line it closes to. */
+const DOT_GONE_AT = 0.6;
 
 export async function createIdleRenderer(rig: Rig, opts: IdleOptions = {}): Promise<IdleRenderer> {
   const state: CompanionState = opts.state ?? "idle", P: MotionPreset = STATE_PRESETS[state], whole = opts.wholeBody ?? rig.eyes.length === 0;
@@ -75,28 +78,38 @@ export async function createIdleRenderer(rig: Rig, opts: IdleOptions = {}): Prom
   }
   const envAt = (t: number): number => { if (!needEnv) return 0; const pos = frac(t / seconds) * frames, i0 = Math.floor(pos) % frames, f = pos - Math.floor(pos); return loopEnv[i0]! * (1 - f) + loopEnv[(i0 + 1) % frames]! * f; };
 
-  // each eye: its pixels (the eyeball mask with a 1 px soft rim), and for each one the lid color: the skin right beside the eye, mirrored across the nearest edge of the eyeball so the felt grain and the shading carry on
-  interface EyeBlink { idx: Int32Array; row: Float32Array; u: Float32Array; soft: Float32Array; lid: Float32Array; top: number; height: number }
+  // each eye: its pixels (the eyeball mask with a 1 px soft rim), and for each one the lid color: the median of the fur just outside the eyeball (above and beside it first)
+  interface EyeBlink { idx: Int32Array; row: Float32Array; u: Float32Array; soft: Float32Array; lid: Float32Array; top: number; height: number; dot: { cx: number; cy: number; half: number; thick: number; face: [number, number, number]; ink: [number, number, number] } | null }
   interface EyeGaze { idx: Int32Array; inner: Uint8Array; white: [number, number, number]; rx: number; ry: number }
   const eyes: Array<{ blink: EyeBlink; gaze: EyeGaze | null }> = rig.eyes.map((eye) => {
     const inMask = new Uint8Array(W * H); let top = H, bot = 0, x0 = W, x1 = 0;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const mx = Math.min(W0 - 1, Math.floor(x / sx)), my = Math.min(H0 - 1, Math.floor(y / sy)); if (eye.mask[my * W0 + mx]) { inMask[y * W + x] = 1; if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; } }
-    if (x1 < x0) return { blink: { idx: new Int32Array(0), row: new Float32Array(0), u: new Float32Array(0), soft: new Float32Array(0), lid: new Float32Array(0), top: 0, height: 1 }, gaze: null };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const mx = Math.min(W0 - 1, Math.floor(x / sx)), my = Math.min(H0 - 1, Math.floor(y / sy)); if ((eye.lidMask ?? eye.mask)[my * W0 + mx]) { inMask[y * W + x] = 1; if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; } }
+    if (x1 < x0) return { blink: { idx: new Int32Array(0), row: new Float32Array(0), u: new Float32Array(0), soft: new Float32Array(0), lid: new Float32Array(0), top: 0, height: 1, dot: null }, gaze: null };
     const skin = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && !inMask[y * W + x] && data[(y * W + x) * 4 + 3]! >= 200 && !(near(x, y));
     const near = (x: number, y: number): boolean => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H && inMask[yy * W + xx]) return true; } return false; };
-    const pad = Math.max(3, Math.round((bot - top) * 0.6)), rr: number[][] = [[], [], []];
-    for (let y = Math.max(0, top - pad); y <= Math.min(H - 1, bot + pad); y++) for (let x = Math.max(0, x0 - pad); x <= Math.min(W - 1, x1 + pad); x++) if (skin(x, y)) for (let c = 0; c < 3; c++) rr[c]!.push(data[(y * W + x) * 4 + c]!);
-    const med = (v: number[]) => { const q = [...v].sort((p, r) => p - r); return q.length ? q[Math.floor(q.length / 2)]! : 128; }, fall = [med(rr[0]!) * LID_SHADE, med(rr[1]!) * LID_SHADE, med(rr[2]!) * LID_SHADE];
+    const pad = Math.max(3, Math.round((bot - top) * 0.3)), rr: number[][] = [[], [], []], upper: number[][] = [[], [], []], upperS: number[][] = [[], [], []], rrS: number[][] = [[], [], []], midY = (top + bot) / 2;
+    for (let y = Math.max(0, top - pad); y <= Math.min(H - 1, bot + pad); y++) for (let x = Math.max(0, x0 - pad); x <= Math.min(W - 1, x1 + pad); x++) if (skin(x, y)) for (let c = 0, o4 = (y * W + x) * 4, coloured = Math.max(data[o4]!, data[o4 + 1]!, data[o4 + 2]!) - Math.min(data[o4]!, data[o4 + 1]!, data[o4 + 2]!) > 0.25 * Math.max(1, data[o4]!, data[o4 + 1]!, data[o4 + 2]!); c < 3; c++) { const v = data[(y * W + x) * 4 + c]!; rr[c]!.push(v); if (y <= midY) upper[c]!.push(v); if (coloured) { rrS[c]!.push(v); if (y <= midY) upperS[c]!.push(v); } } // a lid hangs from the brow: the fur above and beside the eye leads
+    const med = (v: number[]) => { const q = [...v].sort((p, r) => p - r); return q.length ? q[Math.floor(q.length / 2)]! : 128; }, src3 = [upperS, upper, rrS, rr].find((v) => v[0]!.length >= 12) ?? rr, // coloured fur first: a pale eye white or backdrop beside the eye must not tint the lid
+       fall = [med(src3[0]!), med(src3[1]!), med(src3[2]!)]; // the fur just outside the eyeball, never the inside of the box
     const idx: number[] = [], rows: number[] = [], us: number[] = [], soft: number[] = [], lid: number[] = [], cxE = (x0 + x1) / 2, rxE = Math.max(1, (x1 - x0) / 2 + 1);
     for (let y = Math.max(0, top - 1); y <= Math.min(H - 1, bot + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(W - 1, x1 + 1); x++) {
       let sum = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H) sum += inMask[yy * W + xx]!; }
-      if (!sum || data[(y * W + x) * 4 + 3]! < 128) continue;
+      if (!inMask[y * W + x] || data[(y * W + x) * 4 + 3]! < 128) continue; // inside the eye outline only, no rim beyond it
       idx.push(y * W + x); rows.push(y); us.push(Math.max(-1, Math.min(1, (x - cxE) / rxE))); soft.push(sum / 9 > 0.5 || inMask[y * W + x] ? Math.min(1, 0.35 + sum / 9 * 0.65) : sum / 9);
-      // the mirrored sample: across the top edge for the upper half of the eye, across the bottom edge for the lower half, then the sides
-      const up = y - top <= bot - y, tries: Array<[number, number]> = [up ? [x, 2 * (top - 2) - y + 0] : [x, 2 * (bot + 2) - y], up ? [x, 2 * (bot + 2) - y] : [x, 2 * (top - 2) - y], [2 * (x0 - 2) - x, y], [2 * (x1 + 2) - x, y]];
-      let c3: number[] | null = null; for (const [sx2, sy2] of tries) if (skin(sx2, sy2)) { const o = (sy2 * W + sx2) * 4; c3 = [data[o]!, data[o + 1]!, data[o + 2]!]; break; }
-      const shade = 0.8 + 0.06 * (1 - Math.abs(us[us.length - 1]!)); // a lid sits in a little shade, darkest toward the corners
-      for (let c = 0; c < 3; c++) lid.push((c3 ? c3[c]! * shade : fall[c]!) );
+      // the grain: the mirrored sample across the nearest edge of the eyeball, as its difference from the mean of its own neighbourhood (so a lighter or darker patch of fur never tints the lid)
+      const up = y - top <= bot - y, tries: Array<[number, number]> = [up ? [x, 2 * (top - 2) - y] : [x, 2 * (bot + 2) - y], up ? [x, 2 * (bot + 2) - y] : [x, 2 * (top - 2) - y], [2 * (x0 - 2) - x, y], [2 * (x1 + 2) - x, y]];
+      const tex = [0, 0, 0]; for (const [sx2, sy2] of tries) if (skin(sx2, sy2)) { const m3 = [0, 0, 0]; let n = 0; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (skin(sx2 + dx, sy2 + dy)) { n++; for (let c = 0; c < 3; c++) m3[c]! += data[((sy2 + dy) * W + sx2 + dx) * 4 + c]!; } for (let c = 0; c < 3; c++) tex[c] = Math.max(-20, Math.min(20, data[(sy2 * W + sx2) * 4 + c]! - m3[c]! / n)); break; }
+      const shade = LID_SHADE * (0.97 + 0.03 * (1 - Math.abs(us[us.length - 1]!))); // a lid sits in a little shade, darkest toward the corners
+      for (let c = 0; c < 3; c++) lid.push((fall[c]! + tex[c]!) * shade); // the fur's own colour (the median just outside the eyeball) with only the fur's grain from beside the eye
+    }
+    // a dot eye (a small dark disc on a flat face): no lid; the dot gives way to the plain face colour and a short line is drawn in its ink
+    let dot: EyeBlink["dot"] = null;
+    if (eye.dot) {
+      const dk: number[] = []; for (const i of idx) if (0.299 * data[i * 4]! + 0.587 * data[i * 4 + 1]! + 0.114 * data[i * 4 + 2]! < 90) dk.push(i);
+      if (dk.length >= 4) {
+        const xs = dk.map((i) => i % W), ys = dk.map((i) => Math.floor(i / W)), mn = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length, h2 = Math.max(...ys) - Math.min(...ys) + 1;
+        dot = { cx: mn(xs) + 0.5, cy: mn(ys) + 0.5 + 0.1 * h2, half: Math.max(1.5, (Math.max(...xs) - Math.min(...xs) + 1) / 2), thick: Math.max(1.4, h2 * 0.28), face: [fall[0]!, fall[1]!, fall[2]!], ink: [0, 1, 2].map((c) => med(dk.map((i) => data[i * 4 + c]!))) as [number, number, number] };
+      }
     }
     // the eyeball pixels that can show a pupil: the mask pulled in by 2 px, and the eye's white (the bright end of what is inside)
     let gaze: EyeGaze | null = null;
@@ -109,7 +122,7 @@ export async function createIdleRenderer(rig: Rig, opts: IdleOptions = {}): Prom
         gaze = { idx: Int32Array.from(list), inner, white: [w[0]! / n, w[1]! / n, w[2]! / n], rx: (x1 - x0) / 2, ry: (bot - top) / 2 };
       }
     }
-    return { blink: { idx: Int32Array.from(idx), row: Float32Array.from(rows), u: Float32Array.from(us), soft: Float32Array.from(soft), lid: Float32Array.from(lid), top, height: bot - top + 1 }, gaze };
+    return { blink: { idx: Int32Array.from(idx), row: Float32Array.from(rows), u: Float32Array.from(us), soft: Float32Array.from(soft), lid: Float32Array.from(lid), top, height: bot - top + 1, dot }, gaze };
   });
   const closure = (t: number): number => { let c = 0; const tt = ((t % seconds) + seconds) % seconds; for (const s of blinkStarts) { const d = tt - s; if (d >= 0 && d < BLINK_S) c = Math.max(c, Math.sin((Math.PI * d) / BLINK_S)); } return c; };
   /** The pupil moves inside the eyeball: the eye's own pixels shift by (gx, gy) and what the shift uncovers is the eye's white. */
@@ -128,6 +141,15 @@ export async function createIdleRenderer(rig: Rig, opts: IdleOptions = {}): Prom
     const out = Float32Array.from(src);
     if (gaze > 0.001) applyGaze(out, gaze);
     if (c > 0.001) for (const eye of eyes) { const e = eye.blink;
+      if (e.dot) { // the dot fades into the face colour, and a short line draws in; nothing else around it changes
+        const d = e.dot, gone = smooth(c / DOT_GONE_AT);
+        for (let j = 0; j < e.idx.length; j++) {
+          const o = e.idx[j]! * 4, x = e.idx[j]! % W, y = (e.idx[j]! - x) / W, a = out[o + 3]! / 255;
+          const line = Math.max(0, Math.min(1, d.half - Math.abs(x + 0.5 - d.cx) + 0.5)) * Math.max(0, Math.min(1, d.thick / 2 - Math.abs(y + 0.5 - d.cy) + 0.5)) * smooth(c * 1.4 - 0.2);
+          for (let ch = 0; ch < 3; ch++) { const base = out[o + ch]! * (1 - gone) + d.face[ch]! * a * gone; out[o + ch] = base * (1 - line) + d.ink[ch]! * a * line; }
+        }
+        continue;
+      }
       for (let j = 0; j < e.idx.length; j++) {
         const edge = e.top + c * e.height + 0.1 * e.height * Math.sin(Math.PI * c) * (1 - e.u[j]! * e.u[j]!), y = e.row[j]! + 0.5, dEdge = edge - y; // > 0 above the edge (lid), < 0 below it
         const cover = Math.min(1, Math.max(0, dEdge / 1.5 + 0.5)) * e.soft[j]!, o = e.idx[j]! * 4, a = out[o + 3]! / 255;

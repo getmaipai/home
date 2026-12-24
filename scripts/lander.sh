@@ -429,17 +429,30 @@ static_check_remember() {
 }
 
 # RETENTION-GATE-01 (2026-12-23): the express landings run no test suite, and a change under backend/src/lib/ or backend/src/db/ once
-# broke the retention proof (backend/tests/retentionProof.test.ts) hours before anyone saw main go red. So the express and checked lanes run the two cheap proof
-# files before the ref moves (about 3 s, under the memory cap of scripts/lib/capped.sh). A real test failure blocks; only infrastructure trouble
+# broke the retention proof (backend/tests/retentionProof.test.ts) hours before anyone saw main go red. So the express and checked lanes run the cheap proof
+# files (the retention proof, the stray-script check and tests/bootGraph.test.ts, the fresh-process import-order check) before the ref moves (about 3 s, under the memory cap of scripts/lib/capped.sh). A real test failure blocks; only infrastructure trouble
 # (no bun, a timeout, the memory cap stopping the run) lets the landing through, with a note. DIRECT landings are never blocked (section 26): they only log a warning. MAIPAI_LAND_RETENTION_CMD replaces the command (tests).
 retention_gate_needed() { printf '%s\n' "$1" | grep -qE '^backend/src/(lib|db)/'; }
 run_retention_gate() {
   local output="$1" command="${MAIPAI_LAND_RETENTION_CMD:-}"
   if [[ -z "$command" ]]; then
-    command='files=(); for f in tests/retentionProof.test.ts tests/noStrayScripts.test.ts; do [[ -f "backend/$f" ]] && files+=("$f"); done; (( ${#files[@]} )) || { echo "retention gate: no proof file in this tree"; exit 0; }; cd backend && bash ../scripts/lib/capped.sh -- bun test --bail --timeout 30000 "${files[@]}"'
+    command='files=(); for f in tests/retentionProof.test.ts tests/noStrayScripts.test.ts tests/bootGraph.test.ts; do [[ -f "backend/$f" ]] && files+=("$f"); done; (( ${#files[@]} )) || { echo "retention gate: no proof file in this tree"; exit 0; }; cd backend && bash ../scripts/lib/capped.sh -- bun test --bail --timeout 30000 "${files[@]}"'
     command -v bun >/dev/null 2>&1 || { echo "retention gate: bun is not installed here; skipped" >"$output"; return 0; }
   fi
   bounded_step "${MAIPAI_LAND_RETENTION_SECONDS:-90}" "retention gate" "$output" bash -c 'cd "$1" && eval "$2"' _ "$checkout" "$command"
+}
+
+# API-DOCS-GATE-01: the same lanes and conditions as the retention gate, for a diff under backend/src/: the API document generator imports the whole app, so an import-order crash
+# (a value read from a module that is still loading) shows up here in about 2 s. The generator writes docs/api/openapi.json, so the command puts the file back afterwards: the checkout is left as it was.
+# A real non-zero exit bounces; no bun, a timeout or the memory cap lets it through with a note; DIRECT only writes one line to lander.log. MAIPAI_LAND_GENDOCS_CMD replaces the command (tests).
+gen_docs_gate_needed() { printf '%s\n' "$1" | grep -qE '^backend/src/'; }
+run_gen_docs_gate() {
+  local output="$1" command="${MAIPAI_LAND_GENDOCS_CMD:-}"
+  if [[ -z "$command" ]]; then
+    command -v bun >/dev/null 2>&1 || { echo "api docs gate: bun is not installed here; skipped" >"$output"; return 0; }
+    command='[[ -f backend/scripts/gen-api-docs.ts ]] || { echo "api docs gate: no generator in this tree"; exit 0; }; T=$(mktemp -d); cp docs/api/openapi.json "$T/orig" 2>/dev/null; (cd backend && MAIPAI_DATA_DIR="$T/data" bun run scripts/gen-api-docs.ts); rc=$?; if [[ -f "$T/orig" ]]; then cp "$T/orig" docs/api/openapi.json; fi; rm -rf "$T"; exit $rc'
+  fi
+  bounded_step "${MAIPAI_LAND_GENDOCS_SECONDS:-90}" "api docs gate" "$output" bash -c 'cd "$1" && eval "$2"' _ "$checkout" "$command"
 }
 
 # Express only: start the rebased commit's real entry on a scratch hub (scripts/boot-check.sh, about 30 s cold, 1 to 3 s warm). Bounded like
@@ -976,6 +989,20 @@ PY
     elif (( gate_rc != 0 )); then
       rm -rf "$gen_scratch"
       bounce "$request" "$branch" "$sha" "the retention proof failed: your change touches backend/src/lib or backend/src/db and breaks backend/tests/retentionProof.test.ts (or noStrayScripts.test.ts). Run it alone from the worktree (cd backend; bun test tests/retentionProof.test.ts), fix what it names (usually a new persistence point that must go through mayRetain), then land again; nothing was pushed" "$started" "$output"; rm -f "$output"; return 0
+    fi
+  fi
+  if (( direct_landing )) && gen_docs_gate_needed "$(git -C "$checkout" diff --name-only "$base"...HEAD 2>/dev/null || true)"; then
+    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $branch: DIRECT landing touches backend/src: the API docs generator was not run; run it before relying on this" >> "$data/lander.log"
+  elif [[ "$entry_express" == 1 || "${entry_checked:-0}" == 1 ]] && gen_docs_gate_needed "$(git -C "$checkout" diff --name-only "$base"...HEAD 2>/dev/null || true)"; then
+    phase "api docs gate"
+    local docs_rc=0
+    run_gen_docs_gate "$output" || docs_rc=$?
+    if (( docs_rc == 124 || docs_rc == 137 )); then
+      landing_note="${landing_note:+$landing_note; }api docs gate skipped: $(tail -n 1 "$output" | cut -c1-120) (infrastructure, not a failure of the change)"
+    elif (( docs_rc != 0 )); then
+      local first_err; first_err="$(grep -m1 -iE 'error' "$output" | cut -c1-200)"; [[ -n "$first_err" ]] || first_err="$(tail -n 1 "$output" | cut -c1-200)"
+      rm -rf "$gen_scratch"
+      bounce "$request" "$branch" "$sha" "the API docs generator crashed (${first_err}): the app does not import cleanly (often a circular import reading a value at load time). Run it from the worktree (cd backend; MAIPAI_DATA_DIR=\$(mktemp -d) bun run scripts/gen-api-docs.ts), fix the first error, then land again; nothing was pushed" "$started" "$output"; rm -f "$output"; return 0
     fi
   fi
   if (( direct_landing )); then

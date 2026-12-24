@@ -1,3 +1,5 @@
+import type { OpenRest } from "./openMouth";
+
 /** COMP-22: the shapes the instant procedural pack passes between its steps (rig, shapes, idle clip, talking clip, delivery). */
 export interface Point { x: number; y: number }
 export interface Box { x: number; y: number; w: number; h: number }
@@ -18,6 +20,10 @@ export interface RigEye {
   center: Point;
   /** One byte per pixel of the frame (w * h), 255 inside the eyeball, 0 elsewhere. */
   mask: Buffer;
+  /** Where a blink's lid is drawn: the eyeball mask clipped to the marked outline (the mask itself when the mark is rough). Same layout as `mask`. */
+  lidMask: Buffer;
+  /** A plain dot eye (a small dark disc on a flat face): it blinks as a short line, not as a lid. */
+  dot?: boolean;
 }
 
 export interface Rig {
@@ -28,4 +34,6 @@ export interface Rig {
   faceHeight: number;
   /** The cutout the rig was built from (the same RGBA PNG), so later steps need nothing else. Added to the agreed shape. */
   cutout: Buffer;
+  /** Set when the reference picture showed an open mouth: `cutout` is then the picture with the mouth closed, and this holds the original. */
+  openRest?: OpenRest;
 }
