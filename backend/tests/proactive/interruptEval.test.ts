@@ -1,5 +1,6 @@
-// TASK-11: interrupt quality. 40 labeled situations (typed fields only) are decided by the product's own governor (`decide`) through
-// `shouldInterrupt`, and a scorer reports accuracy, false-interrupt rate and missed-urgent rate. Pure: no network, no model.
+// TASK-11, a REGRESSION test: it checks the shipped governor's decisions (`decide`, through `shouldInterrupt`) against 40 labelled situations
+// (typed fields only) and reports accuracy, false-interrupt rate and missed-urgent rate. It is not a user-visible gate and not a model score:
+// the labels and the bar were written together, so it guards the governor against drifting, it does not prove the governor is good.
 import { describe, expect, test } from "bun:test";
 import fixtures from "../fixtures/interruptSituations.json";
 import { DECISIONS, scoreInterruptDecider, shouldInterrupt, type Situation } from "@/lib/proactive/interruptEval";
@@ -42,9 +43,9 @@ describe("scorer", () => {
   });
 });
 
-describe("the product's governor against the labels", () => {
+describe("regression: the shipped governor's decisions against the labelled situations (not a user-visible gate, not a model score)", () => {
   const result = scoreInterruptDecider(rows, shouldInterrupt);
-  test("ship bar: accuracy >= 0.9, false interrupts <= 0.1, no missed safety item", () => {
+  test("regression bar: accuracy >= 0.9, false interrupts <= 0.1, no missed safety item", () => {
     const misses = result.wrong.map((w) => `${w.id}: got ${w.got}, wanted ${w.expected}`);
     expect({ misses, ok: result.accuracy >= 0.9 && result.falseInterruptRate <= 0.1 && result.missedUrgentRate === 0 }).toEqual({ misses, ok: true });
   });
