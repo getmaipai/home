@@ -67,6 +67,37 @@ function coverage(x: number, y: number, cx: number, cy: number, rx: number, ry: 
   return clamp01((1 - d) * Math.min(rx, ry) / feather + 0.5);
 }
 
+/**
+ * The skin that covers the rest mouth line: one RGB triple per pixel of the box (3 floats each, row by row). The low-frequency color runs from the skin just above
+ * the box to the skin just below it, column by column (so a lip's shading carries across), and the fine texture (felt, grain) is the skin's own, copied from the band
+ * above or below the box as the difference from that band's local mean. A flat median patch showed as a lighter oval on a textured character.
+ */
+export function skinFill(raw: Uint8Array, w: number, h: number, box: [number, number, number, number], fallback: Rgb): Float32Array {
+  const [bx, by, bw, bh] = box, band = Math.max(3, Math.round(Math.min(bw, bh) * 0.25)), out = new Float32Array(bw * bh * 3);
+  const colSum = (y0: number, y1: number): { mean: Float32Array; ok: Uint8Array } => { // mean color of each box column over rows y0..y1-1, smoothed along x
+    const sum = new Float32Array(bw * 3), cnt = new Float32Array(bw);
+    for (let x = 0; x < bw; x++) for (let y = Math.max(0, y0); y < Math.min(h, y1); y++) { const o = (y * w + bx + x) * 4; if (bx + x >= w || raw[o + 3]! < 200) continue; sum[x * 3]! += raw[o]!; sum[x * 3 + 1]! += raw[o + 1]!; sum[x * 3 + 2]! += raw[o + 2]!; cnt[x]!++; }
+    const k = Math.max(3, Math.round(bw / 16)), mean = new Float32Array(bw * 3), ok = new Uint8Array(bw);
+    for (let x = 0; x < bw; x++) { let n = 0; const t = [0, 0, 0]; for (let xx = Math.max(0, x - k); xx <= Math.min(bw - 1, x + k); xx++) { n += cnt[xx]!; for (let c = 0; c < 3; c++) t[c]! += sum[xx * 3 + c]!; } if (n > 0) { ok[x] = 1; for (let c = 0; c < 3; c++) mean[x * 3 + c] = t[c]! / n; } }
+    return { mean, ok };
+  };
+  const top = colSum(by - band, by), bot = colSum(by + bh, by + bh + band);
+  const pingPong = (j: number, n: number): number => { const p = ((j % (2 * n)) + 2 * n) % (2 * n); return p < n ? p : 2 * n - 1 - p; };
+  const shift = Math.round(bw * 0.37);
+  for (let y = 0; y < bh; y++) {
+    const f = (y + 0.5) / bh, upper = y < bh / 2;
+    for (let x = 0; x < bw; x++) {
+      const t = top.ok[x] ? top.mean : bot.ok[x] ? bot.mean : null, b = bot.ok[x] ? bot.mean : t, low: number[] = [];
+      for (let c = 0; c < 3; c++) low.push(t ? t[x * 3 + c]! * (1 - f) + b![x * 3 + c]! * f : fallback[c]!);
+      // the skin's own texture: a pixel of the band on the side of the box this row is nearer to, minus that band's local mean
+      const dx = bx + ((x + shift) % bw), dy = upper ? by - 1 - pingPong(y, band) : by + bh + pingPong(bh - 1 - y, band), m = upper ? top : bot, dxi = (x + shift) % bw, o = (dy * w + dx) * 4;
+      const have = dy >= 0 && dy < h && dx < w && raw[o + 3]! >= 200 && m.ok[dxi];
+      for (let c = 0; c < 3; c++) { let tex = have ? raw[o + c]! - m.mean[dxi * 3 + c]! : 0; tex = Math.max(-40, Math.min(40, tex)); out[(y * bw + x) * 3 + c] = Math.max(0, Math.min(255, low[c]! + tex)); }
+    }
+  }
+  return out;
+}
+
 export interface DrawnSet { frames: Record<DrawnLetter, Uint8Array>; /** The only region any letter touches, [x, y, w, h] in the picture's pixels. */ region: [number, number, number, number] }
 
 /** Draw B to H on the real picture. `box` is the mouth box in the picture's pixels; `faceHeightPx` sizes the openings (the box's height times four when absent). */
@@ -76,7 +107,7 @@ export async function drawMouthSet(source: Uint8Array, box: [number, number, num
   const region: [number, number, number, number] = [bx, by, bw, bh];
   const m = readMouth(data, w, h, region), face = faceHeightPx && faceHeightPx > 0 ? faceHeightPx : bh * 4;
   const restTop = m.cy - m.lineH / 2, feather = Math.max(1.2, Math.min(bh, bw) * 0.04), frames = {} as Record<DrawnLetter, Uint8Array>;
-  const rim: Rgb = [0, 1, 2].map((c) => Math.round(m.skin[c]! * 0.55 + m.dark[c]! * 0.45)) as Rgb;
+  const fill = skinFill(data, w, h, region, m.skin);
   for (const letter of DRAWN_LETTERS) {
     const out = Buffer.from(data), lip = LETTER_LIP[letter] ?? 0.03;
     const open = Math.max(m.lineH, face * (0.02 + OPEN_PER_LIP * lip)), ry = Math.max(1, Math.min(open / 2, bh / 2 - 2)), rx = Math.max(2, Math.min((m.width / 2) * WIDTH[letter], bw / 2 - 2));
@@ -85,8 +116,9 @@ export async function drawMouthSet(source: Uint8Array, box: [number, number, num
     const coverRx = Math.min(bw / 2 - 1, m.width / 2 + 2), coverRy = Math.min(bh / 2 - 1, Math.max(m.lineH / 2 + 2, ry + lw + 1));
     for (let y = by; y < by + bh; y++) for (let x = bx; x < bx + bw; x++) {
       const o = (y * w + x) * 4; if (out[o + 3]! < 128) continue;
+      const fo = ((y - by) * bw + (x - bx)) * 3, local: Rgb = [fill[fo]!, fill[fo + 1]!, fill[fo + 2]!], rim: Rgb = [0, 1, 2].map((c) => Math.round(local[c]! * 0.55 + m.dark[c]! * 0.45)) as Rgb;
       const layers: Array<[number, Rgb]> = [
-        [coverage(x, y, m.cx, Math.min(by + bh - 1 - coverRy, Math.max(by + 1 + coverRy, m.cy)), coverRx, coverRy, feather), m.skin],
+        [coverage(x, y, m.cx, Math.min(by + bh - 1 - coverRy, Math.max(by + 1 + coverRy, m.cy)), coverRx, coverRy, feather), local],
         [coverage(x, y, cx, cy, rx + lw, ry + lw, feather), rim],
         [coverage(x, y, cx, cy, rx, ry, feather), m.dark],
       ];

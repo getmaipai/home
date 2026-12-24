@@ -36,25 +36,40 @@ export async function createIdleRenderer(rig: Rig, opts: IdleOptions = {}): Prom
   const cyc = (per: number): number => Math.max(1, Math.round(seconds / per)); // whole cycles in the loop
   const blinkStart = seconds >= 2.2 ? 0.63 * seconds : 0.4 * seconds;
 
-  // each eye: its output-pixel list (with the row inside the eye) and the lid color read from the skin around it
-  interface EyeBlink { idx: Int32Array; row: Float32Array; top: number; height: number; lid: [number, number, number] }
+  // each eye: its pixels (the eyeball mask with a 1 px soft rim), and for each one the lid color: the skin right beside the eye, mirrored across the nearest edge of the eyeball so the felt grain and the shading carry on
+  interface EyeBlink { idx: Int32Array; row: Float32Array; u: Float32Array; soft: Float32Array; lid: Float32Array; top: number; height: number }
   const blinks: EyeBlink[] = rig.eyes.map((eye) => {
-    const idx: number[] = [], rows: number[] = []; let top = H, bot = 0, x0 = W, x1 = 0;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const mx = Math.min(W0 - 1, Math.floor(x / sx)), my = Math.min(H0 - 1, Math.floor(y / sy)); if (eye.mask[my * W0 + mx]) { idx.push(y * W + x); rows.push(y); if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; } }
-    if (!idx.length) return { idx: new Int32Array(0), row: new Float32Array(0), top: 0, height: 1, lid: [128, 128, 128] };
-    const pad = Math.max(3, Math.round((bot - top) * 0.6)), inside = new Set(idx), rr: number[][] = [[], [], []];
-    for (let y = Math.max(0, top - pad); y <= Math.min(H - 1, bot + pad); y++) for (let x = Math.max(0, x0 - pad); x <= Math.min(W - 1, x1 + pad); x++) { const i = y * W + x; if (inside.has(i) || data[i * 4 + 3]! < 200) continue; for (let c = 0; c < 3; c++) rr[c]!.push(data[i * 4 + c]!); }
-    const med = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)]! : 128; };
-    return { idx: Int32Array.from(idx), row: Float32Array.from(rows), top, height: bot - top + 1, lid: [med(rr[0]!) * LID_SHADE, med(rr[1]!) * LID_SHADE, med(rr[2]!) * LID_SHADE] };
+    const inMask = new Uint8Array(W * H); let top = H, bot = 0, x0 = W, x1 = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const mx = Math.min(W0 - 1, Math.floor(x / sx)), my = Math.min(H0 - 1, Math.floor(y / sy)); if (eye.mask[my * W0 + mx]) { inMask[y * W + x] = 1; if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; } }
+    if (x1 < x0) return { idx: new Int32Array(0), row: new Float32Array(0), u: new Float32Array(0), soft: new Float32Array(0), lid: new Float32Array(0), top: 0, height: 1 };
+    const skin = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && !inMask[y * W + x] && data[(y * W + x) * 4 + 3]! >= 200 && !(near(x, y));
+    const near = (x: number, y: number): boolean => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H && inMask[yy * W + xx]) return true; } return false; };
+    const pad = Math.max(3, Math.round((bot - top) * 0.6)), rr: number[][] = [[], [], []];
+    for (let y = Math.max(0, top - pad); y <= Math.min(H - 1, bot + pad); y++) for (let x = Math.max(0, x0 - pad); x <= Math.min(W - 1, x1 + pad); x++) if (skin(x, y)) for (let c = 0; c < 3; c++) rr[c]!.push(data[(y * W + x) * 4 + c]!);
+    const med = (v: number[]) => { const q = [...v].sort((p, r) => p - r); return q.length ? q[Math.floor(q.length / 2)]! : 128; }, fall = [med(rr[0]!) * LID_SHADE, med(rr[1]!) * LID_SHADE, med(rr[2]!) * LID_SHADE];
+    const idx: number[] = [], rows: number[] = [], us: number[] = [], soft: number[] = [], lid: number[] = [], cxE = (x0 + x1) / 2, rxE = Math.max(1, (x1 - x0) / 2 + 1);
+    for (let y = Math.max(0, top - 1); y <= Math.min(H - 1, bot + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(W - 1, x1 + 1); x++) {
+      let sum = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H) sum += inMask[yy * W + xx]!; }
+      if (!sum || data[(y * W + x) * 4 + 3]! < 128) continue;
+      idx.push(y * W + x); rows.push(y); us.push(Math.max(-1, Math.min(1, (x - cxE) / rxE))); soft.push(sum / 9 > 0.5 || inMask[y * W + x] ? Math.min(1, 0.35 + sum / 9 * 0.65) : sum / 9);
+      // the mirrored sample: across the top edge for the upper half of the eye, across the bottom edge for the lower half, then the sides
+      const up = y - top <= bot - y, tries: Array<[number, number]> = [up ? [x, 2 * (top - 2) - y + 0] : [x, 2 * (bot + 2) - y], up ? [x, 2 * (bot + 2) - y] : [x, 2 * (top - 2) - y], [2 * (x0 - 2) - x, y], [2 * (x1 + 2) - x, y]];
+      let c3: number[] | null = null; for (const [sx2, sy2] of tries) if (skin(sx2, sy2)) { const o = (sy2 * W + sx2) * 4; c3 = [data[o]!, data[o + 1]!, data[o + 2]!]; break; }
+      const shade = 0.8 + 0.06 * (1 - Math.abs(us[us.length - 1]!)); // a lid sits in a little shade, darkest toward the corners
+      for (let c = 0; c < 3; c++) lid.push((c3 ? c3[c]! * shade : fall[c]!) );
+    }
+    return { idx: Int32Array.from(idx), row: Float32Array.from(rows), u: Float32Array.from(us), soft: Float32Array.from(soft), lid: Float32Array.from(lid), top, height: bot - top + 1 };
   });
-  const closure = (t: number): number => { const d = (((t % seconds) + seconds) % seconds) - blinkStart; return d >= 0 && d < BLINK_S ? Math.sin((Math.PI * d) / BLINK_S) ** 0.6 : 0; };
+  const closure = (t: number): number => { const d = (((t % seconds) + seconds) % seconds) - blinkStart; return d >= 0 && d < BLINK_S ? Math.sin((Math.PI * d) / BLINK_S) : 0; };
+  /** The upper lid sweeps down over the eye and back up: its edge is an arc (lowest in the middle), anti-aliased across 1.5 px, with a faint shadow line along it. */
   const sourceAt = (c: number): Float32Array => {
     if (c <= 0.001) return src;
     const out = Float32Array.from(src);
     for (const e of blinks) for (let j = 0; j < e.idx.length; j++) {
-      const f = Math.min(1, Math.max(0, c * e.height - (e.row[j]! - e.top))); if (f <= 0) continue;
-      const o = e.idx[j]! * 4, a = out[o + 3]! / 255;
-      for (let ch = 0; ch < 3; ch++) out[o + ch] = out[o + ch]! * (1 - f) + e.lid[ch]! * a * f;
+      const edge = e.top + c * e.height + 0.1 * e.height * Math.sin(Math.PI * c) * (1 - e.u[j]! * e.u[j]!), y = e.row[j]! + 0.5, dEdge = edge - y; // > 0 above the edge (lid), < 0 below it
+      const cover = Math.min(1, Math.max(0, dEdge / 1.5 + 0.5)) * e.soft[j]!, o = e.idx[j]! * 4, a = out[o + 3]! / 255;
+      const shadow = 1 - 0.2 * Math.exp(-(((dEdge + 0.5) / 1.7) ** 2)) * (c < 0.98 ? 1 : 0.5);
+      for (let ch = 0; ch < 3; ch++) out[o + ch] = (out[o + ch]! * (1 - cover) + e.lid[j * 3 + ch]! * a * cover) * shadow;
     }
     return out;
   };

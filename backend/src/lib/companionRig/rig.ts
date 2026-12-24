@@ -1,4 +1,5 @@
 import sharp from "sharp";
+import { despillEdge } from "./despill";
 import type { Box, Point, Rig, RigEye, RigInput } from "./types";
 
 /**
@@ -115,8 +116,10 @@ export async function cutoutRaw(cutout: Buffer): Promise<{ data: Buffer; w: numb
 
 export async function buildRig(input: RigInput): Promise<Rig> {
   const { data, w, h } = await cutoutRaw(input.cutout), box = input.mouthBox;
+  // the key colour that bled into the rim is taken out first; a clean cutout stays the same bytes
+  const cutout = despillEdge(data, w, h) > 0 ? await sharp(data, { raw: { width: w, height: h, channels: 4 } }).png({ compressionLevel: 3 }).toBuffer() : input.cutout;
   const faceHeight = input.faceHeight && input.faceHeight > 0 ? input.faceHeight : box.h * 4;
   const curve = fitMouthCurve(data, w, h, box), mid = median(curve.map((p) => p.y));
   const eyes: RigEye[] = input.eyes.filter((o) => o.length >= 3).map((outline) => { const { mask, center } = eyeMask(data, w, h, outline); return { outline, center, mask }; });
-  return { frame: { w, h }, mouth: { box, curve }, eyes, neckY: mid + 0.3 * faceHeight, faceHeight, cutout: input.cutout };
+  return { frame: { w, h }, mouth: { box, curve }, eyes, neckY: mid + 0.3 * faceHeight, faceHeight, cutout };
 }
