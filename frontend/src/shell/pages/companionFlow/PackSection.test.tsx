@@ -1,6 +1,7 @@
 import { afterAll, afterEach, expect, mock, test } from "bun:test";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { TALKING_SAMPLE_LINE } from "@maipai/home-backend/src/lib/companionRig/talkingSampleLine";
 import { api, ApiError, type CompanionPackFind, type CompanionPackJob } from "@/lib/api";
 import { i18n } from "@lingui/core";
 import { __setPackSampleSpeakerForTests } from "@/lib/packSample";
@@ -413,4 +414,89 @@ test("an empty {} reply from the lookup starts the preview the old way and never
   const { view, calls } = open(null, READY, { find: async () => ({}) as never });
   fireEvent.click(await waitFor(() => btn(view, "Preview")));
   await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: false, mode: "preview" }]));
+});
+
+// ---------------------------------------------------------------- the photo question, the talking clip and the progress line
+
+const photoJob = (answer: "yes" | "no" | null, status: "done" | "running" = "done") => staged([chip("idle", "ready", { viewable: true }), chip("talking", "unavailable", { viewable: true, why: "needs_yes", cue: "nod" }), chip("improving", "pending", { why: "not_started" })], { status, stage: null, photo_subject: answer, character: { treatment: "photo_human", source: "landmarks", reason: "x" } });
+const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+test("the photo question sits directly under the preview (before the action buttons), is scrolled into view, and the chip no longer says not available yet", async () => {
+  withManifest({ name: "photo" });
+  const scrolled: Element[] = []; const realScroll = HTMLElement.prototype.scrollIntoView;
+  HTMLElement.prototype.scrollIntoView = function (this: Element) { scrolled.push(this); };
+  try {
+    const { view } = open(photoJob(null));
+    const player = await view.findByTestId("pack-player"), ask = await view.findByTestId("photo-subject-ask");
+    expect(follows(player, ask)).toBe(true); expect(follows(ask, btn(view, "Make higher quality"))).toBe(true);
+    expect(ask.previousElementSibling).toBe(player);
+    expect(scrolled).toContain(ask);
+    expect(view.queryByText("Making it talk: not available yet")).toBeNull(); view.getByText("Making it talk: needs your yes");
+  } finally { HTMLElement.prototype.scrollIntoView = realScroll; }
+});
+
+test("Yes records the answer once for the approved picture and makes it talk; nothing is recorded before a click", async () => {
+  withManifest({ name: "photo" });
+  const recorded: Array<{ still_id: string; yes: boolean }> = [];
+  const { view, calls } = open(photoJob(null)); api.answerCompanionPhotoSubject = async (_id, body) => { recorded.push(body); return { photo_subject: "yes" }; };
+  await view.findByTestId("photo-subject-ask"); expect(recorded).toEqual([]); expect(calls.start).toEqual([]);
+  fireEvent.click(btn(view, "Yes"));
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: true, mode: "preview", treat_as: "photo_human" }]));
+  expect(recorded).toEqual([{ still_id: "v-1", yes: true }]);
+});
+
+test("No reads You said no. with a Change answer button, starts no talking job, and Change answer asks again", async () => {
+  withManifest({ name: "photo" });
+  const recorded: Array<{ still_id: string; yes: boolean }> = [];
+  const { view, calls } = open(photoJob(null)); api.answerCompanionPhotoSubject = async (_id, body) => { recorded.push(body); return { photo_subject: body.yes ? "yes" : "no" }; };
+  fireEvent.click(await waitFor(() => btn(view, "No")));
+  await view.findByText("You said no."); expect(calls.start).toEqual([]); expect(recorded).toEqual([{ still_id: "v-1", yes: false }]);
+  expect(view.queryByText(/needs a yes/)).toBeNull(); expect(view.queryByRole("button", { name: "Yes" })).toBeNull();
+  fireEvent.click(btn(view, "Change answer"));
+  await view.findByText("Is this you, or someone who said yes to this?"); expect(recorded).toHaveLength(1); // re-asking records nothing until a click
+  fireEvent.click(btn(view, "Yes"));
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: true, mode: "preview", treat_as: "photo_human" }]));
+  expect(recorded.at(-1)).toEqual({ still_id: "v-1", yes: true });
+});
+
+test("the photo question is not shown for a drawn character", async () => {
+  withManifest(MOUTHS);
+  const { view } = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "ready", { viewable: true, cue: "mouth" }), chip("improving", "pending")], { status: "done", stage: null }));
+  await view.findByTestId("pack-player"); expect(view.queryByTestId("photo-subject-ask")).toBeNull(); expect(view.queryByText("You said no.")).toBeNull();
+});
+
+const talkingPack = { name: "photo", states: { speak: [{ file: "clips/speak.mp4", encoding: "stacked-alpha-h264" }] } };
+const talkingReady = (extra: Partial<CompanionPackJob> = {}) => staged([chip("idle", "ready", { viewable: true }), chip("talking", "ready", { viewable: true, cue: "nod" }), chip("improving", "pending", { why: "not_started" })], { status: "done", stage: null, character: { treatment: "photo_human", source: "landmarks", reason: "x" }, photo_subject: "yes", ...extra });
+
+test("a talking-head pack offers Hear it when Talking is ready: no autoplay, and the clip plays with the line only after the click", async () => {
+  withManifest(talkingPack); api.companion = async () => ({ voice_value: "voice-9" }) as never;
+  const { spoken } = sampleCalls();
+  const { view } = open(talkingReady());
+  const hear = await waitFor(() => { const b = btn(view, "Hear it"); expect(b.disabled).toBe(false); return b; });
+  expect(view.container.querySelector("video")).toBeNull(); expect(spoken).toEqual([]);
+  fireEvent.click(hear);
+  await waitFor(() => expect(view.container.querySelector("video")?.getAttribute("src")).toBe("/api/companions/hc-one/pack/clips/speak.mp4"));
+  expect(spoken).toHaveLength(1); expect(spoken[0]!.voice).toBe("voice-9"); expect(spoken[0]!.line).toBe(TALKING_SAMPLE_LINE);
+});
+
+test("a photo of a person whose pack also carries a mouth set still plays the talking clip, not mouth shapes", async () => {
+  withManifest({ ...talkingPack, mouth: { calm: { dir: "mouth/calm" } } }); api.companion = async () => ({ voice_value: "" }) as never;
+  sampleCalls();
+  const { view } = open(talkingReady());
+  fireEvent.click(await waitFor(() => { const b = btn(view, "Hear it"); expect(b.disabled).toBe(false); return b; }));
+  await waitFor(() => expect(view.container.querySelector("video")?.getAttribute("src")).toBe("/api/companions/hc-dana/pack/clips/speak.mp4".replace("hc-dana", "hc-one")));
+  expect(view.getAllByText("Hear it")).toHaveLength(1);
+});
+
+test("Hear it for the talking clip is absent unless Talking is ready", async () => {
+  withManifest(talkingPack);
+  const working = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "working", { viewable: true, cue: "nod", progress: 20 }), chip("improving", "pending")], { status: "running", stage: "talking" }));
+  await working.view.findByTestId("pack-player"); expect(working.view.queryByText("Hear it")).toBeNull(); cleanup();
+  const needs = open(photoJob(null)); await needs.view.findByTestId("pack-player"); expect(needs.view.queryByText("Hear it")).toBeNull();
+});
+
+test("while Talking runs, the line says about how long it takes (40 s without a measured time)", async () => {
+  withManifest({ name: "photo" });
+  const { view } = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "working", { viewable: true, cue: "nod", progress: 10 }), chip("improving", "pending")], { status: "running", stage: "talking" }));
+  await view.findByText("Making it talk, about 40 s");
 });

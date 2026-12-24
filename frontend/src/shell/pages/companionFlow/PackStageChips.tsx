@@ -3,7 +3,9 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { Chip } from "@maipai/ui/src/primitives/Chip";
 import { Progress } from "@maipai/ui/src/primitives/Progress";
 import type { CompanionPackChip, CompanionPackJob } from "@/lib/api";
-import { PhotoSubjectAsk } from "@/shell/pages/companionFlow/PhotoSubjectAsk";
+
+/** How long the talking stage takes when no measured time is known: about 40 seconds. */
+export const TALKING_ESTIMATE_SECONDS = 40;
 
 export type PackView = "idle" | "talking" | "improving";
 
@@ -19,6 +21,7 @@ export function chipLabel(chip: CompanionPackChip): string {
       return chip.state === "ready" ? i18n._({ id: "Talking ready", message: "Talking ready" })
         : chip.state === "working" ? i18n._({ id: "Making it talk...", message: "Making it talk..." })
         : chip.state === "failed" ? i18n._({ id: "Talking failed", message: "Talking failed" })
+        : chip.state === "unavailable" && chip.why === "needs_yes" ? i18n._({ id: "Making it talk: needs your yes", message: "Making it talk: needs your yes" })
         : chip.state === "unavailable" ? i18n._({ id: "Making it talk: not available yet", message: "Making it talk: not available yet" })
         : i18n._({ id: "Talking: waiting", message: "Talking: waiting" });
     default:
@@ -49,7 +52,8 @@ function talkFailureLine(code: string | null | undefined): string | null {
 }
 
 /** One plain line under the chips for a stage that needs explaining (null when the label says it all). */
-export function chipLine(chip: CompanionPackChip): string | null {
+export function chipLine(chip: CompanionPackChip, photoSubject: "yes" | "no" | null = null): string | null {
+  if (chip.id === "talking" && chip.state === "working" && !chip.why) return i18n._({ id: "Making it talk, about {seconds} s", message: "Making it talk, about {seconds} s", values: { seconds: TALKING_ESTIMATE_SECONDS } });
   if (chip.state === "failed" && chip.id === "talking") { const line = talkFailureLine(chip.code); if (line) return line; }
   if (chip.state === "failed") {
     const kept = chip.id === "idle" ? "" : " " + (chip.id === "talking"
@@ -60,7 +64,7 @@ export function chipLine(chip: CompanionPackChip): string | null {
   if (chip.why === "no_lip_sync") return i18n._({ id: "Real lip sync for a photo of a person is not available yet. It nods gently while it speaks.", message: "Real lip sync for a photo of a person is not available yet. It nods gently while it speaks." });
   if (chip.why === "no_mouth_pulse") return i18n._({ id: "No mouth was found on this character, so it speaks with a gentle pulse instead. Choose a picture where the mouth is clear to get a moving mouth.", message: "No mouth was found on this character, so it speaks with a gentle pulse instead. Choose a picture where the mouth is clear to get a moving mouth." });
   if (chip.why === "setting_up") return i18n._({ id: "Getting the talking tools ready. The first time takes about a minute and only happens once.", message: "Getting the talking tools ready. The first time takes about a minute and only happens once." });
-  if (chip.why === "needs_yes") return i18n._({ id: "Making it talk needs a yes: is this you, or someone who said yes? The picture still idles and nods.", message: "Making it talk needs a yes: is this you, or someone who said yes? The picture still idles and nods." });
+  if (chip.why === "needs_yes") return photoSubject === "no" ? null :  i18n._({ id: "Making it talk needs a yes: is this you, or someone who said yes? The picture still idles and nods.", message: "Making it talk needs a yes: is this you, or someone who said yes? The picture still idles and nods." });
   if (chip.why === "waiting_for_you") return i18n._({ id: "Improving is waiting for your answer below.", message: "Improving is waiting for your answer below." });
   if (chip.why === "stack_waiting") return i18n._({ id: "Waiting for the engine to have room. This continues on its own.", message: "Waiting for the engine to have room. This continues on its own." });
   if (chip.id === "improving" && chip.state === "pending") return i18n._({ id: "Choose Make higher quality to start this step. The idle loop and talking keep working meanwhile.", message: "Choose Make higher quality to start this step. The idle loop and talking keep working meanwhile." });
@@ -79,7 +83,7 @@ function treatmentLine(job: CompanionPackJob): string | null {
  * COMP-23: the build chips in order (Idle ready, Talking ready, Improving). A chip that is ready can be selected to look at that stage; the one working
  * shows how far it is. Kit chips and progress only.
  */
-export function PackStageChips({ job, view, onView, onTreat, onAnswer, busy }: { job: CompanionPackJob; view: PackView; onView: (next: PackView) => void; onTreat: (next: "photo_human" | "stylised") => void; /** Records the answer to "is this you, or someone who said yes?" for the starting picture. */ onAnswer?: (yes: boolean) => void; busy: boolean }) {
+export function PackStageChips({ job, view, onView, onTreat, busy }: { job: CompanionPackJob; view: PackView; onView: (next: PackView) => void; onTreat: (next: "photo_human" | "stylised") => void; busy: boolean }) {
   const chips = job.progress ?? [];
   if (chips.length === 0) return null;
   const treated = job.character?.treatment ?? null, canCorrect = treated !== null && job.status !== "running";
@@ -91,7 +95,7 @@ export function PackStageChips({ job, view, onView, onTreat, onAnswer, busy }: {
         ))}
       </div>
       {chips.map((chip) => {
-        const line = chipLine(chip);
+        const line = chipLine(chip, job.photo_subject ?? null);
         return line || (chip.state === "working" && chip.progress !== null) ? (
           <div key={chip.id} className="flex flex-col gap-1">
             {chip.state === "working" && chip.progress !== null ? <Progress mode="determinate" value={chip.progress} label={chipLabel(chip)} /> : null}
@@ -99,7 +103,6 @@ export function PackStageChips({ job, view, onView, onTreat, onAnswer, busy }: {
           </div>
         ) : null;
       })}
-      {onAnswer && job.status !== "running" && chips.some((chip) => chip.id === "talking" && chip.why === "needs_yes") ? <PhotoSubjectAsk answer={job.photo_subject ?? null} busy={busy} onAnswer={onAnswer} /> : null}
       {treatmentLine(job) ? <p className="text-body text-muted-foreground">{treatmentLine(job)}</p> : null}
       {canCorrect ? (
         <div>

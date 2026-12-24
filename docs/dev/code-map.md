@@ -509,7 +509,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/companionFlow/KeyframeEditor.tsx` | KeyframeEditor |
 | `frontend/src/shell/pages/companionFlow/MarkFaceBoxes.tsx` | MIN_MARK_PX, fitBox, boxOfPoints, MarkFaceBoxes |
 | `frontend/src/shell/pages/companionFlow/PackSection.tsx` | previewLine, previewPercent, packPollMs, packPercent, PackSection |
-| `frontend/src/shell/pages/companionFlow/PackStageChips.tsx` | chipLabel, chipLine, PackStageChips |
+| `frontend/src/shell/pages/companionFlow/PackStageChips.tsx` | TALKING_ESTIMATE_SECONDS, chipLabel, chipLine, PackStageChips |
 | `frontend/src/shell/pages/companionFlow/PersonalityHistory.tsx` | PersonalityHistory |
 | `frontend/src/shell/pages/companionFlow/PhotoSubjectAsk.tsx` | PhotoSubjectAsk |
 | `frontend/src/shell/pages/companionFlow/PreviewControls.tsx` | DEFAULT_FRAME, PreviewControls |
@@ -892,7 +892,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionRig/statePresets.ts` | COMPANION_STATES, STATE_PRESETS, stateChips, defaultSpeechEnvelope |
 | `backend/src/lib/companionRig/states.ts` | buildBodyRig, envelopeFromAudio, loopSeamScore, renderStateFrames |
 | `backend/src/lib/companionRig/talkingClip.ts` | composeTalkingClip |
-| `backend/src/lib/companionRig/talkingSample.ts` | TALKING_SAMPLE_LINE, wavSeconds, sampleSpeech, toTalkingWav |
+| `backend/src/lib/companionRig/talkingSample.ts` | wavSeconds, sampleSpeech, toTalkingWav |
+| `backend/src/lib/companionRig/talkingSampleLine.ts` | TALKING_SAMPLE_LINE |
 | `backend/src/lib/companionRig/visemes.ts` | letterForPhone, visemesFromTimings, visemesFromAudio, visemesFor |
 | `backend/src/lib/companionSpeechStyle.ts` | speechStyleForCompanion |
 | `backend/src/lib/companionStandingWork.ts` | companionStandingWork |

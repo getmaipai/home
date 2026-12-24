@@ -2,7 +2,8 @@
 // existing speech path, so the clip the Stack makes matches how this character sounds. Nothing here names a model.
 import { LipSyncError, type LipSyncAudio } from "@/lib/companionRig/lipSync";
 
-export const TALKING_SAMPLE_LINE = "Hello there, it is good to see you. Let me tell you a little about my day.";
+import { TALKING_SAMPLE_LINE } from "@/lib/companionRig/talkingSampleLine";
+export { TALKING_SAMPLE_LINE };
 
 /** The length of a WAV in seconds from its header, or null when the header is not a plain PCM one. A streamed file may carry a size of 0 or 0xFFFFFFFF, so the bytes after the header decide. */
 export function wavSeconds(wav: Uint8Array): number | null {

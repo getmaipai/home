@@ -12,6 +12,8 @@ import { api, ApiError, request, type CompanionPackJob, type CompanionPackStageN
 import { useMakingAvailability } from "@/apps/chat/useMakingAvailability";
 import { flowErrorText } from "@/shell/pages/companionFlow/errors";
 import { usePackSpeech } from "@/shell/companionPack";
+import { TALKING_SAMPLE_LINE } from "@maipai/home-backend/src/lib/companionRig/talkingSampleLine";
+import { PhotoSubjectAsk } from "@/shell/pages/companionFlow/PhotoSubjectAsk";
 import { PackStageChips, type PackView } from "@/shell/pages/companionFlow/PackStageChips";
 import { MarkFaceBoxes, boxOfPoints, type FaceBox, type FaceMarks } from "@/shell/pages/companionFlow/MarkFaceBoxes";
 import { packHasMouthShapes, packSampleLine, speakPackSample, type SampleHandle } from "@/lib/packSample";
@@ -33,23 +35,29 @@ const stageWord = (name: string | null): string => {
 };
 /** The final preview: the idle loop, and when the pack has mouth shapes a Hear it button that speaks one fixed line in the companion's own voice
  * through the ordinary reply voice, so the mouth follows the same cues the chat uses. It sits inside the approval the pack maker already gates. */
-function PackPreview({ companionId, pack, baseUrl, showHear = true }: { companionId: string; pack: CompanionPackData; baseUrl: string; showHear?: boolean }) {
+function PackPreview({ companionId, pack, baseUrl, showHear = true, clipUrl = null }: { companionId: string; pack: CompanionPackData; baseUrl: string; showHear?: boolean; /** The installed talking clip of a photo of a person (a photo of a person speaks with the lip-synced clip, not mouth shapes): Hear it plays it, with the line it was made from, after a click. */ clipUrl?: string | null }) {
   const shapes = packHasMouthShapes(pack);
-  const companion = useQuery({ queryKey: ["companions", companionId, "pack-sample-voice"], queryFn: () => api.companion(companionId), enabled: shapes, retry: false, staleTime: 60_000 });
+  const clip = clipUrl;
+  const companion = useQuery({ queryKey: ["companions", companionId, "pack-sample-voice"], queryFn: () => api.companion(companionId), enabled: shapes || clip !== null, retry: false, staleTime: 60_000 });
   const [speaking, setSpeaking] = useState(false);
   const handle = useRef<SampleHandle | null>(null);
   const speech = usePackSpeech(shapes);
   useEffect(() => () => { handle.current?.stop(); handle.current = null; }, []);
+  const [clipRun, setClipRun] = useState(0), [clipPlaying, setClipPlaying] = useState(false);
   const hear = () => {
     handle.current?.stop();
+    if (clip) { setClipRun((n) => n + 1); setClipPlaying(true); handle.current = speakPackSample(TALKING_SAMPLE_LINE, companion.data?.voice_value || undefined, () => undefined); return; }
     setSpeaking(true);
     const voice = companion.data?.voice_value;
     handle.current = speakPackSample(packSampleLine(), voice ? voice : undefined, () => setSpeaking(false));
   };
   return (
     <>
-      <CompanionPackPlayer pack={pack} baseUrl={baseUrl} state={speaking ? "speak" : "idle"} tier="auto" {...(speaking && speech ? { speech } : {})} />
-      {shapes && showHear ? <div><Button variant="outline" shape="pill" disabled={speaking || companion.isPending} onClick={hear}>{i18n._({ id: "Hear it", message: "Hear it" })}</Button></div> : null}
+      {clip && clipPlaying
+        ? <StackedAlphaVideo key={clipRun} src={clip} loop={false} onEnded={() => setClipPlaying(false)} onError={() => setClipPlaying(false)} label={i18n._({ id: "The talking clip", message: "The talking clip" })} />
+        : <CompanionPackPlayer pack={pack} baseUrl={baseUrl} state={speaking ? "speak" : "idle"} tier="auto" {...(speaking && speech ? { speech } : {})} />}
+      {clip ? <div><Button variant="outline" shape="pill" disabled={clipPlaying || companion.isPending} onClick={hear}>{i18n._({ id: "Hear it", message: "Hear it" })}</Button></div> : null}
+      {shapes && showHear && !clip ? <div><Button variant="outline" shape="pill" disabled={speaking || companion.isPending} onClick={hear}>{i18n._({ id: "Hear it", message: "Hear it" })}</Button></div> : null}
     </>
   );
 }
@@ -166,8 +174,14 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
   const waiting = job?.status === "waiting_approval" ? job.waiting_for : null;
   const percent = job ? packPercent(job) : 0;
   const problem = error || (job?.status === "failed" ? (job.error ?? i18n._({ id: "The talking character could not be made. Try again.", message: "The talking character could not be made. Try again." })) : "");
-  const chipsBlock = chips.length > 0 && job ? <PackStageChips job={job} view={view} onView={setView} onTreat={(next) => preview(true, next)} onAnswer={answerSubject} busy={busy} /> : null;
-  const playerBlock = job && installedNow && manifest.data ? <PackPreview companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview!.pack_url_base} showHear={chips.length === 0 || view !== "idle"} /> : null;
+  const chipsBlock = chips.length > 0 && job ? <PackStageChips job={job} view={view} onView={setView} onTreat={(next) => preview(true, next)} busy={busy} /> : null;
+  // The talking clip of a photo of a person, when Talking is ready: the manifest names its file, the pack base serves it.
+  const speakFile = (manifest.data as { states?: { speak?: Array<{ file?: unknown }> } } | undefined)?.states?.speak?.[0]?.file;
+  const clipUrl = job?.preview && job.character?.treatment === "photo_human" && typeof speakFile === "string" && chips.some((c) => c.id === "talking" && c.state === "ready" && !c.why) ? `${job.preview.pack_url_base}${speakFile}` : null;
+  const playerBlock = job && installedNow && manifest.data ? <PackPreview companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview!.pack_url_base} showHear={chips.length === 0 || view !== "idle"} clipUrl={clipUrl} /> : null;
+  // "Is this you, or someone who said yes?": directly under the preview as soon as a photo of a person is waiting for it (never while a job runs, never for a drawn character).
+  const askBlock = job && job.status !== "running" && job.character?.treatment === "photo_human" && chips.some((c) => c.id === "talking" && c.why === "needs_yes")
+    ? <PhotoSubjectAsk answer={job.photo_subject ?? null} busy={busy} onAnswer={answerSubject} /> : null;
   // The maker's own "Preview, checking": the code-made loop while the picture check still runs. The server sends the flag only to the person making it, and only until the checks finish; once the idle loop is installed the real player takes over.
   const checking = job?.status === "running" && job.idle_preview === true && !installedNow
     ? <div className="flex flex-col gap-2"><StackedAlphaVideo src={`/api/companions/${encodeURIComponent(companionId)}/pack-job/idle-preview?job=${encodeURIComponent(job.job)}`} loop label={i18n._({ id: "Preview, checking", message: "Preview, checking" })} /><p role="status" className="text-body text-muted-foreground">{i18n._({ id: "Preview, checking", message: "Preview, checking" })}</p></div>
@@ -201,12 +215,14 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
           {chipsBlock}
           {checking}
           {playerBlock}
+          {askBlock}
           <Button variant="outline" shape="pill" disabled={busy} onClick={() => void act(() => api.cancelCompanionPackJob(companionId))}>{i18n._({ id: "Stop", message: "Stop" })}</Button>
         </div>
       ) : job.status === "running" ? (
         <div role="status" className="flex flex-col gap-2">
           {chipsBlock}
           {playerBlock}
+          {askBlock}
           <p className="text-body text-foreground">{`${stageWord(job.stage)}... ${percent}%`}</p>
           <Progress mode="determinate" value={percent} label={stageWord(job.stage)} />
           {job.stages.find((s) => s.status === "waiting")?.reasons[0] ? <p className="text-body text-muted-foreground">{job.stages.find((s) => s.status === "waiting")!.reasons[0]}</p> : null}
@@ -239,6 +255,7 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
         <div className="flex flex-col gap-3">
           {chipsBlock}
           {playerBlock}
+          {askBlock}
           {previewKept ? <p role="status" className="text-body text-muted-foreground">{i18n._({ id: "Your quick preview is still installed and works in the chat pane.", message: "Your quick preview is still installed and works in the chat pane." })}</p> : null}
           <div><Button variant="outline" shape="pill" disabled={busy || (job.mode !== "preview" && blocked)} title={reason ?? undefined} onClick={() => (job.mode === "preview" ? preview(false) : make(job.resumable !== true))}>{i18n._({ id: "Try again", message: "Try again" })}</Button></div>
         </div>
@@ -247,6 +264,7 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
           <p className="text-body text-foreground">{i18n._({ id: "Your quick preview is ready and installed. Watch it move, and press Hear it to see its mouth follow a spoken line.", message: "Your quick preview is ready and installed. Watch it move, and press Hear it to see its mouth follow a spoken line." })}</p>
           {chipsBlock}
           {playerBlock ?? (job.preview && manifest.data ? <PackPreview companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview.pack_url_base} /> : null)}
+          {askBlock}
           {manifest.isError ? <p role="status" className="text-body text-muted-foreground">{i18n._({ id: "The finished character could not be shown yet. Wait a moment and reload this page.", message: "The finished character could not be shown yet. Wait a moment and reload this page." })}</p> : null}
           <div className="flex flex-wrap gap-3">
             <Button shape="pill" disabled={busy || blocked} aria-describedby={reason ? reasonId : undefined} title={reason ?? undefined} onClick={() => make(false)}>{i18n._({ id: "Make higher quality", message: "Make higher quality" })}</Button>
