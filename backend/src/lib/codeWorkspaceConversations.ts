@@ -11,6 +11,7 @@ function admittedAdult(actor: PersonRow): boolean {
   return audienceBand(actor) === "adult" && codeAdmission(actor) === "ok";
 }
 
+// CODE-08 C6 (ACCT-TAINT-02): a workspace conversation is created untrusted, so it is only ever answered on the Stack.
 /** Ensure one owner's live Code session has its ordinary chat identity. Existing attachments are never changed. */
 export function ensureWorkspaceConversation(actor: PersonRow, sessionId: string): boolean {
   if (!admittedAdult(actor)) return false;
@@ -24,7 +25,7 @@ export function ensureWorkspaceConversation(actor: PersonRow, sessionId: string)
       if (tx.select({ id: conversations.id }).from(conversations).where(eq(conversations.codingSessionId, session.id)).get()) return false;
       tx.insert(conversations).values({
         id: newConversationId(), personId: actor.id, surface: "chat", placement: "chat", mode: "chat",
-        codingSessionId: session.id, title: session.title, pinned: session.pinnedAt !== null,
+        codingSessionId: session.id, untrusted: true, title: session.title, pinned: session.pinnedAt !== null,
         archived: session.archivedAt !== null, status: "open", source: "hub", hlc: nextHlc(),
         createdAt: session.createdAt, updatedAt: session.updatedAt,
       }).run();

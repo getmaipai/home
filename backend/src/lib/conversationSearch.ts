@@ -60,7 +60,8 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
     const own = db.select().from(conversations)
       .where(and(eq(conversations.personId, actor.id), not(eq(conversations.status, "deleted")), not(eq(conversations.mode, "temporary"))))
       .all()
-      .filter((row) => row.title && words.every((word) => fold(row.title!).includes(word)));
+      .filter((row) => row.title && words.every((word) => fold(row.title!).includes(word)))
+      .filter((row) => !row.codingSessionId || audienceBand(actor) === "adult"); // CODE-08 C7: a demoted owner finds no workspace chat
     const trashed = workspaceSessionsInTrash(own.map((row) => row.codingSessionId));
     chats = own
       .filter((row) => !row.codingSessionId || !trashed.has(row.codingSessionId))
@@ -87,7 +88,7 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
         AND c.status <> 'deleted' AND c.mode <> 'temporary'
         AND ct.status = 'done' AND ct.plugin_id IS NOT 'film'
         AND NOT EXISTS (SELECT 1 FROM conversation_turns s WHERE s.conversation_id = ct.conversation_id AND s.supersedes = ct.id)
-        ${minor ? "AND ct.safety_flagged = 0 AND ct.safety_action <> 'refuse' AND ct.crisis_signal = 0" : ""}
+        ${minor ? "AND ct.safety_flagged = 0 AND ct.safety_action <> 'refuse' AND ct.crisis_signal = 0 AND c.coding_session_id IS NULL" : ""}
       ORDER BY ct.created_at DESC, ct.rowid DESC
       LIMIT ? OFFSET ?`,
   ).all(fts, actor.id, actor.id, limit + 1, offset) as Row[];

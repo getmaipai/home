@@ -62,6 +62,7 @@ import { audioAttachedNote } from "@/lib/chatImageNote";
 import { TurnArtifact, type TurnArtifact as TurnArtifactValue } from "@maipai/spec/gen/ts/turn-artifact.js";
 import { newConversationTurnId, newConversationId, newOpenQuestionId } from "@/lib/id";
 import { canAccessPerson, canHaveTemporaryChat } from "@/lib/access";
+import { audienceBand } from "@/lib/audience";
 import { speakerAgeBand, type AgeBand } from "@/lib/ageBand";
 import { stripLinksForChild, sourcesForBand, blocksForBand, structuredPartForBand } from "@/lib/childLinks";
 import { visibleText, extractReasoningText } from "@/lib/wellFormed";
@@ -961,6 +962,9 @@ export function chooseConversationTurn(actor: PersonRow, turnId: string): Conver
   if (!target || !target.conversationId || !canAccessPerson(actor, target.personId)) {
     return { ok: false, status: 404, error: "Turn not found" };
   }
+  // CODE-08 C7: a workspace conversation's turns are not this actor's to choose between unless they may read them.
+  const targetChat = db.select({ codingSessionId: conversations.codingSessionId }).from(conversations).where(eq(conversations.id, target.conversationId)).get();
+  if (targetChat?.codingSessionId && !workspaceReadableBy(actor, target.personId)) return { ok: false, status: 404, error: "Turn not found" };
   // getmaipai/home#131: excludes status="running" for the same reason
   // insertTurnAndBumpConversation's own sibling query does - a
   // genuinely concurrent turn on the same conversation (nothing
@@ -1685,6 +1689,8 @@ export function createConversation(
   if (opts.carryFrom) {
     const source = getConversation(actor, opts.carryFrom);
     if (!source.ok || source.value.person !== actor.id) return { ok: false, status: 404, error: "conversation not found" };
+    // CODE-08 C7: a demoted owner cannot seed a new chat from a workspace chat's summary.
+    if ((source.value as { coding_session_id?: string | null }).coding_session_id && !workspaceReadableBy(actor, source.value.person)) return { ok: false, status: 404, error: "conversation not found" };
     if (source.value.mode === "temporary" && mode !== "temporary") return { ok: false, status: 400, error: "a temporary chat's summary can only carry into another temporary chat" };
     carried = source.value.summary;
   }
@@ -1760,7 +1766,7 @@ export function forkConversationAtTurn(actor: PersonRow, turnId: string): Conver
     return { ok: false, status: 404, error: "Turn not found" };
   }
   const source = db.select().from(conversations).where(eq(conversations.id, target.conversationId)).get();
-  if (!source || source.status === "deleted" || source.personId !== actor.id) {
+  if (!source || source.status === "deleted" || source.personId !== actor.id || (source.codingSessionId && !workspaceReadableBy(actor, source.personId))) {
     return { ok: false, status: 404, error: "Turn not found" };
   }
   const path: ConversationTurnRow[] = [];
@@ -1978,7 +1984,7 @@ export function listConversationPage(
   if (inTrash.size) rows = rows.filter((row) => !row.codingSessionId || !inTrash.has(row.codingSessionId));
   // The Code filter: workspace chats only, ordered by the session's own last activity, as the Code list is (a Code turn does not touch the chat's update time, and opening a new chat does).
   // A workspace belongs to its owner alone (rule 12): another person's view of this list never carries one.
-  if (actor.id !== target) rows = rows.filter((row) => !row.codingSessionId);
+  if (!workspaceReadableBy(actor, target)) rows = rows.filter((row) => !row.codingSessionId); // CODE-08 C7: and a demoted owner's list drops them too
   const workspaceOnly = options.kind === "workspace";
   const sessionById = new Map<string, { state: string; unread: boolean }>();
   if (workspaceOnly) {
@@ -2284,6 +2290,18 @@ export function listConversationTurns(
   return result.ok ? { ok: true, value: result.value.turns } : result;
 }
 
+/** CODE-08 C7 (rule 12, fourth amendment): who may read a workspace conversation's turns: its owner, and only while the band is adult. */
+export function workspaceReadableBy(actor: PersonRow, ownerId: string): boolean {
+  return actor.id === ownerId && audienceBand(actor) === "adult";
+}
+
+/** CODE-08 C7: the turns of one person with every workspace conversation's turns left out unless this actor may read them (owner, adult). The one filter the flat readers share. */
+function withoutUnreadableWorkspaceTurns<T extends { conversationId: string | null }>(actor: PersonRow, ownerId: string, rows: T[]): T[] {
+  if (workspaceReadableBy(actor, ownerId)) return rows;
+  const ids = new Set(db.select({ id: conversations.id }).from(conversations).where(and(eq(conversations.personId, ownerId), isNotNull(conversations.codingSessionId))).all().map((r) => r.id));
+  return ids.size === 0 ? rows : rows.filter((r) => !r.conversationId || !ids.has(r.conversationId));
+}
+
 /** CHAT-18: `listConversationTurns` plus where the next older page starts (`null` on the oldest page). */
 export function listConversationTurnsPage(
   actor: PersonRow,
@@ -2292,6 +2310,10 @@ export function listConversationTurnsPage(
 ): ConversationOpResult<{ turns: ConversationTurnWithMemoryIds[]; nextCursor: string | null }> {
   const found = getConversation(actor, id);
   if (!found.ok) return found;
+  // CODE-08 C7: a workspace's turns are served to its owner while that owner is an adult, and to nobody else. getConversation lets an owner or
+  // admin open a child's chat, so a person demoted to teen or child, and an admin looking at that child, get the same 404 as an unknown chat.
+  const attached = db.select({ personId: conversations.personId, codingSessionId: conversations.codingSessionId }).from(conversations).where(eq(conversations.id, id)).get();
+  if (attached?.codingSessionId && !workspaceReadableBy(actor, attached.personId)) return { ok: false, status: 404, error: "conversation not found" };
   const before = opts.before ? decodeTurnCursor(opts.before) : null;
   // Rule 12 steps 9 and 11: a workspace chat opened before the hub job has moved its session shows its history all the same: the newest page
   // copies that session's messages first (owner only, idempotent, coding_messages untouched). An older page never needs it. While the household
@@ -3592,7 +3614,7 @@ const LIST_CAP = 200;
 export function list(actor: PersonRow, personId?: string): ConversationTurnWithMemoryIds[] {
   const target = personId ?? actor.id;
   if (!canAccessPerson(actor, target)) return [];
-  const rows = db.select().from(conversationTurns).where(eq(conversationTurns.personId, target)).all();
+  const rows = withoutUnreadableWorkspaceTurns(actor, target, db.select().from(conversationTurns).where(eq(conversationTurns.personId, target)).all());
   rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const capped = rows.slice(0, LIST_CAP);
   const byTurn = memoryIdsByTurn(capped.map((r) => r.id));
@@ -3642,7 +3664,7 @@ export function exportPerson(actor: PersonRow, personId: string): ConversationOp
   }
   const readsErrorDetail = canReadErrorDetail(actor);
   // THIN-1E: the archive carries the same scrubbed outcomes and stats the listings do.
-  const rows = db.select().from(conversationTurns).where(eq(conversationTurns.personId, personId)).all().map((row) => {
+  const rows = withoutUnreadableWorkspaceTurns(actor, personId, db.select().from(conversationTurns).where(eq(conversationTurns.personId, personId)).all()).map((row) => {
     if (readsErrorDetail) return row;
     let stats = row.stats;
     if (stats) {

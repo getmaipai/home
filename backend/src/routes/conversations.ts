@@ -683,7 +683,8 @@ conversationsRoutes.openapi(workspaceRoute, (c) => {
     const session = db.select({ id: codingSessions.id }).from(codingSessions).where(and(eq(codingSessions.id, sessionId), eq(codingSessions.personId, actor.id), isNull(codingSessions.deletedAt))).get();
     if (!session) return c.json({ error: "Coding session not found." }, 404);
   }
-  db.update(conversations).set({ codingSessionId: sessionId, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(conversations.id, id)).run();
+  // CODE-08 C6 (ACCT-TAINT-02): a chat with a workspace is untrusted for good (never cleared on detach), so it stays on Stack engines.
+  db.update(conversations).set({ codingSessionId: sessionId, ...(sessionId !== null ? { untrusted: true } : {}), updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(conversations.id, id)).run();
   return c.json({ coding_session_id: sessionId }, 200);
 });
 
@@ -709,7 +710,7 @@ conversationsRoutes.openapi(createWorkspaceRoute, async (c) => {
       if (!current || current.personId !== actor.id || current.status === "deleted" || current.codingSessionId) throw new CodingSessionError("busy", "This conversation changed while starting the workspace. Try again.");
       const session = createCodingSession(actor, sessionInput);
       queueFirstCodingMessage(actor.id, session.id, first_task);
-      db.update(conversations).set({ codingSessionId: session.id, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(conversations.id, id)).run();
+      db.update(conversations).set({ codingSessionId: session.id, untrusted: true, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(conversations.id, id)).run();
       return session.id;
     });
     return c.json({ coding_session_id: result }, 201);
