@@ -41,6 +41,16 @@ export interface ExecSandbox extends CodingSandbox {
 export function gatewayPortBody(url: string = sandboxGatewayUrl()): { gateway_ports?: number[] } {
   try { const port = Number(new URL(url).port); return Number.isInteger(port) && port > 0 && port < 65536 ? { gateway_ports: [port] } : {}; } catch { return {}; }
 }
+/** What the Stack's reply said about each session's network, kept only in memory: it is read again from the Stack (get) whenever a session's machine is found. */
+const networkReplies = new Map<string, { hosts: string[]; enforced: boolean }>();
+export const sandboxNetworkReply = (sessionId: string) => networkReplies.get(sessionId) ?? null;
+export function __resetNetworkRepliesForTests(): void { networkReplies.clear(); }
+/** Enforced only when the machine's own reply says the policy is hosts, the state is enforced and it names the sites; anything else (an older Stack, a missing field) is not a claim. */
+function recordNetwork(sessionId: string, info: { network?: { policy?: unknown; hosts?: unknown; state?: unknown } }): void {
+  const net = info.network;
+  const hosts = Array.isArray(net?.hosts) ? net.hosts.filter((h): h is string => typeof h === "string") : [];
+  networkReplies.set(sessionId, { hosts, enforced: net?.policy === "hosts" && net.state === "enforced" && hosts.length > 0 });
+}
 export const sandboxIdOf = (sessionId: string): string => sessionId;
 const base = (id: string) => `/stack/v1/sandboxes/${encodeURIComponent(id)}`;
 
@@ -76,8 +86,8 @@ export function createStackSandbox(getClient: () => Pick<StackClient, "sandboxCa
       const id = sandboxIdOf(sessionId);
       const existing = await call("GET", base(id));
       if (existing.status === 200) {
-        const info = await new Response(existing.body).json() as { state?: string };
-        if (info.state === "running") return;
+        const info = await new Response(existing.body).json() as { state?: string; network?: { policy?: unknown; hosts?: unknown; state?: unknown } };
+        if (info.state === "running") { recordNetwork(sessionId, info); return; }
         // The Stack has no "start" for a stopped machine: remove it and make a fresh one on the same workspace folder (background processes do not survive, by design).
         const gone = await call("DELETE", base(id)); if (!gone.status.toString().startsWith("2")) await refuse(gone, "delete");
         await gone.body?.cancel().catch(() => undefined);
@@ -93,7 +103,8 @@ export function createStackSandbox(getClient: () => Pick<StackClient, "sandboxCa
       const allowed = allowedHostsForPerson({ id: row.personId, role: "" });
       const created = await call("POST", "/stack/v1/sandboxes", { id, workspace, network: { policy: "none", hosts: [] }, ...(allowed.length > 0 ? { network_allowlist: allowed } : {}), ...gatewayPortBody() });
       if (created.status !== 201) await refuse(created, "create");
-      const info = await new Response(created.body).json() as { state?: string };
+      const info = await new Response(created.body).json() as { state?: string; network?: { policy?: unknown; hosts?: unknown; state?: unknown } };
+      recordNetwork(sessionId, info);
       if (info.state !== "running") throw new SandboxClientError("lock_not_ready", "The sandbox did not report that it is running behind its network lock, so nothing was started. Try again.");
       appendLogLine(`coding sandbox_started session=${sessionId}`);
     },

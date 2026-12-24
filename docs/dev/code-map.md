@@ -837,7 +837,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingReadiness.ts` | readinessFrom, codingReadiness, readinessLineFor, __setCodingReadinessForTests, __READY_FOR_TESTS |
 | `backend/src/lib/codingRedact.ts` | REDACTED, redactCredentials, redactDeep |
 | `backend/src/lib/codingRuntime.ts` | mintSessionKeyFor, startCodingRuntime |
-| `backend/src/lib/codingSandbox.ts` | SandboxClientError, gatewayPortBody, sandboxIdOf, createStackSandbox |
+| `backend/src/lib/codingSandbox.ts` | SandboxClientError, gatewayPortBody, sandboxNetworkReply, __resetNetworkRepliesForTests, sandboxIdOf, createStackSandbox |
 | `backend/src/lib/codingSandboxListener.ts` | sandboxBridgeAddress, sandboxBridgePort, inBridgeNetwork, guardSandboxRequest, sandboxListenerFailure, configureSandboxListener |
 | `backend/src/lib/codingSessions.ts` | CodingSessionListed, TRASH_DAYS, CodingSessionError, CreateCodingSessionInput, codingSessionRefusal, requireCodingAccess |
 | `backend/src/lib/codingShare.ts` | setSecretScanner, codingWorkspaceRoot, __setWorkspaceRootForTests, codingWorkspace, handWorkspaceToEngine, __setShareRemoteForTests |

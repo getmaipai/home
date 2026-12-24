@@ -77,3 +77,14 @@ export function codeModeWarning(input: { hosts: string[]; runtime: RuntimeReadin
   if (networkAllowlistReading(input.hosts, input.runtime).state !== "enforced") return DEFAULT_MODE_WARNING;
   return `${DEFAULT_MODE_WARNING.replace("and the network stays off.", `and the network stays off except these sites an admin allowed: ${input.hosts.join(", ")}.`)}`;
 }
+
+/** What one session may claim about its own sandbox: only the Stack's create (or get) reply for that machine counts. `reply` is null until a machine was made or found in this process. */
+export function sessionNetworkReading(wanted: string[], reply: { hosts: string[]; enforced: boolean } | null): NetworkAllowlistReading {
+  if (reply === null) {
+    if (wanted.length === 0) return { hosts: [], state: "none", say: "This session has no network." };
+    return { hosts: wanted, state: "unknown", say: "The sandbox has not started yet, so nothing is claimed about the allowed sites." };
+  }
+  if (reply.enforced && reply.hosts.length > 0) return { hosts: reply.hosts, state: "enforced", say: `This session may reach only these sites: ${reply.hosts.join(", ")}.` };
+  if (wanted.length === 0) return { hosts: [], state: "none", say: "This session has no network." };
+  return { hosts: wanted, state: "not_enforced", say: "Not enforced: the engine did not confirm the allowed sites for this session, so it has no network." };
+}

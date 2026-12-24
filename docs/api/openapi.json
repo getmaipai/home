@@ -82357,6 +82357,34 @@
                         "computer",
                         "branch"
                       ]
+                    },
+                    "network": {
+                      "type": "object",
+                      "properties": {
+                        "hosts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "enforced",
+                            "not_enforced",
+                            "unknown"
+                          ]
+                        },
+                        "say": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "hosts",
+                        "state",
+                        "say"
+                      ]
                     }
                   },
                   "required": [
@@ -82369,7 +82397,8 @@
                     "speaker",
                     "driver",
                     "terminal_allowed",
-                    "runs_on"
+                    "runs_on",
+                    "network"
                   ]
                 }
               }

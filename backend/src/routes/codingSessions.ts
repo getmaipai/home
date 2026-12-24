@@ -1,4 +1,5 @@
-import { allowedHostsForPerson, codeModeWarning, DEFAULT_MODE_WARNING } from "@/lib/codingNetworkAllowlist";
+import { allowedHostsForPerson, codeModeWarning, DEFAULT_MODE_WARNING, sessionNetworkReading } from "@/lib/codingNetworkAllowlist";
+import { sandboxNetworkReply } from "@/lib/codingSandbox";
 import { sandboxRuntimeCached } from "@/lib/codeReady";
 import { driverOf } from "@/lib/codingAgentWindow";
 import { getPersonSettingValue } from "@/lib/settings";
@@ -71,7 +72,7 @@ async function view(person: PersonRow, id: string) {
   const computer = computerOfEnvironment(session.environment_id);
   const runsOn = computer ? { computer: computer.name, branch: null } : { computer: getHubName(), branch: await workspaceBranch(person.id, id) };
   const row = getSessionRow(person.id, id)!;
-  return { runs_on: runsOn, session: { ...session, ledger: row.ledger, not_verified: notVerified(row.ledger), unattended_cycles: row.unattendedCycles ?? [] }, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || getPersonSettingValue(person, "coding.person.terminal") === true), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id) };
+  return { runs_on: runsOn, session: { ...session, ledger: row.ledger, not_verified: notVerified(row.ledger), unattended_cycles: row.unattendedCycles ?? [] }, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || getPersonSettingValue(person, "coding.person.terminal") === true), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id), network: sessionNetworkReading(computer ? [] : allowedHostsForPerson(person), computer ? null : sandboxNetworkReply(id)) };
 }
 const ViewSchema = z.object({
   session: CodingSessionListed.extend({ ledger: z.object({ entries: z.array(z.object({ n: z.number(), verb: z.enum(["measure", "fix", "verify", "note"]), text: z.string(), evidence: z.string().optional(), fixes: z.array(z.number()).optional() })) }), not_verified: z.array(z.object({ n: z.number(), text: z.string(), reason: z.string() })),
@@ -90,6 +91,8 @@ const ViewSchema = z.object({
   terminal_allowed: z.boolean(),
   /** CODE-UI-04: the computer the session runs on and its workspace's git branch (null when the workspace is not a git repository). */
   runs_on: z.object({ computer: z.string(), branch: z.string().nullable() }),
+  /** CODE-03: the sites this session's sandbox may reach. `enforced` only when the Stack's own reply for this machine says so; otherwise `none`, `unknown` (not started) or `not_enforced`. */
+  network: z.object({ hosts: z.array(z.string()), state: z.enum(["none", "enforced", "not_enforced", "unknown"]), say: z.string() }),
 });
 
 const createR = createRoute({
