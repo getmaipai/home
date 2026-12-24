@@ -185,6 +185,7 @@ const EXEMPT: Record<string, string> = {
   "lib/news/summary.ts": "Key points for a stored article, one per story and age band; a minor's text passes the minor floor, and a child's also the child gate sentence by sentence, before storage and again at release; gives no advice",
   "lib/conversationHistory.ts": "retention summaries kept as records; never sent to the person as a reply",
   "lib/companionLook.ts": "describes a companion's own character picture as a JSON card for its editor; no text reaches a person as a reply",
+  "lib/companionRig/autoInputs.ts": "asks the picture reader for the mouth and eye boxes of a companion's own character picture as JSON numbers, used to place the drawn mouth and blink; no text reaches a person as a reply",
   "lib/companionTalkAnchors.ts": "asks the picture reader for the mouth and eye boxes of a companion's own picture as JSON numbers; no text reaches a person as a reply",
   "lib/chatPictures.ts": "describes an attached picture in one to three plain sentences for a chat model that cannot read pictures; the descriptions are context for the answer, the person never sees them as a reply",
   "lib/pictures/ageCheck.ts": "labels a picture as a possible minor in JSON; no text reaches the person, a doubt withholds the picture",
