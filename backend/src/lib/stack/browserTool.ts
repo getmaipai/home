@@ -221,6 +221,9 @@ export function __setBrowserForBench(opts: { http: BrowserHttp | null; configure
   benchConfigured = opts.configured;
 }
 
+/** The transport a call with no override would use, so a caller can watch its responses. */
+export function defaultBrowserHttp(): BrowserHttp { return benchHttp ?? stackBrowserHttp(); }
+
 export async function runBrowserTool({
   actor, band, conversationId, args, callId, deps = {},
 }: {

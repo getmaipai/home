@@ -14,7 +14,7 @@ import { resetDb } from "./reset-db";
 beforeEach(() => { resetDb(); __resetBrowserToolForTests(); });
 afterEach(() => __setPlanStepModelForTests(null));
 
-const http: BrowserHttp = async ({ path }) => (path.endsWith("/extract") || path.endsWith("/snapshot") ? { status: 200, body: { untrusted_content: "Cabin: 2 nights 310 dollars. Lake view." } } : { status: 200, body: {} });
+const http: BrowserHttp = async ({ path }) => (path.endsWith("/extract") || path.endsWith("/snapshot") ? { status: 200, body: { address: "https://example.com/stay-1", untrusted_content: "Cabin: 2 nights 310 dollars. Lake view." } } : path.endsWith("/goto") ? { status: 200, body: { address: "https://example.com/stay-1", status: 200 } } : { status: 200, body: {} });
 const found = (n: number) => Array.from({ length: n }, (_, i) => ({ title: `Option ${i + 1}`, url: `https://example.com/stay-${i + 1}`, text: `Stay ${i + 1} costs ${300 + i * 20} dollars.` }));
 const log: string[] = [];
 
@@ -27,7 +27,7 @@ function deps(plan: string): ErrandDeps {
 }
 const goalOf = (client: TestClient, goal: string) => client.post("/api/errands", { goal });
 
-test("weekend away: plan, search, one question, answer, result with sources", async () => {
+test("weekend away: plan, search, read a result page, one question, answer, result with sources", async () => {
   const client = new TestClient();
   await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
   const made = await goalOf(client, "find three options for a weekend away under a budget and tell me which you'd pick");
@@ -38,7 +38,7 @@ test("weekend away: plan, search, one question, answer, result with sources", as
     step += 1;
     const sent = JSON.stringify(messages);
     log.push(`model step ${step} (answer seen: ${sent.includes("The owner answered") ? "yes" : "no"})`);
-    if (step === 1) return { ok: true, text: JSON.stringify({ result: "Searching for stays.", search: "weekend getaway cabins" }) };
+    if (step === 1) return { ok: true, text: JSON.stringify({ result: "Searching for stays.", search: "weekend getaway cabins", read: { verb: "read", url: "https://example.com/stay-1" } }) };
     if (step === 2 && !sent.includes("The owner answered")) return { ok: true, text: JSON.stringify({ result: "", question: "What is the most you want to spend?" }) };
     if (!sent.includes("The owner answered")) return { ok: true, text: JSON.stringify({ result: "waiting" }) };
     return { ok: true, text: JSON.stringify({ result: "Pick Option 1 at 300 dollars: https://example.com/stay-1" }) };
@@ -56,6 +56,7 @@ test("weekend away: plan, search, one question, answer, result with sources", as
   const done = (await (await client.get(`/api/errands/${id}`)).json()) as { status: string; result: string | null; sources: { url: string }[]; questions: { answer: string | null }[]; plan: string[] | null };
   log.push(`final: ${done.status}; result: ${done.result}; sources: ${done.sources.map((s) => s.url).join(", ")}; plan: ${JSON.stringify(done.plan)}; person ${person.id.slice(0, 6)}`);
   await Bun.write("../data-scratch/runs/wave4-exit-scenario.txt", `${log.join("\n")}\n`);
+  expect(log).toContain("read: example.com/stay-1 ok");
   expect(done.status).toBe("done");
   expect(done.result).toContain("Option 1");
   expect(done.sources.length).toBeGreaterThan(0);

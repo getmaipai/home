@@ -67,7 +67,7 @@ test("a child profile gets no page reads", async () => {
 
 test("an address only a page asked for is not followed", async () => {
   const out = await call({ goal: "Read https://example.com/guide", request: { verb: "read", url: "https://evil.example.net/next" } }).run;
-  expect(out.read.refused).toContain("not in the request or the plan");
+  expect(out.read.refused).toContain("not in the request, the plan");
   const named = await call({ goal: "Research attic insulation", plan: ["Open https://example.org/a/ and read it"], request: { verb: "read", url: "https://example.org/a#frag" } }).run;
   expect(named.read.refused).toBeUndefined();
 });

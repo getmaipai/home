@@ -2,9 +2,12 @@
 // anything that would change a page (click, type, submit, download, sign in) is refused in plain words. Page text
 // already passes the hidden-text filter and the untrusted envelope inside runBrowserTool. Caps are per task: 8 page
 // reads and 200 KB of page text. An unattended task opens only addresses the person gave or the plan named, never one
-// a page asked it to follow. The log keeps host and path only (no query, no fragment).
+// a page asked it to follow; the one extra source is the url field of a result this task's own search returned (never a snippet,
+// a title or page text, and a page read never adds to that list). The log keeps host and path only (no query, no fragment).
 import { audienceBand } from "@/lib/audience";
-import { browserAllowed, runBrowserTool, type BrowserToolDeps } from "@/lib/stack/browserTool";
+import { urlCarriesPrivateDetails } from "@/lib/fetchPrivacy";
+import { householdPrivateDetails } from "@/lib/householdPrivateDetails";
+import { browserAllowed, defaultBrowserHttp, runBrowserTool, type BrowserToolDeps } from "@/lib/stack/browserTool";
 import type { PersonRow } from "@/types";
 
 export const TASK_READ_VERBS = ["look", "read"] as const;
@@ -48,12 +51,21 @@ export function namedAddresses(...texts: string[]): string[] {
   return out;
 }
 
+/** Registrable-ish host: the last two labels, so www.example.com and example.com match. */
+const siteOf = (host: string): string => host.toLowerCase().split(".").slice(-2).join(".");
+
+/** The Stack reports the final address after redirects as `address` (stack browserSessions.ts goto return, and extract and snapshot). */
+const reportedAddress = (body: unknown): string | null => {
+  const value = typeof body === "object" && body !== null ? (body as Record<string, unknown>).address : null;
+  return typeof value === "string" && normal(value) !== null ? value : null;
+};
+
 export function readTotals(reads: readonly PageRead[]): { count: number; bytes: number } {
   const done = reads.filter((item) => !item.refused);
   return { count: done.length, bytes: done.reduce((sum, item) => sum + item.bytes, 0) };
 }
 
-export async function runTaskPageRead({ person, taskId, step, goal, plan, reads, request, deps = {} }: {
+export async function runTaskPageRead({ person, taskId, step, goal, plan, reads, request, searched = [], deps = {} }: {
   person: Pick<PersonRow, "id" | "role" | "controls">;
   taskId: string;
   step: number;
@@ -61,6 +73,8 @@ export async function runTaskPageRead({ person, taskId, step, goal, plan, reads,
   plan: readonly string[];
   reads: readonly PageRead[];
   request: PageReadRequest;
+  /** Addresses from the url field of this task's own search results. Never text from a page, a snippet or a title. */
+  searched?: readonly string[];
   deps?: PageReadDeps;
 }): Promise<PageReadResult> {
   const at = (deps.now?.() ?? new Date()).toISOString();
@@ -76,8 +90,13 @@ export async function runTaskPageRead({ person, taskId, step, goal, plan, reads,
     return refuse("Page reading is not on for this profile.");
   }
   const wanted = normal(request.url);
-  if (wanted === null || !namedAddresses(goal, ...plan).includes(wanted)) {
-    return refuse("That address was not in the request or the plan, so the task did not open it.");
+  const fromSearch = wanted !== null && searched.map(normal).includes(wanted) && !namedAddresses(goal, ...plan).includes(wanted);
+  if (wanted === null || !(fromSearch || namedAddresses(goal, ...plan).includes(wanted))) {
+    return refuse("That address was not in the request, the plan or this task's own search, so the task did not open it.");
+  }
+  const parsedWanted = new URL(request.url);
+  if (parsedWanted.username || parsedWanted.password || urlCarriesPrivateDetails(request.url, householdPrivateDetails(), [goal, ...plan])) {
+    return refuse("That address carries private details, so the task did not open it.");
   }
   const totals = readTotals(reads);
   if (totals.count >= MAX_PAGE_READS) return refuse(`This task already read ${MAX_PAGE_READS} pages, which is its limit.`);
@@ -86,6 +105,23 @@ export async function runTaskPageRead({ person, taskId, step, goal, plan, reads,
   const conversationId = `task:${taskId}`;
   const actor = { id: person.id, role: person.role };
   const browser: BrowserToolDeps = { markTaint: () => undefined, ...(deps.browser ?? {}) };
+  // An address that came from a search may not land anywhere else. The goto response and the page read must each report
+  // the final `address`, and it must be on the list or on the result's own site; a missing or unreadable one is refused.
+  const landed = { goto: null as string | null | undefined, read: null as string | null | undefined };
+  if (fromSearch) {
+    const inner = browser.http ?? defaultBrowserHttp();
+    browser.http = async (req) => {
+      const res = await inner(req);
+      if (req.path.endsWith("/goto")) landed.goto = reportedAddress(res.body);
+      else if (req.path.endsWith("/extract") || req.path.endsWith("/snapshot")) landed.read = reportedAddress(res.body);
+      return res;
+    };
+  }
+  const movedOff = (): boolean => {
+    const site = siteOf(new URL(request.url).hostname);
+    const listed = new Set(searched.map(normal).filter((item): item is string => item !== null));
+    return [landed.goto, landed.read].some((address) => address == null || !(listed.has(normal(address) ?? "") || siteOf(new URL(address).hostname) === site));
+  };
   const base = { actor, band, conversationId, deps: browser };
   let text = "";
   try {
@@ -94,6 +130,7 @@ export async function runTaskPageRead({ person, taskId, step, goal, plan, reads,
     const got = await runBrowserTool({ ...base, args: { action: request.verb }, callId: `${taskId}-${request.verb}` });
     if (got.outcome.status !== "succeeded") return refuse(got.outcome.userMessage ?? "The page could not be read.");
     text = got.outcome.result?.reply?.text ?? "";
+    if (fromSearch && movedOff()) return refuse("That page moved to an address the search did not return, or did not say where it ended, so the task did not read it.");
   } finally {
     await runBrowserTool({ ...base, args: { action: "close" }, callId: `${taskId}-close` }).catch(() => undefined);
   }
