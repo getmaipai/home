@@ -731,6 +731,9 @@ MAIPAI_STACK_PORT_WAIT_S=${opts.waitS ?? "3"} MAIPAI_STACK_PORT_POLL_S=0.1 STACK
   test("the old Stack is gone and the last port was 8771: back to 8770", () => {
     expect(choose({ prev: "8771", held: [] })).toBe("8770");
   });
+  test("old Stack answering on 8771, 8770 free: stays 8771, no second Stack", () => {
+    expect(choose({ prev: "8771", held: ["8771"], answersAfterCalls: 1 })).toBe("8771");
+  });
   test("a stranger holds 8770 for good: the next free port, after the wait", () => {
     expect(choose({ prev: "8770", held: ["8770"], waitS: "1" })).toBe("8771");
   });
