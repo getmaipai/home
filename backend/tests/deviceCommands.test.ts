@@ -30,8 +30,8 @@ async function ownerSession(): Promise<{ client: TestClient; personId: string }>
   return { client, personId: person.id };
 }
 
-async function robotSession(personId: string): Promise<{ client: TestClient; deviceId: string }> {
-  const { token, deviceId } = issueDeviceToken(personId, "robot", "Reachy Mini");
+async function robotSession(personId: string, capabilities: string[] = []): Promise<{ client: TestClient; deviceId: string }> {
+  const { token, deviceId } = issueDeviceToken(personId, "robot", "Reachy Mini", capabilities);
   storeRobotCredential(deviceId, "192.0.2.10", "pollen", "a-freshly-rotated-password");
   const client = new TestClient();
   expect((await client.post("/api/auth/devices/redeem", { token })).status).toBe(200);
@@ -88,7 +88,8 @@ class DeviceSocket {
 describe("GET /api/devices/me/events", () => {
   test("robots off refuses robot turn and TTS routes, while browsers remain unaffected", async () => {
     const { client: owner, personId } = await ownerSession();
-    const { client: robot } = await robotSession(personId);
+    // POST /api/tts is a "speaker" route in the spec robot scope (b51721ef4): a robot without it gets a plain 403 before the switch is ever read.
+    const { client: robot } = await robotSession(personId, ["speaker"]);
     const browserToken = issueDeviceToken(personId, "browser", "Browser").token;
     const browser = new TestClient();
     await browser.post("/api/auth/devices/redeem", { token: browserToken });
