@@ -6,6 +6,7 @@ import { workspaceReadableBy } from "@/lib/conversationHistory";
 import { codeAdmission } from "@/lib/apiKeys";
 import { newConversationId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
+import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import type { PersonRow } from "@/types";
 
 function admittedAdult(actor: PersonRow): boolean {
@@ -30,6 +31,7 @@ export function ensureWorkspaceConversation(actor: PersonRow, sessionId: string)
         archived: session.archivedAt !== null, status: "open", source: "hub", hlc: nextHlc(),
         createdAt: session.createdAt, updatedAt: session.updatedAt,
       }).run();
+      bumpTranscriptGeneration(); // a new chat now carries this session: no earlier compare verdict applies (CODE-08 step 6c)
       return true;
       }, { behavior: "immediate" });
     } catch (error) {

@@ -5,7 +5,8 @@
 // transcript could hit the SQLite variable limit: that throw is caught and the old reader answers (the 1500 message test below pins the output).
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
+import { Database } from "bun:sqlite";
+import { db, dbPath } from "@/db";
 import { codingMessages, conversationTurnParts, conversations, people } from "@/db/schema";
 import * as transcript from "@/lib/codingTranscript";
 import * as settings from "@/lib/settings";
@@ -162,7 +163,9 @@ describe("cost class and the old reader's arguments", () => {
       await read(actor, session.id);
       expect(spy.mock.calls.length).toBe(lookup);
       spy.mockClear();
-      db.update(conversationTurnParts).set({ parts: [text("tampered")] }).where(eq(conversationTurnParts.id, rows(session.id)[0]!.id)).run();
+      // A copy changed by something that is not a transcript writer (a script on its own connection) is seen through data_version: the verdict from the read above is dropped.
+      const other = new Database(dbPath);
+      try { other.query("UPDATE conversation_turn_parts SET parts = ? WHERE id = ?").run(JSON.stringify([text("tampered")]), rows(session.id)[0]!.id); } finally { other.close(); }
       await read(actor, session.id);
       expect(spy.mock.calls.length).toBe(lookup + 1);
     } finally { spy.mockRestore(); }

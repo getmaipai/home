@@ -64,6 +64,7 @@ import { apiError } from "@/lib/apiErrorCopy";
 import { audienceBand } from "@/lib/audience";
 import { isNull } from "drizzle-orm";
 import { ensureWorkspaceConversationsFor } from "@/lib/codeWorkspaceConversations";
+import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { CreateCodingSessionInput, CodingSessionError, createCodingSession } from "@/lib/codingSessions";
 import { queueFirstCodingMessage, queuedMessages, sendMessage as sendCodingMessage, cancelQueuedMessage, sendNow as sendCodingNow, activeTurnOf, turnQueueLine } from "@/lib/codingTurns";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
@@ -689,6 +690,7 @@ conversationsRoutes.openapi(workspaceRoute, (c) => {
   }
   // CODE-08 C6 (ACCT-TAINT-02): a chat with a workspace is untrusted for good (never cleared on detach), so it stays on Stack engines.
   db.update(conversations).set({ codingSessionId: sessionId, ...(sessionId !== null ? { untrusted: true } : {}), updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(conversations.id, id)).run();
+  bumpTranscriptGeneration(); // the chat a session's copy is read through just changed (CODE-08 step 6c): drop every remembered compare verdict
   return c.json({ coding_session_id: sessionId }, 200);
 });
 
@@ -715,6 +717,7 @@ conversationsRoutes.openapi(createWorkspaceRoute, async (c) => {
       const session = createCodingSession(actor, sessionInput);
       queueFirstCodingMessage(actor.id, session.id, first_task);
       db.update(conversations).set({ codingSessionId: session.id, untrusted: true, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(conversations.id, id)).run();
+      bumpTranscriptGeneration();
       return session.id;
     });
     return c.json({ coding_session_id: result }, 201);

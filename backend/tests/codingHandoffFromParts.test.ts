@@ -2,7 +2,8 @@
 // The handoff text must be byte for byte the old reader's: flag off, flag on with an equal copy, flag on with any doubt (counted fallback). Nothing new may appear in it.
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
+import { Database } from "bun:sqlite";
+import { db, dbPath } from "@/db";
 import { codingMessages, conversationTurnParts, conversations, people } from "@/db/schema";
 import * as transcript from "@/lib/codingTranscript";
 import * as settings from "@/lib/settings";
@@ -146,7 +147,9 @@ describe("the old reader is called with the same arguments", () => {
     try {
       await sessionHandoff(actor, session.id);
       expect(spy.mock.calls.length).toBe(0);
-      db.update(conversationTurnParts).set({ parts: [text("tampered")] }).where(eq(conversationTurnParts.id, rows(session.id)[0]!.id)).run();
+      // Changed by a script on its own connection: data_version drops the remembered EQUAL verdict from the read above.
+      const other = new Database(dbPath);
+      try { other.query("UPDATE conversation_turn_parts SET parts = ? WHERE id = ?").run(JSON.stringify([text("tampered")]), rows(session.id)[0]!.id); } finally { other.close(); }
       await sessionHandoff(actor, session.id);
       expect(spy.mock.calls).toEqual([[actor.id, session.id]]);
     } finally { spy.mockRestore(); }

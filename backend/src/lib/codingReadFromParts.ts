@@ -4,7 +4,7 @@
 // helper, no second definition), and the structural shadow compare for this session is EQUAL with nothing skipped or unplaced. Anything else, and any
 // thrown error, serves the old reader for that call and is counted (counts only, never ids or content). The wire shape is the same either way.
 import { and, asc, desc, eq, inArray, lt, ne } from "drizzle-orm";
-import { db } from "@/db";
+import { db, sqlite } from "@/db";
 import { codingMessages, codingSessions, conversationTurnParts, conversationTurns, conversations } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { errorStopOf, lastErrorStopCode, lastUserText, userTextOf, listCodingMessages, listCodingMessagesAfter, listQuestionParts, listReviewParts, pageCodingMessages, questionPartsOf, reviewPartsOf, type CodingMessageWire, type QuestionPartRow, type ReviewPartRow } from "@/lib/codingTranscript";
@@ -12,7 +12,7 @@ import { transcriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { MAX_COPY_PARTS_CHARS, type CodingMessageRow, type TurnPartRow } from "@/lib/codingTurnParts";
 import { compareTurnParts } from "@/lib/codingTurnPartsShadow";
 import { workspaceReadableBy } from "@/lib/conversationHistory";
-import { getHouseholdSettingValue } from "@/lib/settings";
+import { getHouseholdSettingValue, onHouseholdSettingWrite } from "@/lib/settings";
 import { appendLogLine } from "@/lib/log";
 import { CODING_READ_FROM_PARTS_KEY } from "@/settings/codingTranscriptKeys";
 
@@ -20,14 +20,36 @@ export interface PartsReadCounts { served: number; flagOff: number; gate: number
 const counts: PartsReadCounts = { served: 0, flagOff: 0, gate: 0, notEqual: 0, incomplete: 0, failed: 0, polled: 0, reused: 0 };
 export function codingReadFromPartsCounts(): Readonly<PartsReadCounts> { return { ...counts }; }
 
+// CODE-08 step 6c: the last whole-session compare that came out EQUAL is remembered per session, actor id and role, with the transcript generation and the database's
+// data_version at that moment. While both are unchanged the compare is skipped and the copy rows are read alone. The generation covers every writer in this process;
+// PRAGMA data_version changes when ANY OTHER connection commits (a backfill or mapper script, an installer check), which the counter cannot see. It is one
+// statement that touches no table. The gate is evaluated on every call; only the compare's verdict is remembered. A flag-off read, a flag flip, a fault, a
+// fallback, or any bump drops the verdict; nothing survives a process start.
+type VerdictKind = "equal" | "notEqual" | "incomplete";
+interface EqualVerdict { gen: number; dataVersion: number; kind: VerdictKind }
+const equalAt = new Map<string, EqualVerdict>();
+const MAX_VERDICTS = 512;
+const compareStats = { compares: 0, shortCircuits: 0 };
+/** Test hook: how many verdicts are remembered right now. */
+export function codingVerdictCountForTests(): number { return equalAt.size; }
+export function codingCompareStats(): Readonly<typeof compareStats> { return { ...compareStats }; }
+function dataVersion(): number { return (sqlite.query("PRAGMA data_version").get() as { data_version: number }).data_version; }
+// Any write of the flag, either way, drops every remembered verdict (module level: it lives as long as the cache does).
+onHouseholdSettingWrite((key) => { if (key === CODING_READ_FROM_PARTS_KEY) equalAt.clear(); });
+function verdictKey(sessionId: string, chatId: string, actor: PersonRow): string { return `${sessionId}|${chatId}|${actor.id}|${actor.role}`; }
+
 let fault: (() => void) | null = null;
 /** Test hook: runs inside the parts read, so a thrown error stands for any read failure. */
 export function __setPartsReadFaultForTests(fn: (() => void) | null): void { fault = fn; }
-export function __resetPartsReadCountsForTests(): void { memo.clear(); memoScheduled = false; for (const k of Object.keys(counts) as (keyof PartsReadCounts)[]) counts[k] = 0; fault = null; }
+export function __resetPartsReadCountsForTests(): void { equalAt.clear(); compareStats.compares = 0; compareStats.shortCircuits = 0; memo.clear(); memoScheduled = false; for (const k of Object.keys(counts) as (keyof PartsReadCounts)[]) counts[k] = 0; fault = null; }
 
 /** The flag read fails closed: a settings read that throws counts as OFF (counted failed), so no reader or stream ever fails because of the flag. */
 export function readFromPartsOn(): boolean {
-  try { return getHouseholdSettingValue(CODING_READ_FROM_PARTS_KEY) === true; } catch { counts.failed++; return false; }
+  try {
+    const on = getHouseholdSettingValue(CODING_READ_FROM_PARTS_KEY) === true;
+    if (!on && equalAt.size > 0) equalAt.clear(); // a flag flip never reuses a verdict from before it
+    return on;
+  } catch { counts.failed++; equalAt.clear(); return false; }
 }
 
 /** The one gate for every reader of the copy: the session is this actor's, its chat is this actor's own (a workspace is never read through anyone else's or a shared chat),
@@ -46,9 +68,9 @@ export function readCodingMessagesFromParts(sessionId: string, actor: PersonRow,
   // The poll cursor (`after`) always uses the old tail reader: one indexed seq filter, never a whole-transcript load, on every path (flag off, flag on, any fallback).
   // Serving a tail from the copy would need the full compare anyway, so the old reader is both the cheaper and the correct answer.
   const old = (): CodingMessageWire[] => (after === undefined ? listCodingMessages(actor.id, sessionId) : listCodingMessagesAfter(actor.id, sessionId, after));
-  const fallback = (why: Fallback): CodingMessageWire[] => {
+  const fallback = (why: Fallback, quiet = false): CodingMessageWire[] => {
     counts[why]++;
-    appendLogLine(`coding read_from_parts_fallback why=${why} served=${counts.served} flagOff=${counts.flagOff} gate=${counts.gate} notEqual=${counts.notEqual} incomplete=${counts.incomplete} failed=${counts.failed}`);
+    if (!quiet) appendLogLine(`coding read_from_parts_fallback why=${why} served=${counts.served} flagOff=${counts.flagOff} gate=${counts.gate} notEqual=${counts.notEqual} incomplete=${counts.incomplete} failed=${counts.failed}`);
     return old();
   };
   if (!readFromPartsOn()) { counts.flagOff++; return old(); }
@@ -58,6 +80,24 @@ export function readCodingMessagesFromParts(sessionId: string, actor: PersonRow,
     const chat = readGate(sessionId, actor);
     if (!chat) return fallback("gate");
 
+    // Same generation, same data_version and an EQUAL verdict for this actor and role: the compare would read the same rows and say the same thing, so only the copy is read.
+    const key = verdictKey(sessionId, chat.id, actor);
+    const gen = transcriptGeneration();
+    const dv = dataVersion();
+    const known = equalAt.get(key);
+    // A remembered "not equal" or "incomplete" only means "use the old table", which is always correct; it is dropped by the same bumps and guards.
+    if (known && known.gen === gen && known.dataVersion === dv && known.kind !== "equal") { compareStats.shortCircuits++; return fallback(known.kind, true); } // counted, not logged again: the log line was written when the verdict was made
+    if (known && known.gen === gen && known.dataVersion === dv) {
+      const rows = db.select({ part: conversationTurnParts }).from(conversationTurnParts)
+        .innerJoin(conversationTurns, eq(conversationTurns.id, conversationTurnParts.turnId))
+        .where(and(eq(conversationTurns.conversationId, chat.id), inArray(conversationTurnParts.messageId, db.select({ id: codingMessages.id }).from(codingMessages).where(and(eq(codingMessages.sessionId, sessionId), eq(codingMessages.personId, actor.id))))))
+        .orderBy(asc(conversationTurnParts.seq)).all().map((r) => r.part);
+      compareStats.shortCircuits++;
+      counts.served++;
+      return rows.map((r) => ({ id: r.messageId, session_id: sessionId, seq: r.seq, role: r.role, parts: r.parts as CodingMessageWire["parts"], created_at: r.messageCreatedAt }));
+    }
+    equalAt.delete(key);
+
     const source: CodingMessageRow[] = db.select().from(codingMessages).where(and(eq(codingMessages.sessionId, sessionId), eq(codingMessages.personId, actor.id))).orderBy(asc(codingMessages.seq)).all()
       .map((r) => ({ id: r.id, sessionId: r.sessionId, personId: r.personId, seq: r.seq, role: r.role, parts: r.parts as unknown[], createdAt: r.createdAt, hlc: r.hlc }));
     // Only part rows whose turn is in this chat count; a row hanging from another conversation reads as missing, so the compare refuses it.
@@ -65,14 +105,19 @@ export function readCodingMessagesFromParts(sessionId: string, actor: PersonRow,
       .innerJoin(conversationTurns, eq(conversationTurns.id, conversationTurnParts.turnId))
       .where(and(eq(conversationTurns.conversationId, chat.id), inArray(conversationTurnParts.messageId, source.map((m) => m.id)))).orderBy(asc(conversationTurnParts.seq)).all().map((r) => r.part);
     const stored: TurnPartRow[] = rows.map((r) => ({ ...r, parts: r.parts as unknown[] }));
+    compareStats.compares++;
     const report = compareTurnParts(source, stored, MAX_COPY_PARTS_CHARS);
     // A message the copy never took (too large, or with no turn row to hang from) means the copy is not whole: the old reader answers.
-    if (report.skippedTooLarge.length > 0 || report.differences.some((d) => d.kind === "missing")) return fallback("incomplete");
-    if (!report.ok) return fallback("notEqual");
+    // A verdict made inside an open transaction could describe state that is later rolled back, so it is never remembered there.
+    const remember = (kind: VerdictKind) => { if (sqlite.inTransaction) return; if (equalAt.size >= MAX_VERDICTS) equalAt.clear(); equalAt.set(key, { gen, dataVersion: dv, kind }); };
+    if (report.skippedTooLarge.length > 0 || report.differences.some((d) => d.kind === "missing")) { remember("incomplete"); return fallback("incomplete"); }
+    if (!report.ok) { remember("notEqual"); return fallback("notEqual"); }
     const out: CodingMessageWire[] = stored.map((r) => ({ id: r.messageId, session_id: sessionId, seq: r.seq, role: r.role, parts: r.parts as CodingMessageWire["parts"], created_at: r.messageCreatedAt }));
+    remember("equal");
     counts.served++;
     return out;
   } catch (e) {
+    equalAt.clear();
     counts.failed++;
     try { appendLogLine(`coding read_from_parts_failed failed=${counts.failed} kind=${e instanceof Error ? e.name : "error"}`); } catch { /* the log is never the reason a read fails */ }
     return old();
