@@ -70,6 +70,9 @@ import { i18n } from "@lingui/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useIsPhoneLayout } from "@maipai/ui/src/dashboard/layouts/full/FullLayout";
 import { useCodeReadiness } from "@/apps/code/useCodeReadiness";
+import { useChatWorkspace } from "@/shell/chatWorkspacePane";
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@maipai/ui/src/ui/drawer";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@maipai/ui/src/ui/tabs";
 import { NewSession } from "@/apps/code/NewSession";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
@@ -177,11 +180,11 @@ function WithCompanion({ companionId, fallbackName, portrait, speaking, activity
 
 type ShellsProps = { shells?: boolean; onMenu?: (() => void) | undefined; menuExpanded?: boolean; menuControls?: string; onHistory?: (() => void) | undefined; onCall?: (() => void) | undefined };
 
-function WorkspaceMenuItems({ data, onAttach, onDetach, onStart }: { data: NonNullable<ReturnType<typeof useChatHeaderData>>; onAttach: () => void; onDetach: () => void; onStart: () => void }) {
+function WorkspaceMenuItems({ data, onAttach, onDetach, onStart, onTabs }: { data: NonNullable<ReturnType<typeof useChatHeaderData>>; onAttach: () => void; onDetach: () => void; onStart: () => void; onTabs?: (() => void) | undefined }) {
   const readiness = useCodeReadiness();
   return <>
     <DropdownMenuSeparator />
-    {data.codingSessionId ? <><DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Change workspace", message: "Change workspace" })}</DropdownMenuItem><DropdownMenuItem onSelect={onDetach}>{i18n._({ id: "Detach workspace", message: "Detach workspace" })}</DropdownMenuItem></> : <>{data.codingSessions?.length ? <DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Attach a workspace", message: "Attach a workspace" })}</DropdownMenuItem> : null}{readiness.ready ? <DropdownMenuItem onSelect={onStart}>{i18n._({ id: "Start a workspace", message: "Start a workspace" })}</DropdownMenuItem> : null}</>}
+    {data.codingSessionId ? <>{onTabs ? <DropdownMenuItem onSelect={onTabs}>{i18n._({ id: "Workspace tabs", message: "Workspace tabs" })}</DropdownMenuItem> : null}<DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Change workspace", message: "Change workspace" })}</DropdownMenuItem><DropdownMenuItem onSelect={onDetach}>{i18n._({ id: "Detach workspace", message: "Detach workspace" })}</DropdownMenuItem></> : <>{data.codingSessions?.length ? <DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Attach a workspace", message: "Attach a workspace" })}</DropdownMenuItem> : null}{readiness.ready ? <DropdownMenuItem onSelect={onStart}>{i18n._({ id: "Start a workspace", message: "Start a workspace" })}</DropdownMenuItem> : null}</>}
   </>;
 }
 
@@ -193,6 +196,9 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const [open, setOpen] = useState(false);
   const [workspacePickerOpen, setWorkspacePickerOpen] = useState(false);
   const [startWorkspaceOpen, setStartWorkspaceOpen] = useState(false);
+  const [workspaceTabsOpen, setWorkspaceTabsOpen] = useState(false);
+  const workspace = useChatWorkspace();
+  const [workspaceTab, setWorkspaceTab] = useState<string | null>(null);
 
   // Non-chat pages never call useSetChatHeaderData at all (they don't
   // import this file), so this is only ever null for one real reason:
@@ -220,8 +226,23 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
       setWorkspacePickerOpen(false);
     } catch { /* The bridge reports failed saves through the app's mutation path. */ }
   };
-  const workspaceItems = workspaceAllowed ? <WorkspaceMenuItems data={data} onAttach={() => setWorkspacePickerOpen(true)} onDetach={() => void selectWorkspace(null)} onStart={() => setStartWorkspaceOpen(true)} /> : null;
+  const workspaceItems = workspaceAllowed ? <WorkspaceMenuItems data={data} onAttach={() => setWorkspacePickerOpen(true)} onDetach={() => void selectWorkspace(null)} onStart={() => setStartWorkspaceOpen(true)} onTabs={onPhone && data.codingSessionId && workspace.tabs.length > 0 ? () => setWorkspaceTabsOpen(true) : undefined} /> : null;
+  // A phone has no side pane to host the workspace's tabs, so the same tabs open in a drawer from the menu (the music queue does the same).
+  const activeWorkspaceTab = workspace.tabs.some((tab) => tab.id === workspaceTab) ? workspaceTab! : workspace.tabs[0]?.id ?? "";
+  const workspaceTabsDrawer = (
+    <Drawer open={workspaceTabsOpen && onPhone} onOpenChange={setWorkspaceTabsOpen}>
+      <DrawerContent data-testid="workspace-tabs-drawer">
+        <DrawerHeader><DrawerTitle>{i18n._({ id: "Workspace tabs", message: "Workspace tabs" })}</DrawerTitle><DrawerDescription className="sr-only">{i18n._({ id: "The files, changes and activity of the workspace attached to this chat.", message: "The files, changes and activity of the workspace attached to this chat." })}</DrawerDescription></DrawerHeader>
+        <div className="px-4 pb-4"><Tabs value={activeWorkspaceTab} onValueChange={setWorkspaceTab}>
+          <div className="overflow-x-auto overflow-y-hidden"><TabsList>{workspace.tabs.map((tab) => <TabsTrigger key={tab.id} value={tab.id}>{tab.label}</TabsTrigger>)}</TabsList></div>
+          {workspace.tabs.map((tab) => <TabsContent key={tab.id} value={tab.id}><div className="max-h-[60vh] overflow-y-auto">{tab.content}</div></TabsContent>)}
+        </Tabs></div>
+      </DrawerContent>
+    </Drawer>
+  );
   const workspacePicker = (
+    <>
+    {workspaceTabsDrawer}
     <Dialog open={workspacePickerOpen} onOpenChange={setWorkspacePickerOpen}>
       <DialogContent>
         <DialogHeader>
@@ -233,6 +254,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 
   const companionId = data.conversationExists ? data.companionId : data.companionId ?? data.defaultCompanionId ?? null;

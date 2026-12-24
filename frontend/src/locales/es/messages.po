@@ -4885,8 +4885,8 @@ msgid "setting.resources.close_apps.no_reopen.label"
 msgstr "Apps que dejar cerradas"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:260
-#: src/apps/chat/chatHeaderBar.tsx:338
+#: src/apps/chat/chatHeaderBar.tsx:282
+#: src/apps/chat/chatHeaderBar.tsx:360
 #: src/apps/code/SessionRow.tsx:123
 #, needs-review
 msgid "Archive"
@@ -5177,7 +5177,7 @@ msgid "At your price"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:184
+#: src/apps/chat/chatHeaderBar.tsx:187
 msgid "Attach a workspace"
 msgstr ""
 
@@ -6884,7 +6884,7 @@ msgid "Change voice"
 msgstr "Cambiar voz"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:184
+#: src/apps/chat/chatHeaderBar.tsx:187
 msgid "Change workspace"
 msgstr ""
 
@@ -7149,7 +7149,7 @@ msgid "setting.resources.preset.option_label.chat_first"
 msgstr "Chat primero"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:256
+#: src/apps/chat/chatHeaderBar.tsx:278
 #, needs-review
 msgid "Chat history"
 msgstr "Historial del chat"
@@ -7300,7 +7300,7 @@ msgid "Chat works, but a part is down."
 msgstr "El chat funciona, pero una parte está caída."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:250
+#: src/apps/chat/chatHeaderBar.tsx:272
 msgid "Chats"
 msgstr ""
 
@@ -7859,7 +7859,7 @@ msgid "Choose a voice."
 msgstr "Elige una voz."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:228
+#: src/apps/chat/chatHeaderBar.tsx:249
 msgid "Choose a workspace"
 msgstr ""
 
@@ -7996,7 +7996,7 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr "Elige un ordenador o añade uno mayor para la IA."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:229
+#: src/apps/chat/chatHeaderBar.tsx:250
 msgid "Choose one of your coding sessions to attach to this chat."
 msgstr ""
 
@@ -9465,8 +9465,8 @@ msgid "Conversation"
 msgstr "Conversación"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:253
-#: src/apps/chat/chatHeaderBar.tsx:315
+#: src/apps/chat/chatHeaderBar.tsx:275
+#: src/apps/chat/chatHeaderBar.tsx:337
 #, needs-review
 msgid "Conversation actions"
 msgstr "Acciones de la conversación"
@@ -12231,8 +12231,8 @@ msgid "setting.weather.unit.option.fahrenheit"
 msgstr "Grados Fahrenheit, como 72 F."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:262
-#: src/apps/chat/chatHeaderBar.tsx:342
+#: src/apps/chat/chatHeaderBar.tsx:284
+#: src/apps/chat/chatHeaderBar.tsx:364
 #: src/apps/clock/AlarmEditor.tsx:115
 #: src/apps/clock/TimersTab.tsx:165
 #: src/apps/code/SessionRow.tsx:125
@@ -12621,7 +12621,7 @@ msgid "Desktop"
 msgstr "Escritorio"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:184
+#: src/apps/chat/chatHeaderBar.tsx:187
 msgid "Detach workspace"
 msgstr ""
 
@@ -14453,12 +14453,12 @@ msgid "Export {personName}'s memories"
 msgstr "Exportar las memorias de {personName}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:243
+#: src/apps/chat/chatHeaderBar.tsx:265
 msgid "Export chat as Markdown"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:244
+#: src/apps/chat/chatHeaderBar.tsx:266
 msgid "Export chat as text"
 msgstr ""
 
@@ -25583,9 +25583,9 @@ msgid "New project"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:267
-#: src/apps/chat/chatHeaderBar.tsx:281
-#: src/apps/chat/chatHeaderBar.tsx:358
+#: src/apps/chat/chatHeaderBar.tsx:289
+#: src/apps/chat/chatHeaderBar.tsx:303
+#: src/apps/chat/chatHeaderBar.tsx:380
 #: src/apps/code/CodePage.tsx:58
 #: src/apps/code/CodeThread.tsx:417
 #: src/apps/code/NewSession.tsx:210
@@ -31447,8 +31447,8 @@ msgid "setting.notifications.read_aloud.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:263
-#: src/apps/chat/chatHeaderBar.tsx:350
+#: src/apps/chat/chatHeaderBar.tsx:285
+#: src/apps/chat/chatHeaderBar.tsx:372
 #: src/shell/AmbientCompanionPane.tsx:400
 #: src/shell/AmbientCompanionPane.tsx:400
 #, needs-review
@@ -32224,9 +32224,9 @@ msgid "Removing…"
 msgstr "Eliminando…"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:257
-#: src/apps/chat/chatHeaderBar.tsx:276
-#: src/apps/chat/chatHeaderBar.tsx:328
+#: src/apps/chat/chatHeaderBar.tsx:279
+#: src/apps/chat/chatHeaderBar.tsx:298
+#: src/apps/chat/chatHeaderBar.tsx:350
 #: src/apps/clock/TimersTab.tsx:164
 #: src/apps/code/SessionRow.tsx:118
 #: src/apps/reminders/ListMenu.tsx:36
@@ -32254,7 +32254,7 @@ msgid "Rename {value}"
 msgstr "Cambiar nombre de {value}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:140
+#: src/apps/chat/chatHeaderBar.tsx:143
 #, needs-review
 msgid "Rename conversation"
 msgstr "Renombrar conversación"
@@ -37672,7 +37672,7 @@ msgid "Start (seconds)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:184
+#: src/apps/chat/chatHeaderBar.tsx:187
 msgid "Start a workspace"
 msgstr ""
 
@@ -40421,6 +40421,11 @@ msgstr "No se pudieron guardar las muestras faciales."
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:67
 msgid "The files in the workspace show here."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatHeaderBar.tsx:235
+msgid "The files, changes and activity of the workspace attached to this chat."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -46725,6 +46730,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/ChatThread.tsx:124
 msgid "Workspace status is unavailable."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatHeaderBar.tsx:187
+#: src/apps/chat/chatHeaderBar.tsx:235
+msgid "Workspace tabs"
 msgstr ""
 
 #. js-lingui-explicit-id
