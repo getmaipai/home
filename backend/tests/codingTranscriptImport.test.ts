@@ -51,6 +51,25 @@ describe("coding transcript import", () => {
     const listed = listConversationTurns(actor, conv.id);
     expect(listed.ok && listed.value.map((row) => row.userText)).toEqual(["one", "two"]);
   });
+  test("a non-adult owner's session is never copied, even when a workspace chat already exists (adult-only Code transcripts)", () => {
+    for (const role of ["teen", "child"] as const) {
+      const actor = person(`person-transcript-${role}-aaaaaaaa`); session(`${role}-session`, actor.id);
+      db.update(people).set({ role }).where(eq(people.id, actor.id)).run();
+      const minor = db.select().from(people).where(eq(people.id, actor.id)).get()!;
+      message("", `${role}-session`, actor.id, "user", "q"); message("", `${role}-session`, actor.id, "agent", "a");
+      db.insert(conversations).values({ id: `conv-${role}-aaaaaaaaaaaaaaaaaaaa`, personId: actor.id, surface: "chat", placement: "chat", mode: "chat", codingSessionId: `${role}-session`, title: "t", status: "open", source: "hub", hlc: "1:0:test", createdAt: now, updatedAt: now }).run();
+      expect(importCodingTranscript(minor, `${role}-session`)).toEqual({ imported: 0, updated: 0, skipped: 0 });
+    }
+    expect(db.select().from(conversationTurns).all()).toHaveLength(0);
+  });
+  test("a temporary conversation never receives copied turns", () => {
+    const actor = person("person-transcript-temporary-aaaa"); session("temporary-session", actor.id);
+    message("", "temporary-session", actor.id, "user", "q"); message("", "temporary-session", actor.id, "agent", "a");
+    ensureWorkspaceConversation(actor, "temporary-session");
+    db.update(conversations).set({ mode: "temporary" }).where(eq(conversations.codingSessionId, "temporary-session")).run();
+    expect(importCodingTranscript(actor, "temporary-session")).toEqual({ imported: 0, updated: 0, skipped: 0 });
+    expect(db.select().from(conversationTurns).all()).toHaveLength(0);
+  });
   test("an agent-only leading group maps to an imported turn", () => {
     const actor = person("person-transcript-leading-aaaaaa"); session("leading-session", actor.id);
     message("", "leading-session", actor.id, "agent", "welcome");

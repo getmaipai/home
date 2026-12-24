@@ -27,6 +27,11 @@ export const RETENTION_POINTS: readonly RetentionPoint[] = [
   { id: "memory", class: "memory", guard: "lib/gate/decide.ts", writers: ["lib/memoryIngestion.ts"] },
   { id: "attachment", class: "attachment", guard: "lib/turnMachine/turnNext.ts", writers: ["lib/attachments.ts", "lib/media/fetchedFiles.ts"] },
   { id: "tool_audit", class: "tool_audit", guard: "lib/toolAudit.ts", writers: ["lib/toolAudit.ts"] },
+  // Code transcript copy and move: a Code session is an owner-initiated coding conversation of an admitted ADULT (workspace chats are created
+  // only for adults, and the importer refuses any non-adult owner and any temporary conversation), so no minor band or temporary chat can
+  // reach these writers. The move's audit row is the admin's counts-only record, never message content.
+  { id: "code_transcript", class: "transcript", guard: "lib/codingTranscriptImport.ts", writers: ["lib/codingTranscriptImport.ts"] },
+  { id: "code_transcript_audit", class: "tool_audit", guard: "lib/codingTranscriptMove.ts", writers: ["lib/codingTranscriptMove.ts"] },
 ];
 
 /** The tables that hold chat-derived data. A new writer of any of these must be added to RETENTION_POINTS. */

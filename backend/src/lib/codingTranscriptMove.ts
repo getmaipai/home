@@ -7,6 +7,8 @@ import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { db, sqlite } from "@/db";
 import { codingSessions, conversationTurns, conversations, people, toolAudit } from "@/db/schema";
 import type { PersonRow } from "@/types";
+import { audienceBand } from "@/lib/audience";
+import { mayRetain } from "@/lib/gate/retention";
 import { newConversationTurnId } from "@/lib/id";
 import { listCodingMessages, type CodingMessageWire } from "@/lib/codingTranscript";
 import { mapTranscriptToTurns } from "@/lib/codingTranscriptTurns";
@@ -140,6 +142,8 @@ export function writeTranscriptMoveNote(actor: PersonRow, action: string): strin
 
 function writeAudit(admin: PersonRow, action: string, decision: "do" | "undo", count: number): string {
   // A direct insert, not recordToolAudit: that one swallows errors, and this row is the only evidence the move ran.
+  // The row is the admin's own counts-only record (no chat is involved, so never temporary); the guard still asks the one retention function.
+  if (!mayRetain("tool_audit", { temporary: false, band: audienceBand(admin) })) return "";
   const id = newConversationTurnId();
   db.insert(toolAudit).values({ id, personId: admin.id, tool: TRANSCRIPT_MOVE_TOOL, action, decision, band: "adult", count, at: new Date().toISOString() }).run();
   return id;
