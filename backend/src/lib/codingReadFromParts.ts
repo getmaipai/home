@@ -3,11 +3,11 @@
 // while the household setting `coding.read_from_parts` is on, the actor is the owner of the session's chat at adult band (the one workspaceReadableBy
 // helper, no second definition), and the structural shadow compare for this session is EQUAL with nothing skipped or unplaced. Anything else, and any
 // thrown error, serves the old reader for that call and is counted (counts only, never ids or content). The wire shape is the same either way.
-import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { codingMessages, codingSessions, conversationTurnParts, conversationTurns, conversations } from "@/db/schema";
 import type { PersonRow } from "@/types";
-import { listCodingMessages, listCodingMessagesAfter, type CodingMessageWire } from "@/lib/codingTranscript";
+import { listCodingMessages, listCodingMessagesAfter, pageCodingMessages, type CodingMessageWire } from "@/lib/codingTranscript";
 import { MAX_COPY_PARTS_CHARS, type CodingMessageRow, type TurnPartRow } from "@/lib/codingTurnParts";
 import { compareTurnParts } from "@/lib/codingTurnPartsShadow";
 import { workspaceReadableBy } from "@/lib/conversationHistory";
@@ -26,6 +26,15 @@ export function __resetPartsReadCountsForTests(): void { for (const k of Object.
 
 export function readFromPartsOn(): boolean { return getHouseholdSettingValue(CODING_READ_FROM_PARTS_KEY) === true; }
 
+/** The one gate for every reader of the copy: the session is this actor's, its chat is this actor's own (a workspace is never read through anyone else's or a shared chat),
+ *  and the actor is its owner at adult band by the same helper the turns routes use. Returns the chat to read through, or null. */
+function readGate(sessionId: string, actor: PersonRow): { id: string; personId: string } | null {
+  const session = db.select({ personId: codingSessions.personId }).from(codingSessions).where(and(eq(codingSessions.id, sessionId), eq(codingSessions.personId, actor.id))).get();
+  const chat = session ? db.select({ id: conversations.id, personId: conversations.personId }).from(conversations)
+    .where(and(eq(conversations.codingSessionId, sessionId), eq(conversations.personId, actor.id), ne(conversations.status, "deleted"))).get() : undefined;
+  return !session || !chat || !workspaceReadableBy(actor, chat.personId) ? null : chat;
+}
+
 type Fallback = Exclude<keyof PartsReadCounts, "served" | "polled">;
 
 /** The session's messages, newest last, as the old reader returns them: from the copy when every guard holds, else from coding_messages. Never throws. */
@@ -42,12 +51,8 @@ export function readCodingMessagesFromParts(sessionId: string, actor: PersonRow,
   if (after !== undefined) { counts.polled++; return old(); }
   try {
     fault?.();
-    // The gate: the session is this actor's, its chat is this actor's own (a workspace is never read through anyone else's or a shared chat), and the
-    // actor is its owner at adult band by the same helper the turns routes use.
-    const session = db.select({ personId: codingSessions.personId }).from(codingSessions).where(and(eq(codingSessions.id, sessionId), eq(codingSessions.personId, actor.id))).get();
-    const chat = session ? db.select({ id: conversations.id, personId: conversations.personId }).from(conversations)
-      .where(and(eq(conversations.codingSessionId, sessionId), eq(conversations.personId, actor.id), ne(conversations.status, "deleted"))).get() : undefined;
-    if (!session || !chat || !workspaceReadableBy(actor, chat.personId)) return fallback("gate");
+    const chat = readGate(sessionId, actor);
+    if (!chat) return fallback("gate");
 
     const source: CodingMessageRow[] = db.select().from(codingMessages).where(and(eq(codingMessages.sessionId, sessionId), eq(codingMessages.personId, actor.id))).orderBy(asc(codingMessages.seq)).all()
       .map((r) => ({ id: r.id, sessionId: r.sessionId, personId: r.personId, seq: r.seq, role: r.role, parts: r.parts as unknown[], createdAt: r.createdAt, hlc: r.hlc }));
@@ -63,6 +68,52 @@ export function readCodingMessagesFromParts(sessionId: string, actor: PersonRow,
     const out: CodingMessageWire[] = stored.map((r) => ({ id: r.messageId, session_id: sessionId, seq: r.seq, role: r.role, parts: r.parts as CodingMessageWire["parts"], created_at: r.messageCreatedAt }));
     counts.served++;
     return out;
+  } catch (e) {
+    counts.failed++;
+    try { appendLogLine(`coding read_from_parts_failed failed=${counts.failed} kind=${e instanceof Error ? e.name : "error"}`); } catch { /* the log is never the reason a read fails */ }
+    return old();
+  }
+}
+
+export interface CodingMessagePage { messages: CodingMessageWire[]; has_earlier: boolean }
+
+const toSourceRow = (r: typeof codingMessages.$inferSelect): CodingMessageRow => ({ id: r.id, sessionId: r.sessionId, personId: r.personId, seq: r.seq, role: r.role, parts: r.parts as unknown[], createdAt: r.createdAt, hlc: r.hlc });
+
+/** One page of the transcript (the old pageCodingMessages' answer): from the copy when the same gate and a window compare hold, else from coding_messages. Never throws.
+ *  Cost class kept: at most `limit` rows from each table plus one probe row each, seq-bounded; the whole transcript is never loaded. The compare covers exactly the
+ *  window (and has_earlier), so a difference outside it cannot change these bytes and is the full read's business. */
+export function readCodingMessagePageFromParts(sessionId: string, actor: PersonRow, before: number | undefined, limit: number): CodingMessagePage {
+  const old = (): CodingMessagePage => pageCodingMessages(actor.id, sessionId, before, limit);
+  const fallback = (why: Fallback): CodingMessagePage => {
+    counts[why]++;
+    appendLogLine(`coding read_from_parts_fallback why=${why} served=${counts.served} flagOff=${counts.flagOff} gate=${counts.gate} notEqual=${counts.notEqual} incomplete=${counts.incomplete} failed=${counts.failed}`);
+    return old();
+  };
+  if (!readFromPartsOn()) { counts.flagOff++; return old(); }
+  try {
+    fault?.();
+    const chat = readGate(sessionId, actor);
+    if (!chat) return fallback("gate");
+
+    const scope = and(eq(codingMessages.sessionId, sessionId), eq(codingMessages.personId, actor.id));
+    const sourceRows = db.select().from(codingMessages).where(before === undefined ? scope : and(scope, lt(codingMessages.seq, before))).orderBy(desc(codingMessages.seq)).limit(limit).all().reverse();
+    const source = sourceRows.map(toSourceRow);
+    const sourceEarlier = source.length > 0 && db.select({ seq: codingMessages.seq }).from(codingMessages).where(and(scope, lt(codingMessages.seq, source[0]!.seq))).limit(1).get() !== undefined;
+
+    // The copy is asked for its own window by seq (never by the source's ids), so a row the source does not have shows as extra, a row it lacks as missing.
+    const inChat = eq(conversationTurns.conversationId, chat.id);
+    const copyRows = db.select({ part: conversationTurnParts }).from(conversationTurnParts).innerJoin(conversationTurns, eq(conversationTurns.id, conversationTurnParts.turnId))
+      .where(before === undefined ? inChat : and(inChat, lt(conversationTurnParts.seq, before))).orderBy(desc(conversationTurnParts.seq)).limit(limit).all().map((r) => r.part).reverse();
+    const stored: TurnPartRow[] = copyRows.map((r) => ({ ...r, parts: r.parts as unknown[] }));
+    const copyEarlier = stored.length > 0 && db.select({ id: conversationTurnParts.id }).from(conversationTurnParts).innerJoin(conversationTurns, eq(conversationTurns.id, conversationTurnParts.turnId))
+      .where(and(inChat, lt(conversationTurnParts.seq, stored[0]!.seq))).limit(1).get() !== undefined;
+
+    const report = compareTurnParts(source, stored, MAX_COPY_PARTS_CHARS);
+    if (report.skippedTooLarge.length > 0 || report.differences.some((d) => d.kind === "missing")) return fallback("incomplete");
+    if (!report.ok || sourceEarlier !== copyEarlier) return fallback("notEqual");
+    const messages: CodingMessageWire[] = stored.map((r) => ({ id: r.messageId, session_id: sessionId, seq: r.seq, role: r.role, parts: r.parts as CodingMessageWire["parts"], created_at: r.messageCreatedAt }));
+    counts.served++;
+    return { messages, has_earlier: copyEarlier };
   } catch (e) {
     counts.failed++;
     try { appendLogLine(`coding read_from_parts_failed failed=${counts.failed} kind=${e instanceof Error ? e.name : "error"}`); } catch { /* the log is never the reason a read fails */ }

@@ -25,8 +25,8 @@ import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMess
 import { ApplyRefusal } from "@/lib/codingApply";
 import { applyFor, applyPlanFor, undoFor } from "@/lib/codingApplySession";
 import { answerHostRequest, assertReviewWaiting, dropAllowancesFor, listAllowances, markReviewDone, pendingRequestsFor, removeAllowance } from "@/lib/codingBridge";
-import { listCodingMessages, pageCodingMessages } from "@/lib/codingTranscript";
-import { readCodingMessagesFromParts } from "@/lib/codingReadFromParts";
+import { listCodingMessages } from "@/lib/codingTranscript";
+import { readCodingMessagePageFromParts, readCodingMessagesFromParts } from "@/lib/codingReadFromParts";
 import { codingChangeGeneration, framesAfter, waitForCodingChange } from "@/lib/codingStream";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
@@ -340,7 +340,8 @@ codingSessionsRoutes.openapi(messagePageR, (c) => {
   const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
   if (!getCodingSession(person, id)) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
   const { before, limit } = c.req.valid("query");
-  return c.json(pageCodingMessages(person.id, id, before, limit ?? 50), 200);
+  // CODE-08 step 5b: the same gate, flag and fallback as the list above; the old page reader answers on any doubt.
+  return c.json(readCodingMessagePageFromParts(id, person, before, limit ?? 50), 200);
 });
 
 const okBody = z.object({ ok: z.literal(true) });
