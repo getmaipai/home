@@ -8,7 +8,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingMessages, conversationTurnParts, people, sessions } from "@/db/schema";
-import { createCodingSession } from "@/lib/codingSessions";
+import { createCodingSession, updateSession } from "@/lib/codingSessions";
 import { ensureWorkspaceConversation } from "@/lib/codeWorkspaceConversations";
 import { appendCodingMessage, type CodingPart } from "@/lib/codingTranscript";
 import { importCodingTranscript, setCodeTranscriptShadowForTest } from "@/lib/codingTranscriptImport";
@@ -40,11 +40,14 @@ const flag = (on: boolean) => setHouseholdSettingValue("coding.read_from_parts",
 /** A session with `n` copied messages (alternating user and agent, one tool part with output on the agent ones). */
 function seeded(n = 12, actor = owner()) {
   const session = createCodingSession(actor, input());
+  // A working session builds its wire without the failure-line reader (step 6b), so these counts stay the messages reader's alone.
+  updateSession(session.id, { state: "working" });
   expect(ensureWorkspaceConversation(actor, session.id)).toBe(true);
   appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "user", parts: [text("m1")] });
   importCodingTranscript(actor, session.id); // gives the turn a row to hang the copies from
   for (let i = 2; i <= n; i++) appendCodingMessage({ sessionId: session.id, personId: actor.id, role: i % 2 ? "user" : "agent", parts: i % 2 ? [text(`m${i}`)] : [text(`m${i}`), { type: "tool", tool: "command", status: "done", summary: "ran", exit_code: 0, output: `out ${i}\n` }] });
   for (const m of db.select().from(codingMessages).where(eq(codingMessages.sessionId, session.id)).all()) writeThroughCodingMessage(m.id);
+  __resetPartsReadCountsForTests(); // creating the session built a wire; these counts are the messages reader's alone
   return { actor, session };
 }
 const partRows = (sessionId: string) => db.select().from(conversationTurnParts).all().filter((r) => db.select().from(codingMessages).where(eq(codingMessages.id, r.messageId)).get()?.sessionId === sessionId).sort((a, b) => a.seq - b.seq);
@@ -105,7 +108,7 @@ describe("the same page bytes either way", () => {
   });
   test("a message with no turn row to hang from (unplaced) falls back, counted incomplete: same bytes", async () => {
     const actor = owner();
-    const session = createCodingSession(actor, input()); ensureWorkspaceConversation(actor, session.id);
+    const session = createCodingSession(actor, input()); updateSession(session.id, { state: "working" }); ensureWorkspaceConversation(actor, session.id);
     appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "user", parts: [text("before any import")] });
     const off = await page(actor, session.id);
     flag(true);

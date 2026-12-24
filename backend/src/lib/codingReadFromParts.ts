@@ -7,7 +7,7 @@ import { and, asc, desc, eq, inArray, lt, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { codingMessages, codingSessions, conversationTurnParts, conversationTurns, conversations } from "@/db/schema";
 import type { PersonRow } from "@/types";
-import { listCodingMessages, listCodingMessagesAfter, listQuestionParts, listReviewParts, pageCodingMessages, questionPartsOf, reviewPartsOf, type CodingMessageWire, type QuestionPartRow, type ReviewPartRow } from "@/lib/codingTranscript";
+import { errorStopOf, lastErrorStopCode, lastUserText, userTextOf, listCodingMessages, listCodingMessagesAfter, listQuestionParts, listReviewParts, pageCodingMessages, questionPartsOf, reviewPartsOf, type CodingMessageWire, type QuestionPartRow, type ReviewPartRow } from "@/lib/codingTranscript";
 import { transcriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { MAX_COPY_PARTS_CHARS, type CodingMessageRow, type TurnPartRow } from "@/lib/codingTurnParts";
 import { compareTurnParts } from "@/lib/codingTurnPartsShadow";
@@ -162,4 +162,12 @@ export function readQuestionPartsFromParts(personId: string, sessionId: string, 
 }
 export function readReviewPartsFromParts(personId: string, sessionId: string, actor: PartsActor): ReviewPartRow[] {
   return viaCopy(personId, sessionId, actor, () => listReviewParts(personId, sessionId), reviewPartsOf);
+}
+// CODE-08 step 6b: the failure line and Retry. lastErrorStopCode decides the failure sentence a session shows and lastUserText decides which message Retry runs again.
+// Same pattern as the finders: flag first (off returns the old function before any lookup), then the one whole-session compare, else the old table (counted).
+export function readLastErrorStopFromParts(personId: string, sessionId: string, actor: PartsActor): { code: string; at: string } | null {
+  return viaCopy(personId, sessionId, actor, () => lastErrorStopCode(personId, sessionId), errorStopOf);
+}
+export function readLastUserTextFromParts(personId: string, sessionId: string, actor: PartsActor): string | null {
+  return viaCopy(personId, sessionId, actor, () => lastUserText(personId, sessionId), userTextOf);
 }

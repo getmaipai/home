@@ -79,10 +79,18 @@ export function pageCodingMessages(personId: string, sessionId: string, before: 
 /** CODE-FIX-01: the reason code of the session's last stop when it was an error and nothing came after it (the agent's stopped part is the newest message), else null. */
 export function lastErrorStopCode(personId: string, sessionId: string): { code: string; at: string } | null {
   const row = db.select().from(codingMessages).where(and(eq(codingMessages.sessionId, sessionId), eq(codingMessages.personId, personId))).orderBy(desc(codingMessages.seq)).limit(1).get();
-  if (!row || row.role !== "agent") return null;
-  const stop = (row.parts as unknown as CodingPart[]).find((p) => p.type === "stopped" && p.reason === "error");
-  return stop && stop.type === "stopped" ? { code: stop.code ?? "error", at: row.createdAt } : null;
+  return errorStopOfNewest(row ? { role: row.role, parts: row.parts as unknown as CodingPart[], createdAt: row.createdAt } : undefined);
 }
+/** The one extraction both readers use for the failure line (the old one here, the copy reader in codingReadFromParts.ts): the newest message decides. */
+export const errorStopOfNewest = (m: { role: string; parts: CodingPart[]; createdAt: string } | undefined): { code: string; at: string } | null => {
+  if (!m || m.role !== "agent") return null;
+  const stop = m.parts.find((p) => p.type === "stopped" && p.reason === "error");
+  return stop && stop.type === "stopped" ? { code: stop.code ?? "error", at: m.createdAt } : null;
+};
+export const errorStopOf = (messages: CodingMessageWire[]): { code: string; at: string } | null => {
+  const m = messages.at(-1);
+  return errorStopOfNewest(m ? { role: m.role, parts: m.parts, createdAt: m.created_at } : undefined);
+};
 
 /** W2-A: every question part of a session, oldest first, with the message that holds it. */
 export type QuestionPartRow = { messageId: string; parts: CodingPart[]; part: Extract<CodingPart, { type: "question" }> };
@@ -114,6 +122,11 @@ export function countWaitingReviews(personId: string, sessionId: string): number
 /** CODE-FIX-01: the text of the person's newest message, for Retry. Null when there is none. */
 export function lastUserText(personId: string, sessionId: string): string | null {
   const rows = db.select().from(codingMessages).where(and(eq(codingMessages.sessionId, sessionId), eq(codingMessages.personId, personId), eq(codingMessages.role, "user"))).orderBy(desc(codingMessages.seq)).limit(1).all();
-  const part = (rows[0]?.parts as unknown as CodingPart[] | undefined)?.find((p) => p.type === "text");
-  return part && part.type === "text" ? part.text : null;
+  return firstTextOf(rows[0]?.parts as unknown as CodingPart[] | undefined);
 }
+/** The one extraction both readers use for Retry: the first text part of the newest user message, byte for byte. */
+export const firstTextOf = (parts: CodingPart[] | undefined): string | null => {
+  const part = parts?.find((p) => p.type === "text");
+  return part && part.type === "text" ? part.text : null;
+};
+export const userTextOf = (messages: CodingMessageWire[]): string | null => firstTextOf(messages.findLast((m) => m.role === "user")?.parts);

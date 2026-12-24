@@ -9,7 +9,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingMessages, conversationTurnParts, sessions } from "@/db/schema";
-import { createCodingSession } from "@/lib/codingSessions";
+import { createCodingSession, updateSession } from "@/lib/codingSessions";
 import { ensureWorkspaceConversation } from "@/lib/codeWorkspaceConversations";
 import { appendCodingMessage, replaceCodingMessageParts, type CodingPart } from "@/lib/codingTranscript";
 import { importCodingTranscript, setCodeTranscriptShadowForTest } from "@/lib/codingTranscriptImport";
@@ -37,6 +37,7 @@ function cookieFor(actor: PersonRow): string {
 /** A session with a chat, a copied transcript, streaming edits, a replaced approval and a question. Returns the agent message that gets edited live. */
 function seeded(actor = owner()) {
   const session = createCodingSession(actor, input());
+  updateSession(session.id, { state: "working" }); // an idle wire would add its own failure-line compare to the counts below
   expect(ensureWorkspaceConversation(actor, session.id)).toBe(true);
   appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "user", parts: [text("fix the bug")] });
   importCodingTranscript(actor, session.id);
@@ -49,6 +50,7 @@ function seeded(actor = owner()) {
   appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "agent", parts: [{ type: "question", request_id: "q1", question: "Which file?", options: ["a.ts", "b.ts"], suggested: 1 }] });
   appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "system", parts: [{ type: "usage", input: 10, output: 5 }] });
   for (const m of db.select().from(codingMessages).where(eq(codingMessages.sessionId, session.id)).all()) writeThroughCodingMessage(m.id);
+  __resetPartsReadCountsForTests();
   return { actor, session, editedId: a.id };
 }
 

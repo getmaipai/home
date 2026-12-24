@@ -29,8 +29,8 @@ import { revertInstallArtifacts } from "@/lib/codingAgentDefaults";
 import { testCommandFor, summarizeTestOutput } from "@/lib/codingTestStamp";
 import { branchNameFor, commitMessageFor, nextAction } from "@/lib/codingUnattended";
 import type { ExecChunk } from "@/lib/codingSandbox";
-import { appendCodingMessage, hasUnansweredQuestion, lastErrorStopCode, lastUserText, listCodingMessages, replaceCodingMessageParts } from "@/lib/codingTranscript";
-import { readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
+import { appendCodingMessage, hasUnansweredQuestion, listCodingMessages, replaceCodingMessageParts } from "@/lib/codingTranscript";
+import { readLastErrorStopFromParts, readLastUserTextFromParts, readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { PersonRow } from "@/types";
 import { measureFirstClosing } from "@/lib/codingInstructions";
@@ -592,7 +592,7 @@ export function retryLastTurn(person: PersonRow, sessionId: string): { turn_id: 
   requireCodingAccess(person);
   const session = getSessionRow(person.id, sessionId);
   if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
-  const text = session.state === "failed" || session.state === "idle" ? (lastErrorStopCode(person.id, sessionId) ? lastUserText(person.id, sessionId) : null) : null;
+  const text = session.state === "failed" || session.state === "idle" ? (readLastErrorStopFromParts(person.id, sessionId, person) ? readLastUserTextFromParts(person.id, sessionId, person) : null) : null;
   if (text === null) throw new CodingSessionError("bad_input", "There is nothing to retry in this session. Send a new message instead.");
   return submitTurn(person, sessionId, text, { retry: true });
 }

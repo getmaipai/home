@@ -7,7 +7,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingMessages, conversationTurnParts, conversations, people, sessions } from "@/db/schema";
-import { createCodingSession } from "@/lib/codingSessions";
+import { createCodingSession, updateSession } from "@/lib/codingSessions";
 import { ensureWorkspaceConversation } from "@/lib/codeWorkspaceConversations";
 import { appendCodingMessage, replaceCodingMessageParts, type CodingPart } from "@/lib/codingTranscript";
 import { importCodingTranscript, setCodeTranscriptShadowForTest } from "@/lib/codingTranscriptImport";
@@ -40,6 +40,8 @@ const flag = (on: boolean) => setHouseholdSettingValue("coding.read_from_parts",
 /** A session with a chat, a copied transcript, streaming edits, an approval that was replaced and an answered question. */
 function seeded(actor = owner()) {
   const session = createCodingSession(actor, input());
+  // A working session builds its wire without the failure-line reader (step 6b), so these counts stay the messages reader's alone.
+  updateSession(session.id, { state: "working" });
   expect(ensureWorkspaceConversation(actor, session.id)).toBe(true);
   appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "user", parts: [text("fix the bug")] });
   importCodingTranscript(actor, session.id); // gives the turn a row to hang the copies from
@@ -53,6 +55,7 @@ function seeded(actor = owner()) {
   appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "system", parts: [{ type: "usage", input: 10, output: 5 }] });
   // The hub job's backfill: a message written before its turn had a row is copied now (idempotent, the same write the append does).
   for (const m of db.select().from(codingMessages).where(eq(codingMessages.sessionId, session.id)).all()) writeThroughCodingMessage(m.id);
+  __resetPartsReadCountsForTests(); // creating the session built a wire; these counts are the messages reader's alone
   return { actor, session };
 }
 const partRows = (sessionId: string) => db.select().from(conversationTurnParts).all().filter((r) => db.select().from(codingMessages).where(eq(codingMessages.id, r.messageId)).get()?.sessionId === sessionId);
@@ -118,6 +121,7 @@ describe("the same response either way", () => {
   test("a message with no turn row to hang from (unplaced) falls back, counted incomplete: same response", async () => {
     const actor = owner();
     const session = createCodingSession(actor, input());
+    updateSession(session.id, { state: "working" }); // an idle wire would add its own failure-line compare to these counts
     ensureWorkspaceConversation(actor, session.id);
     appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "user", parts: [text("before any import")] });
     expect(partRows(session.id)).toEqual([]);

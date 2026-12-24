@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { codingMessages, conversationTurnParts, conversations, people } from "@/db/schema";
 import * as transcript from "@/lib/codingTranscript";
 import * as settings from "@/lib/settings";
-import { createCodingSession } from "@/lib/codingSessions";
+import { createCodingSession, updateSession } from "@/lib/codingSessions";
 import { ensureWorkspaceConversation } from "@/lib/codeWorkspaceConversations";
 import { appendCodingMessage, replaceCodingMessageParts, type CodingPart } from "@/lib/codingTranscript";
 import { importCodingTranscript, setCodeTranscriptShadowForTest } from "@/lib/codingTranscriptImport";
@@ -27,6 +27,7 @@ const flag = (on: boolean) => settings.setHouseholdSettingValue("coding.read_fro
 function seeded() {
   const actor = owner();
   const session = createCodingSession(actor, input());
+  updateSession(session.id, { state: "working" }); // an idle wire would add its own failure-line compare to the counts below
   expect(ensureWorkspaceConversation(actor, session.id)).toBe(true);
   appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "user", parts: [text("fix the bug")] });
   importCodingTranscript(actor, session.id);
@@ -40,6 +41,7 @@ function seeded() {
   appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "agent", parts: [{ type: "question", request_id: "q1", question: "Which file?", options: ["a.ts", "b.ts"], suggested: 1 }] });
   appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "system", parts: [{ type: "usage", input: 10, output: 5 }] });
   for (const m of db.select().from(codingMessages).where(eq(codingMessages.sessionId, session.id)).all()) writeThroughCodingMessage(m.id);
+  __resetPartsReadCountsForTests();
   return { actor, session };
 }
 const rows = (sessionId: string) => db.select().from(conversationTurnParts).all().filter((r) => db.select().from(codingMessages).where(eq(codingMessages.id, r.messageId)).get()?.sessionId === sessionId);

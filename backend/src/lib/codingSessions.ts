@@ -17,8 +17,8 @@ import { missingCodingPiece } from "@/lib/stackCodingPieces";
 import { parseStoredRepoPath } from "@/lib/codingImportRoots";
 import { appendLogLine } from "@/lib/log";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
-import { appendCodingMessage, countWaitingReviews, lastErrorStopCode, listCodingMessages, replaceCodingMessageParts } from "@/lib/codingTranscript";
-import { readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
+import { appendCodingMessage, countWaitingReviews, listCodingMessages, replaceCodingMessageParts } from "@/lib/codingTranscript";
+import { readLastErrorStopFromParts, readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
 import { pendingRequestsFor } from "@/lib/codingBridge";
 import { getHubName } from "@/lib/hubIdentity";
 import { mirrorSessionToConversation } from "@/lib/codeWorkspaceConversations";
@@ -126,7 +126,7 @@ function wire(row: Row): CodingSessionWire {
   });
   // Only a failed or quiet session can hold a kept failure: the newest message is its stopped card (rule 6a: the sentence comes from the stored code).
   // A later run (a retry that worked, or a new message) moves the activity time past the card, so a kept failure never outlives a good turn.
-  const found = row.state === "failed" || row.state === "idle" ? lastErrorStopCode(row.personId, row.id) : null;
+  const found = row.state === "failed" || row.state === "idle" ? readLastErrorStopFromParts(row.personId, row.id, () => ownerOf(row.personId)) : null;
   const kept = found && (row.state === "failed" || row.lastActivityAt <= found.at) ? found : null;
   const blockedReason = row.state === "blocked" ? row.unattendedCycles?.at(-1)?.reason ?? "Stopped after repeated failing test cycles." : null;
   return { ...spec, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: blockedReason ?? (kept ? codingFailureLine(kept.code) : (row.state === "failed" ? codingFailureLine(null) : null)), waiting_reason: waitingReason(row), reviews_waiting: countWaitingReviews(row.personId, row.id) };
@@ -370,7 +370,7 @@ export function settleSessionsAtStartup(): number {
   // CODE-FIX-01: a failed session is settled too: nobody can still be looking at that failure, so it gets a stopped message and goes quiet with its reason kept.
   const failed = db.select().from(codingSessions).where(eq(codingSessions.state, "failed")).all();
   for (const row of failed) {
-    const kept = lastErrorStopCode(row.personId, row.id);
+    const kept = readLastErrorStopFromParts(row.personId, row.id, () => ownerOf(row.personId));
     appendCodingMessage({ sessionId: row.id, personId: row.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code: kept?.code ?? "restarted" }] });
     updateSession(row.id, { state: "idle" });
   }
