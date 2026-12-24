@@ -1155,6 +1155,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/images/collections.ts` | imageCollections, createImageCollection, addPictureToCollection, removePictureFromCollection, reorderImageCollection, renameImageCollection |
 | `backend/src/lib/imaging/backdrop.ts` | compositeOnNeutral, borderLooksKeyed, cutOutBackground |
 | `backend/src/lib/imaging/crop.ts` | cropToFrame |
+| `backend/src/lib/imaging/cutoutCache.ts` | cachedCutout, __resetCutoutCacheForTests |
+| `backend/src/lib/imaging/cutoutTiming.ts` | CUTOUT_DEFAULT_SECONDS, cutoutBucket, recordCutoutMs, cutoutEstimateSeconds, cutoutProgress, beginCutoutProgress |
 | `backend/src/lib/imaging/fill.ts` | planFillCutOff |
 | `backend/src/lib/imaging/fit.ts` | PLACEMENT_ZOOM_MAX, PLACEMENT_POSITION_MIN, PLACEMENT_POSITION_MAX, fitToFrame |
 | `backend/src/lib/imaging/focal.ts` | __setNewsFocalForTests, focalCentre, focalPointOf |

@@ -208,6 +208,42 @@ async function keyedPicture() {
 }
 
 describe("companion look generation jobs", () => {
+  test("the same photo sent twice is cut out by the Stack once, and the second upload still passes through the same checks as the first", async () => {
+    const adult = addPerson("recut-upload-author", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "Recut upload" }, { display_name: "Author", person_id: "recut-upload-author" }); if (!made.ok) throw new Error(made.error);
+    let checks = 0, cutouts = 0;
+    __setAgeCheckRunnerForTests(async (images) => { checks += images.length; return images.map(() => AGE_OK); });
+    __setImageToolsForTests({ state: "idle", phase: null, vision: true, models: { isnet: true, lama: true, esrgan: true }, limits: {}, operations: ["remove_background", "resize"], reason: null } satisfies StackImageToolsStatus);
+    const svg = Buffer.from('<svg width="1024" height="1024"><circle cx="512" cy="512" r="290" fill="blue"/></svg>');
+    const cutPng = await sharp({ create: { width: 1024, height: 1024, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: svg }]).png().toBuffer();
+    __setStackClientForTests({ imageEdit: async () => { cutouts += 1; return { kind: "done", job: "j", item: { b64_json: cutPng.toString("base64"), width: 1024, height: 1024 } }; } } as never);
+    const opaque = new Uint8Array(await sharp({ create: { width: 1024, height: 1024, channels: 3, background: { r: 250, g: 250, b: 10 } } }).composite([{ input: svg }]).png().toBuffer());
+    const firstUpload = await upload(`companions/${made.value.id}/look/upload`, adult, opaque); expect(firstUpload.status).toBe(201);
+    const checksAfterFirst = checks;
+    expect((await upload(`companions/${made.value.id}/look/upload`, adult, opaque)).status).toBe(201);
+    expect(cutouts).toBe(1); expect(checks).toBeGreaterThanOrEqual(checksAfterFirst);
+  });
+  test("the upload progress route shows waiting while the Stack queues the cutout, cutting while it runs, and nothing afterwards", async () => {
+    const adult = addPerson("progress-upload-author", "adult"), other = addPerson("progress-upload-other", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "Progress upload" }, { display_name: "Author", person_id: "progress-upload-author" }); if (!made.ok) throw new Error(made.error);
+    __setAgeCheckRunnerForTests(async (images) => images.map(() => AGE_OK));
+    __setImageToolsForTests({ state: "idle", phase: null, vision: true, models: { isnet: true, lama: true, esrgan: true }, limits: {}, operations: ["remove_background", "resize"], reason: null } satisfies StackImageToolsStatus);
+    let sent = new Uint8Array(0), state = "queued";
+    __setStackClientForTests({ imageEdit: async (form: FormData) => { sent = new Uint8Array(await (form.get("image") as File).arrayBuffer()); return { kind: "running", job: "cut-1" }; }, job: async () => ({ state }), imageEditResult: async () => sent } as never);
+    const path = `companions/${made.value.id}/look/upload-progress`;
+    expect(await (await request(path, adult)).json()).toEqual({ active: false });
+    expect((await request(path, other)).status).toBe(403);
+    const svg = Buffer.from('<svg width="1024" height="1024"><circle cx="512" cy="512" r="300" fill="red"/></svg>');
+    const opaque = new Uint8Array(await sharp({ create: { width: 1024, height: 1024, channels: 3, background: { r: 0, g: 255, b: 0 } } }).composite([{ input: svg }]).png().toBuffer());
+    const pending = upload(`companions/${made.value.id}/look/upload`, adult, opaque);
+    const read = async () => await (await request(path, adult)).json() as { active: boolean; phase?: string; estimate_seconds?: number };
+    let seen = await read(); for (let i = 0; i < 60 && seen.phase !== "waiting"; i++) { await new Promise((resolve) => setTimeout(resolve, 100)); seen = await read(); }
+    expect(seen).toMatchObject({ active: true, phase: "waiting" }); expect(seen.estimate_seconds).toBeGreaterThanOrEqual(1);
+    state = "running";
+    for (let i = 0; i < 60 && seen.phase !== "cutting"; i++) { await new Promise((resolve) => setTimeout(resolve, 100)); seen = await read(); }
+    expect(seen.phase).toBe("cutting");
+    state = "done";
+    expect((await pending).status).toBe(201);
+    expect(await read()).toEqual({ active: false });
+  });
   test("look upload reports clipped edges and look read keeps them per version", async () => {
     const adult = addPerson("clipped-upload-author", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "Clipped upload" }, { display_name: "Author", person_id: "clipped-upload-author" }); if (!made.ok) throw new Error(made.error);
     __setAgeCheckRunnerForTests(async (images) => images.map(() => AGE_OK));

@@ -326,6 +326,38 @@ test("a chosen photo uploads at once, shows a thumbnail and shows on the right a
   expect(button(view, "Generate Character").disabled).toBe(true);
 });
 
+async function uploadPending(progress: unknown) {
+  URL.createObjectURL = () => "blob:photo"; URL.revokeObjectURL = () => undefined;
+  const { view } = open(); await nameIt(view);
+  fireEvent.click(await view.findByRole("radio", { name: "Upload Photo" }));
+  let finish: (value: never) => void = () => undefined;
+  api.uploadCompanionLook = () => new Promise((resolve) => { finish = resolve as never; });
+  api.companionLookUploadProgress = async () => progress as never;
+  api.companionLook = async () => look({ versions: [version("v-1")], rest: null });
+  fireEvent.change(await view.findByLabelText("Photo"), { target: { files: [new File([new Uint8Array([1])], "me.jpeg", { type: "image/jpeg" })] } });
+  return { view, finish: async () => { await act(async () => { finish({ id: "v-1", clipped: [] } as never); }); } };
+}
+
+test("while the photo is cut out the chip says so with the recent time for its size", async () => {
+  const { view, finish } = await uploadPending({ active: true, phase: "cutting", estimate_seconds: 12 });
+  expect(await view.findByText("Cutting out your picture, about 12 s")).toBeTruthy();
+  await finish();
+});
+
+test("a cutout the computer has queued says it is waiting for the computer", async () => {
+  const { view, finish } = await uploadPending({ active: true, phase: "waiting", estimate_seconds: 12 });
+  expect(await view.findByText("Waiting for the computer, then cutting out your picture")).toBeTruthy();
+  await finish();
+});
+
+test("an empty progress reply keeps the plain Checking chip", async () => {
+  const { view, finish } = await uploadPending({});
+  expect(await view.findByText("Checking your photo...")).toBeTruthy();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(view.queryByText(/Cutting out your picture/)).toBeNull();
+  await finish();
+});
+
 test("a kept photo shows at once with a Checking chip, Approve stays off until the check passes, and a cut-off kept photo is never filled in by itself", async () => {
   URL.createObjectURL = () => "blob:photo"; URL.revokeObjectURL = () => undefined;
   const { view } = open(); await nameIt(view);

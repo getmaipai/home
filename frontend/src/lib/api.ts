@@ -521,6 +521,8 @@ export interface CompanionEditable {
 }
 /** MAKER-D/D2: one stage of a talking-character job, in the order it runs. */
 export type CompanionPackStageName = "instant" | "talking" | "source" | "clips" | "track" | "shapes" | "emotion" | "assemble" | "validate" | "install";
+/** What a photo upload is doing now: cutting the picture out, or waiting for the computer to catch up; `estimate_seconds` is the recent time for a picture this size. */
+export type CompanionUploadProgress = { active: false } | { active: true; phase: "cutting" | "waiting"; estimate_seconds: number };
 export type CompanionPackChip = { id: "idle" | "talking" | "improving"; state: "pending" | "working" | "ready" | "failed" | "unavailable"; viewable: boolean; progress: number | null; why: string | null; detail: string | null; cue: "mouth" | "nod" | "pulse" | null; /** The typed reason a failed talking stage gives (no_face, busy, memory, gate, timeout, no_voice, failed). */ code?: string | null };
 export type CompanionPackState = { key: "idle" | "thinking" | "listening" | "speaking" | "happy" | "surprised"; label: string; status: "ready" | "making" | "failed" | "not-made"; source: "procedural" | "video" };
 export type CompanionPackJob = {
@@ -2184,6 +2186,7 @@ export const api = {
     if (!id || !version || extra.length) throw new Error("Companion portrait key must contain an id and version. Use the saved id/version key.");
     return `/api/companions/portraits/${encodeURIComponent(id)}/${encodeURIComponent(version)}`;
   },
+  companionLookUploadProgress: (id: string) => request<CompanionUploadProgress>(`/api/companions/${encodeURIComponent(id)}/look/upload-progress`),
   uploadCompanionLook: (id: string, form: FormData) => request<{ id: string; clipped?: string[] }>(`/api/companions/${encodeURIComponent(id)}/look/upload`, { method: "POST", body: form }),
   setCompanionLookRest: (id: string, version_id: string) => request<{ rest: string; sheet_reset: boolean }>(`/api/companions/${encodeURIComponent(id)}/look/rest`, { method: "PUT", body: JSON.stringify({ version_id }) }),
   deleteCompanionLookVersion: (id: string, versionId: string) => request<void>(`/api/companions/${encodeURIComponent(id)}/look/${encodeURIComponent(versionId)}`, { method: "DELETE" }),

@@ -37,4 +37,17 @@ describe("runImageTool", () => {
     install({ imageEdit: async () => ({ kind: "running", job: "j" }), job: async () => ({ state: "cancelled" }) });
     await expect(runImageTool("remove_background", png, { mediaType: "image/png", pollEveryMs: 0 })).rejects.toThrow("The background removal was cancelled.");
   });
+  test("tells the caller when the Stack holds the job in its queue and when it runs, and splits the time", async () => {
+    const states = ["queued", "queued", "running", "done"], phases: string[] = [];
+    install({ imageEdit: async () => ({ kind: "running", job: "j" }), job: async () => ({ state: states.shift() }), imageEditResult: async () => png });
+    const result = await runImageTool("remove_background", png, { mediaType: "image/png", pollEveryMs: 5, onPhase: (phase) => phases.push(phase) });
+    expect(phases).toEqual(["waiting", "waiting", "working", "working"]);
+    expect(result.timing?.queuedMs).toBeGreaterThan(0); expect(result.timing?.runningMs).toBeGreaterThan(0);
+    expect(result.timing!.totalMs).toBeGreaterThanOrEqual(result.timing!.queuedMs + result.timing!.runningMs);
+  });
+  test("a quick answer from the Stack has no queue time", async () => {
+    install({ imageEdit: async () => ({ kind: "done", job: "j", item: { b64_json: Buffer.from(png).toString("base64"), width: 2, height: 3, ms: 900 } }) });
+    const result = await runImageTool("remove_background", png, { mediaType: "image/png" });
+    expect(result.ms).toBe(900); expect(result.timing?.queuedMs).toBe(0);
+  });
 });

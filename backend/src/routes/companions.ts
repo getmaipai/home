@@ -39,6 +39,8 @@ import { cutTalkCrop } from "@/lib/companionTalkMaker";
 import { cancelTalkJob, publicTalkJob, startCompanionTalk, talkJobBusy } from "@/lib/companionTalkJobs";
 import { join } from "node:path";
 import { removeBackground, upscale } from "@/lib/imaging/tools";
+import { beginCutoutProgress, cutoutProgress } from "@/lib/imaging/cutoutTiming";
+import { cachedCutout } from "@/lib/imaging/cutoutCache";
 import media from "@maipai/spec/vocab/companion-media.json";
 import { readStates, addTake, deleteTake, setMotion, takePath, bestTake, finishTake, companionStateJob, companionHasFinishingJob, deleteStates, clearApprovedStates, saveStates, swapInAnimation, creatorStateRows, legacyStateRows, keyframePath, keyframeMetaPath, readKeyframeMeta, writeKeyframe, removeKeyframe } from "@/lib/companionStates";
 import { householdCompanionFolder, householdCompanionReadFolder, setHouseholdCompanionAnimation, listHouseholdCompanionIds } from "@/lib/householdCompanions";
@@ -919,6 +921,10 @@ companionsRoutes.openapi(portraitRoute, async (c) => {
 const uploadRoute = createRoute({ method: "post", path: "/{id}/look/upload", tags: ["Companions"], summary: "Add a look picture by upload", middleware: [requireAuth] as const,
   request: { params: lookIdParam, body: { content: { "multipart/form-data": { schema: z.object({ image: z.any() }) } } } },
   responses: { 201: { content: { "application/json": { schema: z.object({ id: z.string(), clipped: z.array(z.string()) }) } }, description: "Picture added." }, ...errorResponses({ 400: "Picture or required confirmations are invalid", 401: "Not signed in", 403: "Only the author or an admin can change this companion's pictures", 404: "No household companion", 413: "Picture exceeds the upload size limit", 422: "The picture did not pass the age check", 503: "Background removal is unavailable" }) } });
+const uploadProgressRoute = createRoute({ method: "get", path: "/{id}/look/upload-progress", tags: ["Companions"], summary: "Read what the picture upload is doing now (cutting out the picture, or waiting for the computer) and about how long it takes", middleware: [requireAuth] as const,
+  request: { params: lookIdParam },
+  responses: { 200: { content: { "application/json": { schema: z.union([z.object({ active: z.literal(false) }), z.object({ active: z.literal(true), phase: z.enum(["cutting", "waiting"]), estimate_seconds: z.number().int().min(1) })]) } }, description: "The upload's current phase." }, ...errorResponses({ 401: "Not signed in", 403: "Only the author or an admin can change this companion's pictures" }) } });
+companionsRoutes.openapi(uploadProgressRoute, (c) => { const { id } = c.req.valid("param"), denied = lookAccess(c.get("person"), id); if (denied) return refuseWith(c, denied); return c.json(cutoutProgress(id), 200); });
 companionsRoutes.openapi(uploadRoute, async (c) => {
   const { id } = c.req.valid("param"), denied = lookAccess(c.get("person"), id); if (denied) return refuseWith(c, denied);
   let kept: Uint8Array | null = null;
@@ -932,10 +938,14 @@ companionsRoutes.openapi(uploadRoute, async (c) => {
     // The check of the bytes as sent does not read the cutout, so it runs beside it. Both verdicts are still needed before anything is kept, in the same order as before.
     const sentCheck = checkCompanionPictureRetrying(id, person, [{ label: "That picture", bytes }]);
     sentCheck.catch(() => undefined);
-    let prepared: Awaited<ReturnType<typeof preparePicture>>;
+    // The page asks the progress route while this one request runs, so the line it shows is the real phase and the real recent time of a picture this size.
+    const meta = await sharp(bytes, { limitInputPixels: 40_000_000 }).metadata(), run = beginCutoutProgress(id, Math.max(meta.width ?? 0, meta.height ?? 0));
+    let prepared: Awaited<ReturnType<typeof preparePicture>>, askedStack = false;
     try {
-      prepared = await preparePicture(bytes, { ...imagingTargets.portrait, removeBackground: (image) => removeBackground(person, image), upscale: (image) => upscale(person, image) });
+      prepared = await preparePicture(bytes, { ...imagingTargets.portrait, removeBackground: (image) => cachedCutout(person.id, image, () => { askedStack = true; return removeBackground(person, image, (phase) => run.phase(phase === "waiting" ? "waiting" : "cutting")); }), upscale: (image) => upscale(person, image) });
+      run.end(askedStack && prepared.steps.includes("remove_background"));
     } catch (cutoutError) {
+      run.end(false);
       const early = await sentCheck.catch(() => null); // a refusal of the picture as sent outranks a cutout that could not be made
       if (early && !early.ok) return c.json({ error: early.reasons.join(" ") }, 422);
       throw cutoutError;

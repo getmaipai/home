@@ -10,13 +10,13 @@ import { PromptBar } from "@maipai/ui/src/elements/prompt-bar";
 import { ComposerChipPopover, type ComposerChipData } from "@maipai/ui/src/elements/composer-parts";
 import { GenerationStage } from "@maipai/ui/src/elements/generation-stage";
 import { Progress } from "@maipai/ui/src/primitives/Progress";
-import { Chip } from "@maipai/ui/src/primitives/Chip";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api, ApiError, type CompanionLook, type CompanionLookJob } from "@/lib/api";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { useFillCutOff } from "@/lib/imaging/useFillCutOff";
 import { flowErrorText } from "@/shell/pages/companionFlow/errors";
 import { DraggablePicture } from "@/shell/pages/companionFlow/DraggablePicture";
+import { uploadProgressLine } from "@/shell/pages/companionFlow/uploadProgressLine";
 import { DEFAULT_FRAME, type PictureFrame } from "@/shell/pages/companionFlow/PreviewControls";
 import { MAKING_BACK_LINE, useMakingAvailability, useMakingRecovery } from "@/apps/chat/useMakingAvailability";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
@@ -83,6 +83,16 @@ export function CreateCharacterStep({ creating, companionId, initialName, onDraf
   const placeLocked = generating || (busy && busyKind !== "prepare");
   const makingCharacter = generating || busyKind === "generate" || busyKind === "complete";
   const preparingPhoto = busyKind === "upload";
+  // The upload is one request; Home says which phase it is in (cutting, or waiting for the computer) and how long a picture this size usually takes.
+  const uploadProgress = useQuery({ queryKey: ["companions", draftId ?? "none", "upload-progress"], queryFn: () => api.companionLookUploadProgress(draftId!), enabled: preparingPhoto && draftId !== null, refetchInterval: 1500, retry: false, gcTime: 0 });
+  const [uploadElapsed, setUploadElapsed] = useState(0);
+  useEffect(() => {
+    if (!preparingPhoto) return;
+    const started = Date.now(); setUploadElapsed(0);
+    const timer = setInterval(() => setUploadElapsed((Date.now() - started) / 1000), 1000);
+    return () => clearInterval(timer);
+  }, [preparingPhoto]);
+  const uploadLine = preparingPhoto ? uploadProgressLine(uploadProgress.data, uploadElapsed) : null;
 
   useEffect(() => { onDraft({ id: draftId, pictures: look?.versions.length ?? 0, name: draftName }); }, [draftId, look?.versions.length, draftName, onDraft]);
   // Reopening an existing companion starts from its current picture.
@@ -306,8 +316,9 @@ export function CreateCharacterStep({ creating, companionId, initialName, onDraf
           {generating ? <div className="absolute inset-x-4 bottom-4 flex flex-col gap-2 rounded-2xl bg-background/90 p-3">
             <p className="text-center text-sm text-foreground">{job?.label ?? i18n._({ id: "Making your character", message: "Making your character" })}</p>
             <Progress mode="determinate" value={job?.percent ?? 0} label={job?.label ?? i18n._({ id: "Making your character", message: "Making your character" })} />
-          </div> : preparingPhoto ? <div className="absolute inset-x-4 bottom-4 flex items-center justify-center">
-            <Chip tone="outline">{i18n._({ id: "Checking your photo...", message: "Checking your photo..." })}</Chip>
+          </div> : preparingPhoto ? <div className="absolute inset-x-4 bottom-4 flex items-center justify-center gap-2 rounded-2xl bg-background/90 p-3">
+            <Progress mode="spinner" />
+            <p role="status" className="text-body text-foreground">{uploadLine ?? i18n._({ id: "Checking your photo...", message: "Checking your photo..." })}</p>
           </div> : busyKind === "complete" ? <div className="absolute inset-x-4 bottom-4 flex items-center justify-center gap-2 rounded-2xl bg-background/90 p-3">
             <Progress mode="spinner" label={i18n._({ id: "Filling in the parts that were cut off", message: "Filling in the parts that were cut off" })} />
             <p className="text-sm text-foreground">{i18n._({ id: "Filling in the parts that were cut off. This can take a minute.", message: "Filling in the parts that were cut off. This can take a minute." })}</p>

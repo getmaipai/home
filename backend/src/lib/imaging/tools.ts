@@ -5,8 +5,10 @@ import { getStackClient } from "@/lib/stackEngine";
 import { StackError } from "@/lib/stack/errors";
 
 const BUSY = "The picture tools are busy with another request. Try again in a moment.";
-export interface ImageToolResult { png: Uint8Array; width: number; height: number; engine: string; model: string; ms: number }
-export interface ImageToolOptions { mediaType?: string; extra?: Record<string, string>; signal?: AbortSignal; timeoutMs?: number; pollEveryMs?: number; pollTimeoutMs?: number }
+/** Where one Stack picture call spent its time: the submit (the Stack answers a quick one itself), waiting in its queue, running, and fetching the result. */
+export interface ImageToolTiming { submitMs: number; queuedMs: number; runningMs: number; fetchMs: number; totalMs: number }
+export interface ImageToolResult { png: Uint8Array; width: number; height: number; engine: string; model: string; ms: number; timing?: ImageToolTiming }
+export interface ImageToolOptions { mediaType?: string; extra?: Record<string, string>; signal?: AbortSignal; timeoutMs?: number; pollEveryMs?: number; pollTimeoutMs?: number; onPhase?: (phase: "waiting" | "working") => void }
 export type ImageToolParams = { scale?: number | string; width?: number | string; height?: number | string; factor?: number | string; mask?: Uint8Array };
 export type ImageToolSubmission = { kind: "done"; png: Uint8Array; item: { width: number; height: number; engine?: string; model?: string; ms?: number } } | { kind: "job"; job: string };
 export async function submitImageTool(operation: string, bytes: Uint8Array, params: ImageToolParams = {}, options: { signal?: AbortSignal; timeoutMs?: number; mediaType?: string } = {}): Promise<ImageToolSubmission> {
@@ -32,18 +34,22 @@ function toolMissing(operation: string): string {
 
 export async function runImageTool(operation: string, bytes: Uint8Array, options: ImageToolOptions = {}): Promise<ImageToolResult> {
   try {
-    const params = options.extra as ImageToolParams | undefined;
+    const params = options.extra as ImageToolParams | undefined, started = Date.now();
     const reply = await submitImageTool(operation, bytes, params, { mediaType: options.mediaType, signal: options.signal, timeoutMs: options.timeoutMs });
-    if (reply.kind === "done") return { png: reply.png, width: reply.item.width, height: reply.item.height, engine: reply.item.engine ?? operation, model: reply.item.model ?? operation, ms: reply.item.ms ?? 0 };
+    const submitMs = Date.now() - started;
+    if (reply.kind === "done") return { png: reply.png, width: reply.item.width, height: reply.item.height, engine: reply.item.engine ?? operation, model: reply.item.model ?? operation, ms: reply.item.ms ?? 0, timing: { submitMs, queuedMs: 0, runningMs: 0, fetchMs: 0, totalMs: submitMs } };
     const deadline = Date.now() + (options.pollTimeoutMs ?? 60_000);
+    let queuedMs = 0, runningMs = 0, last = Date.now();
     while (Date.now() < deadline) {
       await pause(options.pollEveryMs ?? 500);
       const job = await getStackClient().job(reply.job, { signal: options.signal });
+      const now = Date.now(), waited = now - last; last = now;
+      if (job.state === "queued" || job.state === "paused" || job.state === "stalled") { queuedMs += waited; options.onPhase?.("waiting"); } else { runningMs += waited; options.onPhase?.("working"); }
       if (job.state === "failed") throw new Error(job.reason ?? (operation === "remove_background" ? "The background remover could not finish. Try another picture." : BUSY));
       if (job.state === "cancelled") throw new Error(operation === "remove_background" ? "The background removal was cancelled. Add the picture again to retry." : "The picture edit was cancelled.");
       if (job.state === "done") {
-        const png = await fetchImageToolResult(reply.job, { signal: options.signal });
-        return { png, width: 0, height: 0, engine: operation, model: operation, ms: 0 };
+        const fetchStart = Date.now(), png = await fetchImageToolResult(reply.job, { signal: options.signal }), fetchMs = Date.now() - fetchStart;
+        return { png, width: 0, height: 0, engine: operation, model: operation, ms: 0, timing: { submitMs, queuedMs, runningMs, fetchMs, totalMs: Date.now() - started } };
       }
     }
     throw new Error(operation === "remove_background" ? "The background remover took too long. Try a smaller picture." : BUSY);
@@ -55,16 +61,20 @@ export async function runImageTool(operation: string, bytes: Uint8Array, options
   }
 }
 
-export async function removeBackground(actor: PersonRow, bytes: Uint8Array): Promise<Uint8Array> {
+export async function removeBackground(actor: PersonRow, bytes: Uint8Array, onPhase?: (phase: "waiting" | "working") => void): Promise<Uint8Array> {
   const status = await editToolsStatus(actor);
   if (!status.tools.remove_background.enabled) {
     const reason = status.tools.remove_background.reason ?? status.note ?? toolMissing("remove_background");
     throw new Error(/background remover.*isn't installed/i.test(reason) ? toolMissing("remove_background") : reason);
   }
-  return (await runImageTool("remove_background", bytes, { timeoutMs: 2500 })).png;
+  const result = await runImageTool("remove_background", bytes, { timeoutMs: 2500, onPhase });
+  if (result.timing) console.info(`[perf] cutout ${bytes.length} bytes: submit ${result.timing.submitMs} ms, queued ${result.timing.queuedMs} ms, running ${result.timing.runningMs} ms, fetch ${result.timing.fetchMs} ms, stack compute ${result.ms} ms, total ${result.timing.totalMs} ms`);
+  return result.png;
 }
 export async function upscale(actor: PersonRow, bytes: Uint8Array, extra: Record<string, string> = {}): Promise<Uint8Array> {
   const status = await editToolsStatus(actor);
   if (!status.tools.resize.enabled) throw new Error(status.tools.resize.reason ?? toolMissing("upscale"));
-  return (await runImageTool("upscale", bytes, { extra: { scale: "2", ...extra } })).png;
+  const result = await runImageTool("upscale", bytes, { extra: { scale: "2", ...extra } });
+  if (result.timing) console.info(`[perf] upscale ${bytes.length} bytes: submit ${result.timing.submitMs} ms, queued ${result.timing.queuedMs} ms, running ${result.timing.runningMs} ms, fetch ${result.timing.fetchMs} ms, stack compute ${result.ms} ms, total ${result.timing.totalMs} ms`);
+  return result.png;
 }
