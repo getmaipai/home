@@ -1,0 +1,112 @@
+import sharp from "sharp";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { findFfmpeg } from "@/lib/ffmpegPath";
+import type { Rig } from "./types";
+
+/**
+ * COMP-22 step 3: the idle clip made by code. One displacement warp per frame (breathing, a small head bob and tilt about the neck, a slight sway)
+ * and one blink. Every motion makes a whole number of cycles in the loop, so the frame after the last one is the first one exactly and the loop has no seam.
+ */
+
+export interface IdleOptions { seconds?: number; fps?: number; /** The longest side of the rendered frames; a bigger cutout is scaled down (speed). */ maxSide?: number }
+export interface IdleRenderer { width: number; height: number; fps: number; seconds: number; frames: number; frameAt(t: number): Buffer; /** Frame time of the blink's start and length, in seconds. */ blink: { start: number; length: number } }
+
+const even = (v: number): number => Math.max(2, Math.round(v / 2) * 2);
+const smooth = (v: number): number => { const c = v < 0 ? 0 : v > 1 ? 1 : v; return c * c * (3 - 2 * c); };
+/** Idle motion amounts at a phone-size frame of 640 px high; scaled to the frame. */
+const BREATH_RISE_PX = 1.4, BREATH_WIDEN = 0.014, BOB_PX = 1.6, TILT_DEG = 1.1, SWAY_PX = 1.2, BLINK_S = 0.21;
+const LID_SHADE = 0.78;
+
+export async function createIdleRenderer(rig: Rig, opts: IdleOptions = {}): Promise<IdleRenderer> {
+  const seconds = opts.seconds ?? 3, fps = opts.fps ?? 24, maxSide = opts.maxSide ?? 640, W0 = rig.frame.w, H0 = rig.frame.h;
+  const sc = Math.min(1, maxSide / Math.max(W0, H0)), W = sc < 1 ? even(W0 * sc) : even(W0), H = sc < 1 ? even(H0 * sc) : even(H0), sx = W / W0, sy = H / H0, k = H / 640;
+  const { data } = await sharp(rig.cutout).ensureAlpha().resize(W, H, { fit: "fill" }).raw().toBuffer({ resolveWithObject: true });
+  const src = new Float32Array(W * H * 4); // premultiplied, 0..255
+  for (let i = 0; i < W * H; i++) { const a = data[i * 4 + 3]! / 255; src[i * 4] = data[i * 4]! * a; src[i * 4 + 1] = data[i * 4 + 1]! * a; src[i * 4 + 2] = data[i * 4 + 2]! * a; src[i * 4 + 3] = data[i * 4 + 3]!; }
+  let feet = 0, left = W, right = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (data[(y * W + x) * 4 + 3]! > 40) { if (y > feet) feet = y; if (x < left) left = x; if (x > right) right = x; }
+  const neck = rig.neckY * sy, faceH = rig.faceHeight * sy, band = faceH * 0.22, bodyTop = neck, bodyBot = feet > neck + 4 ? feet : H, cx = (rig.mouth.box.x + rig.mouth.box.w / 2) * sx;
+  const wHead = new Float32Array(H), wChest = new Float32Array(H), wUp = new Float32Array(H), mid = bodyTop + (bodyBot - bodyTop) * 0.3;
+  for (let y = 0; y < H; y++) {
+    wHead[y] = smooth((neck + band - y) / (2 * band));
+    wChest[y] = y < bodyTop ? 0 : Math.exp(-(((y - mid) / ((bodyBot - bodyTop) * 0.22)) ** 2));
+    wUp[y] = smooth((bodyBot - y) / ((bodyBot - bodyTop) * 0.75));
+  }
+  const cyc = (per: number): number => Math.max(1, Math.round(seconds / per)); // whole cycles in the loop
+  const blinkStart = seconds >= 2.2 ? 0.63 * seconds : 0.4 * seconds;
+
+  // each eye: its output-pixel list (with the row inside the eye) and the lid color read from the skin around it
+  interface EyeBlink { idx: Int32Array; row: Float32Array; top: number; height: number; lid: [number, number, number] }
+  const blinks: EyeBlink[] = rig.eyes.map((eye) => {
+    const idx: number[] = [], rows: number[] = []; let top = H, bot = 0, x0 = W, x1 = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const mx = Math.min(W0 - 1, Math.floor(x / sx)), my = Math.min(H0 - 1, Math.floor(y / sy)); if (eye.mask[my * W0 + mx]) { idx.push(y * W + x); rows.push(y); if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; } }
+    if (!idx.length) return { idx: new Int32Array(0), row: new Float32Array(0), top: 0, height: 1, lid: [128, 128, 128] };
+    const pad = Math.max(3, Math.round((bot - top) * 0.6)), inside = new Set(idx), rr: number[][] = [[], [], []];
+    for (let y = Math.max(0, top - pad); y <= Math.min(H - 1, bot + pad); y++) for (let x = Math.max(0, x0 - pad); x <= Math.min(W - 1, x1 + pad); x++) { const i = y * W + x; if (inside.has(i) || data[i * 4 + 3]! < 200) continue; for (let c = 0; c < 3; c++) rr[c]!.push(data[i * 4 + c]!); }
+    const med = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)]! : 128; };
+    return { idx: Int32Array.from(idx), row: Float32Array.from(rows), top, height: bot - top + 1, lid: [med(rr[0]!) * LID_SHADE, med(rr[1]!) * LID_SHADE, med(rr[2]!) * LID_SHADE] };
+  });
+  const closure = (t: number): number => { const d = (((t % seconds) + seconds) % seconds) - blinkStart; return d >= 0 && d < BLINK_S ? Math.sin((Math.PI * d) / BLINK_S) ** 0.6 : 0; };
+  const sourceAt = (c: number): Float32Array => {
+    if (c <= 0.001) return src;
+    const out = Float32Array.from(src);
+    for (const e of blinks) for (let j = 0; j < e.idx.length; j++) {
+      const f = Math.min(1, Math.max(0, c * e.height - (e.row[j]! - e.top))); if (f <= 0) continue;
+      const o = e.idx[j]! * 4, a = out[o + 3]! / 255;
+      for (let ch = 0; ch < 3; ch++) out[o + ch] = out[o + ch]! * (1 - f) + e.lid[ch]! * a * f;
+    }
+    return out;
+  };
+
+  const TAU = Math.PI * 2, nB = cyc(1.5), nBob = cyc(1.5), nTilt = cyc(3), nSway = cyc(3);
+  function frameAt(t: number): Buffer {
+    const breath = 0.5 - 0.5 * Math.cos((TAU * nB * t) / seconds), bob = BOB_PX * k * Math.sin((TAU * nBob * t) / seconds + 1), theta = ((TILT_DEG * Math.PI) / 180) * Math.sin((TAU * nTilt * t) / seconds + 0.3), sway = SWAY_PX * k * Math.sin((TAU * nSway * t) / seconds + 2);
+    const cosT = Math.cos(theta), sinT = Math.sin(theta), rise = BREATH_RISE_PX * k * breath, widen = BREATH_WIDEN * breath;
+    const from = sourceAt(closure(t)), out = Buffer.alloc(W * H * 4);
+    for (let y = 0; y < H; y++) {
+      const wh = wHead[y]!, wc = wChest[y]!, wu = wUp[y]!, dyRow = y - neck;
+      for (let x = 0; x < W; x++) {
+        const vx = x - cx, vy = dyRow;
+        let dx = wh * ((cosT * vx - sinT * vy) - vx) + sway * wu + vx * widen * wc, dy = wh * ((sinT * vx + cosT * vy) - vy + bob) - rise * wu;
+        const fx = Math.min(W - 1.001, Math.max(0, x - dx)), fy = Math.min(H - 1.001, Math.max(0, y - dy)), ix = Math.floor(fx), iy = Math.floor(fy), ax = fx - ix, ay = fy - iy;
+        const o00 = (iy * W + ix) * 4, o10 = o00 + 4, o01 = o00 + W * 4, o11 = o01 + 4, w00 = (1 - ax) * (1 - ay), w10 = ax * (1 - ay), w01 = (1 - ax) * ay, w11 = ax * ay;
+        const a = from[o00 + 3]! * w00 + from[o10 + 3]! * w10 + from[o01 + 3]! * w01 + from[o11 + 3]! * w11, o = (y * W + x) * 4;
+        if (a < 0.5) continue; // transparent: stays 0,0,0,0
+        for (let c = 0; c < 3; c++) { const v = (from[o00 + c]! * w00 + from[o10 + c]! * w10 + from[o01 + c]! * w01 + from[o11 + c]! * w11) * 255 / a; out[o + c] = v > 255 ? 255 : v < 0 ? 0 : Math.round(v); }
+        out[o + 3] = Math.round(a);
+      }
+    }
+    return out;
+  }
+  return { width: W, height: H, fps, seconds, frames: Math.round(seconds * fps), frameAt, blink: { start: blinkStart, length: BLINK_S } };
+}
+
+/** The idle loop's frames, straight RGBA, `seconds * fps` of them (frame N would equal frame 0). */
+export async function* renderIdleFrames(rig: Rig, opts: IdleOptions = {}): AsyncGenerator<Buffer> {
+  const r = await createIdleRenderer(rig, opts);
+  for (let i = 0; i < r.frames; i++) yield r.frameAt(i / r.fps);
+}
+
+export interface EncodeOptions { width: number; height: number; fps?: number }
+
+/** Frames to the pack's stacked-alpha clip: premultiplied color on top, the alpha as grey underneath, H.264 yuv420p (what StackedAlphaVideo reads). */
+export async function encodeStackedAlpha(frames: AsyncIterable<Buffer> | Iterable<Buffer>, opts: EncodeOptions): Promise<Buffer> {
+  const { width, height } = opts, fps = opts.fps ?? 24, ff = findFfmpeg();
+  if (!ff) throw new Error("ffmpeg is not installed, so the preview clip cannot be made. Install the Audio and video tools in the Stack, then try again.");
+  if (width % 2 || height % 2) throw new Error(`the clip size ${width}x${height} must be even`);
+  const dir = mkdtempSync(join(tmpdir(), "maipai-rig-")), out = join(dir, "idle.mp4");
+  try {
+    const proc = Bun.spawn([ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", `${width}x${height * 2}`, "-r", String(fps), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], { stdin: "pipe", stdout: "ignore", stderr: "pipe" });
+    const stack = Buffer.alloc(width * height * 2 * 3);
+    for await (const f of frames as AsyncIterable<Buffer>) {
+      if (f.length !== width * height * 4) throw new Error("a frame is not the clip size");
+      for (let i = 0; i < width * height; i++) { const a = f[i * 4 + 3]! / 255, o = i * 3, p = (width * height + i) * 3; stack[o] = Math.round(f[i * 4]! * a); stack[o + 1] = Math.round(f[i * 4 + 1]! * a); stack[o + 2] = Math.round(f[i * 4 + 2]! * a); stack[p] = stack[p + 1] = stack[p + 2] = f[i * 4 + 3]!; }
+      proc.stdin.write(stack); 
+    }
+    await proc.stdin.end();
+    const code = await proc.exited;
+    if (code !== 0) throw new Error(`the clip encoder stopped (${(await new Response(proc.stderr).text()).trim().slice(0, 200)}). Try again.`);
+    return readFileSync(out);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}

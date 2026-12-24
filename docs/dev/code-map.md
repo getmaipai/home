@@ -870,6 +870,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionPortrait.ts` | portraitPath, readRetainedPortrait, retainCompanionPortrait, voiceVersion, companionVoiceVersion |
 | `backend/src/lib/companionProceduralMouths.ts` | mouthStrategyFor, PACK_NOTE_DRAWN_MOUTH, PACK_NOTE_DRAWN_MOUTH_STYLISED, MOUTH_SET_REFUSED, DRAWN_LETTERS, readMouth |
 | `backend/src/lib/companionPromptPack.ts` | picturePromptPack, clipPromptPack |
+| `backend/src/lib/companionRig/autoInputs.ts` | AUTO_NO_FACE_LINE, AUTO_AMBIGUOUS_LINE, AUTO_UNAVAILABLE_LINE, AUTO_BAD_PICTURE_LINE, landmarksFromOps, visionFromRole |
+| `backend/src/lib/companionRig/idle.ts` | createIdleRenderer, encodeStackedAlpha |
+| `backend/src/lib/companionRig/rig.ts` | fitMouthCurve, cutoutRaw, buildRig |
+| `backend/src/lib/companionRig/shapes.ts` | drawMouthShapes |
+| `backend/src/lib/companionRig/visemes.ts` | letterForPhone, visemesFromTimings, visemesFromAudio, visemesFor |
 | `backend/src/lib/companionSpeechStyle.ts` | speechStyleForCompanion |
 | `backend/src/lib/companionStandingWork.ts` | companionStandingWork |
 | `backend/src/lib/companionStates.ts` | TAKE_LIMIT_LINE, CLIP_MISSING_LINE, FINISH_POLL_MS, MEDIA_ROOT_REMOTE_LINE, keyframePath, keyframeMetaPath |

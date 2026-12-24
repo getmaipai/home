@@ -1,0 +1,139 @@
+import { describe, expect, test } from "bun:test";
+import sharp from "sharp";
+import { AUTO_AMBIGUOUS_LINE, AUTO_NO_FACE_LINE, findMouthAndEyes, findMouthAndEyesWaiting, type AutoInputDeps } from "./autoInputs";
+
+// A drawn frog-like character on a transparent background: green head, two white eyes with dark pupils, a dark curved mouth.
+const W = 400, H = 400;
+const FROG = { eyeL: { cx: 140, cy: 130, r: 38 }, eyeR: { cx: 260, cy: 130, r: 38 }, mouth: { x: 110, y: 255, w: 180, h: 14 } };
+async function frog(opts: { eyes?: boolean; mouth?: boolean } = {}): Promise<Buffer> {
+  const eyes = opts.eyes !== false, mouth = opts.mouth !== false;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+    <ellipse cx="200" cy="200" rx="170" ry="150" fill="#4caf50"/>
+    ${eyes ? `<circle cx="${FROG.eyeL.cx}" cy="${FROG.eyeL.cy}" r="${FROG.eyeL.r}" fill="#fafafa"/><circle cx="${FROG.eyeR.cx}" cy="${FROG.eyeR.cy}" r="${FROG.eyeR.r}" fill="#fafafa"/>
+    <circle cx="${FROG.eyeL.cx}" cy="${FROG.eyeL.cy + 4}" r="12" fill="#101010"/><circle cx="${FROG.eyeR.cx}" cy="${FROG.eyeR.cy + 4}" r="12" fill="#101010"/>` : ""}
+    ${mouth ? `<rect x="${FROG.mouth.x}" y="${FROG.mouth.y}" width="${FROG.mouth.w}" height="${FROG.mouth.h}" rx="7" fill="#1a0a0a"/>` : ""}
+  </svg>`;
+  return sharp(Buffer.from(svg)).png().toBuffer();
+}
+const mid = (b: { x: number; y: number; w: number; h: number }) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+const centre = (pts: { x: number; y: number }[]) => ({ x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length });
+
+describe("findMouthAndEyes: classical analysis on a drawn frog", () => {
+  test("finds both eyes and the mouth with no model", async () => {
+    const t0 = performance.now();
+    const r = await findMouthAndEyes(await frog(), "stylised", { onVisionDown: "classical" });
+    const ms = performance.now() - t0;
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.source).toBe("classical");
+    expect(r.eyes.length).toBe(2);
+    const [l, rt] = [centre(r.eyes[0]!), centre(r.eyes[1]!)];
+    expect(Math.abs(l.x - FROG.eyeL.cx)).toBeLessThan(10); expect(Math.abs(l.y - FROG.eyeL.cy)).toBeLessThan(10);
+    expect(Math.abs(rt.x - FROG.eyeR.cx)).toBeLessThan(10);
+    const m = mid(r.mouthBox);
+    expect(Math.abs(m.x - (FROG.mouth.x + FROG.mouth.w / 2))).toBeLessThan(12); expect(Math.abs(m.y - (FROG.mouth.y + FROG.mouth.h / 2))).toBeLessThan(12);
+    expect(r.mouthBox.w).toBeGreaterThan(FROG.mouth.w * 0.8); expect(r.mouthBox.w).toBeLessThan(FROG.mouth.w * 1.3);
+    expect(r.confidence).toBeGreaterThan(0.5);
+    expect(ms).toBeLessThan(500);
+  });
+  test("no eyes: reports no_face and says what to do", async () => {
+    const r = await findMouthAndEyes(await frog({ eyes: false }), "stylised", { onVisionDown: "classical" });
+    expect(r.ok).toBe(false); if (r.ok) return;
+    expect(r.code).toBe("no_face"); expect(r.reason).toBe(AUTO_NO_FACE_LINE); expect(r.transient).toBe(false);
+  });
+  test("eyes but no mouth: no_face, not a guessed box", async () => {
+    const r = await findMouthAndEyes(await frog({ mouth: false }), "stylised", { onVisionDown: "classical" });
+    expect(r.ok).toBe(false); if (!r.ok) expect(["no_face", "ambiguous"]).toContain(r.code);
+  });
+  test("an unreadable cutout is bad_picture", async () => {
+    const r = await findMouthAndEyes(Buffer.from("not a picture"), "stylised");
+    expect(r.ok).toBe(false); if (!r.ok) expect(r.code).toBe("bad_picture");
+  });
+  test("a fully transparent cutout is bad_picture", async () => {
+    const empty = await sharp({ create: { width: 64, height: 64, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer();
+    const r = await findMouthAndEyes(empty, "stylised");
+    expect(r.ok).toBe(false); if (!r.ok) expect(r.code).toBe("bad_picture");
+  });
+});
+
+describe("findMouthAndEyes: vision box for drawn art", () => {
+  const good = JSON.stringify({ face_found: true, mouth: { x: 0.275, y: 0.636, w: 0.45, h: 0.04 }, eyes: [{ cx: 0.35, cy: 0.325, rx: 0.095, ry: 0.095 }, { cx: 0.65, cy: 0.325, rx: 0.095, ry: 0.095 }] });
+  const withVision = (text: string): AutoInputDeps => ({ vision: async () => ({ kind: "ok", text }) });
+  test("a valid answer is used, scaled to cutout pixels", async () => {
+    const r = await findMouthAndEyes(await frog(), "stylised", withVision(good));
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.source).toBe("vision"); expect(r.mouthBox.x).toBeCloseTo(110, 0); expect(r.mouthBox.w).toBeCloseTo(180, 0); expect(r.eyes.length).toBe(2);
+  });
+  test("the request is a JPEG, the prompt and a strict schema", async () => {
+    let seen: { jpeg: Buffer; schema: unknown } | null = null;
+    await findMouthAndEyes(await frog(), "stylised", { vision: async (jpeg, _p, schema) => { seen = { jpeg, schema }; return { kind: "ok", text: good }; } });
+    expect(seen!.jpeg[0]).toBe(0xff); expect((seen!.schema as { strict: boolean }).strict).toBe(true);
+  });
+  test("face_found false is a clear no_face (no analysis guess)", async () => {
+    const r = await findMouthAndEyes(await frog(), "stylised", withVision(JSON.stringify({ face_found: false, mouth: { x: 0, y: 0, w: 0, h: 0 }, eyes: [] })));
+    expect(r.ok).toBe(false); if (!r.ok) expect(r.code).toBe("no_face");
+  });
+  test("a box on the background, a mouth above the eyes, or junk falls to the analysis", async () => {
+    const onBackground = JSON.stringify({ face_found: true, mouth: { x: 0.01, y: 0.95, w: 0.1, h: 0.03 }, eyes: [{ cx: 0.02, cy: 0.02, rx: 0.02, ry: 0.02 }, { cx: 0.5, cy: 0.02, rx: 0.02, ry: 0.02 }] });
+    const above = JSON.stringify({ face_found: true, mouth: { x: 0.3, y: 0.1, w: 0.4, h: 0.04 }, eyes: [{ cx: 0.35, cy: 0.325, rx: 0.09, ry: 0.09 }, { cx: 0.65, cy: 0.325, rx: 0.09, ry: 0.09 }] });
+    for (const text of [onBackground, above, "not json", JSON.stringify({ face_found: true })]) {
+      const r = await findMouthAndEyes(await frog(), "stylised", { ...withVision(text), onVisionDown: "classical" });
+      expect(r.ok).toBe(true); if (r.ok) expect(r.source).toBe("classical");
+    }
+  });
+  test("vision down waits (transient) by default, never fails closed with no sign", async () => {
+    const r = await findMouthAndEyes(await frog(), "stylised", { vision: async () => ({ kind: "down" }) });
+    expect(r.ok).toBe(false); if (!r.ok) { expect(r.transient).toBe(true); expect(r.code).toBe("unavailable"); }
+  });
+  test("vision down with onVisionDown classical uses the analysis", async () => {
+    const r = await findMouthAndEyes(await frog(), "stylised", { vision: async () => ({ kind: "down" }), onVisionDown: "classical" });
+    expect(r.ok).toBe(true); if (r.ok) expect(r.source).toBe("classical");
+  });
+  test("an unclear picture with a refusing vision role reports ambiguous or no_face, not a guess", async () => {
+    const blank = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><ellipse cx="100" cy="100" rx="80" ry="70" fill="#4caf50"/></svg>`)).png().toBuffer();
+    const r = await findMouthAndEyes(blank, "stylised", { vision: async () => ({ kind: "bad" }) });
+    expect(r.ok).toBe(false); if (!r.ok) expect(["no_face", "ambiguous"]).toContain(r.code);
+  });
+});
+
+describe("findMouthAndEyes: photo landmarks", () => {
+  const ring = (cx: number, cy: number, rx: number, ry: number, n = 24) => Array.from({ length: n }, (_, i) => [cx + rx * Math.cos((i / n) * 6.283), cy + ry * Math.sin((i / n) * 6.283)]);
+  const marks = { leftEye: ring(140, 130, 30, 14), rightEye: ring(260, 130, 30, 14), outerLips: ring(200, 260, 50, 12) };
+  test("eyes and lips from the landmarks", async () => {
+    const r = await findMouthAndEyes(await frog(), "photo", { landmarks: async () => ({ kind: "ok", landmarks: marks }) });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.source).toBe("landmarks"); expect(r.eyes.length).toBe(2); expect(mid(r.mouthBox).x).toBeCloseTo(200, 0); expect(r.mouthBox.w).toBeGreaterThan(100);
+  });
+  test("the 203-point layout is read when leftEye/rightEye are absent", async () => {
+    const points = [...ring(140, 130, 30, 14), ...ring(260, 130, 30, 14), ...Array.from({ length: 155 }, () => [200, 200])];
+    const r = await findMouthAndEyes(await frog(), "photo", { landmarks: async () => ({ kind: "ok", landmarks: { points, outerLips: marks.outerLips } }) });
+    expect(r.ok).toBe(true);
+  });
+  test("no landmarks is no_face; a mouth above the eyes is ambiguous; the op down is transient", async () => {
+    const none = await findMouthAndEyes(await frog(), "photo", { landmarks: async () => ({ kind: "ok", landmarks: null }) });
+    expect(!none.ok && none.code).toBe("no_face");
+    const odd = await findMouthAndEyes(await frog(), "photo", { landmarks: async () => ({ kind: "ok", landmarks: { ...marks, outerLips: ring(200, 40, 50, 12) } }) });
+    expect(!odd.ok && odd.code).toBe("ambiguous"); expect(!odd.ok && odd.reason).toBe(AUTO_AMBIGUOUS_LINE);
+    const down = await findMouthAndEyes(await frog(), "photo", { landmarks: async () => ({ kind: "down" }) });
+    expect(!down.ok && down.transient).toBe(true);
+  });
+});
+
+describe("findMouthAndEyesWaiting", () => {
+  test("waits out a transient pause with the 15, 30, 60 backoff, then succeeds", async () => {
+    let calls = 0; const slept: number[] = [];
+    const deps: AutoInputDeps = { landmarks: async () => (++calls < 3 ? { kind: "down" } : { kind: "ok", landmarks: { leftEye: [[1, 1], [5, 1], [3, 4]].concat([[2, 3]]), rightEye: [[100, 1], [105, 1], [102, 4]], outerLips: [[40, 90], [60, 90], [50, 96]] } }) };
+    const r = await findMouthAndEyesWaiting(await frog(), "photo", deps, { sleep: async (ms) => { slept.push(ms); } });
+    expect(r.ok).toBe(true); expect(slept).toEqual([15_000, 30_000]);
+  });
+  test("a pause that outlasts the budget returns the transient failure (the job stops resumable)", async () => {
+    const slept: number[] = [];
+    const r = await findMouthAndEyesWaiting(await frog(), "photo", { landmarks: async () => ({ kind: "down" }) }, { sleep: async (ms) => { slept.push(ms); } });
+    expect(r.ok).toBe(false); if (!r.ok) expect(r.transient).toBe(true);
+    expect(slept.reduce((a, b) => a + b, 0)).toBe(600_000);
+  });
+  test("a definite failure is not retried", async () => {
+    let n = 0;
+    const r = await findMouthAndEyesWaiting(await frog({ eyes: false }), "stylised", { onVisionDown: "classical" }, { sleep: async () => { n++; } });
+    expect(r.ok).toBe(false); expect(n).toBe(0);
+  });
+});
