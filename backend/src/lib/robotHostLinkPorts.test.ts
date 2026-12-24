@@ -24,6 +24,6 @@ test("a host keeps the link ports it was given", async () => {
 test("the program is told its own link ports through the environment", async () => {
   const a = record(ids[0]!, 62931);
   const ports = await ensureLinkPorts(a);
-  expect(linkEnvironment(a)).toEqual({ MAIPAI_LINK_VOICE_PORT: String(ports.voice), MAIPAI_LINK_AVATAR_PORT: String(ports.avatar), MAIPAI_LINK_HTTP_PORT: String(ports.http) });
+  expect(linkEnvironment(a)).toEqual({ MAIPAI_LINK_VOICE_PORT: String(ports.voice), MAIPAI_LINK_AVATAR_PORT: String(ports.avatar), MAIPAI_LINK_HTTP_PORT: String(ports.http), MAIPAI_STACKCHAN_AVATAR_ALIAS_PORT: "8766" });
   expect(linkEnvironment(record(ids[1]!, 62941))).toEqual({});
 });

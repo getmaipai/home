@@ -180,10 +180,11 @@ export async function ensureLinkPorts(host: HostRecord): Promise<LinkPorts> {
   writeHost(host);
   return host.linkPorts;
 }
-/** The program reads these to open its encrypted listeners on this robot's own ports. */
+/** The program reads these to open its encrypted listeners on this robot's own ports. The alias asks it to also serve the avatar on 8766,
+ * the port unit firmware 0.3.1 dials whatever the voice port is (the program skips it when another robot already holds it). */
 export function linkEnvironment(host: HostRecord): Record<string, string> {
   const ports = host.linkPorts;
-  return ports ? { MAIPAI_LINK_VOICE_PORT: String(ports.voice), MAIPAI_LINK_AVATAR_PORT: String(ports.avatar), MAIPAI_LINK_HTTP_PORT: String(ports.http) } : {};
+  return ports ? { MAIPAI_LINK_VOICE_PORT: String(ports.voice), MAIPAI_LINK_AVATAR_PORT: String(ports.avatar), MAIPAI_LINK_HTTP_PORT: String(ports.http), MAIPAI_STACKCHAN_AVATAR_ALIAS_PORT: "8766" } : {};
 }
 
 async function migratePorts(host: HostRecord): Promise<void> {
