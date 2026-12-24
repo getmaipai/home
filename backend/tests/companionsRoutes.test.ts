@@ -208,6 +208,7 @@ async function keyedPicture() {
   return new Uint8Array(await sharp({ create: { width: 512, height: 512, channels: 3, background: { r: 0, g: 255, b: 0 } } }).composite([{ input: svg }]).png().toBuffer());
 }
 
+const cutPngBytes = new Uint8Array(await sharp({ create: { width: 1024, height: 1024, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: Buffer.from('<svg width="1024" height="1024"><circle cx="512" cy="512" r="290" fill="blue"/></svg>') }]).png().toBuffer());
 describe("companion look generation jobs", () => {
   test("the same photo sent twice is cut out by the Stack once, and the second upload still passes through the same checks as the first", async () => {
     const adult = addPerson("recut-upload-author", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "Recut upload" }, { display_name: "Author", person_id: "recut-upload-author" }); if (!made.ok) throw new Error(made.error);
@@ -241,6 +242,34 @@ describe("companion look generation jobs", () => {
       const again = await upload(`companions/${made.value.id}/look/upload`, adult, opaque);
       expect(again.status).toBe(201);
       expect(submitted).toBe(1); expect(new Set(polled)).toEqual(new Set(["inline-1"]));
+    } finally { __setCutoutWaitForTests(null); }
+  });
+  test("an upload whose cutout is running when the budget ends (cold worker) finishes on the same job, one submission", async () => {
+    const adult = addPerson("coldrun-author", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "coldrun" }, { display_name: "Author", person_id: "coldrun-author" }); if (!made.ok) throw new Error(made.error);
+    __setAgeCheckRunnerForTests(async (images) => images.map(() => AGE_OK));
+    __setImageToolsForTests({ state: "idle", phase: null, vision: true, models: { isnet: true, lama: true, esrgan: true }, limits: {}, operations: ["remove_background", "resize"], reason: null } satisfies StackImageToolsStatus);
+    let submitted = 0, t0 = 0;
+    __setStackClientForTests({ imageEdit: async () => { submitted += 1; return { kind: "running", job: "coldrun-1" }; }, job: async () => { t0 ||= Date.now(); return { state: Date.now() - t0 < 90 ? "running" : "done" }; }, imageEditResult: async () => cutPngBytes } as never);
+    __setCutoutWaitForTests({ pollEveryMs: 5, budgetMs: 50, ceilingMs: 130 });
+    try {
+      const svg = Buffer.from('<svg width="1024" height="1024"><circle cx="512" cy="512" r="290" fill="red"/></svg>');
+      const opaque = new Uint8Array(await sharp({ create: { width: 1024, height: 1024, channels: 3, background: { r: 0, g: 255, b: 0 } } }).composite([{ input: svg }]).png().toBuffer());
+      const reply = await upload(`companions/${made.value.id}/look/upload`, adult, opaque);
+      expect(reply.status).toBe(201); expect(submitted).toBe(1);
+    } finally { __setCutoutWaitForTests(null); }
+  });
+  test("an upload whose cutout is still running past the running ceiling answers still-in-line, not too slow", async () => {
+    const adult = addPerson("coldlong-author", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "coldlong" }, { display_name: "Author", person_id: "coldlong-author" }); if (!made.ok) throw new Error(made.error);
+    __setAgeCheckRunnerForTests(async (images) => images.map(() => AGE_OK));
+    __setImageToolsForTests({ state: "idle", phase: null, vision: true, models: { isnet: true, lama: true, esrgan: true }, limits: {}, operations: ["remove_background", "resize"], reason: null } satisfies StackImageToolsStatus);
+    let submitted = 0; const t0 = Date.now();
+    __setStackClientForTests({ imageEdit: async () => { submitted += 1; return { kind: "running", job: "coldlong-1" }; }, job: async () => ({ state: "running" }), imageEditResult: async () => cutPngBytes } as never);
+    __setCutoutWaitForTests({ pollEveryMs: 5, budgetMs: 50, ceilingMs: 130 });
+    try {
+      const svg = Buffer.from('<svg width="1024" height="1024"><circle cx="512" cy="512" r="290" fill="red"/></svg>');
+      const opaque = new Uint8Array(await sharp({ create: { width: 1024, height: 1024, channels: 3, background: { r: 0, g: 255, b: 0 } } }).composite([{ input: svg }]).png().toBuffer());
+      const reply = await upload(`companions/${made.value.id}/look/upload`, adult, opaque);
+      expect(reply.status).toBe(503); expect((await reply.json() as { code: string }).code).toBe("cutout_still_waiting"); expect(submitted).toBe(1);
     } finally { __setCutoutWaitForTests(null); }
   });
   test("an upload whose cutout the Stack reports failed answers the plain failure line with its own code, so the page never reads it as Home being down", async () => {

@@ -92,6 +92,24 @@ describe("runImageTool", () => {
     install({ imageEdit: async () => ({ kind: "running", job: "bad-1" }), job: async () => ({ state: "failed", reason: "No subject." }) });
     await expect(runImageTool("remove_background", png, { mediaType: "image/png", pollEveryMs: 0 })).rejects.toThrow("No subject.");
   });
+  test("a running job (cold worker) at the budget extends on the same job and finishes, one submission", async () => {
+    let submitted = 0; const t0 = Date.now();
+    install({ imageEdit: async () => { submitted += 1; return { kind: "running", job: "cold-1" }; }, job: async () => ({ state: Date.now() - t0 < 90 ? "running" : "done" }), imageEditResult: async () => png });
+    const result = await runImageTool("remove_background", png, { mediaType: "image/png", pollEveryMs: 5, pollTimeoutMs: 50, runningCeilingMs: 130 });
+    expect([...result.png]).toEqual([...png]); expect(submitted).toBe(1);
+  });
+  test("a job running past the ceiling reads as still waiting with its job id, not as too slow", async () => {
+    install({ imageEdit: async () => ({ kind: "running", job: "cold-2" }), job: async () => ({ state: "running" }) });
+    const started = Date.now();
+    const error = await runImageTool("remove_background", png, { mediaType: "image/png", pollEveryMs: 5, pollTimeoutMs: 50, runningCeilingMs: 130 }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ImageToolStillWaiting); expect((error as ImageToolStillWaiting).job).toBe("cold-2");
+    expect(Date.now() - started).toBeGreaterThanOrEqual(125);
+  });
+  test("a Stack-failed job past the budget keeps its own failure", async () => {
+    const t0 = Date.now();
+    install({ imageEdit: async () => ({ kind: "running", job: "bad-2" }), job: async () => (Date.now() - t0 < 70 ? { state: "running" } : { state: "failed", reason: "No subject." }) });
+    await expect(runImageTool("remove_background", png, { mediaType: "image/png", pollEveryMs: 5, pollTimeoutMs: 50, runningCeilingMs: 130 })).rejects.toThrow("No subject.");
+  });
   test("resumeJob polls that job and submits nothing", async () => {
     let submitted = 0; const asked: string[] = [];
     install({ imageEdit: async () => { submitted += 1; return { kind: "running", job: "new" }; }, job: async (id: string) => { asked.push(id); return { state: "done" }; }, imageEditResult: async () => png });
