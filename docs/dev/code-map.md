@@ -834,6 +834,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingProjectKey.ts` | projectKeyOf |
 | `backend/src/lib/codingProjectNotes.ts` | NOTE_MAX, NOTE_LABEL, saveProjectNote, getProjectNote, undoProjectNote, removeProjectNote |
 | `backend/src/lib/codingPullRequest.ts` | __setPullRequestDepsForTests, createCodingPullRequest |
+| `backend/src/lib/codingReadFromParts.ts` | codingReadFromPartsCounts, __setPartsReadFaultForTests, __resetPartsReadCountsForTests, readFromPartsOn, readCodingMessagesFromParts |
 | `backend/src/lib/codingReadiness.ts` | readinessFrom, codingReadiness, readinessLineFor, __setCodingReadinessForTests, __READY_FOR_TESTS |
 | `backend/src/lib/codingRedact.ts` | REDACTED, redactCredentials, redactDeep |
 | `backend/src/lib/codingRuntime.ts` | mintSessionKeyFor, startCodingRuntime |

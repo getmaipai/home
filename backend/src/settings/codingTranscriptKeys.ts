@@ -10,6 +10,16 @@ export const CODING_TRANSCRIPT_SETTINGS_KEYS = [SettingsKey.parse({
   level: "advanced", lives_in: "household.coding", honoured_by: ["home"],
 })];
 
+// CODE-08 step 5a: one reader of a session's messages (GET /api/code/sessions/:id/messages) may read them from the chat copy of the messages.
+// Off by default. The copy is used only for the owner at adult band, only while it matches the old messages exactly; any doubt falls back to the old reader.
+export const CODING_READ_FROM_PARTS_KEY = "coding.read_from_parts";
+
+export const CODING_READ_FROM_PARTS_SETTINGS_KEYS = [SettingsKey.parse({
+  key: CODING_READ_FROM_PARTS_KEY, scope: "household", selector: "boolean", default: false, label: "Read coding messages from the chat copy",
+  help: "Serves a coding session's message list from its chat copy only while the copy matches the original exactly, and an owner or admin can change it.",
+  level: "advanced", lives_in: "household.coding", honoured_by: ["home"],
+})];
+
 // Rule 12 step 10: deleting a chat that holds a coding workspace takes the workspace to the 30 day trash with it, and the other way round. On by default; off keeps the older behavior.
 export const CODING_DELETION_FOLLOWS_KEY = "coding.deletion_follows_conversation";
 

@@ -25,7 +25,8 @@ import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMess
 import { ApplyRefusal } from "@/lib/codingApply";
 import { applyFor, applyPlanFor, undoFor } from "@/lib/codingApplySession";
 import { answerHostRequest, assertReviewWaiting, dropAllowancesFor, listAllowances, markReviewDone, pendingRequestsFor, removeAllowance } from "@/lib/codingBridge";
-import { listCodingMessages, listCodingMessagesAfter, pageCodingMessages } from "@/lib/codingTranscript";
+import { listCodingMessages, pageCodingMessages } from "@/lib/codingTranscript";
+import { readCodingMessagesFromParts } from "@/lib/codingReadFromParts";
 import { codingChangeGeneration, framesAfter, waitForCodingChange } from "@/lib/codingStream";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
@@ -324,7 +325,9 @@ codingSessionsRoutes.openapi(transcriptR, (c) => {
   const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
   if (!getCodingSession(person, id)) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
   const { after } = c.req.valid("query");
-  return c.json(after === undefined ? listCodingMessages(person.id, id) : listCodingMessagesAfter(person.id, id, after), 200);
+  // CODE-08 step 5a: the one reader that may read the chat copy (flag, gate and compare inside; the old reader answers on any doubt).
+  const messages = readCodingMessagesFromParts(id, person);
+  return c.json(after === undefined ? messages : messages.filter((m) => m.seq > after), 200);
 });
 
 /** W2-E: one page of the transcript for walking back through a long session. `before` is the seq to stop below (omit for the newest window); `limit` caps the page at 1..100. */

@@ -13,6 +13,7 @@
   "coding.legacy_redirect",
   "coding.network_allowlist",
   "coding.person.terminal",
+  "coding.read_from_parts",
   "coding.transcript_shadow",
   "companions.preview_shells",
   "integrations.reply_guard_unlinked",
