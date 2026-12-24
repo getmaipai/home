@@ -849,6 +849,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingTranscriptJob.ts` | TRANSCRIPT_JOB_BY, TRANSCRIPT_JOB_DELAY_MS, TRANSCRIPT_JOB_INTERVAL_MS, RSS_CEILING_BYTES, RETRY_AFTER_UNCLEAN_MS, createTranscriptMoveJob |
 | `backend/src/lib/codingTranscriptMove.ts` | TRANSCRIPT_MOVE_TOOL, DEFAULT_MOVE_BATCH, MAX_MOVE_BATCH, independentTurnTexts, MOVE_BATCH_PART_BYTES, __setMoveByteBudgetForTests |
 | `backend/src/lib/codingTranscriptTurns.ts` | mapTranscriptToTurns |
+| `backend/src/lib/codingTurnParts.ts` | TURN_PART_ID_PREFIX, turnPartId, assignTurnKeys, mapMessagesToTurnParts, restoreMessage, partKindsOf |
+| `backend/src/lib/codingTurnPartsShadow.ts` | compareTurnParts |
 | `backend/src/lib/codingTurns.ts` | CodingTurnError, setCodingRuntime, DEFAULT_MESSAGE_MINUTES, __setBudgetMsForTests, messageBudgetMs, DEFAULT_MAX_SESSIONS |
 | `backend/src/lib/codingUnattended.ts` | nextAction, branchNameFor, commitMessageFor, isPushCommand |
 | `backend/src/lib/codingUpload.ts` | UPLOAD_MAX_BYTES, UPLOAD_MAX_FILES, uploadToWorkspace |
