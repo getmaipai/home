@@ -7,7 +7,7 @@ const MEMORY_LINE = "Pictures and videos need a minute.";
  * reserve); a person never reads those, so a line that talks about memory in figures is replaced by one plain sentence.
  */
 export function plainEngineLine(message: string): string {
-  return /memory|\bRAM\b|reserve|\bavailable\b|\b\d+(\.\d+)?\s?(GB|MB|gigabytes?|megabytes?)\b|\broom\b|pressure/i.test(message) ? MEMORY_LINE : message;
+  return /memory|\bRAM\b|reserve|\bavailable\b|\broom\b|pressure/i.test(message) ? MEMORY_LINE : message;
 }
 
 /** ENGINE-STATUS-MEDIA-01: a Stack refusal that is a state Home knows in advance (low memory, a restart, coding mode), read from
