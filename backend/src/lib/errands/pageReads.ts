@@ -51,8 +51,8 @@ export function namedAddresses(...texts: string[]): string[] {
   return out;
 }
 
-/** Registrable-ish host: the last two labels, so www.example.com and example.com match. */
-const siteOf = (host: string): string => host.toLowerCase().split(".").slice(-2).join(".");
+/** The exact hostname, lower case, with one leading "www." dropped. No suffix guessing. */
+const bareHost = (host: string): string => host.toLowerCase().replace(/^www\./, "");
 
 /** The Stack reports the final address after redirects as `address` (stack browserSessions.ts goto return, and extract and snapshot). */
 const reportedAddress = (body: unknown): string | null => {
@@ -118,10 +118,11 @@ export async function runTaskPageRead({ person, taskId, step, goal, plan, reads,
     };
   }
   const movedOff = (): boolean => {
-    const site = siteOf(new URL(request.url).hostname);
+    const host = bareHost(new URL(request.url).hostname);
     const listed = new Set(searched.map(normal).filter((item): item is string => item !== null));
-    return [landed.goto, landed.read].some((address) => address == null || !(listed.has(normal(address) ?? "") || siteOf(new URL(address).hostname) === site));
+    return [landed.goto, landed.read].some((address) => address == null || !(listed.has(normal(address) ?? "") || bareHost(new URL(address).hostname) === host));
   };
+  const landedPrivate = (): boolean => [landed.goto, landed.read].some((address) => address != null && urlCarriesPrivateDetails(address, householdPrivateDetails(), [goal, ...plan]));
   const base = { actor, band, conversationId, deps: browser };
   let text = "";
   try {
@@ -131,6 +132,7 @@ export async function runTaskPageRead({ person, taskId, step, goal, plan, reads,
     if (got.outcome.status !== "succeeded") return refuse(got.outcome.userMessage ?? "The page could not be read.");
     text = got.outcome.result?.reply?.text ?? "";
     if (fromSearch && movedOff()) return refuse("That page moved to an address the search did not return, or did not say where it ended, so the task did not read it.");
+    if (fromSearch && landedPrivate()) return refuse("That page ended on an address with private details, so the task did not read it.");
   } finally {
     await runBrowserTool({ ...base, args: { action: "close" }, callId: `${taskId}-close` }).catch(() => undefined);
   }

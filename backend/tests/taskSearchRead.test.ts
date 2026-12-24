@@ -155,3 +155,33 @@ test("through a task: one search allows at most 8 results", async () => {
   const row = await scenario(rows, [{ verb: "read", url: "https://stays.example.com/c-0" }, { verb: "read", url: "https://stays.example.com/c-9" }]);
   expect(outcome(row)).toEqual(["stays.example.com/c-0:read", "stays.example.com/c-9:refused"]);
 });
+
+// Strict redirect rule: the final address is on the result list, or has the exact hostname of the requested result
+// (a leading www. is the same host). No suffix guessing.
+const landing = (result: string, address: string) => call({ searched: [result], request: { verb: "read", url: result }, extra: { address } }).run;
+
+test("a result on a two-part suffix may not redirect to an unrelated site under the same suffix", async () => {
+  const out = await landing("https://www.bbc.co.uk/news/a", "https://evil.co.uk/x");
+  expect(out.read.refused).toContain("moved");
+  expect(out.found).toBeUndefined();
+});
+
+test("a result on a shared hosting suffix may not redirect to another tenant", async () => {
+  const out = await landing("https://a.github.io/page", "https://b.github.io/page");
+  expect(out.read.refused).toContain("moved");
+  expect(out.found).toBeUndefined();
+});
+
+test("a same-host redirect whose final address carries a household name is refused and the text discarded", async () => {
+  const owner = new TestClient();
+  await owner.post("/api/auth/setup", { displayName: "Sage Marlowe", secret: "correcthorse" });
+  const out = await landing(RESULT, `${RESULT}?guest=Sage+Marlowe`);
+  expect(out.read.refused).toContain("private");
+  expect(out.found).toBeUndefined();
+});
+
+test("www and the bare host are the same host, both ways", async () => {
+  expect((await landing("https://www.example.com/a", "https://example.com/b")).read.refused).toBeUndefined();
+  __resetBrowserToolForTests();
+  expect((await landing("https://example.com/a", "https://www.example.com/b")).read.refused).toBeUndefined();
+});

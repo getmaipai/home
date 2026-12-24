@@ -216,3 +216,36 @@ describe("reads, approvals and closing", () => {
     expect(agent.usage()).toEqual({ pages: 1, actions: 1, elapsedMs: 600 });
   });
 });
+
+// Request bodies must match the Stack's route schemas (stack routes/browserSessions.ts: GotoBody { address }, ActBody { action, ref, text, key, value, submit, amount }).
+function strictStack(): { http: BrowserHttp; calls: Recorded[] } {
+  return fakeHttp((req) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const only = (keys: string[]) => Object.keys(body).every((key) => keys.includes(key));
+    if (req.path.endsWith("/goto") && !(typeof body.address === "string" && only(["address"]))) return { status: 422, body: { error: "address is required" } };
+    if (req.path.endsWith("/act") && !(typeof body.action === "string" && only(["action", "ref", "text", "key", "value", "submit", "amount"]))) return { status: 422, body: { error: "invalid act body" } };
+    return { status: 200, body: { address: "https://example.com/", status: 200, done: true } };
+  });
+}
+
+describe("request keys match the Stack", () => {
+  test("goto sends { address }, not { url }", async () => {
+    const { http, calls } = strictStack();
+    const agent = createBrowserAgent({ http, personId: "p1", profileOwner: () => null });
+    await agent.open();
+    await agent.goto("https://example.com/a");
+    expect(calls.find((call) => call.path.endsWith("/goto"))!.body).toEqual({ address: "https://example.com/a" });
+  });
+
+  test("act sends key for press and value for select, text for type", async () => {
+    const { http, calls } = strictStack();
+    const agent = createBrowserAgent({ http, personId: "p1", profileOwner: () => null });
+    await agent.open();
+    await agent.act({ action: "press", text: "Enter" });
+    await agent.act({ action: "select", ref: "e3", text: "Large" });
+    await agent.act({ action: "type", ref: "e4", text: "hello" });
+    await agent.act({ action: "click", ref: "e5" });
+    const acts = calls.filter((call) => call.path.endsWith("/act")).map((call) => call.body);
+    expect(acts).toEqual([{ action: "press", key: "Enter" }, { action: "select", ref: "e3", value: "Large" }, { action: "type", ref: "e4", text: "hello" }, { action: "click", ref: "e5" }]);
+  });
+});

@@ -61,6 +61,12 @@ export interface BrowserAgentOptions {
 
 export interface BrowserActInput { action: string; ref?: string; text?: string }
 
+/** The Stack's act body (ActBody): the model's one `text` field goes to `key` for press and `value` for select. */
+function actBody(input: BrowserActInput): Record<string, unknown> {
+  const { action, ref, text } = input;
+  return { action, ...(ref === undefined ? {} : { ref }), ...(text === undefined ? {} : action === "press" ? { key: text } : action === "select" ? { value: text } : { text }) };
+}
+
 export interface BrowserAgent {
   open(opts?: { profile?: string; allowHosts?: string[] }): Promise<void>;
   goto(url: string): Promise<unknown>;
@@ -169,7 +175,7 @@ export function createBrowserAgent(options: BrowserAgentOptions): BrowserAgent {
     try { parsed = new URL(url); } catch { throw refuse("live_video_refused"); }
     if (!["http:", "https:"].includes(parsed.protocol) || isLiveVideoHost(parsed.hostname)) throw refuse("live_video_refused");
     if (pages >= limits.pages) throw refuse("budget_pages");
-    const res = await call("POST", `/stack/v1/browser/sessions/${sessionId}/goto`, { url });
+    const res = await call("POST", `/stack/v1/browser/sessions/${sessionId}/goto`, { address: url });
     pages += 1;
     return res.body;
   }
@@ -187,7 +193,7 @@ export function createBrowserAgent(options: BrowserAgentOptions): BrowserAgent {
   async function act(input: BrowserActInput): Promise<unknown> {
     await guard();
     if (actions >= limits.actions) throw refuse("budget_actions");
-    const res = await options.http({ method: "POST", path: `/stack/v1/browser/sessions/${sessionId}/act`, body: input });
+    const res = await options.http({ method: "POST", path: `/stack/v1/browser/sessions/${sessionId}/act`, body: actBody(input) });
     if (res.status < 200 || res.status >= 300) throw stackRefusal(res);
     actions += 1;
     if (res.status === 202) return { needsApproval: true };
