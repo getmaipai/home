@@ -8,6 +8,9 @@ export interface CodingMessageRow { id: string; sessionId: string; personId: str
 /** A conversation_turn_parts row as stored. `sourceHlc` is the message's own stamp; `hlc` is the stamp of the copy. */
 export interface TurnPartRow { id: string; turnId: string; messageId: string; seq: number; role: "user" | "agent" | "system"; parts: unknown[]; messageCreatedAt: string; sourceHlc: string; hlc: string }
 
+/** The copy skips a message whose parts JSON is longer than this many characters (4 MiB), so one huge tool output cannot slow the hot write path. */
+export const MAX_COPY_PARTS_CHARS = 4 * 1024 * 1024;
+
 export const TURN_PART_ID_PREFIX = "ctp:";
 export const turnPartId = (messageId: string): string => `${TURN_PART_ID_PREFIX}${messageId}`;
 

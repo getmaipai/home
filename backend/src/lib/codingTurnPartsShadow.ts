@@ -17,6 +17,8 @@ export interface ShadowReport {
   partsChecksum: string;
   perKind: Record<string, { source: number; parts: number }>;
   differences: ShadowDifference[];
+  /** Messages left out of the compare because their parts JSON is over the copy limit (ids only). */
+  skippedTooLarge: string[];
 }
 
 interface Norm { id: string; seq: number; role: string; createdAt: string; hlc: string; digest: string }
@@ -24,7 +26,11 @@ interface Norm { id: string; seq: number; role: string; createdAt: string; hlc: 
 const line = (n: Norm): string => `${n.id}|${n.seq}|${n.role}|${n.createdAt}|${n.hlc}|${n.digest}`;
 const checksum = (list: Norm[]): string => sha256([...list].sort((a, b) => a.seq - b.seq || a.id.localeCompare(b.id)).map(line).join("\n"));
 
-export function compareTurnParts(messages: CodingMessageRow[], partRows: TurnPartRow[]): ShadowReport {
+export function compareTurnParts(allMessages: CodingMessageRow[], partRows: TurnPartRow[], maxPartsChars?: number): ShadowReport {
+  const skippedTooLarge = maxPartsChars === undefined ? [] : allMessages.filter((m) => JSON.stringify(m.parts).length > maxPartsChars).map((m) => m.id);
+  const skipped = new Set(skippedTooLarge);
+  const messages = allMessages.filter((m) => !skipped.has(m.id));
+  partRows = partRows.filter((p) => !skipped.has(p.messageId));
   const src: Norm[] = messages.map((m) => ({ id: m.id, seq: m.seq, role: m.role, createdAt: m.createdAt, hlc: m.hlc, digest: partsDigest(m.parts) }));
   const dst: Norm[] = partRows.map((p) => ({ id: p.messageId, seq: p.seq, role: p.role, createdAt: p.messageCreatedAt, hlc: p.sourceHlc, digest: partsDigest(p.parts) }));
   const differences: ShadowDifference[] = [];
@@ -52,5 +58,5 @@ export function compareTurnParts(messages: CodingMessageRow[], partRows: TurnPar
   const partKinds = partKindsOf(partRows.flatMap((p) => p.parts));
   const perKind: ShadowReport["perKind"] = {};
   for (const k of new Set([...Object.keys(sourceKinds), ...Object.keys(partKinds)])) perKind[k] = { source: sourceKinds[k] ?? 0, parts: partKinds[k] ?? 0 };
-  return { ok: differences.length === 0, messageCount: src.length, partCount: dst.length, sourceChecksum: checksum(src), partsChecksum: checksum(dst), perKind, differences };
+  return { ok: differences.length === 0, messageCount: src.length, partCount: dst.length, sourceChecksum: checksum(src), partsChecksum: checksum(dst), perKind, differences, skippedTooLarge };
 }

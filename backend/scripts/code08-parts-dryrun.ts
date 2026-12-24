@@ -26,7 +26,7 @@ const { db, sqlite } = await import("@/db");
 const { codingMessages, codingSessions, conversationTurns, conversationTurnParts, conversations, people } = await import("@/db/schema");
 const { and, eq, isNull } = await import("drizzle-orm");
 const { importCodingTranscript } = await import("@/lib/codingTranscriptImport");
-const { mapMessagesToTurnParts, canonicalJson } = await import("@/lib/codingTurnParts");
+const { mapMessagesToTurnParts, canonicalJson, MAX_COPY_PARTS_CHARS } = await import("@/lib/codingTurnParts");
 const { compareTurnParts } = await import("@/lib/codingTurnPartsShadow");
 const { nextHlc } = await import("@/lib/hlc");
 type PersonRow = typeof people.$inferSelect;
@@ -36,7 +36,7 @@ const wholeCopy = (): string => digest(spawnSync("sqlite3", [copyDb, ".dump"], {
 const messagesChecksum = (): string => digest(db.select().from(codingMessages).all().sort((a, b) => a.id.localeCompare(b.id)).map((r) => canonicalJson(r)).join("\n"));
 
 const before = { whole: wholeCopy(), messages: messagesChecksum() };
-let mapped = 0, created = 0, updated = 0, unchanged = 0, unplacedCount = 0, sessionsSeen = 0, skippedSessions = 0, failures = 0;
+let skippedTooLarge = 0, mapped = 0, created = 0, updated = 0, unchanged = 0, unplacedCount = 0, sessionsSeen = 0, skippedSessions = 0, failures = 0;
 
 for (const s of db.select().from(codingSessions).where(isNull(codingSessions.deletedAt)).all()) {
   sessionsSeen++;
@@ -47,8 +47,10 @@ for (const s of db.select().from(codingSessions).where(isNull(codingSessions.del
   if (!conv) { skippedSessions++; continue; }
   const messages = db.select().from(codingMessages).where(eq(codingMessages.sessionId, s.id)).all()
     .map((r) => ({ id: r.id, sessionId: r.sessionId, personId: r.personId, seq: r.seq, role: r.role, parts: r.parts as unknown[], createdAt: r.createdAt, hlc: r.hlc }));
+  const tooLarge = new Set(messages.filter((m) => JSON.stringify(m.parts).length > MAX_COPY_PARTS_CHARS).map((m) => m.id));
+  skippedTooLarge += tooLarge.size;
   const turnIds = new Set(db.select({ id: conversationTurns.id }).from(conversationTurns).where(eq(conversationTurns.conversationId, conv.id)).all().map((t) => t.id));
-  const { parts, unplaced } = mapMessagesToTurnParts(s.id, messages, turnIds, nextHlc);
+  const { parts, unplaced } = mapMessagesToTurnParts(s.id, messages.filter((m) => !tooLarge.has(m.id)), turnIds, nextHlc);
   mapped += messages.length; unplacedCount += unplaced.length;
   for (const p of parts) {
     const existing = db.select().from(conversationTurnParts).where(eq(conversationTurnParts.messageId, p.messageId)).get();
@@ -59,7 +61,7 @@ for (const s of db.select().from(codingSessions).where(isNull(codingSessions.del
     updated++;
   }
   const stored = db.select().from(conversationTurnParts).all().filter((r) => messages.some((m) => m.id === r.messageId)).map((r) => ({ ...r, parts: r.parts as unknown[] }));
-  const report = compareTurnParts(messages, stored as never);
+  const report = compareTurnParts(messages, stored as never, MAX_COPY_PARTS_CHARS);
   const expectedParts = messages.length - unplaced.length;
   if (!report.ok || unplaced.length > 0) {
     failures++;
@@ -70,5 +72,5 @@ for (const s of db.select().from(codingSessions).where(isNull(codingSessions.del
 sqlite.exec("PRAGMA wal_checkpoint(TRUNCATE)");
 const after = { whole: wholeCopy(), messages: messagesChecksum() };
 const partsTotal = db.select().from(conversationTurnParts).all().length;
-console.log(JSON.stringify({ sessionsSeen, skippedSessions, messagesMapped: mapped, partsCreated: created, partsUpdated: updated, partsUnchanged: unchanged, unplaced: unplacedCount, partsInTable: partsTotal, wholeCopyChecksum: { before: before.whole, after: after.whole }, codingMessagesChecksum: { before: before.messages, after: after.messages }, codingMessagesUnchanged: before.messages === after.messages, verdict: failures === 0 && unplacedCount === 0 ? "EQUAL" : "DIFFERENT" }, null, 2));
+console.log(JSON.stringify({ sessionsSeen, skippedSessions, messagesMapped: mapped, partsCreated: created, partsUpdated: updated, partsUnchanged: unchanged, unplaced: unplacedCount, skippedTooLarge, partsInTable: partsTotal, wholeCopyChecksum: { before: before.whole, after: after.whole }, codingMessagesChecksum: { before: before.messages, after: after.messages }, codingMessagesUnchanged: before.messages === after.messages, verdict: failures === 0 && unplacedCount === 0 ? "EQUAL" : "DIFFERENT" }, null, 2));
 process.exit(failures === 0 && unplacedCount === 0 && before.messages === after.messages ? 0 : 1);
