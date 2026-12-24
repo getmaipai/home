@@ -1,7 +1,7 @@
 import { afterAll, afterEach, expect, mock, test } from "bun:test";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { api, ApiError, type CompanionPackJob } from "@/lib/api";
+import { api, ApiError, type CompanionPackFind, type CompanionPackJob } from "@/lib/api";
 import { i18n } from "@lingui/core";
 import { __setPackSampleSpeakerForTests } from "@/lib/packSample";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
@@ -18,7 +18,7 @@ mock.module("@maipai/ui/src/elements/companion-pack", () => ({
 afterAll(() => { mock.module("@maipai/ui/src/elements/companion-pack", () => realKit); });
 const { PackSection, previewPercent } = await import("@/shell/pages/companionFlow/PackSection");
 
-const methods = ["companion", "health", "companionPackJob", "startCompanionPackJob", "approveCompanionPackStage", "cancelCompanionPackJob"] as const;
+const methods = ["companion", "health", "companionPackJob", "startCompanionPackJob", "findCompanionPackInputs", "approveCompanionPackStage", "cancelCompanionPackJob"] as const;
 const originals = Object.fromEntries(methods.map((key) => [key, api[key]]));
 const realFetch = globalThis.fetch;
 afterEach(() => { cleanup(); __setPackSampleSpeakerForTests(null); Object.assign(api, originals); globalThis.fetch = realFetch; });
@@ -28,8 +28,9 @@ const PAUSED = { kind: "failed", pid: null, alive: false, availability: "unavail
 const names = ["source", "clips", "track", "shapes", "emotion", "assemble", "validate", "install"] as const;
 const job = (extra: Partial<CompanionPackJob> = {}, done = 0): CompanionPackJob => ({ job: "j1", status: "running", stage: "clips", waiting_for: null, error: null, still_id: "v-1", shapes: "photo", stages: names.map((name, i) => ({ name, status: i < done ? "done" : "pending", reasons: [], report: null, stack_jobs: [] })), ...extra });
 
-function open(current: CompanionPackJob | null, image: unknown = READY, extra: { autoStart?: boolean; stillId?: string | null } = {}) {
-  const calls = { start: [] as unknown[], approve: [] as string[], cancel: 0 };
+function open(current: CompanionPackJob | null, image: unknown = READY, extra: { autoStart?: boolean; stillId?: string | null; find?: () => Promise<CompanionPackFind> } = {}) {
+  const calls = { start: [] as unknown[], approve: [] as string[], cancel: 0, find: 0 };
+  api.findCompanionPackInputs = async () => { calls.find++; return extra.find ? extra.find() : { status: "photo", reason: null, source: null, confidence: null, width: null, height: null, mouth: null, eyes: null }; };
   api.health = async () => ({ brain: "stack", voice: "stack", ok: true, uptimeSeconds: 1, sidecars: [], engines: { chat: READY, embed: READY, background: READY, voice: READY, image, video: READY } }) as never;
   api.companionPackJob = async () => { if (!current) throw new ApiError("No pack job.", 404); return current; };
   api.startCompanionPackJob = async (_id, body) => { calls.start.push(body); current = job({}, 1); return current; };
@@ -277,4 +278,89 @@ test("a job from a Home without chips still renders (empty {} reply) with no chi
   withManifest({});
   const { view } = open(quick({ status: "done", stage: null, remaining_seconds: null, instant_installed: true, preview: installedPreview }));
   await view.findByTestId("pack-player"); expect(view.queryByTestId("pack-stage-chips")).toBeNull();
+});
+
+// ---- mark by hand
+const GUESS: CompanionPackFind = { status: "needs_marking", reason: "The mouth and eyes could not be found for certain. Mark them by hand to continue.", source: null, confidence: null, width: 400, height: 400, mouth: { x: 110, y: 250, w: 180, h: 24 }, eyes: { left: { x: 100, y: 90, w: 80, h: 80 }, right: { x: 220, y: 90, w: 80, h: 80 } } };
+const marker = (view: View, name: RegExp) => view.getByLabelText(name) as HTMLElement;
+
+test("a face the finder cannot place opens the marking screen with its reason and guess; nothing starts yet", async () => {
+  const { view, calls } = open(null, READY, { find: async () => GUESS });
+  fireEvent.click(await waitFor(() => btn(view, "Preview")));
+  await view.findByText("Drag the boxes onto the mouth and the eyes");
+  view.getByText(GUESS.reason!);
+  expect(marker(view, /^Mouth box/)).toBeTruthy(); expect(marker(view, /^Left eye box/)).toBeTruthy(); expect(marker(view, /^Right eye box/)).toBeTruthy();
+  expect(calls.find).toBe(1); expect(calls.start).toEqual([]);
+});
+
+test("Looks right, make it starts the preview with the marked mouth box and both eye outlines, as a drawn character", async () => {
+  const { view, calls } = open(null, READY, { find: async () => GUESS });
+  fireEvent.click(await waitFor(() => btn(view, "Preview")));
+  await view.findByText("Drag the boxes onto the mouth and the eyes");
+  fireEvent.keyDown(marker(view, /^Mouth box/), { key: "ArrowRight" });
+  fireEvent.click(btn(view, "Looks right, make it"));
+  await waitFor(() => expect(calls.start.length).toBe(1));
+  const sent = calls.start[0] as { still_id: string; mode: string; shapes: string; treat_as: string; box: number[]; eyes: { left: number[][]; right: number[][] }; restart: boolean };
+  expect(sent).toMatchObject({ still_id: "v-1", mode: "preview", shapes: "stylised", treat_as: "stylised", restart: true });
+  expect(sent.box).toEqual([112, 250, 180, 24]);
+  expect(sent.eyes.left.length).toBe(12); expect(sent.eyes.right.length).toBe(12);
+  expect(Math.min(...sent.eyes.left.map((p) => p[0]!))).toBe(100); expect(Math.max(...sent.eyes.right.map((p) => p[0]!))).toBe(300);
+});
+
+test("No mouth sends no box and the no_mouth flag, with the eyes", async () => {
+  const { view, calls } = open(null, READY, { find: async () => GUESS });
+  fireEvent.click(await waitFor(() => btn(view, "Preview")));
+  await view.findByText("Drag the boxes onto the mouth and the eyes");
+  fireEvent.click(view.getByRole("checkbox", { name: "No mouth" }));
+  expect(view.queryByLabelText(/^Mouth box/)).toBeNull();
+  view.getByText("This character will speak with a gentle body pulse instead of a moving mouth.");
+  fireEvent.click(btn(view, "Looks right, make it"));
+  await waitFor(() => expect(calls.start.length).toBe(1));
+  const sent = calls.start[0] as { box?: number[]; no_mouth: boolean; eyes: unknown };
+  expect(sent.no_mouth).toBe(true); expect(sent.box).toBeUndefined(); expect(sent.eyes).toBeTruthy();
+});
+
+test("Skip makes the preview without marks: nothing is looked for again and the character speaks with the body pulse", async () => {
+  const { view, calls } = open(null, READY, { find: async () => GUESS });
+  fireEvent.click(await waitFor(() => btn(view, "Preview")));
+  await view.findByText("Drag the boxes onto the mouth and the eyes");
+  fireEvent.click(btn(view, "Skip"));
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: false, mode: "preview", shapes: "stylised", treat_as: "stylised", no_mouth: true }]));
+  expect(calls.find).toBe(1);
+});
+
+test("a face the finder placed for certain starts the preview at once with those boxes (no second lookup)", async () => {
+  const found: CompanionPackFind = { ...GUESS, status: "found", reason: null, source: "classical", confidence: 0.8 };
+  const { view, calls } = open(null, READY, { find: async () => found });
+  fireEvent.click(await waitFor(() => btn(view, "Preview")));
+  await waitFor(() => expect(calls.start.length).toBe(1));
+  expect(calls.start[0]).toMatchObject({ mode: "preview", shapes: "stylised", treat_as: "stylised", box: [110, 250, 180, 24] });
+  expect(view.queryByText("Drag the boxes onto the mouth and the eyes")).toBeNull();
+});
+
+test("a photo of a person, or a lookup that fails, starts the preview the old way", async () => {
+  const photo = open(null);
+  fireEvent.click(await waitFor(() => btn(photo.view, "Preview")));
+  await waitFor(() => expect(photo.calls.start).toEqual([{ still_id: "v-1", restart: false, mode: "preview" }]));
+  cleanup();
+  const broken = open(null, READY, { find: async () => { throw new Error("down"); } });
+  fireEvent.click(await waitFor(() => btn(broken.view, "Preview")));
+  await waitFor(() => expect(broken.calls.start).toEqual([{ still_id: "v-1", restart: false, mode: "preview" }]));
+});
+
+test("Adjust opens the marking screen from the boxes the job used, and Cancel closes it without starting anything", async () => {
+  const done = job({ status: "done", stage: null, mode: "preview", instant_installed: true, shapes: "stylised", box: [110, 250, 180, 24], eyes: { left: [[100, 130], [140, 90], [180, 130], [140, 170]], right: [[220, 130], [260, 90], [300, 130], [260, 170]] }, preview: { pack_url_base: "/api/companions/hc-one/pack/", pack_json_url: "/api/companions/hc-one/pack/pack.json", installed: true } }, 1);
+  const { view, calls } = open(done);
+  fireEvent.click(await waitFor(() => btn(view, "Adjust the mouth and eyes")));
+  await view.findByText("Drag the boxes onto the mouth and the eyes");
+  expect(view.queryByText(GUESS.reason!)).toBeNull();
+  fireEvent.click(btn(view, "Cancel"));
+  await waitFor(() => expect(view.queryByText("Drag the boxes onto the mouth and the eyes")).toBeNull());
+  expect(calls.start).toEqual([]);
+});
+
+test("an empty {} reply from the lookup starts the preview the old way and never crashes", async () => {
+  const { view, calls } = open(null, READY, { find: async () => ({}) as never });
+  fireEvent.click(await waitFor(() => btn(view, "Preview")));
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: false, mode: "preview" }]));
 });

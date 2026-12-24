@@ -40,7 +40,7 @@ import { MOUTH_SET_REFUSED, PACK_NOTE_DRAWN_MOUTH, PACK_NOTE_DRAWN_MOUTH_STYLISE
 import { PACK_FRAME_PX, cropToPack, fitBrowBlock, packFrameOfSource, packLandmarks, packPoint, sizeOf, type Dims, type PackFrame } from "@/lib/companionPackFrame";
 import { makeDir } from "@/lib/classFolders";
 import { INSTANT_ESTIMATE_SECONDS, INSTANT_SECONDS, INSTANT_FPS, REAL_INSTANT_DEPS, makeInstantPack, makeTalkingLayer, type InstantDeps, type InstantRigInputs } from "@/lib/companionRig/instantPack";
-import { findMouthAndEyesWaiting, landmarksFromOps, visionFromRole, type LandmarkAnswer } from "@/lib/companionRig/autoInputs";
+import { findMouthAndEyesWaiting, landmarksFromOps, noMouthFinder, suggestMarks, visionFromRole, type AutoInputDeps, type LandmarkAnswer, type MarkSuggestion } from "@/lib/companionRig/autoInputs";
 import { stageChips, stateList, type Classification, type SpeechCue, type Treatment } from "@/lib/companionRig/packStages";
 import { lipSyncProvider } from "@/lib/companionRig/lipSync";
 import { MAKER_NAME as INSTANT_MAKER } from "@/lib/companionRig/instantPackFormat";
@@ -55,6 +55,8 @@ export const PACK_NO_BOX_LINE = "A stylised character needs the mouth box: four 
 export const PACK_BAD_BOX_LINE = "The mouth box does not fit the starting picture. It must lie inside the picture, be at least 8 pixels wide and tall, and the face height must be positive and no taller than the picture. Fix the numbers and start again.";
 export const PACK_BAD_EYES_LINE = "The eye points are not usable. Give at least three [x, y] points for each eye, inside the starting picture, or leave them out.";
 export const PACK_BOX_PHOTO_LINE = "A mouth box and eye points are for stylised characters only. Remove them, or start with shapes set to stylised.";
+export const PACK_NO_MOUTH_FULL_LINE = "A character with no mouth gets the quick preview for now. Make the preview, or mark a mouth to make the full set.";
+export const PACK_NO_MOUTH_BOX_LINE = "Choose either a mouth box or no mouth, not both. Remove the box, or turn off no mouth, and start again.";
 export const PACK_NO_EYES_LINE = "The face tools cannot find the eyes of a stylised character. Give the eye points (eyes.left and eyes.right, each at least three [x, y] points in the starting picture) and start again.";
 export const MIN_BOX_PX = 8;
 /** The calm mouth letters B to H for a stylised character: one plain edit instruction each, from the old talk maker's wording (TALK_SHAPES, TALK_KEEP). The widest calm opening is small (2 to 16 percent of the face), so no letter asks for a big open mouth. */
@@ -279,6 +281,8 @@ export interface PackJobRecord {
   still_id: string; shapes: PackShapes;
   /** Stylised only: the mouth box [x, y, w, h] in the starting picture's pixels, the face height, the eye points, and the picture size they refer to. */
   box: number[] | null; face_height_px: number | null; eyes: PackEyes | null; rest_size: { width: number; height: number } | null;
+  /** The person said this character has no mouth: it speaks with the gentle body pulse, and any marked eyes still blink. */
+  no_mouth?: boolean;
   /** The pack's one shared square frame (480x480 in the pack), in the pixels of the green source (`frame_source` is that picture's size): defined once after the source stage, applied to every clip, mouth picture and pose, and kept so a resume uses the same one. */
   frame: PackFrame | null; frame_source: Dims | null;
   status: PackJobStatus; stage: PackStage | null; waiting_for: PackApproval | null; error: string | null;
@@ -378,7 +382,7 @@ class PausedError extends Error {}
 
 export type StartResult = { ok: true; job: PackJobRecord; resumed: boolean } | { ok: false; status: 403 | 404 | 409 | 422 | 503; error: string };
 
-export async function startPackJob(input: { actor: PersonRow; companionId: string; stillId: string; shapes: string; restart?: boolean; mode?: PackMode; treat_as?: Treatment | null; box?: number[]; face_height_px?: number; eyes?: PackEyes }): Promise<StartResult> {
+export async function startPackJob(input: { actor: PersonRow; companionId: string; stillId: string; shapes: string; restart?: boolean; mode?: PackMode; treat_as?: Treatment | null; box?: number[]; face_height_px?: number; eyes?: PackEyes; no_mouth?: boolean }): Promise<StartResult> {
   const { actor, companionId } = input;
   if (!getHouseholdCompanion(companionId)) return { ok: false, status: 404, error: "That household companion could not be found." };
   // The picture and video age and surface gates, as the take code applies them.
@@ -387,17 +391,19 @@ export async function startPackJob(input: { actor: PersonRow; companionId: strin
   if (video) return { ok: false, status: 403, error: VIDEO_DENIAL_LINE[video] };
   if (input.shapes !== "photo" && input.shapes !== "stylised") return { ok: false, status: 422, error: PACK_NOT_SUPPORTED_LINE };
   const shapes: PackShapes = input.shapes, mode: PackMode = input.mode === "preview" ? "preview" : "full";
-  if (shapes === "photo" && (input.box !== undefined || input.face_height_px !== undefined || input.eyes !== undefined)) return { ok: false, status: 422, error: PACK_BOX_PHOTO_LINE };
+  if (shapes === "photo" && (input.box !== undefined || input.face_height_px !== undefined || input.eyes !== undefined || input.no_mouth === true)) return { ok: false, status: 422, error: PACK_BOX_PHOTO_LINE };
   // Approval A: the approved starting picture, before anything is made.
   const look = readLook(companionId), still = look.versions.find((v) => v.id === input.stillId);
   if (!input.stillId || !still || !versionPath(companionId, input.stillId)) return { ok: false, status: 422, error: PACK_NO_STILL_LINE };
   if (look.rest !== input.stillId) return { ok: false, status: 409, error: PACK_STILL_NOT_APPROVED_LINE };
   let restSize: { width: number; height: number } | null = null, box: number[] | null = null, faceHeight: number | null = null, eyes: PackEyes | null = null;
   if (shapes === "stylised") {
-    if (!input.box && mode === "full") return { ok: false, status: 422, error: PACK_NO_BOX_LINE }; // a quick preview finds the mouth and eyes itself when they are not marked
+    if (!input.box && mode === "full" && input.no_mouth !== true) return { ok: false, status: 422, error: PACK_NO_BOX_LINE }; // a quick preview finds the mouth and eyes itself when they are not marked
     if (!still.width || !still.height) return { ok: false, status: 422, error: PACK_NO_STILL_LINE };
     restSize = { width: still.width, height: still.height }; // the size the look record keeps for the approved picture
-    if (input.box) { const checked = validateStylised(input, restSize); if (typeof checked === "string") return { ok: false, status: 422, error: checked }; ({ box, faceHeight, eyes } = checked); }
+    if (input.no_mouth === true && mode === "full") return { ok: false, status: 422, error: PACK_NO_MOUTH_FULL_LINE };
+    if (input.no_mouth === true && input.box) return { ok: false, status: 422, error: PACK_NO_MOUTH_BOX_LINE };
+    if (input.box || (input.no_mouth === true && input.eyes)) { const checked = validateStylised(input, restSize); if (typeof checked === "string") return { ok: false, status: 422, error: checked }; ({ box, faceHeight, eyes } = checked); }
   }
   restorePackOld(companionId);
   // Reserve before any await: a second start for this companion is refused from here on.
@@ -410,7 +416,7 @@ export async function startPackJob(input: { actor: PersonRow; companionId: strin
     let existing = readPackJob(companionId);
     if (existing && input.restart) { await wipeAll(existing); updateJob(existing.job, { state: "cancelled", errorKind: null, waitingReason: null }); existing = null; }
     const treatAs: Treatment | null = input.treat_as === "photo_human" || input.treat_as === "stylised" ? input.treat_as : null;
-    const sameInput = existing && existing.still_id === input.stillId && existing.shapes === shapes && JSON.stringify([existing.box, existing.face_height_px, existing.eyes, existing.treat_as ?? null]) === JSON.stringify([box, faceHeight, eyes, treatAs]);
+    const sameInput = existing && existing.still_id === input.stillId && existing.shapes === shapes && JSON.stringify([existing.box, existing.face_height_px, existing.eyes, existing.treat_as ?? null, existing.no_mouth === true]) === JSON.stringify([box, faceHeight, eyes, treatAs, input.no_mouth === true]);
     // COMP-22: "Make higher quality" on a finished quick preview: the same job goes on with the full stages and its installed instant pack stays until the better one replaces it.
     if (existing && sameInput && mode === "full" && existing.mode === "preview" && existing.status === "done" && existing.instant?.installed && !existing.closed) {
       existing.mode = "full"; existing.status = "running"; existing.error = null; existing.waiting_for = null; existing.resumable = false; if (!existing.actors.includes(actor.id)) existing.actors.push(actor.id);
@@ -424,7 +430,7 @@ export async function startPackJob(input: { actor: PersonRow; companionId: strin
       return { ok: true, job: existing, resumed: true };
     }
     const now = new Date().toISOString(), id = crypto.randomUUID();
-    const rec: PackJobRecord = { version: 1, job: id, companion_id: companionId, person_id: actor.id, actors: [actor.id], still_id: input.stillId, shapes, box, face_height_px: faceHeight, eyes, rest_size: restSize, frame: null, frame_source: null, status: "running", stage: null, waiting_for: null, error: null, closed: false, approvals: { A: { by: actor.id, at: now }, B: null, C: null }, stages: Object.fromEntries(PACK_STAGES.map((s) => [s, (s === "instant" || s === "talking") && mode === "full" ? { ...blankStage(), status: "done", report: { skipped: "not asked for" } } : blankStage()])) as Record<PackStage, StageRecord>, mode, instant: null, treat_as: treatAs, character: null, notes: [], takes: [], clips: [], keyframes: [], created_at: now, updated_at: now };
+    const rec: PackJobRecord = { version: 1, job: id, companion_id: companionId, person_id: actor.id, actors: [actor.id], still_id: input.stillId, shapes, box, face_height_px: faceHeight, eyes, ...(input.no_mouth === true ? { no_mouth: true } : {}), rest_size: restSize, frame: null, frame_source: null, status: "running", stage: null, waiting_for: null, error: null, closed: false, approvals: { A: { by: actor.id, at: now }, B: null, C: null }, stages: Object.fromEntries(PACK_STAGES.map((s) => [s, (s === "instant" || s === "talking") && mode === "full" ? { ...blankStage(), status: "done", report: { skipped: "not asked for" } } : blankStage()])) as Record<PackStage, StageRecord>, mode, instant: null, treat_as: treatAs, character: null, notes: [], takes: [], clips: [], keyframes: [], created_at: now, updated_at: now };
     // An older record that is not running (closed, failed, done, cancelled) is replaced; its work folder goes, its installed pack stays.
     if (existing) { await wipeAll(existing); updateJob(existing.job, { state: existing.status === "done" ? "done" : "cancelled" }); }
     rmSync(jobDir(companionId), { recursive: true, force: true });
@@ -437,11 +443,11 @@ export async function startPackJob(input: { actor: PersonRow; companionId: strin
 
 const finitePoint = (p: unknown, size: { width: number; height: number }): p is number[] => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === "number" && Number.isFinite(n)) && p[0]! >= 0 && p[1]! >= 0 && p[0]! <= size.width && p[1]! <= size.height;
 /** The stylised numbers, checked against the starting picture's size: a plain line on a problem. */
-function validateStylised(input: { box?: number[]; face_height_px?: number; eyes?: PackEyes }, size: { width: number; height: number }): { box: number[]; faceHeight: number | null; eyes: PackEyes | null } | string {
-  const b = input.box;
-  if (!Array.isArray(b) || b.length !== 4 || !b.every((n) => typeof n === "number" && Number.isFinite(n))) return PACK_BAD_BOX_LINE;
-  const [x, y, w, h] = b as [number, number, number, number];
-  if (x < 0 || y < 0 || w < MIN_BOX_PX || h < MIN_BOX_PX || x + w > size.width || y + h > size.height) return PACK_BAD_BOX_LINE;
+function validateStylised(input: { box?: number[]; face_height_px?: number; eyes?: PackEyes; no_mouth?: boolean }, size: { width: number; height: number }): { box: number[] | null; faceHeight: number | null; eyes: PackEyes | null } | string {
+  const b = input.box, noMouth = input.no_mouth === true;
+  if (!noMouth && (!Array.isArray(b) || b.length !== 4 || !b.every((n) => typeof n === "number" && Number.isFinite(n)))) return PACK_BAD_BOX_LINE;
+  const [x, y, w, h] = (noMouth ? [0, 0, 0, 0] : b) as [number, number, number, number];
+  if (!noMouth && (x < 0 || y < 0 || w < MIN_BOX_PX || h < MIN_BOX_PX || x + w > size.width || y + h > size.height)) return PACK_BAD_BOX_LINE;
   const fh = input.face_height_px ?? null;
   if (fh !== null && !(typeof fh === "number" && Number.isFinite(fh) && fh > 0 && fh <= size.height)) return PACK_BAD_BOX_LINE;
   let eyes: PackEyes | null = null;
@@ -450,7 +456,7 @@ function validateStylised(input: { box?: number[]; face_height_px?: number; eyes
     if (!e || !Array.isArray(e.left) || !Array.isArray(e.right) || e.left.length < 3 || e.right.length < 3 || e.left.length > 100 || e.right.length > 100 || !e.left.every((p) => finitePoint(p, size)) || !e.right.every((p) => finitePoint(p, size))) return PACK_BAD_EYES_LINE;
     eyes = { left: e.left, right: e.right };
   }
-  return { box: [x, y, w, h], faceHeight: fh, eyes };
+  return { box: noMouth ? null : [x, y, w, h], faceHeight: fh, eyes };
 }
 
 export type ApproveResult = { ok: true; job: PackJobRecord } | { ok: false; status: 403 | 404 | 409 | 503; error: string };
@@ -548,7 +554,7 @@ function progress(rec: PackJobRecord) {
 
 export function publicPackJob(rec: PackJobRecord) {
   return {
-    job: rec.job, notes: rec.notes ?? [], status: rec.status, stage: rec.stage, waiting_for: rec.waiting_for, error: rec.error, interrupted: packJobInterrupted(rec), still_id: rec.still_id, shapes: rec.shapes, box: rec.box ?? null, face_height_px: rec.face_height_px ?? null, eyes: rec.eyes ?? null,
+    job: rec.job, notes: rec.notes ?? [], status: rec.status, stage: rec.stage, waiting_for: rec.waiting_for, error: rec.error, interrupted: packJobInterrupted(rec), still_id: rec.still_id, shapes: rec.shapes, box: rec.box ?? null, face_height_px: rec.face_height_px ?? null, eyes: rec.eyes ?? null, no_mouth: rec.no_mouth === true,
     // At approval B: the take ids and the playable clip URLs (the existing states file route). Nothing else is exposed, and every one of these clips already passed the art check in the clips stage.
     clips: rec.status === "waiting_approval" && rec.waiting_for === "B" ? rec.clips.map(({ state, take, gesture }) => ({ state, take, ...(gesture ? { gesture } : {}), url: `/api/companions/${encodeURIComponent(rec.companion_id)}/states/${state}/${take}/clip.h264.mp4` })) : [],
     // At approval C (and once done): where to look at the pack. Before install it is the preview route over the work folder (installed false); after install it is the served pack (installed true, PACK-06, with Range).
@@ -787,6 +793,28 @@ async function runStage(ctx: Ctx): Promise<Record<string, unknown> | void> {
 }
 
 export const PACK_NO_MOUTH_INPUTS_LINE = "The quick preview lost track of where the mouth is, so the mouth shapes could not be drawn. Choose Preview again to start over.";
+/** What the Bring-it-to-life marking screen starts from: the finder's answer for the approved picture (or its best guess and why it was unsure), in the picture's own pixels. A face the face tools find in a photo of a person needs no marking. Nothing is made and no job starts; the vision role is asked at most once and a pause never holds it up. */
+export type FindInputsResult = { ok: true; found: (MarkSuggestion & { status: "found" | "needs_marking" }) | { status: "photo" } } | { ok: false; status: 403 | 404 | 422; error: string };
+let findDepsOverride: { landmarks?: (cutout: Buffer) => Promise<LandmarkAnswer>; vision?: AutoInputDeps["vision"] } | null = null;
+export function __setFindInputsDepsForTests(value: typeof findDepsOverride): void { findDepsOverride = value; }
+export async function findPackInputs(input: { actor: PersonRow; companionId: string; stillId: string }): Promise<FindInputsResult> {
+  const { actor, companionId } = input;
+  if (!getHouseholdCompanion(companionId)) return { ok: false, status: 404, error: "That household companion could not be found." };
+  const audience = routeAudience(actor), picture = pictureDenial(audience), video = videoDenial(audience);
+  if (picture) return { ok: false, status: 403, error: PICTURE_DENIAL_LINE[picture] };
+  if (video) return { ok: false, status: 403, error: VIDEO_DENIAL_LINE[video] };
+  const path = input.stillId ? versionPath(companionId, input.stillId) : null;
+  if (!path || !existsSync(path)) return { ok: false, status: 422, error: PACK_NO_STILL_LINE };
+  const cutout = Buffer.from(bytesOf(path));
+  // A photo of a person: the face tools place the mouth and eyes, so there is nothing to mark. A pause or no face means the analysis below.
+  const gate = findDepsOverride?.landmarks ?? ((c: Buffer) => landmarksFromOps(deps.ops)(c));
+  const face = await gate(cutout).catch((): LandmarkAnswer => ({ kind: "down" }));
+  if (face.kind === "ok" && face.landmarks) return { ok: true, found: { status: "photo" } };
+  const found = await suggestMarks(cutout, { vision: findDepsOverride ? findDepsOverride.vision : visionFromRole() });
+  if (found.status === "bad_picture") return { ok: false, status: 422, error: found.reason };
+  return { ok: true, found };
+}
+
 /** The real finders for one run: the face check and the mouth and eye lookup share one landmark answer (one Stack call), and a pause is waited out like every other check. */
 function realInstantDeps(ctx: Ctx): InstantDeps {
   const lookup = landmarksFromOps(deps.ops);
@@ -795,7 +823,7 @@ function realInstantDeps(ctx: Ctx): InstantDeps {
   return {
     ...REAL_INSTANT_DEPS,
     faceGate: (cutout, signal) => landmarks(cutout, signal),
-    findMouthAndEyes: (cutout, kind) => findMouthAndEyesWaiting(cutout, kind, { landmarks, vision: visionFromRole() }, { sleep: (ms) => pauseSleep(ms, ctx.run.controller.signal) }),
+    findMouthAndEyes: ctx.rec.no_mouth === true ? noMouthFinder : (cutout, kind) => findMouthAndEyesWaiting(cutout, kind, { landmarks, vision: visionFromRole() }, { sleep: (ms) => pauseSleep(ms, ctx.run.controller.signal) }),
   };
 }
 let instantDepsOverride: InstantDeps | null = null;

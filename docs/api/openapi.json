@@ -134351,6 +134351,10 @@
                       "right"
                     ],
                     "description": "Stylised only: eye points in the starting picture's pixels (the face tools cannot find a drawn face's eyes)."
+                  },
+                  "no_mouth": {
+                    "type": "boolean",
+                    "description": "Stylised quick preview only: the character has no mouth. It speaks with a gentle body pulse, and any eyes sent still blink. Not with a box."
                   }
                 },
                 "required": [
@@ -134458,6 +134462,10 @@
                         "left",
                         "right"
                       ]
+                    },
+                    "no_mouth": {
+                      "type": "boolean",
+                      "description": "True when the person said this character has no mouth."
                     },
                     "clips": {
                       "type": "array",
@@ -134752,6 +134760,7 @@
                     "box",
                     "face_height_px",
                     "eyes",
+                    "no_mouth",
                     "clips",
                     "preview",
                     "approvals",
@@ -134937,6 +134946,10 @@
                         "right"
                       ]
                     },
+                    "no_mouth": {
+                      "type": "boolean",
+                      "description": "True when the person said this character has no mouth."
+                    },
                     "clips": {
                       "type": "array",
                       "items": {
@@ -135230,6 +135243,7 @@
                     "box",
                     "face_height_px",
                     "eyes",
+                    "no_mouth",
                     "clips",
                     "preview",
                     "approvals",
@@ -135259,6 +135273,210 @@
           },
           "404": {
             "description": "No pack job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/companions/{id}/pack-job/find-inputs": {
+      "post": {
+        "tags": [
+          "Companions"
+        ],
+        "summary": "Find the mouth and eyes of the starting picture",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "still_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "still_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where the mouth and eyes are, or a starting guess for marking them by hand. Nothing is made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "found",
+                        "needs_marking",
+                        "photo"
+                      ],
+                      "description": "found: the mouth and eyes were placed for certain. needs_marking: they could not be, so the boxes are a starting guess for the person to move. photo: the face tools placed them in a photo of a person; nothing to mark."
+                    },
+                    "reason": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "When status is needs_marking: why, in plain words."
+                    },
+                    "source": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "confidence": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "width": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "The starting picture's size in pixels; every box is in these pixels."
+                    },
+                    "height": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "mouth": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "x": {
+                          "type": "number"
+                        },
+                        "y": {
+                          "type": "number"
+                        },
+                        "w": {
+                          "type": "number"
+                        },
+                        "h": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "y",
+                        "w",
+                        "h"
+                      ]
+                    },
+                    "eyes": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "left": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number"
+                            },
+                            "y": {
+                              "type": "number"
+                            },
+                            "w": {
+                              "type": "number"
+                            },
+                            "h": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "x",
+                            "y",
+                            "w",
+                            "h"
+                          ]
+                        },
+                        "right": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number"
+                            },
+                            "y": {
+                              "type": "number"
+                            },
+                            "w": {
+                              "type": "number"
+                            },
+                            "h": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "x",
+                            "y",
+                            "w",
+                            "h"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "left",
+                        "right"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "reason",
+                    "source",
+                    "confidence",
+                    "width",
+                    "height",
+                    "mouth",
+                    "eyes"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed to make a pack",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No household companion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No starting picture",
             "content": {
               "application/json": {
                 "schema": {
@@ -135409,6 +135627,10 @@
                         "right"
                       ]
                     },
+                    "no_mouth": {
+                      "type": "boolean",
+                      "description": "True when the person said this character has no mouth."
+                    },
                     "clips": {
                       "type": "array",
                       "items": {
@@ -135702,6 +135924,7 @@
                     "box",
                     "face_height_px",
                     "eyes",
+                    "no_mouth",
                     "clips",
                     "preview",
                     "approvals",
@@ -135879,6 +136102,10 @@
                         "right"
                       ]
                     },
+                    "no_mouth": {
+                      "type": "boolean",
+                      "description": "True when the person said this character has no mouth."
+                    },
                     "clips": {
                       "type": "array",
                       "items": {
@@ -136172,6 +136399,7 @@
                     "box",
                     "face_height_px",
                     "eyes",
+                    "no_mouth",
                     "clips",
                     "preview",
                     "approvals",

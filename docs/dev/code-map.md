@@ -507,6 +507,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/companionFlow/CustomizeStep.tsx` | guessPersonality, NOTES_MAX, BACKSTORY_MAX, speechStyleOf, CustomizeStep |
 | `frontend/src/shell/pages/companionFlow/DraggablePicture.tsx` | DraggablePicture |
 | `frontend/src/shell/pages/companionFlow/KeyframeEditor.tsx` | KeyframeEditor |
+| `frontend/src/shell/pages/companionFlow/MarkFaceBoxes.tsx` | MIN_MARK_PX, fitBox, boxOfPoints, MarkFaceBoxes |
 | `frontend/src/shell/pages/companionFlow/PackSection.tsx` | previewLine, previewPercent, packPercent, PackSection |
 | `frontend/src/shell/pages/companionFlow/PackStageChips.tsx` | chipLabel, chipLine, PackStageChips |
 | `frontend/src/shell/pages/companionFlow/PersonalityHistory.tsx` | PersonalityHistory |

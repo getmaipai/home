@@ -8,11 +8,12 @@ import { Progress } from "@maipai/ui/src/primitives/Progress";
 import { StackedAlphaVideo } from "@maipai/ui/src/elements/stacked-alpha-video";
 import { CompanionPackPlayer, type CompanionPackData } from "@maipai/ui/src/elements/companion-pack";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
-import { api, ApiError, request, type CompanionPackJob, type CompanionPackStageName } from "@/lib/api";
+import { api, ApiError, request, type CompanionPackJob, type CompanionPackStageName, type CompanionPackStartBody } from "@/lib/api";
 import { useMakingAvailability } from "@/apps/chat/useMakingAvailability";
 import { flowErrorText } from "@/shell/pages/companionFlow/errors";
 import { usePackSpeech } from "@/shell/companionPack";
 import { PackStageChips, type PackView } from "@/shell/pages/companionFlow/PackStageChips";
+import { MarkFaceBoxes, boxOfPoints, type FaceBox, type FaceMarks } from "@/shell/pages/companionFlow/MarkFaceBoxes";
 import { packHasMouthShapes, packSampleLine, speakPackSample, type SampleHandle } from "@/lib/packSample";
 
 const stageWord = (name: string | null): string => {
@@ -73,6 +74,10 @@ export function packPercent(job: CompanionPackJob): number {
   return Math.round((job.stages.filter((s) => s.status === "done").length / total) * 100);
 }
 
+/** What the marking screen shows: the picture's size when known, the boxes to start from, and why the finder could not be sure (absent when the person asked to adjust). */
+interface MarkingStart { size: { width: number; height: number } | null; mouth: FaceBox; left: FaceBox; right: FaceBox; noMouth: boolean; reason: string | null; fromFinder: boolean }
+const marksBody = (m: FaceMarks): Pick<CompanionPackStartBody, "shapes" | "treat_as" | "box" | "eyes" | "no_mouth"> => ({ shapes: "stylised", treat_as: "stylised", ...(m.box ? { box: m.box } : {}), eyes: m.eyes, ...(m.no_mouth ? { no_mouth: true } : {}) });
+
 /** The Talking character section of the Animate screen: make a talking pack from the approved look, with the owner's two checks along the way. */
 export function PackSection({ companionId, stillId, reasonId, autoStart = false }: { companionId: string; stillId: string | null; reasonId?: string; autoStart?: boolean }) {
   const client = useQueryClient();
@@ -80,6 +85,8 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState(false);
+  const [marking, setMarking] = useState<MarkingStart | null>(null);
+  const [finding, setFinding] = useState(false);
   const query = useQuery<CompanionPackJob | null>({
     queryKey: packKey(companionId), retry: false, staleTime: 0, refetchOnMount: "always",
     queryFn: async () => { try { return await api.companionPackJob(companionId); } catch (e) { if (e instanceof ApiError && e.status === 404) return null; throw e; } },
@@ -102,7 +109,35 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
   const blocked = pictures.disabled || clips.disabled;
   const make = (restart: boolean) => { if (stillId) void act(() => api.startCompanionPackJob(companionId, { still_id: stillId, restart })); };
   // The quick preview: made by code in seconds, no model, so it needs neither the picture nor the video engine.
-  const preview = (restart: boolean, treatAs?: "photo_human" | "stylised") => { if (stillId) void act(() => api.startCompanionPackJob(companionId, { still_id: stillId, restart, mode: "preview", ...(treatAs ? { treat_as: treatAs } : {}) })); };
+  const startPreview = (restart: boolean, extra: Partial<CompanionPackStartBody> = {}) => { if (stillId) void act(() => api.startCompanionPackJob(companionId, { still_id: stillId, restart, mode: "preview", ...extra })); };
+  // Finding the mouth and eyes comes first (seconds, one picture-reader call at most). A face it places for certain starts the preview with those boxes; one it cannot place opens the marking screen
+  // with its best guess; a photo of a person, or a lookup that fails, starts the preview as before (the job finds the face itself).
+  const find = async (restart: boolean) => {
+    if (!stillId) return;
+    setError(""); setBusy(true); setFinding(true);
+    let answer: Awaited<ReturnType<typeof api.findCompanionPackInputs>> | null = null;
+    try { answer = await api.findCompanionPackInputs(companionId, stillId); } catch { answer = null; }
+    setFinding(false); setBusy(false);
+    if (answer?.status === "needs_marking" && answer.mouth && answer.eyes) {
+      setMarking({ size: answer.width && answer.height ? { width: answer.width, height: answer.height } : null, mouth: answer.mouth, left: answer.eyes.left, right: answer.eyes.right, noMouth: false, reason: answer.reason, fromFinder: true });
+    } else if (answer?.status === "found" && answer.mouth && answer.eyes) {
+      const round = (b: FaceBox): number[][] => Array.from({ length: 12 }, (_, i) => [Math.round(b.x + b.w / 2 + (b.w / 2) * Math.cos((i / 12) * Math.PI * 2)), Math.round(b.y + b.h / 2 + (b.h / 2) * Math.sin((i / 12) * Math.PI * 2))]);
+      startPreview(restart, { shapes: "stylised", treat_as: "stylised", box: [Math.round(answer.mouth.x), Math.round(answer.mouth.y), Math.round(answer.mouth.w), Math.round(answer.mouth.h)], eyes: { left: round(answer.eyes.left), right: round(answer.eyes.right) } });
+    } else startPreview(restart);
+  };
+  const preview = (restart: boolean, treatAs?: "photo_human" | "stylised") => { if (!stillId) return; if (treatAs) startPreview(restart, { treat_as: treatAs }); else void find(restart); };
+  // "Adjust": the marking screen again, from where the finder (or the person) put the boxes last time.
+  const adjust = () => {
+    const eyes = job?.eyes, box = job?.box;
+    const w = job?.no_mouth === true;
+    if (!eyes?.left?.length || !eyes?.right?.length || (!w && (!box || box.length !== 4))) return;
+    const l = boxOfPoints(eyes.left), r = boxOfPoints(eyes.right), spanW = r.x + r.w - l.x;
+    const mouth = box && box.length === 4 ? { x: box[0]!, y: box[1]!, w: box[2]!, h: box[3]! } : { x: l.x + spanW * 0.2, y: l.y + l.h + spanW * 0.25, w: spanW * 0.6, h: Math.max(16, spanW * 0.12) }; // no mouth was marked: start below the eyes
+    setMarking({ size: null, mouth, left: boxOfPoints(eyes.left), right: boxOfPoints(eyes.right), noMouth: w, reason: null, fromFinder: false });
+  };
+  const submitMarks = (marks: FaceMarks) => { setMarking(null); startPreview(true, marksBody(marks)); };
+  // Skip makes the preview without marks: nothing is looked for again, and the character speaks with the gentle body pulse.
+  const skipMarking = () => { const finder = marking?.fromFinder === true; setMarking(null); if (finder) startPreview(false, { shapes: "stylised", treat_as: "stylised", no_mouth: true }); };
   // One button elsewhere (Bring it to life) has already asked for this: start once, only when nothing exists yet and the engines are ready.
   const autoStarted = useRef(false);
   useEffect(() => {
@@ -111,7 +146,7 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStart, stillId, busy, query.isFetched, query.isError, job]);
   const quickRunning = job?.status === "running" && job.mode === "preview";
-  const open = started || (job !== null && job.status !== "cancelled");
+  const open = started || marking !== null || (job !== null && job.status !== "cancelled");
   const waiting = job?.status === "waiting_approval" ? job.waiting_for : null;
   const percent = job ? packPercent(job) : 0;
   const problem = error || (job?.status === "failed" ? (job.error ?? i18n._({ id: "The talking character could not be made. Try again.", message: "The talking character could not be made. Try again." })) : "");
@@ -125,7 +160,16 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
       <p className="text-body text-muted-foreground">{i18n._({ id: "Make a character that moves its mouth and face when it talks. It starts from your approved picture, shown above. Preview makes a quick version in seconds; Make higher quality then replaces it with the full set.", message: "Make a character that moves its mouth and face when it talks. It starts from your approved picture, shown above. Preview makes a quick version in seconds; Make higher quality then replaces it with the full set." })}</p>
       <p className="text-body text-muted-foreground">{i18n._({ id: "A talking character is a headshot: the clips show the head to the upper chest, never hands or the body, and your own wording is not used for these clips.", message: "A talking character is a headshot: the clips show the head to the upper chest, never hands or the body, and your own wording is not used for these clips." })}</p>
       {problem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={problem} /> : null}
-      {!open || job === null || job.status === "cancelled" ? (
+      {marking ? (
+        <div className="flex flex-col gap-3">
+          {marking.reason ? <p role="status" className="text-body text-muted-foreground">{marking.reason}</p> : null}
+          <MarkFaceBoxes src={`/api/companions/${encodeURIComponent(companionId)}/look/${encodeURIComponent(stillId ?? "")}/image`} alt={i18n._({ id: "The approved picture, to mark the mouth and eyes on", message: "The approved picture, to mark the mouth and eyes on" })}
+            size={marking.size} mouth={marking.mouth} left={marking.left} right={marking.right} noMouth={marking.noMouth} busy={busy}
+            skipLabel={marking.fromFinder ? i18n._({ id: "Skip", message: "Skip" }) : i18n._({ id: "Cancel", message: "Cancel" })} onSubmit={submitMarks} onSkip={skipMarking} />
+        </div>
+      ) : finding ? (
+        <p role="status" className="text-body text-foreground">{i18n._({ id: "Looking for the mouth and eyes...", message: "Looking for the mouth and eyes..." })}</p>
+      ) : !open || job === null || job.status === "cancelled" ? (
         <>
           <Button shape="pill" disabled={busy || !stillId} onClick={() => { setStarted(true); preview(false); }}>{i18n._({ id: "Preview", message: "Preview" })}</Button>
           {!stillId ? <p className="text-body text-muted-foreground">{i18n._({ id: "Approve a picture on the first screen before making a talking character.", message: "Approve a picture on the first screen before making a talking character." })}</p> : null}
@@ -186,6 +230,7 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
           <div className="flex flex-wrap gap-3">
             <Button shape="pill" disabled={busy || blocked} aria-describedby={reason ? reasonId : undefined} title={reason ?? undefined} onClick={() => make(false)}>{i18n._({ id: "Make higher quality", message: "Make higher quality" })}</Button>
             <Button variant="outline" shape="pill" disabled={busy} onClick={() => preview(true)}>{i18n._({ id: "Preview again", message: "Preview again" })}</Button>
+            {job.eyes?.left?.length && (job.box || job.no_mouth) ? <Button variant="outline" shape="pill" disabled={busy} onClick={adjust}>{i18n._({ id: "Adjust the mouth and eyes", message: "Adjust the mouth and eyes" })}</Button> : null}
           </div>
         </div>
       ) : job.status === "done" ? (

@@ -311,3 +311,41 @@ export async function findMouthAndEyesWaiting(cutout: Buffer, kind: AutoInputKin
     wait.onWait?.(delay); await wait.sleep(delay * 1000); waited += delay;
   }
 }
+
+// ---------------------------------------------------------------- mark by hand
+
+/** True when the finder could not place the mouth and eyes for certain and the person should mark them: a definite "no face" or "ambiguous". A pause (transient), an unreadable picture and a success are not. */
+export const needsMarking = (result: AutoInputsResult): boolean => !result.ok && !result.transient && (result.code === "no_face" || result.code === "ambiguous");
+
+/** The finder to use when the person said the character has no mouth: it answers at once with a definite "no face", so the quick preview speaks with the gentle body pulse and still blinks on any eyes that were marked. */
+export const noMouthFinder = async (_cutout: Buffer, _kind: AutoInputKind): Promise<AutoInputsResult> => fail("no_face", AUTO_NO_FACE_LINE);
+
+/** What the marking screen is pre-filled with: either the finder's answer, or its best guess (the eyes it did see, the rest from the middle of the character) with the reason it could not be sure. Boxes are in the cutout's own pixels. */
+export type MarkSuggestion =
+  | { status: "found"; mouthBox: Box; eyes: Box[]; source: string; confidence: number; width: number; height: number }
+  | { status: "needs_marking"; reason: string; mouthBox: Box; eyes: Box[]; width: number; height: number }
+  | { status: "bad_picture"; reason: string };
+
+const clampBox = (b: Box, w: number, h: number): Box => { const bw = Math.min(Math.max(8, b.w), w), bh = Math.min(Math.max(8, b.h), h); return { x: Math.min(Math.max(0, b.x), w - bw), y: Math.min(Math.max(0, b.y), h - bh), w: bw, h: bh }; };
+
+/** Sensible starting boxes from the middle of the character: eyes in the upper third at a third and two thirds of its width, the mouth below them. */
+function defaultMarks(bbox: Box, w: number, h: number): { mouthBox: Box; eyes: Box[] } {
+  const eye = Math.max(12, bbox.w * 0.16), ey = bbox.y + bbox.h * 0.32 - eye / 2;
+  return {
+    eyes: [bbox.x + bbox.w * 0.33, bbox.x + bbox.w * 0.67].map((cx) => clampBox({ x: cx - eye / 2, y: ey, w: eye, h: eye }, w, h)),
+    mouthBox: clampBox({ x: bbox.x + bbox.w * 0.33, y: bbox.y + bbox.h * 0.62, w: bbox.w * 0.34, h: Math.max(12, bbox.h * 0.1) }, w, h),
+  };
+}
+
+/** The finder for the marking screen: never waits on a pause (the vision role being down just means the analysis alone), asks the vision role at most once, and always returns boxes to start from. */
+export async function suggestMarks(cutout: Buffer, deps: AutoInputDeps = {}): Promise<MarkSuggestion> {
+  const decoded = await decode(cutout);
+  if (!decoded) return { status: "bad_picture", reason: AUTO_BAD_PICTURE_LINE };
+  const { full, px } = decoded;
+  const result = await findMouthAndEyes(cutout, "stylised", { ...deps, onVisionDown: "classical" });
+  const boxes = (pts: Point[][]) => pts.map((p) => clampBox(boundsOf(p), full.w, full.h));
+  if (result.ok) return { status: "found", mouthBox: clampBox(result.mouthBox, full.w, full.h), eyes: boxes(result.eyes), source: result.source, confidence: result.confidence, width: full.w, height: full.h };
+  if (result.code === "bad_picture") return { status: "bad_picture", reason: result.reason };
+  const start = defaultMarks(faceBox(px), full.w, full.h), seen = classicalEyes(px);
+  return { status: "needs_marking", reason: result.reason, mouthBox: start.mouthBox, eyes: "ok" in seen ? start.eyes : boxes(seen.eyes), width: full.w, height: full.h };
+}

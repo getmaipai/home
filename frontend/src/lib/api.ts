@@ -544,8 +544,14 @@ export type CompanionPackJob = {
   progress?: CompanionPackChip[];
   /** COMP-23: one entry per pack state with what its clip is today; room for the per-state presets. */
   states?: CompanionPackState[];
+  /** Mark by hand: the mouth box [x, y, w, h] and the eye outlines the job uses, in the starting picture's pixels (stylised characters), and whether the person said there is no mouth. */
+  box?: number[] | null; eyes?: { left: number[][]; right: number[][] } | null; no_mouth?: boolean;
   stages: Array<{ name: CompanionPackStageName; status: "pending" | "running" | "waiting" | "done" | "failed"; reasons: string[]; report: Record<string, unknown> | null; stack_jobs: string[] }>;
 };
+export interface CompanionPackBox { x: number; y: number; w: number; h: number }
+/** Where the mouth and eyes of the approved picture are: found, a guess to move by hand (needs_marking), or a photo of a person the face tools handle (photo). Boxes are in the picture's pixels. */
+export interface CompanionPackFind { status: "found" | "needs_marking" | "photo"; reason: string | null; source: string | null; confidence: number | null; width: number | null; height: number | null; mouth: CompanionPackBox | null; eyes: { left: CompanionPackBox; right: CompanionPackBox } | null }
+export interface CompanionPackStartBody { still_id: string; shapes?: string; restart?: boolean; mode?: "preview" | "full"; treat_as?: "photo_human" | "stylised"; box?: number[]; eyes?: { left: number[][]; right: number[][] }; no_mouth?: boolean }
 export type CompanionFields = Partial<Omit<CompanionEditable, "id" | "status" | "review" | "can_edit" | "can_set_audience" | "look" | "states" | "synth">>;
 export type CompanionUpdateFields = CompanionFields & { pins?: { dials: string[]; examples: string[] } };
 export type CompanionCreateFields = CompanionFields & { status?: CompanionStatus; based_on?: { kind: "none" | "household_member" | "real_person"; person_id?: string | null; name?: string | null }; life?: { enabled: boolean; seed: string } };
@@ -2176,7 +2182,8 @@ export const api = {
   setCompanionLookRest: (id: string, version_id: string) => request<{ rest: string; sheet_reset: boolean }>(`/api/companions/${encodeURIComponent(id)}/look/rest`, { method: "PUT", body: JSON.stringify({ version_id }) }),
   deleteCompanionLookVersion: (id: string, versionId: string) => request<void>(`/api/companions/${encodeURIComponent(id)}/look/${encodeURIComponent(versionId)}`, { method: "DELETE" }),
   generateCompanionLook: (id: string, body: { prompt?: string; style?: string; custom_style?: string; count?: number } = {}) => request<{ job: string }>(`/api/companions/${encodeURIComponent(id)}/look/generate`, { method: "POST", body: JSON.stringify(body) }),
-  startCompanionPackJob: (id: string, body: { still_id: string; shapes?: string; restart?: boolean; mode?: "preview" | "full"; treat_as?: "photo_human" | "stylised" }) => request<CompanionPackJob>(`/api/companions/${encodeURIComponent(id)}/pack-job`, { method: "POST", body: JSON.stringify(body) }),
+  startCompanionPackJob: (id: string, body: CompanionPackStartBody) => request<CompanionPackJob>(`/api/companions/${encodeURIComponent(id)}/pack-job`, { method: "POST", body: JSON.stringify(body) }),
+  findCompanionPackInputs: (id: string, stillId: string) => request<CompanionPackFind>(`/api/companions/${encodeURIComponent(id)}/pack-job/find-inputs`, { method: "POST", body: JSON.stringify({ still_id: stillId }) }),
   companionPackJob: (id: string) => request<CompanionPackJob>(`/api/companions/${encodeURIComponent(id)}/pack-job`),
   approveCompanionPackStage: (id: string, stage: "A" | "B" | "C") => request<CompanionPackJob>(`/api/companions/${encodeURIComponent(id)}/pack-job/approve`, { method: "POST", body: JSON.stringify({ stage }) }),
   cancelCompanionPackJob: (id: string) => request<CompanionPackJob>(`/api/companions/${encodeURIComponent(id)}/pack-job/cancel`, { method: "POST" }),

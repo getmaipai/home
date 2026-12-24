@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import sharp from "sharp";
-import { AUTO_AMBIGUOUS_LINE, AUTO_NO_FACE_LINE, findMouthAndEyes, findMouthAndEyesWaiting, tightenMouth, type AutoInputDeps } from "./autoInputs";
+import { AUTO_AMBIGUOUS_LINE, AUTO_NO_FACE_LINE, findMouthAndEyes, findMouthAndEyesWaiting, needsMarking, noMouthFinder, suggestMarks, tightenMouth, type AutoInputDeps } from "./autoInputs";
 
 // A drawn frog-like character on a transparent background: green head, two white eyes with dark pupils, a dark curved mouth.
 const W = 400, H = 400;
@@ -220,5 +220,48 @@ describe("findMouthAndEyesWaiting", () => {
     let n = 0;
     const r = await findMouthAndEyesWaiting(await frog({ eyes: false }), "stylised", { onVisionDown: "classical" }, { sleep: async () => { n++; } });
     expect(r.ok).toBe(false); expect(n).toBe(0);
+  });
+});
+
+// Mark-by-hand: when nothing can be found for certain the answer is "needs marking" at once, with one vision call at most, and the screen is pre-filled.
+describe("fast fallback: needs marking", () => {
+  const ambiguous = JSON.stringify({ face_found: true, mouth: { x: 0.3, y: 0.1, w: 0.4, h: 0.04 }, eyes: [{ cx: 0.35, cy: 0.325, rx: 0.09, ry: 0.09 }] });
+  const plainBlob = () => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><ellipse cx="150" cy="150" rx="120" ry="110" fill="#4caf50"/></svg>`)).png().toBuffer();
+  test("classical finds nothing and vision is ambiguous: one vision call, a needs-marking failure, nothing retried", async () => {
+    let calls = 0;
+    const deps: AutoInputDeps = { vision: async () => { calls++; return { kind: "ok", text: ambiguous }; } };
+    let slept = 0;
+    const r = await findMouthAndEyesWaiting(await plainBlob(), "stylised", deps, { sleep: async () => { slept++; } });
+    expect(calls).toBe(1); expect(slept).toBe(0);
+    expect(r.ok).toBe(false); expect(needsMarking(r)).toBe(true);
+  });
+  test("a vision box that fails the sanity checks with no dark band is needs-marking, and the classical eyes are kept as the guess", async () => {
+    const above = JSON.stringify({ face_found: true, mouth: { x: 0.3, y: 0.1, w: 0.4, h: 0.04 }, eyes: [{ cx: 0.35, cy: 0.325, rx: 0.09, ry: 0.09 }, { cx: 0.65, cy: 0.325, rx: 0.09, ry: 0.09 }] });
+    let calls = 0;
+    const cutout = await frog({ mouth: false });
+    const r = await findMouthAndEyes(cutout, "stylised", { vision: async () => { calls++; return { kind: "ok", text: above }; } });
+    expect(calls).toBe(1); expect(needsMarking(r)).toBe(true);
+    const s = await suggestMarks(cutout, { vision: async () => ({ kind: "ok", text: above }) });
+    expect(s.status).toBe("needs_marking");
+    if (s.status === "needs_marking") { expect(s.eyes.length).toBe(2); expect(Math.abs(s.eyes[0]!.x + s.eyes[0]!.w / 2 - FROG.eyeL.cx)).toBeLessThan(8); }
+  });
+  test("a transient pause and a bad picture are not needs-marking", async () => {
+    expect(needsMarking(await findMouthAndEyes(await frog(), "photo", { landmarks: async () => ({ kind: "down" }) }))).toBe(false);
+    expect(needsMarking(await findMouthAndEyes(Buffer.from("junk"), "stylised"))).toBe(false);
+    expect(needsMarking({ ok: true, mouthBox: { x: 0, y: 0, w: 1, h: 1 }, eyes: [], source: "x", confidence: 1 })).toBe(false);
+  });
+  test("suggestMarks: a found frog is 'found' with boxes; a plain blob is needs_marking with default boxes inside the picture, and a pause never blocks", async () => {
+    const found = await suggestMarks(await frog(), { vision: async () => ({ kind: "down" }) });
+    expect(found.status).toBe("found");
+    const blob = await suggestMarks(await plainBlob(), { vision: async () => ({ kind: "down" }) });
+    expect(blob.status).toBe("needs_marking"); if (blob.status !== "needs_marking") return;
+    expect(blob.reason.length).toBeGreaterThan(10); expect(blob.width).toBe(300); expect(blob.height).toBe(300);
+    for (const b of [blob.mouthBox, ...blob.eyes]) { expect(b.x).toBeGreaterThanOrEqual(0); expect(b.y).toBeGreaterThanOrEqual(0); expect(b.x + b.w).toBeLessThanOrEqual(300); expect(b.y + b.h).toBeLessThanOrEqual(300); }
+    expect(blob.eyes.length).toBe(2); expect(blob.eyes[0]!.x).toBeLessThan(blob.eyes[1]!.x); expect(blob.mouthBox.y).toBeGreaterThan(blob.eyes[0]!.y + blob.eyes[0]!.h);
+    expect((await suggestMarks(Buffer.from("junk"))).status).toBe("bad_picture");
+  });
+  test("noMouthFinder answers at once with a definite no_face, so the speak cue is the body pulse", async () => {
+    const r = await noMouthFinder(await frog(), "stylised");
+    expect(r.ok).toBe(false); if (!r.ok) { expect(r.code).toBe("no_face"); expect(r.transient).toBe(false); }
   });
 });
