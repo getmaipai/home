@@ -743,7 +743,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/blocklists/policy.ts` | BLOCKLIST_POLICY, BLOCKLIST_KEYS, blocklistIds, webCeilingFor, lockedListIds, defaultListIds |
 | `backend/src/lib/blocklists/status.ts` | blocklistStatusNote |
 | `backend/src/lib/bootGuard.ts` | instanceLock |
-| `backend/src/lib/botRelease.ts` | __setBotReleaseForTests, hasBotReleaseAssets, botReleaseVersion, botReleaseSigningKeys, ensureBotRelease, ensureStackChanFirmware |
+| `backend/src/lib/botRelease.ts` | __setBotReleaseForTests, hasBotReleaseAssets, botReleaseVersion, botReleaseUnitVersion, botReleaseSigningKeys, ensureBotRelease |
 | `backend/src/lib/boundedMap.ts` | MAX_REMEMBERED_KEYS, setBounded |
 | `backend/src/lib/browserRelay.ts` | MAX_FRAME_BYTES, MAX_STATE_BYTES, MAX_INPUT_BYTES, MAX_INPUT_PER_SECOND, BACKPRESSURE_BYTES, IDLE_MS |
 | `backend/src/lib/browserTelemetry.ts` | sanitizeTelemetry, BrowserTelemetryLog, RelayCounters, kindOfFrame |
