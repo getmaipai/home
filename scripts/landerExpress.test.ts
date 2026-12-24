@@ -234,6 +234,29 @@ describe("the express lane", () => {
     } finally { rmSync(co, { recursive: true, force: true }); }
   });
 
+  test("SRC-TESTS-GATE-02: the gate's real command runs the co-located test (bun treats a bare path as a filter and matches nothing)", () => {
+    const co = mkdtempSync(join(tmpdir(), "src-run-"));
+    try {
+      const put = (f: string, body = "") => { mkdirSync(dirname(join(co, f)), { recursive: true }); writeFileSync(join(co, f), body); };
+      put("backend/bunfig.toml", '[test]\nroot = "tests"\n'); // the real backend/bunfig.toml scopes discovery to tests/, which is what makes a bare src path match nothing
+      put("backend/tests/keep.txt");
+      put("backend/src/lib/thing.ts", "export const x = 1;\n");
+      put("backend/src/lib/thing.test.ts", 'import { test, expect } from "bun:test";\nimport { x } from "./thing";\ntest("x", () => { expect(x).toBe(1); });\n');
+      mkdirSync(join(co, "scripts", "lib"), { recursive: true });
+      copyFileSync(join(import.meta.dir, "lib", "capped.sh"), join(co, "scripts", "lib", "capped.sh"));
+      const out = join(co, "out.txt");
+      const lander = join(import.meta.dir, "lander.sh");
+      const script = `checkout=${co}; bounded_step() { local o="$3"; shift 3; "$@" >"$o" 2>&1; }
+eval "$(sed -n '/^src_tests_for()/,/^}/p' ${lander})"; eval "$(sed -n '/^run_src_tests_gate()/,/^}/p' ${lander})"
+run_src_tests_gate ${out} backend/src/lib/thing.ts`;
+      const r = Bun.spawnSync(["bash", "-c", script], { env: { ...(process.env as Record<string, string>), MAIPAI_LAND_SRCTESTS_CMD: "" }, stdout: "pipe", stderr: "pipe" });
+      const text = readFileSync(out, "utf8");
+      expect(text).not.toContain("did not match");
+      expect(text).toMatch(/\b1 pass/);
+      expect(r.exitCode).toBe(0);
+    } finally { rmSync(co, { recursive: true, force: true }); }
+  }, 60_000);
+
   test("BOOT-GRAPH-01: the retention gate's default command runs backend/tests/bootGraph.test.ts", () => {
     expect(readFileSync(join(import.meta.dir, "lander.sh"), "utf8")).toContain("tests/bootGraph.test.ts");
   });

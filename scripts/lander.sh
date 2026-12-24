@@ -479,7 +479,8 @@ src_tests_for() {
 }
 run_src_tests_gate() {
   local output="$1" changed="$2" command="${MAIPAI_LAND_SRCTESTS_CMD:-}" files
-  files="$(src_tests_for "$changed" | tr '\n' ' ')"
+  # bun 1.4 treats a bare path as a filter (and backend/bunfig.toml roots discovery at tests/), so the command gets ./-prefixed paths; known-red-src.json stays on the bare path.
+  files="$(src_tests_for "$changed" | sed 's#^#./#' | tr '\n' ' ')"
   if [[ -z "$command" ]]; then
     if [[ -z "${files// /}" ]]; then echo "src tests gate: no co-located test for this change" >"$output"; return 0; fi
     command -v bun >/dev/null 2>&1 || { echo "src tests gate: bun is not installed here; skipped" >"$output"; return 0; }
