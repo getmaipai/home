@@ -244,6 +244,28 @@ describe("companion look generation jobs", () => {
     expect((await pending).status).toBe(201);
     expect(await read()).toEqual({ active: false });
   });
+  test("the upload progress route shows waiting while the Stack has the cutout frozen for another job, cutting once it thaws (no field means not waiting), and nothing afterwards", async () => {
+    const adult = addPerson("progress-paused-author", "adult"), other = addPerson("progress-paused-other", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "Progress paused" }, { display_name: "Author", person_id: "progress-paused-author" }); if (!made.ok) throw new Error(made.error);
+    __setAgeCheckRunnerForTests(async (images) => images.map(() => AGE_OK));
+    __setImageToolsForTests({ state: "idle", phase: null, vision: true, models: { isnet: true, lama: true, esrgan: true }, limits: {}, operations: ["remove_background", "resize"], reason: null } satisfies StackImageToolsStatus);
+    let sent = new Uint8Array(0), state = "running", pausedFor: string | undefined = "vision";
+    __setStackClientForTests({ imageEdit: async (form: FormData) => { sent = new Uint8Array(await (form.get("image") as File).arrayBuffer()); return { kind: "running", job: "cut-1" }; }, job: async () => (pausedFor ? { state, paused_for: pausedFor, paused_since: "2026-12-24T10:00:00.000Z" } : { state }), imageEditResult: async () => sent } as never);
+    const path = `companions/${made.value.id}/look/upload-progress`;
+    expect(await (await request(path, adult)).json()).toEqual({ active: false });
+    expect((await request(path, other)).status).toBe(403);
+    const svg = Buffer.from('<svg width="1024" height="1024"><circle cx="512" cy="512" r="300" fill="red"/></svg>');
+    const opaque = new Uint8Array(await sharp({ create: { width: 1024, height: 1024, channels: 3, background: { r: 0, g: 255, b: 0 } } }).composite([{ input: svg }]).png().toBuffer());
+    const pending = upload(`companions/${made.value.id}/look/upload`, adult, opaque);
+    const read = async () => await (await request(path, adult)).json() as { active: boolean; phase?: string; estimate_seconds?: number };
+    let seen = await read(); for (let i = 0; i < 60 && seen.phase !== "waiting"; i++) { await new Promise((resolve) => setTimeout(resolve, 100)); seen = await read(); }
+    expect(seen).toMatchObject({ active: true, phase: "waiting" }); expect(seen.estimate_seconds).toBeGreaterThanOrEqual(1);
+    pausedFor = undefined;
+    for (let i = 0; i < 60 && seen.phase !== "cutting"; i++) { await new Promise((resolve) => setTimeout(resolve, 100)); seen = await read(); }
+    expect(seen.phase).toBe("cutting");
+    state = "done";
+    expect((await pending).status).toBe(201);
+    expect(await read()).toEqual({ active: false });
+  });
   test("look upload reports clipped edges and look read keeps them per version", async () => {
     const adult = addPerson("clipped-upload-author", "adult"), made = createHouseholdCompanion({ ...fixture(), display_name: "Clipped upload" }, { display_name: "Author", person_id: "clipped-upload-author" }); if (!made.ok) throw new Error(made.error);
     __setAgeCheckRunnerForTests(async (images) => images.map(() => AGE_OK));

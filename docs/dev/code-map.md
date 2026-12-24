@@ -1946,7 +1946,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/stack/linkRepairs.ts` | STACK_LINK_ISSUE_SOURCE, STACK_LINK_ISSUE_KEY, STACK_LINK_REPEAT_WINDOW_MS, STACK_LINK_RECOVERY_MS, STACK_LINK_OUTAGE_MS, StackLinkRepairs |
 | `backend/src/lib/stack/pageVisibleText.ts` | ALT_CAP, looksLikeHtml, visiblePageText |
 | `backend/src/lib/stack/stackFetch.ts` | homeTokenProblemCopy, __resetStackFetchForTests, stackFetch |
-| `backend/src/lib/stack/types.ts` | StackVoiceSchema, ROLE_IDS |
+| `backend/src/lib/stack/types.ts` | STACK_JOB_PAUSED_FOR, StackVoiceSchema, ROLE_IDS |
 | `backend/src/lib/stack/watch.ts` | WATCH_INTERVALS, StackWatchSchema, WATCH_EPISODE_STATES, StackWatchEpisodeSchema, StackWatchStatusSchema, parseSseChunk |
 | `backend/src/lib/stackAdminLink.ts` | buildAdminLink, __setAdminLinkSeamsForTests, readAdminLink, turnOnRemoteAdmin |
 | `backend/src/lib/stackChoiceSnapshot.ts` | stackSlotModel, setStackChoiceSnapshot, __resetChoiceSnapshotForTests, refreshStackChoiceSnapshot, startStackChoiceSync |

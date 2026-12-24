@@ -27,14 +27,18 @@ export function cutoutProgress(companionId: string): CutoutProgress {
 /** Marks a cutout as running for this companion; `end(true)` records its length for the estimate of that size. */
 export function beginCutoutProgress(companionId: string, longSide: number, now: () => number = Date.now): { phase(next: CutoutPhase): void; end(ok?: boolean, ms?: number): void } {
   const bucket = cutoutBucket(longSide), started = now();
+  // Time spent waiting (queued, or frozen by the Stack for another job) is left out of what the estimate learns: the estimate says how long the cutting itself takes, and the waiting line is shown on its own.
+  let waitedMs = 0, since = started, current: CutoutPhase = "cutting";
+  const settle = () => { const at = now(); if (current === "waiting") waitedMs += at - since; since = at; };
   const entry = running.get(companionId) ?? { count: 0, phase: "cutting" as CutoutPhase, bucket };
   entry.count += 1; entry.phase = "cutting"; entry.bucket = bucket; running.set(companionId, entry);
   let ended = false;
   return {
-    phase(next) { if (!ended) entry.phase = next; },
+    phase(next) { if (ended) return; settle(); current = next; entry.phase = next; },
     end(ok = false, ms) {
       if (ended) return; ended = true;
-      if (ok) recordCutoutMs(bucket, ms ?? now() - started);
+      settle();
+      if (ok) recordCutoutMs(bucket, ms ?? now() - started - waitedMs);
       entry.count -= 1; if (entry.count <= 0) running.delete(companionId);
     },
   };

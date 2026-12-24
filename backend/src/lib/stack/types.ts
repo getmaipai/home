@@ -2,11 +2,15 @@
 // stack/backend/src/spec/schemas/. A follow-up swaps them for
 // @maipai/spec once those schemas move into shared/spec.
 import type { StackFitPlan } from "@maipai/spec/gen/ts/stack-fit-plan.js";
-import type { StackJob } from "@maipai/spec/stack/ts/stack-job.js";
+import type { StackJob as SpecStackJob } from "@maipai/spec/stack/ts/stack-job.js";
 import type { ChatRoleContext } from "@maipai/spec/stack/ts/role-context.js";
 import { z } from "zod";
 export type { StackFitPlan };
-export type { StackJob };
+/** Why the Stack froze a running image job: another kind of work had the computer (`GET /stack/v1/jobs/{id}`, additive; absent when not frozen or from an older Stack). */
+export type StackJobPausedFor = "chat" | "vision" | "voice";
+export const STACK_JOB_PAUSED_FOR: readonly StackJobPausedFor[] = ["chat", "vision", "voice"];
+/** The pinned spec shape plus the pause fields the spec does not carry yet; the client reads them off the wire before the strict spec parse. */
+export type StackJob = SpecStackJob & { paused_for?: StackJobPausedFor; paused_since?: string };
 
 /** Additive ledger block from GET /stack/v1/memory. Older Stacks omit it. */
 export interface StackMemoryLedger {

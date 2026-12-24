@@ -56,6 +56,19 @@ describe("cutout progress", () => {
     const ok = beginCutoutProgress("c-2", 2048, () => 1000); ok.end(true, 4000);
     expect(cutoutEstimateSeconds("large")).toBe(4);
   });
+  test("the time a run spent waiting (queued or frozen by the Stack) is left out of the length the estimate learns", () => {
+    let t = 0; const now = () => t;
+    for (const [wait, cut] of [[30000, 4000], [20000, 4000], [10000, 4000]] as const) {
+      t = 0; const run = beginCutoutProgress("c-3", 1024, now);
+      t = 1000; run.phase("waiting"); t = 1000 + wait; run.phase("cutting"); t = 1000 + wait + cut; run.end(true);
+    }
+    expect(cutoutEstimateSeconds("medium")).toBe(5);
+  });
+  test("a run that ends while still waiting counts that wait as waiting", () => {
+    let t = 0; const now = () => t;
+    for (let i = 0; i < 3; i++) { t = 0; const run = beginCutoutProgress("c-4", 2048, now); t = 2000; run.phase("waiting"); t = 62000; run.end(true); }
+    expect(cutoutEstimateSeconds("large")).toBe(2);
+  });
   test("a second run for the same companion does not clear the first one's line early", () => {
     const first = beginCutoutProgress("c-1", 1024), second = beginCutoutProgress("c-1", 1024);
     first.end();

@@ -44,7 +44,8 @@ export async function runImageTool(operation: string, bytes: Uint8Array, options
       await pause(options.pollEveryMs ?? 500);
       const job = await getStackClient().job(reply.job, { signal: options.signal });
       const now = Date.now(), waited = now - last; last = now;
-      if (job.state === "queued" || job.state === "paused" || job.state === "stalled") { queuedMs += waited; options.onPhase?.("waiting"); } else { runningMs += waited; options.onPhase?.("working"); }
+      // A running job the Stack froze for chat, vision or voice (`paused_for`) is waiting like a queued one; an older Stack never sends the field, so absent means not paused.
+      if (job.state === "queued" || job.state === "paused" || job.state === "stalled" || job.paused_for) { queuedMs += waited; options.onPhase?.("waiting"); } else { runningMs += waited; options.onPhase?.("working"); }
       if (job.state === "failed") throw new Error(job.reason ?? (operation === "remove_background" ? "The background remover could not finish. Try another picture." : BUSY));
       if (job.state === "cancelled") throw new Error(operation === "remove_background" ? "The background removal was cancelled. Add the picture again to retry." : "The picture edit was cancelled.");
       if (job.state === "done") {

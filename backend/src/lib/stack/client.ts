@@ -18,7 +18,7 @@ import { StackError, type StackErrorKind } from "./errors";
 import { defaultStackBaseUrl } from "../ports";
 import { STACK_REQUEST_TIMEOUT_MS, CONVERTED_SPEECH_TIMEOUT_MS, STACK_CODING_TIMEOUT_MS, STACK_JOB_TIMEOUT_MS, SEGMENT_SOURCE_TIMEOUT_MS } from "../timeouts";
 export { CONVERTED_SPEECH_TIMEOUT_MS } from "../timeouts";
-import { StackVoiceSchema, type StackSelfHeal } from "./types";
+import { StackVoiceSchema, STACK_JOB_PAUSED_FOR, type StackJobPausedFor, type StackSelfHeal } from "./types";
 import { StackWatchStatusSchema, StackWatchSchema, parseSseChunk, watchEventFrom, type StackWatch, type StackWatchEvent, type StackWatchRegistration, type StackWatchStatus } from "./watch";
 import { browserEventFrom, type BrowserNeedsPersonEvent } from "./browserEvents";
 import type { DiskPlan } from "../../../../shared/diskPlanMath";
@@ -376,6 +376,18 @@ function isLoopback(url: string): boolean {
   }
 }
 
+/** The spec job shape is strict and does not list `paused_for` / `paused_since` yet, so they are lifted off before the parse and put back after. An unknown `paused_for` value reads as not paused. */
+function parseJobWithPause(raw: unknown): StackJob {
+  if (!raw || typeof raw !== "object") return StackJobSchema.parse(raw);
+  const { paused_for, paused_since, ...rest } = raw as Record<string, unknown>;
+  const job: StackJob = StackJobSchema.parse(rest);
+  if (typeof paused_for === "string" && (STACK_JOB_PAUSED_FOR as readonly string[]).includes(paused_for)) {
+    job.paused_for = paused_for as StackJobPausedFor;
+    if (typeof paused_since === "string") job.paused_since = paused_since;
+  }
+  return job;
+}
+
 export function createStackClient(options: StackClientOptions = {}): StackClient {
   const baseUrl = options.baseUrl ?? defaultStackBaseUrl();
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -709,7 +721,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
       finally { await reader.cancel().catch(() => undefined); }
     },
     correctMediaSegment: (segmentId, status, opts) => call(`/stack/v1/segments/${encodeURIComponent(segmentId)}`, { ...jsonInit({ status, ...(opts?.range ? { start_sec: opts.range.startSec, end_sec: opts.range.endSec, source: "person" } : {}) }), method: "PUT" }, async (res) => json<unknown>(res), opts?.signal ? { signal: opts.signal } : undefined),
-    job: (id, opts) => call(`/stack/v1/jobs/${encodeURIComponent(id)}`, { method: "GET" }, async (res) => StackJobSchema.parse((await json<{ job: unknown }>(res)).job), opts),
+    job: (id, opts) => call(`/stack/v1/jobs/${encodeURIComponent(id)}`, { method: "GET" }, async (res) => parseJobWithPause((await json<{ job: unknown }>(res)).job), opts),
     jobs: (opts) => call("/stack/v1/jobs", { method: "GET" }, async (res) => { const body = await json<{ jobs: unknown }>(res); return Array.isArray(body.jobs) ? body.jobs.map((job) => StackJobSchema.parse(job)) : []; }, opts),
     cancelJob: (id, opts) => call(`/stack/v1/jobs/${encodeURIComponent(id)}`, { method: "DELETE" }, async (res) => StackJobSchema.parse((await json<{ job: unknown }>(res)).job), opts),
     roles: (opts) => call("/stack/v1/roles", { method: "GET" }, json<RolesListResponse>, opts),

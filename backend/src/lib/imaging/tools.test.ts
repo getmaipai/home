@@ -45,6 +45,19 @@ describe("runImageTool", () => {
     expect(result.timing?.queuedMs).toBeGreaterThan(0); expect(result.timing?.runningMs).toBeGreaterThan(0);
     expect(result.timing!.totalMs).toBeGreaterThanOrEqual(result.timing!.queuedMs + result.timing!.runningMs);
   });
+  test("a job the Stack froze for chat, vision or voice counts as waiting, and its frozen time is queue time, not running time", async () => {
+    const states = [{ state: "running", paused_for: "vision" }, { state: "running", paused_for: "vision" }, { state: "running" }, { state: "done" }], phases: string[] = [];
+    install({ imageEdit: async () => ({ kind: "running", job: "j" }), job: async () => states.shift(), imageEditResult: async () => png });
+    const result = await runImageTool("remove_background", png, { mediaType: "image/png", pollEveryMs: 5, onPhase: (phase) => phases.push(phase) });
+    expect(phases).toEqual(["waiting", "waiting", "working", "working"]);
+    expect(result.timing?.queuedMs).toBeGreaterThan(0);
+  });
+  test("a job without paused_for is not waiting", async () => {
+    const phases: string[] = [];
+    install({ imageEdit: async () => ({ kind: "running", job: "j" }), job: async () => ({ state: phases.length ? "done" : "running" }), imageEditResult: async () => png });
+    await runImageTool("remove_background", png, { mediaType: "image/png", pollEveryMs: 0, onPhase: (phase) => phases.push(phase) });
+    expect(phases).toEqual(["working", "working"]);
+  });
   test("a quick answer from the Stack has no queue time", async () => {
     install({ imageEdit: async () => ({ kind: "done", job: "j", item: { b64_json: Buffer.from(png).toString("base64"), width: 2, height: 3, ms: 900 } }) });
     const result = await runImageTool("remove_background", png, { mediaType: "image/png" });
