@@ -455,6 +455,39 @@ run_gen_docs_gate() {
   bounded_step "${MAIPAI_LAND_GENDOCS_SECONDS:-90}" "api docs gate" "$output" bash -c 'cd "$1" && eval "$2"' _ "$checkout" "$command"
 }
 
+# SRC-TESTS-GATE-01: the lander's suites cover backend/tests only, so a co-located test under backend/src could go red unseen. For a diff under backend/src/ the
+# express and checked lanes run the tests beside the changed files: a changed test file as it is, the same-stem .test.ts(x) of a changed source file, and, when
+# backend/src/lib/failureCopy.ts changes, the pictures and videos folders plus backend/tests/noResourceWordsInUserCopy.test.ts (the same picks as scripts/test-changed.map).
+# Tests listed in scripts/gate/known-red-src.json are left out. Bounded (MAIPAI_LAND_SRCTESTS_SECONDS, 90) under the memory cap. A real test failure bounces with the first failing
+# line; no bun, a timeout or the memory cap lets the landing through with a note; DIRECT only logs a line. MAIPAI_LAND_SRCTESTS_CMD replaces the command (tests).
+src_tests_gate_needed() { printf '%s\n' "$1" | grep -qE '^backend/src/'; }
+src_tests_for() {
+  local changed="$1" f stem t
+  while IFS= read -r f; do
+    [[ "$f" == backend/src/* ]] || continue
+    case "$f" in *.d.ts) continue ;; esac
+    if [[ "$f" == *.test.ts || "$f" == *.test.tsx ]]; then [[ -f "$checkout/$f" ]] && echo "${f#backend/}"; continue; fi
+    stem="${f%.*}"
+    for t in "$stem.test.ts" "$stem.test.tsx"; do [[ -f "$checkout/$t" ]] && echo "${t#backend/}"; done
+    if [[ "$f" == backend/src/lib/failureCopy.ts ]]; then
+      (cd "$checkout/backend" && find src/lib/pictures src/lib/videos \( -name '*.test.ts' -o -name '*.test.tsx' \) -type f 2>/dev/null)
+      [[ -f "$checkout/backend/tests/noResourceWordsInUserCopy.test.ts" ]] && echo "tests/noResourceWordsInUserCopy.test.ts"
+    fi
+  done <<< "$changed" | sort -u | while IFS= read -r t; do
+    grep -qF "\"file\": \"$t\"" "$checkout/scripts/gate/known-red-src.json" 2>/dev/null || echo "$t"
+  done
+}
+run_src_tests_gate() {
+  local output="$1" changed="$2" command="${MAIPAI_LAND_SRCTESTS_CMD:-}" files
+  files="$(src_tests_for "$changed" | tr '\n' ' ')"
+  if [[ -z "$command" ]]; then
+    if [[ -z "${files// /}" ]]; then echo "src tests gate: no co-located test for this change" >"$output"; return 0; fi
+    command -v bun >/dev/null 2>&1 || { echo "src tests gate: bun is not installed here; skipped" >"$output"; return 0; }
+    command='cd backend && MAIPAI_TEST_NO_PORTS=1 bash ../scripts/lib/capped.sh -- bun test --timeout 30000 $LAND_SRC_TESTS'
+  fi
+  LAND_SRC_TESTS="$files" bounded_step "${MAIPAI_LAND_SRCTESTS_SECONDS:-90}" "src tests gate" "$output" bash -c 'cd "$1" && eval "$2"' _ "$checkout" "$command"
+}
+
 # Express only: start the rebased commit's real entry on a scratch hub (scripts/boot-check.sh, about 30 s cold, 1 to 3 s warm). Bounded like
 # every step; a timeout is a failure, never a pass. A tree without the script says so on the last line and is labelled accordingly.
 run_boot_check() {
@@ -1003,6 +1036,20 @@ PY
       local first_err; first_err="$(grep -m1 -iE 'error' "$output" | cut -c1-200)"; [[ -n "$first_err" ]] || first_err="$(tail -n 1 "$output" | cut -c1-200)"
       rm -rf "$gen_scratch"
       bounce "$request" "$branch" "$sha" "the API docs generator crashed (${first_err}): the app does not import cleanly (often a circular import reading a value at load time). Run it from the worktree (cd backend; MAIPAI_DATA_DIR=\$(mktemp -d) bun run scripts/gen-api-docs.ts), fix the first error, then land again; nothing was pushed" "$started" "$output"; rm -f "$output"; return 0
+    fi
+  fi
+  if (( direct_landing )) && src_tests_gate_needed "$(git -C "$checkout" diff --name-only "$base"...HEAD 2>/dev/null || true)"; then
+    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $branch: DIRECT landing touches backend/src: the co-located tests were not run; run them before relying on this" >> "$data/lander.log"
+  elif [[ "$entry_express" == 1 || "${entry_checked:-0}" == 1 ]] && src_tests_gate_needed "$(git -C "$checkout" diff --name-only "$base"...HEAD 2>/dev/null || true)"; then
+    phase "src tests gate"
+    local src_rc=0
+    run_src_tests_gate "$output" "$(git -C "$checkout" diff --name-only "$base"...HEAD 2>/dev/null || true)" || src_rc=$?
+    if (( src_rc == 124 || src_rc == 137 )); then
+      landing_note="${landing_note:+$landing_note; }src tests gate skipped: $(tail -n 1 "$output" | cut -c1-120) (infrastructure, not a test failure)"
+    elif (( src_rc != 0 )); then
+      local first_fail; first_fail="$(grep -m1 -E '^\(fail\)' "$output" | cut -c1-160)"; [[ -n "$first_fail" ]] || first_fail="$(grep -m1 -E '^error:' "$output" | cut -c1-160)"; [[ -n "$first_fail" ]] || first_fail="$(tail -n 1 "$output" | cut -c1-160)"
+      rm -rf "$gen_scratch"
+      bounce "$request" "$branch" "$sha" "a test beside a changed file under backend/src failed (${first_fail}). Run it alone from the worktree (cd backend; bun test ./src/<path>.test.ts), fix it, then land again; nothing was pushed" "$started" "$output"; rm -f "$output"; return 0
     fi
   fi
   if (( direct_landing )); then

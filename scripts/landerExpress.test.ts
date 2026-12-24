@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import * as fixtures from "./tests/landerFixtures";
 const { scratch, origin, data, main, env, git, run, makeWorktree, commit, note, queueFiles, setup, cleanup } = fixtures.createLanderFixtures();
 
@@ -178,6 +179,60 @@ describe("the express lane", () => {
       } finally { if (priorMode === undefined) delete env.MAIPAI_MODE; else env.MAIPAI_MODE = priorMode; rmSync(join(main, "scripts", "lib", "mode.sh"), { force: true }); }
     } finally { env.MAIPAI_LAND_GENDOCS_CMD = prior.c; env.MAIPAI_LAND_GENDOCS_SECONDS = prior.s; if (prior.c === undefined) delete env.MAIPAI_LAND_GENDOCS_CMD; if (prior.s === undefined) delete env.MAIPAI_LAND_GENDOCS_SECONDS; }
   }, 120_000);
+
+  test("SRC-TESTS-GATE-01: an express landing that touches backend/src runs the co-located tests and a real failure bounces it naming the failing test; DIRECT only warns; a harness timeout lets it through; a change outside backend/src skips it", () => {
+    const marker = join(scratch, "srctests-ran");
+    const prior = { c: env.MAIPAI_LAND_SRCTESTS_CMD, s: env.MAIPAI_LAND_SRCTESTS_SECONDS };
+    try {
+      rmSync(marker, { force: true });
+      env.MAIPAI_LAND_SRCTESTS_CMD = `echo ran >> ${marker}; echo '(fail) plainLine > a size limit line passes through [0.1ms]'; exit 1`;
+      const bad = change("st_bad", "backend/src/st_bad.ts");
+      enqueue("st_bad", bad.sha, bad.w, { express: true });
+      const out = run("lander.sh", ["run-once"]).stdout;
+      expect(out).toContain("bounced: wt/st_bad");
+      expect(out).toContain("plainLine > a size limit line passes through");
+      expect(readFileSync(marker, "utf8")).toContain("ran");
+      expect(git(origin, "rev-parse", "refs/heads/main")).toBe(originMain());
+
+      rmSync(marker, { force: true });
+      const docs = change("st_docs", "docs/st_docs.md");
+      enqueue("st_docs", docs.sha, docs.w, { express: true });
+      expect(run("lander.sh", ["run-once"]).stdout).toContain("landed: wt/st_docs");
+      expect(existsSync(marker)).toBe(false);
+
+      env.MAIPAI_LAND_SRCTESTS_CMD = "sleep 30"; env.MAIPAI_LAND_SRCTESTS_SECONDS = "1";
+      const slow = change("st_slow", "backend/src/st_slow.ts");
+      enqueue("st_slow", slow.sha, slow.w, { express: true });
+      expect(run("lander.sh", ["run-once"]).stdout).toContain("landed: wt/st_slow");
+
+      copyFileSync(join(import.meta.dir, "lib", "mode.sh"), join(main, "scripts", "lib", "mode.sh"));
+      const priorMode = env.MAIPAI_MODE; env.MAIPAI_MODE = "direct";
+      env.MAIPAI_LAND_SRCTESTS_CMD = "echo '(fail) x'; exit 1";
+      try {
+        const dir = change("st_direct", "backend/src/st_direct.ts");
+        enqueue("st_direct", dir.sha, dir.w, { express: true });
+        expect(run("lander.sh", ["run-once"]).stdout).toContain("landed: wt/st_direct");
+        expect(readFileSync(join(data, "lander.log"), "utf8")).toContain("DIRECT landing touches backend/src: the co-located tests were not run");
+      } finally { if (priorMode === undefined) delete env.MAIPAI_MODE; else env.MAIPAI_MODE = priorMode; rmSync(join(main, "scripts", "lib", "mode.sh"), { force: true }); }
+    } finally { env.MAIPAI_LAND_SRCTESTS_CMD = prior.c; env.MAIPAI_LAND_SRCTESTS_SECONDS = prior.s; if (prior.c === undefined) delete env.MAIPAI_LAND_SRCTESTS_CMD; if (prior.s === undefined) delete env.MAIPAI_LAND_SRCTESTS_SECONDS; }
+  }, 120_000);
+
+  test("SRC-TESTS-GATE-01: the picks are the same-stem test, a changed test as it is, the pictures and videos folders for failureCopy.ts, and never a known-red file", () => {
+    const co = mkdtempSync(join(tmpdir(), "src-picks-"));
+    try {
+      const put = (f: string, body = "") => { mkdirSync(dirname(join(co, f)), { recursive: true }); writeFileSync(join(co, f), body); };
+      put("backend/src/lib/pictures/plainLine.ts"); put("backend/src/lib/pictures/plainLine.test.ts"); put("backend/src/lib/pictures/jobs.test.ts");
+      put("backend/src/lib/videos/estimate.test.ts"); put("backend/src/lib/failureCopy.ts"); put("backend/tests/noResourceWordsInUserCopy.test.ts");
+      put("backend/src/lib/tiers.ts"); put("backend/src/lib/tiers.test.ts");
+      put("scripts/gate/known-red-src.json", '{ "files": [\n { "file": "src/lib/tiers.test.ts" }\n] }');
+      const picks = (changed: string) => Bun.spawnSync(["bash", "-c", `checkout=${co}; eval "$(sed -n '/^src_tests_for()/,/^}/p' ${join(import.meta.dir, "lander.sh")})"; src_tests_for "$1"`, "_", changed]).stdout.toString().split("\n").filter(Boolean);
+      expect(picks("backend/src/lib/pictures/plainLine.ts")).toEqual(["src/lib/pictures/plainLine.test.ts"]);
+      expect(picks("backend/src/lib/pictures/jobs.test.ts")).toEqual(["src/lib/pictures/jobs.test.ts"]);
+      expect(picks("backend/src/lib/failureCopy.ts")).toEqual(["src/lib/pictures/jobs.test.ts", "src/lib/pictures/plainLine.test.ts", "src/lib/videos/estimate.test.ts", "tests/noResourceWordsInUserCopy.test.ts"]);
+      expect(picks("backend/src/lib/tiers.ts")).toEqual([]);
+      expect(picks("docs/x.md")).toEqual([]);
+    } finally { rmSync(co, { recursive: true, force: true }); }
+  });
 
   test("BOOT-GRAPH-01: the retention gate's default command runs backend/tests/bootGraph.test.ts", () => {
     expect(readFileSync(join(import.meta.dir, "lander.sh"), "utf8")).toContain("tests/bootGraph.test.ts");
