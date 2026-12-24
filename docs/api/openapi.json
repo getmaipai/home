@@ -52728,7 +52728,7 @@
         "tags": [
           "Devices"
         ],
-        "summary": "Browse the LAN for a Reachy Mini robot to pair",
+        "summary": "Browse the LAN for a robot to pair",
         "responses": {
           "200": {
             "description": "Every robot that answered within the browse window. Empty if none did.",

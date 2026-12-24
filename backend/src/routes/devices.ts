@@ -1122,7 +1122,7 @@ const discoverRoute = createRoute({
   method: "get",
   path: "/discover-robots",
   tags: ["Devices"],
-  summary: "Browse the LAN for a Reachy Mini robot to pair",
+  summary: "Browse the LAN for a robot to pair",
   middleware: [requireRole("owner", "admin")] as const,
   responses: {
     200: {

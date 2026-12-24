@@ -220,7 +220,7 @@ export function AddRobotSection({ onClose }: { onClose?: () => void } = {}) {
                 <div className="flex min-w-0 flex-1 flex-col gap-1 py-1">
                   <span className="truncate text-base font-medium">{r.name}</span>
                   <span className="text-sm text-muted-foreground">
-                    {r.model ?? "Reachy Mini"}
+                    {r.model ?? "Robot"}
                     {r.daemonVersion ? ` · v${r.daemonVersion}` : ""}
                   </span>
                 </div>

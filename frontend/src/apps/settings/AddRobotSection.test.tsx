@@ -91,6 +91,18 @@ describe("AddRobotSection", () => {
     }
   });
 
+  test("a robot that reports no model is labeled Robot, never one brand", async () => {
+    const restore = stubFetch({ discovered: [robot({ name: "unit-a", model: null })] });
+    try {
+      const { findByText, queryByText } = renderSection();
+      await findByText("unit-a");
+      await findByText(/^Robot · v/);
+      expect(queryByText(/Reachy Mini/)).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
   test("a valid code pairs without needing a TOTP field", async () => {
     const calls: Array<{ code: string; totpToken?: string }> = [];
     const restore = stubFetch({ discovered: [], onApprove: (body) => calls.push(body) });
