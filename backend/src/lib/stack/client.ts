@@ -659,7 +659,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
     talkingHeadClip: (job, opts) => call(`/v1/videos/talking-head/${encodeURIComponent(job)}/clip.mp4`, { method: "GET" }, async (res) => new Uint8Array(await res.arrayBuffer()), opts),
     talkFramePicture: (job, index, opts) => call(`/v1/images/talk-frames/${encodeURIComponent(job)}/${index}`, { method: "GET" }, async (res) => new Uint8Array(await res.arrayBuffer()), opts),
     imageEditResult: (job, opts) => call(`/v1/images/edits/${encodeURIComponent(job)}`, { method: "GET" }, async (res) => new Uint8Array(await res.arrayBuffer()), opts),
-    submitJob: (request, opts) => call("/stack/v1/jobs", jsonInit(request), async (res) => StackJobSchema.parse((await json<{ job: unknown }>(res)).job), opts),
+    submitJob: (request, opts) => call("/stack/v1/jobs", jsonInit(request), async (res) => parseJobWithPause((await json<{ job: unknown }>(res)).job), opts),
     registerWatch: (body, opts) => call("/stack/v1/watches", jsonInit(body), async (res) => StackWatchSchema.parse((await json<{ watch: unknown }>(res)).watch), opts),
     watchStatus: async (feedUrl, opts) => {
       try { return await call(`/stack/v1/watches/status?feedUrl=${encodeURIComponent(feedUrl)}`, { method: "GET" }, async (res) => StackWatchStatusSchema.parse(await json<unknown>(res)), opts); }
@@ -722,8 +722,8 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
     },
     correctMediaSegment: (segmentId, status, opts) => call(`/stack/v1/segments/${encodeURIComponent(segmentId)}`, { ...jsonInit({ status, ...(opts?.range ? { start_sec: opts.range.startSec, end_sec: opts.range.endSec, source: "person" } : {}) }), method: "PUT" }, async (res) => json<unknown>(res), opts?.signal ? { signal: opts.signal } : undefined),
     job: (id, opts) => call(`/stack/v1/jobs/${encodeURIComponent(id)}`, { method: "GET" }, async (res) => parseJobWithPause((await json<{ job: unknown }>(res)).job), opts),
-    jobs: (opts) => call("/stack/v1/jobs", { method: "GET" }, async (res) => { const body = await json<{ jobs: unknown }>(res); return Array.isArray(body.jobs) ? body.jobs.map((job) => StackJobSchema.parse(job)) : []; }, opts),
-    cancelJob: (id, opts) => call(`/stack/v1/jobs/${encodeURIComponent(id)}`, { method: "DELETE" }, async (res) => StackJobSchema.parse((await json<{ job: unknown }>(res)).job), opts),
+    jobs: (opts) => call("/stack/v1/jobs", { method: "GET" }, async (res) => { const body = await json<{ jobs: unknown }>(res); return Array.isArray(body.jobs) ? body.jobs.map((job) => parseJobWithPause(job)) : []; }, opts),
+    cancelJob: (id, opts) => call(`/stack/v1/jobs/${encodeURIComponent(id)}`, { method: "DELETE" }, async (res) => parseJobWithPause((await json<{ job: unknown }>(res)).job), opts),
     roles: (opts) => call("/stack/v1/roles", { method: "GET" }, json<RolesListResponse>, opts),
     engines: (opts) => call("/stack/v1/engines", { method: "GET" }, json<EnginesListResponse>, opts),
     voices: (opts) => call("/stack/v1/voices", { method: "GET" }, async (res) => {
