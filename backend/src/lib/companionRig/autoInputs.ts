@@ -139,17 +139,24 @@ const ellipse = (cx: number, cy: number, rx: number, ry: number, n = 12): Point[
 // ---------------------------------------------------------------- mixing the vision mouth with the eye geometry and the darkest band
 
 /** A drawn mouth is about 1.3 to 2.0 times as wide as the distance between the eye centres (measured on a felt frog, where the vision role drew it about 1.27 times too wide). The vision mouth width is clamped to this range. */
-export const MOUTH_WIDTH_RATIO: readonly [number, number] = [1.3, 2.0];
+export const MOUTH_WIDTH_RATIO: readonly [number, number] = [1.3, 1.7];
 /** The mouth centre may sit this far (in eye distances) from the line midway between the eyes before the box is not trusted. */
 export const MOUTH_CENTRE_TOLERANCE = 0.35;
-/** After tightening against the darkest band, at least this share of the band must remain, or the box was on something else and the band is used alone. */
+/** The vision box must overlap at least this share of the darkest band (or sit around its vertical centre), or the box was on something else and the band is used alone. */
 const MOUTH_BAND_MIN_SHARE = 0.3;
+/** The dark band is widened over columns darker than this share of the median lightness (and 120), bridging gaps of up to MOUTH_SOFT_GAP columns, because the lip corners are lighter than the middle of the line. */
+const MOUTH_SOFT_DARK = 0.75, MOUTH_SOFT_GAP = 3;
+/** Lip margin above and below the dark rows, as a share of their height (a real open mouth is about three times the dark line). */
+const MOUTH_BAND_PAD = 1;
 
 const boxOf = (pts: Point[]): Box => boundsOf(pts);
 const overlap = (a: Box, b: Box): Box | null => { const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), x2 = Math.min(a.x + a.w, b.x + b.w), y2 = Math.min(a.y + a.h, b.y + b.h); return x2 > x && y2 > y ? { x, y, w: x2 - x, h: y2 - y } : null; };
 
-/** Validates a vision mouth against the eyes (below them, near their midline) and tightens it: width clamped to the eye-distance ratio, then intersected with the darkest-band box when one was found. Null means "do not use this box". */
-function tightenMouth(mouth: Box, eyes: Point[][], band: Box | null): Box | null {
+/** The character bounds in cutout pixels. */
+const faceBox = (p: Pixels): Box => ({ x: p.bbox.x * p.scale, y: p.bbox.y * p.scale, w: p.bbox.w * p.scale, h: p.bbox.h * p.scale });
+
+/** Validates a vision mouth against the eyes (below them, near their midline) and clamps it: centre onto the eye-midline tolerance, width into the eye-distance ratio, top and bottom inside the face below the eyes. The darkest band is only a sanity check (it must overlap the box, or sit near its vertical centre): it never shrinks the box, because a dark band often stops short of the lip corners. Null means "do not use this box". */
+export function tightenMouth(mouth: Box, eyes: Point[][], band: Box | null, face?: Box): Box | null {
   const [a, b] = eyes.map(boxOf) as [Box, Box];
   const ax = a.x + a.w / 2, bx = b.x + b.w / 2, dist = Math.abs(bx - ax), midX = (ax + bx) / 2, eyeBottom = Math.max(a.y + a.h, b.y + b.h);
   if (dist <= 0) return null;
@@ -157,10 +164,13 @@ function tightenMouth(mouth: Box, eyes: Point[][], band: Box | null): Box | null
   const cx = mouth.x + mouth.w / 2;
   if (Math.abs(cx - midX) > MOUTH_CENTRE_TOLERANCE * dist) return null;
   const w = Math.min(MOUTH_WIDTH_RATIO[1] * dist, Math.max(MOUTH_WIDTH_RATIO[0] * dist, mouth.w));
-  const clamped = { x: cx - w / 2, y: mouth.y, w, h: mouth.h };
+  const top = Math.max(mouth.y, eyeBottom + 1), bottom = Math.min(mouth.y + mouth.h, face ? face.y + face.h : Infinity);
+  if (bottom - top < 2) return null;
+  const clamped = { x: cx - w / 2, y: top, w, h: bottom - top };
   if (!band) return clamped;
-  const both = overlap(clamped, band);
-  return both && both.w * both.h >= MOUTH_BAND_MIN_SHARE * band.w * band.h ? both : null;
+  const both = overlap(clamped, band), bandMidY = band.y + band.h / 2;
+  const near = bandMidY >= clamped.y - clamped.h * 0.5 && bandMidY <= clamped.y + clamped.h * 1.5;
+  return (both && both.w * both.h >= MOUTH_BAND_MIN_SHARE * band.w * band.h) || near ? clamped : null;
 }
 
 // ---------------------------------------------------------------- drawn art: classical analysis
@@ -222,9 +232,12 @@ function classicalMouth(p: Pixels, e: ClassicalEyes): { box: Box; peak: number }
   while (top > y0 && rows[top - 1 - y0]! >= peak * 0.35) top--;
   while (bottom < y1 && rows[bottom + 1 - y0]! >= peak * 0.35) bottom++;
   let lo = x1, hi = x0; for (let y = top; y <= bottom; y++) { const s = span(y); if (s) { if (s[0] < lo) lo = s[0]; if (s[1] > hi) hi = s[1]; } }
+  // The lip corners are lighter than the middle of the line: walk outwards over columns that still hold a moderately dark pixel in the band rows (a gap of a few columns is bridged).
+  const soft = Math.min(median * MOUTH_SOFT_DARK, 120), colDark = (x: number) => { for (let y = top; y <= bottom; y++) if (opaqueAt(p, x, y) && lumAt(p, x, y) < soft) return true; return false; };
+  for (const dir of [-1, 1] as const) { let x = dir < 0 ? lo : hi, gap = 0; for (let c = x + dir; c >= x0 && c <= x1 && gap <= MOUTH_SOFT_GAP; c += dir) { if (colDark(c)) { x = c; gap = 0; } else gap++; } if (dir < 0) lo = x; else hi = x; }
   const width = hi - lo + 1;
   if (width < spacing * 0.5 || bottom - top + 1 > width) return fail("ambiguous", AUTO_AMBIGUOUS_LINE) as Failed; // a mouth is wider than tall
-  const padY = Math.max(2, (bottom - top + 1) * 0.5);
+  const padY = Math.max(2, (bottom - top + 1) * MOUTH_BAND_PAD);
   return { box: { x: lo * k, y: (top - padY) * k, w: width * k, h: (bottom - top + 1 + padY * 2) * k }, peak };
 }
 
@@ -244,14 +257,14 @@ function mixed(p: Pixels, vision: Extract<VisionRead, { kind: "ok" }>): AutoInpu
   const ce = classicalEyes(p), cm = "ok" in ce ? null : classicalMouth(p, ce), band = cm && !("ok" in cm) ? cm : null;
   if ("ok" in ce) { // no two plausible eye blobs: vision's eyes, if it gave two
     if (!vision.eyes || !vision.mouth) return ce; // the analysis failure says why (no face or ambiguous)
-    const box = tightenMouth(vision.mouth, vision.eyes, null);
+    const box = tightenMouth(vision.mouth, vision.eyes, null, faceBox(p));
     if (!box) return fail("ambiguous", AUTO_AMBIGUOUS_LINE);
     return { ok: true, mouthBox: box, eyes: vision.eyes, source: "vision", confidence: 0.8, parts: { eyes: "vision", mouth: "vision" } };
   }
   const eyes = ce.eyes;
   let mouthBox: Box | null = null, mouthSource = "classical";
   if (vision.mouth) {
-    mouthBox = tightenMouth(vision.mouth, eyes, band?.box ?? null);
+    mouthBox = tightenMouth(vision.mouth, eyes, band?.box ?? null, faceBox(p));
     if (mouthBox) mouthSource = "vision"; else notes.push("The picture reader's mouth box did not fit the eyes or the dark band, so the dark band was used.");
   } else notes.push("The picture reader gave no usable mouth box, so the dark band was used.");
   if (!mouthBox) { if (!band) return cm as Failed; mouthBox = band.box; }

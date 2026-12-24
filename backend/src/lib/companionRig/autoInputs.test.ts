@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import sharp from "sharp";
-import { AUTO_AMBIGUOUS_LINE, AUTO_NO_FACE_LINE, findMouthAndEyes, findMouthAndEyesWaiting, type AutoInputDeps } from "./autoInputs";
+import { AUTO_AMBIGUOUS_LINE, AUTO_NO_FACE_LINE, findMouthAndEyes, findMouthAndEyesWaiting, tightenMouth, type AutoInputDeps } from "./autoInputs";
 
 // A drawn frog-like character on a transparent background: green head, two white eyes with dark pupils, a dark curved mouth.
 const W = 400, H = 400;
@@ -138,10 +138,46 @@ describe("findMouthAndEyes: mixing vision and analysis on a drawn frog", () => {
     expect(r.ok).toBe(true); if (!r.ok) return;
     expect(r.parts).toEqual({ eyes: "classical", mouth: "classical" }); expect(iou(r.mouthBox, truthMouth)).toBeGreaterThanOrEqual(0.6);
   });
+  test("lighter lip corners are included: the dark band is widened to the true mouth extent (no vision)", async () => {
+    const base = await frog({ mouth: false });
+    const corners = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect x="130" y="255" width="140" height="14" fill="#1a0a0a"/><rect x="110" y="255" width="20" height="14" fill="#70504a"/><rect x="270" y="255" width="20" height="14" fill="#70504a"/></svg>`);
+    const img = await sharp(base).composite([{ input: corners }]).png().toBuffer();
+    const r = await findMouthAndEyes(img, "stylised", { onVisionDown: "classical" });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.mouthBox.x).toBeLessThanOrEqual(115); expect(r.mouthBox.x + r.mouthBox.w).toBeGreaterThanOrEqual(285);
+    expect(iou(r.mouthBox, truthMouth)).toBeGreaterThanOrEqual(0.6);
+  });
   test("the pause backoff is the maker's own constants, not a copy", async () => {
     const maker = await import("@/lib/companionPackMaker"), shared = await import("./pauseBackoff"), auto = await import("./autoInputs");
     expect(maker.PACK_PAUSE_BACKOFF_S).toBe(shared.PACK_PAUSE_BACKOFF_S); expect(auto.AUTO_PAUSE_BACKOFF_S).toBe(shared.PACK_PAUSE_BACKOFF_S); expect(auto.AUTO_PAUSE_BUDGET_S).toBe(shared.PACK_PAUSE_BUDGET_S);
   });
+});
+
+// The measured numbers of a real felt frog (cutout pixels): hand-marked mouth, eyes, the classical dark band and a vision box about 291 wide.
+describe("tightenMouth: the vision box is clamped, the dark band is only a sanity check", () => {
+  const ell = (x: number, y: number, w: number, h: number) => [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
+  const eyes = [ell(406, 146, 72, 66), ell(548, 146, 78, 66)]; // eye distance 145
+  const hand = { x: 400, y: 278, w: 230, h: 45 }, band = { x: 432, y: 284, w: 172, h: 28 }, face = { x: 60, y: 20, w: 900, h: 700 };
+  const vision = { x: 372, y: 276, w: 291, h: 45 };
+  test("a vision box that is too wide is clamped to the ratio and keeps the real lip corners (IoU >= 0.6, no margin)", () => {
+    const m = tightenMouth(vision, eyes, band, face)!;
+    expect(m).not.toBeNull();
+    expect(iou(m, hand)).toBeGreaterThanOrEqual(0.6);
+    expect(m.w).toBeLessThanOrEqual(1.7 * 145 + 0.5); expect(m.w).toBeGreaterThan(band.w); // wider than the dark band, never collapsed to it
+    expect(iou(band, hand)).toBeLessThan(0.6); // the classical box alone does not reach it
+  });
+  test("a vision box far from the eye midline, above the eyes, or off the dark band is rejected (the caller uses the classical box)", () => {
+    expect(tightenMouth({ ...vision, x: 40 }, eyes, band, face)).toBeNull();
+    expect(tightenMouth({ ...vision, y: 120 }, eyes, band, face)).toBeNull();
+    expect(tightenMouth({ ...vision, y: 560, h: 40 }, eyes, band, face)).toBeNull();
+  });
+  test("a vision box wider than the ratio is clamped, one narrower than it is widened, and the face bottom is respected", () => {
+    const wide = tightenMouth({ ...vision, x: 300, w: 480 }, eyes, band, face)!, narrow = tightenMouth({ ...vision, x: 450, w: 60 }, eyes, band, face)!;
+    expect(wide.w).toBeCloseTo(1.7 * 145, 5); expect(narrow.w).toBeCloseTo(1.3 * 145, 5);
+    const cut = tightenMouth(vision, eyes, band, { ...face, h: 280 })!; // face bottom at y 300
+    expect(cut.y + cut.h).toBeLessThanOrEqual(300);
+  });
+  test("without a band the clamped vision box is used as is", () => { expect(tightenMouth(vision, eyes, null, face)).not.toBeNull(); });
 });
 
 describe("findMouthAndEyes: photo landmarks", () => {
