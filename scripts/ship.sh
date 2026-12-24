@@ -33,13 +33,15 @@ configured_port() {
 }
 web_url="${MAIPAI_SHIP_WEB_URL:-http://localhost:$(configured_port)/}"
 # The installer records the port it gave the Stack; 8770 only when nothing was recorded.
-stack_port="$({ tr -dc '0-9' < "$live/stack/.port"; } 2>/dev/null || true)"; stack_port="${stack_port:-8770}"
+read_stack_port() { local p; p="$({ tr -dc '0-9' < "$live/stack/.port"; } 2>/dev/null || true)"; echo "${p:-8770}"; }
+stack_port="$(read_stack_port)"
 stack_url="${MAIPAI_SHIP_STACK_URL:-http://127.0.0.1:${stack_port}/healthz}"
 # SHIP-FIX-1 (2026-12-16): the install closes data/ to other accounts, so hub.db and the launchd log cannot be read from here. The running
 # hub reports the same facts on this endpoint; never loosen the data folder to make a check pass.
 facts_url="${MAIPAI_SHIP_FACTS_URL:-${web_url%/}/api/health/ship}"
-# The install may move the port, so it is read again after.
+# The install may move the port (the Web port or the Stack's), so both are read again after. busy_cmd reads $stack_port when it runs.
 refresh_urls() {
+  stack_port="$(read_stack_port)"; stack_url="${MAIPAI_SHIP_STACK_URL:-http://127.0.0.1:${stack_port}/healthz}"
   [[ -n "${MAIPAI_SHIP_WEB_URL:-}" ]] || web_url="http://localhost:$(configured_port)/"
   facts_url="${MAIPAI_SHIP_FACTS_URL:-${web_url%/}/api/health/ship}"
 }
@@ -305,7 +307,7 @@ if (( tag_after == 0 )) || [[ "$before_tag" != "$label" ]]; then
   if [[ -n "$gui_check" ]] && ! eval "$gui_check"; then die "this session has no desktop login (launchd gui domain), so the Stack's service cannot install. Nothing was stopped or changed. Run ship.sh from Terminal on the Mac's own screen, logged in as the console user."; fi
   mkdir -p "$data" || die "could not create ship log directory $data."
   # Do not cut off a picture, clip or chat someone is waiting on: wait for the engine to go quiet, then go on and say what was running.
-  busy_cmd="${MAIPAI_SHIP_BUSY_CMD:-curl -fsS -m 5 http://127.0.0.1:${stack_port}/stack/v1/jobs | python3 -c 'import json,sys; print(sum(1 for j in json.load(sys.stdin).get(\"jobs\", []) if j.get(\"state\") in (\"queued\", \"running\")))'}"
+  busy_cmd="${MAIPAI_SHIP_BUSY_CMD:-curl -fsS -m 5 http://127.0.0.1:\$stack_port/stack/v1/jobs | python3 -c 'import json,sys; print(sum(1 for j in json.load(sys.stdin).get(\"jobs\", []) if j.get(\"state\") in (\"queued\", \"running\")))'}"
   quiet_wait="${MAIPAI_SHIP_QUIET_WAIT:-180}"; quiet_for=0
   # DIRECT-FAST-07: the wait exists because the install restarts the Stack service, which drops running engine jobs. A direct install that
   # leaves the Stack running (same build, same service definition, answering: the installer's own stack_keepable, read from the commit's

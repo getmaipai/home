@@ -62,6 +62,21 @@ describe("ship pipeline", () => {
       expect(readFileSync(calls, "utf8")).not.toContain("--rollback");
     } finally { server.kill(); }
   }, 60_000);
+  test("the install moves the Stack to another port: the ship follows stack/.port and does not roll back", async () => {
+    const server = Bun.spawn(["bun", "-e", `const s = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch(r) { const p = new URL(r.url).pathname; if (p === "/api/health/ship") return new Response('{"migrations":3,"apps_refused":0}'); return new Response(p === "/healthz" ? '{"ok":true}' : "home"); } }); console.log(s.port);`], { stdout: "pipe" });
+    const port = new TextDecoder().decode((await server.stdout.getReader().read()).value).trim();
+    const movedLive = join(scratch, "moved-live"), calls = join(scratch, "moved.calls");
+    rmSync(movedLive, { recursive: true, force: true }); mkdirSync(join(movedLive, "stack"), { recursive: true });
+    writeFileSync(join(movedLive, ".installed-tag"), "v0.0.1\n"); writeFileSync(join(movedLive, "stack", ".port"), "1\n");
+    const promote = join(scratch, "stack-moving-promote");
+    writeFileSync(promote, `#!/usr/bin/env bash\nif [[ "$1" == --check ]]; then echo ok; exit 0; fi\necho "$*" >> '${calls}'\nif [[ "$1" == --rollback ]]; then echo v0.0.1 > '${movedLive}/.installed-tag'; exit 0; fi\necho "sha-\${1:0:7}" > '${movedLive}/.installed-tag'\necho '${port}' > '${movedLive}/stack/.port'\n`); chmodSync(promote, 0o755);
+    try {
+      const out = run([sha, "--before-green"], { MAIPAI_SHIP_LIVE: movedLive, MAIPAI_PROMOTE_BIN: promote, MAIPAI_SHIP_WEB_URL: `http://127.0.0.1:${port}/`, MAIPAI_SHIP_STACK_URL: "", MAIPAI_SHIP_HEALTH_CMD: "", MAIPAI_SHIP_MIGRATIONS_CMD: "", MAIPAI_SHIP_LOCK: join(scratch, "moved-lock.d") });
+      expect(out.status).toBe(0);
+      expect(readFileSync(calls, "utf8")).not.toContain("--rollback");
+      expect(readFileSync(join(movedLive, ".installed-tag"), "utf8").trim()).toBe(`sha-${sha.slice(0, 7)}`);
+    } finally { server.kill(); }
+  }, 60_000);
   test("a refused rollback says the new version was left in place", () => {
     const promote = join(scratch, "refusing-promote");
     writeFileSync(promote, `#!/usr/bin/env bash\nif [[ "$1" == --check ]]; then echo ok; exit 0; fi\nif [[ "$1" == --rollback ]]; then exit 3; fi\nexit 1\n`); chmodSync(promote, 0o755);
