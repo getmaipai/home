@@ -511,6 +511,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/companionFlow/PackSection.tsx` | previewLine, previewPercent, packPercent, PackSection |
 | `frontend/src/shell/pages/companionFlow/PackStageChips.tsx` | chipLabel, chipLine, PackStageChips |
 | `frontend/src/shell/pages/companionFlow/PersonalityHistory.tsx` | PersonalityHistory |
+| `frontend/src/shell/pages/companionFlow/PhotoSubjectAsk.tsx` | PhotoSubjectAsk |
 | `frontend/src/shell/pages/companionFlow/PreviewControls.tsx` | DEFAULT_FRAME, PreviewControls |
 | `frontend/src/shell/pages/companionFlow/SpeechFlavorPicker.tsx` | SPEECH_FLAVOR_DEFAULT, isSpeechFlavor, SpeechFlavorPicker |
 | `frontend/src/shell/pages/companionFlow/TryItChat.tsx` | TRY_MESSAGES, TryItChat |
@@ -877,15 +878,18 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionRig/idle.ts` | createIdleRenderer, idleTransforms, encodeStackedAlpha |
 | `backend/src/lib/companionRig/instantPack.ts` | INSTANT_SECONDS, INSTANT_FPS, InstantPackError, INSTANT_NO_FACE_LINE, INSTANT_NO_PICTURE_LINE, makeInstantPack |
 | `backend/src/lib/companionRig/instantPackFormat.ts` | LETTERS, PACK_TILE, IDLE_FPS, EMOTION_KINDS, DESKTOP_BUDGET, MORPH_TS |
-| `backend/src/lib/companionRig/lipSync.ts` | lipSyncProvider, registerLipSyncProvider |
+| `backend/src/lib/companionRig/lipSync.ts` | LIP_SYNC_CODES, lipSyncLine, LipSyncError, lipSyncCodeOf, lipSyncProvider, registerLipSyncProvider |
 | `backend/src/lib/companionRig/openMouth.ts` | OPEN_REST_SHARE, OPEN_REST_THICKNESS, INNER_DIST, measureMouth, measureOpenMouth, closeMouth |
 | `backend/src/lib/companionRig/packStages.ts` | REASON_LANDMARKS, REASON_NO_FACE, REASON_OVERRIDE_PHOTO, REASON_OVERRIDE_STYLISED, REASON_ASKED_PHOTO, REASON_ASKED_STYLISED |
 | `backend/src/lib/companionRig/pauseBackoff.ts` | PACK_PAUSE_BACKOFF_S, PACK_PAUSE_BUDGET_S |
 | `backend/src/lib/companionRig/rig.ts` | fitMouthCurve, cutoutRaw, buildRig |
 | `backend/src/lib/companionRig/shapes.ts` | drawMouthShapes |
 | `backend/src/lib/companionRig/speakMotion.ts` | idleFrameSize, speakMotionAt, warpSpeakFrame, speakTransformsFor |
+| `backend/src/lib/companionRig/stackLipSync.ts` | TALKING_HEAD_FPS, TALKING_HEAD_MOTION, TALKING_HEAD_WAIT_MS, TALKING_HEAD_POLL_MS, TALKING_HEAD_GIVE_UP_MS, stackTalkingHeadApi |
 | `backend/src/lib/companionRig/statePresets.ts` | COMPANION_STATES, STATE_PRESETS, stateChips, defaultSpeechEnvelope |
 | `backend/src/lib/companionRig/states.ts` | buildBodyRig, envelopeFromAudio, loopSeamScore, renderStateFrames |
+| `backend/src/lib/companionRig/talkingClip.ts` | composeTalkingClip |
+| `backend/src/lib/companionRig/talkingSample.ts` | TALKING_SAMPLE_LINE, wavSeconds, sampleSpeech, toTalkingWav |
 | `backend/src/lib/companionRig/visemes.ts` | letterForPhone, visemesFromTimings, visemesFromAudio, visemesFor |
 | `backend/src/lib/companionSpeechStyle.ts` | speechStyleForCompanion |
 | `backend/src/lib/companionStandingWork.ts` | companionStandingWork |

@@ -134593,6 +134593,16 @@
                       ],
                       "description": "What the picture was taken for and why."
                     },
+                    "photo_subject": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "yes",
+                        "no",
+                        null
+                      ],
+                      "description": "The recorded answer to \"Is this you, or someone who said yes to this?\" for this job's picture; null when unanswered or when the picture changed."
+                    },
                     "progress": {
                       "type": "array",
                       "items": {
@@ -134640,6 +134650,11 @@
                               "pulse",
                               null
                             ]
+                          },
+                          "code": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The typed reason a failed talking stage gives (for example no_face, busy, memory); null otherwise."
                           }
                         },
                         "required": [
@@ -134649,7 +134664,8 @@
                           "progress",
                           "why",
                           "detail",
-                          "cue"
+                          "cue",
+                          "code"
                         ]
                       },
                       "description": "The build chips in order: Idle ready, Talking ready, Improving."
@@ -134770,6 +134786,7 @@
                     "remaining_seconds",
                     "treat_as",
                     "character",
+                    "photo_subject",
                     "progress",
                     "states",
                     "stages"
@@ -135076,6 +135093,16 @@
                       ],
                       "description": "What the picture was taken for and why."
                     },
+                    "photo_subject": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "yes",
+                        "no",
+                        null
+                      ],
+                      "description": "The recorded answer to \"Is this you, or someone who said yes to this?\" for this job's picture; null when unanswered or when the picture changed."
+                    },
                     "progress": {
                       "type": "array",
                       "items": {
@@ -135123,6 +135150,11 @@
                               "pulse",
                               null
                             ]
+                          },
+                          "code": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The typed reason a failed talking stage gives (for example no_face, busy, memory); null otherwise."
                           }
                         },
                         "required": [
@@ -135132,7 +135164,8 @@
                           "progress",
                           "why",
                           "detail",
-                          "cue"
+                          "cue",
+                          "code"
                         ]
                       },
                       "description": "The build chips in order: Idle ready, Talking ready, Improving."
@@ -135253,6 +135286,7 @@
                     "remaining_seconds",
                     "treat_as",
                     "character",
+                    "photo_subject",
                     "progress",
                     "states",
                     "stages"
@@ -135757,6 +135791,16 @@
                       ],
                       "description": "What the picture was taken for and why."
                     },
+                    "photo_subject": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "yes",
+                        "no",
+                        null
+                      ],
+                      "description": "The recorded answer to \"Is this you, or someone who said yes to this?\" for this job's picture; null when unanswered or when the picture changed."
+                    },
                     "progress": {
                       "type": "array",
                       "items": {
@@ -135804,6 +135848,11 @@
                               "pulse",
                               null
                             ]
+                          },
+                          "code": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The typed reason a failed talking stage gives (for example no_face, busy, memory); null otherwise."
                           }
                         },
                         "required": [
@@ -135813,7 +135862,8 @@
                           "progress",
                           "why",
                           "detail",
-                          "cue"
+                          "cue",
+                          "code"
                         ]
                       },
                       "description": "The build chips in order: Idle ready, Talking ready, Improving."
@@ -135934,6 +135984,7 @@
                     "remaining_seconds",
                     "treat_as",
                     "character",
+                    "photo_subject",
                     "progress",
                     "states",
                     "stages"
@@ -136232,6 +136283,16 @@
                       ],
                       "description": "What the picture was taken for and why."
                     },
+                    "photo_subject": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "yes",
+                        "no",
+                        null
+                      ],
+                      "description": "The recorded answer to \"Is this you, or someone who said yes to this?\" for this job's picture; null when unanswered or when the picture changed."
+                    },
                     "progress": {
                       "type": "array",
                       "items": {
@@ -136279,6 +136340,11 @@
                               "pulse",
                               null
                             ]
+                          },
+                          "code": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The typed reason a failed talking stage gives (for example no_face, busy, memory); null otherwise."
                           }
                         },
                         "required": [
@@ -136288,7 +136354,8 @@
                           "progress",
                           "why",
                           "detail",
-                          "cue"
+                          "cue",
+                          "code"
                         ]
                       },
                       "description": "The build chips in order: Idle ready, Talking ready, Improving."
@@ -136409,6 +136476,7 @@
                     "remaining_seconds",
                     "treat_as",
                     "character",
+                    "photo_subject",
                     "progress",
                     "states",
                     "stages"
@@ -136429,6 +136497,94 @@
           },
           "404": {
             "description": "No pack job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/companions/{id}/pack-job/photo-subject": {
+      "post": {
+        "tags": [
+          "Companions"
+        ],
+        "summary": "Record who a photo is of",
+        "description": "Records the answer to \"Is this you, or someone who said yes to this?\" for one starting picture, tied to that picture's bytes. Making a photo of a person talk needs a yes; no or no answer keeps the idle loop and the nod.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "still_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "yes": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "still_id",
+                  "yes"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "photo_subject": {
+                      "type": "string",
+                      "enum": [
+                        "yes",
+                        "no"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "photo_subject"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such picture",
             "content": {
               "application/json": {
                 "schema": {

@@ -3,6 +3,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { Chip } from "@maipai/ui/src/primitives/Chip";
 import { Progress } from "@maipai/ui/src/primitives/Progress";
 import type { CompanionPackChip, CompanionPackJob } from "@/lib/api";
+import { PhotoSubjectAsk } from "@/shell/pages/companionFlow/PhotoSubjectAsk";
 
 export type PackView = "idle" | "talking" | "improving";
 
@@ -28,8 +29,28 @@ export function chipLabel(chip: CompanionPackChip): string {
   }
 }
 
+/** The sentence for a failed "Making it talk" run, by the Stack's typed reason. Each says what went wrong, and that the picture still idles and nods. */
+function talkFailureLine(code: string | null | undefined): string | null {
+  const kept = i18n._({ id: "The picture still idles and nods.", message: "The picture still idles and nods." });
+  switch (code) {
+    case "no_face": return `${i18n._({ id: "Couldn't make it talk: no face was found.", message: "Couldn't make it talk: no face was found." })} ${kept}`;
+    case "busy": return `${i18n._({ id: "Couldn't make it talk: the engine is busy with something else.", message: "Couldn't make it talk: the engine is busy with something else." })} ${kept} ${i18n._({ id: "Choose Try again in a few minutes.", message: "Choose Try again in a few minutes." })}`;
+    case "memory": return `${i18n._({ id: "Couldn't make it talk: the engine does not have enough free memory right now.", message: "Couldn't make it talk: the engine does not have enough free memory right now." })} ${kept} ${i18n._({ id: "Close other big jobs, then choose Try again.", message: "Close other big jobs, then choose Try again." })}`;
+    case "gate": return `${i18n._({ id: "Couldn't make it talk: the safety check did not allow the result.", message: "Couldn't make it talk: the safety check did not allow the result." })} ${kept}`;
+    case "timeout": return `${i18n._({ id: "Couldn't make it talk: it took too long.", message: "Couldn't make it talk: it took too long." })} ${kept} ${i18n._({ id: "Choose Try again.", message: "Choose Try again." })}`;
+    case "consent": return `${i18n._({ id: "Couldn't make it talk: this picture has not been cleared for lip sync.", message: "Couldn't make it talk: this picture has not been cleared for lip sync." })} ${kept} ${i18n._({ id: "Approve it as the starting picture, then choose Try again.", message: "Approve it as the starting picture, then choose Try again." })}`;
+    case "bad_picture": return `${i18n._({ id: "Couldn't make it talk: the picture could not be used (it must be at least 128 pixels wide and tall).", message: "Couldn't make it talk: the picture could not be used (it must be at least 128 pixels wide and tall)." })} ${kept} ${i18n._({ id: "Choose a larger picture, then choose Try again.", message: "Choose a larger picture, then choose Try again." })}`;
+    case "bad_audio": return `${i18n._({ id: "Couldn't make it talk: the sample line could not be used.", message: "Couldn't make it talk: the sample line could not be used." })} ${kept} ${i18n._({ id: "Choose Try again.", message: "Choose Try again." })}`;
+    case "setup_failed": return `${i18n._({ id: "Couldn't make it talk: the first-time setup of the talking tools failed.", message: "Couldn't make it talk: the first-time setup of the talking tools failed." })} ${kept} ${i18n._({ id: "Check that the engine computer is online, then choose Try again.", message: "Check that the engine computer is online, then choose Try again." })}`;
+    case "no_voice": return `${i18n._({ id: "Couldn't make it talk: the voice could not say the sample line.", message: "Couldn't make it talk: the voice could not say the sample line." })} ${kept} ${i18n._({ id: "Check the voice in Settings, then choose Try again.", message: "Check the voice in Settings, then choose Try again." })}`;
+    case "failed": return `${i18n._({ id: "Couldn't make it talk: the lip sync stopped.", message: "Couldn't make it talk: the lip sync stopped." })} ${kept} ${i18n._({ id: "Choose Try again.", message: "Choose Try again." })}`;
+    default: return null;
+  }
+}
+
 /** One plain line under the chips for a stage that needs explaining (null when the label says it all). */
 export function chipLine(chip: CompanionPackChip): string | null {
+  if (chip.state === "failed" && chip.id === "talking") { const line = talkFailureLine(chip.code); if (line) return line; }
   if (chip.state === "failed") {
     const kept = chip.id === "idle" ? "" : " " + (chip.id === "talking"
       ? i18n._({ id: "The idle loop is still installed. Choose Try again to continue from here.", message: "The idle loop is still installed. Choose Try again to continue from here." })
@@ -38,6 +59,8 @@ export function chipLine(chip: CompanionPackChip): string | null {
   }
   if (chip.why === "no_lip_sync") return i18n._({ id: "Real lip sync for a photo of a person is not available yet. It nods gently while it speaks.", message: "Real lip sync for a photo of a person is not available yet. It nods gently while it speaks." });
   if (chip.why === "no_mouth_pulse") return i18n._({ id: "No mouth was found on this character, so it speaks with a gentle pulse instead. Choose a picture where the mouth is clear to get a moving mouth.", message: "No mouth was found on this character, so it speaks with a gentle pulse instead. Choose a picture where the mouth is clear to get a moving mouth." });
+  if (chip.why === "setting_up") return i18n._({ id: "Getting the talking tools ready. The first time takes about a minute and only happens once.", message: "Getting the talking tools ready. The first time takes about a minute and only happens once." });
+  if (chip.why === "needs_yes") return i18n._({ id: "Making it talk needs a yes: is this you, or someone who said yes? The picture still idles and nods.", message: "Making it talk needs a yes: is this you, or someone who said yes? The picture still idles and nods." });
   if (chip.why === "waiting_for_you") return i18n._({ id: "Improving is waiting for your answer below.", message: "Improving is waiting for your answer below." });
   if (chip.why === "stack_waiting") return i18n._({ id: "Waiting for the engine to have room. This continues on its own.", message: "Waiting for the engine to have room. This continues on its own." });
   if (chip.id === "improving" && chip.state === "pending") return i18n._({ id: "Choose Make higher quality to start this step. The idle loop and talking keep working meanwhile.", message: "Choose Make higher quality to start this step. The idle loop and talking keep working meanwhile." });
@@ -56,7 +79,7 @@ function treatmentLine(job: CompanionPackJob): string | null {
  * COMP-23: the build chips in order (Idle ready, Talking ready, Improving). A chip that is ready can be selected to look at that stage; the one working
  * shows how far it is. Kit chips and progress only.
  */
-export function PackStageChips({ job, view, onView, onTreat, busy }: { job: CompanionPackJob; view: PackView; onView: (next: PackView) => void; onTreat: (next: "photo_human" | "stylised") => void; busy: boolean }) {
+export function PackStageChips({ job, view, onView, onTreat, onAnswer, busy }: { job: CompanionPackJob; view: PackView; onView: (next: PackView) => void; onTreat: (next: "photo_human" | "stylised") => void; /** Records the answer to "is this you, or someone who said yes?" for the starting picture. */ onAnswer?: (yes: boolean) => void; busy: boolean }) {
   const chips = job.progress ?? [];
   if (chips.length === 0) return null;
   const treated = job.character?.treatment ?? null, canCorrect = treated !== null && job.status !== "running";
@@ -76,6 +99,7 @@ export function PackStageChips({ job, view, onView, onTreat, busy }: { job: Comp
           </div>
         ) : null;
       })}
+      {onAnswer && job.status !== "running" && chips.some((chip) => chip.id === "talking" && chip.why === "needs_yes") ? <PhotoSubjectAsk answer={job.photo_subject ?? null} busy={busy} onAnswer={onAnswer} /> : null}
       {treatmentLine(job) ? <p className="text-body text-muted-foreground">{treatmentLine(job)}</p> : null}
       {canCorrect ? (
         <div>

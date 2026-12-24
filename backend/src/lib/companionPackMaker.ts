@@ -19,7 +19,7 @@ import type { FinishedAsset, FinishedCheckResult } from "@/lib/pictures/finished
 import type { CheckedKind } from "@/lib/pictures/ageCheck";
 import { getHouseholdCompanion, householdCompanionFolder, listHouseholdCompanionIds } from "@/lib/householdCompanions";
 import { checkCompanionArt, dirAssets, takeAssets, type CompanionAudience } from "@/lib/companionArtCheck";
-import { keyOut, readLook, versionOriginalPath, versionPath } from "@/lib/companionLook";
+import { keyOut, photoSubjectOf, readLook, setPhotoSubject, versionOriginalPath, versionPath } from "@/lib/companionLook";
 import { readStates, saveStates, writeKeyframe, removeKeyframe, keyframePath, finishJobIds, takePath, ensureCompanionMediaRoot } from "@/lib/companionStates";
 import { cancelTakeRun, PACK_GESTURES, startStateTakes, takeRunFor, takeRunSettled } from "@/lib/companionTakes";
 import { createHash } from "node:crypto";
@@ -42,8 +42,10 @@ import { makeDir } from "@/lib/classFolders";
 import { INSTANT_ESTIMATE_SECONDS, INSTANT_SECONDS, INSTANT_FPS, REAL_INSTANT_DEPS, makeInstantPack, makeTalkingLayer, type InstantDeps, type InstantRigInputs } from "@/lib/companionRig/instantPack";
 import { findMouthAndEyesWaiting, landmarksFromOps, noMouthFinder, suggestMarks, visionFromRole, type AutoInputDeps, type LandmarkAnswer, type MarkSuggestion } from "@/lib/companionRig/autoInputs";
 import { stageChips, stateList, type Classification, type SpeechCue, type Treatment } from "@/lib/companionRig/packStages";
-import { lipSyncProvider } from "@/lib/companionRig/lipSync";
-import { MAKER_NAME as INSTANT_MAKER } from "@/lib/companionRig/instantPackFormat";
+import { LipSyncError, lipSyncProvider, type LipSyncProvider } from "@/lib/companionRig/lipSync";
+import { stackLipSyncProvider, stackTalkingHeadApi, type TalkingHeadApi } from "@/lib/companionRig/stackLipSync";
+import { sampleSpeech, type SpeechSampler } from "@/lib/companionRig/talkingSample";
+import { MAKER_NAME as INSTANT_MAKER, refitBudget } from "@/lib/companionRig/instantPackFormat";
 
 // ---------------------------------------------------------------- lines (what went wrong, then what to do)
 
@@ -111,6 +113,8 @@ export interface PackOpsClient {
   /** A media op that reads and writes files in the companion's folder; `report.json` with `ok` and `reasons` comes back as the result. */
   run(kind: PackOpKind, input: Record<string, unknown>, hooks: PackOpHooks): Promise<PackOpResult>;
   cancel(jobId: string): Promise<void>;
+  /** The Stack's talking-head role (lip-synced clip of one face for one spoken line). Absent on a client that has none. */
+  talkingHead?: TalkingHeadApi;
 }
 
 const ACTIVE = ["queued", "running", "paused", "stalled"];
@@ -186,7 +190,9 @@ export const StackPackOps: PackOpsClient = {
     return { ok: report.ok !== false, reasons, report };
   },
   async cancel(jobId) { try { await getStackClient().cancelJob(jobId); } catch { /* the Stack removes its own files */ } },
+  talkingHead: stackTalkingHeadApi(),
 };
+
 
 function jobFailure(job: unknown, fallback: string): string {
   const failed = job as { code?: string; message?: string; reason?: string; error?: { code?: string; message?: string } };
@@ -552,6 +558,15 @@ function progress(rec: PackJobRecord) {
   return { progress: chips, states: stateList(chips) };
 }
 
+/** The recorded answer for the job's picture: yes, no, or null when unanswered (or the picture changed since). */
+export function photoSubjectState(companionId: string, stillId: string): "yes" | "no" | null { const found = photoSubjectOf(companionId, stillId); return found ? (found.yes ? "yes" : "no") : null; }
+/** Records the person's answer to "Is this you, or someone who said yes to this?" for the starting picture (by its current bytes). */
+export function answerPhotoSubject(companionId: string, stillId: string, actor: PersonRow, yes: boolean): { ok: true; photo_subject: "yes" | "no" } | { ok: false; status: 403 | 404; error: string } {
+  const audience = routeAudience(actor), denied = pictureDenial(audience) ?? videoDenial(audience);
+  if (denied) return { ok: false, status: 403, error: pictureDenial(audience) ? PICTURE_DENIAL_LINE[pictureDenial(audience)!] : VIDEO_DENIAL_LINE[videoDenial(audience)!] };
+  if (!/^v-[0-9]+$/.test(stillId) || !readLook(companionId).versions.some((v) => v.id === stillId)) return { ok: false, status: 404, error: PACK_NO_STILL_LINE };
+  return setPhotoSubject(companionId, stillId, { yes, by: actor.id }) ? { ok: true, photo_subject: yes ? "yes" : "no" } : { ok: false, status: 404, error: PACK_NO_STILL_LINE };
+}
 export function publicPackJob(rec: PackJobRecord) {
   return {
     job: rec.job, notes: rec.notes ?? [], status: rec.status, stage: rec.stage, waiting_for: rec.waiting_for, error: rec.error, interrupted: packJobInterrupted(rec), still_id: rec.still_id, shapes: rec.shapes, box: rec.box ?? null, face_height_px: rec.face_height_px ?? null, eyes: rec.eyes ?? null, no_mouth: rec.no_mouth === true,
@@ -561,7 +576,7 @@ export function publicPackJob(rec: PackJobRecord) {
     preview: packPreviewBlock(rec),
     approvals: rec.approvals, resumable: rec.resumable === true,
     mode: rec.mode, instant_installed: instantInstalled(rec.companion_id), remaining_seconds: previewRemaining(rec), estimate_seconds: rec.mode === "preview" ? INSTANT_ESTIMATE_SECONDS : null,
-    treat_as: rec.treat_as ?? null, character: rec.character ?? null, ...progress(rec),
+    treat_as: rec.treat_as ?? null, character: rec.character ?? null, photo_subject: photoSubjectState(rec.companion_id, rec.still_id), ...progress(rec),
     stages: PACK_STAGES.map((name) => ({ name, status: rec.stages[name].status, reasons: rec.stages[name].reasons, report: rec.stages[name].report, stack_jobs: rec.stages[name].stack_jobs })),
   };
 }
@@ -792,6 +807,7 @@ async function runStage(ctx: Ctx): Promise<Record<string, unknown> | void> {
   try { return await STAGE_RUNNERS[ctx.stage](ctx); } catch (error) { const kept = noFaceKeep(ctx, error); if (kept) return kept; throw error; }
 }
 
+export const PACK_TALK_TOO_BIG_LINE = "The talking clip came out too large for the pack. The picture still idles and nods. Choose Try again.";
 export const PACK_NO_MOUTH_INPUTS_LINE = "The quick preview lost track of where the mouth is, so the mouth shapes could not be drawn. Choose Preview again to start over.";
 /** What the Bring-it-to-life marking screen starts from: the finder's answer for the approved picture (or its best guess and why it was unsure), in the picture's own pixels. A face the face tools find in a photo of a person needs no marking. Nothing is made and no job starts; the vision role is asked at most once and a pause never holds it up. */
 export type FindInputsResult = { ok: true; found: (MarkSuggestion & { status: "found" | "needs_marking" }) | { status: "photo" } } | { ok: false; status: 403 | 404 | 422; error: string };
@@ -828,6 +844,12 @@ function realInstantDeps(ctx: Ctx): InstantDeps {
 }
 let instantDepsOverride: InstantDeps | null = null;
 export function __setInstantDepsForTests(value: InstantDeps | null): void { instantDepsOverride = value; }
+/** The recorded yes for lip sync on THIS picture ("is this you, or someone who said yes to this?"), for the picture's current bytes. Nothing is sent to the talking head without it. */
+async function photoCleared(ctx: Ctx): Promise<boolean> { return photoSubjectOf(ctx.id, ctx.rec.still_id)?.yes === true; }
+let photoClearance: ((ctx: { id: string; rec: PackJobRecord }) => boolean | Promise<boolean>) | null = null;
+export function __setPhotoClearanceForTests(value: typeof photoClearance): void { photoClearance = value; }
+let speechSampler: SpeechSampler | null = null;
+export function __setSpeechSamplerForTests(value: SpeechSampler | null): void { speechSampler = value; }
 
 const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unknown> | void>> = {
   /** COMP-22: the quick preview. Rig, mouth shapes, idle loop and pack assembled by code (no model, no Stack call), art-checked like every output, then installed. */
@@ -858,13 +880,31 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
     const cue: SpeechCue = inst.cue ?? "mouth", root = householdCompanionFolder(ctx.id)!, installed = join(root, "pack"), outDir = join(workDir(ctx.id), "talking-out", "pack");
     if (cue === "pulse") return { cue, skipped: "no mouth was found, so there are no mouth shapes to draw" };
     if (cue === "nod") {
-      const provider = lipSyncProvider();
-      if (!provider || !(await provider.available())) return { cue, unavailable: true, why: "no lip-sync provider is installed" };
+      // The Stack's talking-head pack, unless a provider was registered (tests); not installed means "not available yet", as before.
+      const provider = lipSyncProvider() ?? stackLipSyncProvider({ api: deps.ops.talkingHead });
+      if (!(await provider.available())) return { cue, unavailable: true, why: "no lip-sync provider is installed" };
+      // Gate order: the person's recorded yes for this picture comes first. Without it nothing is sampled and nothing is sent; the idle pack and the nod stay.
+      if (!(await (photoClearance ?? photoCleared)(ctx))) return { cue, unavailable: true, needs_yes: true, why: "no recorded yes for this picture" };
+      const signal = ctx.run.controller.signal;
       const rest = await sharp(join(installed, "rest.webp")).ensureAlpha().png().toBuffer();
-      const progress = (percent: number) => { stage.report = { cue, progress: percent }; save(rec); };
+      let last = 0, lineReadyAt = 0;
+      let setup = false;
+      const progress = (percent: number) => { last = percent; stage.report = { cue, progress: percent, ...(setup ? { setup: true } : {}) }; save(rec); };
+      const status = (now: "setting_up" | "working") => { if ((now === "setting_up") !== setup) { setup = now === "setting_up"; progress(last); } };
       progress(0);
-      const clip = await provider.makeSpeakClip({ rest, frames: INSTANT_SECONDS * INSTANT_FPS, fps: INSTANT_FPS, signal: ctx.run.controller.signal, onProgress: progress });
-      ctx.run.controller.signal.throwIfAborted();
+      let clip: Awaited<ReturnType<LipSyncProvider["makeSpeakClip"]>>;
+      try {
+        const audio = await (speechSampler ?? sampleSpeech)(getHouseholdCompanion(ctx.id)?.companion?.voice_id, signal);
+        lineReadyAt = Date.now();
+        clip = await provider.makeSpeakClip({ rest, audio, workDir: join(workDir(ctx.id), "talking-head"), frames: INSTANT_SECONDS * INSTANT_FPS, fps: INSTANT_FPS, signal, onProgress: progress, onStatus: status, onJob: hooks(ctx).onJob, audience: routeAudience(ctx.actor).band === "adult" ? "adult" : "minor", photoConsent: true });
+      } catch (error) {
+        // A typed refusal keeps its code on the stage so the screen can say it in the person's language; the idle pack and the nod stay installed.
+        // A Stack that has no talking head (or cannot run one on this computer) is "not available yet", not a failure.
+        if (error instanceof LipSyncError && error.code === "unsupported") return { cue, unavailable: true, why: "the Stack has no talking head here" };
+        if (error instanceof LipSyncError) { stage.report = { cue, code: error.code, progress: last }; save(rec); }
+        throw error;
+      }
+      signal.throwIfAborted();
       rmSync(join(workDir(ctx.id), "talking-out"), { recursive: true, force: true }); makeDir(join(workDir(ctx.id), "talking-out"), { recursive: true });
       cpSync(installed, outDir, { recursive: true });
       writeFileSync(join(outDir, "clips", "speak.mp4"), clip.mp4);
@@ -873,10 +913,13 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
       const pack = JSON.parse(readFileSync(join(outDir, "pack.json"), "utf8")) as { states: { speak: Array<Record<string, unknown>> } };
       pack.states.speak = pack.states.speak.map((c) => ({ ...c, frames: clip.frames, rest: { first: 0, last: clip.frames - 1 }, track: clip.transforms.map(() => 0) }));
       writeFileSync(join(outDir, "pack.json"), JSON.stringify(pack));
+      if (!refitBudget(outDir)) throw Object.assign(new Error(PACK_TALK_TOO_BIG_LINE), { reasons: [PACK_TALK_TOO_BIG_LINE] });
       await guardDir(ctx, outDir, "The talking clip", "video", clip.frames / INSTANT_FPS);
       swapInstall(ctx, outDir);
       rmSync(join(workDir(ctx.id), "talking-out"), { recursive: true, force: true });
-      return { cue, lipSync: true, provider: provider.id, progress: 100 };
+      const installedAt = Date.now();
+      // The seconds from the sample line being ready to the talking clip being installed: what a timing test reads.
+      return { cue, lipSync: true, provider: provider.id, progress: 100, line_ready_at: new Date(lineReadyAt).toISOString(), talking_installed_at: new Date(installedAt).toISOString(), line_to_installed_s: Math.round((installedAt - lineReadyAt) / 100) / 10, ...(clip.stackMs !== undefined ? { stack_ms: clip.stackMs } : {}) };
     }
     if (!inst.inputs) throw Object.assign(new Error(PACK_NO_MOUTH_INPUTS_LINE), { reasons: [PACK_NO_MOUTH_INPUTS_LINE] });
     const rigDeps = instantDepsOverride ?? REAL_INSTANT_DEPS;

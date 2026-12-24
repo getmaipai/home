@@ -18,7 +18,7 @@ mock.module("@maipai/ui/src/elements/companion-pack", () => ({
 afterAll(() => { mock.module("@maipai/ui/src/elements/companion-pack", () => realKit); });
 const { PackSection, previewPercent } = await import("@/shell/pages/companionFlow/PackSection");
 
-const methods = ["companion", "health", "companionPackJob", "startCompanionPackJob", "findCompanionPackInputs", "approveCompanionPackStage", "cancelCompanionPackJob"] as const;
+const methods = ["companion", "health", "companionPackJob", "startCompanionPackJob", "findCompanionPackInputs", "approveCompanionPackStage", "cancelCompanionPackJob", "answerCompanionPhotoSubject"] as const;
 const originals = Object.fromEntries(methods.map((key) => [key, api[key]]));
 const realFetch = globalThis.fetch;
 afterEach(() => { cleanup(); __setPackSampleSpeakerForTests(null); Object.assign(api, originals); globalThis.fetch = realFetch; });
@@ -258,6 +258,33 @@ test("each state says what to do: not available yet, no mouth, failed with the e
   await c.view.findByText("Talking failed"); c.view.getByText("The mouth shapes did not come out. Try again. The idle loop is still installed. Choose Try again to continue from here.");
   expect((await c.view.findByTestId("pack-player")).getAttribute("data-state")).toBe("idle"); // the idle stage still plays after a later failure
   fireEvent.click(btn(c.view, "Try again")); await waitFor(() => expect(c.calls.start).toEqual([{ still_id: "v-1", restart: false, mode: "preview" }]));
+});
+
+test("a failed Making it talk says why in plain words, keeps the idle loop playable, and shows the percentage while it works", async () => {
+  withManifest(MOUTHS);
+  const a = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "failed", { viewable: true, cue: "nod", code: "no_face", detail: "Couldn't make it talk: no face was found. The picture still idles and nods.", why: "kept_earlier" }), chip("improving", "pending")], { status: "failed", stage: "talking", error: "x" }));
+  await a.view.findByText("Talking failed"); a.view.getByText("Couldn't make it talk: no face was found. The picture still idles and nods.");
+  expect((await a.view.findByTestId("pack-player")).getAttribute("data-state")).toBe("idle"); cleanup();
+  cleanup();
+  const c = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "working", { viewable: true, cue: "nod", progress: 10, why: "setting_up" }), chip("improving", "pending")], { status: "running", stage: "talking" }));
+  await c.view.findByText("Getting the talking tools ready. The first time takes about a minute and only happens once."); cleanup();
+  const b = open(staged([chip("idle", "ready", { viewable: true }), chip("talking", "working", { viewable: true, cue: "nod", progress: 42 }), chip("improving", "pending")], { status: "running", stage: "talking" }));
+  await b.view.findByText("Making it talk..."); const bar = b.view.getByRole("progressbar", { name: "Making it talk..." }); expect((bar.firstElementChild as HTMLElement).style.transform).toBe("translateX(-58%)"); // 42 percent of the bar is filled
+});
+
+test("a photo of a person that needs a yes asks once; Yes records it and makes the preview again, No records it and keeps the nod", async () => {
+  withManifest(MOUTHS);
+  const needs = (answer: "yes" | "no" | null) => staged([chip("idle", "ready", { viewable: true }), chip("talking", "unavailable", { viewable: true, why: "needs_yes", cue: "nod" }), chip("improving", "pending", { why: "not_started" })], { status: "done", stage: null, photo_subject: answer, character: { treatment: "photo_human", source: "landmarks", reason: "x" } });
+  const recorded: Array<{ still_id: string; yes: boolean }> = [];
+  const a = open(needs(null)); api.answerCompanionPhotoSubject = async (_id, body) => { recorded.push(body); return { photo_subject: body.yes ? "yes" : "no" }; };
+  await a.view.findByText("Making it talk needs a yes: is this you, or someone who said yes? The picture still idles and nods.");
+  expect(a.view.getAllByText("Is this you, or someone who said yes to this?")).toHaveLength(1);
+  fireEvent.click(btn(a.view, "Yes")); await waitFor(() => expect(a.calls.start).toEqual([{ still_id: "v-1", restart: true, mode: "preview", treat_as: "photo_human" }]));
+  expect(recorded).toEqual([{ still_id: "v-1", yes: true }]); cleanup();
+  const b = open(needs(null)); api.answerCompanionPhotoSubject = async (_id, body) => { recorded.push(body); return { photo_subject: "no" }; };
+  fireEvent.click(await waitFor(() => btn(b.view, "No"))); await waitFor(() => expect(recorded.at(-1)).toEqual({ still_id: "v-1", yes: false }));
+  expect(b.calls.start).toEqual([]); expect((await b.view.findByTestId("pack-player")).getAttribute("data-state")).toBe("idle"); cleanup();
+  const c = open(needs("yes")); await c.view.findByText("Making it talk needs a yes: is this you, or someone who said yes? The picture still idles and nods."); expect(btn(c.view, "Yes").getAttribute("aria-pressed")).toBe("true");
 });
 
 test("a chip that is not ready cannot be selected, and a ready one can", async () => {

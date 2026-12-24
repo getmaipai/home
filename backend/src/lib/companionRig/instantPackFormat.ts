@@ -110,6 +110,15 @@ export const CLIP_PLAN: ReadonlyArray<{ state: "idle" | "listen" | "think" | "sp
 
 const walkSize = (dir: string): number => { let total = 0; for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) if (e.isFile() && e.name !== "build-report.json") total += statSync(join(e.parentPath, e.name)).size; return total; };
 
+/** Sets pack.json's budget to the folder's current total plus a little slack (a clip that grew needs it). False when the total no longer fits the desktop budget. */
+export function refitBudget(dir: string): boolean {
+  const path = join(dir, "pack.json"), pack = JSON.parse(readFileSync(path, "utf8")) as { budget?: { bytes: number } };
+  const total = walkSize(dir) + 64;
+  if (total > DESKTOP_BUDGET) return false;
+  pack.budget = { ...(pack.budget ?? {}), bytes: total }; writeFileSync(path, JSON.stringify(pack));
+  return true;
+}
+
 export async function writeInstantPack(input: FormatInput): Promise<FormatResult> {
   const { dir } = input, fps = input.fps ?? IDLE_FPS, notes: string[] = [];
   for (const sub of ["clips", "emotion"]) mkdirSync(join(dir, sub), { recursive: true });

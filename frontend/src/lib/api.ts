@@ -519,7 +519,7 @@ export interface CompanionEditable {
 }
 /** MAKER-D/D2: one stage of a talking-character job, in the order it runs. */
 export type CompanionPackStageName = "instant" | "talking" | "source" | "clips" | "track" | "shapes" | "emotion" | "assemble" | "validate" | "install";
-export type CompanionPackChip = { id: "idle" | "talking" | "improving"; state: "pending" | "working" | "ready" | "failed" | "unavailable"; viewable: boolean; progress: number | null; why: string | null; detail: string | null; cue: "mouth" | "nod" | "pulse" | null };
+export type CompanionPackChip = { id: "idle" | "talking" | "improving"; state: "pending" | "working" | "ready" | "failed" | "unavailable"; viewable: boolean; progress: number | null; why: string | null; detail: string | null; cue: "mouth" | "nod" | "pulse" | null; /** The typed reason a failed talking stage gives (no_face, busy, memory, gate, timeout, no_voice, failed). */ code?: string | null };
 export type CompanionPackState = { key: "idle" | "thinking" | "listening" | "speaking" | "happy" | "surprised"; label: string; status: "ready" | "making" | "failed" | "not-made"; source: "procedural" | "video" };
 export type CompanionPackJob = {
   job: string; status: "running" | "waiting_approval" | "failed" | "cancelled" | "done"; stage: string | null; waiting_for: "A" | "B" | "C" | null; error: string | null; interrupted?: boolean;
@@ -539,6 +539,8 @@ export type CompanionPackJob = {
   remaining_seconds?: number | null; estimate_seconds?: number | null;
   /** COMP-23: the person's correction of what the picture is, and what the picture was taken for and why. */
   treat_as?: "photo_human" | "stylised" | null;
+  /** The recorded answer to "Is this you, or someone who said yes to this?" for the job's picture; null when unanswered. */
+  photo_subject?: "yes" | "no" | null;
   character?: { treatment: "photo_human" | "stylised"; source: string; reason: string } | null;
   /** COMP-23: the build chips in order (Idle ready, Talking ready, Improving). Absent on a Home that predates it. */
   progress?: CompanionPackChip[];
@@ -2186,6 +2188,7 @@ export const api = {
   findCompanionPackInputs: (id: string, stillId: string) => request<CompanionPackFind>(`/api/companions/${encodeURIComponent(id)}/pack-job/find-inputs`, { method: "POST", body: JSON.stringify({ still_id: stillId }) }),
   companionPackJob: (id: string) => request<CompanionPackJob>(`/api/companions/${encodeURIComponent(id)}/pack-job`),
   approveCompanionPackStage: (id: string, stage: "A" | "B" | "C") => request<CompanionPackJob>(`/api/companions/${encodeURIComponent(id)}/pack-job/approve`, { method: "POST", body: JSON.stringify({ stage }) }),
+  answerCompanionPhotoSubject: (id: string, body: { still_id: string; yes: boolean }) => request<{ photo_subject: "yes" | "no" }>(`/api/companions/${encodeURIComponent(id)}/pack-job/photo-subject`, { method: "POST", body: JSON.stringify(body) }),
   cancelCompanionPackJob: (id: string) => request<CompanionPackJob>(`/api/companions/${encodeURIComponent(id)}/pack-job/cancel`, { method: "POST" }),
   companionLookJob: (id: string, job: string) => request<CompanionLookJob>(`/api/companions/${encodeURIComponent(id)}/look/jobs/${encodeURIComponent(job)}`),
   cancelCompanionLookJob: (id: string, job: string) => request<void>(`/api/companions/${encodeURIComponent(id)}/look/jobs/${encodeURIComponent(job)}`, { method: "DELETE" }),

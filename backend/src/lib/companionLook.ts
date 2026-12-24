@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync, cpSync } from "node:fs";
 import { basename, join } from "node:path";
 import sharp from "sharp";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import media from "@maipai/spec/vocab/companion-media.json";
 import { householdCompanionFolder, linkAssetFolder, setLinkLookOwn } from "@/lib/householdCompanions";
@@ -13,7 +14,10 @@ import { imagingTargets } from "@/lib/imaging/targets";
 import { makeDir } from "@/lib/classFolders";
 
 const Source = z.enum(["upload", "generated", "edit"]);
-const Version = z.object({ id: z.string().regex(/^v-[0-9]+$/), created_at: z.string().datetime(), source: Source, label: z.string().max(80), width: z.number().int().positive(), height: z.number().int().positive(), from: z.string().nullable(), style: z.string().optional(), steps: z.array(z.string()).optional(), clipped: z.array(z.enum(["left", "right", "top", "bottom"])).optional(), has_original: z.boolean().optional(), model: z.string().nullable().optional(), quality: z.enum(["quick", "detailed"]).nullable().optional(), prompt_hash: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(), model_reported: z.string().nullable().optional() });
+/** The recorded answer to "Is this you, or someone who said yes to this?" for one picture: who answered, when, and the hash of the picture's bytes the answer is for. A different picture (other bytes) needs its own answer. */
+const PhotoSubject = z.object({ yes: z.boolean(), by: z.string().min(1), at: z.string().datetime(), sha256: z.string().regex(/^[a-f0-9]{64}$/) });
+export type PhotoSubjectRecord = z.infer<typeof PhotoSubject>;
+const Version = z.object({ id: z.string().regex(/^v-[0-9]+$/), created_at: z.string().datetime(), source: Source, label: z.string().max(80), width: z.number().int().positive(), height: z.number().int().positive(), from: z.string().nullable(), style: z.string().optional(), steps: z.array(z.string()).optional(), clipped: z.array(z.enum(["left", "right", "top", "bottom"])).optional(), has_original: z.boolean().optional(), model: z.string().nullable().optional(), quality: z.enum(["quick", "detailed"]).nullable().optional(), prompt_hash: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(), model_reported: z.string().nullable().optional(), photo_subject: PhotoSubject.optional() });
 // matches spec animation.mouth anchor (spec 0.1.348)
 export const TalkAnchor = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), w: z.number().positive().max(1), h: z.number().positive().max(1) });
 export const TalkRecordSchema = z.object({ state: z.enum(["needs_review", "approved"]), maker: z.enum(["crop-edit", "liveportrait"]), anchor: TalkAnchor, eyes_anchor: TalkAnchor, shapes: z.object({ A: z.string().optional(), B: z.string().optional(), C: z.string().optional(), D: z.string().optional(), E: z.string().optional(), F: z.string().optional() }).partial(), eyes: z.object({ closed: z.string().optional(), half: z.string().optional() }), approved_by: z.string().optional(), approved_at: z.string().datetime().optional() });
@@ -283,6 +287,23 @@ export function deleteVersion(id: string, versionId: string): boolean {
   rmSync(image, { force: true });
   rmSync(join(lookFolder(id)!, `${versionId}.orig.png`), { force: true });
   return true;
+}
+const bytesHash = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
+/** The answer recorded for this picture, only while the picture's bytes are the ones it was given for. Null when unanswered or when the picture changed. */
+export function photoSubjectOf(id: string, versionId: string): PhotoSubjectRecord | null {
+  const found = readLook(id).versions.find((item) => item.id === versionId)?.photo_subject, path = versionPath(id, versionId);
+  if (!found || !path || !existsSync(path)) return null;
+  return bytesHash(readFileSync(path)) === found.sha256 ? found : null;
+}
+/** Records the answer for this picture's current bytes (replacing an earlier one). False when the picture does not exist. */
+export function setPhotoSubject(id: string, versionId: string, answer: { yes: boolean; by: string }, now = new Date()): PhotoSubjectRecord | null {
+  const path = manifestPath(id), image = versionPath(id, versionId);
+  if (!path || !image || !existsSync(image)) return null;
+  const look = readLook(id);
+  if (!look.versions.some((item) => item.id === versionId)) return null;
+  const record: PhotoSubjectRecord = { yes: answer.yes, by: answer.by, at: now.toISOString(), sha256: bytesHash(readFileSync(image)) };
+  atomicJson(path, { ...look, versions: look.versions.map((item) => (item.id === versionId ? { ...item, photo_subject: record } : item)) });
+  return record;
 }
 export function setRest(id: string, versionId: string): boolean {
   lookFolder(id, true);

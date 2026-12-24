@@ -49,7 +49,7 @@ export function speechCueFor(treatment: Treatment, mouthFound: boolean): SpeechC
 export type ChipId = "idle" | "talking" | "improving";
 export type ChipState = "pending" | "working" | "ready" | "failed" | "unavailable";
 /** Why a chip is in a state the person should be told about: the screen turns each code into a plain, translated line. */
-export type ChipWhy = "no_mouth_pulse" | "photo_nod" | "no_lip_sync" | "waiting_for_you" | "not_started" | "kept_earlier" | "stack_waiting";
+export type ChipWhy = "no_mouth_pulse" | "photo_nod" | "no_lip_sync" | "waiting_for_you" | "not_started" | "kept_earlier" | "stack_waiting" | "setting_up" | "needs_yes";
 export interface StageChip {
   id: ChipId; state: ChipState;
   /** True when the person can look at what this stage made (the installed pack plays it). */
@@ -61,6 +61,8 @@ export interface StageChip {
   detail: string | null;
   /** How the character speaks (set on the talking chip once known). */
   cue: SpeechCue | null;
+  /** The typed reason a failed talking stage gives (no_face, busy, memory, gate, timeout, no_voice, failed): the screen says it in the person's language. Null otherwise. */
+  code: string | null;
 }
 
 type StageStatus = "pending" | "running" | "waiting" | "done" | "failed";
@@ -78,7 +80,7 @@ const reasonLine = (s: { reasons: string[] } | undefined): string | null => s?.r
 /** The three chips, in order, for one job. */
 export function stageChips(src: ChipSource): StageChip[] {
   const idleStage = src.stages.instant, talkStage = src.stages.talking;
-  const chip = (id: ChipId, state: ChipState, extra: Partial<StageChip> = {}): StageChip => ({ id, state, viewable: false, progress: null, why: null, detail: null, cue: null, ...extra });
+  const chip = (id: ChipId, state: ChipState, extra: Partial<StageChip> = {}): StageChip => ({ id, state, viewable: false, progress: null, why: null, detail: null, cue: null, code: null, ...extra });
   const quality = QUALITY_STAGES.map((s) => src.stages[s]);
   const anyFailed = quality.find((s) => s?.status === "failed");
   const talkReport = talkStage?.report ?? null, cue = (typeof talkReport?.cue === "string" ? talkReport.cue : src.cue) as SpeechCue | null;
@@ -102,9 +104,9 @@ export function stageChips(src: ChipSource): StageChip[] {
   // 2. Talking ready
   let talking: StageChip;
   if (!src.instantInstalled) talking = chip("talking", "pending", { cue });
-  else if (talkStage?.status === "running" || talkStage?.status === "waiting") talking = chip("talking", "working", { cue, viewable: true, progress: typeof talkReport?.progress === "number" ? Math.max(0, Math.min(100, Math.round(talkReport.progress))) : null, ...(talkStage.status === "waiting" ? { why: "stack_waiting" as const } : {}) });
-  else if (talkStage?.status === "failed") talking = chip("talking", "failed", { cue, viewable: true, detail: reasonLine(talkStage), why: "kept_earlier" });
-  else if (talkStage?.status === "done" && talkReport?.unavailable === true) talking = chip("talking", "unavailable", { cue, viewable: true, why: "no_lip_sync" });
+  else if (talkStage?.status === "running" || talkStage?.status === "waiting") talking = chip("talking", "working", { cue, viewable: true, progress: typeof talkReport?.progress === "number" ? Math.max(0, Math.min(100, Math.round(talkReport.progress))) : null, ...(talkStage.status === "waiting" ? { why: "stack_waiting" as const } : talkReport?.setup === true ? { why: "setting_up" as const } : {}) });
+  else if (talkStage?.status === "failed") talking = chip("talking", "failed", { cue, viewable: true, detail: reasonLine(talkStage), why: "kept_earlier", code: typeof talkReport?.code === "string" ? talkReport.code : null });
+  else if (talkStage?.status === "done" && talkReport?.unavailable === true) talking = chip("talking", "unavailable", { cue, viewable: true, why: talkReport?.needs_yes === true ? "needs_yes" : "no_lip_sync" });
   else if (talkStage?.status === "done") talking = chip("talking", "ready", { cue, viewable: true, ...(cue === "pulse" ? { why: "no_mouth_pulse" as const } : cue === "nod" && talkReport?.lipSync !== true ? { why: "photo_nod" as const } : {}) });
   else talking = chip("talking", "pending", { cue });
   return [idle, talking, improving];

@@ -224,6 +224,10 @@ export interface StackClient {
   /** POST /v1/images/talk-frames (TALK-06, landmarks MAKER-B2): `lip` ratios in, one still per ratio out. 200 carries the frames; 202 a job to poll (`job()`, its result carries the same fields). Optional so an older Stack or a test double without it still type-checks. */
   talkFrames?(form: FormData, opts?: { signal?: AbortSignal; timeoutMs?: number }): Promise<StackTalkFramesReply>;
   /** GET /v1/images/talk-frames/{job}/{index}: one frame's PNG (kept ten minutes). */
+  /** POST /v1/videos/talking-head (multipart): a lip-synced clip of one face for one spoken line. 200 means finished; 202 means still running (poll `job`). */
+  talkingHead?(form: FormData, opts?: { signal?: AbortSignal; timeoutMs?: number }): Promise<{ kind: "done" | "running"; job: string }>;
+  /** GET /v1/videos/talking-head/{job}/clip.mp4: the finished clip's bytes. */
+  talkingHeadClip?(job: string, opts?: { signal?: AbortSignal }): Promise<Uint8Array>;
   talkFramePicture?(job: string, index: number, opts?: { signal?: AbortSignal }): Promise<Uint8Array>;
   submitJob(request: { kind: string; role?: string | null; input?: Record<string, unknown> }, opts?: { signal?: AbortSignal }): Promise<StackJob>;
   correctMediaSegment?(segmentId: string, status: "confirmed" | "rejected", opts?: { signal?: AbortSignal; range?: { startSec: number; endSec: number } }): Promise<unknown>;
@@ -639,6 +643,8 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
       const body = await json<StackTalkFramesBody>(res);
       return res.status === 200 ? { kind: "done" as const, body } : { kind: "running" as const, job: body.job };
     }, opts),
+    talkingHead: (form, opts) => call("/v1/videos/talking-head", formInit(form), async (res) => ({ kind: res.status === 200 ? ("done" as const) : ("running" as const), job: (await json<{ job: string }>(res)).job }), opts),
+    talkingHeadClip: (job, opts) => call(`/v1/videos/talking-head/${encodeURIComponent(job)}/clip.mp4`, { method: "GET" }, async (res) => new Uint8Array(await res.arrayBuffer()), opts),
     talkFramePicture: (job, index, opts) => call(`/v1/images/talk-frames/${encodeURIComponent(job)}/${index}`, { method: "GET" }, async (res) => new Uint8Array(await res.arrayBuffer()), opts),
     imageEditResult: (job, opts) => call(`/v1/images/edits/${encodeURIComponent(job)}`, { method: "GET" }, async (res) => new Uint8Array(await res.arrayBuffer()), opts),
     submitJob: (request, opts) => call("/stack/v1/jobs", jsonInit(request), async (res) => StackJobSchema.parse((await json<{ job: unknown }>(res)).job), opts),

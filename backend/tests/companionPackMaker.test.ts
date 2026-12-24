@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { findFfmpeg } from "@/lib/ffmpegPath";
 import { db } from "@/db";
 import { jobs, people, sessions } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -1325,14 +1326,20 @@ describe("COMP-22 the instant pack", () => {
 
 // ---------------------------------------------------------------- COMP-23: progressive stages (Idle ready, Talking ready, Improving)
 
-import { registerLipSyncProvider, type LipSyncProvider } from "@/lib/companionRig/lipSync";
+import { registerLipSyncProvider, type LipSyncProvider, LipSyncError, lipSyncLine, type LipSyncCode } from "@/lib/companionRig/lipSync";
+import { __setSpeechSamplerForTests, __setPhotoClearanceForTests } from "@/lib/companionPackMaker";
+import { photoSubjectOf, setPhotoSubject, versionPath } from "@/lib/companionLook";
+import { StackError } from "@/lib/stack/errors";
+import { __resetStackLipSyncForTests, type TalkingHeadApi } from "@/lib/companionRig/stackLipSync";
+const fakeWav = (seconds: number): Buffer => { const rate = 16_000, data = Buffer.alloc(seconds * rate * 2), h = Buffer.alloc(44); h.write("RIFF", 0); h.writeUInt32LE(36 + data.length, 4); h.write("WAVE", 8); h.write("fmt ", 12); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write("data", 36); h.writeUInt32LE(data.length, 40); return Buffer.concat([h, data]); };
+const fakeSampler = async () => ({ wav: fakeWav(1), seconds: 1, text: "a sample line" });
 import { lipSyncProvider } from "@/lib/companionRig/lipSync";
 
 describe("COMP-23 progressive pack stages", () => {
   beforeEach(async () => {
-    const real = addVersion(id, await frogCutout(), { source: "upload", label: "frog", width: 640, height: 360, from: null }); setRest(id, real.id); stillId = real.id; stackAsked = 0;
+    const real = addVersion(id, await frogCutout(), { source: "upload", label: "frog", width: 640, height: 360, from: null }); setRest(id, real.id); stillId = real.id; stackAsked = 0; __setSpeechSamplerForTests(fakeSampler); setPhotoSubject(id, stillId, { yes: true, by: "maker-owner" });
   });
-  afterEach(() => { __setInstantDepsForTests(null); registerLipSyncProvider(null); });
+  afterEach(() => { __setInstantDepsForTests(null); registerLipSyncProvider(null); __setSpeechSamplerForTests(null); __setPhotoClearanceForTests(null); __resetStackLipSyncForTests(); });
   const human = { kind: "ok" as const, landmarks: { leftEye: [[1, 1]] } }, noFace = { kind: "ok" as const, landmarks: null };
   const states = (rec: ReturnType<typeof readPackJob>) => publicPackJob(rec!).progress.map((c) => `${c.id}:${c.state}`);
   const mouthDiffers = async (): Promise<boolean> => { // the installed atlas holds different tiles for A and H
@@ -1450,4 +1457,214 @@ describe("COMP-23 progressive pack stages", () => {
     expect(states(rec)).toEqual(["idle:ready", "talking:ready", "improving:working"]); expect(publicPackJob(rec).progress[2]).toMatchObject({ why: "waiting_for_you" });
     expect(publicPackJob(rec).states[0]).toMatchObject({ key: "idle", status: "ready" });
   });
+});
+
+
+// ---------------------------------------------------------------- COMP-23: Making it talk (a Stack lip-sync clip for a photo human)
+
+describe("COMP-23 Making it talk", () => {
+  const human = { kind: "ok" as const, landmarks: { leftEye: [[1, 1]] } }, noFace = { kind: "ok" as const, landmarks: null };
+  const states = (rec: ReturnType<typeof readPackJob>) => publicPackJob(rec!).progress.map((c) => `${c.id}:${c.state}`);
+  const frames = (n: number) => Array.from({ length: n }, () => [1, 0, 0, 0, 1, 0] as [number, number, number, number, number, number]);
+  const clipOf = (text: string) => ({ mp4: Buffer.from(`0123456789abcdef-${text}`), transforms: frames(48), frames: 48 });
+  const packFile = (name: string) => join(householdCompanionFolder(id)!, "pack", name);
+  const bytesAt = (name: string) => readFileSync(packFile(name)).toString("latin1");
+  const start = () => startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+  beforeEach(async () => {
+    const real = addVersion(id, await frogCutout(), { source: "upload", label: "frog", width: 640, height: 360, from: null }); setRest(id, real.id); stillId = real.id; stackAsked = 0;
+    __setSpeechSamplerForTests(fakeSampler); setPhotoSubject(id, stillId, { yes: true, by: "maker-owner" });
+  });
+  afterEach(() => { __setInstantDepsForTests(null); registerLipSyncProvider(null); __setSpeechSamplerForTests(null); __setPhotoClearanceForTests(null); __resetStackLipSyncForTests(); });
+
+  test("success: the clip becomes the speaking stage, idle stays byte for byte, the line and the progress reach the provider, and the seconds are recorded", async () => {
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human })); __setPackDepsForTests(okChecks(f));
+    let seen = null as { audio: number; workDir: boolean; rest: boolean } | null, idleBefore = "";
+    registerLipSyncProvider({ id: "fake-talking-head", available: () => true, async makeSpeakClip(input) {
+      idleBefore = bytesAt("clips/idle1.mp4"); // the instant idle + nod is installed and playable while the model works
+      expect(readCompanionPack(id)).not.toBeNull(); expect(readPackJob(id)!.stages.talking.status).toBe("running");
+      seen = { audio: input.audio.wav.length, workDir: Boolean(input.workDir), rest: input.rest.length > 0 };
+      input.onProgress(35); expect(publicPackJob(readPackJob(id)!).progress[1]).toMatchObject({ state: "working", progress: 35, viewable: true });
+      return clipOf("talking-a");
+    } });
+    await start(); const rec = await runTo(null, "done");
+    expect(seen).toEqual({ audio: fakeWav(1).length, workDir: true, rest: true });
+    expect(bytesAt("clips/speak.mp4")).toBe("0123456789abcdef-talking-a"); expect(bytesAt("clips/idle1.mp4")).toBe(idleBefore); expect(readCompanionPack(id)).not.toBeNull();
+    const report = rec.stages.talking.report as Record<string, unknown>;
+    expect(report).toMatchObject({ lipSync: true, provider: "fake-talking-head", progress: 100 });
+    expect(typeof report.line_ready_at).toBe("string"); expect(typeof report.talking_installed_at).toBe("string"); expect(report.line_to_installed_s).toBeGreaterThanOrEqual(0);
+    expect(Date.parse(report.talking_installed_at as string)).toBeGreaterThanOrEqual(Date.parse(report.line_ready_at as string));
+    expect(states(rec)).toEqual(["idle:ready", "talking:ready", "improving:pending"]);
+    expect(JSON.parse(readFileSync(packFile("pack.json"), "utf8")).states.speak[0]).toMatchObject({ frames: 48 });
+  });
+
+  for (const code of ["no_face", "busy", "memory", "gate", "timeout"] as LipSyncCode[]) {
+    test(`a ${code} refusal says why, keeps the idle pack and the nod untouched, and Try again continues from Talking`, async () => {
+      const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human })); __setPackDepsForTests(okChecks(f));
+      let refuse = true;
+      registerLipSyncProvider({ id: "fake-talking-head", available: () => true, async makeSpeakClip(input) { input.onProgress(20); if (refuse) throw new LipSyncError(code); return clipOf("talking-b"); } });
+      await start(); const rec = await runTo(null, "failed");
+      const speakBefore = bytesAt("clips/speak.mp4"), idleBefore = bytesAt("clips/idle1.mp4");
+      expect(rec).toMatchObject({ closed: false, resumable: true, stage: "talking" }); expect(instantInstalled(id)).toBe(true); expect(readCompanionPack(id)).not.toBeNull();
+      const chip = publicPackJob(rec).progress[1]!; expect(chip).toMatchObject({ id: "talking", state: "failed", code, viewable: true, detail: lipSyncLine(code) });
+      expect(chip.detail).toMatch(/^Couldn't make it talk: /); expect(chip.detail).toContain("The picture still idles and nods.");
+      expect(publicPackJob(rec).progress[0]).toMatchObject({ state: "ready", viewable: true });
+      expect(speakBefore).not.toContain("talking-b"); expect(bytesAt("clips/idle1.mp4")).toBe(idleBefore);
+      refuse = false; expect(await start()).toMatchObject({ ok: true, resumed: true });
+      expect(states(await runTo(null, "done"))).toEqual(["idle:ready", "talking:ready", "improving:pending"]); expect(bytesAt("clips/speak.mp4")).toContain("talking-b");
+    });
+  }
+
+  test("the no-face line is the plain sentence the owner asked for", () => {
+    expect(lipSyncLine("no_face")).toBe("Couldn't make it talk: no face was found. The picture still idles and nods.");
+  });
+
+  test("a voice that cannot say the sample line fails Talking with its own reason and never calls the model", async () => {
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human })); __setPackDepsForTests(okChecks(f));
+    __setSpeechSamplerForTests(async () => { throw new LipSyncError("no_voice"); });
+    let called = 0; registerLipSyncProvider({ id: "fake-talking-head", available: () => true, async makeSpeakClip() { called++; return clipOf("never"); } });
+    await start(); const rec = await runTo(null, "failed");
+    expect(called).toBe(0); expect(publicPackJob(rec).progress[1]).toMatchObject({ state: "failed", code: "no_voice" }); expect(readCompanionPack(id)).not.toBeNull(); expect(instantInstalled(id)).toBe(true);
+  });
+
+  test("cancelling mid-run stops the model call and leaves the idle pack and the nod installed", async () => {
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human })); __setPackDepsForTests(okChecks(f));
+    let entered!: () => void; const inside = new Promise<void>((r) => { entered = r; }); let aborted = false; let speakBefore = "";
+    registerLipSyncProvider({ id: "fake-talking-head", available: () => true, async makeSpeakClip(input) {
+      speakBefore = bytesAt("clips/speak.mp4"); input.onJob?.("stack-talking-1"); input.onProgress(10); entered();
+      await new Promise<void>((_, reject) => input.signal?.addEventListener("abort", () => { aborted = true; reject(new DOMException("Aborted", "AbortError")); }));
+      return clipOf("never");
+    } });
+    await start(); await inside;
+    await cancelPackJob(id); await waitPackJob(id);
+    expect(aborted).toBe(true); expect(f.ops.cancelled).toContain("stack-talking-1");
+    expect(readCompanionPack(id)).not.toBeNull(); expect(instantInstalled(id)).toBe(true); expect(bytesAt("clips/speak.mp4")).toBe(speakBefore);
+    expect(existsSync(join(householdCompanionFolder(id)!, ".pack-installing"))).toBe(false);
+  });
+
+  test("a second run replaces the clip atomically: the old pack plays until the swap, nothing half-written is left", async () => {
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human })); __setPackDepsForTests(okChecks(f));
+    let round = 0; const during: string[] = [];
+    registerLipSyncProvider({ id: "fake-talking-head", available: () => true, async makeSpeakClip() { round++; during.push(`${round}:${readCompanionPack(id) ? "playable" : "broken"}`); return clipOf(`take-${round}`); } });
+    await start(); await runTo(null, "done"); expect(bytesAt("clips/speak.mp4")).toContain("take-1");
+    await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview", restart: true }); await runTo(null, "done");
+    expect(during).toEqual(["1:playable", "2:playable"]); expect(bytesAt("clips/speak.mp4")).toContain("take-2");
+    const root = householdCompanionFolder(id)!; expect(existsSync(join(root, ".pack-installing"))).toBe(false); expect(readCompanionPack(id)).not.toBeNull();
+  });
+
+  test("a stylised picture never asks for a lip-sync clip or a sample line", async () => {
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => noFace })); __setPackDepsForTests(okChecks(f));
+    let sampled = 0, called = 0; __setSpeechSamplerForTests(async () => { sampled++; return fakeSampler(); });
+    registerLipSyncProvider({ id: "fake-talking-head", available: () => true, async makeSpeakClip() { called++; return clipOf("never"); } });
+    await start(); const rec = await runTo(null, "done");
+    expect(called).toBe(0); expect(sampled).toBe(0); expect(rec.instant?.cue).toBe("mouth");
+  });
+
+  test("no lip-sync pack installed on the Stack: Talking says not available yet and nothing is called", async () => {
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human })); __setPackDepsForTests(okChecks(f));
+    let sampled = 0; __setSpeechSamplerForTests(async () => { sampled++; return fakeSampler(); });
+    await start(); const rec = await runTo(null, "done");
+    expect(sampled).toBe(0); expect(publicPackJob(rec).progress[1]).toMatchObject({ state: "unavailable", why: "no_lip_sync" }); expect(f.ops.calls).not.toContain("media.companion_talking_head");
+  });
+
+  const stackApi = (over: Partial<TalkingHeadApi> = {}) => {
+    const ff = findFfmpeg()!, started: Array<{ audience: string; headMotion: number }> = [], cancelled: string[] = [];
+    const api: TalkingHeadApi = {
+      async start(i) { started.push({ audience: i.audience, headMotion: i.headMotion }); expect(i.audio.length).toBeGreaterThan(44); return { kind: "running", job: "stack-th-1" }; },
+      async job() { return { state: "done", status: "ready", percent: 100, result: { fps: 25 } }; },
+      async clip() { // a 25 fps face video the size of the picture, no alpha
+        const dir = join(root, "th-video"); mkdirSync(dir, { recursive: true }); const out = join(dir, "face.mp4");
+        if (Bun.spawnSync([ff, "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=480x480:rate=25:duration=1", "-pix_fmt", "yuv420p", out]).exitCode !== 0) throw new Error("test video failed");
+        return new Uint8Array(readFileSync(out));
+      },
+      async cancel(job) { cancelled.push(job); },
+      ...over,
+    };
+    return { api, started, cancelled };
+  };
+  const withStack = (f: Fakes, api: TalkingHeadApi) => __setPackDepsForTests({ ...okChecks(f), ops: { ...f.ops, talkingHead: api } as never });
+
+  test("through the Stack adapter end to end: the face video is laid over the cutout and installed as the speaking stage", async () => {
+    if (!findFfmpeg()) return;
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human })); const { api, started } = stackApi(); withStack(f, api);
+    await start(); const rec = await runTo(null, "done");
+    expect(started).toEqual([{ audience: "adult", headMotion: 0.3 }]);
+    expect(rec.stages.talking.report).toMatchObject({ lipSync: true, provider: "stack-talking-head", progress: 100 });
+    expect(readCompanionPack(id)).not.toBeNull(); expect(statSync(packFile("clips/speak.mp4")).size).toBeGreaterThan(1000);
+    const speak = JSON.parse(readFileSync(packFile("pack.json"), "utf8")).states.speak[0]; expect(speak.frames).toBeGreaterThanOrEqual(23); expect(speak.frames).toBeLessThanOrEqual(25);
+    expect(rec.stages.talking.stack_jobs).toContain("stack-th-1");
+  });
+
+  test("a teen's pack asks the Stack for a minor audience", async () => {
+    if (!findFfmpeg()) return;
+    addPerson("maker-teen", "member", "2010-01-01");
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human })); const { api, started } = stackApi(); withStack(f, api);
+    const result = await startPackJob({ actor: person("maker-teen"), companionId: id, stillId, shapes: "photo", mode: "preview" });
+    expect(result).toMatchObject({ ok: true }); await waitPackJob(id); expect(started).toEqual([{ audience: "minor", headMotion: 0.3 }]);
+  });
+
+  const subjectAnswers: Array<[string, (() => void) | null]> = [["unanswered", null], ["a no", () => setPhotoSubject(id, stillId, { yes: false, by: "maker-owner" })]];
+  for (const [label, answer] of subjectAnswers) {
+    test(`${label}: nothing is sampled or sent to the Stack, the idle pack and the nod stay, and the chip says it needs a yes`, async () => {
+      const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human })); const { api, started } = stackApi(); withStack(f, api);
+      let sampled = 0; __setSpeechSamplerForTests(async () => { sampled++; return fakeSampler(); });
+      // a picture of its own, with the answer under test (the describe's yes belongs to the first picture)
+      const again = addVersion(id, await frogCutout(), { source: "upload", label: "frog two", width: 640, height: 360, from: null }); setRest(id, again.id); stillId = again.id; answer?.();
+      await start(); const rec = await runTo(null, "done");
+      expect(started).toHaveLength(0); expect(sampled).toBe(0);
+      expect(publicPackJob(rec).progress[1]).toMatchObject({ state: "unavailable", why: "needs_yes", cue: "nod", viewable: true }); expect(publicPackJob(rec).photo_subject).toBe(answer ? "no" : null);
+      expect(readCompanionPack(id)).not.toBeNull(); expect(instantInstalled(id)).toBe(true);
+    });
+  }
+
+  test("a yes belongs to the picture's bytes: another picture, or the same picture changed, needs its own answer", async () => {
+    expect(photoSubjectOf(id, stillId)).toMatchObject({ yes: true, by: "maker-owner" });
+    const second = addVersion(id, await frogCutout(), { source: "upload", label: "another", width: 640, height: 360, from: null });
+    expect(photoSubjectOf(id, second.id)).toBeNull();
+    writeFileSync(versionPath(id, stillId)!, new Uint8Array([1, 2, 3])); // the picture's bytes changed
+    expect(photoSubjectOf(id, stillId)).toBeNull();
+  });
+
+  test("with a recorded yes the Stack is asked, and only then", async () => {
+    if (!findFfmpeg()) return;
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human })); const { api, started } = stackApi(); withStack(f, api);
+    await start(); await runTo(null, "done"); expect(started).toHaveLength(1); expect(publicPackJob(readPackJob(id)!).photo_subject).toBe("yes");
+  });
+
+  test("the answer route records yes and no for the picture, refuses a child and a stranger, and an unknown picture is a 404", async () => {
+    const fresh = addVersion(id, await frogCutout(), { source: "upload", label: "fresh", width: 640, height: 360, from: null });
+    const yes = await post(`companions/${id}/pack-job/photo-subject`, owner, { still_id: fresh.id, yes: true }); expect(yes.status).toBe(200); expect(await yes.json()).toEqual({ photo_subject: "yes" });
+    expect(photoSubjectOf(id, fresh.id)).toMatchObject({ yes: true, by: "maker-owner" }); expect(typeof photoSubjectOf(id, fresh.id)!.at).toBe("string");
+    expect(await (await post(`companions/${id}/pack-job/photo-subject`, owner, { still_id: fresh.id, yes: false })).json()).toEqual({ photo_subject: "no" }); expect(photoSubjectOf(id, fresh.id)!.yes).toBe(false);
+    expect((await post(`companions/${id}/pack-job/photo-subject`, child, { still_id: fresh.id, yes: true })).status).toBe(403);
+    expect((await post(`companions/${id}/pack-job/photo-subject`, other, { still_id: fresh.id, yes: true })).status).toBe(403);
+    expect((await post(`companions/${id}/pack-job/photo-subject`, owner, { still_id: "v-999", yes: true })).status).toBe(404);
+  });
+
+
+  for (const [status, code, want] of [[422, "no_face", "no_face"], [429, "queue_full", "busy"], [503, "no_memory", "memory"], [503, "setup_failed", "setup_failed"], [500, "engine_failed", "failed"], [422, "image_too_small", "bad_picture"]] as const) {
+    test(`the Stack's ${code} keeps the idle pack and shows the ${want} line`, async () => {
+      const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human }));
+      const { api } = stackApi({ async start() { throw new StackError("unexpected", "plain", { status, body: JSON.stringify({ error: "plain", code }) }); } }); withStack(f, api);
+      await start(); const rec = await runTo(null, "failed"); const idle = bytesAt("clips/idle1.mp4");
+      expect(publicPackJob(rec).progress[1]).toMatchObject({ state: "failed", code: want, detail: lipSyncLine(want) }); expect(readCompanionPack(id)).not.toBeNull(); expect(bytesAt("clips/idle1.mp4")).toBe(idle);
+    });
+  }
+
+  test("a Stack with no talking head (404 or unsupported) reads as not available yet, never as a failure", async () => {
+    for (const [status, body] of [[404, ""], [503, JSON.stringify({ error: "x", code: "unsupported" })]] as const) {
+      const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human }));
+      withStack(f, stackApi({ async start() { throw new StackError("unexpected", "x", { status, body }); } }).api);
+      __resetStackLipSyncForTests(); await startPackJob({ actor: person("maker-owner"), companionId: id, stillId, shapes: "photo", mode: "preview", restart: true });
+      const rec = await runTo(null, "done"); expect(publicPackJob(rec).progress[1]).toMatchObject({ state: "unavailable", why: "no_lip_sync" });
+    }
+  });
+
+  test("the first use of the model shows setting up, not a failure, and the chip says so", async () => {
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human }));
+    const seen: Array<string | null> = []; let n = 0;
+    const { api } = stackApi({ async job() { seen.push(publicPackJob(readPackJob(id)!).progress[1]!.why); return ++n < 3 ? { state: "running", status: "loading the model", percent: 10 } : { state: "done", status: "ready", percent: 100, result: {} }; } });
+    withStack(f, api); await start(); await runTo(null, "done");
+    expect(seen).toEqual([null, "setting_up", "setting_up"]);
+  });
+
 });

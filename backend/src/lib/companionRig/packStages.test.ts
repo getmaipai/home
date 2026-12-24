@@ -82,4 +82,9 @@ describe("COMP-23 stateList: one typed list of the six states", () => {
     const video = stateList(stageChips(base({ mode: "full", status: "done", installDone: true, stages: { ...base().stages, install: stage("done") } })));
     expect(video[0]).toMatchObject({ status: "ready", source: "video" }); expect(video[4]).toMatchObject({ status: "not-made" });
   });
+
+  test("a failed talking stage carries the typed reason for the screen; other chips carry none", () => {
+    const failed = stageChips(base({ status: "failed", instantInstalled: true, stages: { ...base().stages, instant: stage("done"), talking: stage("failed", { reasons: ["Couldn't make it talk: no face was found. The picture still idles and nods."], report: { cue: "nod", code: "no_face" } }) } }));
+    expect(failed[1]).toMatchObject({ state: "failed", code: "no_face", viewable: true }); expect(failed[0]!.code).toBeNull(); expect(failed[2]!.code).toBeNull();
+  });
 });

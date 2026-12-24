@@ -126,6 +126,15 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
     } else startPreview(restart);
   };
   const preview = (restart: boolean, treatAs?: "photo_human" | "stylised") => { if (!stillId) return; if (treatAs) startPreview(restart, { treat_as: treatAs }); else void find(restart); };
+  // "Is this you, or someone who said yes to this?" Recorded for this picture; a yes makes it talk now (the preview runs again as a photo of a person), a no keeps the idle loop and the nod.
+  const answerSubject = (yes: boolean) => {
+    if (!stillId) return;
+    void act(async () => {
+      await api.answerCompanionPhotoSubject(companionId, { still_id: stillId, yes });
+      if (yes) return api.startCompanionPackJob(companionId, { still_id: stillId, restart: true, mode: "preview", treat_as: "photo_human" });
+      return job ? { ...job, photo_subject: "no" as const } : (await api.companionPackJob(companionId));
+    });
+  };
   // "Adjust": the marking screen again, from where the finder (or the person) put the boxes last time.
   const adjust = () => {
     const eyes = job?.eyes, box = job?.box;
@@ -150,7 +159,7 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
   const waiting = job?.status === "waiting_approval" ? job.waiting_for : null;
   const percent = job ? packPercent(job) : 0;
   const problem = error || (job?.status === "failed" ? (job.error ?? i18n._({ id: "The talking character could not be made. Try again.", message: "The talking character could not be made. Try again." })) : "");
-  const chipsBlock = chips.length > 0 && job ? <PackStageChips job={job} view={view} onView={setView} onTreat={(next) => preview(true, next)} busy={busy} /> : null;
+  const chipsBlock = chips.length > 0 && job ? <PackStageChips job={job} view={view} onView={setView} onTreat={(next) => preview(true, next)} onAnswer={answerSubject} busy={busy} /> : null;
   const playerBlock = job && installedNow && manifest.data ? <PackPreview companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview!.pack_url_base} showHear={chips.length === 0 || view !== "idle"} /> : null;
   const previewKept = job?.status === "failed" && job.mode !== "preview" && job.instant_installed === true;
 
