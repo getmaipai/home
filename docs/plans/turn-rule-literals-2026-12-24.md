@@ -4,9 +4,7 @@ Status: accepted by the peer on 2026-12-24, pending the architect pass. This rec
 
 ## 1. Typed No on an approval offer (`approval.typed_no`)
 
-`turnNext.ts` reads a typed "no", "nope" or "nah" as a decline when the pending ask is an approval offer or belongs to the latest turn. It only declines a pending approval, which is the safe direction. Any other typed answer is not parsed here and goes to the model as before.
-
-Known limit: the pattern matches any message that starts with no, nope or nah, so "no problem, go ahead" declines the pending approval. That is the safe direction: the person retries or approves by tap. The pattern is left as is.
+`turnNext.ts` (`isTypedRefusal`) reads a typed refusal as a decline when the pending ask is an approval offer or belongs to the latest turn. It matches only a whole message that is no, nope or nah, optionally followed by thanks, thank you, don't or stop, in any case, with trailing punctuation: "no", "nope.", "no thanks", "no thank you", "nope thanks", "no don't", "no stop". A longer message, such as "no problem, go ahead" or "No, please do it", is not a refusal and goes to the model with the pending approval in context, as any unparsed answer does. The rule only declines, the safe direction. Text never approves a pending approval; only a tap does.
 
 ## 2. Tools kept under the cap (`tools.keep_pointed_at`)
 

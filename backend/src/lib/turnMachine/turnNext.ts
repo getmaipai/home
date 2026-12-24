@@ -229,6 +229,13 @@ export interface RunTurnNextOpts {
   inbound?: boolean;
 }
 
+/** A typed refusal of a pending approval: the whole message is no, nope or nah, optionally followed by thanks, thank you, don't or stop, with
+ * trailing punctuation. Anything longer goes to the model with the approval in context. Text never approves; only a tap does. */
+export function isTypedRefusal(text: string): boolean {
+  // rule: approval.typed_no (docs/plans/turn-rule-literals-2026-12-24.md)
+  return /^(?:no|nope|nah)(?:[,\s]+(?:thanks|thank you|don'?t|stop))?[\s.!]*$/i.test(text.trim());
+}
+
 /** OPS-08: the model id the engine itself reported for this turn (its identity header), or undefined when it reported none or the value
  * looks like a file path. Never the configured id, never a path, never an empty string. */
 export function reportedServedModel(id: string | undefined): string | undefined {
@@ -681,8 +688,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   const fieldAnswer = askAnswer && "values" in askAnswer ? askAnswer : undefined;
   const approvalOffer = pendingAsk?.kind === "confirm" && pendingAsk.packageId === "approval_offer" ? pendingAsk : null;
   const typedYes = !askAnswer && pendingAsk?.kind === "confirm" && (pendingAsk.packageId === "approval_offer" || pendingAsk.turnId === latestTurnId) && AFFIRMATIVE_RE.test(text);
-  // rule: approval.typed_no (docs/plans/turn-rule-literals-2026-12-24.md)
-  const typedNo = !askAnswer && pendingAsk?.kind === "confirm" && (pendingAsk.packageId === "approval_offer" || pendingAsk.turnId === latestTurnId) && /^(?:no|nope|nah)\b/i.test(text.trim());
+  const typedNo = !askAnswer && pendingAsk?.kind === "confirm" && (pendingAsk.packageId === "approval_offer" || pendingAsk.turnId === latestTurnId) && isTypedRefusal(text);
   const answeredCard = askAnswer && "approved" in askAnswer ? (pendingAsk && (!pendingAsk.turnId || pendingAsk.turnId === askAnswer.turn_id) ? pendingAsk : null) : typedYes || typedNo ? pendingAsk : null;
   if (answeredCard?.kind === "confirm" && answeredCard.packageId !== "approval_offer") {
     const tool = answeredCard.packageId || "unknown";
