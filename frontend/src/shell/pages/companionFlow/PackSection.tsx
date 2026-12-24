@@ -16,6 +16,7 @@ import { packHasMouthShapes, packSampleLine, speakPackSample, type SampleHandle 
 
 const stageWord = (name: string | null): string => {
   switch (name as CompanionPackStageName | null) {
+    case "instant": return i18n._({ id: "Making a quick preview", message: "Making a quick preview" });
     case "source": return i18n._({ id: "Making the picture", message: "Making the picture" });
     case "clips": return i18n._({ id: "Making the clips", message: "Making the clips" });
     case "track": return i18n._({ id: "Tracking the head", message: "Tracking the head" });
@@ -49,6 +50,18 @@ function PackPreview({ companionId, pack, baseUrl }: { companionId: string; pack
     </>
   );
 }
+/** The quick preview's progress line from the measured time: seconds left, then "nearly done" once the estimate has run out (never a count below zero). */
+export function previewLine(job: Pick<CompanionPackJob, "remaining_seconds">): string {
+  const seconds = Math.max(0, Math.round(job.remaining_seconds ?? 0));
+  return seconds > 0
+    ? i18n._({ id: "Making a quick preview, about {seconds, plural, one {# second} other {# seconds}} left", message: "Making a quick preview, about {seconds, plural, one {# second} other {# seconds}} left", values: { seconds } })
+    : i18n._({ id: "Making a quick preview, nearly done", message: "Making a quick preview, nearly done" });
+}
+/** How far the quick preview is, from the measured time (it never shows 100 until the job is done). */
+export function previewPercent(job: Pick<CompanionPackJob, "remaining_seconds" | "estimate_seconds">): number {
+  const total = job.estimate_seconds ?? 0;
+  return total > 0 ? Math.min(95, Math.max(0, Math.round((1 - (job.remaining_seconds ?? total) / total) * 100))) : 0;
+}
 const clipWord = (state: string) => state[0]!.toUpperCase() + state.slice(1);
 const packKey = (id: string) => ["companions", id, "pack-job"] as const;
 
@@ -68,11 +81,12 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
   const query = useQuery<CompanionPackJob | null>({
     queryKey: packKey(companionId), retry: false, staleTime: 0, refetchOnMount: "always",
     queryFn: async () => { try { return await api.companionPackJob(companionId); } catch (e) { if (e instanceof ApiError && e.status === 404) return null; throw e; } },
-    refetchInterval: (q) => q.state.data?.status === "running" ? 2000 : false,
+    refetchInterval: (q) => q.state.data?.status === "running" ? (q.state.data.mode === "preview" ? 1000 : 2000) : false,
   });
   const job = query.data ?? null;
-  const previewUrl = job?.status === "waiting_approval" && job.waiting_for === "C" ? job.preview?.pack_json_url ?? null : null;
-  const manifest = useQuery({ queryKey: ["pack-preview", previewUrl], queryFn: () => request<Record<string, unknown>>(previewUrl!), enabled: previewUrl !== null, retry: false });
+  const quickDone = job?.status === "done" && job.mode === "preview";
+  const previewUrl = (job?.status === "waiting_approval" && job.waiting_for === "C") || quickDone ? job?.preview?.pack_json_url ?? null : null;
+  const manifest = useQuery({ queryKey: ["pack-preview", previewUrl, quickDone ? job?.job : null], queryFn: () => request<Record<string, unknown>>(previewUrl!), enabled: previewUrl !== null, retry: false });
   const apply = (next: CompanionPackJob) => client.setQueryData(packKey(companionId), next);
   const act = async (run: () => Promise<CompanionPackJob>) => {
     setError(""); setBusy(true);
@@ -81,29 +95,39 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
   const reason = pictures.reason ?? clips.reason;
   const blocked = pictures.disabled || clips.disabled;
   const make = (restart: boolean) => { if (stillId) void act(() => api.startCompanionPackJob(companionId, { still_id: stillId, restart })); };
+  // The quick preview: made by code in seconds, no model, so it needs neither the picture nor the video engine.
+  const preview = (restart: boolean) => { if (stillId) void act(() => api.startCompanionPackJob(companionId, { still_id: stillId, restart, mode: "preview" })); };
   // One button elsewhere (Bring it to life) has already asked for this: start once, only when nothing exists yet and the engines are ready.
   const autoStarted = useRef(false);
   useEffect(() => {
-    if (!autoStart || autoStarted.current || !stillId || blocked || busy || !query.isFetched || query.isError || job !== null) return;
-    autoStarted.current = true; setStarted(true); make(false);
+    if (!autoStart || autoStarted.current || !stillId || busy || !query.isFetched || query.isError || job !== null) return;
+    autoStarted.current = true; setStarted(true); preview(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoStart, stillId, blocked, busy, query.isFetched, query.isError, job]);
+  }, [autoStart, stillId, busy, query.isFetched, query.isError, job]);
+  const quickRunning = job?.status === "running" && job.mode === "preview";
   const open = started || (job !== null && job.status !== "cancelled");
   const waiting = job?.status === "waiting_approval" ? job.waiting_for : null;
   const percent = job ? packPercent(job) : 0;
   const problem = error || (job?.status === "failed" ? (job.error ?? i18n._({ id: "The talking character could not be made. Try again.", message: "The talking character could not be made. Try again." })) : "");
+  const previewKept = job?.status === "failed" && job.mode !== "preview" && job.instant_installed === true;
 
   return (
     <>
     <DialogSection title={i18n._({ id: "Talking character", message: "Talking character" })}>
-      <p className="text-body text-muted-foreground">{i18n._({ id: "Make a character that moves its mouth and face when it talks. It starts from your approved picture, shown above.", message: "Make a character that moves its mouth and face when it talks. It starts from your approved picture, shown above." })}</p>
+      <p className="text-body text-muted-foreground">{i18n._({ id: "Make a character that moves its mouth and face when it talks. It starts from your approved picture, shown above. Preview makes a quick version in seconds; Make higher quality then replaces it with the full set.", message: "Make a character that moves its mouth and face when it talks. It starts from your approved picture, shown above. Preview makes a quick version in seconds; Make higher quality then replaces it with the full set." })}</p>
       <p className="text-body text-muted-foreground">{i18n._({ id: "A talking character is a headshot: the clips show the head to the upper chest, never hands or the body, and your own wording is not used for these clips.", message: "A talking character is a headshot: the clips show the head to the upper chest, never hands or the body, and your own wording is not used for these clips." })}</p>
       {problem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={problem} /> : null}
       {!open || job === null || job.status === "cancelled" ? (
         <>
-          <Button shape="pill" disabled={busy || blocked || !stillId} aria-describedby={reason ? reasonId : undefined} title={reason ?? undefined} onClick={() => { setStarted(true); make(false); }}>{i18n._({ id: "Make a talking character", message: "Make a talking character" })}</Button>
-          {!stillId && !reason ? <p className="text-body text-muted-foreground">{i18n._({ id: "Approve a picture on the first screen before making a talking character.", message: "Approve a picture on the first screen before making a talking character." })}</p> : null}
+          <Button shape="pill" disabled={busy || !stillId} onClick={() => { setStarted(true); preview(false); }}>{i18n._({ id: "Preview", message: "Preview" })}</Button>
+          {!stillId ? <p className="text-body text-muted-foreground">{i18n._({ id: "Approve a picture on the first screen before making a talking character.", message: "Approve a picture on the first screen before making a talking character." })}</p> : null}
         </>
+      ) : quickRunning ? (
+        <div role="status" className="flex flex-col gap-2">
+          <p className="text-body text-foreground">{previewLine(job)}</p>
+          <Progress mode="determinate" value={previewPercent(job)} label={i18n._({ id: "Making a quick preview", message: "Making a quick preview" })} />
+          <Button variant="outline" shape="pill" disabled={busy} onClick={() => void act(() => api.cancelCompanionPackJob(companionId))}>{i18n._({ id: "Stop", message: "Stop" })}</Button>
+        </div>
       ) : job.status === "running" ? (
         <div role="status" className="flex flex-col gap-2">
           <p className="text-body text-foreground">{`${stageWord(job.stage)}... ${percent}%`}</p>
@@ -135,7 +159,20 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false 
           </div>
         </div>
       ) : job.status === "failed" ? (
-        <Button variant="outline" shape="pill" disabled={busy || blocked} title={reason ?? undefined} onClick={() => make(job.resumable !== true)}>{i18n._({ id: "Try again", message: "Try again" })}</Button>
+        <div className="flex flex-col gap-3">
+          {previewKept ? <p role="status" className="text-body text-muted-foreground">{i18n._({ id: "Your quick preview is still installed and works in the chat pane.", message: "Your quick preview is still installed and works in the chat pane." })}</p> : null}
+          <div><Button variant="outline" shape="pill" disabled={busy || (job.mode !== "preview" && blocked)} title={reason ?? undefined} onClick={() => (job.mode === "preview" ? preview(false) : make(job.resumable !== true))}>{i18n._({ id: "Try again", message: "Try again" })}</Button></div>
+        </div>
+      ) : quickDone ? (
+        <div className="flex flex-col gap-3">
+          <p className="text-body text-foreground">{i18n._({ id: "Your quick preview is ready and installed. Watch it move, and press Hear it to see its mouth follow a spoken line.", message: "Your quick preview is ready and installed. Watch it move, and press Hear it to see its mouth follow a spoken line." })}</p>
+          {job.preview && manifest.data ? <PackPreview companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview.pack_url_base} /> : null}
+          {manifest.isError ? <p role="status" className="text-body text-muted-foreground">{i18n._({ id: "The finished character could not be shown yet. Wait a moment and reload this page.", message: "The finished character could not be shown yet. Wait a moment and reload this page." })}</p> : null}
+          <div className="flex flex-wrap gap-3">
+            <Button shape="pill" disabled={busy || blocked} aria-describedby={reason ? reasonId : undefined} title={reason ?? undefined} onClick={() => make(false)}>{i18n._({ id: "Make higher quality", message: "Make higher quality" })}</Button>
+            <Button variant="outline" shape="pill" disabled={busy} onClick={() => preview(true)}>{i18n._({ id: "Preview again", message: "Preview again" })}</Button>
+          </div>
+        </div>
       ) : job.status === "done" ? (
         <p role="status" className="text-body text-foreground">{i18n._({ id: "Done. Your talking character is installed and shows in the chat pane.", message: "Done. Your talking character is installed and shows in the chat pane." })}</p>
       ) : null}

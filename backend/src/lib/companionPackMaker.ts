@@ -39,6 +39,8 @@ import { TALK_SHAPES, TALK_KEEP } from "@/lib/companionTalkMaker";
 import { MOUTH_SET_REFUSED, PACK_NOTE_DRAWN_MOUTH, PACK_NOTE_DRAWN_MOUTH_STYLISED, drawMouthSet, mouthStrategyFor, type MouthStrategy } from "@/lib/companionProceduralMouths";
 import { PACK_FRAME_PX, cropToPack, fitBrowBlock, packFrameOfSource, packLandmarks, packPoint, sizeOf, type Dims, type PackFrame } from "@/lib/companionPackFrame";
 import { makeDir } from "@/lib/classFolders";
+import { INSTANT_ESTIMATE_SECONDS, INSTANT_SECONDS, REAL_INSTANT_DEPS, makeInstantPack, type InstantDeps } from "@/lib/companionRig/instantPack";
+import { MAKER_NAME as INSTANT_MAKER } from "@/lib/companionRig/instantPackFormat";
 
 // ---------------------------------------------------------------- lines (what went wrong, then what to do)
 
@@ -76,6 +78,10 @@ export { PACK_PAUSE_BACKOFF_S, PACK_PAUSE_BUDGET_S };
 export const PACK_APPROVAL_NOT_WAITING_LINE = "The pack is not waiting for that approval right now.";
 export const PACK_NOTE_HEAD_EYES = "head and eyes layers: skipped, not supported yet";
 export const PACK_NOTE_SHOUT = "shout mouth set: not made yet (TODO: the shout letter frames need a higher-openness talk-frames set the Stack route does not define); the calm set is used";
+export const PACK_CHECK_KEPT_LINE = "The safety check could not look at a picture, so the higher quality steps stopped. Your quick preview is still installed. Choose Try again to continue from this step.";
+export const PACK_PREVIEW_KEPT_LINE = "The higher quality steps did not finish. Your quick preview is still installed. Choose Try again to continue from this step.";
+export const PACK_NOTE_NO_FACE_INSTANT = "face tools: no face was found, so the quick preview's mouth and expression layers were kept";
+export const PACK_UPGRADE_NEEDS_PREVIEW_LINE = "There is no finished quick preview to upgrade. Make the preview first, then choose Make higher quality.";
 export const PACK_CANCELLED_LINE = "The pack was stopped. If you start it again, the clips and the steps after them are made again.";
 
 // ---------------------------------------------------------------- the Stack side (MAKER-H kinds)
@@ -247,10 +253,12 @@ export function __setPackDepsForTests(value: Partial<PackDeps> | null): void { d
 
 // ---------------------------------------------------------------- state
 
-export const PACK_STAGES = ["source", "clips", "track", "shapes", "emotion", "assemble", "validate", "install"] as const;
+export const PACK_STAGES = ["instant", "source", "clips", "track", "shapes", "emotion", "assemble", "validate", "install"] as const;
 export type PackStage = (typeof PACK_STAGES)[number];
 export type StageStatus = "pending" | "running" | "waiting" | "done" | "failed";
 export type PackShapes = "photo" | "stylised";
+/** `preview` makes only the instant pack (seconds, no model); `full` is the whole pack job, which after a finished preview upgrades the installed instant pack. */
+export type PackMode = "preview" | "full";
 export interface PackEyes { left: number[][]; right: number[][] }
 export type PackApproval = "A" | "B" | "C";
 export type PackJobStatus = "running" | "waiting_approval" | "failed" | "cancelled" | "done";
@@ -277,6 +285,10 @@ export interface PackJobRecord {
   resumable?: boolean;
   approvals: Record<PackApproval, { by: string; at: string } | null>;
   stages: Record<PackStage, StageRecord>;
+  /** COMP-22: `preview` runs only the instant stage; `full` runs the rest. Older records have no mode and are `full`. */
+  mode: PackMode;
+  /** COMP-22: set once the instant pack is installed. A later-stage failure keeps it (nothing is wiped) and offers Try again from that stage. */
+  instant: { installed: boolean; at: string; ms: Record<string, number>; total_ms: number } | null;
   /** Plain notes on what this job left out on purpose. */
   notes: string[];
   /** Takes this job made (also tagged `pack_job` in the states file), so a closed job can remove them. */
@@ -293,8 +305,20 @@ const statePath = (id: string): string => join(jobDir(id), "state.json");
 const workDir = (id: string): string => join(jobDir(id), "work");
 
 export function readPackJob(companionId: string): PackJobRecord | null {
-  try { const parsed = JSON.parse(readFileSync(statePath(companionId), "utf8")) as PackJobRecord; if (parsed?.version !== 1) return null; parsed.actors ??= [parsed.person_id]; parsed.keyframes = (parsed.keyframes ?? []).map((k) => (typeof k === "string" ? { state: k, sha: "" } : k)); parsed.notes ??= []; parsed.box ??= null; parsed.face_height_px ??= null; parsed.eyes ??= null; parsed.rest_size ??= null; parsed.frame ??= null; parsed.frame_source ??= null; return parsed; } catch { return null; }
+  try { const parsed = JSON.parse(readFileSync(statePath(companionId), "utf8")) as PackJobRecord; if (parsed?.version !== 1) return null; parsed.actors ??= [parsed.person_id]; parsed.keyframes = (parsed.keyframes ?? []).map((k) => (typeof k === "string" ? { state: k, sha: "" } : k)); parsed.notes ??= []; parsed.mode ??= "full"; parsed.instant ??= null; if (!parsed.stages.instant) parsed.stages = { ...parsed.stages, instant: { ...blankStage(), status: "done", report: { skipped: "older job" } } }; parsed.box ??= null; parsed.face_height_px ??= null; parsed.eyes ??= null; parsed.rest_size ??= null; parsed.frame ??= null; parsed.frame_source ??= null; return parsed; } catch { return null; }
 }
+/** True when the pack installed for this companion is a quick preview (so a later stage that fails must keep it). Read from the installed pack itself, so it holds after a restart or a start-over. */
+export function instantInstalled(companionId: string): boolean {
+  try { const root = householdCompanionFolder(companionId); if (!root) return false; return (JSON.parse(readFileSync(join(root, "pack", "pack.json"), "utf8")) as { provenance?: { maker?: string } }).provenance?.maker === INSTANT_MAKER; } catch { return false; }
+}
+/** Seconds left of the quick preview from the measured constant (null when it is not running). */
+function previewRemaining(rec: PackJobRecord): number | null {
+  if (rec.mode !== "preview" || rec.status !== "running") return null;
+  const started = rec.stages.instant.started_at ? Date.parse(rec.stages.instant.started_at) : Date.now();
+  return Math.max(0, Math.round(INSTANT_ESTIMATE_SECONDS - (Date.now() - started) / 1000));
+}
+/** The stages this job runs: a preview is the instant stage alone. */
+const activeStages = (rec: PackJobRecord): readonly PackStage[] => (rec.mode === "preview" ? ["instant"] : PACK_STAGES);
 function jobState(rec: PackJobRecord): string { return rec.status === "running" ? (rec.stage && rec.stages[rec.stage]?.status === "waiting" ? "waiting" : "running") : rec.status === "waiting_approval" ? "waiting" : rec.status; }
 function save(rec: PackJobRecord): void {
   rec.updated_at = new Date().toISOString();
@@ -347,7 +371,7 @@ class PausedError extends Error {}
 
 export type StartResult = { ok: true; job: PackJobRecord; resumed: boolean } | { ok: false; status: 403 | 404 | 409 | 422 | 503; error: string };
 
-export async function startPackJob(input: { actor: PersonRow; companionId: string; stillId: string; shapes: string; restart?: boolean; box?: number[]; face_height_px?: number; eyes?: PackEyes }): Promise<StartResult> {
+export async function startPackJob(input: { actor: PersonRow; companionId: string; stillId: string; shapes: string; restart?: boolean; mode?: PackMode; box?: number[]; face_height_px?: number; eyes?: PackEyes }): Promise<StartResult> {
   const { actor, companionId } = input;
   if (!getHouseholdCompanion(companionId)) return { ok: false, status: 404, error: "That household companion could not be found." };
   // The picture and video age and surface gates, as the take code applies them.
@@ -355,7 +379,7 @@ export async function startPackJob(input: { actor: PersonRow; companionId: strin
   if (picture) return { ok: false, status: 403, error: PICTURE_DENIAL_LINE[picture] };
   if (video) return { ok: false, status: 403, error: VIDEO_DENIAL_LINE[video] };
   if (input.shapes !== "photo" && input.shapes !== "stylised") return { ok: false, status: 422, error: PACK_NOT_SUPPORTED_LINE };
-  const shapes: PackShapes = input.shapes;
+  const shapes: PackShapes = input.shapes, mode: PackMode = input.mode === "preview" ? "preview" : "full";
   if (shapes === "photo" && (input.box !== undefined || input.face_height_px !== undefined || input.eyes !== undefined)) return { ok: false, status: 422, error: PACK_BOX_PHOTO_LINE };
   // Approval A: the approved starting picture, before anything is made.
   const look = readLook(companionId), still = look.versions.find((v) => v.id === input.stillId);
@@ -363,30 +387,36 @@ export async function startPackJob(input: { actor: PersonRow; companionId: strin
   if (look.rest !== input.stillId) return { ok: false, status: 409, error: PACK_STILL_NOT_APPROVED_LINE };
   let restSize: { width: number; height: number } | null = null, box: number[] | null = null, faceHeight: number | null = null, eyes: PackEyes | null = null;
   if (shapes === "stylised") {
-    if (!input.box) return { ok: false, status: 422, error: PACK_NO_BOX_LINE };
+    if (!input.box && mode === "full") return { ok: false, status: 422, error: PACK_NO_BOX_LINE }; // a quick preview finds the mouth and eyes itself when they are not marked
     if (!still.width || !still.height) return { ok: false, status: 422, error: PACK_NO_STILL_LINE };
     restSize = { width: still.width, height: still.height }; // the size the look record keeps for the approved picture
-    const checked = validateStylised(input, restSize); if (typeof checked === "string") return { ok: false, status: 422, error: checked };
-    ({ box, faceHeight, eyes } = checked);
+    if (input.box) { const checked = validateStylised(input, restSize); if (typeof checked === "string") return { ok: false, status: 422, error: checked }; ({ box, faceHeight, eyes } = checked); }
   }
   restorePackOld(companionId);
   // Reserve before any await: a second start for this companion is refused from here on.
   if (live.has(companionId) || starting.has(companionId)) return { ok: false, status: 409, error: PACK_BUSY_LINE };
   starting.add(companionId);
   try {
-    const notReady = await deps.readiness(shapes, laneOf(audience) === "adult");
+    const notReady = mode === "preview" ? null : await deps.readiness(shapes, laneOf(audience) === "adult"); // the quick preview makes no Stack call
     if (notReady) return { ok: false, status: notReady.status, error: notReady.error };
     if (live.has(companionId)) return { ok: false, status: 409, error: PACK_BUSY_LINE };
     let existing = readPackJob(companionId);
     if (existing && input.restart) { await wipeAll(existing); updateJob(existing.job, { state: "cancelled", errorKind: null, waitingReason: null }); existing = null; }
-    if (existing && existing.still_id === input.stillId && existing.shapes === shapes && JSON.stringify([existing.box, existing.face_height_px, existing.eyes]) === JSON.stringify([box, faceHeight, eyes]) && !existing.closed && existing.status !== "done") {
+    const sameInput = existing && existing.still_id === input.stillId && existing.shapes === shapes && JSON.stringify([existing.box, existing.face_height_px, existing.eyes]) === JSON.stringify([box, faceHeight, eyes]);
+    // COMP-22: "Make higher quality" on a finished quick preview: the same job goes on with the full stages and its installed instant pack stays until the better one replaces it.
+    if (existing && sameInput && mode === "full" && existing.mode === "preview" && existing.status === "done" && existing.instant?.installed && !existing.closed) {
+      existing.mode = "full"; existing.status = "running"; existing.error = null; existing.waiting_for = null; existing.resumable = false; if (!existing.actors.includes(actor.id)) existing.actors.push(actor.id);
+      save(existing); launch(existing, actor);
+      return { ok: true, job: existing, resumed: true };
+    }
+    if (existing && sameInput && existing.mode === mode && !existing.closed && existing.status !== "done") {
       existing.status = "running"; existing.error = null; existing.waiting_for = null; existing.resumable = false; if (!existing.actors.includes(actor.id)) existing.actors.push(actor.id);
-      const stage = PACK_STAGES.find((s) => existing!.stages[s].status !== "done"); if (stage && existing.stages[stage].status === "failed") { const partial = existing.stages[stage].report?.partial === true ? existing.stages[stage].report : null; existing.stages[stage] = { ...blankStage(), report: partial }; }
+      const stage = activeStages(existing).find((s) => existing!.stages[s].status !== "done"); if (stage && existing.stages[stage].status === "failed") { const partial = existing.stages[stage].report?.partial === true ? existing.stages[stage].report : null; existing.stages[stage] = { ...blankStage(), report: partial }; }
       save(existing); launch(existing, actor);
       return { ok: true, job: existing, resumed: true };
     }
     const now = new Date().toISOString(), id = crypto.randomUUID();
-    const rec: PackJobRecord = { version: 1, job: id, companion_id: companionId, person_id: actor.id, actors: [actor.id], still_id: input.stillId, shapes, box, face_height_px: faceHeight, eyes, rest_size: restSize, frame: null, frame_source: null, status: "running", stage: null, waiting_for: null, error: null, closed: false, approvals: { A: { by: actor.id, at: now }, B: null, C: null }, stages: Object.fromEntries(PACK_STAGES.map((s) => [s, blankStage()])) as Record<PackStage, StageRecord>, notes: [], takes: [], clips: [], keyframes: [], created_at: now, updated_at: now };
+    const rec: PackJobRecord = { version: 1, job: id, companion_id: companionId, person_id: actor.id, actors: [actor.id], still_id: input.stillId, shapes, box, face_height_px: faceHeight, eyes, rest_size: restSize, frame: null, frame_source: null, status: "running", stage: null, waiting_for: null, error: null, closed: false, approvals: { A: { by: actor.id, at: now }, B: null, C: null }, stages: Object.fromEntries(PACK_STAGES.map((s) => [s, s === "instant" && mode === "full" ? { ...blankStage(), status: "done", report: { skipped: "not asked for" } } : blankStage()])) as Record<PackStage, StageRecord>, mode, instant: null, notes: [], takes: [], clips: [], keyframes: [], created_at: now, updated_at: now };
     // An older record that is not running (closed, failed, done, cancelled) is replaced; its work folder goes, its installed pack stays.
     if (existing) { await wipeAll(existing); updateJob(existing.job, { state: existing.status === "done" ? "done" : "cancelled" }); }
     rmSync(jobDir(companionId), { recursive: true, force: true });
@@ -471,7 +501,7 @@ export function packJobInterrupted(rec: PackJobRecord | null): boolean { return 
 
 function packPreviewBlock(rec: PackJobRecord): { pack_url_base: string; pack_json_url: string; installed: boolean } | null {
   const base = `/api/companions/${encodeURIComponent(rec.companion_id)}`;
-  if (rec.status === "done" && rec.stages.install.status === "done") return { pack_url_base: `${base}/pack/`, pack_json_url: `${base}/pack/pack.json`, installed: true };
+  if (rec.status === "done" && (rec.stages.install.status === "done" || rec.instant?.installed)) return { pack_url_base: `${base}/pack/`, pack_json_url: `${base}/pack/pack.json`, installed: true };
   if (rec.status === "waiting_approval" && rec.waiting_for === "C") return { pack_url_base: `${base}/pack-job/preview/`, pack_json_url: `${base}/pack-job/preview/pack.json`, installed: false };
   return null;
 }
@@ -507,6 +537,7 @@ export function publicPackJob(rec: PackJobRecord) {
     // At approval C (and once done): where to look at the pack. Before install it is the preview route over the work folder (installed false); after install it is the served pack (installed true, PACK-06, with Range).
     preview: packPreviewBlock(rec),
     approvals: rec.approvals, resumable: rec.resumable === true,
+    mode: rec.mode, instant_installed: instantInstalled(rec.companion_id), remaining_seconds: previewRemaining(rec), estimate_seconds: rec.mode === "preview" ? INSTANT_ESTIMATE_SECONDS : null,
     stages: PACK_STAGES.map((name) => ({ name, status: rec.stages[name].status, reasons: rec.stages[name].reasons, report: rec.stages[name].report, stack_jobs: rec.stages[name].stack_jobs })),
   };
 }
@@ -521,13 +552,13 @@ function launch(rec: PackJobRecord, actor: PersonRow): void {
 
 interface Ctx { id: string; actor: PersonRow; run: Live; rec: PackJobRecord; stage: PackStage }
 /** What a stage writes, so a stage found running after a restart starts from clean folders. */
-const STAGE_DIRS: Partial<Record<PackStage, string[]>> = { track: ["track", "staging"], shapes: ["shapes-in", "shapes-out"], emotion: ["emotion-in", "emotion-out"], assemble: ["pack-out"] };
+const STAGE_DIRS: Partial<Record<PackStage, string[]>> = { instant: ["instant-out"], track: ["track", "staging"], shapes: ["shapes-in", "shapes-out"], emotion: ["emotion-in", "emotion-out"], assemble: ["pack-out"] };
 
 async function drive(companionId: string, actor: PersonRow, run: Live): Promise<void> {
   const rec = readPackJob(companionId)!;
   for (;;) {
     if (run.controller.signal.aborted) return;
-    const next = PACK_STAGES.find((s) => rec.stages[s].status !== "done");
+    const next = activeStages(rec).find((s) => rec.stages[s].status !== "done");
     if (!next) { rec.status = "done"; rec.stage = null; rec.waiting_for = null; save(rec); return; }
     const gate: PackApproval | null = next === "track" ? "B" : next === "install" ? "C" : null;
     if (gate && !rec.approvals[gate]) { rec.status = "waiting_approval"; rec.waiting_for = gate; rec.stage = next; save(rec); return; }
@@ -541,15 +572,16 @@ async function drive(companionId: string, actor: PersonRow, run: Live): Promise<
     stage.status = "running"; stage.started_at = new Date().toISOString(); stage.reasons = []; rec.stage = next; rec.status = "running"; save(rec);
     const ctx: Ctx = { id: companionId, actor, run, rec, stage: next };
     try {
-      const outcome = await STAGE_RUNNERS[next](ctx);
+      const outcome = await runStage(ctx);
       if (run.controller.signal.aborted) return;
       stage.report = outcome ?? null; stage.status = "done"; stage.ended_at = new Date().toISOString(); save(rec);
     } catch (error) {
       if (run.controller.signal.aborted) return;
-      const closed = error instanceof ClosedError, paused = error instanceof PausedError;
+      // COMP-22: a check that could not run (not a refusal) after the quick preview is installed stops the job but keeps everything: Try again continues from this stage.
+      const kept = error instanceof ClosedError && (error as { keep?: boolean }).keep === true, closed = error instanceof ClosedError && !kept, paused = error instanceof PausedError;
       stage.status = "failed"; stage.ended_at = new Date().toISOString();
       stage.reasons = (error as { reasons?: string[] }).reasons ?? [error instanceof Error ? error.message : "This step did not work. Try again."];
-      rec.status = "failed"; rec.error = stage.reasons.join(" "); rec.resumable = paused;
+      rec.status = "failed"; rec.error = stage.reasons.join(" "); rec.resumable = paused || kept || (next !== "instant" && instantInstalled(companionId));
       if (closed) { rec.closed = true; wipe(rec); }
       save(rec); return;
     }
@@ -581,7 +613,7 @@ function wipe(rec: PackJobRecord): void {
   removeOwnKeyframes(rec);
   const root = householdCompanionFolder(rec.companion_id); if (root) rmSync(join(root, ".pack-installing"), { recursive: true, force: true });
   rec.takes = []; rec.clips = []; rec.keyframes = [];
-  for (const s of PACK_STAGES) if (rec.stages[s].status === "done") rec.stages[s] = blankStage();
+  for (const s of PACK_STAGES) if (s !== "instant" && rec.stages[s].status === "done") rec.stages[s] = blankStage();
 }
 /** Removes the keyframes this job wrote, and only while they are still what it wrote. */
 function removeOwnKeyframes(rec: PackJobRecord): void {
@@ -608,10 +640,14 @@ async function guard(ctx: Ctx, assets: FinishedAsset[], kind: CheckedKind): Prom
     let waited = 0, step = 0;
     for (;;) {
       let result: FinishedCheckResult;
-      try { result = await deps.checkArt(ctx.id, person, assets, kind); } catch { throw Object.assign(new ClosedError(PACK_CHECK_CLOSED_LINE), { reasons: [PACK_CHECK_CLOSED_LINE] }); }
+      const keep = instantInstalled(ctx.id); // a quick preview is installed: a check that could not run keeps it and everything made so far
+      try { result = await deps.checkArt(ctx.id, person, assets, kind); } catch { throw keep ? Object.assign(new ClosedError(PACK_CHECK_KEPT_LINE), { reasons: [PACK_CHECK_KEPT_LINE], keep: true }) : Object.assign(new ClosedError(PACK_CHECK_CLOSED_LINE), { reasons: [PACK_CHECK_CLOSED_LINE] }); }
       if (result.ok) break;
       // Only a check that said so itself (the Stack pausing for a moment, no verdict on any picture) is waited out; every other failure to check closes the job as before.
-      if (result.transient !== true || result.definite) throw Object.assign(new ClosedError(result.reasons.join(" ")), { reasons: result.reasons.length ? result.reasons : [PACK_CHECK_CLOSED_LINE] });
+      if (result.transient !== true || result.definite) {
+        if (keep && result.unavailable && !result.definite) throw Object.assign(new ClosedError(PACK_CHECK_KEPT_LINE), { reasons: [PACK_CHECK_KEPT_LINE], keep: true });
+        throw Object.assign(new ClosedError(result.reasons.join(" ")), { reasons: result.reasons.length ? result.reasons : [PACK_CHECK_CLOSED_LINE] });
+      }
       if (waited >= PACK_PAUSE_BUDGET_S) throw Object.assign(new PausedError(PACK_STACK_PAUSED_LONG_LINE), { reasons: [PACK_STACK_PAUSED_LONG_LINE] });
       const delay = Math.min(PACK_PAUSE_BACKOFF_S[Math.min(step++, PACK_PAUSE_BACKOFF_S.length - 1)]!, PACK_PAUSE_BUDGET_S - waited);
       markStage(ctx, "waiting", [PACK_STACK_MAKING_ROOM_LINE]);
@@ -708,7 +744,53 @@ async function stylisedShapes(ctx: Ctx): Promise<Record<string, unknown>> {
   return { frames: outputs, ...result.report };
 }
 
+const NO_FACE = /did not find (the face|the eyes)|no face/i;
+/**
+ * COMP-22: a character the face tools cannot find a face in (a puppet, an animal, flat art) does not fail the quality pass when the quick preview is installed:
+ * the face-model routes are skipped with a note and no error line, and the preview's own mouth and expression layers go into the assembled pack.
+ */
+function noFaceKeep(ctx: Ctx, error: unknown): Record<string, unknown> | null {
+  if ((ctx.stage !== "shapes" && ctx.stage !== "emotion") || ctx.rec.shapes !== "photo" || !instantInstalled(ctx.id)) return null;
+  const reasons = (error as { reasons?: string[] }).reasons ?? [];
+  if (!reasons.some((r) => NO_FACE.test(r))) return null;
+  const root = householdCompanionFolder(ctx.id)!, work = workDir(ctx.id);
+  if (ctx.stage === "shapes") {
+    const out = join(work, "shapes-out", "shapes", "calm"); rmSync(join(work, "shapes-out"), { recursive: true, force: true }); makeDir(out, { recursive: true });
+    cpSync(join(root, "pack", "mouth", "calm"), out, { recursive: true }); writeFileSync(join(work, "landmarks.json"), "{}");
+  } else {
+    const out = join(work, "emotion-out", "emotion"); rmSync(join(work, "emotion-out"), { recursive: true, force: true }); makeDir(out, { recursive: true });
+    cpSync(join(root, "pack", "emotion"), out, { recursive: true });
+  }
+  ctx.rec.notes = [...new Set([...(ctx.rec.notes ?? []), PACK_NOTE_NO_FACE_INSTANT])]; save(ctx.rec);
+  return { skipped: "no face found by the face tools", kept: "the quick preview's layer" };
+}
+async function runStage(ctx: Ctx): Promise<Record<string, unknown> | void> {
+  try { return await STAGE_RUNNERS[ctx.stage](ctx); } catch (error) { const kept = noFaceKeep(ctx, error); if (kept) return kept; throw error; }
+}
+
+let instantDepsOverride: InstantDeps | null = null;
+export function __setInstantDepsForTests(value: InstantDeps | null): void { instantDepsOverride = value; }
+
 const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unknown> | void>> = {
+  /** COMP-22: the quick preview. Rig, mouth shapes, idle loop and pack assembled by code (no model, no Stack call), art-checked like every output, then installed. */
+  async instant(ctx) {
+    const rec = ctx.rec, path = versionPath(ctx.id, rec.still_id);
+    if (!path || !existsSync(path)) throw Object.assign(new Error(PACK_NO_STILL_LINE), { reasons: [PACK_NO_STILL_LINE] });
+    const still = bytesOf(path), generated = Boolean(versionOriginalPath(ctx.id, rec.still_id));
+    // RULES 0: the starting picture goes through the same screen the source stage uses.
+    const screened = await prepareEditSource({ audience: routeAudience(ctx.actor), bytes: still, generated, text: "Show the character moving in place." });
+    if (!screened.ok) throw Object.assign(new Error(screened.line), { reasons: [screened.line] });
+    const rigDeps = instantDepsOverride ?? REAL_INSTANT_DEPS;
+    const outDir = join(workDir(ctx.id), "instant-out", "pack");
+    const made = await makeInstantPack({ id: ctx.id, name: getHouseholdCompanion(ctx.id)?.companion?.display_name ?? ctx.id, kind: rec.shapes, cutout: still, box: rec.box, eyes: rec.eyes ? [rec.eyes.left, rec.eyes.right] : null, faceHeight: rec.face_height_px, outDir, signal: ctx.run.controller.signal }, rigDeps);
+    await guardDir(ctx, outDir, "The quick preview", "video", INSTANT_SECONDS);
+    swapInstall(ctx, outDir);
+    rec.instant = { installed: true, at: new Date().toISOString(), ms: made.ms, total_ms: made.totalMs };
+    rec.notes = [...new Set([...(rec.notes ?? []), ...made.notes])]; save(rec);
+    rmSync(join(workDir(ctx.id), "instant-out"), { recursive: true, force: true });
+    return { ms: made.ms, total_ms: made.totalMs, bytes: made.bytes, frames: made.frames, found: made.found, installed: "pack" };
+  },
+
   async source(ctx) {
     const path = versionPath(ctx.id, ctx.rec.still_id);
     if (!path || !existsSync(path)) throw new Error(PACK_NO_STILL_LINE);
@@ -932,11 +1014,20 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
   },
 
   async install(ctx) {
-    const root = householdCompanionFolder(ctx.id)!, from = packOut(ctx.id), staged = join(root, ".pack-installing"), target = join(root, "pack"), old = join(root, ".pack-old");
-    // A swap that was cut off leaves the old pack beside: put it back first.
-    if (!existsSync(target) && existsSync(old)) renamer(old, target);
+    const from = packOut(ctx.id);
     // The check runs again here against the audience as it is now: an audience change after validate is caught, and nothing is installed unchecked.
     await guardDir(ctx, from, "The pack to install", "video", packClipSeconds(ctx));
+    swapInstall(ctx, from);
+    return { installed: "pack" };
+  },
+};
+
+/** Validates a pack folder once more and swaps it in for the installed pack (the old one is put back when the swap fails). */
+function swapInstall(ctx: Ctx, from: string): void {
+  {
+    const root = householdCompanionFolder(ctx.id)!, staged = join(root, ".pack-installing"), target = join(root, "pack"), old = join(root, ".pack-old");
+    // A swap that was cut off leaves the old pack beside: put it back first.
+    if (!existsSync(target) && existsSync(old)) renamer(old, target);
     const problems = (() => { try { return packFolderProblems(from, JSON.parse(readFileSync(join(from, "pack.json"), "utf8"))); } catch { return ["The pack could not be read. Make it again."]; } })();
     if (problems.length) throw Object.assign(new Error(problems.join(" ")), { reasons: problems });
     rmSync(staged, { recursive: true, force: true });
@@ -950,9 +1041,8 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
       throw Object.assign(new Error("The pack could not be installed, so the old pack was kept. Try again."), { reasons: ["The pack could not be installed, so the old pack was kept. Try again."], cause: error });
     }
     rmSync(old, { recursive: true, force: true }); // only now, with the new pack in place
-    return { installed: "pack" };
-  },
-};
+  }
+}
 
 function reportReasons(report: Record<string, unknown> | null): string[] {
   if (!report) return [];

@@ -75,7 +75,7 @@ test("Bring it to life appears only after a picture was drafted, and one press a
   choose(view, new File([new Uint8Array([1, 2])], "pip.png", { type: "image/png" }));
   const button = await view.findByRole("button", { name: "Bring it to life" });
   fireEvent.click(button);
-  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-new", restart: false }]));
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-new", restart: false, mode: "preview" }]));
   expect(calls.rest).toEqual(["v-new"]);
   expect((calls.upload[0]!.get("image") as File).name).toBe("pip.png");
 });
@@ -95,7 +95,7 @@ test("a companion that already has a starting picture asks before the new pictur
   fireEvent.click(await view.findByRole("button", { name: "Bring it to life" }));
   expect(calls.upload.length).toBe(0);
   fireEvent.click(await view.findByRole("button", { name: "Use this picture" }));
-  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-new", restart: false }]));
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-new", restart: false, mode: "preview" }]));
 });
 
 test("an empty {} reply from the upload shows a plain line and starts nothing", async () => {

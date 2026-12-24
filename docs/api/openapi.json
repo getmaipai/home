@@ -134291,6 +134291,14 @@
                   "restart": {
                     "type": "boolean"
                   },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "preview",
+                      "full"
+                    ],
+                    "description": "preview: make the quick preview pack only, by code in seconds with no Stack call. full (default): the whole pack; on a finished preview it upgrades the installed preview and keeps it if a later step fails."
+                  },
                   "box": {
                     "type": "array",
                     "items": {
@@ -134506,6 +134514,34 @@
                         ]
                       }
                     },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "preview",
+                        "full"
+                      ],
+                      "description": "preview makes only the quick preview pack (seconds, no model); full is the whole pack, which after a finished preview upgrades the installed preview."
+                    },
+                    "instant_installed": {
+                      "type": "boolean",
+                      "description": "True while the pack installed for this companion is a quick preview: a failure in a later step keeps it."
+                    },
+                    "estimate_seconds": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "The measured seconds a quick preview takes, for the progress line; null for a full job."
+                    },
+                    "remaining_seconds": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "While a quick preview is being made: the seconds left by the measured time, never below 0. Null otherwise."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
                     "stages": {
                       "type": "array",
                       "items": {
@@ -134570,6 +134606,10 @@
                     "clips",
                     "preview",
                     "approvals",
+                    "mode",
+                    "instant_installed",
+                    "estimate_seconds",
+                    "remaining_seconds",
                     "stages"
                   ]
                 }
@@ -134807,6 +134847,34 @@
                         ]
                       }
                     },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "preview",
+                        "full"
+                      ],
+                      "description": "preview makes only the quick preview pack (seconds, no model); full is the whole pack, which after a finished preview upgrades the installed preview."
+                    },
+                    "instant_installed": {
+                      "type": "boolean",
+                      "description": "True while the pack installed for this companion is a quick preview: a failure in a later step keeps it."
+                    },
+                    "estimate_seconds": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "The measured seconds a quick preview takes, for the progress line; null for a full job."
+                    },
+                    "remaining_seconds": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "While a quick preview is being made: the seconds left by the measured time, never below 0. Null otherwise."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
                     "stages": {
                       "type": "array",
                       "items": {
@@ -134871,6 +134939,10 @@
                     "clips",
                     "preview",
                     "approvals",
+                    "mode",
+                    "instant_installed",
+                    "estimate_seconds",
+                    "remaining_seconds",
                     "stages"
                   ]
                 }
@@ -135102,6 +135174,34 @@
                         ]
                       }
                     },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "preview",
+                        "full"
+                      ],
+                      "description": "preview makes only the quick preview pack (seconds, no model); full is the whole pack, which after a finished preview upgrades the installed preview."
+                    },
+                    "instant_installed": {
+                      "type": "boolean",
+                      "description": "True while the pack installed for this companion is a quick preview: a failure in a later step keeps it."
+                    },
+                    "estimate_seconds": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "The measured seconds a quick preview takes, for the progress line; null for a full job."
+                    },
+                    "remaining_seconds": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "While a quick preview is being made: the seconds left by the measured time, never below 0. Null otherwise."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
                     "stages": {
                       "type": "array",
                       "items": {
@@ -135166,6 +135266,10 @@
                     "clips",
                     "preview",
                     "approvals",
+                    "mode",
+                    "instant_installed",
+                    "estimate_seconds",
+                    "remaining_seconds",
                     "stages"
                   ]
                 }
@@ -135395,6 +135499,34 @@
                         ]
                       }
                     },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "preview",
+                        "full"
+                      ],
+                      "description": "preview makes only the quick preview pack (seconds, no model); full is the whole pack, which after a finished preview upgrades the installed preview."
+                    },
+                    "instant_installed": {
+                      "type": "boolean",
+                      "description": "True while the pack installed for this companion is a quick preview: a failure in a later step keeps it."
+                    },
+                    "estimate_seconds": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "The measured seconds a quick preview takes, for the progress line; null for a full job."
+                    },
+                    "remaining_seconds": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "While a quick preview is being made: the seconds left by the measured time, never below 0. Null otherwise."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
                     "stages": {
                       "type": "array",
                       "items": {
@@ -135459,6 +135591,10 @@
                     "clips",
                     "preview",
                     "approvals",
+                    "mode",
+                    "instant_installed",
+                    "estimate_seconds",
+                    "remaining_seconds",
                     "stages"
                   ]
                 }

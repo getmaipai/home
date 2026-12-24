@@ -507,7 +507,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/companionFlow/CustomizeStep.tsx` | guessPersonality, NOTES_MAX, BACKSTORY_MAX, speechStyleOf, CustomizeStep |
 | `frontend/src/shell/pages/companionFlow/DraggablePicture.tsx` | DraggablePicture |
 | `frontend/src/shell/pages/companionFlow/KeyframeEditor.tsx` | KeyframeEditor |
-| `frontend/src/shell/pages/companionFlow/PackSection.tsx` | packPercent, PackSection |
+| `frontend/src/shell/pages/companionFlow/PackSection.tsx` | previewLine, previewPercent, packPercent, PackSection |
 | `frontend/src/shell/pages/companionFlow/PersonalityHistory.tsx` | PersonalityHistory |
 | `frontend/src/shell/pages/companionFlow/PreviewControls.tsx` | DEFAULT_FRAME, PreviewControls |
 | `frontend/src/shell/pages/companionFlow/SpeechFlavorPicker.tsx` | SPEECH_FLAVOR_DEFAULT, isSpeechFlavor, SpeechFlavorPicker |
@@ -872,7 +872,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionPromptPack.ts` | picturePromptPack, clipPromptPack |
 | `backend/src/lib/companionRig/autoInputs.ts` | AUTO_NO_FACE_LINE, AUTO_AMBIGUOUS_LINE, AUTO_UNAVAILABLE_LINE, AUTO_BAD_PICTURE_LINE, landmarksFromOps, visionFromRole |
 | `backend/src/lib/companionRig/despill.ts` | despillEdge |
-| `backend/src/lib/companionRig/idle.ts` | createIdleRenderer, encodeStackedAlpha |
+| `backend/src/lib/companionRig/idle.ts` | createIdleRenderer, idleTransforms, encodeStackedAlpha |
+| `backend/src/lib/companionRig/instantPack.ts` | INSTANT_SECONDS, INSTANT_FPS, InstantPackError, INSTANT_NO_FACE_LINE, INSTANT_NO_PICTURE_LINE, makeInstantPack |
+| `backend/src/lib/companionRig/instantPackFormat.ts` | LETTERS, PACK_TILE, IDLE_FPS, EMOTION_KINDS, DESKTOP_BUDGET, MORPH_TS |
 | `backend/src/lib/companionRig/pauseBackoff.ts` | PACK_PAUSE_BACKOFF_S, PACK_PAUSE_BUDGET_S |
 | `backend/src/lib/companionRig/rig.ts` | fitMouthCurve, cutoutRaw, buildRig |
 | `backend/src/lib/companionRig/shapes.ts` | drawMouthShapes |

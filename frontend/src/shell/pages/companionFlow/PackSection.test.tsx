@@ -16,7 +16,7 @@ mock.module("@maipai/ui/src/elements/companion-pack", () => ({
 }));
 // Module mocks outlive the file in Bun: one process runs every file of a shard, so the real player goes back when this file ends.
 afterAll(() => { mock.module("@maipai/ui/src/elements/companion-pack", () => realKit); });
-const { PackSection } = await import("@/shell/pages/companionFlow/PackSection");
+const { PackSection, previewPercent } = await import("@/shell/pages/companionFlow/PackSection");
 
 const methods = ["companion", "health", "companionPackJob", "startCompanionPackJob", "approveCompanionPackStage", "cancelCompanionPackJob"] as const;
 const originals = Object.fromEntries(methods.map((key) => [key, api[key]]));
@@ -42,19 +42,22 @@ function open(current: CompanionPackJob | null, image: unknown = READY, extra: {
 type View = ReturnType<typeof open>["view"];
 const btn = (view: View, name: string) => view.getByRole("button", { name }) as HTMLButtonElement;
 
-test("collapsed: the intro line and the Make button only, and Make starts the job with the approved picture", async () => {
+test("collapsed: the intro line and the Preview button only, and Preview starts the quick preview with the approved picture", async () => {
   const { view, calls } = open(null);
-  const make = await waitFor(() => btn(view, "Make a talking character"));
+  const make = await waitFor(() => btn(view, "Preview"));
   expect(view.queryByRole("progressbar")).toBeNull();
   fireEvent.click(make);
-  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: false }]));
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: false, mode: "preview" }]));
   await view.findByText("Making the clips... 13%");
 });
 
-test("Make is disabled with the existing reason (the screen's own line, as the tooltip here) while pictures are not ready", async () => {
+test("Preview needs no engine (it is made by code), so a paused picture engine does not disable it; Make higher quality carries the existing reason", async () => {
   const { view } = open(null, PAUSED);
-  await waitFor(() => expect(btn(view, "Make a talking character").title).toBe("Picture making is paused. It starts again by itself."));
-  expect(btn(view, "Make a talking character").disabled).toBe(true);
+  await waitFor(() => expect(btn(view, "Preview").disabled).toBe(false));
+  cleanup();
+  const done = open(job({ status: "done", stage: null, mode: "preview", instant_installed: true, preview: { pack_url_base: "/api/companions/hc-one/pack/", pack_json_url: "/api/companions/hc-one/pack/pack.json", installed: true } }, 1), PAUSED);
+  await waitFor(() => expect(btn(done.view, "Make higher quality").title).toBe("Picture making is paused. It starts again by itself."));
+  expect(btn(done.view, "Make higher quality").disabled).toBe(true);
 });
 
 test("a running job shows the stage in words with its percent, and Stop cancels", async () => {
@@ -62,7 +65,7 @@ test("a running job shows the stage in words with its percent, and Stop cancels"
   await view.findByText("Tracking the head... 25%");
   fireEvent.click(btn(view, "Stop"));
   await waitFor(() => expect(calls.cancel).toBe(1));
-  await waitFor(() => btn(view, "Make a talking character"));
+  await waitFor(() => btn(view, "Preview"));
 });
 
 test("approval B lists the clips; Looks good approves B and Make it again restarts", async () => {
@@ -107,7 +110,7 @@ test("a failed job shows its plain reason and Try again restarts it", async () =
 test("a refused start shows Home's reason", async () => {
   const { view } = open(null);
   api.startCompanionPackJob = async () => { throw new ApiError("Pack making is for adults only here. Ask an adult to make it.", 403); };
-  fireEvent.click(await waitFor(() => btn(view, "Make a talking character")));
+  fireEvent.click(await waitFor(() => btn(view, "Preview")));
   await view.findByText("Pack making is for adults only here. Ask an adult to make it.");
 });
 
@@ -116,9 +119,9 @@ test("a finished job says Done", async () => {
   await view.findByText(/^Done\./);
 });
 
-test("autoStart makes the talking character by itself, once, when no job exists", async () => {
+test("autoStart makes the quick preview by itself, once, when no job exists", async () => {
   const { calls } = open(null, READY, { autoStart: true });
-  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: false }]));
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: false, mode: "preview" }]));
   await new Promise((resolve) => setTimeout(resolve, 150));
   expect(calls.start.length).toBe(1);
 });
@@ -130,11 +133,54 @@ test("autoStart leaves a job that already exists alone", async () => {
   expect(calls.start).toEqual([]);
 });
 
-test("autoStart waits while pictures or video are paused", async () => {
-  const { view, calls } = open(null, PAUSED, { autoStart: true });
-  await waitFor(() => expect(btn(view, "Make a talking character").disabled).toBe(true));
-  await new Promise((resolve) => setTimeout(resolve, 150));
-  expect(calls.start).toEqual([]);
+test("autoStart does not wait for the picture or video engines: the quick preview needs neither", async () => {
+  const { calls } = open(null, PAUSED, { autoStart: true });
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: false, mode: "preview" }]));
+});
+
+const quick = (extra: Partial<CompanionPackJob> = {}): CompanionPackJob => job({ mode: "preview", stage: "instant", estimate_seconds: 8, remaining_seconds: 6, ...extra }, 0);
+const installedPreview = { pack_url_base: "/api/companions/hc-one/pack/", pack_json_url: "/api/companions/hc-one/pack/pack.json", installed: true };
+
+test("a running quick preview shows the measured time left, then nearly done once the estimate has run out", async () => {
+  const first = open(quick());
+  await first.view.findByText("Making a quick preview, about 6 seconds left");
+  expect(previewPercent({ estimate_seconds: 8, remaining_seconds: 6 })).toBe(25);
+  cleanup();
+  const late = open(quick({ remaining_seconds: 0 }));
+  await late.view.findByText("Making a quick preview, nearly done");
+  expect(previewPercent({ estimate_seconds: 8, remaining_seconds: 0 })).toBe(95); expect(previewPercent({ estimate_seconds: null, remaining_seconds: null })).toBe(0);
+});
+
+test("a finished quick preview plays in the real player with Hear it; Make higher quality continues the job and Preview again starts over", async () => {
+  withManifest({ name: "frog", mouth: { calm: { dir: "mouth/calm" } } }); api.companion = async () => ({ voice_value: "" }) as never;
+  const { view, calls } = open(quick({ status: "done", stage: null, remaining_seconds: null, instant_installed: true, preview: installedPreview }));
+  expect((await view.findByTestId("pack-player")).getAttribute("data-base")).toBe("/api/companions/hc-one/pack/");
+  await waitFor(() => expect(btn(view, "Hear it").disabled).toBe(false));
+  fireEvent.click(btn(view, "Make higher quality"));
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: false }]));
+  cleanup();
+  const again = open(quick({ status: "done", stage: null, remaining_seconds: null, instant_installed: true, preview: installedPreview }));
+  fireEvent.click(await waitFor(() => btn(again.view, "Preview again")));
+  await waitFor(() => expect(again.calls.start).toEqual([{ still_id: "v-1", restart: true, mode: "preview" }]));
+});
+
+test("a quick preview with an empty {} manifest still renders the idle player and no Hear it", async () => {
+  withManifest({});
+  const { view } = open(quick({ status: "done", stage: null, remaining_seconds: null, instant_installed: true, preview: installedPreview }));
+  await view.findByTestId("pack-player"); expect(view.queryByText("Hear it")).toBeNull();
+});
+
+test("a later step that failed keeps the preview: the screen says so and Try again continues without starting over", async () => {
+  const { view, calls } = open(job({ mode: "full", status: "failed", stage: "emotion", resumable: true, instant_installed: true, error: "The safety check could not look at a picture, so the higher quality steps stopped. Your quick preview is still installed. Choose Try again to continue from this step." }, 4));
+  await view.findByText(/Your quick preview is still installed and works in the chat pane/);
+  fireEvent.click(btn(view, "Try again"));
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: false }]));
+});
+
+test("a failed quick preview offers Try again as a preview, never as the full job", async () => {
+  const { view, calls } = open(quick({ status: "failed", error: "The quick preview could not find the mouth and eyes in this picture. Mark the mouth box and the eyes, or choose a picture where the face is clear, then try again." }));
+  fireEvent.click(await waitFor(() => btn(view, "Try again")));
+  await waitFor(() => expect(calls.start).toEqual([{ still_id: "v-1", restart: false, mode: "preview" }]));
 });
 
 const waitingC = () => job({ status: "waiting_approval", waiting_for: "C", preview: { pack_url_base: "/p/", pack_json_url: "/p/pack.json", installed: false } }, 7);

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findFfmpeg } from "@/lib/ffmpegPath";
-import type { Rig } from "./types";
+import type { Point, Rig } from "./types";
 
 /**
  * COMP-22 step 3: the idle clip made by code. One displacement warp per frame (breathing, a small head bob and tilt about the neck, a slight sway)
@@ -11,7 +11,15 @@ import type { Rig } from "./types";
  */
 
 export interface IdleOptions { seconds?: number; fps?: number; /** The longest side of the rendered frames; a bigger cutout is scaled down (speed). */ maxSide?: number }
-export interface IdleRenderer { width: number; height: number; fps: number; seconds: number; frames: number; frameAt(t: number): Buffer; /** Frame time of the blink's start and length, in seconds. */ blink: { start: number; length: number } }
+export interface IdleRenderer {
+  width: number; height: number; fps: number; seconds: number; frames: number; frameAt(t: number): Buffer;
+  /** Frame time of the blink's start and length, in seconds. */ blink: { start: number; length: number };
+  /** Where the rest-picture point (x, y), in the rig's pixels, is in the frame at time t (the same warp frameAt applies). */
+  pointAt(t: number, x: number, y: number): Point;
+  /** The head's transform at time t as the pack's track affine [a, b, tx, c, d, ty]: the rest-picture point (x, y) lands at (a x + b y + tx, c x + d y + ty) in the rig's pixels. Exact at the mouth, first order around it. */
+  headTransformAt(t: number): Affine;
+}
+export type Affine = [number, number, number, number, number, number];
 
 const even = (v: number): number => Math.max(2, Math.round(v / 2) * 2);
 const smooth = (v: number): number => { const c = v < 0 ? 0 : v > 1 ? 1 : v; return c * c * (3 - 2 * c); };
@@ -75,9 +83,32 @@ export async function createIdleRenderer(rig: Rig, opts: IdleOptions = {}): Prom
   };
 
   const TAU = Math.PI * 2, nB = cyc(1.5), nBob = cyc(1.5), nTilt = cyc(3), nSway = cyc(3);
-  function frameAt(t: number): Buffer {
+  /** The motion amounts at time t; frameAt and the head transform both read them, so the two can never disagree. */
+  function motionAt(t: number) {
     const breath = 0.5 - 0.5 * Math.cos((TAU * nB * t) / seconds), bob = BOB_PX * k * Math.sin((TAU * nBob * t) / seconds + 1), theta = ((TILT_DEG * Math.PI) / 180) * Math.sin((TAU * nTilt * t) / seconds + 0.3), sway = SWAY_PX * k * Math.sin((TAU * nSway * t) / seconds + 2);
-    const cosT = Math.cos(theta), sinT = Math.sin(theta), rise = BREATH_RISE_PX * k * breath, widen = BREATH_WIDEN * breath;
+    return { bob, sway, cosT: Math.cos(theta), sinT: Math.sin(theta), rise: BREATH_RISE_PX * k * breath, widen: BREATH_WIDEN * breath };
+  }
+  type Motion = ReturnType<typeof motionAt>;
+  /** The displacement the warp reads at output pixel (x, y): the source point is (x - dx, y - dy). */
+  function displacement(m: Motion, x: number, y: number): [number, number] {
+    const yi = Math.min(H - 1, Math.max(0, Math.round(y))), wh = wHead[yi]!, wc = wChest[yi]!, wu = wUp[yi]!, vx = x - cx, vy = y - neck;
+    return [wh * ((m.cosT * vx - m.sinT * vy) - vx) + m.sway * wu + vx * m.widen * wc, wh * ((m.sinT * vx + m.cosT * vy) - vy + m.bob) - m.rise * wu];
+  }
+  /** The output position whose source is (px, py): a fixed point of q = p + d(q), which the small displacements make converge in a few steps. */
+  function forward(m: Motion, px: number, py: number): Point {
+    let qx = px, qy = py;
+    for (let i = 0; i < 12; i++) { const [dx, dy] = displacement(m, qx, qy); qx = px + dx; qy = py + dy; }
+    return { x: qx, y: qy };
+  }
+  const pointAt = (t: number, x: number, y: number): Point => { const q = forward(motionAt(t), x * sx, y * sy); return { x: q.x / sx, y: q.y / sy }; };
+  function headTransformAt(t: number): Affine {
+    const mx = rig.mouth.box.x + rig.mouth.box.w / 2, my = rig.mouth.box.y + rig.mouth.box.h / 2, e = 4;
+    const at = (x: number, y: number): Point => pointAt(t, x, y), c = at(mx, my), px = at(mx + e, my), py = at(mx, my + e);
+    const a = (px.x - c.x) / e, cc = (px.y - c.y) / e, b = (py.x - c.x) / e, d = (py.y - c.y) / e;
+    return [a, b, c.x - a * mx - b * my, cc, d, c.y - cc * mx - d * my];
+  }
+  function frameAt(t: number): Buffer {
+    const { bob, sway, cosT, sinT, rise, widen } = motionAt(t);
     const from = sourceAt(closure(t)), out = Buffer.alloc(W * H * 4);
     for (let y = 0; y < H; y++) {
       const wh = wHead[y]!, wc = wChest[y]!, wu = wUp[y]!, dyRow = y - neck;
@@ -94,7 +125,13 @@ export async function createIdleRenderer(rig: Rig, opts: IdleOptions = {}): Prom
     }
     return out;
   }
-  return { width: W, height: H, fps, seconds, frames: Math.round(seconds * fps), frameAt, blink: { start: blinkStart, length: BLINK_S } };
+  return { width: W, height: H, fps, seconds, frames: Math.round(seconds * fps), frameAt, blink: { start: blinkStart, length: BLINK_S }, pointAt, headTransformAt };
+}
+
+/** The head's transform for each frame of the idle loop (the pack's track), in the rig's pixels. The mouth tile is pasted through these so it follows the head. */
+export async function idleTransforms(rig: Rig, frameCount: number, opts: IdleOptions = {}): Promise<Affine[]> {
+  const r = await createIdleRenderer(rig, opts);
+  return Array.from({ length: frameCount }, (_, i) => r.headTransformAt(i / r.fps));
 }
 
 /** The idle loop's frames, straight RGBA, `seconds * fps` of them (frame N would equal frame 0). */
