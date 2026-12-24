@@ -88,7 +88,7 @@ describe("the Stack health wait (STACK-WAIT-01)", () => {
     expect(out.stdout).toContain("did not answer /healthz in time");
     expect(out.stdout).toContain("click Allow");
     expect(out.stdout).toContain("asleep or unplugged");
-    expect(out.calls).toContain("curl -sf -m 5 http://127.0.0.1:8771/healthz");
+    expect(out.calls).toContain("curl -sf -m 5 http://127.0.0.1:8770/healthz");
   });
 
   test("the default wait is 15 minutes, not a count of tries", () => {
@@ -99,7 +99,7 @@ describe("the Stack health wait (STACK-WAIT-01)", () => {
 
   test("a Stack that answers late is accepted", () => {
     const out = run({ STACK_HEALTH_TRIES: "10" }, 'curl() { echo "curl $*" >> "$CALLS"; case "$*" in *healthz*) [ "$(grep -c healthz "$CALLS")" -ge 7 ] && return 0; return 28;; esac; return 0; }; (cd() { :; }; true)');
-    expect(out.stdout).toContain("MaiPai Stack is running at http://127.0.0.1:8771");
+    expect(out.stdout).toContain("MaiPai Stack is running at http://127.0.0.1:8770");
     expect(out.stdout).toContain("Asking its service to start");
   });
 
