@@ -101,6 +101,34 @@ describe("the express lane", () => {
     } finally { env.MAIPAI_LAND_CHECK_CMD = prior.c; env.MAIPAI_LAND_BOOT_CMD = prior.b; if (prior.m === undefined) delete env.MAIPAI_MODE; else env.MAIPAI_MODE = prior.m; }
   }, 120_000);
 
+  test("RETENTION-GATE-01: an express landing that touches backend/src/lib or db runs the retention proof first and a real failure bounces it; docs-only skips it; an infrastructure timeout lets it through", () => {
+    const marker = join(scratch, "retention-ran");
+    const prior = { r: env.MAIPAI_LAND_RETENTION_CMD, s: env.MAIPAI_LAND_RETENTION_SECONDS };
+    try {
+      rmSync(marker, { force: true });
+      env.MAIPAI_LAND_RETENTION_CMD = `echo ran >> ${marker}; echo 'retentionProof.test.ts: 1 fail'; exit 1`;
+      const bad = change("ret_bad", "backend/src/lib/ret_bad.ts");
+      enqueue("ret_bad", bad.sha, bad.w, { express: true });
+      const out = run("lander.sh", ["run-once"]).stdout;
+      expect(out).toContain("bounced: wt/ret_bad");
+      expect(out).toContain("retention proof failed");
+      expect(readFileSync(marker, "utf8")).toContain("ran");
+      expect(git(origin, "rev-parse", "refs/heads/main")).toBe(originMain());
+
+      rmSync(marker, { force: true });
+      const docs = change("ret_docs", "docs/ret_docs.md");
+      enqueue("ret_docs", docs.sha, docs.w, { express: true });
+      expect(run("lander.sh", ["run-once"]).stdout).toContain("landed: wt/ret_docs");
+      expect(existsSync(marker)).toBe(false);
+
+      env.MAIPAI_LAND_RETENTION_CMD = "sleep 30";
+      env.MAIPAI_LAND_RETENTION_SECONDS = "1";
+      const slow = change("ret_slow", "backend/src/db/ret_slow.ts");
+      enqueue("ret_slow", slow.sha, slow.w, { express: true });
+      expect(run("lander.sh", ["run-once"]).stdout).toContain("landed: wt/ret_slow");
+    } finally { env.MAIPAI_LAND_RETENTION_CMD = prior.r; env.MAIPAI_LAND_RETENTION_SECONDS = prior.s; if (prior.r === undefined) delete env.MAIPAI_LAND_RETENTION_CMD; if (prior.s === undefined) delete env.MAIPAI_LAND_RETENTION_SECONDS; }
+  }, 120_000);
+
   test("DIRECT-FAST-02: in direct mode land.sh --detach queues an express entry; gated and unset keep the normal lane; explicit --express --detach stays refused", () => {
     const land = (name: string, args: string[], mode: string) => {
       const { w } = change(name);

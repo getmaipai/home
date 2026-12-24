@@ -428,6 +428,20 @@ static_check_remember() {
   find "$data/check-ok" -type f -mtime +7 -delete 2>/dev/null || true
 }
 
+# RETENTION-GATE-01 (2026-12-23): the express and DIRECT landings run no test suite, and a change under backend/src/lib/ or backend/src/db/ once
+# broke the retention proof (backend/tests/retentionProof.test.ts) hours before anyone saw main go red. So those landings run the two cheap proof
+# files before the ref moves (about 3 s, under the memory cap of scripts/lib/capped.sh). A real test failure blocks; only infrastructure trouble
+# (no bun, a timeout, the memory cap stopping the run) lets the landing through, with a note. MAIPAI_LAND_RETENTION_CMD replaces the command (tests).
+retention_gate_needed() { printf '%s\n' "$1" | grep -qE '^backend/src/(lib|db)/'; }
+run_retention_gate() {
+  local output="$1" command="${MAIPAI_LAND_RETENTION_CMD:-}"
+  if [[ -z "$command" ]]; then
+    command='files=(); for f in tests/retentionProof.test.ts tests/noStrayScripts.test.ts; do [[ -f "backend/$f" ]] && files+=("$f"); done; (( ${#files[@]} )) || { echo "retention gate: no proof file in this tree"; exit 0; }; cd backend && bash ../scripts/lib/capped.sh -- bun test --bail --timeout 30000 "${files[@]}"'
+    command -v bun >/dev/null 2>&1 || { echo "retention gate: bun is not installed here; skipped" >"$output"; return 0; }
+  fi
+  bounded_step "${MAIPAI_LAND_RETENTION_SECONDS:-90}" "retention gate" "$output" bash -c 'cd "$1" && eval "$2"' _ "$checkout" "$command"
+}
+
 # Express only: start the rebased commit's real entry on a scratch hub (scripts/boot-check.sh, about 30 s cold, 1 to 3 s warm). Bounded like
 # every step; a timeout is a failure, never a pass. A tree without the script says so on the last line and is labelled accordingly.
 run_boot_check() {
@@ -950,6 +964,17 @@ PY
   # conflict. The typecheck, the boot check and the tests run after the landing (the watcher's post-landing check, section 28.2), report
   # red or green on the status rows, and a red never holds the next landing. GATED and unset modes keep every check before landing.
   [[ "$(lander_mode)" == direct && "${entry_checked:-0}" != 1 ]] && direct_landing=1
+  if [[ "$entry_express" == 1 || "$direct_landing" == 1 ]] && retention_gate_needed "$(git -C "$checkout" diff --name-only "$base"...HEAD 2>/dev/null || true)"; then
+    phase "retention gate"
+    local gate_rc=0
+    run_retention_gate "$output" || gate_rc=$?
+    if (( gate_rc == 124 || gate_rc == 137 )); then
+      landing_note="${landing_note:+$landing_note; }retention gate skipped: $(tail -n 1 "$output" | cut -c1-120) (infrastructure, not a test failure)"
+    elif (( gate_rc != 0 )); then
+      rm -rf "$gen_scratch"
+      bounce "$request" "$branch" "$sha" "the retention proof failed: your change touches backend/src/lib or backend/src/db and breaks backend/tests/retentionProof.test.ts (or noStrayScripts.test.ts). Run it alone from the worktree (cd backend; bun test tests/retentionProof.test.ts), fix what it names (usually a new persistence point that must go through mayRetain), then land again; nothing was pushed" "$started" "$output"; rm -f "$output"; return 0
+    fi
+  fi
   if (( direct_landing )); then
     rm -rf "$gen_scratch"
     safety_files=""; boot_note="boot check: after landing"
