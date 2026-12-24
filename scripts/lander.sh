@@ -428,10 +428,10 @@ static_check_remember() {
   find "$data/check-ok" -type f -mtime +7 -delete 2>/dev/null || true
 }
 
-# RETENTION-GATE-01 (2026-12-23): the express and DIRECT landings run no test suite, and a change under backend/src/lib/ or backend/src/db/ once
-# broke the retention proof (backend/tests/retentionProof.test.ts) hours before anyone saw main go red. So those landings run the two cheap proof
+# RETENTION-GATE-01 (2026-12-23): the express landings run no test suite, and a change under backend/src/lib/ or backend/src/db/ once
+# broke the retention proof (backend/tests/retentionProof.test.ts) hours before anyone saw main go red. So the express and checked lanes run the two cheap proof
 # files before the ref moves (about 3 s, under the memory cap of scripts/lib/capped.sh). A real test failure blocks; only infrastructure trouble
-# (no bun, a timeout, the memory cap stopping the run) lets the landing through, with a note. MAIPAI_LAND_RETENTION_CMD replaces the command (tests).
+# (no bun, a timeout, the memory cap stopping the run) lets the landing through, with a note. DIRECT landings are never blocked (section 26): they only log a warning. MAIPAI_LAND_RETENTION_CMD replaces the command (tests).
 retention_gate_needed() { printf '%s\n' "$1" | grep -qE '^backend/src/(lib|db)/'; }
 run_retention_gate() {
   local output="$1" command="${MAIPAI_LAND_RETENTION_CMD:-}"
@@ -964,7 +964,10 @@ PY
   # conflict. The typecheck, the boot check and the tests run after the landing (the watcher's post-landing check, section 28.2), report
   # red or green on the status rows, and a red never holds the next landing. GATED and unset modes keep every check before landing.
   [[ "$(lander_mode)" == direct && "${entry_checked:-0}" != 1 ]] && direct_landing=1
-  if [[ "$entry_express" == 1 || "$direct_landing" == 1 ]] && retention_gate_needed "$(git -C "$checkout" diff --name-only "$base"...HEAD 2>/dev/null || true)"; then
+  if (( direct_landing )) && retention_gate_needed "$(git -C "$checkout" diff --name-only "$base"...HEAD 2>/dev/null || true)"; then
+    # Section 26: nothing blocks a DIRECT landing. Say so once instead of running the proof.
+    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $branch: DIRECT landing touches lib/db: retentionProof was not run; run it before relying on this" >> "$data/lander.log"
+  elif [[ "$entry_express" == 1 || "${entry_checked:-0}" == 1 ]] && retention_gate_needed "$(git -C "$checkout" diff --name-only "$base"...HEAD 2>/dev/null || true)"; then
     phase "retention gate"
     local gate_rc=0
     run_retention_gate "$output" || gate_rc=$?

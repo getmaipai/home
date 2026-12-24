@@ -101,7 +101,7 @@ describe("the express lane", () => {
     } finally { env.MAIPAI_LAND_CHECK_CMD = prior.c; env.MAIPAI_LAND_BOOT_CMD = prior.b; if (prior.m === undefined) delete env.MAIPAI_MODE; else env.MAIPAI_MODE = prior.m; }
   }, 120_000);
 
-  test("RETENTION-GATE-01: an express landing that touches backend/src/lib or db runs the retention proof first and a real failure bounces it; docs-only skips it; an infrastructure timeout lets it through", () => {
+  test("RETENTION-GATE-01: an express landing (not DIRECT, which only warns) that touches backend/src/lib or db runs the retention proof first and a real failure bounces it; docs-only skips it; an infrastructure timeout lets it through", () => {
     const marker = join(scratch, "retention-ran");
     const prior = { r: env.MAIPAI_LAND_RETENTION_CMD, s: env.MAIPAI_LAND_RETENTION_SECONDS };
     try {
@@ -126,6 +126,19 @@ describe("the express lane", () => {
       const slow = change("ret_slow", "backend/src/db/ret_slow.ts");
       enqueue("ret_slow", slow.sha, slow.w, { express: true });
       expect(run("lander.sh", ["run-once"]).stdout).toContain("landed: wt/ret_slow");
+
+      // DIRECT: the same failing proof does not refuse; one warning line goes to lander.log.
+      copyFileSync(join(import.meta.dir, "lib", "mode.sh"), join(main, "scripts", "lib", "mode.sh"));
+      const priorMode = env.MAIPAI_MODE;
+      env.MAIPAI_MODE = "direct";
+      env.MAIPAI_LAND_RETENTION_CMD = "echo retentionProof.test.ts: 1 fail; exit 1";
+      try {
+        rmSync(marker, { force: true });
+        const dir = change("ret_direct", "backend/src/lib/ret_direct.ts");
+        enqueue("ret_direct", dir.sha, dir.w, { express: true });
+        expect(run("lander.sh", ["run-once"]).stdout).toContain("landed: wt/ret_direct");
+        expect(readFileSync(join(data, "lander.log"), "utf8")).toContain("DIRECT landing touches lib/db: retentionProof was not run; run it before relying on this");
+      } finally { if (priorMode === undefined) delete env.MAIPAI_MODE; else env.MAIPAI_MODE = priorMode; rmSync(join(main, "scripts", "lib", "mode.sh"), { force: true }); }
     } finally { env.MAIPAI_LAND_RETENTION_CMD = prior.r; env.MAIPAI_LAND_RETENTION_SECONDS = prior.s; if (prior.r === undefined) delete env.MAIPAI_LAND_RETENTION_CMD; if (prior.s === undefined) delete env.MAIPAI_LAND_RETENTION_SECONDS; }
   }, 120_000);
 
