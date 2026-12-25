@@ -10,6 +10,7 @@ import { getRegistry } from "@/lib/settingsRegistry";
 import { minorVisibleSettingKeys } from "@/lib/settingsMinorSnapshot";
 import { surfaceActor } from "@/lib/filter/textGate";
 import { resolveSafeSearchLevel } from "@/lib/safeSearch";
+import { isAdultQuietKey } from "@/settings/adultQuietKeys";
 import { photoUploadsAllowed } from "@/lib/chatPictures";
 import { answerImagesAllowed } from "@/lib/answerImages/turn";
 import { describeSetting } from "@maipai/spec/interpreters/ts/describeSetting.js";
@@ -55,7 +56,7 @@ function writableValue(key: ReturnType<typeof getRegistry>[number], fallbackPers
     const options = (key.range as { options?: unknown[] } | undefined)?.options ?? [];
     const pick = options.includes(key.default) ? key.default : options[0];
     // HOME-05: the quiet-days key is a multiple select that a guardian may write; a single string is not a valid value for it.
-    return key.key === "person.chat_quiet.days" ? [pick] : pick;
+    return key.key === "person.chat_quiet.days" || key.key === "person.quiet_hours.days" ? [pick] : pick;
   }
   if (key.selector === "person") {
     const multiple = (key.range as { multiple?: boolean } | undefined)?.multiple;
@@ -95,10 +96,12 @@ describe("settings guard agreement metadata", () => {
         const result = setValue(person, `person:${person.id}`, key.key, value);
         const adminOverride = key.key.startsWith("access.") || key.key.startsWith("content.ceiling") || key.key.startsWith("content.unrated") || key.key === "content.filters";
         const childVoiceGuard = key.key === "tts.voice_id" && band === "child";
-        expect(result.ok, `${key.key} ${band} self write`).toBe(adminOverride || childVoiceGuard ? false : key.control?.[band] === "self");
+        // HOME-05: the adult quiet-hours keys are inert for a minor, so nobody writes them for one.
+        const adultOnlyQuiet = isAdultQuietKey(key.key) && band !== "adult";
+        expect(result.ok, `${key.key} ${band} self write`).toBe(adminOverride || childVoiceGuard || adultOnlyQuiet ? false : key.control?.[band] === "self");
         // Topic levels exist for a child only; assertCanSetChildTopic refuses a teen or adult target (topicSettingsAccess.test.ts).
         if (key.key.startsWith("topics.") && band !== "child") continue;
-        if (key.control?.[band] === "guardian") {
+        if (key.control?.[band] === "guardian" && !adultOnlyQuiet) {
           const guardianResult = setValue(owner, `person:${person.id}`, key.key, value);
           expect(guardianResult.ok, `${key.key} ${band} guardian write`).toBe(true);
         }

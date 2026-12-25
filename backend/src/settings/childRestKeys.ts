@@ -14,7 +14,7 @@ export const STUDY_TO_KEY = "person.study_mode.to";
 
 export const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
-const DAY_LABELS: Record<Weekday, string> = { sun: "Sunday", mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday" };
+export const DAY_LABELS: Record<Weekday, string> = { sun: "Sunday", mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday" };
 
 const control = { child: "guardian", teen: "guardian", adult: "guardian" } as const;
 const base = { scope: "person", level: "basic", lives_in: CHILD_REST_GROUP, honoured_by: ["home"], control } as const;

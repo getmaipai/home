@@ -52,6 +52,8 @@
   "person.chat_quiet.enabled",
   "person.chat_quiet.from",
   "person.chat_quiet.to",
+  "person.quiet_hours.days",
+  "person.quiet_hours.enabled",
   "person.study_mode.enabled",
   "person.study_mode.from",
   "person.study_mode.to",

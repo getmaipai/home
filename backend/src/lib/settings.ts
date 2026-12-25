@@ -5,6 +5,7 @@
 // 6.5/6.6 are shell/kit work (chapter 6, not started).
 import { CODING_LEGACY_REDIRECT_KEY, normalizeCodeRedirect } from "@/settings/codingRedirectKeys";
 import { isChildRestKey } from "@/settings/childRestKeys";
+import { isAdultQuietKey } from "@/settings/adultQuietKeys";
 import { resetQuietWindow } from "@/lib/memoryQuietAutoOff";
 import { ROBOT_ON_BY_DEFAULT, unsetDeviceValue } from "@/lib/robotDefaults";
 import { TURN_TRACE_KEY } from "@/settings/diagnosticKeys";
@@ -181,6 +182,13 @@ function assertCanSetAnswerPictures(actor: PersonRow, targetId: string): Setting
   }
   if (isOwnerOrAdmin(actor) && targetRole === "child") return { ok: true, value: true };
   return { ok: false, status: 403, error: "only a household adult may change a child's picture setting, and only a teen changes their own" };
+}
+
+/** HOME-05: the adult quiet-hours switch and day list are inert for a teen or a child (their hours are never loosened), so nobody writes them for a minor. */
+function assertAdultQuietKeyTarget(actor: PersonRow, scope: ParsedScope, targetId: string): SettingsOpResult<true> {
+  const target = db.select().from(people).where(and(eq(people.id, targetId), isNull(people.deletedAt))).get() as PersonRow | undefined;
+  if (!target || speakerAgeBand(target, new Date()) !== "adult") return { ok: false, status: 403, error: "Quiet hours for me are an adult's own choice. A teen's and a child's quiet hours are set with the start and end times." };
+  return assertCanAccessScope(actor, scope, "write");
 }
 
 /** MINOR-TOPICS-01e: a child's sensitive-subject levels (`topics.*` person keys) are set by a household
@@ -971,6 +979,8 @@ function setValueGated(
           ? assertCanSetRobotMayAddress(actor, parsed.id!)
         : key.startsWith("topics.") && parsed.kind === "person"
           ? assertCanSetChildTopic(actor, parsed.id!)
+        : isAdultQuietKey(key) && parsed.kind === "person"
+          ? assertAdultQuietKeyTarget(actor, parsed, parsed.id!)
         // TALENT-00: the synths.* person keys are held by the band's declared control (a parent sets them for a child or teen).
         : key.startsWith("synths.") && parsed.kind === "person"
           ? assertCanSetCodingPersonKey(actor, parsed.id!, keyDef)
@@ -1271,6 +1281,8 @@ function resetValueGated(actor: PersonRow, scope: string, key: string): Settings
       ? assertCanSetPageTextCleaning(actor, parsed.id!)
     : key.startsWith("topics.") && parsed.kind === "person"
       ? assertCanSetChildTopic(actor, parsed.id!)
+    : isAdultQuietKey(key) && parsed.kind === "person"
+      ? assertAdultQuietKeyTarget(actor, parsed, parsed.id!)
       : assertCanAccessScope(actor, parsed, "write");
   if (!auth.ok) return auth;
 

@@ -1758,6 +1758,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/quickConnect.ts` | createQuickConnect, approveQuickConnect, recordQuickConnectWrongGuess, consumeQuickConnect, isQuickConnectPending, quickConnectKindForCode |
 | `backend/src/lib/quickReaction.ts` | QUICK_REACTION_DEADLINE_MS, __setQuickReactionRunnerForTests, __resetQuickReactionForTests, parseQuickCue, cleanReaction, quickReaction |
 | `backend/src/lib/quickTimers.ts` | listQuickTimers, createQuickTimer, updateQuickTimer, deleteQuickTimer |
+| `backend/src/lib/quietHoldClass.ts` | QUIET_HOLD_CLASS, isHoldableInQuietHours |
 | `backend/src/lib/rateLimiter.ts` | tryConsume, __resetRateLimiterForTests, __setRateLimiterClockForTests |
 | `backend/src/lib/realPersonLine.ts` | ordinaryWords, PERSON_TAGS, titleCased, namedInAnyCase, escape, plain |
 | `backend/src/lib/reasoningReserve.ts` | EMPTY_LENGTH_RETRY_EXTRA_TOKENS, setCeilingEngineIdentity, rememberCeilingSpentInvisibly, __resetLearnedCeilingsForTests, reasoningReserveFor, availableAnswerTokens |
@@ -2287,7 +2288,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceover.ts` | voicesFor, makeVoiceover, speakToBytes, speakAndStore |
 | `backend/src/lib/waitedFor.ts` | waitedFor, waitingLine |
 | `backend/src/lib/wakewordAssets.ts` | WAKEWORD_SHARED_ASSETS, WAKEWORD_STOCK_DETECTOR, WAKEWORD_ALL_ASSETS, wakewordAssetPath, isWakewordAssetInstalled, areWakewordAssetsInstalled |
-| `backend/src/lib/wallClock.ts` | wallClockParts, wallClockMinutes, validTimeZone |
+| `backend/src/lib/wallClock.ts` | wallClockParts, wallClockMinutes, validTimeZone, instantAtLocal |
 | `backend/src/lib/watchDraft.ts` | WATCH_SOURCES, DEFAULT_EVERY_HOURS, DEFAULT_DAILY_CAP, watchFields, parseWatchDraft, draftWatch |
 | `backend/src/lib/watchDue.ts` | watchDue |
 | `backend/src/lib/watchNoticeAllowed.ts` | watchNoticeAllowed |

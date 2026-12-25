@@ -46,8 +46,10 @@ import { issueDeviceCommand } from "@/lib/deviceCommands";
 import { BYPASS_NOTIFICATION_TYPES, noteUnprompted, unpromptedSpent } from "@/lib/unpromptedBudget";
 import { trackBackgroundWork } from "@/lib/backgroundWork";
 import type { PersonRow } from "@/types";
-import { wallClockMinutes } from "@/lib/wallClock";
-import { childQuietTime } from "@/lib/childRest";
+import { isHoldableInQuietHours } from "@/lib/quietHoldClass";
+import { instantAtLocal, wallClockMinutes, wallClockParts } from "@/lib/wallClock";
+import { childQuietTime, daysOf, insideWindow } from "@/lib/childRest";
+import { QUIET_HOURS_DAYS_KEY, QUIET_HOURS_ENABLED_KEY } from "@/settings/adultQuietKeys";
 import { renderNotification, renderNotificationFor } from "@/lib/i18nServer";
 import type { Result } from "@/lib/result";
 import { isOwnerOrAdmin } from "@/lib/access";
@@ -259,7 +261,7 @@ export async function trigger(typeId: string, vars: Record<string, string> = {},
     }
     // An alarm the person set for themselves rings at its time, so a 6:30 alarm is not held to the
     // end of quiet hours. A child's alarm still waits (the hours an admin set bind a child).
-    if (RINGS_THROUGH_QUIET_HOURS.has(type.id) && ["adult", "teen"].includes(speakerAgeBand(recipient, now))) {
+    if (!isHoldableInQuietHours(type.id) && ["adult", "teen"].includes(speakerAgeBand(recipient, now))) {
       await deliver(type, recipient, line, vars, opts, now);
       continue;
     }
@@ -273,10 +275,7 @@ export async function trigger(typeId: string, vars: Record<string, string> = {},
   }
 }
 
-// Rule A5: a safety sound rings through quiet hours, so an alarm at 3:00 is not held until morning.
-// The care sensors (a door opened at night, a stove left on) are the same kind of thing: held until morning they would be useless, and they go
-// only to the adults an admin named (lib/careNotices.ts), never to a child.
-const RINGS_THROUGH_QUIET_HOURS = new Set(["alarm.due", "house.sound_event_alarm", "house.care_sensor"]);
+// Quiet hours hold only the notice types classified "hold" in lib/quietHoldClass.ts (an allowlist: anything else rings through for an adult or a teen).
 const QUIET_FROM = "quiet_hours.from";
 const QUIET_TO = "quiet_hours.to";
 function validTime(value: unknown): number | undefined {
@@ -306,9 +305,30 @@ export function quietHours(recipient: PersonRow, now: Date): { active: boolean; 
   const zoneValue = getSettingValueForPerson(recipient.id, "time.time_zone");
   const zone = typeof zoneValue === "string" ? zoneValue : undefined;
   const current = wallClockMinutes(now, zone);
-  const active = from === to ? true : from < to ? current >= from && current < to : current >= from || current < to;
-  const minutesUntilEnd = (to - current + 1440) % 1440 || 1440;
-  const endAt = new Date(now.getTime() - (now.getSeconds() * 1000 + now.getMilliseconds()) + minutesUntilEnd * 60_000);
+  let active = from === to ? true : from < to ? current >= from && current < to : current >= from || current < to;
+  // HOME-05: only an adult's own choices below; a teen's and a child's hours are never switched off or narrowed by them.
+  if (speakerAgeBand(recipient, now) === "adult") {
+    if (getSettingValueForPerson(recipient.id, QUIET_HOURS_ENABLED_KEY) === false) return { active: false, endAt: now };
+    const days = daysOf(getSettingValueForPerson(recipient.id, QUIET_HOURS_DAYS_KEY));
+    if (personFrom !== undefined && personTo !== undefined && days.size > 0 && days.size < 7) {
+      // Start and end the same time already means quiet all day; with a day list it is all day on the listed days.
+      const weekday = wallClockParts(now, zone).weekday;
+      active = from === to ? days.has(weekday) : insideWindow({ from, to, days }, weekday, current);
+    }
+  }
+  const clock = wallClockParts(now, zone);
+  const floored = new Date(now.getTime() - (now.getSeconds() * 1000 + now.getMilliseconds()));
+  // The window ends at the next `to` on the person's own clock (a date plus a time, so a clock change cannot move it by an hour)...
+  let endAt = instantAtLocal(zone, clock.year, clock.month, clock.day + (to > current ? 0 : 1), to, floored);
+  // ...except a from == to window with listed days, which is those whole days and ends when the next unlisted day begins.
+  if (active && from === to && speakerAgeBand(recipient, now) === "adult" && personFrom !== undefined && personTo !== undefined) {
+    const days = daysOf(getSettingValueForPerson(recipient.id, QUIET_HOURS_DAYS_KEY));
+    if (days.size > 0 && days.size < 7) {
+      let k = 1;
+      while (days.has((clock.weekday + k) % 7)) k++;
+      endAt = instantAtLocal(zone, clock.year, clock.month, clock.day + k, 0, floored);
+    }
+  }
   // HOME-05: a guardian's quiet time for this child or teen is the same quiet: nothing the companion starts on its own gets through.
   const rest = childQuietTime(recipient, now);
   if (rest.active) {
