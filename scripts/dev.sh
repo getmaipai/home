@@ -271,7 +271,17 @@ stop_one() {
   rm -f "$file"
 }
 
+# A private hub (--own) reads the shared engine's coding folder (read only) so Code readiness can be "ready"; nothing is exported
+# when that folder does not exist, or when the caller already set MAIPAI_CODING_ROOT.
+shared_coding_root="${MAIPAI_DEV_SHARED_CODING_ROOT:-/usr/local/maipai-home/stack/data/coding}"
+coding_root_for_hub() {
+  if ((own == 0)); then return 0; fi
+  if [[ -n "${MAIPAI_CODING_ROOT:-}" ]]; then printf '%s\n' "$MAIPAI_CODING_ROOT"; return 0; fi
+  if [[ -d "$shared_coding_root" ]]; then printf '%s\n' "$shared_coding_root"; fi
+}
+
 case "$action" in
+  coding-root) coding_root_for_hub ;;
   port)
     if [[ -z "$port_override" && -f "$root/.git" && -z "${alive_port:-}" ]]; then
       choose_worktree_port || exit 1
@@ -383,6 +393,8 @@ case "$action" in
     job_prefix
     (
       cd "$root/backend"
+      hub_coding_root="$(coding_root_for_hub)"
+      [[ -z "$hub_coding_root" ]] || export MAIPAI_CODING_ROOT="$hub_coding_root"
       MAIPAI_WORKBENCH="$workbench" MAIPAI_TEST_ALLOW_MULTIPLE_HUBS=1 MAIPAI_MDNS=off MAIPAI_LAN_EXPOSURE=loopback PORT="$backend_port" \
         MAIPAI_DATA_DIR="$hub" MAIPAI_ALLOW_LIVE_STACK=1 MAIPAI_BACKUP_DIR="$hub/backups" MAIPAI_KEYSTORE_BACKEND=file \
         MAIPAI_TTS_DISABLE_SPAWN=1 MAIPAI_WYOMING_PORT=0 MAIPAI_BACKGROUND_URL=http://127.0.0.1:1 \

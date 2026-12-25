@@ -88,12 +88,12 @@ test("hand-off: empty and {} replies show no device picker; an unreachable house
   const none = handOff("owner");
   expect(await none.findByText("Connect your smart home to pick devices.")).toBeTruthy();
   expect(none.queryByText(REFUSAL)).toBeNull();
-  expect(none.queryByRole("checkbox")).toBeNull();
+  expect(none.queryByRole("checkbox", { name: /Porch light/ })).toBeNull();
   cleanup();
   serve((url) => url.endsWith("/task-devices") ? {} : undefined);
   const empty = handOff("owner");
   await empty.findByText("Errands");
-  expect(empty.queryByRole("checkbox")).toBeNull();
+  expect(empty.queryByRole("checkbox", { name: /Porch light/ })).toBeNull();
   cleanup();
   serve((url) => url.endsWith("/task-devices") ? { devices: [], refusal: REFUSAL, status: "unreachable" } : undefined);
   const down = handOff("owner");

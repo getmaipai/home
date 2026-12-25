@@ -6,10 +6,12 @@ import { Badge } from "@maipai/ui/src/ui/badge";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
 import { Textarea } from "@maipai/ui/src/ui/textarea";
+import { Checkbox } from "@maipai/ui/src/ui/checkbox";
+import { Label } from "@maipai/ui/src/ui/label";
 import { api, type Errand } from "@/lib/api";
 import { useHubMutation } from "@/lib/useHubMutation";
 import { notify } from "@/lib/notify";
-import { HouseScenePicker } from "@/apps/reminders/HouseScenePicker";
+import { HouseScenePicker, useCanGrantHouse } from "@/apps/reminders/HouseScenePicker";
 import { HouseDevicePicker } from "@/apps/reminders/HouseDevicePicker";
 
 export const ERRANDS_QUERY_KEY = ["errands"];
@@ -30,8 +32,11 @@ export function ErrandsView() {
   const done = () => void query.refetch();
   const [scenes, setScenes] = useState<string[]>([]);
   const [devices, setDevices] = useState<string[]>([]);
+  // HOME-02: an adult can start a task for the family (the other adults see and answer it). Off by default; the route refuses anyone who is not an adult.
+  const canShare = useCanGrantHouse();
+  const [forFamily, setForFamily] = useState(false);
   const create = useHubMutation({ verb: "start that errand", mutationFn: async () => {
-    const made = await api.createErrand(goal.trim());
+    const made = await api.createErrand(goal.trim(), canShare && forFamily ? "adults" : undefined);
     if (scenes.length > 0 && made?.id) {
       const granted = await api.grantErrandHouse(made.id, scenes).catch(() => null);
       if (granted) notify.success(i18n._({ id: "Can run: {scenes}.", message: "Can run: {scenes}.", values: { scenes: granted.scope.join(", ") } }));
@@ -45,7 +50,7 @@ export function ErrandsView() {
       else notify.warning(granted instanceof Error && granted.message ? granted.message : i18n._({ id: "The task started, but I could not let it use {device}. Open the task and try again.", message: "The task started, but I could not let it use {device}. Open the task and try again.", values: { device: name } }));
     }
     return made;
-  }, onSuccess: () => { setGoal(""); setScenes([]); setDevices([]); done(); } });
+  }, onSuccess: () => { setGoal(""); setForFamily(false); setScenes([]); setDevices([]); done(); } });
   const answer = useHubMutation({ verb: "send your choice", mutationFn: (input: { id: string; choice: number }) => api.answerErrand(input.id, input.choice), onSuccess: done });
   const act = useHubMutation({ verb: "change that errand", mutationFn: (input: { id: string; action: "pause" | "resume" | "cancel" }) => api.errandAction(input.id, input.action), onSuccess: done });
   const [outcomes, setOutcomes] = useState<Record<string, string>>({});
@@ -61,6 +66,10 @@ export function ErrandsView() {
         <label className="grid min-w-0 gap-1 sm:flex-1"><span>{i18n._({ id: "What should Home find out?", message: "What should Home find out?" })}</span><Input value={goal} maxLength={500} onChange={(event) => setGoal(event.target.value)} /></label>
         <Button type="submit" disabled={create.busy || goal.trim().length < 3}>{i18n._({ id: "Start errand", message: "Start errand" })}</Button>
       </div>
+      {canShare ? <div className="flex items-start gap-2">
+        <Checkbox id="errand-for-family" checked={forFamily} onCheckedChange={(value) => setForFamily(value === true)} />
+        <Label htmlFor="errand-for-family" className="grid gap-0.5"><span>{i18n._({ id: "For the family", message: "For the family" })}</span><span className="text-supporting text-muted-foreground">{i18n._({ id: "The other adults in your household can see this task and answer its questions. Children cannot.", message: "The other adults in your household can see this task and answer its questions. Children cannot." })}</span></Label>
+      </div> : null}
       <HouseScenePicker selected={scenes} onChange={setScenes} />
       <HouseDevicePicker selected={devices} onChange={setDevices} />
     </form>

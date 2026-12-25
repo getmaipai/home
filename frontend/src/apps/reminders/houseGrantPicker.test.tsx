@@ -46,7 +46,7 @@ test("an adult sees the household's scenes, none ticked, and a plain start sends
   const calls = serve();
   const view = handOff("owner");
   expect(await view.findByText("Let this task run these scenes while I'm away")).toBeTruthy();
-  const boxes = await view.findAllByRole("checkbox");
+  const boxes = (await view.findAllByRole("checkbox")).filter((box) => box.id !== "errand-for-family");
   expect(boxes).toHaveLength(2);
   expect(boxes.every((box) => box.getAttribute("aria-checked") === "false" || (box as HTMLInputElement).checked === false)).toBe(true);
   fireEvent.change(view.getByLabelText("What should Home find out?"), { target: { value: "Movie night at nine" } });

@@ -164,6 +164,21 @@ describe("scripts/dev.sh shared workbench default (DEV-BUDGET-01)", () => {
 
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
+describe("scripts/dev.sh coding root for a private hub", () => {
+  const off = { MAIPAI_DEV_TAILSCALE: "off", MAIPAI_CODING_ROOT: "" };
+  test("--own uses the shared engine coding folder only when it exists", () => {
+    const folder = join(scratch, "shared-coding");
+    mkdirSync(folder, { recursive: true });
+    expect(run(worktree, "coding-root", "--own", { ...off, MAIPAI_DEV_SHARED_CODING_ROOT: folder }).stdout.trim()).toBe(folder);
+    expect(run(worktree, "coding-root", "--own", { ...off, MAIPAI_DEV_SHARED_CODING_ROOT: join(scratch, "missing-coding") }).stdout.trim()).toBe("");
+  });
+  test("the shared workbench never gets it, and a root the caller set is kept", () => {
+    const folder = join(scratch, "shared-coding");
+    expect(run(worktree, "coding-root", "--workbench", { ...off, MAIPAI_DEV_SHARED_CODING_ROOT: folder }).stdout.trim()).toBe("");
+    expect(run(worktree, "coding-root", "--own", { ...off, MAIPAI_DEV_SHARED_CODING_ROOT: folder, MAIPAI_CODING_ROOT: "/x/mine" }).stdout.trim()).toBe("/x/mine");
+  });
+});
+
 describe("RELIABILITY-PREVENT-05: dev hubs may use the live Stack on purpose", () => {
   test("the hub dev.sh starts carries MAIPAI_ALLOW_LIVE_STACK=1 beside its data directory", () => {
     const src = require("node:fs").readFileSync(scriptSource, "utf8") as string;

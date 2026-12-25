@@ -160,7 +160,11 @@ export function codeRowLines(rows: Row[]): Map<string, { failure: string | null;
   return out;
 }
 
-function wire(row: Row, ctx?: ListReadContext): CodingSessionWire {
+const KNOWN_STATES: readonly string[] = ["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"];
+
+/** A stored row whose state is not one the app knows (an old or hand-edited row) is shown as a quiet archived row, so one bad row never fails a list. */
+function wire(stored: Row, ctx?: ListReadContext): CodingSessionWire {
+  const row: Row = KNOWN_STATES.includes(stored.state) ? stored : { ...stored, state: "archived" };
   const spec = CodingSessionHomeWire.parse({
     id: row.id, person_id: row.personId, title: row.title, repo: row.repo, environment_id: row.environmentId, mode: row.mode, state: row.state, tier: row.tier,
     network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints } : {}), ...(row.pullRequest ? { pull_request: row.pullRequest } : {}), usage: row.usage, changes: row.changes, tests: row.tests ?? null,
