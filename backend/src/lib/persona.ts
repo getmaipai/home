@@ -388,7 +388,7 @@ export const COMPLEXITY_FRAGMENT_WRITTEN: Record<Persona["complexity"], string> 
 // engagement-adjacent concern (how much room a reply takes up tracks how
 // much it's allowed to wander), with each level keeping its own
 // proportional cap rather than only "brief" getting one.
-const ENGAGEMENT_FRAGMENT: Record<Persona["engagement"], string> = {
+export const ENGAGEMENT_FRAGMENT: Record<Persona["engagement"], string> = {
   brief:
     'Keep replies to a sentence or two, and answer the exact question then stop: no restating it back, no "let me know if you need anything else," no follow-up question tacked on.',
   balanced:

@@ -678,6 +678,8 @@ async function environment(): Promise<Record<string, unknown>> {
 async function main(): Promise<void> {
   await startBench();
   setHouseholdSettingValue("chat.model_id", process.env.MAIPAI_REPLAY_MODEL_ID ?? "qwen3-8b-instruct-q4-k-m");
+  // COMPANION-PROMPT-01: MAIPAI_AB_COMPANION_PROMPT=1 turns the generated companion prompt on for the run (it is off by default); unset measures the old prefix.
+  if (process.env.MAIPAI_AB_COMPANION_PROMPT === "1") setHouseholdSettingValue("chat.companion_prompt", true);
   // COMPANION-PROMPT-01: MAIPAI_AB_PERSONA names a bundled companion the owner takes for this run, so the spoken arm measures that companion's prompt.
   if (process.env.MAIPAI_AB_PERSONA) {
     const { setPersonDefaultCompanion } = await import("@/lib/companionDefault");
