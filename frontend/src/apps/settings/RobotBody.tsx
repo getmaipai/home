@@ -56,6 +56,11 @@ export function didPutDownCountIncrease(previous: number | undefined, next: numb
   return previous !== undefined && next !== undefined && next > previous;
 }
 
+/** The address to link to for a robot's own server dashboard, or null unless it is a plain http or https one: a link is never built from anything else. Callers show the link to an owner or admin only. */
+export function safeDashboardHref(url: string | undefined): string | null {
+  return url && /^https?:\/\//i.test(url) ? url : null;
+}
+
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4">
@@ -227,6 +232,13 @@ export function RobotBody({
             <Row label={i18n._({ id: "Body software", message: "Body software" })}>{state.daemon_version ?? i18n._({ id: "Unknown", message: "Unknown" })}</Row>
           </dl>
         )}
+        {admin && safeDashboardHref(device.dashboard_url) ? (
+          <div className="mt-4">
+            <Button variant="outline" asChild>
+              <a href={safeDashboardHref(device.dashboard_url)!} target="_blank" rel="noopener noreferrer">{i18n._({ id: "Open dashboard", message: "Open dashboard" })}</a>
+            </Button>
+          </div>
+        ) : null}
         {rebootOffer.length > 0 ? (
           <div className="mt-4 flex flex-col gap-2" data-testid="motor-reboot-offer">
             <p className="text-base font-medium">{i18n._({ id: "Restart {name}'s {join} {value}?", message: "Restart {name}'s {join} {value}?", values: { name: device.name, join: rebootOffer.join(", "), value: rebootOffer.length === 1 ? i18n._({ id: "motor", message: "motor" }) : i18n._({ id: "motors", message: "motors" }) } })}</p>

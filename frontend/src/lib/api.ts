@@ -463,6 +463,8 @@ export interface DeviceInfo {
   online?: boolean;
   createdAt: string;
   ipAddress?: string;
+  /** Owner or admin only, and only when set: the device's own server dashboard, an http or https address the hub has checked. */
+  dashboard_url?: string;
   /** The household robots route: who the robot belongs to, shown to everyone like a pet's owner. */
   ownerName?: string;
   ownerId?: string;
@@ -1589,7 +1591,7 @@ export const api = {
     request<{ success: true }>(`/api/devices/${encodeURIComponent(id)}/offline-scope`, { method: "PATCH", body: JSON.stringify({ offline_scope }) }),
   revokeDevice: (id: string) =>
     request<{ success: true }>(`/api/devices/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  updateDevice: (id: string, input: { name?: string; area?: string | null }) =>
+  updateDevice: (id: string, input: { name?: string; area?: string | null; dashboard_url?: string | null }) =>
     request<DeviceInfo>(`/api/devices/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) }),
   // ROBOT-DEVICE-01: "Add a robot" - discover a unit on the LAN, then
   // approve the code it spoke through Quick Connect's own existing

@@ -7,6 +7,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { db, sqlite } from "@/db";
 import { devices, deviceTokens, sessions } from "@/db/schema";
+import { parseDashboardUrl } from "@/lib/dashboardUrl";
 import { newDeviceId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { deleteReceivedBackupsForDevice } from "@/lib/receivedBackups";
@@ -20,6 +21,7 @@ export interface Device {
   kind: DeviceKind;
   name: string;
   area: string | null;
+  dashboardUrl: string | null;
   capabilities: string[];
   offlineScope: string[];
   personId: string;
@@ -37,6 +39,7 @@ function toDevice(row: typeof devices.$inferSelect): Device {
     kind: row.kind as DeviceKind,
     name: row.name,
     area: row.area,
+    dashboardUrl: row.dashboardUrl,
     capabilities: JSON.parse(row.capabilities) as string[],
     offlineScope: parseOfflineScope(row.offlineScope),
     personId: row.personId,
@@ -61,6 +64,7 @@ export function createDevice(kind: DeviceKind, name: string, personId: string, c
     kind,
     name: kind === "robot" ? availableRobotName(cleanName) : cleanName,
     area: null,
+    dashboardUrl: null,
     capabilities: JSON.stringify(capabilities),
     personId,
     offlineScope: "[]",
@@ -114,7 +118,7 @@ export type UpdateDeviceResult =
   | { ok: false; reason: "not_found" }
   | { ok: false; reason: "robot_name_taken"; existingName: string };
 
-export function updateDevice(id: string, input: { name?: string; area?: string | null }): UpdateDeviceResult {
+export function updateDevice(id: string, input: { name?: string; area?: string | null; dashboardUrl?: string | null }): UpdateDeviceResult {
   const current = getDeviceById(id);
   if (!current) return { ok: false, reason: "not_found" };
   if (input.name !== undefined && current.kind === "robot") {
@@ -124,6 +128,7 @@ export function updateDevice(id: string, input: { name?: string; area?: string |
   const changes: Partial<typeof devices.$inferInsert> = { updatedAt: new Date().toISOString(), hlc: nextHlc() };
   if (input.name !== undefined) changes.name = input.name.trim().slice(0, 60);
   if (input.area !== undefined) changes.area = input.area;
+  if (input.dashboardUrl !== undefined) changes.dashboardUrl = input.dashboardUrl === null ? null : parseDashboardUrl(input.dashboardUrl);
   db.update(devices).set(changes).where(eq(devices.id, id)).run();
   const device = getDeviceById(id);
   return device ? { ok: true, device } : { ok: false, reason: "not_found" };

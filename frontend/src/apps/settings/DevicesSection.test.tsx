@@ -220,6 +220,27 @@ describe("DevicesSection", () => {
       await waitFor(() => expect(calls).toContainEqual({ name: "Riff Two", area: null }));
     } finally { restore(); }
   });
+  const adminRole = "admin";
+  test("the robot detail Overview offers Open dashboard to an admin only when an address is set", async () => {
+    const restore = settingsFetch(false, [], undefined, { robot: { dashboard_url: "http://192.0.2.10:8650/" } });
+    try {
+      const view = renderWithQueryClient(<MemoryRouter><HouseholdRobotsSection detailId="robot-1" tab="overview" role={adminRole} /></MemoryRouter>);
+      expect(await view.findByRole("link", { name: "Open dashboard" })).toHaveAttribute("href", "http://192.0.2.10:8650/");
+    } finally { restore(); }
+  });
+  test("saving a dashboard address calls the device PATCH route, and an empty box clears it", async () => {
+    const calls: unknown[] = [];
+    const restore = settingsFetch(false, calls);
+    try {
+      const view = renderDetail("access");
+      fireEvent.change(await view.findByLabelText("Dashboard address"), { target: { value: " http://192.0.2.10:8650/ " } });
+      fireEvent.click(view.getByRole("button", { name: "Save dashboard address" }));
+      await waitFor(() => expect(calls).toContainEqual({ dashboard_url: "http://192.0.2.10:8650/" }));
+      fireEvent.change(view.getByLabelText("Dashboard address"), { target: { value: "" } });
+      fireEvent.click(view.getByRole("button", { name: "Save dashboard address" }));
+      await waitFor(() => expect(calls).toContainEqual({ dashboard_url: null }));
+    } finally { restore(); }
+  });
   test("shows the robot's controls and companion, and points to the Home location when none is set (ROBOT-COMPANION-01)", async () => {
     const restore = settingsFetch(false, [], undefined, { homeSet: false });
     try {

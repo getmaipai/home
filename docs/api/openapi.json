@@ -48229,6 +48229,9 @@
                       "ipAddress": {
                         "type": "string"
                       },
+                      "dashboard_url": {
+                        "type": "string"
+                      },
                       "ownerName": {
                         "type": "string"
                       },
@@ -48535,6 +48538,9 @@
                         "type": "string"
                       },
                       "ipAddress": {
+                        "type": "string"
+                      },
+                      "dashboard_url": {
                         "type": "string"
                       },
                       "ownerName": {
@@ -50333,6 +50339,11 @@
                     "nullable": true,
                     "minLength": 1,
                     "maxLength": 60
+                  },
+                  "dashboard_url": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 200
                   }
                 }
               }
@@ -50379,6 +50390,9 @@
                       "type": "string"
                     },
                     "ipAddress": {
+                      "type": "string"
+                    },
+                    "dashboard_url": {
                       "type": "string"
                     },
                     "ownerName": {

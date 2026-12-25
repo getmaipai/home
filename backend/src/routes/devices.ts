@@ -56,6 +56,7 @@ import { getRobotCheckin, recordRobotCheckin, type RobotCheckin } from "@/lib/ro
 import { noteRobotCheckinStatus, noteRobotPulse, noteRobotStateFrame } from "@/lib/robotStatusHistory";
 import { apiError } from "@/lib/apiErrorCopy";
 import { isOwnerOrAdmin } from "@/lib/access";
+import { DASHBOARD_URL_MAX, parseDashboardUrl } from "@/lib/dashboardUrl";
 import { attentionFor, noteRobotSpoke } from "@/lib/attentiveListening";
 import { raiseNotice, resolveNotice, dispatchRobotNoticesInBackground } from "@/lib/robotNoticeQueue";
 import { noteRobotPower } from "@/lib/robotNoticeBattery";
@@ -93,6 +94,8 @@ const DeviceSchema = z.object({
   online: z.boolean().optional(),
   createdAt: z.string(),
   ipAddress: z.string().optional(),
+  /** Owner or admin only, and only when set: the device's own server dashboard (http or https). */
+  dashboard_url: z.string().optional(),
   // ROBOT-ADMIN-PLACE-01: a robot is a household member like a pet; everyone sees who owns it.
   ownerName: z.string().optional(),
   ownerId: z.string().optional(),
@@ -143,7 +146,7 @@ devicesRoutes.openapi(listRoute, (c) => {
   const { kind } = c.req.valid("query");
   const devices = listDevicesForPerson(actor.id).filter((device) => kind === undefined || device.kind === kind);
   return c.json(
-    devices.map((d) => ({ id: d.id, kind: d.kind, name: d.name, area: d.area, lastSeenAt: d.lastSeenAt, ...(d.kind === "robot" ? { online: getRobotCheckin(d.id)?.online ?? false } : {}), createdAt: d.createdAt, ...(d.kind === "robot" && isOwnerOrAdmin(actor) && getRobotSocketAddress(d.id) ? { ipAddress: getRobotSocketAddress(d.id)! } : {}), capabilities: d.capabilities, offlineScope: d.offlineScope as Array<"media.offline" | "offline.records">, listening: listeningFor(d), state: d.kind === "robot" ? stateForViewer(getDeviceState(d.id), actor) : null })),
+    devices.map((d) => ({ id: d.id, kind: d.kind, name: d.name, area: d.area, lastSeenAt: d.lastSeenAt, ...(d.kind === "robot" ? { online: getRobotCheckin(d.id)?.online ?? false } : {}), createdAt: d.createdAt, ...(d.kind === "robot" && isOwnerOrAdmin(actor) && getRobotSocketAddress(d.id) ? { ipAddress: getRobotSocketAddress(d.id)! } : {}), ...(isOwnerOrAdmin(actor) && d.dashboardUrl ? { dashboard_url: d.dashboardUrl } : {}), capabilities: d.capabilities, offlineScope: d.offlineScope as Array<"media.offline" | "offline.records">, listening: listeningFor(d), state: d.kind === "robot" ? stateForViewer(getDeviceState(d.id), actor) : null })),
     200,
   );
 });
@@ -175,7 +178,7 @@ devicesRoutes.openapi(listRobotsRoute, (c) => {
       const speaking = { voice_id: spoken.voice_id, source: spoken.source, ...(spoken.source === "companion" && spoken.companion_id ? { companion_name: getHouseholdCompanion(spoken.companion_id)?.companion?.display_name ?? spoken.companion_id } : {}) };
       const faceColor = getDeviceSettingValue(d.id, "robot.face.color");
       const night = getDeviceSettingValue(d.id, "robot.night.mode");
-      return { id: d.id, kind: d.kind, name: d.name, area: d.area, lastSeenAt: d.lastSeenAt, ...(d.kind === "robot" ? { online: getRobotCheckin(d.id)?.online ?? false } : {}), createdAt: d.createdAt, ...(admin && getRobotSocketAddress(d.id) ? { ipAddress: getRobotSocketAddress(d.id)! } : {}), ...(ownerNames.has(d.personId) ? { ownerName: ownerNames.get(d.personId)!, ownerId: d.personId } : {}), capabilities: d.capabilities, offlineScope: d.offlineScope as Array<"media.offline" | "offline.records">, listening: listeningFor(d), state: stateForViewer(getDeviceState(d.id), viewer), ...(companionUsable ? { companion_id: companionUsable.id, companion_name: companionUsable.name, ...(typeof faceColor === "string" ? { face_color: faceColor } : {}), ...(typeof night === "boolean" ? { night } : {}), speaking } : {}) };
+      return { id: d.id, kind: d.kind, name: d.name, area: d.area, lastSeenAt: d.lastSeenAt, ...(d.kind === "robot" ? { online: getRobotCheckin(d.id)?.online ?? false } : {}), createdAt: d.createdAt, ...(admin && getRobotSocketAddress(d.id) ? { ipAddress: getRobotSocketAddress(d.id)! } : {}), ...(admin && d.dashboardUrl ? { dashboard_url: d.dashboardUrl } : {}), ...(ownerNames.has(d.personId) ? { ownerName: ownerNames.get(d.personId)!, ownerId: d.personId } : {}), capabilities: d.capabilities, offlineScope: d.offlineScope as Array<"media.offline" | "offline.records">, listening: listeningFor(d), state: stateForViewer(getDeviceState(d.id), viewer), ...(companionUsable ? { companion_id: companionUsable.id, companion_name: companionUsable.name, ...(typeof faceColor === "string" ? { face_color: faceColor } : {}), ...(typeof night === "boolean" ? { night } : {}), speaking } : {}) };
     }),
     200,
   );
@@ -348,6 +351,9 @@ devicesRoutes.openapi(robotCheckinRoute, (c) => {
   // body.device_id is the unit's MAC; the signed-in robot session decides which device this report belongs to.
   recordRobotCheckin(device.id, body, device.personId);
   noteRobotCheckinStatus(device.id, body);
+  // A robot may report where its own server dashboard is; only a valid http or https address is kept.
+  const reportedDashboard = parseDashboardUrl((c.req.valid("json") as Record<string, unknown>).dashboard_url);
+  if (reportedDashboard && reportedDashboard !== device.dashboardUrl) updateDevice(device.id, { dashboardUrl: reportedDashboard });
   // MOOD-01: a body that reports through its check-in sends its care mood here; reporting one is how it says it has one.
   if (recordRobotMood(device.id, (c.req.valid("json") as Record<string, unknown>).mood)) addDeviceCapability(device.id, "care_mood");
   ensureBoardClips(device.id);
@@ -406,7 +412,8 @@ devicesRoutes.openapi(selfTestRoute, async (c) => {
 const PatchDeviceSchema = z.object({
   name: z.string().trim().min(1, "A name is 1 to 60 characters.").max(60, "A name is 1 to 60 characters.").optional(),
   area: z.string().trim().min(1, "An area is 1 to 60 characters.").max(60, "An area is 1 to 60 characters.").nullable().optional(),
-}).refine((body) => body.name !== undefined || body.area !== undefined, { message: "Provide a name or area." });
+  dashboard_url: z.string().trim().max(DASHBOARD_URL_MAX, "A dashboard address is at most 200 characters.").refine((value) => parseDashboardUrl(value) !== null, "A dashboard address starts with http:// or https://.").nullable().optional(),
+}).refine((body) => body.name !== undefined || body.area !== undefined || body.dashboard_url !== undefined, { message: "Provide a name, area or dashboard address." });
 const patchDeviceRoute = createRoute({
   method: "patch",
   path: "/{id}",
@@ -424,11 +431,11 @@ devicesRoutes.openapi(patchDeviceRoute, (c) => {
   const raw = c.req.valid("json");
   const existing = getDeviceById(id);
   if (!existing) return c.json({ error: "No such device" }, 404);
-  const result = updateDevice(id, raw);
+  const result = updateDevice(id, { name: raw.name, area: raw.area, dashboardUrl: raw.dashboard_url });
   if (!result.ok && result.reason === "robot_name_taken") return c.json({ error: `Another robot is already called ${result.existingName}. Pick a different name.` }, 409);
   if (!result.ok) return c.json({ error: "No such device" }, 404);
   const updated = result.device;
-  return c.json({ id: updated.id, kind: updated.kind, name: updated.name, area: updated.area, lastSeenAt: updated.lastSeenAt, createdAt: updated.createdAt, capabilities: updated.capabilities, offlineScope: updated.offlineScope as Array<"media.offline" | "offline.records">, state: updated.kind === "robot" ? stateForViewer(getDeviceState(id), c.get("person")) : null }, 200);
+  return c.json({ id: updated.id, kind: updated.kind, name: updated.name, area: updated.area, ...(updated.dashboardUrl ? { dashboard_url: updated.dashboardUrl } : {}), lastSeenAt: updated.lastSeenAt, createdAt: updated.createdAt, capabilities: updated.capabilities, offlineScope: updated.offlineScope as Array<"media.offline" | "offline.records">, state: updated.kind === "robot" ? stateForViewer(getDeviceState(id), c.get("person")) : null }, 200);
 });
 
 // ROBOT-COMPANION-01: what the robot page needs to draw the Controls and Companion choices. Admin only. The list holds only the

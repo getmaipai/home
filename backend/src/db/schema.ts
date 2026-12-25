@@ -1633,6 +1633,8 @@ export const devices = sqliteTable("devices", {
   kind: text("kind").notNull(), // "robot" | "pod" | "tv" | "phone" | "desktop" | "browser"
   name: text("name").notNull(),
   area: text("area"),
+  // Optional http/https address of the device's own server dashboard (lib/dashboardUrl.ts validates every write). Home-local: not in the spec device record.
+  dashboardUrl: text("dashboard_url"),
   capabilities: text("capabilities").notNull().default("[]"), // JSON string[]
   personId: text("person_id")
     .notNull()

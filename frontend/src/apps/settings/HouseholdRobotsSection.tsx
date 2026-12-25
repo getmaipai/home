@@ -19,6 +19,7 @@ import { SettingsRenderer } from "@/shell/pages/settings/SettingsRenderer";
 import { api, isOwnerOrAdminRole, type DeviceInfo } from "@/lib/api";
 import { StackChanInstallDialog } from "@/apps/settings/StackChanInstallDialog";
 import { RobotSelfTests } from "@/apps/settings/RobotSelfTests";
+import { safeDashboardHref } from "@/apps/settings/RobotBody";
 import { RobotActions } from "@/apps/settings/RobotActions";
 import { RobotWifi } from "@/apps/settings/RobotWifi";
 import { RobotStatusHistory } from "@/apps/settings/RobotStatusHistory";
@@ -111,11 +112,17 @@ export function HouseholdRobotsSection({ detailId, tab, role }: { detailId?: str
   );
 }
 
+/** An example address in the dashboard box (a documentation address, not a real one). */
+const DASHBOARD_PLACEHOLDER = "http://192.0.2.10:8650/";
+
 function RobotDetail({ device, tab, role, onClose }: { device: DeviceInfo; tab?: string; role?: string; onClose: () => void }) {
   useTabItem(device.name);
   const queryClient = useQueryClient();
   const [name, setName] = useState(device.name);
   const [area, setArea] = useState(device.area ?? "");
+  const [dashboard, setDashboard] = useState(device.dashboard_url ?? "");
+  const [dashboardBusy, setDashboardBusy] = useState(false);
+  const [dashboardError, setDashboardError] = useState<string | null>(null);
   const [saveBusy, setSaveBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -149,6 +156,13 @@ function RobotDetail({ device, tab, role, onClose }: { device: DeviceInfo; tab?:
     catch (error) { setSaveError(errorLine(error, i18n._({ id: "Could not save this robot. Check the connection and try again.", message: "Could not save this robot. Check the connection and try again." }))); }
     finally { setSaveBusy(false); }
   }
+  async function saveDashboard(): Promise<void> {
+    setDashboardBusy(true);
+    setDashboardError(null);
+    try { await api.updateDevice(device.id, { dashboard_url: dashboard.trim() || null }); refreshAll(); }
+    catch (error) { setDashboardError(errorLine(error, i18n._({ id: "Could not save the dashboard address. Check that it starts with http:// or https:// and try again.", message: "Could not save the dashboard address. Check that it starts with http:// or https:// and try again." }))); }
+    finally { setDashboardBusy(false); }
+  }
   async function endLifecycle(): Promise<void> {
     setLifecycleBusy(true);
     setLifecycleError(null);
@@ -176,6 +190,7 @@ function RobotDetail({ device, tab, role, onClose }: { device: DeviceInfo; tab?:
         {lifecycleError ? <Alert variant="destructive"><AlertDescription>{lifecycleError}</AlertDescription></Alert> : null}
         {activeTab === "overview" ? <>
         <p className="text-base"><Badge variant="secondary">{softwareQuery.data?.checkin?.online ? i18n._({ id: "Online", message: "Online" }) : device.lastSeenAt ? i18n._({ id: "Offline", message: "Offline" }) : statusText(device)}</Badge>{softwareQuery.data?.checkin ? <>{" "}{softwareQuery.data.checkin.ip ? i18n._({ id: "Last seen {format} · IP address {ip}", message: "Last seen {format} · IP address {ip}", values: { format: formatDate(softwareQuery.data.checkin.lastSeen, { dateStyle: "medium", timeStyle: "short" }), ip: softwareQuery.data.checkin.ip } }) : i18n._({ id: "Last seen {format}", message: "Last seen {format}", values: { format: formatDate(softwareQuery.data.checkin.lastSeen, { dateStyle: "medium", timeStyle: "short" }) } })}</> : device.lastSeenAt ? <>{" "}{i18n._({ id: "Last seen {format}", message: "Last seen {format}", values: { format: formatDate(device.lastSeenAt, { dateStyle: "medium", timeStyle: "short" }) } })}</> : null}</p>
+        {role && isOwnerOrAdminRole(role) && safeDashboardHref(device.dashboard_url) ? <div><Button variant="outline" asChild><a href={safeDashboardHref(device.dashboard_url)!} target="_blank" rel="noopener noreferrer">{i18n._({ id: "Open dashboard", message: "Open dashboard" })}</a></Button></div> : null}
         <RobotSelfTests device={device} />
         <RobotActions device={device} />
         {role && isOwnerOrAdminRole(role) ? <RobotToldToday deviceId={device.id} /> : null}
@@ -223,6 +238,7 @@ function RobotDetail({ device, tab, role, onClose }: { device: DeviceInfo; tab?:
         </> : null}
         {activeTab === "access" ? <>
         <Section heading={i18n._({ id: "Access", message: "Access" })}><div className="flex flex-col gap-3"><Label htmlFor={`robot-name-${device.id}`}>{i18n._({ id: "Name", message: "Name" })}</Label><Input id={`robot-name-${device.id}`} value={name} maxLength={60} aria-invalid={saveError !== null} onChange={(event) => setName(event.target.value)} /><FieldError errors={saveError ? [{ message: saveError }] : []} /><Label htmlFor={`robot-area-${device.id}`}>{i18n._({ id: "Area", message: "Area" })}</Label><Input id={`robot-area-${device.id}`} value={area} maxLength={60} onChange={(event) => setArea(event.target.value)} /><Button disabled={saveBusy || !name.trim()} onClick={() => void saveIdentity()}>{saveBusy ? i18n._({ id: "Saving…", message: "Saving…" }) : i18n._({ id: "Save name and area", message: "Save name and area" })}</Button></div></Section>
+        <Section heading={i18n._({ id: "Dashboard", message: "Dashboard" })}><div className="flex flex-col gap-3"><Label htmlFor={`robot-dashboard-${device.id}`}>{i18n._({ id: "Dashboard address", message: "Dashboard address" })}</Label><Input id={`robot-dashboard-${device.id}`} type="url" inputMode="url" value={dashboard} maxLength={200} placeholder={DASHBOARD_PLACEHOLDER} aria-invalid={dashboardError !== null} onChange={(event) => setDashboard(event.target.value)} /><FieldError errors={dashboardError ? [{ message: dashboardError }] : []} /><Button disabled={dashboardBusy} onClick={() => void saveDashboard()}>{dashboardBusy ? i18n._({ id: "Saving…", message: "Saving…" }) : i18n._({ id: "Save dashboard address", message: "Save dashboard address" })}</Button></div></Section>
         <Section heading={i18n._({ id: "Remove", message: "Remove" })}>{confirming ? <DestructiveConfirm message={installing ? i18n._({ id: "Cancel the install and forget {name}?", message: "Cancel the install and forget {name}?", values: { name: device.name } }) : i18n._({ id: "Forget {name}?", message: "Forget {name}?", values: { name: device.name } })} detail={installing ? i18n._({ id: "This revokes its enrollment code and deletes its saved firmware backup.", message: "This revokes its enrollment code and deletes its saved firmware backup." }) : i18n._({ id: "It will need to be paired again. This also deletes the robot's memories and its saved firmware backup.", message: "It will need to be paired again. This also deletes the robot's memories and its saved firmware backup." })} confirmLabel={installing ? i18n._({ id: "Yes, cancel install", message: "Yes, cancel install" }) : i18n._({ id: "Yes, forget it", message: "Yes, forget it" })} busyLabel={i18n._({ id: "Working…", message: "Working…" })} busy={lifecycleBusy} cancelLabel={installing ? i18n._({ id: "Keep installing", message: "Keep installing" }) : i18n._({ id: "Keep it", message: "Keep it" })} onConfirm={() => void endLifecycle()} onCancel={() => setConfirming(false)} /> : <ItemGroup variant="card"><Item size="setting"><ItemContent><ItemTitle>{installing ? i18n._({ id: "Cancel install", message: "Cancel install" }) : i18n._({ id: "Forget this robot", message: "Forget this robot" })}</ItemTitle><ItemDescription>{installing ? i18n._({ id: "Stop this robot's installation.", message: "Stop this robot's installation." }) : i18n._({ id: "Remove this robot from the household.", message: "Remove this robot from the household." })}</ItemDescription></ItemContent><Button size="lg" variant="destructive" onClick={() => setConfirming(true)}>{installing ? i18n._({ id: "Cancel install", message: "Cancel install" }) : i18n._({ id: "Forget this robot", message: "Forget this robot" })}</Button></Item></ItemGroup>}</Section>
         </> : null}
       </div>

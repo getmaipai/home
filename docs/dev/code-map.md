@@ -298,7 +298,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/PronunciationsEditor.tsx` | PronunciationsEditor |
 | `frontend/src/apps/settings/ReferenceLibrarySettings.tsx` | referenceDownload, ReferenceLibrarySettings |
 | `frontend/src/apps/settings/RobotActions.tsx` | robotHasDance, RobotActions |
-| `frontend/src/apps/settings/RobotBody.tsx` | bodyHealthText, didPutDownCountIncrease, RobotBody |
+| `frontend/src/apps/settings/RobotBody.tsx` | bodyHealthText, didPutDownCountIncrease, safeDashboardHref, RobotBody |
 | `frontend/src/apps/settings/RobotCards.tsx` | fetchFamilyBots, familyBotsQueryKey, RobotCards |
 | `frontend/src/apps/settings/RobotCompanionChoices.tsx` | RobotCompanionChoices |
 | `frontend/src/apps/settings/RobotPasswordSection.tsx` | RobotPasswordRow, RobotPasswordSection |
@@ -954,6 +954,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/creations/writers.ts` | __setWriterFaultForTests, safely, generationBlock, recordPictureCreation, recordEditedPicture, recordClipCreation |
 | `backend/src/lib/credentialLockout.ts` | LOCKOUT_THRESHOLD, PROFILE_SIGNIN_LOCKOUT_THRESHOLD, checkSigninAddress, failSigninAddress, resetSigninAddress, __resetSigninAddressForTests |
 | `backend/src/lib/dashboard.ts` | getDashboard |
+| `backend/src/lib/dashboardUrl.ts` | DASHBOARD_URL_MAX, parseDashboardUrl |
 | `backend/src/lib/dataClasses.ts` | DATA_CLASSES, dataClassById |
 | `backend/src/lib/dataLocation.ts` | describeFolder |
 | `backend/src/lib/dataModes.ts` | closeDataToOtherAccounts |
