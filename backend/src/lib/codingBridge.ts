@@ -118,7 +118,7 @@ export function pendingRequestsFor(personId: string, sessionId: string): { reque
   return [...pending.values()].filter((p) => p.personId === personId && p.sessionId === sessionId).map((p) => ({ request_id: p.requestId, effect: p.effect }));
 }
 
-function settleRequest(p: Pending, answer: PermissionAnswer): void {
+function settleRequest(p: Pending, answer: PermissionAnswer, scope: "once" | "session" = "once"): void {
   pending.delete(p.requestId);
   const status = answer === "allow" ? "allowed" : "denied";
   // The turn keeps one live parts array, so the settled card is written back into it: a later settle in the same turn sees it.
@@ -128,7 +128,7 @@ function settleRequest(p: Pending, answer: PermissionAnswer): void {
     if (card.type === "approval") p.parts[at] = { ...card, status };
   }
   replaceCodingMessageParts(p.personId, p.messageId, p.parts.map((part) => (part.type === "approval" && part.request_id === p.requestId ? { ...part, status } : part)));
-  recordCodingEvent({ sessionId: p.sessionId, personId: p.personId, kind: "approval", detail: { what: p.effect, answer } });
+  recordCodingEvent({ sessionId: p.sessionId, personId: p.personId, kind: "approval", detail: { what: p.effect, answer, scope, ...(detailOf(p.detail) ? { target: detailOf(p.detail) } : {}) } });
   if (p.effect === "host_new" && p.detail?.host) recordCodingEvent({ sessionId: p.sessionId, personId: p.personId, kind: answer === "allow" ? "host_allowed" : "host_blocked", detail: { host: p.detail.host } });
   if (getSessionRow(p.personId, p.sessionId)?.state === "needs_you" && ![...pending.values()].some((other) => other.sessionId === p.sessionId)) updateSession(p.sessionId, { state: "working" });
   appendLogLine(`coding request_${status} request=${p.requestId} session=${p.sessionId} effect=${p.effect}`);
@@ -140,9 +140,10 @@ export function answerHostRequest(person: PersonRow, sessionId: string, requestI
   requireCodingAccess(person);
   const p = pending.get(requestId);
   if (!p || p.sessionId !== sessionId || p.personId !== person.id) throw new CodingSessionError("not_found", "That request is no longer waiting. It may have been answered or the session stopped.");
-  settleRequest(p, answer);
   const detail = detailOf(p.detail);
-  if (answer === "allow" && scope === "session" && !p.once && SESSION_SCOPED.includes(p.effect) && detail) {
+  const kept = answer === "allow" && scope === "session" && !p.once && SESSION_SCOPED.includes(p.effect) && !!detail;
+  settleRequest(p, answer, kept ? "session" : "once");
+  if (kept && detail) {
     const key = allowanceKey(p.effect, detail);
     const mine = allowances.get(sessionId) ?? new Map<string, SessionAllowance>();
     // The same command allowed twice keeps the id it already has, so the sheet lists it once.
@@ -165,13 +166,14 @@ export function listAllowances(sessionId: string): SessionAllowance[] {
 }
 
 /** W3-G: take one allowance back. True when it stood; the same ask shows a card again afterwards. */
-export function removeAllowance(sessionId: string, id: string): boolean {
+export function removeAllowance(sessionId: string, id: string, personId?: string): boolean {
   const mine = allowances.get(sessionId);
   if (!mine) return false;
   const at = [...mine.entries()].find(([, allowance]) => allowance.id === id);
   if (!at) return false;
   mine.delete(at[0]);
   if (mine.size === 0) allowances.delete(sessionId);
+  if (personId) recordCodingEvent({ sessionId, personId, kind: "approval", detail: { what: at[1].effect, answer: "revoked", scope: "session", target: at[1].detail } });
   appendLogLine(`coding allowance_removed session=${sessionId} allowance=${id}`);
   return true;
 }

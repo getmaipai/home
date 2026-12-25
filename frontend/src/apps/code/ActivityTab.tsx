@@ -20,7 +20,14 @@ export function eventWords(event: CodeEvent): string {
   switch (event.kind) {
     case "command": return i18n._({ id: "Ran {command}", message: "Ran {command}", values: { command: text(d.command) } });
     case "file_write": return i18n._({ id: "Wrote {path}", message: "Wrote {path}", values: { path: text(d.path) } });
-    case "approval": return i18n._({ id: "You answered a request", message: "You answered a request" });
+    case "approval": {
+      const target = text(d.target);
+      if (target && d.answer === "revoked") return i18n._({ id: "Took back the allowance for {target}", message: "Took back the allowance for {target}", values: { target } });
+      if (target && d.answer === "deny") return i18n._({ id: "Said no to {target}", message: "Said no to {target}", values: { target } });
+      if (target && d.answer === "allow" && d.scope === "session") return i18n._({ id: "Allowed {target} for this session", message: "Allowed {target} for this session", values: { target } });
+      if (target && d.answer === "allow") return i18n._({ id: "Allowed {target} once", message: "Allowed {target} once", values: { target } });
+      return i18n._({ id: "You answered a request", message: "You answered a request" });
+    }
     case "stopped": return i18n._({ id: "The run stopped", message: "The run stopped" });
     case "checkpoint_restored": return i18n._({ id: "You went back to a checkpoint", message: "You went back to a checkpoint" });
     case "host_allowed": return i18n._({ id: "Allowed the site {host}", message: "Allowed the site {host}", values: { host: text(d.host) } });

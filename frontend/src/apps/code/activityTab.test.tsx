@@ -2,7 +2,7 @@
 import { afterAll, afterEach, expect, spyOn, test } from "bun:test";
 import { cleanup, fireEvent, within } from "@testing-library/react";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
-import { ActivityTab } from "./ActivityTab";
+import { ActivityTab, eventWords } from "./ActivityTab";
 import { codeApi, type CodeSession } from "./codeApi";
 
 const kinds = [["command", { command: "ls" }], ["file_write", { path: "a.txt" }], ["approval", { what: "question" }], ["host_blocked", { host: "example.com" }], ["push", { branch: "code/x" }]] as const;
@@ -36,4 +36,13 @@ test("a person steps through the record one entry at a time", async () => {
   expect(view.container.textContent).toContain("Ran ls");
   fireEvent.click(at.getByRole("button", { name: "Show all" }));
   expect(view.container.textContent).toContain("Pushed the branch code/x");
+});
+
+test("a permission grant reads as what was allowed and for how long, a refusal and a taken-back allowance read plainly", () => {
+  const line = (detail: Record<string, unknown>) => eventWords({ id: "cev-x", at: "2026-12-16T10:00:00Z", kind: "approval", detail });
+  expect(line({ what: "command", answer: "allow", scope: "session", target: "make lint" })).toBe("Allowed make lint for this session");
+  expect(line({ what: "file_write", answer: "allow", scope: "once", target: "src/a.ts" })).toBe("Allowed src/a.ts once");
+  expect(line({ what: "file_write", answer: "deny", scope: "once", target: "src/a.ts" })).toBe("Said no to src/a.ts");
+  expect(line({ what: "command", answer: "revoked", scope: "session", target: "make lint" })).toBe("Took back the allowance for make lint");
+  expect(line({ what: "question" })).toBe("You answered a request");
 });

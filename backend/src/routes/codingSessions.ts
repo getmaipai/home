@@ -485,7 +485,7 @@ codingSessionsRoutes.openapi(removeAllowanceR, (c) => {
   const person = c.get("person"); const p = c.req.valid("param");
   const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
   if (!getCodingSession(person, p.id)) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
-  return removeAllowance(p.id, p.allowance) ? c.json({ ok: true as const }, 200) : c.json({ error: "That allowance is not on the list any more. Open the sheet again to see what stands." }, 404);
+  return removeAllowance(p.id, p.allowance, person.id) ? c.json({ ok: true as const }, 200) : c.json({ error: "That allowance is not on the list any more. Open the sheet again to see what stands." }, 404);
 });
 
 const answerR = createRoute({

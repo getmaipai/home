@@ -1107,7 +1107,7 @@ msgid "{n} min"
 msgstr "{n} min"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:75
+#: src/apps/code/ActivityTab.tsx:82
 msgid "{n} of {total}"
 msgstr "{n} de {total}"
 
@@ -4243,6 +4243,16 @@ msgid "Allowed"
 msgstr "Permitido"
 
 #. js-lingui-explicit-id
+#: src/apps/code/ActivityTab.tsx:27
+msgid "Allowed {target} for this session"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/ActivityTab.tsx:28
+msgid "Allowed {target} once"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/FeatureAccess.tsx:96
 msgid "Allowed by role"
 msgstr ""
@@ -4254,7 +4264,7 @@ msgid "Allowed for this session"
 msgstr "Permitido en esta sesión"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:26
+#: src/apps/code/ActivityTab.tsx:33
 msgid "Allowed the site {host}"
 msgstr "Permitiste el sitio {host}"
 
@@ -5992,7 +6002,7 @@ msgid "setting.search.blocklists.teen.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:27
+#: src/apps/code/ActivityTab.tsx:34
 msgid "Blocked the site {host}"
 msgstr "Bloqueaste el sitio {host}"
 
@@ -6290,7 +6300,7 @@ msgid "Bring it to life"
 msgstr "Dale vida"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:31
+#: src/apps/code/ActivityTab.tsx:38
 msgid "Brought in a folder from the hub"
 msgstr "Se trajo una carpeta del hub"
 
@@ -11013,7 +11023,7 @@ msgid "Could not read the project note. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:44
+#: src/apps/code/ActivityTab.tsx:51
 msgid "Could not read the session record. Try again."
 msgstr "No se pudo leer el registro de la sesión. Inténtalo de nuevo."
 
@@ -13078,7 +13088,7 @@ msgid "Dictionaries"
 msgstr "Diccionarios"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:32
+#: src/apps/code/ActivityTab.tsx:39
 msgid "Did not bring in a folder"
 msgstr "No se trajo una carpeta"
 
@@ -13093,7 +13103,7 @@ msgid "Did not read {where}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:34
+#: src/apps/code/ActivityTab.tsx:41
 msgid "Did not save the changes to the folder"
 msgstr "No se guardaron los cambios en la carpeta"
 
@@ -15876,7 +15886,7 @@ msgid "Found {found} minutes of clean speech."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:28
+#: src/apps/code/ActivityTab.tsx:35
 msgid "Found a secret in {path} and held it back"
 msgstr "Se encontró un secreto en {path} y se retuvo"
 
@@ -22755,7 +22765,7 @@ msgid "Loading the privacy page"
 msgstr "Cargando la página de privacidad"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:44
+#: src/apps/code/ActivityTab.tsx:51
 msgid "Loading the session record"
 msgstr ""
 
@@ -26375,7 +26385,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:61
-#: src/apps/code/ActivityTab.tsx:74
+#: src/apps/code/ActivityTab.tsx:81
 #: src/apps/settings/EngineLinkCredentialSection.tsx:286
 #: src/apps/settings/EngineLinkCredentialSection.tsx:287
 #: src/shell/components/DataTableControls.tsx:34
@@ -29585,7 +29595,7 @@ msgid "OpenCode · same key"
 msgstr "OpenCode · misma clave"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:30
+#: src/apps/code/ActivityTab.tsx:37
 msgid "Opened a pull request"
 msgstr "Se abrió una solicitud de cambios"
 
@@ -31556,7 +31566,7 @@ msgid "Preview. Nothing is downloaded, installed or saved."
 msgstr "Vista previa. No se descarga, instala ni guarda nada."
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:73
+#: src/apps/code/ActivityTab.tsx:80
 #: src/shell/components/DataTableControls.tsx:33
 #: src/shell/pages/RepairsPage.tsx:148
 #: src/shell/pages/useDataTableControls.tsx:118
@@ -31771,7 +31781,7 @@ msgid "Push this branch?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:29
+#: src/apps/code/ActivityTab.tsx:36
 msgid "Pushed the branch {branch}"
 msgstr "Se envió la rama {branch}"
 
@@ -34500,6 +34510,11 @@ msgid "Said at {time}. You asked it to stop telling you about this."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/ActivityTab.tsx:26
+msgid "Said no to {target}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicRemix.tsx:41
 msgid "Same song, new sound. The tune stays, the style changes."
 msgstr ""
@@ -34827,7 +34842,7 @@ msgid "Saved place"
 msgstr "Lugar guardado"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:33
+#: src/apps/code/ActivityTab.tsx:40
 msgid "Saved the changes to the folder"
 msgstr "Se guardaron los cambios en la carpeta"
 
@@ -35929,7 +35944,7 @@ msgid "Session lock timeout, minutes, for {name}"
 msgstr "Tiempo de espera del bloqueo de sesión, en minutos, para {name}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:66
+#: src/apps/code/ActivityTab.tsx:73
 msgid "Session record"
 msgstr "Registro de la sesión"
 
@@ -36641,7 +36656,7 @@ msgid "setting.notifications.browser.enabled.label"
 msgstr "Mostrar alertas en este dispositivo"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:76
+#: src/apps/code/ActivityTab.tsx:83
 msgid "Show all"
 msgstr "Ver todo"
 
@@ -37814,7 +37829,7 @@ msgid "Someone in your home"
 msgstr "Alguien de tu hogar"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:35
+#: src/apps/code/ActivityTab.tsx:42
 msgid "Something else happened"
 msgstr "Pasó otra cosa"
 
@@ -38893,7 +38908,7 @@ msgid "Step {value} of {length}: {STEPS}"
 msgstr "Paso {value} de {length}: {STEPS}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:71
+#: src/apps/code/ActivityTab.tsx:78
 msgid "Step through"
 msgstr "Recorrer"
 
@@ -42209,7 +42224,7 @@ msgid "setting.reason.stricter_robot.admin.line"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:24
+#: src/apps/code/ActivityTab.tsx:31
 msgid "The run stopped"
 msgstr "La ejecución se detuvo"
 
@@ -43748,6 +43763,11 @@ msgid "Too many tries. Wait a minute, then try again."
 msgstr "Demasiados intentos. Espera un minuto y luego inténtalo de nuevo."
 
 #. js-lingui-explicit-id
+#: src/apps/code/ActivityTab.tsx:25
+msgid "Took back the allowance for {target}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AiToolParts.tsx:83
 #: src/shell/pages/MusicWorkspacePage.tsx:157
 #: src/shell/pages/MusicWorkspacePage.tsx:157
@@ -44693,7 +44713,7 @@ msgstr "Entendió la solicitud"
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:124
 #: src/apps/chat/chatThreadListAdapter.ts:292
-#: src/apps/code/ActivityTab.tsx:57
+#: src/apps/code/ActivityTab.tsx:64
 #: src/apps/code/sessionActions.ts:72
 #: src/apps/goals/GoalItem.tsx:48
 #: src/apps/goals/GoalsPage.tsx:30
@@ -46845,7 +46865,7 @@ msgid "What this robot told you today"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:66
+#: src/apps/code/ActivityTab.tsx:73
 msgid "What this session does shows here."
 msgstr "Aquí aparece lo que hace esta sesión."
 
@@ -48254,7 +48274,7 @@ msgid "You answered {summary}"
 msgstr "Respondiste {summary}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:23
+#: src/apps/code/ActivityTab.tsx:29
 msgid "You answered a request"
 msgstr "Respondiste una solicitud"
 
@@ -48501,7 +48521,7 @@ msgid "setting.reason.set_by_guardian.admin.on"
 msgstr "Lo activaste para {person}."
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:25
+#: src/apps/code/ActivityTab.tsx:32
 msgid "You went back to a checkpoint"
 msgstr "Volviste a un punto de control"
 

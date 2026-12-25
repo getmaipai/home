@@ -88,7 +88,7 @@ describe("approvals are held host requests", () => {
     answerHostRequest(a, s.id, req!.request_id, "allow"); await settled();
     expect(answer).toBe("allow"); expect(getCodingSession(a, s.id)!.state).toBe("working");
     const card = listCodingMessages(a.id, s.id)[1]!.parts[0]!; expect(card).toMatchObject({ type: "approval", status: "allowed" });
-    expect(listCodingEvents(a.id, s.id).map((e) => [e.kind, e.detail])).toContainEqual(["approval", { what: "file_write", answer: "allow" }]);
+    expect(listCodingEvents(a.id, s.id).map((e) => [e.kind, e.detail])).toContainEqual(["approval", { what: "file_write", answer: "allow", scope: "once", target: "a.ts" }]);
     rig.agent.finishAll(); await turnFinished(sent.turn_id);
   });
   test("auto edit writes without asking, plan mode refuses writes, and a new host always asks and records the answer", async () => {
