@@ -67664,6 +67664,140 @@
         }
       }
     },
+    "/api/trackers/{id}/ticks": {
+      "get": {
+        "tags": [
+          "Trackers"
+        ],
+        "summary": "Who ticked what and when, newest first (an untick is its own entry)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The tracker's id.",
+              "example": "tracker-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The tracker's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tick history. A child or guest sees only the ticks on their own rows.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "example": "tick-a1b2c3d4e5"
+                      },
+                      "row_id": {
+                        "type": "string"
+                      },
+                      "column_id": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ],
+                        "description": "What the cell held after this tick: true or false for a check."
+                      },
+                      "person_id": {
+                        "type": "string",
+                        "description": "Who ticked it. The hub sets it from the signed-in session, never from the request."
+                      },
+                      "person_name": {
+                        "type": "string"
+                      },
+                      "provenance": {
+                        "type": "object",
+                        "properties": {
+                          "source_kind": {
+                            "type": "string"
+                          },
+                          "engine": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source_kind",
+                          "engine"
+                        ]
+                      },
+                      "clock": {
+                        "type": "object",
+                        "properties": {
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "updated_at": {
+                            "type": "string"
+                          },
+                          "hlc": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "created_at",
+                          "updated_at",
+                          "hlc"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "row_id",
+                      "column_id",
+                      "value",
+                      "person_id",
+                      "person_name",
+                      "provenance",
+                      "clock"
+                    ],
+                    "description": "One TrackerTick: a check was ticked or unticked."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such tracker or row, or it is another person's personal tracker",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/goals": {
       "get": {
         "tags": [

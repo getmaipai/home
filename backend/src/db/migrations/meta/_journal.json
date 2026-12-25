@@ -2094,6 +2094,13 @@
       "when": 1798187802909,
       "tag": "0299_curvy_forge",
       "breakpoints": true
+    },
+    {
+      "idx": 300,
+      "version": "6",
+      "when": 1798191859782,
+      "tag": "0300_colorful_clint_barton",
+      "breakpoints": true
     }
   ]
 }

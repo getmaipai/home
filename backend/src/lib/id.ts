@@ -364,6 +364,11 @@ export function newTrackerId(): string {
   return `tracker-${randomSuffix(10)}`;
 }
 
+/** Matches spec/schemas/tracker-tick.schema.json's `^tick-[a-z0-9]{6,}$`: who ticked a tracker cell, and when. */
+export function newTrackerTickId(): string {
+  return `tick-${randomSuffix(10)}`;
+}
+
 /** HOME-11: one row of a tracker. */
 export function newTrackerRowId(): string {
   return `trow-${randomSuffix(10)}`;

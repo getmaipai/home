@@ -3,7 +3,7 @@ import { apiRouter, errorResponses, respond } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import {
   TRACKER_CELL_MAX, TRACKER_COLUMNS_MAX, TRACKER_KINDS, TRACKER_ROWS_MAX, TRACKER_STARTERS,
-  addRow, createTracker, deleteRow, deleteTracker, getTracker, listTrackers, restoreRow, trackerCsv, updateRow, updateTracker,
+  addRow, createTracker, deleteRow, deleteTracker, getTracker, listTicks, listTrackers, restoreRow, trackerCsv, updateRow, updateTracker,
 } from "@/lib/trackerStore";
 
 // HOME-11: household mini apps that keep data. lib/trackerStore.ts holds every rule; this is the HTTP edge. A household tracker is read by
@@ -115,3 +115,16 @@ trackersRoutes.openapi(exportRoute, (c) => {
   c.header("Cache-Control", "no-store");
   return c.body(result.value.csv, 200);
 });
+
+const Tick = z.object({
+  id: z.string().openapi({ example: "tick-a1b2c3d4e5" }), row_id: z.string(), column_id: z.string(),
+  value: z.union([z.boolean(), z.number(), z.string()]).describe("What the cell held after this tick: true or false for a check."),
+  person_id: z.string().describe("Who ticked it. The hub sets it from the signed-in session, never from the request."), person_name: z.string(),
+  provenance: z.object({ source_kind: z.string(), engine: z.string() }),
+  clock: z.object({ created_at: z.string(), updated_at: z.string(), hlc: z.string() }),
+}).describe("One TrackerTick: a check was ticked or unticked.");
+const ticksRoute = createRoute({
+  method: "get", path: "/{id}/ticks", tags: ["Trackers"], summary: "Who ticked what and when, newest first (an untick is its own entry)", middleware: [requireAuth] as const, request: { params: Params },
+  responses: { 200: { content: { "application/json": { schema: z.array(Tick) } }, description: "The tick history. A child or guest sees only the ticks on their own rows." }, ...errorResponses({ 401: refusals[401], 404: refusals[404] }) },
+});
+trackersRoutes.openapi(ticksRoute, (c) => respond(c, listTicks(c.get("person"), c.req.valid("param").id)));

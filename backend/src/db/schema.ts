@@ -3704,6 +3704,21 @@ export const trackerRows = sqliteTable("tracker_rows", {
   deletedAt: text("deleted_at"),
 }, (t) => [index("tracker_rows_tracker_idx").on(t.trackerId, t.position)]);
 
+// Who ticked a check cell, and when (spec record TrackerTick, spec-v0.1.609). Append-only: a tick is never edited or deleted, an untick is
+// another row with the cleared value. `tracker_id` is the access scope for reads; `person_id` comes from the session, never a request body.
+export const trackerTicks = sqliteTable("tracker_ticks", {
+  id: text("id").primaryKey(),
+  trackerId: text("tracker_id").notNull().references(() => trackers.id, { onDelete: "cascade" }),
+  rowId: text("row_id").notNull(),
+  columnId: text("column_id").notNull(),
+  value: text("value").notNull(),
+  personId: text("person_id").notNull().references(() => people.id),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (t) => [index("tracker_ticks_tracker_idx").on(t.trackerId, t.hlc)]);
+
 // HOME-09: a goal is one person's own (an adult's, or a teen's that no one else sees): a title, one sentence of why, an optional target
 // date and an optional daily practice (one line and a time). The practice is logged in a personal tracker (`practice_tracker_id`, HOME-11)
 // and nudged by one turn schedule (`practice_task_id`). Deletes are soft so Undo works. A review is a guided session (HOME-07) in its own chat;

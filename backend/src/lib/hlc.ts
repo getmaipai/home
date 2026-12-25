@@ -66,6 +66,7 @@ export const HLC_BEARING_TABLES = [
   "errand_grants",
   "trackers",
   "tracker_rows",
+  "tracker_ticks",
   "goals",
   "goal_reviews",
   "inferred_likes",

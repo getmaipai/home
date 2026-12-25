@@ -46,7 +46,8 @@ import type { Database } from "bun:sqlite";
 // ROBOT-SSH-01: robot_password_reveals table (audit of password reveals)
 // PM-L2: inferred_likes table (rule I22)
 // CL-FOUNDATION: fact_type, belief_status, origin, cardinality, derived_from, blocked_until on memory_records
-export const CURRENT_SCHEMA_VERSION = 242;
+// TRACKER-TICK: tracker_ticks table (who ticked a tracker check, and when; append-only)
+export const CURRENT_SCHEMA_VERSION = 243;
 
 export class SchemaTooNewError extends Error {
   constructor(

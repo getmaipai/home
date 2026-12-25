@@ -7,11 +7,11 @@
 //
 // Who sees what: a household tracker is read by everyone signed in; a personal one only by the person who made it (not an admin either).
 // A child or guest can read a household tracker and check things off; anything that changes its shape or its text is for adults and teens.
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { people, trackerRows, trackers } from "@/db/schema";
+import { people, trackerRows, trackerTicks, trackers } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
-import { newTrackerColumnId, newTrackerId, newTrackerRowId } from "@/lib/id";
+import { newTrackerColumnId, newTrackerId, newTrackerRowId, newTrackerTickId } from "@/lib/id";
 import type { Result } from "@/lib/result";
 
 export const TRACKER_MAX = 20;
@@ -309,9 +309,22 @@ export function addRow(actor: Actor, trackerId: string, values: unknown): Tracke
     id: newTrackerRowId(), trackerId, position: (last?.position ?? 0) + 1, cells: JSON.stringify(checked.value.cells),
     provenance: "hub", hlc: nextHlc(), createdAt: now, updatedAt: now, deletedAt: null,
   };
-  db.insert(trackerRows).values(row).run();
-  db.update(trackers).set({ updatedAt: now, hlc: nextHlc() }).where(eq(trackers.id, trackerId)).run();
+  // A box that starts ticked is a tick too: every writer of a check cell writes its history, so the history never disagrees with the cell.
+  const startedTicked = checked.value.tracker.columns.filter((c) => c.kind === "check" && checked.value.cells[c.id] === true);
+  db.transaction(() => {
+    db.insert(trackerRows).values(row).run();
+    for (const column of startedTicked) writeTick({ trackerId, rowId: row.id, columnId: column.id, value: true, personId: actor.id, now });
+    db.update(trackers).set({ updatedAt: now, hlc: nextHlc() }).where(eq(trackers.id, trackerId)).run();
+  });
   return { ok: true, value: toRowView(row) };
+}
+
+/** The one writer of a tick: append-only, the person is the one the caller took from the session. */
+function writeTick(t: { trackerId: string; rowId: string; columnId: string; value: boolean; personId: string; now: string }): void {
+  db.insert(trackerTicks).values({
+    id: newTrackerTickId(), trackerId: t.trackerId, rowId: t.rowId, columnId: t.columnId, value: JSON.stringify(t.value), personId: t.personId,
+    provenance: "session", hlc: nextHlc(), createdAt: t.now, updatedAt: t.now,
+  }).run();
 }
 
 const rowOf = (trackerId: string, rowId: string): RowRow | undefined => db.select().from(trackerRows).where(and(eq(trackerRows.id, rowId), eq(trackerRows.trackerId, trackerId))).get();
@@ -328,9 +341,48 @@ export function updateRow(actor: Actor, trackerId: string, rowId: string, values
   if (!patch.ok) return patch;
   if (limited(actor) && Object.keys(patch.value).some((id) => columns.find((c) => c.id === id)?.kind !== "check")) return fail(403, LOOK_ONLY);
   const now = new Date().toISOString();
-  const next = { cells: JSON.stringify(merge(cellsOf(row), patch.value)), updatedAt: now, hlc: nextHlc() };
-  db.update(trackerRows).set(next).where(eq(trackerRows.id, rowId)).run();
+  const before = cellsOf(row);
+  const after = merge(before, patch.value);
+  const next = { cells: JSON.stringify(after), updatedAt: now, hlc: nextHlc() };
+  // A check that really flipped is one append-only tick by the signed-in person (never a person from the request); setting a box to what it
+  // already holds writes nothing. The cell and its tick are one write.
+  const flipped = columns.filter((c) => c.kind === "check" && c.id in patch.value && (before[c.id] === true) !== (after[c.id] === true));
+  db.transaction(() => {
+    db.update(trackerRows).set(next).where(eq(trackerRows.id, rowId)).run();
+    for (const column of flipped) writeTick({ trackerId, rowId, columnId: column.id, value: after[column.id] === true, personId: actor.id, now });
+  });
   return { ok: true, value: toRowView({ ...row, ...next }) };
+}
+
+// ---- who ticked what, when ---------------------------------------------------------------------------------------------------------
+
+/** One TrackerTick (spec record) plus the display name of the person, for the page. */
+export interface TickView {
+  id: string; row_id: string; column_id: string; value: boolean | number | string; person_id: string; person_name: string;
+  provenance: { source_kind: string; engine: string };
+  clock: { created_at: string; updated_at: string; hlc: string };
+}
+
+/** The tick history of a tracker, newest first. A child or guest sees only the ticks on rows that are theirs. */
+export function listTicks(actor: Actor, trackerId: string, limit = 500): TrackerResult<TickView[]> {
+  const tracker = visible(actor, trackerId);
+  if (!tracker) return notFound();
+  const columns = columnsOf(tracker);
+  const allowed = new Set(rowsFor(actor, tracker).map((r) => r.id));
+  const names = new Map(db.select({ id: people.id, name: people.displayName }).from(people).all().map((p) => [p.id, p.name]));
+  const rows = db.select().from(trackerTicks).where(eq(trackerTicks.trackerId, trackerId)).orderBy(desc(trackerTicks.createdAt), desc(trackerTicks.hlc)).all();
+  const known = new Set(columns.map((c) => c.id));
+  const out: TickView[] = [];
+  for (const r of rows) {
+    if (!allowed.has(r.rowId) || !known.has(r.columnId)) continue;
+    out.push({
+      id: r.id, row_id: r.rowId, column_id: r.columnId, value: JSON.parse(r.value) as boolean | number | string, person_id: r.personId,
+      person_name: names.get(r.personId) ?? "", provenance: { source_kind: r.provenance, engine: "hub" },
+      clock: { created_at: r.createdAt, updated_at: r.updatedAt, hlc: r.hlc },
+    });
+    if (out.length >= limit) break;
+  }
+  return { ok: true, value: out };
 }
 
 export function deleteRow(actor: Actor, trackerId: string, rowId: string): TrackerResult<{ id: string }> {
