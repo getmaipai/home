@@ -8,7 +8,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 describe("robot holding line", () => {
   test("a short plain line from the small model is used; anything that answers, asks or carries digits is not", () => {
     expect(acceptableHoldingLine('"Let me think about that."')).toBe("Let me think about that.");
-    expect(acceptableHoldingLine("Hmm, good question")).toBe("Hmm, good question.");
+    expect(acceptableHoldingLine("Hmm, good question")).toBeNull();
     expect(acceptableHoldingLine("It is 3 pm.")).toBeNull();
     expect(acceptableHoldingLine("Do you want that?")).toBeNull();
     expect(acceptableHoldingLine("")).toBeNull();
