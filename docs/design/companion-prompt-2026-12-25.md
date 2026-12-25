@@ -2,7 +2,7 @@
 title: "One generated companion prompt for every surface, sized by measurement"
 type: decision
 audience: developer
-status: proposed
+status: accepted
 date: 2026-12-25
 ---
 Summary: one generator builds the cached prefix from typed fields: identity, character, conduct, surface and body. Bots get a body clause per declared capability from a table in commons `spec`. Fixed caps give way to measured per-block ceilings that fail the build. Written chat stays inside rule 14.
