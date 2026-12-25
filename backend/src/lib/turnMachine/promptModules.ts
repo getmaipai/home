@@ -29,6 +29,9 @@ const SELF_BODY = /\b(where are you|what are you (?:doing|up to|wearing)|are you
 const SELF_ANY = /\b(you|your|yourself|you're|youre|u)\b/i;
 const HEALTH = /\b(battery|charg\w*|dock\w*|plug\w*|sensor|temperature|hot|overheat\w*|status|diagnos\w*|health|how are you|how do you feel|are you (?:ok|okay|alright|fine|well))\b/i;
 
+/** A statement that needs today's date: it names a day, a time, a season or a dated event. */
+const NAMES_A_DATE_OR_TIME = /\b(?:tomorrow|yesterday|tonight|week|weekend|month|year|date|o'?clock|\d{1,2}(?::\d\d)?\s?(?:am|pm)|news|latest|weather|forecast|birthday|christmas|holiday|deadline|appointment|schedule|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i;
+
 export function promptIntentFor(context: readonly ContextItem[], utterance: string, plan: { age_band?: string }, signal: { primary_act?: string }, surface: PromptSurface): PromptIntent {
   const robot = context.some((item) => item.id.startsWith("robot-") || item.source === "camera");
   const band: PromptBand = plan.age_band === "child" ? "child" : plan.age_band === "teen" ? "teen" : "adult";
@@ -69,8 +72,8 @@ export const CONTEXT_ITEM_MODULES: readonly PromptModule[] = [
   // Self facts: only when the person asks about the companion itself. A chat turn's only fact is the time, which the clock item already carries.
   // Remembered facts: a bare "yes" or "bye" does not need them (the earlier turns carry what is being confirmed). Standing instructions and robot lines are never memory here.
   { id: "memory", priority: 45, applies: (i) => i.act !== "backchannel" && i.act !== "closing", match: (item) => item.source === "memory" && !item.standing && !item.id.startsWith("robot-") && item.id !== "clock" },
-  // A bare "yes" or "bye" needs neither the date nor where the robot stands.
-  { id: "clock", priority: 20, applies: (i) => i.act !== "backchannel" && i.act !== "closing" },
+  // A bare "yes" or "bye" needs neither the date nor where the robot stands. COMPANION-PROMPT-01: nor does a greeting or a statement of news or feeling, unless it names a date or a time. The clock is for questions, requests and plans (time, date, weather, search-first), so a companion is not handed the hour to remark on.
+  { id: "clock", priority: 20, applies: (i) => i.act === "question" || i.act === "directive" || i.act === "commissive" || (i.act === "inform" && NAMES_A_DATE_OR_TIME.test(i.text)) },
   { id: "robot-room", priority: 25, applies: (i) => i.act !== "backchannel" && i.act !== "closing" },
   { id: "self-facts", priority: 50, applies: (i) => i.selfRef || i.visual },
 ];
