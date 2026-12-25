@@ -311,6 +311,8 @@ export type DuplexSession = {
   /** Send paced audio, at most 200 ms ahead of real time. */
   tick(): void;
   close(): void;
+  /** What the session holds about the speech so far, for tests and diagnostics (never sent anywhere). */
+  snapshot(): { lastWords: string[] | null; hearTrace: string | null; openUtterances: number; clipOpen: boolean };
 };
 
 type SentenceSpan = { text: string; startMs: number; endMs: number };
