@@ -7,7 +7,7 @@
 // The check logs counts and reason codes only, never the reply's words (design rule 6a).
 
 export type SelfFactKey =
-  | "body" | "docked" | "posture" | "activity" | "battery" | "room" | "scene" | "heard" | "time" | "asked" | "recent_action" | "memory";
+  | "body" | "docked" | "posture" | "activity" | "battery" | "room" | "scene" | "heard" | "time" | "asked" | "recent_action" | "memory" | "mood";
 
 export interface SelfFact {
   key: SelfFactKey;

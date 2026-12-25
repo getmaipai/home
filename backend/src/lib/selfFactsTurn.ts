@@ -14,6 +14,8 @@ export interface SelfFactsTurn {
   asked?: string | null;
   /** The companion's own recent actions, from an action log when one exists. */
   recentActions?: readonly { text: string; at: number }[];
+  /** The companion's own mood with this person (companionMood.ts), when one is kept. */
+  mood?: SelfFact | null;
 }
 
 const secondsSince = (now: number, at: number): number => Math.max(0, Math.round((now - at) / 1000));
@@ -39,5 +41,6 @@ export function selfFactsForTurn(turn: SelfFactsTurn): SelfFactsInput {
   }
   if (turn.asked) facts.push({ key: "asked", value: turn.asked.replace(/\s+/g, " ").slice(0, 60), source: "this turn", ageSeconds: 0 });
   for (const action of (turn.recentActions ?? []).slice(-3)) facts.push({ key: "recent_action", value: action.text, source: "action log", ageSeconds: secondsSince(turn.now, action.at) });
+  if (turn.mood) facts.push(turn.mood);
   return { hasBody: robot !== null, facts };
 }

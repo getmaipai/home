@@ -85,6 +85,7 @@ import { selfFactsForTurn } from "@/lib/selfFactsTurn";
 import { getRobotCheckin } from "@/lib/robotCheckin";
 import { getDeviceState } from "@/lib/deviceStates";
 import { robotMoodItems } from "@/lib/robotMood";
+import { moodFact, noteTurnMood } from "@/lib/companionMood";
 import { heardSongFor, heardSongContextLine } from "@/lib/music/heardSong";
 import { getRobotSoftware } from "@/lib/robotSoftware";
 import { voiceToneLine } from "@/lib/voiceToneHeard";
@@ -858,7 +859,11 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
 
   // SELF-01: what the companion may say about itself this turn, each fact with its source and age. Every turn that reaches the model gets it.
   if (!state.bare && !state.ephemeral) {
-    items.push({ id: "self-facts", text: renderSelfFactsBlock(selfFactsForTurn({ surface: state.surface, deviceId: state.deviceId, now: now.getTime(), asked: null })), source: "scene", subjects: [], disclosure: "child_ok" });
+    // HUM-MOOD-01: read the mood left by earlier talks first, then let this turn leave its own for the next one (an identified person only).
+    const moodKnown = !speakerIsAnonymous(state);
+    const mood = moodKnown ? moodFact(state.actor.id, now.getTime()) : null;
+    if (moodKnown) noteTurnMood(state.actor.id, state.signal, isAdultBand(state.signal.age_band), now.getTime());
+    items.push({ id: "self-facts", text: renderSelfFactsBlock(selfFactsForTurn({ surface: state.surface, deviceId: state.deviceId, now: now.getTime(), asked: null, mood })), source: "scene", subjects: [], disclosure: "child_ok" });
   }
 
   // DUPLEX-06: the part of the last spoken reply this person cut in on before hearing it, once, for the next turn only (memory only,
