@@ -80,6 +80,22 @@ export function mirrorSessionToConversation(sessionId: string, patch: { pinned?:
   db.update(conversations).set({ ...set, hlc: nextHlc() }).where(and(eq(conversations.codingSessionId, sessionId), ne(conversations.status, "deleted"))).run();
 }
 
+/** CODE-09 slice 4: the other direction. A rename, pin or archive made on the chat list's row reaches the session behind a workspace chat, so the Code screen kept during the bridge shows the same order, name and archive state. A chat with no session is untouched; a title the Code screen would refuse (empty, over 120 characters) leaves the session's name alone. */
+export function mirrorConversationToSession(conversationId: string, patch: { pinned?: boolean; archived?: boolean; title?: string | null }): void {
+  const chat = db.select({ sessionId: conversations.codingSessionId }).from(conversations).where(eq(conversations.id, conversationId)).get();
+  if (!chat?.sessionId) return;
+  const row = db.select().from(codingSessions).where(and(eq(codingSessions.id, chat.sessionId), isNull(codingSessions.deletedAt))).get();
+  if (!row) return;
+  const set: Partial<typeof codingSessions.$inferInsert> = {};
+  const at = new Date().toISOString();
+  if (patch.pinned !== undefined && patch.pinned !== (row.pinnedAt !== null)) set.pinnedAt = patch.pinned ? at : null;
+  if (patch.archived !== undefined && patch.archived !== (row.archivedAt !== null)) set.archivedAt = patch.archived ? at : null;
+  const title = typeof patch.title === "string" ? patch.title.trim() : "";
+  if (title.length >= 1 && title.length <= 120 && title !== row.title) set.title = title;
+  if (Object.keys(set).length === 0) return;
+  db.update(codingSessions).set({ ...set, updatedAt: at, hlc: nextHlc() }).where(eq(codingSessions.id, row.id)).run();
+}
+
 /** Ensure every eligible live session for this admitted owner, isolating each row's transaction and failure. */
 export function ensureWorkspaceConversationsFor(actor: PersonRow): number {
   if (!admittedAdult(actor)) return 0;

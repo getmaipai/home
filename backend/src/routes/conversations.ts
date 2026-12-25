@@ -63,7 +63,7 @@ import type { Surface } from "@/lib/turnShared";
 import { apiError } from "@/lib/apiErrorCopy";
 import { audienceBand } from "@/lib/audience";
 import { isNull } from "drizzle-orm";
-import { ensureWorkspaceConversationsFor } from "@/lib/codeWorkspaceConversations";
+import { ensureWorkspaceConversationsFor, mirrorConversationToSession } from "@/lib/codeWorkspaceConversations";
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { CreateCodingSessionInput, CodingSessionError, createCodingSession } from "@/lib/codingSessions";
 import { queueFirstCodingMessage, queuedMessages, sendMessage as sendCodingMessage, cancelQueuedMessage, sendNow as sendCodingNow, activeTurnOf, turnQueueLine } from "@/lib/codingTurns";
@@ -842,6 +842,7 @@ conversationsRoutes.openapi(patchConversationRoute, (c) => {
     throw error;
   }
   if (!result?.ok) return c.json({ error: "Conversation could not be updated." }, 400);
+  if (body.archived !== undefined || body.pinned !== undefined || Object.hasOwn(body, "title")) mirrorConversationToSession(id, { archived: body.archived, pinned: body.pinned, title: body.title });
   return c.json(withoutWorkspaceKey(result.value), 200);
 });
 
