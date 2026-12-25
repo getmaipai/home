@@ -27,7 +27,7 @@ export function saveRow(row: LearnedRow, o: { text?: string; evidence: Evidence[
     factConfidence: o.confidence ?? factConfidence(row.row.factType as FactType, real, { now: o.now, halfLifeDays: row.row.factType === "language" && /prefers/i.test(text) ? 90 : undefined }),
     origin: originOf(real), status: hidden ? "archived" : "active", archivedReason: o.status === "expired" ? "expired" : null,
     validTo: o.validTo === undefined ? row.row.validTo : o.validTo,
-    ...(o.derivedFrom ? { derivedFrom: JSON.stringify(o.derivedFrom) } : {}),
+    ...(o.derivedFrom ? { derivedFrom: o.derivedFrom.length ? JSON.stringify(o.derivedFrom) : null } : {}),
     hlc: nextHlc(),
   }).where(eq(memoryRecords.id, row.row.id)).run();
 }
