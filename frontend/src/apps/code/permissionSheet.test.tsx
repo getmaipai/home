@@ -43,4 +43,18 @@ describe("the Runs in sheet", () => {
     renderWithQueryClient(<PermissionSheet open onOpenChange={() => undefined} session={session} isPhone={false} />);
     expect(await within(document.body).findByText(/Could not read what this session allows|no/)).toBeTruthy();
   });
+
+  test("each allowance row stacks on a phone: the details wrap and the remove button keeps its own line", async () => {
+    renderWithQueryClient(<PermissionSheet open onOpenChange={() => undefined} session={session} isPhone />);
+    const body = within(document.body);
+    const detail = await body.findByText("make lint");
+    expect(detail.className).not.toContain("truncate");
+    expect(detail.className).toContain("wrap-anywhere");
+    expect(detail.className).toContain("min-w-0");
+    const row = detail.parentElement as HTMLElement;
+    expect(row.className).toContain("flex-col");
+    expect(row.className).toContain("items-start");
+    const button = body.getAllByRole("button", { name: "Remove allowance" })[0]!;
+    expect((button.parentElement as HTMLElement).className).toContain("shrink-0");
+  });
 });

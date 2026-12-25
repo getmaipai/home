@@ -107,7 +107,7 @@ export function MarkFaceBoxes({ src, alt, size, mouth, left, right, noMouth = fa
   return (
     <div className="flex flex-col gap-3" data-slot="mark-face-boxes">
       <p className="text-body text-foreground">{instruction ?? i18n._({ id: "Drag the boxes onto the mouth and the eyes", message: "Drag the boxes onto the mouth and the eyes" })}</p>
-      <div ref={frame} className="relative mx-auto aspect-(--ratio) w-full max-w-md touch-none select-none overflow-visible rounded-md bg-muted" style={{ "--ratio": dims ? `${dims.width} / ${dims.height}` : "1 / 1" } as CSSProperties}>
+      <div ref={frame} className="relative mx-auto aspect-(--ratio) w-full max-w-md touch-none select-none overflow-visible rounded-md bg-muted" style={{ "--ratio": dims ? `${dims.width} / ${dims.height}` : "1 / 1", "--mark-tag": "12px", "--mark-handle": "44px", "--mark-dot": "12px" } as CSSProperties}>
         <img src={src} alt={alt} draggable={false} className="pointer-events-none size-full object-fill" onLoad={(e) => { const img = e.currentTarget; if (img.naturalWidth > 0) setNatural({ width: img.naturalWidth, height: img.naturalHeight }); }} />
         {dims ? boxes.map((which) => {
           const b = layout[which];
@@ -118,10 +118,10 @@ export function MarkFaceBoxes({ src, alt, size, mouth, left, right, noMouth = fa
               className={`absolute top-(--t) left-(--l) h-(--h) w-(--w) touch-none rounded-sm border-2 before:absolute before:-inset-3 ${which === "mouth" ? "border-primary bg-primary/15" : "border-ring bg-ring/15"} ${busy ? "" : "cursor-grab active:cursor-grabbing"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
               style={{ "--l": pct(b.x, W), "--t": pct(b.y, H), "--w": pct(b.w, W), "--h": pct(b.h, H) } as CSSProperties}
               onPointerDown={begin(which, "move")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onKeyDown={key(which)}>
-              <span aria-hidden="true" data-tag={which === "mouth" ? "below" : "above"} className={`pointer-events-none absolute left-0 rounded-sm bg-background px-1 text-caption text-foreground ${which === "mouth" ? "top-full mt-1" : "-top-5"}`}>{tag[which]()}</span>
-              <span aria-hidden="true" data-handle={which} className="absolute right-0 bottom-0 flex size-11 translate-x-1/2 translate-y-1/2 touch-none items-center justify-center"
+              <span aria-hidden="true" data-tag={which === "mouth" ? "below" : "above"} className={`pointer-events-none absolute left-0 rounded-sm bg-background px-1 text-(length:--mark-tag) leading-none text-foreground ${which === "mouth" ? "top-full mt-0.5" : "bottom-full mb-0.5"}`}>{tag[which]()}</span>
+              <span aria-hidden="true" data-handle={which} className="absolute right-0 bottom-0 flex size-(--mark-handle) translate-x-1/2 translate-y-1/2 touch-none items-center justify-center"
                 onPointerDown={begin(which, "resize")} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
-                <span className="size-3 rounded-full border-2 border-background bg-foreground" />
+                <span className="size-(--mark-dot) rounded-full border-2 border-background bg-foreground" />
               </span>
             </div>
           );

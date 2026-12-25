@@ -45,9 +45,9 @@ export function PermissionSheet({ open, onOpenChange, session, isPhone }: { open
         <h3 className="text-row">{i18n._({ id: "Allowed for this session", message: "Allowed for this session" })}</h3>
         {allowances.isError ? <ErrorState title={codeErrorLine(allowances.error, i18n._({ id: "Could not read what this session allows. Check your connection, then open the sheet again.", message: "Could not read what this session allows. Check your connection, then open the sheet again." }))} retrying={allowances.isFetching} onRetry={() => void allowances.refetch()} layout="inline" /> : null}
         {listed.length === 0 && !allowances.isError ? <p className="text-supporting">{i18n._({ id: "Nothing yet.", message: "Nothing yet." })}</p> : null}
-        {listed.map((allowance) => <div key={allowance.id} className="flex items-center justify-between gap-2">
-          <span className="truncate font-mono text-row" title={`${effectWords(allowance.effect)}: ${allowance.detail}`}>{allowance.detail}</span>
-          <Button size="sm" variant="outline" disabled={remove.isPending} onClick={() => remove.mutate(allowance.id)}>{i18n._({ id: "Remove allowance", message: "Remove allowance" })}</Button>
+        {listed.map((allowance) => <div key={allowance.id} className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <span className="max-w-full min-w-0 font-mono text-row wrap-anywhere" title={`${effectWords(allowance.effect)}: ${allowance.detail}`}>{allowance.detail}</span>
+          <div className="shrink-0"><Button size="sm" variant="outline" disabled={remove.isPending} onClick={() => remove.mutate(allowance.id)}>{i18n._({ id: "Remove allowance", message: "Remove allowance" })}</Button></div>
         </div>)}
         {remove.isError ? <ErrorState title={codeErrorLine(remove.error, i18n._({ id: "That allowance is still on the list. Open the sheet again to see what stands.", message: "That allowance is still on the list. Open the sheet again to see what stands." }))} retrying={remove.isPending} onRetry={() => void allowances.refetch()} layout="inline" /> : null}
       </Stack></div>

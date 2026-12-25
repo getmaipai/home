@@ -55,7 +55,7 @@ test("a finger or mouse drag on a box moves it by the distance dragged, in pictu
 
 test("the round handle on a corner resizes; it is 44 pixels so a finger can hold it, and a box can not shrink below 8 pixels", () => {
   const { handle, go, submitted } = open();
-  expect(handle("mouth").className).toContain("size-11"); // 2.75rem, 44 pixels
+  expect(handle("mouth").className).toContain("size-(--mark-handle)"); // 2.75rem, 44 pixels
   fireEvent.pointerDown(handle("mouth"), { clientX: 145, clientY: 137, pointerId: 2 });
   fireEvent.pointerMove(handle("mouth"), { clientX: 155, clientY: 142, pointerId: 2 });
   fireEvent.pointerUp(handle("mouth"), { pointerId: 2 });
@@ -126,7 +126,21 @@ test("the screen starts from the defaults for tiny finder boxes, puts the mouth 
   expect(Number.parseFloat(q("left").style.getPropertyValue("--w"))).toBeGreaterThan(8);
   const tagOf = (n: string) => q(n).querySelector("[data-tag]") as HTMLElement;
   expect(tagOf("mouth").getAttribute("data-tag")).toBe("below"); expect(tagOf("left").getAttribute("data-tag")).toBe("above"); expect(tagOf("right").getAttribute("data-tag")).toBe("above");
-  for (const n of ["mouth", "left", "right"]) { expect((view.container.querySelector(`[data-handle='${n}']`) as HTMLElement).className).toContain("size-11"); expect(q(n).className).toContain("before:-inset-3"); }
+  for (const n of ["mouth", "left", "right"]) { expect((view.container.querySelector(`[data-handle='${n}']`) as HTMLElement).className).toContain("size-(--mark-handle)"); expect(q(n).className).toContain("before:-inset-3"); }
   const l = q("left"), r = q("right"), lx = Number.parseFloat(l.style.getPropertyValue("--l")), rx = Number.parseFloat(r.style.getPropertyValue("--l")), lw = Number.parseFloat(l.style.getPropertyValue("--w"));
   expect(rx).toBeGreaterThan(lx + lw);
+});
+
+test("labels and handles keep a fixed pixel size so large text never grows them over the face", () => {
+  const { box, handle } = open();
+  const frame = box("mouth").parentElement as HTMLElement;
+  expect(frame.style.getPropertyValue("--mark-tag")).toBe("12px"); expect(frame.style.getPropertyValue("--mark-handle")).toBe("44px");
+  for (const n of ["mouth", "left", "right"]) {
+    const tagClass = (box(n).querySelector("[data-tag]") as HTMLElement).className;
+    expect(tagClass).toContain("text-(length:--mark-tag)"); expect(tagClass).toContain("leading-none");
+    expect(tagClass).not.toContain("-top-5");
+    const handleClass = handle(n).className;
+    expect(handleClass).toContain("size-(--mark-handle)"); expect(handleClass).not.toContain("size-11");
+    expect((handle(n).firstElementChild as HTMLElement).className).toContain("size-(--mark-dot)");
+  }
 });
