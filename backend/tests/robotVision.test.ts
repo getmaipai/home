@@ -493,10 +493,10 @@ describe("LOOK-01: Home calls the Stack's Look route", () => {
   });
 });
 
-describe("HUM-54: appearance guesses stay off until an admin asks for them", () => {
-  test("robot.perception.attributes is off by default and a scene line carries no guess", async () => {
+describe("HUM-54 under D1: appearance guesses are on for an adult's robot, off for a minor's or guest's", () => {
+  test("robot.perception.attributes reads on for this adult's robot, and a scene line with no picture carries no guess", async () => {
     const { deviceId } = await household();
-    expect(getDeviceSettingValue(deviceId, "robot.perception.attributes")).toBe(false);
+    expect(getDeviceSettingValue(deviceId, "robot.perception.attributes")).toBe(true);
     expect(sceneContextLine(deviceId, Date.now(), true) ?? "").not.toContain("Guesses from appearance");
   });
 });
