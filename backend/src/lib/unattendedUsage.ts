@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { unattendedUsage } from "@/db/schema";
 import { getHouseholdSettingValue } from "@/lib/settings";
+import { validTimeZone } from "@/lib/wallClock";
 import { addSpend, overSpendCap, type Spend } from "@/lib/spendCap";
 import { nextHlc } from "@/lib/hlc";
 import { randomSuffix } from "@/lib/id";
@@ -13,7 +14,7 @@ export function usageDay(now = new Date(), zone = householdZone()): string {
 }
 function householdZone(): string {
   const value = getHouseholdSettingValue("time.time_zone");
-  return typeof value === "string" ? value : "UTC";
+  return validTimeZone(value) ? value : "UTC";
 }
 function usedToday(personId: string, now: Date, zone: string): Spend {
   const row = db.select().from(unattendedUsage).where(and(eq(unattendedUsage.personId, personId), eq(unattendedUsage.day, usageDay(now, zone)))).get();
