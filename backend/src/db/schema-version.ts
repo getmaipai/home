@@ -45,7 +45,8 @@ import type { Database } from "bun:sqlite";
 // HOME-01: conversations.helper (the one helper thread an adult has) and its partial unique index
 // ROBOT-SSH-01: robot_password_reveals table (audit of password reveals)
 // PM-L2: inferred_likes table (rule I22)
-export const CURRENT_SCHEMA_VERSION = 240;
+// CL-FOUNDATION: fact_type, belief_status, origin, cardinality, derived_from, blocked_until on memory_records
+export const CURRENT_SCHEMA_VERSION = 241;
 
 export class SchemaTooNewError extends Error {
   constructor(

@@ -134,4 +134,16 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "household.integrations",
     honoured_by: ["home"],
   }),
+  // CL-FOUNDATION (continual-learning design): the fast learning loop. Off until an admin turns it on.
+  SettingsKey.parse({
+    key: "learning.enabled",
+    scope: "household",
+    selector: "boolean",
+    default: false,
+    label: "Keep learning from what the robot hears",
+    help: "Home keeps what it hears as guesses with evidence: a language a person speaks, a name they give. A guess is never said as a fact until it has been confirmed. Each person can see and correct their own.",
+    level: "advanced",
+    lives_in: "household.integrations",
+    honoured_by: ["home"],
+  }),
 ];

@@ -389,6 +389,13 @@ export const memoryRecords = sqliteTable("memory_records", {
   source: text("source").notNull(),
   factConfidence: real("fact_confidence"),
   confidenceEvidence: text("confidence_evidence").notNull().default("[]"),
+  // CL-FOUNDATION (continual-learning design section 4): optional learning fields, null on every row written before them.
+  factType: text("fact_type"),
+  beliefStatus: text("belief_status"),
+  origin: text("origin"),
+  cardinality: text("cardinality"),
+  derivedFrom: text("derived_from"),
+  blockedUntil: text("blocked_until"),
   evidence: text("evidence"),
   conflictsWith: text("conflicts_with").notNull().default("[]"),
   importance: real("importance").notNull(),
