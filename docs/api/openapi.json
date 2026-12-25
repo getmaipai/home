@@ -53736,29 +53736,6 @@
             "required": false,
             "name": "light",
             "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "low",
-                "raised"
-              ]
-            },
-            "required": false,
-            "name": "placement",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "number",
-              "minimum": 0,
-              "exclusiveMinimum": true,
-              "maximum": 1
-            },
-            "required": false,
-            "name": "placement_confidence",
-            "in": "query"
           }
         ],
         "responses": {
