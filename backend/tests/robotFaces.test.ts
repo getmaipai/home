@@ -202,6 +202,7 @@ describe("ROBOT-FACE-NAMING: who may be named", () => {
   test("with no enrolled print and appearance guesses off for this robot, no model is loaded at all", async () => {
     const { ownerRow, deviceId } = await household();
     expect(setValue(ownerRow, `device:${deviceId}`, "robot.perception.attributes", false).ok).toBe(true);
+    expect(setValue(ownerRow, `device:${deviceId}`, "robot.perception.seen_before", false).ok).toBe(true);
     const seam = seamWith([Float32Array.from(SAGE_PRINT)]);
     __setFaceModelForTests(seam);
 

@@ -14,6 +14,12 @@ export const ROBOT_ON_BY_DEFAULT: Readonly<Record<string, unknown>> = {
   "robot.follow_reactions": true,
   // The returned smile needs it (R1, D1). HUM-54 turned it off for everyone; the hub still loads no face model while it reads off (robotFaces.describesFaces), as on a child's or guest's robot.
   "robot.perception.attributes": true,
+  // Family-room set (owner, 2026-12-25): notice, learn and respond. A child's, teen's or guest's robot and any stored value are unchanged.
+  "robot.wake.soft_word": true,
+  "robot.perception.seen_before": true,
+  "robot.gestures.enabled": true,
+  "robot.knows_what_is_playing": true,
+  "robot.addressed_self_tune": true,
   "device.ambient": "continual",
 };
 

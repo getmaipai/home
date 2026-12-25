@@ -4,7 +4,8 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { labelRecordedDecision, recordDecision, tunedOffsetMs } from "@/lib/robotAddressedLog";
-import { setHouseholdSettingValue } from "@/lib/settings";
+import { setHouseholdSettingValue, setValue } from "@/lib/settings";
+import type { PersonRow } from "@/types";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 
@@ -20,6 +21,8 @@ describe("talk timing counts for a robot", () => {
   test("an admin reads false replies and misses per day, and can reset the tuning", async () => {
     const { client, personId } = await admin();
     const robot = issueDeviceToken(personId, "robot", "Reachy");
+    const owner = db.select().from(people).where(eq(people.id, personId)).get()! as PersonRow;
+    expect(setValue(owner, `device:${robot.deviceId}`, "robot.addressed_self_tune", false).ok).toBe(true);
     const now = Date.now();
     const mk = (reason: string, step: "answer" | "ignore", offset: number) =>
       recordDecision({ deviceId: robot.deviceId, nowMs: now - offset, step, reason, cues: [], judged: false, decisionMs: 1, followUpMs: 8000 });

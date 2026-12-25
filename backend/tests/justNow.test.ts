@@ -31,8 +31,9 @@ const film: WhatIsPlaying = { title: "Penguin Town", series: "Planet Ice", playe
 const turnOn = (row: PersonRow, deviceId: string) => expect(setValue(row, `device:${deviceId}`, ROBOT_JUST_NOW_KEY, true).ok).toBe(true);
 
 describe("what is playing on a robot turn (HUM-97 stage 1)", () => {
-  test("off by default: no line, and the players are never read", async () => {
-    const { deviceId } = await robot();
+  test("stored off: no line, and the players are never read", async () => {
+    const { row, deviceId } = await robot();
+    expect(setValue(row, `device:${deviceId}`, ROBOT_JUST_NOW_KEY, false).ok).toBe(true);
     expect(getDeviceSettingValue(deviceId, ROBOT_JUST_NOW_KEY)).toBe(false);
     const items = await justNowItems({ deviceId, band: "adult", present: ["heard-song"] }, { whatIsPlaying: async () => { throw new Error("read"); } });
     expect(items).toEqual([]);
@@ -88,6 +89,7 @@ describe("the robot turn carries it", () => {
 
   test("only with the setting on, and after the camera line", async () => {
     const { row, deviceId } = await robot();
+    expect(setValue(row, `device:${deviceId}`, ROBOT_JUST_NOW_KEY, false).ok).toBe(true);
     __resetRobotVisionForTests();
     __setCaptionForTests(async () => "A living room.");
     __setLookForTests(async () => ({ objects: [], scene: { light: "bright", tags: [], colours: [] }, cost: { ms: 1, tier: "fast" } }));
