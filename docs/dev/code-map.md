@@ -1010,6 +1010,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/errands/houseStep.ts` | NEXT_STEP_LINE, NEEDS_CARD_LINE, runHouseStep |
 | `backend/src/lib/errands/pageReads.ts` | TASK_READ_VERBS, MAX_PAGE_READS, MAX_PAGE_BYTES, displayWhere, namedAddresses, readTotals |
 | `backend/src/lib/faceModelPins.ts` | SFACE_MODEL_ID, SFACE_SHA256, SFACE_DIM |
+| `backend/src/lib/faceTiming.ts` | summarizeFaceMs, timeFacePass, __resetFaceTimingForTests |
 | `backend/src/lib/factoryReset.ts` | FACTORY_RESET_CONFIRMATION_PHRASE, stageFactoryReset, pendingFactoryReset, cancelPendingFactoryReset, applyPendingFactoryReset |
 | `backend/src/lib/failureCopy.ts` | formatMessage, VOICE_FAILURE_COPY, voiceFailureMessage, voiceFailureLine, SPATIAL_FAILURE_COPY, isSpatialFailureCode |
 | `backend/src/lib/familyActivity.ts` | familyActivityPath, trackFamilyTurn, VOICE_HOLD_MS, noteVoiceActivity, familyActiveCount, familyLastActive |
