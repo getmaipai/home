@@ -46,6 +46,11 @@ export function ChangesTab({ session, activity, context, onUndo, onPush, onPullR
       {context ? <ContextRing context={context} /> : <p className="text-body text-muted-foreground">{i18n._({ id: "Not measured yet.", message: "Not measured yet." })}</p>}
     </Stack>
     {session.mode === "measure_first" ? <MeasureLedger ledger={session.ledger ?? { entries: [] }} notVerified={session.not_verified ?? []} /> : null}
+    {session.tests ? <Stack gap="tight" data-slot="code-tests">
+      <h3 className="text-body font-semibold">{session.tests.exit === 0 ? i18n._({ id: "Tests passed", message: "Tests passed" }) : i18n._({ id: "Tests failed", message: "Tests failed" })}</h3>
+      {session.tests.summary ? <p className="text-body text-muted-foreground">{session.tests.summary}</p> : null}
+      <p className="truncate font-mono text-body text-muted-foreground">{session.tests.command}</p>
+    </Stack> : null}
     <h3 className="text-body font-semibold">{i18n._({ id: "Changes", message: "Changes" })}</h3>
     <p className="text-body text-muted-foreground">{files === 0 && listed.length === 0 ? i18n._({ id: "No changes yet.", message: "No changes yet." }) : i18n._({ id: "{files} files changed, +{additions} -{deletions}", message: "{files} files changed, +{additions} -{deletions}", values: { files: files || listed.length, additions, deletions } })}</p>
     {changes.isError ? <ErrorState title={codeErrorLine(changes.error, i18n._({ id: "Could not read the changes. Check that the session is still running, then try again.", message: "Could not read the changes. Check that the session is still running, then try again." }))} retrying={changes.isFetching} onRetry={() => void changes.refetch()} layout="inline" /> : null}

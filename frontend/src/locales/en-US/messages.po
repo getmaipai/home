@@ -639,7 +639,7 @@ msgid "{feature} level"
 msgstr "{feature} level"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:50
+#: src/apps/code/SessionTabs.tsx:55
 msgid "{files} files changed, +{additions} -{deletions}"
 msgstr "{files} files changed, +{additions} -{deletions}"
 
@@ -2327,7 +2327,7 @@ msgid "setting.search.web_sources.option.ddgs"
 msgstr "A second source that is not available yet."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:90
+#: src/apps/code/SessionTabs.tsx:95
 msgid "A session on a folder or repository can keep notes for next time. This one has neither."
 msgstr "A session on a folder or repository can keep notes for next time. This one has neither."
 
@@ -5337,7 +5337,7 @@ msgid "Bills due"
 msgstr "Bills due"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:54
+#: src/apps/code/SessionTabs.tsx:59
 msgid "binary file"
 msgstr "binary file"
 
@@ -6341,7 +6341,7 @@ msgid "Changed. Now: {proposed}."
 msgstr "Changed. Now: {proposed}."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:49
+#: src/apps/code/SessionTabs.tsx:54
 #: src/apps/code/SessionView.tsx:190
 #: src/apps/code/useCodingPanel.tsx:31
 msgid "Changes"
@@ -9024,7 +9024,7 @@ msgid "Could not change the guided session. Try again."
 msgstr "Could not change the guided session. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:86
+#: src/apps/code/SessionTabs.tsx:91
 msgid "Could not change the note. Try again."
 msgstr "Could not change the note. Try again."
 
@@ -9836,7 +9836,7 @@ msgid "Could not open that conversation. Check your connection and try again."
 msgstr "Could not open that conversation. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:73
+#: src/apps/code/SessionTabs.tsx:78
 msgid "Could not open that file. Pick it again, or open another file."
 msgstr "Could not open that file. Pick it again, or open another file."
 
@@ -9940,12 +9940,12 @@ msgid "Could not read that watch."
 msgstr "Could not read that watch."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:51
+#: src/apps/code/SessionTabs.tsx:56
 msgid "Could not read the changes. Check that the session is still running, then try again."
 msgstr "Could not read the changes. Check that the session is still running, then try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:88
+#: src/apps/code/SessionTabs.tsx:93
 msgid "Could not read the project note. Try again."
 msgstr "Could not read the project note. Try again."
 
@@ -19674,7 +19674,7 @@ msgstr "Lets your key connect through your Tailscale when you are out."
 #: src/apps/code/CodeThread.tsx:331
 #: src/apps/code/SessionView.tsx:198
 #: src/apps/settings/ComputersAdmin.tsx:143
-#: src/shell/ChatWorkspaceControls.tsx:45
+#: src/shell/ChatWorkspaceControls.tsx:44
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
 msgstr "Level"
@@ -22111,7 +22111,7 @@ msgstr "Max for"
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:199
-#: src/shell/ChatWorkspaceControls.tsx:46
+#: src/shell/ChatWorkspaceControls.tsx:45
 msgid "Max from the next message"
 msgstr "Max from the next message"
 
@@ -22651,7 +22651,7 @@ msgid "Mixes the new voice with a voice already made at home."
 msgstr "Mixes the new voice with a voice already made at home."
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceControls.tsx:48
+#: src/shell/ChatWorkspaceControls.tsx:47
 msgid "Mode"
 msgstr "Mode"
 
@@ -24077,7 +24077,7 @@ msgid "No change was made."
 msgstr "No change was made."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:50
+#: src/apps/code/SessionTabs.tsx:55
 msgid "No changes yet."
 msgstr "No changes yet."
 
@@ -24315,7 +24315,7 @@ msgid "No next run"
 msgstr "No next run"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:101
+#: src/apps/code/SessionTabs.tsx:106
 msgid "No note yet. The agent saves one when it learns something worth keeping about this project."
 msgstr "No note yet. The agent saves one when it learns something worth keeping about this project."
 
@@ -26380,7 +26380,7 @@ msgid "Only shows with this turned on are checked."
 msgstr "Only shows with this turned on are checked."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:72
+#: src/apps/code/SessionTabs.tsx:77
 msgid "Only the first files are listed."
 msgstr "Only the first files are listed."
 
@@ -26633,7 +26633,7 @@ msgid "Open one to play it and see everything you can do."
 msgstr "Open one to play it and see everything you can do."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:58
+#: src/apps/code/SessionTabs.tsx:63
 msgid "Open pull request"
 msgstr "Open pull request"
 
@@ -28145,7 +28145,7 @@ msgstr "Plain-language health and medicine pages from the US National Library of
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:57
 #: src/apps/chat/ChatThread.tsx:350
-#: src/apps/code/SessionTabs.tsx:108
+#: src/apps/code/SessionTabs.tsx:113
 #: src/apps/code/useCodingPanel.tsx:34
 #: src/apps/reminders/ErrandTaskPage.tsx:59
 msgid "Plan"
@@ -28763,7 +28763,7 @@ msgid "Pull request"
 msgstr "Pull request"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:58
+#: src/apps/code/SessionTabs.tsx:63
 msgid "Pull request #{number}"
 msgstr "Pull request #{number}"
 
@@ -28778,7 +28778,7 @@ msgid "Push alerts are not available from this Home server. Ask an admin to chec
 msgstr "Push alerts are not available from this Home server. Ask an admin to check its push setup."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:57
+#: src/apps/code/SessionTabs.tsx:62
 msgid "Push branch"
 msgstr "Push branch"
 
@@ -29679,7 +29679,7 @@ msgstr "Remix this song"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:154
-#: src/apps/code/SessionTabs.tsx:99
+#: src/apps/code/SessionTabs.tsx:104
 #: src/apps/reminders/PriceWatchesView.tsx:66
 #: src/apps/settings/AiToolParts.tsx:54
 #: src/apps/settings/CloseAppsSettings.tsx:65
@@ -29970,7 +29970,7 @@ msgid "Rename session"
 msgstr "Rename session"
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceControls.tsx:42
+#: src/shell/ChatWorkspaceControls.tsx:41
 msgid "Rename workspace"
 msgstr "Rename workspace"
 
@@ -31489,7 +31489,7 @@ msgid "Saved"
 msgstr "Saved"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:96
+#: src/apps/code/SessionTabs.tsx:101
 msgid "Saved {ago}"
 msgstr "Saved {ago}"
 
@@ -35326,7 +35326,7 @@ msgstr "Stone"
 #: src/apps/settings/VoiceBrowserSection.tsx:99
 #: src/apps/settings/VoiceLibraryBrowser.tsx:251
 #: src/apps/settings/VoiceManagerSection.tsx:124
-#: src/shell/ChatWorkspaceControls.tsx:44
+#: src/shell/ChatWorkspaceControls.tsx:43
 #: src/shell/InstallDock.tsx:293
 #: src/shell/pages/ActivityPage.tsx:30
 #: src/shell/pages/ActivityPage.tsx:257
@@ -36459,6 +36459,16 @@ msgid "Testing…"
 msgstr "Testing…"
 
 #. js-lingui-explicit-id
+#: src/apps/code/SessionTabs.tsx:50
+msgid "Tests failed"
+msgstr "Tests failed"
+
+#. js-lingui-explicit-id
+#: src/apps/code/SessionTabs.tsx:50
+msgid "Tests passed"
+msgstr "Tests passed"
+
+#. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:14
 msgid "Text"
 msgstr "Text"
@@ -37092,7 +37102,7 @@ msgid "The agent is asking first"
 msgstr "The agent is asking first"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:93
+#: src/apps/code/SessionTabs.tsx:98
 msgid "The agent keeps this note about the project and reads it when a new session starts here."
 msgstr "The agent keeps this note about the project and reads it when a new session starts here."
 
@@ -37150,7 +37160,7 @@ msgid "The agent wants to write to a file in its workspace."
 msgstr "The agent wants to write to a file in its workspace."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:107
+#: src/apps/code/SessionTabs.tsx:112
 msgid "The agent's plan shows here when it makes one."
 msgstr "The agent's plan shows here when it makes one."
 
@@ -37430,7 +37440,7 @@ msgid "The details you want MaiPai to remember."
 msgstr "The details you want MaiPai to remember."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:55
+#: src/apps/code/SessionTabs.tsx:60
 msgid "The diff is long, so only the first part is shown."
 msgstr "The diff is long, so only the first part is shown."
 
@@ -37510,7 +37520,7 @@ msgid "The face samples could not be saved."
 msgstr "The face samples could not be saved."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:69
+#: src/apps/code/SessionTabs.tsx:74
 msgid "The files in the workspace show here."
 msgstr "The files in the workspace show here."
 
@@ -40571,7 +40581,7 @@ msgid "Undo the last apply"
 msgstr "Undo the last apply"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:98
+#: src/apps/code/SessionTabs.tsx:103
 msgid "Undo the last save"
 msgstr "Undo the last save"
 
@@ -41817,7 +41827,7 @@ msgid "Volume"
 msgstr "Volume"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:53
+#: src/apps/code/SessionTabs.tsx:58
 msgid "vs {branch}"
 msgstr "vs {branch}"
 
@@ -43409,7 +43419,7 @@ msgid "Workspace tabs"
 msgstr "Workspace tabs"
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceControls.tsx:42
+#: src/shell/ChatWorkspaceControls.tsx:41
 msgid "Workspace title"
 msgstr "Workspace title"
 

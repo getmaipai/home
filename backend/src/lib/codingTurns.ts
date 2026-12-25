@@ -280,12 +280,22 @@ async function recordTests(rt: CodingRuntime, sessionId: string, personId: strin
   }
 }
 
-async function unattendedGit(rt: CodingRuntime, sessionId: string, argv: string[]): Promise<number> {
+async function unattendedGitOut(rt: CodingRuntime, sessionId: string, argv: string[]): Promise<{ exit: number; out: string }> {
   const exec = (rt.sandbox as { exec?: (input: { sessionId: string; argv: string[]; cwd?: string; signal: AbortSignal }) => AsyncIterable<ExecChunk> }).exec;
   if (!exec) throw new Error("sandbox exec unavailable");
-  let exit = -1;
-  for await (const chunk of exec.call(rt.sandbox, { sessionId, argv, cwd: "/workspace", signal: new AbortController().signal })) if ("exit" in chunk) exit = chunk.exit;
-  return exit;
+  let exit = -1; let out = "";
+  for await (const chunk of exec.call(rt.sandbox, { sessionId, argv, cwd: "/workspace", signal: new AbortController().signal })) { if ("exit" in chunk) exit = chunk.exit; else if (chunk.stream === "stdout") out += chunk.text; }
+  return { exit, out };
+}
+async function unattendedGit(rt: CodingRuntime, sessionId: string, argv: string[]): Promise<number> { return (await unattendedGitOut(rt, sessionId, argv)).exit; }
+
+/** The branch an unattended run works on. The name is only remembered in memory, so after a hub restart the repository is asked: a branch that already ends with this session's id is switched to, never created again. */
+async function enterUnattendedBranch(rt: CodingRuntime, sessionId: string, title: string): Promise<void> {
+  const idPart = sessionId.slice(-8);
+  const listed = await unattendedGitOut(rt, sessionId, ["git", "branch", "--list", "--format=%(refname:short)", `code/unattended-*${idPart}`]);
+  const existing = listed.exit === 0 ? listed.out.split("\n").map((line) => line.replace(/^[*\s]+/, "").trim()).find((name) => name.startsWith("code/unattended-") && name.endsWith(idPart)) : undefined;
+  const ok = existing ? await unattendedGit(rt, sessionId, ["git", "switch", existing]) === 0 : await unattendedGit(rt, sessionId, ["git", "switch", "-c", branchNameFor(title, idPart)]) === 0;
+  if (!ok) throw new Error("could not create unattended branch");
 }
 
 /** The stopped-run card and trail line for a turn ended because the person's access, or Coding itself, ended. */
@@ -352,8 +362,7 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
     await startSandboxOnce(rt, turn.sessionId, environmentId); at = mark("sandbox", at);
     const initialSession = getSessionRow(turn.personId, turn.sessionId);
     if (initialSession?.mode === "unattended" && !unattendedBranches.has(turn.sessionId)) {
-      const branch = branchNameFor(initialSession.title, turn.sessionId.slice(-8));
-      if (await unattendedGit(rt, turn.sessionId, ["git", "switch", "-c", branch]) !== 0) throw new Error("could not create unattended branch");
+      await enterUnattendedBranch(rt, turn.sessionId, initialSession.title);
       unattendedBranches.add(turn.sessionId);
     }
     if (rt.gateway && !(await rt.gateway.ensure())) throw new CodingTurnError(sandboxListenerFailure() === "port_in_use" ? "gateway_port_in_use" : "gateway_unreachable");

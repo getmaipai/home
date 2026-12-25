@@ -33,6 +33,8 @@ export interface CodeSession {
   ledger?: { entries: { n: number; verb: "measure" | "fix" | "verify" | "note"; text: string; evidence?: string; fixes?: number[] }[] };
   not_verified?: { n: number; text: string; reason: string }[];
   unattended_cycles?: { passed: boolean; reason?: string }[];
+  /** CODE-02: the last test run the harness made after an edit (exit 0 passed), or null before one. */
+  tests?: { exit: number; summary: string; command: string } | null;
 }
 
 export interface CodeView {

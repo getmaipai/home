@@ -16,7 +16,6 @@ import { useCodeReadiness } from "@/apps/code/useCodeReadiness";
 import { isBusy, stateWord, tierWord } from "@/apps/code/codeTranscript";
 import { CODE_TIERS_KEY } from "@/apps/code/NewSession";
 import { useChatWorkspace } from "./chatWorkspacePane";
-import { api } from "@/lib/api";
 
 const ChevronDownIcon = getIcon("chevron-down");
 
@@ -37,7 +36,7 @@ export function ChatWorkspaceControls() {
   if (!sessionId || !session || readiness.ready !== true || session.state === "paused") return null;
   if (!renaming && title !== session.title) setTitle(session.title);
   const changeTier = async (tier: TierId) => { await codeApi.setTier(session.id, tier); setMaxNext(tier === "max" && isBusy(session.state)); await client.invalidateQueries({ queryKey: CODE_TIERS_KEY }); await refresh(); };
-  const rename = async () => { const next = title.trim(); if (!next || next === session.title) { setRenaming(false); return; } await api.renameConversation(sessionId, next); await codeApi.rename(session.id, next); setRenaming(false); await refresh(); };
+  const rename = async () => { const next = title.trim(); if (!next || next === session.title) { setRenaming(false); return; } await codeApi.rename(session.id, next); setRenaming(false); await refresh(); };
   return <>
     {renaming ? <Input aria-label={i18n._({ id: "Workspace title", message: "Workspace title" })} value={title} maxLength={120} onChange={(event) => setTitle(event.currentTarget.value)} onKeyDown={(event) => { if (event.key === "Enter") void rename(); if (event.key === "Escape") setRenaming(false); }} onBlur={() => void rename()} /> : <Button variant="ghost" size="sm" onClick={() => { setTitle(session.title); setRenaming(true); }} aria-label={i18n._({ id: "Rename workspace", message: "Rename workspace" })}>{session.title}</Button>}
     <span>{stateWord(session.state)}</span>

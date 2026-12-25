@@ -92,7 +92,7 @@ describe("chat workspace controls", () => {
     await waitFor(() => expect(codeApi.stop).toHaveBeenCalledTimes(1));
   });
 
-  test("rename updates the conversation and session title once each", async () => {
+  test("rename goes through the session title endpoint once (the session mirrors the title to its chat)", async () => {
     const v = mount();
     await v.findByText("Workspace title");
     fireEvent.click(v.getByRole("button", { name: "Rename workspace" }));
@@ -100,7 +100,7 @@ describe("chat workspace controls", () => {
     fireEvent.change(input, { target: { value: "Renamed" } });
     fireEvent.keyDown(input, { key: "Enter" });
     await waitFor(() => expect(codeApi.rename).toHaveBeenCalledTimes(1));
-    expect(api.renameConversation).toHaveBeenCalledTimes(1);
+    expect(api.renameConversation).not.toHaveBeenCalled();
   });
 
   test("child and teen audiences, and not ready, render nothing", async () => {
