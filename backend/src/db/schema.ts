@@ -1864,6 +1864,15 @@ export const robotCredentials = sqliteTable("robot_credentials", {
   rotatedAt: text("rotated_at").notNull(),
 });
 
+// A record that an admin revealed a robot's saved SSH password. Carries the actor's role,
+// never a person id, and never the secret (RULES 6a, same shape as settings_changes).
+export const robotPasswordReveals = sqliteTable("robot_password_reveals", {
+  id: text("id").primaryKey(),
+  deviceId: text("device_id").notNull(),
+  actorRole: text("actor_role").notNull(),
+  at: text("at").notNull(),
+});
+
 // WebAuthn credentials (lib/passkeys.ts, @simplewebauthn/server). A
 // person can register several (a phone's platform authenticator, a
 // security key), so this is one row per credential, not per person -

@@ -302,6 +302,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/RobotCards.tsx` | fetchFamilyBots, familyBotsQueryKey, RobotCards |
 | `frontend/src/apps/settings/RobotCompanionChoices.tsx` | RobotCompanionChoices |
 | `frontend/src/apps/settings/RobotPasswordSection.tsx` | RobotPasswordRow, RobotPasswordSection |
+| `frontend/src/apps/settings/RobotPasswordShown.tsx` | robotPasswordShownDialog, ShowRobotPassword |
 | `frontend/src/apps/settings/RobotSelfTests.tsx` | RobotSelfTests |
 | `frontend/src/apps/settings/RobotStatusHistory.tsx` | powerLine, positionLine, RobotStatusHistory |
 | `frontend/src/apps/settings/RobotToldToday.tsx` | toldLine, RobotToldToday |

@@ -1039,7 +1039,7 @@ msgid "{name} conversations"
 msgstr "{name} conversations"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:176
+#: src/apps/settings/HouseholdRobotsSection.tsx:177
 msgid "{name} could not be forgotten. Check the connection and try again."
 msgstr "{name} could not be forgotten. Check the connection and try again."
 
@@ -1197,7 +1197,7 @@ msgid "{name} restarted."
 msgstr "{name} restarted."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:97
+#: src/apps/settings/HouseholdRobotsSection.tsx:98
 msgid "{name} settings"
 msgstr "{name} settings"
 
@@ -1471,7 +1471,7 @@ msgid "{running} running, {waiting} waiting"
 msgstr "{running} running, {waiting} waiting"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:227
+#: src/apps/settings/HouseholdRobotsSection.tsx:228
 msgid "{running}. Ready: {available}."
 msgstr "{running}. Ready: {available}."
 
@@ -2620,7 +2620,7 @@ msgid "area.Access"
 msgstr "Access"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:240
+#: src/apps/settings/HouseholdRobotsSection.tsx:241
 msgid "Access"
 msgstr "Access"
 
@@ -2795,7 +2795,7 @@ msgid "Add a place"
 msgstr "Add a place"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:93
+#: src/apps/settings/HouseholdRobotsSection.tsx:94
 #: src/shell/pages/settings/settingsViews.tsx:131
 msgid "Add a robot"
 msgstr "Add a robot"
@@ -4491,7 +4491,7 @@ msgid "area.Are the fans and temperatures fine?"
 msgstr "Are the fans and temperatures fine?"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:240
+#: src/apps/settings/HouseholdRobotsSection.tsx:241
 #: src/shell/pages/performance/DiskHardwareBody.tsx:28
 msgid "Area"
 msgstr "Area"
@@ -4948,7 +4948,7 @@ msgid "Back to profile"
 msgstr "Back to profile"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:186
+#: src/apps/settings/HouseholdRobotsSection.tsx:187
 msgid "Back to robots"
 msgstr "Back to robots"
 
@@ -5183,12 +5183,12 @@ msgid "Battery"
 msgstr "Battery"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:208
+#: src/apps/settings/HouseholdRobotsSection.tsx:209
 msgid "Battery {level}%"
 msgstr "Battery {level}%"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:208
+#: src/apps/settings/HouseholdRobotsSection.tsx:209
 msgid "Battery {level}%, charging"
 msgstr "Battery {level}%, charging"
 
@@ -5594,7 +5594,7 @@ msgid "Bot options"
 msgstr "Bot options"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:226
+#: src/apps/settings/HouseholdRobotsSection.tsx:227
 msgid "Bot software on this computer"
 msgstr "Bot software on this computer"
 
@@ -5954,7 +5954,8 @@ msgstr "Can use it now"
 #: src/apps/settings/PersonMore.tsx:87
 #: src/apps/settings/PlacesSection.tsx:105
 #: src/apps/settings/ReferenceLibrarySettings.tsx:242
-#: src/apps/settings/RobotPasswordSection.tsx:110
+#: src/apps/settings/RobotPasswordSection.tsx:114
+#: src/apps/settings/RobotPasswordShown.tsx:85
 #: src/apps/settings/UsersSection.tsx:284
 #: src/apps/settings/VoiceManagerSection.tsx:153
 #: src/apps/settings/VoiceManagerSection.tsx:166
@@ -5992,8 +5993,8 @@ msgid "Cancel enrollment"
 msgstr "Cancel enrollment"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
 msgid "Cancel install"
 msgstr "Cancel install"
 
@@ -6024,7 +6025,7 @@ msgid "Cancel the {label} download"
 msgstr "Cancel the {label} download"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
 msgid "Cancel the install and forget {name}?"
 msgstr "Cancel the install and forget {name}?"
 
@@ -6182,7 +6183,7 @@ msgstr "Certainly."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:76
-#: src/apps/settings/RobotPasswordSection.tsx:152
+#: src/apps/settings/RobotPasswordSection.tsx:156
 #: src/apps/settings/SafetyChangesSection.tsx:53
 #: src/shell/pages/musicComposerMode.ts:122
 #: src/shell/pages/settings/SettingField.tsx:180
@@ -6266,7 +6267,7 @@ msgid "Change repeat"
 msgstr "Change repeat"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotPasswordSection.tsx:152
+#: src/apps/settings/RobotPasswordSection.tsx:156
 msgid "Change robot password"
 msgstr "Change robot password"
 
@@ -6849,7 +6850,7 @@ msgid "Checked just now."
 msgstr "Checked just now."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotPasswordSection.tsx:152
+#: src/apps/settings/RobotPasswordSection.tsx:156
 #: src/apps/settings/StackChanInstallDialog.tsx:21
 #: src/shell/pages/status/StatusComponents.tsx:159
 msgid "Checking"
@@ -8521,7 +8522,7 @@ msgid "Connecting to the StackChan. This takes up to 30 seconds."
 msgstr "Connecting to the StackChan. This takes up to 30 seconds."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:202
+#: src/apps/settings/HouseholdRobotsSection.tsx:203
 #: src/shell/pages/settings/HouseSettings.tsx:47
 #: src/shell/pages/settings/HouseSettings.tsx:47
 msgid "Connection"
@@ -8762,6 +8763,7 @@ msgstr "Cooldown scope"
 #: src/apps/settings/AddRobotSection.tsx:190
 #: src/apps/settings/CodingSettings.tsx:144
 #: src/apps/settings/EngineLinkCredentialSection.tsx:75
+#: src/apps/settings/RobotPasswordShown.tsx:38
 #: src/apps/setup/SetupWizard.tsx:488
 msgid "Copied"
 msgstr "Copied"
@@ -8791,6 +8793,7 @@ msgstr "Copies in this browser"
 #: src/apps/settings/CodingSettings.tsx:144
 #: src/apps/settings/CodingSettings.tsx:144
 #: src/apps/settings/EngineLinkCredentialSection.tsx:75
+#: src/apps/settings/RobotPasswordShown.tsx:38
 #: src/apps/setup/SetupWizard.tsx:488
 msgid "Copy"
 msgstr "Copy"
@@ -9535,7 +9538,7 @@ msgid "Could not load the household. Check your connection and try again."
 msgstr "Could not load the household. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:83
+#: src/apps/settings/HouseholdRobotsSection.tsx:84
 msgid "Could not load the household's robots."
 msgstr "Could not load the household's robots."
 
@@ -9715,7 +9718,7 @@ msgid "Could not load your recent items. Refresh Home to try again."
 msgstr "Could not load your recent items. Refresh Home to try again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotPasswordSection.tsx:137
+#: src/apps/settings/RobotPasswordSection.tsx:141
 msgid "Could not load your robots."
 msgstr "Could not load your robots."
 
@@ -10096,7 +10099,7 @@ msgid "Could not revoke this key. Try again."
 msgstr "Could not revoke this key. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotPasswordSection.tsx:61
+#: src/apps/settings/RobotPasswordSection.tsx:64
 msgid "Could not rotate the password."
 msgstr "Could not rotate the password."
 
@@ -10195,7 +10198,7 @@ msgid "Could not save the Bark settings."
 msgstr "Could not save the Bark settings."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:163
+#: src/apps/settings/HouseholdRobotsSection.tsx:164
 msgid "Could not save the dashboard address. Check that it starts with http:// or https:// and try again."
 msgstr "Could not save the dashboard address. Check that it starts with http:// or https:// and try again."
 
@@ -10257,7 +10260,7 @@ msgid "Could not save this note."
 msgstr "Could not save this note."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:156
+#: src/apps/settings/HouseholdRobotsSection.tsx:157
 msgid "Could not save this robot. Check the connection and try again."
 msgstr "Could not save this robot. Check the connection and try again."
 
@@ -10373,6 +10376,11 @@ msgstr "Could not send your choice."
 #: src/shell/pages/settings/ClosedPushSettings.tsx:60
 msgid "Could not set up push alerts. Check this browser's notification settings and try again."
 msgstr "Could not set up push alerts. Check this browser's notification settings and try again."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotPasswordShown.tsx:67
+msgid "Could not show the password. Check your passcode and try again."
+msgstr "Could not show the password. Check your passcode and try again."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AwaySessionsSection.tsx:33
@@ -10795,7 +10803,7 @@ msgid "Current"
 msgstr "Current"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotPasswordSection.tsx:99
+#: src/apps/settings/RobotPasswordSection.tsx:103
 msgid "Current password (leave blank to try the last one used)"
 msgstr "Current password (leave blank to try the last one used)"
 
@@ -10981,12 +10989,12 @@ msgid "setting.ui.appearance.option_label.dark"
 msgstr "Dark"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:241
+#: src/apps/settings/HouseholdRobotsSection.tsx:243
 msgid "Dashboard"
 msgstr "Dashboard"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:241
+#: src/apps/settings/HouseholdRobotsSection.tsx:243
 msgid "Dashboard address"
 msgstr "Dashboard address"
 
@@ -12045,6 +12053,7 @@ msgstr "Don't notify me about shares from"
 #: src/apps/settings/AddRobotSection.tsx:272
 #: src/apps/settings/CodingSettings.tsx:144
 #: src/apps/settings/EngineLinkCredentialSection.tsx:23
+#: src/apps/settings/RobotPasswordShown.tsx:45
 #: src/apps/settings/StackChanInstallDialog.tsx:151
 #: src/apps/settings/StackChanInstallDialog.tsx:153
 #: src/apps/setup/AwayFromHome.tsx:185
@@ -12888,6 +12897,11 @@ msgstr "Enter your {digits}-digit passcode to continue."
 #: src/shell/pages/SignInPage.tsx:105
 msgid "Enter your 6-digit code"
 msgstr "Enter your 6-digit code"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotPasswordShown.tsx:78
+msgid "Enter your own PIN or password to see it."
+msgstr "Enter your own PIN or password to see it."
 
 #. js-lingui-explicit-id
 #: src/shell/sessionLockContext.tsx:79
@@ -14214,7 +14228,7 @@ msgid "Forget {name} on this robot?"
 msgstr "Forget {name} on this robot?"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
 msgid "Forget {name}?"
 msgstr "Forget {name}?"
 
@@ -14256,8 +14270,8 @@ msgid "Forget this place"
 msgstr "Forget this place"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
 msgid "Forget this robot"
 msgstr "Forget this robot"
 
@@ -16553,6 +16567,11 @@ msgid "settings.attention.install.running.line"
 msgstr "Home will finish setting up when it can."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotPasswordShown.tsx:40
+msgid "Home will not show this again on this screen. You can show it later from this robot's Access tab by entering your own passcode."
+msgstr "Home will not show this again on this screen. You can show it later from this robot's Access tab by entering your own passcode."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsSectionContent.tsx:56
 msgid "Home will restart after this is saved. {reach} Continue?"
 msgstr "Home will restart after this is saved. {reach} Continue?"
@@ -16692,7 +16711,7 @@ msgid "Household notes"
 msgstr "Household notes"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:95
+#: src/apps/settings/HouseholdRobotsSection.tsx:96
 msgid "Household robots"
 msgstr "Household robots"
 
@@ -17457,6 +17476,11 @@ msgid "failure.composer.memory.child"
 msgstr "I need a rest. Try again soon."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotPasswordShown.tsx:43
+msgid "I saved it"
+msgstr "I saved it"
+
+#. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:508
 msgid "I understand"
 msgstr "I understand"
@@ -17903,7 +17927,7 @@ msgid "Installed"
 msgstr "Installed"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:218
+#: src/apps/settings/HouseholdRobotsSection.tsx:219
 msgid "Installed {version}, recorded {date}. Ready to install: {available}."
 msgstr "Installed {version}, recorded {date}. Ready to install: {available}."
 
@@ -18034,7 +18058,7 @@ msgid "IP address"
 msgstr "IP address"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:209
+#: src/apps/settings/HouseholdRobotsSection.tsx:210
 msgid "IP address {ip}"
 msgstr "IP address {ip}"
 
@@ -18155,7 +18179,7 @@ msgid "It was stopped. Train again when you are ready."
 msgstr "It was stopped. Train again when you are ready."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
 msgid "It will need to be paired again. This also deletes the robot's memories and its saved firmware backup."
 msgstr "It will need to be paired again. This also deletes the robot's memories and its saved firmware backup."
 
@@ -18361,7 +18385,7 @@ msgid "Keep in my Library"
 msgstr "Keep in my Library"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
 msgid "Keep installing"
 msgstr "Keep installing"
 
@@ -18373,7 +18397,7 @@ msgstr "Keep installing"
 #: src/apps/settings/ConnectedAccounts.tsx:200
 #: src/apps/settings/DevicesSection.tsx:142
 #: src/apps/settings/DevicesSection.tsx:223
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
 #: src/apps/settings/PlacesSection.tsx:126
 #: src/apps/settings/PlacesSection.tsx:143
 #: src/apps/trackers/TrackerPage.tsx:29
@@ -18958,13 +18982,13 @@ msgid "Last seen"
 msgstr "Last seen"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:192
-#: src/apps/settings/HouseholdRobotsSection.tsx:192
+#: src/apps/settings/HouseholdRobotsSection.tsx:193
+#: src/apps/settings/HouseholdRobotsSection.tsx:193
 msgid "Last seen {format}"
 msgstr "Last seen {format}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:192
+#: src/apps/settings/HouseholdRobotsSection.tsx:193
 msgid "Last seen {format} · IP address {ip}"
 msgstr "Last seen {format} · IP address {ip}"
 
@@ -19903,7 +19927,7 @@ msgstr "Listening for ads {percent}%"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:120
-#: src/apps/settings/HouseholdRobotsSection.tsx:101
+#: src/apps/settings/HouseholdRobotsSection.tsx:102
 #: src/apps/settings/RobotBody.tsx:196
 msgid "Listening for sounds"
 msgstr "Listening for sounds"
@@ -20095,7 +20119,7 @@ msgid "Loaded"
 msgstr "Loaded"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotPasswordSection.tsx:138
+#: src/apps/settings/RobotPasswordSection.tsx:142
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:46
 #: src/shell/pages/settings/RuntimeSkillHistory.tsx:42
 msgid "Loading"
@@ -20336,7 +20360,7 @@ msgid "Loading reply timing"
 msgstr "Loading reply timing"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:83
+#: src/apps/settings/HouseholdRobotsSection.tsx:84
 #: src/apps/settings/RobotCards.tsx:25
 msgid "Loading robots"
 msgstr "Loading robots"
@@ -22332,7 +22356,7 @@ msgid "Microphone help"
 msgstr "Microphone help"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:58
+#: src/apps/settings/HouseholdRobotsSection.tsx:59
 msgid "Microphone level {level}"
 msgstr "Microphone level {level}"
 
@@ -23079,7 +23103,7 @@ msgstr "My styles"
 #: src/apps/settings/CodingSettings.tsx:136
 #: src/apps/settings/CodingSettings.tsx:143
 #: src/apps/settings/CodingSettings.tsx:145
-#: src/apps/settings/HouseholdRobotsSection.tsx:240
+#: src/apps/settings/HouseholdRobotsSection.tsx:241
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:100
 #: src/shell/library/useSaveAsCharacter.tsx:52
 #: src/shell/pages/FilesPage.tsx:490
@@ -23282,7 +23306,8 @@ msgstr "needs a look"
 #: src/apps/settings/AddRobotSection.tsx:290
 #: src/apps/settings/RobotBody.tsx:254
 #: src/apps/settings/RobotBody.tsx:265
-#: src/apps/settings/RobotPasswordSection.tsx:104
+#: src/apps/settings/RobotPasswordSection.tsx:108
+#: src/apps/settings/RobotPasswordShown.tsx:83
 #: src/shell/activityRows.tsx:16
 msgid "Needs a look"
 msgstr "Needs a look"
@@ -23469,7 +23494,7 @@ msgid "never connected"
 msgstr "never connected"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:100
+#: src/apps/settings/HouseholdRobotsSection.tsx:101
 msgid "Never connected"
 msgstr "Never connected"
 
@@ -24001,7 +24026,7 @@ msgid "No computer is paired yet. Pair one in Settings, under Coding, then give 
 msgstr "No computer is paired yet. Pair one in Settings, under Coding, then give access here."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:210
+#: src/apps/settings/HouseholdRobotsSection.tsx:211
 msgid "No connection details reported."
 msgstr "No connection details reported."
 
@@ -24377,7 +24402,7 @@ msgid "settings.attention.robots.empty"
 msgstr "No robots yet"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:94
+#: src/apps/settings/HouseholdRobotsSection.tsx:95
 msgid "No robots yet."
 msgstr "No robots yet."
 
@@ -24904,7 +24929,7 @@ msgid "Not ready yet"
 msgstr "Not ready yet"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:219
+#: src/apps/settings/HouseholdRobotsSection.tsx:220
 msgid "Not recorded. Ready to install: {available}. Install the update from here to keep track."
 msgstr "Not recorded. Ready to install: {available}. Install the update from here to keep track."
 
@@ -24914,20 +24939,20 @@ msgid "Not reported"
 msgstr "Not reported"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:42
+#: src/apps/settings/HouseholdRobotsSection.tsx:43
 #: src/apps/settings/RobotBody.tsx:186
 msgid "Not responding"
 msgstr "Not responding"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:229
+#: src/apps/settings/HouseholdRobotsSection.tsx:230
 #: src/shell/pages/status/StatusComponents.tsx:41
 #: src/shell/pages/status/StatusComponents.tsx:43
 msgid "Not running"
 msgstr "Not running"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:227
+#: src/apps/settings/HouseholdRobotsSection.tsx:228
 msgid "Not running. Ready: {available}."
 msgstr "Not running. Ready: {available}."
 
@@ -24942,8 +24967,8 @@ msgid "Not scanned for ads. Tap for details"
 msgstr "Not scanned for ads. Tap for details"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotPasswordSection.tsx:75
-#: src/apps/settings/RobotPasswordSection.tsx:152
+#: src/apps/settings/RobotPasswordSection.tsx:79
+#: src/apps/settings/RobotPasswordSection.tsx:156
 #: src/shell/pages/settings/SettingField.tsx:144
 #: src/shell/pages/settings/SettingField.tsx:178
 #: src/shell/pages/settings/SettingField.tsx:236
@@ -25696,8 +25721,8 @@ msgid "setting.robot.initiative.accept_phrases.label"
 msgstr "Offer acceptance phrases"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:192
-#: src/apps/settings/HouseholdRobotsSection.tsx:212
+#: src/apps/settings/HouseholdRobotsSection.tsx:193
+#: src/apps/settings/HouseholdRobotsSection.tsx:213
 #: src/apps/settings/robotLink.ts:18
 #: src/apps/settings/RobotStatusHistory.tsx:123
 #: src/shell/pages/EnginesPage.tsx:27
@@ -25751,8 +25776,8 @@ msgid "Offline since {time}"
 msgstr "Offline since {time}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:100
-#: src/apps/settings/HouseholdRobotsSection.tsx:206
+#: src/apps/settings/HouseholdRobotsSection.tsx:101
+#: src/apps/settings/HouseholdRobotsSection.tsx:207
 msgid "Offline, last seen {time}"
 msgstr "Offline, last seen {time}"
 
@@ -26142,10 +26167,10 @@ msgid "Ongoing since {time} · {duration}"
 msgstr "Ongoing since {time} · {duration}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:100
-#: src/apps/settings/HouseholdRobotsSection.tsx:103
-#: src/apps/settings/HouseholdRobotsSection.tsx:192
-#: src/apps/settings/HouseholdRobotsSection.tsx:212
+#: src/apps/settings/HouseholdRobotsSection.tsx:101
+#: src/apps/settings/HouseholdRobotsSection.tsx:104
+#: src/apps/settings/HouseholdRobotsSection.tsx:193
+#: src/apps/settings/HouseholdRobotsSection.tsx:213
 #: src/apps/settings/RobotStatusHistory.tsx:123
 #: src/shell/pages/FamilyPage.tsx:77
 msgid "Online"
@@ -26420,7 +26445,7 @@ msgid "Open Create"
 msgstr "Open Create"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:193
+#: src/apps/settings/HouseholdRobotsSection.tsx:194
 #: src/apps/settings/RobotBody.tsx:238
 msgid "Open dashboard"
 msgstr "Open dashboard"
@@ -26955,7 +26980,7 @@ msgid "Pair the computer that runs the AI. You can also do this later in Home se
 msgstr "Pair the computer that runs the AI. You can also do this later in Home settings, Engines and AI."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:43
+#: src/apps/settings/HouseholdRobotsSection.tsx:44
 #: src/apps/settings/RobotBody.tsx:197
 msgid "Paired"
 msgstr "Paired"
@@ -29543,7 +29568,7 @@ msgstr "Remix this song"
 #: src/apps/settings/AiToolParts.tsx:54
 #: src/apps/settings/CloseAppsSettings.tsx:65
 #: src/apps/settings/DevicesSection.tsx:151
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
 #: src/apps/settings/HuggingFaceTokenSection.tsx:112
 #: src/apps/settings/PronunciationsEditor.tsx:69
 #: src/apps/settings/WithoutAsking.tsx:31
@@ -29702,7 +29727,7 @@ msgid "Remove the vocals"
 msgstr "Remove the vocals"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
 msgid "Remove this robot from the household."
 msgstr "Remove this robot from the household."
 
@@ -30139,12 +30164,12 @@ msgid "Restart {value}?"
 msgstr "Restart {value}?"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:57
+#: src/apps/settings/HouseholdRobotsSection.tsx:58
 msgid "Restart guard is holding"
 msgstr "Restart guard is holding"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:229
+#: src/apps/settings/HouseholdRobotsSection.tsx:230
 msgid "Restart needed"
 msgstr "Restart needed"
 
@@ -30159,7 +30184,7 @@ msgid "area.Restart, check, and repair."
 msgstr "Restart, check, and repair."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:56
+#: src/apps/settings/HouseholdRobotsSection.tsx:57
 msgid "Restarted itself {count, plural, one {# time} other {# times}}"
 msgstr "Restarted itself {count, plural, one {# time} other {# times}}"
 
@@ -30593,9 +30618,9 @@ msgstr "Rivet's voice"
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:158
 #: src/apps/settings/DevicesSection.tsx:23
-#: src/apps/settings/HouseholdRobotsSection.tsx:184
+#: src/apps/settings/HouseholdRobotsSection.tsx:185
 #: src/apps/settings/RobotBody.tsx:193
-#: src/apps/settings/RobotPasswordSection.tsx:152
+#: src/apps/settings/RobotPasswordSection.tsx:156
 #: src/shell/pages/FamilyPage.tsx:77
 msgid "Robot"
 msgstr "Robot"
@@ -30631,7 +30656,7 @@ msgid "setting.person.robot.topics.label"
 msgstr "Robot conversation topics"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:216
+#: src/apps/settings/HouseholdRobotsSection.tsx:217
 msgid "Robot firmware"
 msgstr "Robot firmware"
 
@@ -30696,9 +30721,10 @@ msgid "Robot nearby"
 msgstr "Robot nearby"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotPasswordSection.tsx:131
-#: src/apps/settings/RobotPasswordSection.tsx:152
-#: src/apps/settings/RobotPasswordSection.tsx:152
+#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/RobotPasswordSection.tsx:135
+#: src/apps/settings/RobotPasswordSection.tsx:156
+#: src/apps/settings/RobotPasswordSection.tsx:156
 msgid "Robot password"
 msgstr "Robot password"
 
@@ -30713,7 +30739,7 @@ msgid "Robot settings"
 msgstr "Robot settings"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:200
+#: src/apps/settings/HouseholdRobotsSection.tsx:201
 msgid "Robot software"
 msgstr "Robot software"
 
@@ -30773,7 +30799,7 @@ msgid "setting.robot.camera.watch_level.help"
 msgstr "Robot-only device setting delivered by Home as settings_changed. The stricter of this and each person’s watch level applies."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotPasswordSection.tsx:83
+#: src/apps/settings/RobotPasswordSection.tsx:87
 msgid "Robot's LAN address"
 msgstr "Robot's LAN address"
 
@@ -30788,7 +30814,7 @@ msgid "area.Robots"
 msgstr "Robots"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:93
+#: src/apps/settings/HouseholdRobotsSection.tsx:94
 msgid "Robots"
 msgstr "Robots"
 
@@ -30858,12 +30884,12 @@ msgid "setting.robot.face.color.option_label.rose"
 msgstr "Rose"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotPasswordSection.tsx:107
+#: src/apps/settings/RobotPasswordSection.tsx:111
 msgid "Rotate"
 msgstr "Rotate"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotPasswordSection.tsx:107
+#: src/apps/settings/RobotPasswordSection.tsx:111
 msgid "Rotating…"
 msgstr "Rotating…"
 
@@ -31242,7 +31268,7 @@ msgid "setting.coding.write_parts_first.label"
 msgstr "Save coding messages to the chat copy first"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:241
+#: src/apps/settings/HouseholdRobotsSection.tsx:243
 msgid "Save dashboard address"
 msgstr "Save dashboard address"
 
@@ -31264,7 +31290,7 @@ msgid "Save name"
 msgstr "Save name"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:240
+#: src/apps/settings/HouseholdRobotsSection.tsx:241
 msgid "Save name and area"
 msgstr "Save name and area"
 
@@ -31307,6 +31333,11 @@ msgstr "Save task"
 #: src/apps/notes/NotesPage.tsx:186
 msgid "Save the note to see its history."
 msgstr "Save the note to see its history."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotPasswordShown.tsx:33
+msgid "Save the robot's password"
+msgstr "Save the robot's password"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:105
@@ -31491,8 +31522,8 @@ msgstr "Saving your face samples…"
 #: src/apps/people/FaceEnrollmentPage.tsx:631
 #: src/apps/people/ProfileForm.tsx:194
 #: src/apps/people/ProfileForm.tsx:199
-#: src/apps/settings/HouseholdRobotsSection.tsx:240
 #: src/apps/settings/HouseholdRobotsSection.tsx:241
+#: src/apps/settings/HouseholdRobotsSection.tsx:243
 #: src/apps/settings/HuggingFaceTokenSection.tsx:108
 #: src/apps/settings/SignInSecretSection.tsx:74
 #: src/shell/pages/MusicComposer.tsx:155
@@ -32432,8 +32463,8 @@ msgid "Sessions"
 msgstr "Sessions"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotPasswordSection.tsx:75
-#: src/apps/settings/RobotPasswordSection.tsx:152
+#: src/apps/settings/RobotPasswordSection.tsx:79
+#: src/apps/settings/RobotPasswordSection.tsx:156
 #: src/shell/pages/settings/SettingField.tsx:144
 #: src/shell/pages/settings/SettingField.tsx:178
 #: src/shell/pages/settings/SettingField.tsx:180
@@ -33191,6 +33222,7 @@ msgid "Show or hide the task card"
 msgstr "Show or hide the task card"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotPasswordShown.tsx:86
 #: src/apps/settings/RobotWifi.tsx:64
 #: src/shell/pages/SignInPage.tsx:141
 msgid "Show password"
@@ -33205,6 +33237,12 @@ msgstr "Show pictures in answers"
 #: src/lib/settingCopy.generated.ts:2483
 msgid "setting.ui.reasoning_open.label"
 msgstr "Show reasoning expanded"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotPasswordShown.tsx:72
+#: src/apps/settings/RobotPasswordShown.tsx:77
+msgid "Show saved robot password"
+msgstr "Show saved robot password"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/dashboard/ArrangeHome.tsx:102
@@ -33255,6 +33293,11 @@ msgstr "Showing the first {shown} of {total} lines. Apply replaces only the line
 #: src/lib/settingCopy.generated.ts:1088
 msgid "setting.household.family_name.help"
 msgstr "Shown above your greeting on Home, e.g. \"Willow\" becomes \"Willow Family.\""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotPasswordShown.tsx:40
+msgid "Shown once"
+msgstr "Shown once"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:704
@@ -33980,7 +34023,7 @@ msgid "setting.robot.wake.soft_word_sensitivity.label"
 msgstr "Soft wake word sensitivity"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:199
+#: src/apps/settings/HouseholdRobotsSection.tsx:200
 msgid "Software"
 msgstr "Software"
 
@@ -35261,7 +35304,7 @@ msgid "Stop these reply alerts?"
 msgstr "Stop these reply alerts?"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
 msgid "Stop this robot's installation."
 msgstr "Stop this robot's installation."
 
@@ -36232,7 +36275,7 @@ msgid "Test against recent events"
 msgstr "Test against recent events"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:222
+#: src/apps/settings/HouseholdRobotsSection.tsx:223
 msgid "Test build"
 msgstr "Test build"
 
@@ -37430,7 +37473,7 @@ msgid "The idle loop is still installed. Choose Try again to continue from here.
 msgstr "The idle loop is still installed. Choose Try again to continue from here."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:176
+#: src/apps/settings/HouseholdRobotsSection.tsx:177
 msgid "The install could not be cancelled. Check the connection and try again."
 msgstr "The install could not be cancelled. Check the connection and try again."
 
@@ -38865,6 +38908,11 @@ msgid "This is the only key. The tool lines below use this same key."
 msgstr "This is the only key. The tool lines below use this same key."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotPasswordShown.tsx:34
+msgid "This is the password Home just set on the robot. You will need it to sign in to the robot yourself."
+msgstr "This is the password Home just set on the robot. You will need it to sign in to the robot yourself."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicRemix.tsx:40
 msgid "This is what will be made:"
 msgstr "This is what will be made:"
@@ -39030,7 +39078,7 @@ msgid "This reply was cut off. Send your message again."
 msgstr "This reply was cut off. Send your message again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
 msgid "This revokes its enrollment code and deletes its saved firmware backup."
 msgstr "This revokes its enrollment code and deletes its saved firmware backup."
 
@@ -39050,7 +39098,7 @@ msgid "api.error.robot_part_unreported"
 msgstr "This robot did not report that part."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:208
+#: src/apps/settings/HouseholdRobotsSection.tsx:209
 msgid "This robot does not report its battery"
 msgstr "This robot does not report its battery"
 
@@ -39060,7 +39108,7 @@ msgid "api.error.robot_offline"
 msgstr "This robot is offline. Check that it is on and on your Wi-Fi, then try again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:220
+#: src/apps/settings/HouseholdRobotsSection.tsx:221
 msgid "This robot runs a test firmware. Updating from here is off so it keeps its tailnet."
 msgstr "This robot runs a test firmware. Updating from here is off so it keeps its tailnet."
 
@@ -39321,7 +39369,7 @@ msgid "setting.robot.timers.enabled.label"
 msgstr "Timers and alarms on this robot"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:55
+#: src/apps/settings/HouseholdRobotsSection.tsx:56
 msgid "Timers: {count}"
 msgstr "Timers: {count}"
 
@@ -40380,8 +40428,8 @@ msgid "unknown"
 msgstr "unknown"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:222
-#: src/apps/settings/HouseholdRobotsSection.tsx:229
+#: src/apps/settings/HouseholdRobotsSection.tsx:223
+#: src/apps/settings/HouseholdRobotsSection.tsx:230
 #: src/apps/settings/RobotBody.tsx:215
 #: src/apps/settings/RobotBody.tsx:231
 #: src/apps/settings/RobotBody.tsx:232
@@ -40601,8 +40649,8 @@ msgid "Up to {minutes, plural, one {# minute} other {# minutes}} on this compute
 msgstr "Up to {minutes, plural, one {# minute} other {# minutes}} on this computer."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:222
-#: src/apps/settings/HouseholdRobotsSection.tsx:229
+#: src/apps/settings/HouseholdRobotsSection.tsx:223
+#: src/apps/settings/HouseholdRobotsSection.tsx:230
 #: src/shell/library/TranscriptCaptionTracks.tsx:127
 #: src/shell/pages/UpdatesPage.tsx:294
 msgid "Up to date"
@@ -40624,7 +40672,7 @@ msgid "Update all ({count})"
 msgstr "Update all ({count})"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:222
+#: src/apps/settings/HouseholdRobotsSection.tsx:223
 #: src/shell/Routes.tsx:734
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
@@ -40701,7 +40749,7 @@ msgid "Updating {name} ({done} of {total})"
 msgstr "Updating {name} ({done} of {total})"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:59
+#: src/apps/settings/HouseholdRobotsSection.tsx:60
 msgid "Updating its software"
 msgstr "Updating its software"
 
@@ -40911,7 +40959,7 @@ msgid "Use the account your family's phones and tablets will use."
 msgstr "Use the account your family's phones and tablets will use."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:148
+#: src/apps/settings/HouseholdRobotsSection.tsx:149
 #: src/apps/settings/RobotCompanionChoices.tsx:95
 msgid "Use the companion's voice"
 msgstr "Use the companion's voice"
@@ -40972,7 +41020,7 @@ msgid "setting.engines.stack.use_tts.label"
 msgstr "Use the MaiPai Stack for speaking (text to speech)"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotPasswordSection.tsx:152
+#: src/apps/settings/RobotPasswordSection.tsx:156
 msgid "Use the password printed in the robot's setup guide."
 msgstr "Use the password printed in the robot's setup guide."
 
@@ -41645,7 +41693,7 @@ msgid "Waiting for a price check"
 msgstr "Waiting for a price check"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:41
+#: src/apps/settings/HouseholdRobotsSection.tsx:42
 #: src/apps/settings/RobotBody.tsx:186
 msgid "Waiting for first report"
 msgstr "Waiting for first report"
@@ -41691,7 +41739,7 @@ msgid "Waiting for the model's first words"
 msgstr "Waiting for the model's first words"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:211
+#: src/apps/settings/HouseholdRobotsSection.tsx:212
 msgid "Waiting for the robot to check in."
 msgstr "Waiting for the robot to check in."
 
@@ -42971,7 +43019,7 @@ msgid "Why it matters, in one sentence"
 msgstr "Why it matters, in one sentence"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:207
+#: src/apps/settings/HouseholdRobotsSection.tsx:208
 msgid "Wi-Fi {signal}"
 msgstr "Wi-Fi {signal}"
 
@@ -43143,7 +43191,7 @@ msgstr "Working on the picture"
 #. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:139
 #: src/apps/settings/DevicesSection.tsx:220
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
 #: src/apps/settings/RobotWifi.tsx:56
 #: src/shell/library/TranscriptCaptionTracks.tsx:71
 #: src/shell/library/TranscriptFindReplace.tsx:45
@@ -43424,7 +43472,7 @@ msgid "Yes"
 msgstr "Yes"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
 msgid "Yes, cancel install"
 msgstr "Yes, cancel install"
 
@@ -43454,7 +43502,7 @@ msgid "Yes, forget everything"
 msgstr "Yes, forget everything"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:242
+#: src/apps/settings/HouseholdRobotsSection.tsx:244
 msgid "Yes, forget it"
 msgstr "Yes, forget it"
 
@@ -44250,6 +44298,11 @@ msgstr "Your PIN is changed."
 #: src/apps/settings/SignInSecretSection.tsx:40
 msgid "Your PIN is set."
 msgstr "Your PIN is set."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotPasswordShown.tsx:81
+msgid "Your PIN or password"
+msgstr "Your PIN or password"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1458

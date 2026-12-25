@@ -1663,10 +1663,12 @@ export const api = {
   // typing at all. An empty field is omitted entirely rather than sent
   // as "", which the backend's schema would reject as too short.
   rotateRobotPassword: (deviceId: string, host: string, currentPassword?: string) =>
-    request<{ success: true; rotatedAt: string }>(`/api/devices/${encodeURIComponent(deviceId)}/rotate-robot-password`, {
+    request<{ success: true; rotatedAt: string; newPassword: string }>(`/api/devices/${encodeURIComponent(deviceId)}/rotate-robot-password`, {
       method: "POST",
       body: JSON.stringify({ host, currentPassword: currentPassword || undefined }),
     }),
+  revealRobotPassword: (deviceId: string, secret: string) =>
+    request<{ sshUsername: string; password: string; rotatedAt: string }>(`/api/devices/${encodeURIComponent(deviceId)}/reveal-robot-password`, { method: "POST", body: JSON.stringify({ secret }) }),
   robotPasswordStatus: (deviceId: string) =>
     request<{ rotated: boolean }>(`/api/devices/${encodeURIComponent(deviceId)}/robot-password-status`),
   engineLinkCredentialStatus: () => request<{ paired: boolean }>("/api/engine-link/credentials"),

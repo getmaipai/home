@@ -11,8 +11,13 @@ import { getCookie } from "hono/cookie";
 import { createRoute, z } from "@hono/zod-openapi";
 import { upgradeWebSocket } from "hono/bun";
 import { db } from "@/db";
-import { people } from "@/db/schema";
+import { people, personCredentials, robotPasswordReveals } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { clearFailedAttempts, currentLockout } from "@/lib/credentialLockout";
+import { verifyAgainstRecord } from "@/lib/secretCheck";
+import { getClientIp, throttleCheck } from "@/lib/secretThrottle";
+import { tryConsume } from "@/lib/rateLimiter";
+import { randomSuffix } from "@/lib/id";
 import { apiRouter, errorResponses, idParamSchema, respond, refuseWith } from "@/lib/openapi";
 import { acceptFrame, acceptSpeakingFrame, MAX_FRAME_BYTES, robotVisionMode } from "@/lib/robotVision";
 import { clearSharedLook, noteSharedLook } from "@/lib/perception/sharedLook";
@@ -1168,8 +1173,8 @@ const rotatePasswordRoute = createRoute({
   },
   responses: {
     200: {
-      content: { "application/json": { schema: z.object({ success: z.literal(true), rotatedAt: z.string() }) } },
-      description: "Rotated - the new password is stored encrypted, never returned.",
+      content: { "application/json": { schema: z.object({ success: z.literal(true), rotatedAt: z.string(), newPassword: z.string().openapi({ description: "The password this hub just generated. Returned this once, never logged, never in a later read; the admin saves it now or reveals it later with their own passcode." }) }) } },
+      description: "Rotated - the new password is stored encrypted and returned in this response only. Sent with Cache-Control: no-store.",
     },
     ...errorResponses({
       404: "No such device",
@@ -1232,7 +1237,55 @@ devicesRoutes.openapi(rotatePasswordRoute, async (c) => {
     return c.json({ error: "The robot's password was changed, but it could not be saved. Reset the robot to its vendor default and try again." }, 400);
   }
 
-  return c.json({ success: true as const, rotatedAt: new Date().toISOString() }, 200);
+  c.header("Cache-Control", "no-store");
+  return c.json({ success: true as const, rotatedAt: new Date().toISOString(), newPassword: newPassword! }, 200);
+});
+
+// Show the saved robot password again. Role gate: owner or admin (the same gate as rotating it);
+// every other role is refused before any check. The admin proves their own passcode on every call
+// (nothing is remembered between calls), a per-person bucket limits how often this can be asked,
+// and the audit row carries the device and the actor's role only, never the password.
+const REVEAL_RATE = { capacity: 5, refillPerSecond: 1 / 60 };
+const revealPasswordRoute = createRoute({
+  method: "post",
+  path: "/{id}/reveal-robot-password",
+  tags: ["Devices"],
+  summary: "Show a paired robot's saved SSH password (owner or admin, passcode re-entered each time)",
+  middleware: [requireRole("owner", "admin")] as const,
+  request: {
+    params: idParamSchema("id", "device-a1b2c3"),
+    body: { content: { "application/json": { schema: z.object({ secret: z.string().min(1).max(200).openapi({ description: "The signed-in admin's own PIN or password." }) }) } } },
+  },
+  responses: {
+    200: {
+      content: { "application/json": { schema: z.object({ sshUsername: z.string(), password: z.string().openapi({ description: "Sent only on this response, with Cache-Control: no-store." }), rotatedAt: z.string() }) } },
+      description: "The saved password, shown once for this request.",
+    },
+    ...errorResponses({ 400: "Not a robot, or no passcode is set", 401: "Wrong passcode", 404: "No such device, or no saved password", 429: "Too many attempts" }),
+  },
+});
+devicesRoutes.openapi(revealPasswordRoute, async (c) => {
+  c.header("Cache-Control", "no-store");
+  const actor = c.get("person");
+  const { id } = c.req.valid("param");
+  const { secret } = c.req.valid("json");
+  const device = getDeviceById(id);
+  if (!device) return c.json({ error: "No such device" }, 404);
+  if (device.kind !== "robot") return c.json({ error: "Not a robot" }, 400);
+  if (!tryConsume(`robot-password-reveal:${actor.id}`, REVEAL_RATE)) return c.json({ error: "Too many attempts", retryAfter: 60 }, 429);
+  const ip = getClientIp(c);
+  const throttled = throttleCheck(ip);
+  if (throttled.blocked) return c.json({ error: "Too many attempts", retryAfter: throttled.retryAfter }, 429);
+  const record = db.select().from(personCredentials).where(eq(personCredentials.personId, actor.id)).get();
+  if (!record || record.secretHash === null) return c.json({ error: "Set a passcode in Account first, then try again." }, 400);
+  const lockout = currentLockout(actor.id);
+  const verified = await verifyAgainstRecord(ip, actor.id, { secretHash: record.secretHash, lockedUntil: lockout?.lockedUntil ?? null }, secret, "Invalid PIN or password");
+  if (!verified.ok) return c.json(verified.body, verified.status);
+  clearFailedAttempts(actor.id);
+  const saved = getRobotCredential(device.id);
+  if (!saved) return c.json({ error: "No password is saved for this robot. Rotate it first." }, 404);
+  db.insert(robotPasswordReveals).values({ id: `rpr-${randomSuffix(8)}`, deviceId: device.id, actorRole: actor.role, at: new Date().toISOString() }).run();
+  return c.json({ sshUsername: saved.sshUsername, password: saved.password, rotatedAt: saved.rotatedAt }, 200);
 });
 
 // Lets the pairing UI show "still using the vendor default" vs "rotated"

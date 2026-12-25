@@ -2066,6 +2066,13 @@
       "when": 1798162170712,
       "tag": "0295_empty_miss_america",
       "breakpoints": true
+    },
+    {
+      "idx": 296,
+      "version": "6",
+      "when": 1798165348635,
+      "tag": "0296_shallow_mentor",
+      "breakpoints": true
     }
   ]
 }

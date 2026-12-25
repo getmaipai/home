@@ -210,13 +210,13 @@ describe("AddRobotSection", () => {
       }
       if (url.endsWith("/rotate-robot-password")) {
         rotated = true;
-        return Promise.resolve(new Response(JSON.stringify({ success: true, rotatedAt: "now" }), { status: 200 }));
+        return Promise.resolve(new Response(JSON.stringify({ success: true, rotatedAt: "now", newPassword: "fresh-generated-pass" }), { status: 200 }));
       }
       throw new Error(`unstubbed fetch: ${url}`);
     }) as unknown as typeof fetch;
 
     try {
-      const { findByPlaceholderText, findByRole, findByText, queryByPlaceholderText } = renderSection();
+      const { findByPlaceholderText, findByRole, findByText, queryByPlaceholderText, queryByText } = renderSection();
       fireEvent.change(await findByPlaceholderText("Six-digit code"), { target: { value: "ABC123" } });
       fireEvent.click(await findByRole("button", { name: "Pair" }));
 
@@ -231,6 +231,13 @@ describe("AddRobotSection", () => {
         target: { value: "vendor-default" },
       });
       fireEvent.click(await findByRole("button", { name: "Rotate" }));
+
+      // The new password is shown once; the flow is not finished until "I saved it" is ticked.
+      await findByText("fresh-generated-pass");
+      expect(queryByText("Paired and its password is rotated - it's ready to use.")).toBeNull();
+      expect((await findByRole("button", { name: "Done" })).hasAttribute("disabled")).toBe(true);
+      fireEvent.click(await findByRole("checkbox", { name: "I saved it" }));
+      fireEvent.click(await findByRole("button", { name: "Done" }));
 
       await findByText("Paired and its password is rotated - it's ready to use.");
       await findByPlaceholderText("Six-digit code"); // the form is back, ready for another robot

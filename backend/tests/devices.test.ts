@@ -1,11 +1,12 @@
 import { describe, expect, test, beforeEach } from "bun:test";
 import { TestClient } from "./client";
+import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { resetDb } from "./reset-db";
 import { startFakeSshd, generateFakeSshHostKey } from "./fixtures/fakeSshd";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { hasRotatedRobotCredential, getRobotCredential, storeRobotCredential } from "@/lib/robotCredentials";
 import { db } from "@/db";
-import { people, memoryRecords, memoryEmbeddings, deviceCommands } from "@/db/schema";
+import { people, memoryRecords, memoryEmbeddings, deviceCommands, robotPasswordReveals } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { setHouseholdSettingValue, setValue } from "@/lib/settings";
 import { privacyConnections } from "@/lib/privacy";
@@ -19,7 +20,7 @@ import { createHouseholdCompanion, setHouseholdCompanionAudience, setHouseholdCo
 import { __reloadPersonasForTests } from "@/lib/persona";
 import { __resetSettingsCacheForTests } from "@/lib/settings";
 
-beforeEach(() => { resetDb(); setHouseholdSettingValue("home.robots.enabled", true); });
+beforeEach(() => { __resetRateLimiterForTests(); resetDb(); setHouseholdSettingValue("home.robots.enabled", true); });
 
 async function owner(): Promise<{ client: TestClient; personId: string }> {
   const client = new TestClient();
@@ -495,15 +496,19 @@ describe("POST /api/devices/:id/rotate-robot-password", () => {
         currentPassword: "reachy-default",
       });
       expect(res.status).toBe(200);
-      const body = (await res.json()) as { success: true; rotatedAt: string };
+      const body = (await res.json()) as { success: true; rotatedAt: string; newPassword: string };
       expect(body.success).toBe(true);
+      expect(res.headers.get("cache-control")).toBe("no-store");
 
       expect(hasRotatedRobotCredential(deviceId)).toBe(true);
       const stored = getRobotCredential(deviceId)!;
       expect(stored.sshHostKey).toMatch(/^SHA256:[A-Za-z0-9+/]+$/);
       expect(receivedStdin).toBe(`pollen:${stored.password}`);
-      // The response body never carries the password itself.
-      expect(JSON.stringify(body)).not.toContain(stored.password);
+      // The rotation response carries the password this once, and no later read does.
+      expect(body.newPassword).toBe(stored.password);
+      for (const path of [`/api/devices/${deviceId}/robot-password-status`, "/api/devices/robots", "/api/devices"]) {
+        expect(await (await client.get(path)).text()).not.toContain(stored.password);
+      }
     } finally {
       await sshd.close();
     }
@@ -738,5 +743,74 @@ describe("ROBOT-NET-03: leased ports and the gateway device stamp", () => {
     expect((await robot.get("/api/devices/me/hub-endpoints", { "x-maipai-gateway-device": "device-other1" })).status).toBe(403);
     expect((await robot.get("/api/devices/me/hub-endpoints")).status).toBe(200);
     expect((await admin.get("/api/devices", { "x-maipai-gateway-device": deviceId })).status).toBe(403);
+  });
+});
+
+describe("POST /api/devices/:id/reveal-robot-password", () => {
+  async function pairedRobot() {
+    const { client, personId } = await owner();
+    const { deviceId } = issueDeviceToken(personId, "robot", "Reachy Mini");
+    storeRobotCredential(deviceId, "127.0.0.1", "pollen", "saved-robot-pass-123", "SHA256:abc");
+    return { client, personId, deviceId };
+  }
+  const reveal = (client: TestClient, id: string, secret: string) => client.post(`/api/devices/${id}/reveal-robot-password`, { secret });
+
+  test("shows the saved password once the admin re-enters their own passcode, with no-store", async () => {
+    const { client, deviceId } = await pairedRobot();
+    const res = await reveal(client, deviceId, "correcthorse");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toMatchObject({ sshUsername: "pollen", password: "saved-robot-pass-123" });
+  });
+
+  test("a wrong passcode is refused, with no-store, and shows nothing", async () => {
+    const { client, deviceId } = await pairedRobot();
+    const res = await reveal(client, deviceId, "wrong");
+    expect(res.status).toBe(401);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.text()).not.toContain("saved-robot-pass-123");
+  });
+
+  test("a missing body field and an anonymous caller are refused", async () => {
+    const { client, deviceId } = await pairedRobot();
+    expect((await client.post(`/api/devices/${deviceId}/reveal-robot-password`, {})).status).toBe(400);
+    expect((await reveal(new TestClient(), deviceId, "correcthorse")).status).toBe(401);
+  });
+
+  test("an adult who is neither owner nor admin is refused even with the right passcode", async () => {
+    const { client, deviceId } = await pairedRobot();
+    const created = (await (await client.post("/api/people", { displayName: "Nova", role: "adult", secret: "0000" })).json()) as { id: string };
+    const member = new TestClient();
+    await member.post("/api/auth/verify-secret", { personId: created.id, secret: "0000" });
+    const res = await reveal(member, deviceId, "0000");
+    expect(res.status).toBe(403);
+    expect(await res.text()).not.toContain("saved-robot-pass-123");
+  });
+
+  test("writes an audit row with the role and device but never the password, and logs nothing secret", async () => {
+    const { client, deviceId } = await pairedRobot();
+    const logged: string[] = [];
+    const spies = (["log", "error", "warn", "info"] as const).map((k) => { const orig = console[k]; console[k] = (...a: unknown[]) => { logged.push(a.map(String).join(" ")); }; return () => { console[k] = orig; }; });
+    try { expect((await reveal(client, deviceId, "correcthorse")).status).toBe(200); } finally { spies.forEach((undo) => undo()); }
+    const rows = db.select().from(robotPasswordReveals).all();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ deviceId, actorRole: "owner" });
+    expect(JSON.stringify(rows)).not.toContain("saved-robot-pass-123");
+    expect(logged.join("\n")).not.toContain("saved-robot-pass-123");
+    expect(logged.join("\n")).not.toContain("correcthorse");
+  });
+
+  test("is rate limited per person", async () => {
+    const { client, deviceId } = await pairedRobot();
+    const codes: number[] = [];
+    for (let i = 0; i < 7; i++) codes.push((await reveal(client, deviceId, "correcthorse")).status);
+    expect(codes.slice(0, 5)).toEqual([200, 200, 200, 200, 200]);
+    expect(codes).toContain(429);
+  });
+
+  test("a robot with no saved password says so", async () => {
+    const { client, personId } = await owner();
+    const { deviceId } = issueDeviceToken(personId, "robot", "Reachy Mini");
+    expect((await reveal(client, deviceId, "correcthorse")).status).toBe(404);
   });
 });

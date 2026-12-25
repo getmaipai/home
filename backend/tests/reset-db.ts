@@ -134,6 +134,7 @@ import {
   hubEndpoints,
   deviceTokens,
   robotCredentials,
+  robotPasswordReveals,
   devices,
   passkeyCredentials,
   totpSecrets,
@@ -238,6 +239,7 @@ export function resetDb(): void {
   db.delete(sessions).run();
   db.delete(deviceTokens).run();
   db.delete(robotCredentials).run();
+  db.delete(robotPasswordReveals).run();
   db.delete(deviceStates).run();
   // ROBOT-MEMORY-01: memory_records.device_id cascades, so the rows that reference a record go first.
   db.delete(memoryEmbeddings).run();

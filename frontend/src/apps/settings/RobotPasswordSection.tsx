@@ -14,6 +14,7 @@ import { ItemGroup } from "@maipai/ui/src/dashboard/components/ui/item";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@maipai/ui/src/ui/select";
 import { errorLine } from "@/lib/hubReachability";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
+import { robotPasswordShownDialog } from "./RobotPasswordShown";
 
 // ROBOT-DEVICE-01: "the add flow refuses to finish while the unit's
 // published default SSH password stands and rotates it into the
@@ -46,17 +47,19 @@ export function RobotPasswordRow({
   const [currentPassword, setCurrentPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // The new password lives only in this state until the "I saved it" dialog closes.
+  const [shownPassword, setShownPassword] = useState<string | null>(null);
 
   async function handleRotate() {
     setError(null);
     setSubmitting(true);
     try {
-      await api.rotateRobotPassword(device.id, host.trim(), currentPassword.trim());
+      const result = await api.rotateRobotPassword(device.id, host.trim(), currentPassword.trim());
       setOpen(false);
       setHost("");
       setCurrentPassword("");
+      setShownPassword(result.newPassword);
       await queryClient.invalidateQueries({ queryKey: ["robot-password-status", device.id] });
-      onRotated?.();
     } catch (err) {
       setError(errorLine(err, i18n._({ id: "Could not rotate the password.", message: "Could not rotate the password." })));
     } finally {
@@ -68,6 +71,7 @@ export function RobotPasswordRow({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2 py-1">
+      {shownPassword !== null ? robotPasswordShownDialog(shownPassword, () => { setShownPassword(null); onRotated?.(); }) : null}
       <div className="flex items-center gap-2">
         <span className="truncate text-base font-medium">{device.name}</span>
         {statusQuery.data ? (
