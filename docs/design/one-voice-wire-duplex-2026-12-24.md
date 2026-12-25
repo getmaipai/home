@@ -49,7 +49,7 @@ Ported before `_run` is deleted, each with a test that drives the real path:
 3. The pantry game turn and package replies.
 4. The plain spoken line when Home cannot answer (done: a line Home recorded in the companion's voice, then the offline clips).
 
-`_run` and its 18 test files go only after the own-brain server passes its own acceptance tests.
+`_run` and its 18 test files go only after the own-brain server passes its own acceptance tests. The server and its adoption are in [the own-brain server record](own-brain-two-way-server-2026-12-24.md).
 
 ## Alternatives we turned down
 
