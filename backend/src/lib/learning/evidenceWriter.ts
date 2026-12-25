@@ -31,6 +31,8 @@ export interface EvidenceInput {
   /** What happened. `weight` is set here from the verified source, never from model text. */
   evidence: Omit<Evidence, "weight" | "observed_at">;
   now: string;
+  /** The facts this inference rests on (design D1 `derived_from`). Merged into the record; a premise that is later contradicted recomputes it. */
+  derivedFrom?: string[];
 }
 
 export interface EvidenceResult {
@@ -88,7 +90,10 @@ export function recordEvidence(input: EvidenceInput): EvidenceResult {
   const sealed = verdict.status === "seen_once";
   const text = sealed ? ENC + encryptSecret(value) : value;
   const evidenceJson = JSON.stringify(sealed ? [{ enc: encryptSecret(JSON.stringify(evidence)) }] : evidence);
+  const priorParents: string[] = found?.row.derivedFrom ? JSON.parse(found.row.derivedFrom) : [];
+  const parents = [...new Set([...priorParents, ...(input.derivedFrom ?? [])])];
   const fields = {
+    derivedFrom: parents.length ? JSON.stringify(parents) : null,
     text, factConfidence: verdict.confidence, confidenceEvidence: evidenceJson, factType: input.factType, beliefStatus: verdict.status,
     origin: originOf(evidence), cardinality: CARDINALITY[input.factType], blockedUntil: null as string | null,
     status: sealed ? "archived" : "active", archivedReason: null as string | null, lastUsedAt: input.now, hlc: nextHlc(),

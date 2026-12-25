@@ -158,4 +158,27 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "household.integrations",
     honoured_by: ["home"],
   }),
+  // CL-CURIOSITY (continual-learning phase 5): the robot looks at what an adult is doing and works out what it is. Off until an admin turns it on.
+  SettingsKey.parse({
+    key: "learning.curiosity",
+    scope: "household",
+    selector: "boolean",
+    default: false,
+    label: "Work out what people are doing",
+    help: "When an adult plays a game for a minute or more, Home may glance at the screen and read the title if it is a game or a video, never mail, messages or accounts. It keeps the activity as a guess until it has been seen on separate days. Needs Keep learning from what the robot hears.",
+    level: "advanced",
+    lives_in: "household.integrations",
+    honoured_by: ["home"],
+  }),
+  SettingsKey.parse({
+    key: "learning.lookups",
+    scope: "household",
+    selector: "boolean",
+    default: true,
+    label: "Look up a game or show by its title",
+    help: "Home may search the web for the title of a game or show it read on a screen, at most 6 times a day, using the title and nothing else: no name, no speech, no picture. Never for a child's activity. Only matters while Work out what people are doing is on.",
+    level: "advanced",
+    lives_in: "household.integrations",
+    honoured_by: ["home"],
+  }),
 ];

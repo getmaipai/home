@@ -27,3 +27,12 @@ Source: the continual-learning design (D1 to D7, section 9 of that note). Only H
 
 - Whether a learned fact on `memory_records` with status `archived` and `fact_type` set is acceptable as the sealed form, or the guess should move to its own table like `inferred_likes`. The row form keeps one definition (design D1) and no second fact shape.
 - Migration 0298 adds six nullable columns; the discretion-build session's 0296 is not on `main`, so whoever lands second renumbers.
+
+## Phase 5 build state (2026-12-25)
+
+Built behind `learning.curiosity` (default off, needs `learning.enabled`) in `backend/src/lib/learning/activity.ts` and `curiosity.ts`. It relies on draft 3 (the background lookup, I1 and I5) and draft 2. Both are unapproved, so the flag stays off.
+
+- Lookups use the title and the words "video game" only, built by `perception/outboundWords`. They are refused when the query names a household member, when the screen was not classified media, and for any child. The day's budget (6) is kept in a file in the records directory, not in memory.
+- `learning.lookups` defaults on, as the owner decided, and matters only while `learning.curiosity` is on.
+- Drafts 8 and 9 (`docs/THIRD-PARTY-SERVICES.md` and `docs/PRIVACY.md` rows) live in the org `.github` repository. Not edited from here; parked in the away log.
+- Not built: the HTTP edge that lets a bot post observations, the `curiosity_look` capability in commons `bot-host`, and the Reachy seam. The look request is a plain bot-neutral shape (`LookRequest`), so any sensor can serve it.

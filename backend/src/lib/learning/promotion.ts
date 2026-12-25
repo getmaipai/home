@@ -59,6 +59,8 @@ function typeRule(f: FactState, groups: Group[], conf: number): boolean {
       return looks >= 2 || (looks >= 1 && lookup);
     }
     case "activity_event": {
+      // Schema fast path (design "Promotion rules"): a confirmed fact predicts this one, so one clean reading of it is enough.
+      if (ev.some((e) => e.kind === "inference") && ev.some((e) => e.kind === "observation")) return true;
       const clean = groups.some((g) => !g.told && secondsIn(g) >= 600 && g.entries.some((e) => e.kind === "observation" && e.identity_level === "two_signal"));
       const families = new Set(groups.map((g) => g.family));
       // A detail read off a screen (a title) needs two modalities: a recognizer and a lookup, or two distinct families.
