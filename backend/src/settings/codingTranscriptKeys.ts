@@ -38,3 +38,14 @@ export const CODING_PARTS_FIRST_SETTINGS_KEYS = [SettingsKey.parse({
   help: "Saves each coding message to its chat copy and the original together, so both always match. Off keeps the older order. An owner or admin can change it.",
   level: "advanced", lives_in: "household.coding", honoured_by: ["home"],
 })];
+
+// CODE-08 step D: the turn engine's own read of a session's transcript (the text that becomes the model's context, the resume and compact checks, the changes dedupe).
+// Off (the default) it reads coding_messages exactly as before. On, it reads the chat copy only while coding.read_from_parts AND coding.write_parts_first are also on, and
+// only while the whole-session compare is EQUAL right now; any doubt reads coding_messages, so the model is told the same bytes. Only an owner or admin can change it.
+export const CODING_READ_PARTS_INTERNAL_KEY = "coding.read_parts_internal";
+
+export const CODING_READ_PARTS_INTERNAL_SETTINGS_KEYS = [SettingsKey.parse({
+  key: CODING_READ_PARTS_INTERNAL_KEY, scope: "household", selector: "boolean", default: false, label: "Build coding context from the chat copy",
+  help: "Lets a coding turn read the saved conversation the model sees from the chat copy, only while the copy matches the original exactly and the two copy settings are on; it falls back to the original by itself, you can turn it off any time, the hub log lists each fallback, and an owner or admin can change it.",
+  level: "advanced", lives_in: "household.coding", honoured_by: ["home"],
+})];

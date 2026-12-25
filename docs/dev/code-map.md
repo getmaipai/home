@@ -857,6 +857,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingTurnPartsSweep.ts` | PARTS_SWEEP_ISSUE_SOURCE, SWEEP_SESSION_CAP, SWEEP_MESSAGE_CAP, SWEEP_BUDGET_MS, SWEEP_CONTINUATION_DELAY_MS, __setPartsSweepContinuationDelayForTests |
 | `backend/src/lib/codingTurnPartsWriteThrough.ts` | codingTurnPartsWriteCounts, __setTurnPartsFaultForTests, __resetTurnPartsWriteCountsForTests, writeThroughCodingMessage |
 | `backend/src/lib/codingTurnRows.ts` | upsertTurnRow, turnMessages, turnDraftOf |
+| `backend/src/lib/codingTurnTranscript.ts` | TURN_READS_PART_FIELDS, codingTurnTranscriptCounts, __resetTurnTranscriptCountsForTests, turnTranscriptFromPartsOn, readCodingTranscriptForTurn, compactionContextOf |
 | `backend/src/lib/codingTurns.ts` | CodingTurnError, setCodingRuntime, DEFAULT_MESSAGE_MINUTES, __setBudgetMsForTests, messageBudgetMs, DEFAULT_MAX_SESSIONS |
 | `backend/src/lib/codingUnattended.ts` | nextAction, branchNameFor, commitMessageFor, isPushCommand |
 | `backend/src/lib/codingUpload.ts` | UPLOAD_MAX_BYTES, UPLOAD_MAX_FILES, uploadToWorkspace |

@@ -58,7 +58,7 @@ Steps A to D: nothing. Pages, answers, Retry and the model's replies are byte-id
 2. Tests that fail first, including the stale-copy and copy-ahead cases.
 3. An independent read-only review, plus a medium code review or the full gate under the lock for risky files (C18).
 4. Statement and cost numbers measured on a copy: statements flat at 3, 30 and 60 sessions, wire about 2x, list about 1.2x with the batched gate, median of 20 runs. A number above these blocks the flip until explained.
-5. The owner is told before any live ON, with the counters recorded.
+5. The owner is told before any live ON, with the counters recorded. For key 3 (`coding.read_parts_internal`) the tell is plain: the model reads the coding transcript from the new copy, falls back to the old table by itself on any doubt, it can be turned off at any time, and the hub log lists each fallback (counts only). The setting's own help text says the same.
 
 ## 5. Not in scope
 

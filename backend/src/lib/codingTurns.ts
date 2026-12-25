@@ -29,7 +29,8 @@ import { revertInstallArtifacts } from "@/lib/codingAgentDefaults";
 import { testCommandFor, summarizeTestOutput } from "@/lib/codingTestStamp";
 import { branchNameFor, commitMessageFor, nextAction } from "@/lib/codingUnattended";
 import type { ExecChunk } from "@/lib/codingSandbox";
-import { appendCodingMessage, hasUnansweredQuestion, listCodingMessages, replaceCodingMessageParts } from "@/lib/codingTranscript";
+import { appendCodingMessage, hasUnansweredQuestion, replaceCodingMessageParts } from "@/lib/codingTranscript";
+import { compactionContextOf, readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { readLastErrorStopFromParts, readLastUserTextFromParts, readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { PersonRow } from "@/types";
@@ -250,7 +251,7 @@ async function recordChanges(rt: CodingRuntime, sessionId: string, personId: str
   const strip = (fs: { path: string; additions: number; deletions: number }[]): string => JSON.stringify(fs.map((f) => [f.path, f.additions, f.deletions]));
   const next = files.slice(0, 20);
   let last: { path: string; additions: number; deletions: number }[] | null = null;
-  for (const m of listCodingMessages(personId, sessionId)) {
+  for (const m of readCodingTranscriptForTurn(personId, sessionId)) {
     for (const p of m.parts) if (p.type === "changes") last = p.files;
   }
   if (last && last.length === next.length && strip(last) === strip(next)) return;
@@ -381,10 +382,8 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
         turn.abort.abort();
       }
     } };
-    const transcript = listCodingMessages(turn.personId, turn.sessionId);
-    const compaction = transcript.findLast((m) => m.parts.some((p) => p.type === "compaction"));
-    const marker = compaction?.parts.find((p) => p.type === "compaction");
-    const context = marker?.type === "compaction" ? `${marker.text}\n\n${transcript.filter((m) => m.seq >= marker.keep_from_seq && m.seq < compaction!.seq).map((m) => `${m.role}: ${m.parts.map((p) => p.type === "text" ? p.text : p.type === "tool" ? `[${p.tool}: ${p.summary}]` : "").filter(Boolean).join(" ")}`).join("\n\n")}\n\n` : "";
+    const transcript = readCodingTranscriptForTurn(turn.personId, turn.sessionId);
+    const context = compactionContextOf(transcript);
     const result = await rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${context}${turn.message}`, signal: turn.abort.signal, host });
     if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
@@ -403,7 +402,7 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
       const latest = getSessionRow(turn.personId, turn.sessionId);
       const suffix = measureFirstClosing(unknownNote, latest?.ledger ?? row.ledger);
       if (segments?.length && suffix) {
-        const replyMessage = listCodingMessages(turn.personId, turn.sessionId).findLast((message) => message.role === "agent" && message.parts.some((part) => part.type === "text"));
+        const replyMessage = readCodingTranscriptForTurn(turn.personId, turn.sessionId).findLast((message) => message.role === "agent" && message.parts.some((part) => part.type === "text"));
         const replyText = replyMessage?.parts.filter((part) => part.type === "text").map((part) => part.type === "text" ? part.text : "").join("") ?? "";
         const merged = `${replyText}${replyText.trim() ? "\n\n" : ""}${suffix}`;
         if (replyMessage) replaceCodingMessageParts(turn.personId, replyMessage.id, [{ type: "text", text: merged }]);
@@ -603,7 +602,7 @@ export function resumeTurn(person: PersonRow, sessionId: string): { turn_id: str
   const session = getSessionRow(person.id, sessionId);
   if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   // A resume needs somewhere to carry on from: an idle session whose newest agent message ends on a stopped part.
-  const messages = listCodingMessages(person.id, sessionId);
+  const messages = readCodingTranscriptForTurn(person.id, sessionId);
   const newestAgent = [...messages].reverse().find((m) => m.role === "agent");
   const lastPart = newestAgent?.parts.at(-1);
   if (session.state !== "idle" || !lastPart || lastPart.type !== "stopped") {
@@ -644,7 +643,7 @@ export async function compactCodingSession(person: PersonRow, sessionId: string,
   const refusal = codingSessionRefusal(person); if (refusal) throw new CodingSessionError("not_allowed", refusal);
   const row = getSessionRow(person.id, sessionId); if (!row || row.deletedAt) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   if (activeTurnOf(sessionId)) throw new CodingSessionError("busy", "Wait for the current step to finish, then compact.");
-  const messages = listCodingMessages(person.id, sessionId);
+  const messages = readCodingTranscriptForTurn(person.id, sessionId);
   const keep = Math.max(1, Math.min(20, Math.floor(keepLast)));
   const earlier = messages.slice(0, -keep);
   if (earlier.length < 2) return { message: "There is too little thread to compact yet." };

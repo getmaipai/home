@@ -13,7 +13,7 @@ import { modelTrouble } from "@/lib/codingModelTrouble";
 import { CodingTurnError, type CodingAgent, type CodingTurnResult } from "@/lib/codingTurns";
 import type { AgentEvent, CodingHost } from "@/lib/codingBridge";
 import type { ExecSandbox } from "@/lib/codingSandbox";
-import { listCodingMessages } from "@/lib/codingTranscript";
+import { readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { codingWindow } from "@/lib/codingContext";
 import { codingInstructions } from "@/lib/codingInstructions";
 import { codingVoiceFor } from "@/lib/codingVoice";
@@ -203,7 +203,7 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
       if (signal.aborted) return {};
       const key = await deps.sessionKey({ personId: row.personId, sessionId: row.id, tier: input.tier });
       if (!key) throw new Error("no_session_key");
-      const transcript = listCodingMessages(row.personId, row.id);
+      const transcript = readCodingTranscriptForTurn(row.personId, row.id);
       const hadEarlier = transcript.filter((m) => m.role === "user").length > 1;
       const compaction = transcript.findLast((m) => m.parts.some((p) => p.type === "compaction"));
       const marker = compaction?.parts.find((p) => p.type === "compaction");

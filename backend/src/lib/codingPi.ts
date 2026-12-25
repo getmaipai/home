@@ -5,7 +5,7 @@ import { modelTrouble } from "@/lib/codingModelTrouble";
 import { CodingTurnError, type CodingAgent, type CodingTurnResult } from "@/lib/codingTurns";
 import type { AgentEvent, CodingHost } from "@/lib/codingBridge";
 import type { ExecSandbox } from "@/lib/codingSandbox";
-import { listCodingMessages } from "@/lib/codingTranscript";
+import { readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { codingWindow } from "@/lib/codingContext";
 import { codingInstructions } from "@/lib/codingInstructions";
 import { codingVoiceFor } from "@/lib/codingVoice";
@@ -142,7 +142,7 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       const gateway = deps.gatewayUrl(row.id); if (!gateway) throw new Error("gateway_missing");
       if (input.message.length > MAX_ARG_CHARS) throw new Error("message_too_long");
       const key = await deps.sessionKey({ personId: row.personId, sessionId: row.id, tier: input.tier }); if (!key) throw new Error("no_session_key");
-      const hasPrior = listCodingMessages(row.personId, row.id).filter((m) => m.role === "user").length > 1;
+      const hasPrior = readCodingTranscriptForTurn(row.personId, row.id).filter((m) => m.role === "user").length > 1;
       const projectKey = projectKeyOf(row.repo as { kind?: string; path?: string | null; url?: string | null } | null | undefined);
       const carry = !hasPrior && projectKey ? noteForNewSession(row.personId, projectKey) : null;
       const maxContext = agentContextTokens(await codingWindow().catch(() => null));
