@@ -5888,13 +5888,13 @@ msgid "setting.calendar.clash_alerts.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:99
+#: src/apps/reminders/ErrandsView.tsx:102
 #, needs-review
 msgid "Call {number}"
 msgstr "Ligar para {number}"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:98
+#: src/apps/reminders/ErrandsView.tsx:101
 #, needs-review
 msgid "Call sheet"
 msgstr "Ficha de ligações"
@@ -6016,7 +6016,7 @@ msgstr ""
 #: src/apps/notes/NoteHistory.tsx:56
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
-#: src/apps/reminders/ErrandsView.tsx:85
+#: src/apps/reminders/ErrandsView.tsx:88
 #: src/apps/reminders/RemindersPage.tsx:198
 #: src/apps/scheduled/PersonalWatchRows.tsx:68
 #: src/apps/scheduled/PersonalWatchRows.tsx:107
@@ -14446,7 +14446,7 @@ msgid "For testing and repair. While on, programs on the Home computer itself ca
 msgstr "Para testes e reparos. Enquanto estiver ativado, os programas do próprio computador do Home podem usar as ferramentas de teste deste robô. Deixe desativado no uso diário. Alterar esta opção reinicia o programa do robô."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:71
+#: src/apps/reminders/ErrandsView.tsx:72
 msgid "For the family"
 msgstr ""
 
@@ -17061,7 +17061,7 @@ msgid "setting.robot.brightness.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:102
+#: src/apps/reminders/ErrandsView.tsx:105
 #, needs-review
 msgid "How did the call go?"
 msgstr "Como foi a ligação?"
@@ -24506,7 +24506,7 @@ msgid "No engines are installed yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:77
+#: src/apps/reminders/ErrandsView.tsx:80
 msgid "No errands yet. Home looks things up, asks you which, and never buys."
 msgstr ""
 
@@ -24679,7 +24679,7 @@ msgid "No other voice"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:99
+#: src/apps/reminders/ErrandsView.tsx:102
 #, needs-review
 msgid "No phone number was found. Open the page to look for one."
 msgstr "Nenhum número de telefone foi encontrado. Abra a página para procurar um."
@@ -27031,7 +27031,7 @@ msgid "Open task page"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:94
+#: src/apps/reminders/ErrandsView.tsx:97
 #, needs-review
 msgid "Open task to answer"
 msgstr "Abrir a tarefa para responder"
@@ -27067,7 +27067,7 @@ msgid "setting.coding.legacy_redirect.option_label.off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:96
+#: src/apps/reminders/ErrandsView.tsx:99
 msgid "Open the page you picked"
 msgstr ""
 
@@ -27108,7 +27108,7 @@ msgid "Open your settings"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:100
+#: src/apps/reminders/ErrandsView.tsx:103
 #, needs-review
 msgid "Open: {hours}"
 msgstr "Aberto: {hours}"
@@ -27557,7 +27557,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:68
 #: src/apps/goals/GoalItem.tsx:54
-#: src/apps/reminders/ErrandsView.tsx:83
+#: src/apps/reminders/ErrandsView.tsx:86
 #: src/apps/reminders/ErrandTaskPage.tsx:64
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
@@ -30798,7 +30798,7 @@ msgstr ""
 #: src/apps/code/CodeThread.tsx:232
 #: src/apps/code/CodeThread.tsx:265
 #: src/apps/goals/GoalItem.tsx:54
-#: src/apps/reminders/ErrandsView.tsx:84
+#: src/apps/reminders/ErrandsView.tsx:87
 #: src/apps/reminders/ErrandTaskPage.tsx:63
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
@@ -31815,7 +31815,7 @@ msgid "Save on the hub"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:105
+#: src/apps/reminders/ErrandsView.tsx:108
 #, needs-review
 msgid "Save outcome"
 msgstr "Salvar o resultado"
@@ -38488,7 +38488,7 @@ msgid "setting.engines.video.order.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:71
+#: src/apps/reminders/ErrandsView.tsx:73
 msgid "The other adults in your household can see this task and answer its questions. Children cannot."
 msgstr ""
 

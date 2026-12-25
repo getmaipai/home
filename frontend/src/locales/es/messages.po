@@ -6469,13 +6469,13 @@ msgid "setting.calendar.clash_alerts.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:99
+#: src/apps/reminders/ErrandsView.tsx:102
 #, needs-review
 msgid "Call {number}"
 msgstr "Llamar al {number}"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:98
+#: src/apps/reminders/ErrandsView.tsx:101
 #, needs-review
 msgid "Call sheet"
 msgstr "Hoja de llamadas"
@@ -6606,7 +6606,7 @@ msgstr ""
 #: src/apps/notes/NoteHistory.tsx:56
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
-#: src/apps/reminders/ErrandsView.tsx:85
+#: src/apps/reminders/ErrandsView.tsx:88
 #: src/apps/reminders/RemindersPage.tsx:198
 #: src/apps/scheduled/PersonalWatchRows.tsx:68
 #: src/apps/scheduled/PersonalWatchRows.tsx:107
@@ -15802,7 +15802,7 @@ msgid "For testing and repair. While on, programs on the Home computer itself ca
 msgstr "Para pruebas y reparaciones. Mientras está activado, los programas del propio ordenador de Home pueden usar las herramientas de prueba de este robot. Déjalo desactivado para el uso diario. Al cambiarlo se reinicia el programa del robot."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:71
+#: src/apps/reminders/ErrandsView.tsx:72
 msgid "For the family"
 msgstr ""
 
@@ -18676,7 +18676,7 @@ msgid "setting.robot.brightness.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:102
+#: src/apps/reminders/ErrandsView.tsx:105
 #, needs-review
 msgid "How did the call go?"
 msgstr "¿Cómo salió la llamada?"
@@ -26798,7 +26798,7 @@ msgid "No engines are installed yet."
 msgstr "Todavía no hay motores instalados."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:77
+#: src/apps/reminders/ErrandsView.tsx:80
 msgid "No errands yet. Home looks things up, asks you which, and never buys."
 msgstr "Aún no hay encargos. Home busca, te pregunta cuál y nunca compra."
 
@@ -26983,7 +26983,7 @@ msgid "No other voice"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:99
+#: src/apps/reminders/ErrandsView.tsx:102
 #, needs-review
 msgid "No phone number was found. Open the page to look for one."
 msgstr "No se encontró ningún número de teléfono. Abre la página para buscar uno."
@@ -29522,7 +29522,7 @@ msgid "Open task page"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:94
+#: src/apps/reminders/ErrandsView.tsx:97
 #, needs-review
 msgid "Open task to answer"
 msgstr "Abrir la tarea para responder"
@@ -29559,7 +29559,7 @@ msgid "setting.coding.legacy_redirect.option_label.off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:96
+#: src/apps/reminders/ErrandsView.tsx:99
 msgid "Open the page you picked"
 msgstr "Abrir la página que elegiste"
 
@@ -29602,7 +29602,7 @@ msgid "Open your settings"
 msgstr "Abre tus ajustes"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:100
+#: src/apps/reminders/ErrandsView.tsx:103
 #, needs-review
 msgid "Open: {hours}"
 msgstr "Abierto: {hours}"
@@ -30103,7 +30103,7 @@ msgstr "Paul"
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:68
 #: src/apps/goals/GoalItem.tsx:54
-#: src/apps/reminders/ErrandsView.tsx:83
+#: src/apps/reminders/ErrandsView.tsx:86
 #: src/apps/reminders/ErrandTaskPage.tsx:64
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
@@ -33621,7 +33621,7 @@ msgstr "Resultados copiados."
 #: src/apps/code/CodeThread.tsx:232
 #: src/apps/code/CodeThread.tsx:265
 #: src/apps/goals/GoalItem.tsx:54
-#: src/apps/reminders/ErrandsView.tsx:84
+#: src/apps/reminders/ErrandsView.tsx:87
 #: src/apps/reminders/ErrandTaskPage.tsx:63
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
 #: src/apps/scheduled/PersonalWatchRows.tsx:59
@@ -34710,7 +34710,7 @@ msgid "Save on the hub"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:105
+#: src/apps/reminders/ErrandsView.tsx:108
 #, needs-review
 msgid "Save outcome"
 msgstr "Guardar el resultado"
@@ -41973,7 +41973,7 @@ msgid "setting.engines.video.order.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ErrandsView.tsx:71
+#: src/apps/reminders/ErrandsView.tsx:73
 msgid "The other adults in your household can see this task and answer its questions. Children cannot."
 msgstr ""
 

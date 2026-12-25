@@ -68,7 +68,10 @@ export function ErrandsView() {
       </div>
       {canShare ? <div className="flex items-start gap-2">
         <Checkbox id="errand-for-family" checked={forFamily} onCheckedChange={(value) => setForFamily(value === true)} />
-        <Label htmlFor="errand-for-family" className="grid gap-0.5"><span>{i18n._({ id: "For the family", message: "For the family" })}</span><span className="text-supporting text-muted-foreground">{i18n._({ id: "The other adults in your household can see this task and answer its questions. Children cannot.", message: "The other adults in your household can see this task and answer its questions. Children cannot." })}</span></Label>
+        <div className="grid gap-0.5">
+          <Label htmlFor="errand-for-family">{i18n._({ id: "For the family", message: "For the family" })}</Label>
+          <span className="text-supporting text-muted-foreground">{i18n._({ id: "The other adults in your household can see this task and answer its questions. Children cannot.", message: "The other adults in your household can see this task and answer its questions. Children cannot." })}</span>
+        </div>
       </div> : null}
       <HouseScenePicker selected={scenes} onChange={setScenes} />
       <HouseDevicePicker selected={devices} onChange={setDevices} />
