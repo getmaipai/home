@@ -243,7 +243,7 @@ describe("T12: a guest seen on four days", () => {
     for (const day of [20, 21, 22, 23]) recordEvidence({ personId: oliver.id, factType: "residency", value: "Lives here.", now: `2026-12-${day}T08:00:00Z`, evidence: { source_id: `o-${day}`, source_person_id: oliver.id, kind: "observation", modality: "vision_object", identity_level: "two_signal", encounter_id: `o${day}`, score: 0.9 } });
     expect(fact(oliver.id, "hobby", "x")).toBeUndefined();
     const res = learnedRows(oliver.id, "residency")[0]!;
-    expect(["seen_once", "candidate"]).toContain(res.row.beliefStatus);
+    expect(["seen_once", "candidate"]).toContain(res.row.beliefStatus as string); // a null status fails the check, as before
   });
 });
 
@@ -358,5 +358,14 @@ describe("hobby promotion (3 sessions of 10 minutes on 3 distinct days within 30
     expect(fact(oliver.id, "hobby", "Plays video games.")!.row.beliefStatus).not.toBe("confirmed");
     scenes = [PAUSE_MENU]; await play("2026-12-29T20:02:10Z", 700);
     expect(fact(oliver.id, "hobby", "Plays video games.")!.row.beliefStatus).toBe("confirmed");
+  });
+});
+
+describe("a search row with no address", () => {
+  test("writes no page fact (it used to write 'Page: null')", async () => {
+    fixtureDeps({ search: async (q: string) => ({ rows: rowsFor(q.replace(/ video game$/, "")).map((r, i) => (i === 0 ? { ...r, url: "" } : r)) }) });
+    scenes = [GAMEPLAY, PAUSE_MENU];
+    await play(T0, 600);
+    expect(listThings()[0]!.facts.map((f) => f.text)).toEqual(["Title: Star Harbor", "Genre: space trading game", "Page: https://example.com/b"]);
   });
 });

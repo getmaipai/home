@@ -78,7 +78,7 @@ const unavailable: CuriosityDeps = {
     // The household's own search, as an adult would reach it. Imported late: the loop costs nothing while it is off.
     const { searchPickedWebSources } = await import("@/lib/packageHost");
     const found = await searchPickedWebSources({ args: { query, read_page: false }, band: "adult", role: "admin", spoken: false, temporary: false, searxOpts: { safeSearchLevel: "moderate", speakerBand: "adult", allowWikipediaFallback: false } as never });
-    return { rows: found.rows.map((r) => ({ title: r.title, url: r.url, snippet: r.snippet ?? null })) };
+    return { rows: found.rows.map((r) => ({ title: r.title, url: r.url ?? "", snippet: r.snippet ?? null })) };
   },
 };
 let deps: CuriosityDeps = unavailable;
@@ -176,7 +176,7 @@ export async function findOut(input: { personId: string; title: string; screen: 
   if (!curiosityOn()) return { done: false, reason: "off" };
   if (input.screen !== "media") return { done: false, reason: "private" };
   if (!isAdultPerson(input.personId)) return { done: false, reason: "child" };
-  const note = (genre: string, urls: string[], source: string) => { try { return rememberThing({ companion: null, kind: "game", model: input.title, source, at: input.now, fingerprint: NO_FINGERPRINT, facts: [`Title: ${input.title}`, `Genre: ${genre}`, ...urls.map((u) => `Page: ${u}`)] }); } catch { return null; } };
+  const note = (genre: string, urls: string[], source: string) => { try { return rememberThing({ companion: null, kind: "game", model: input.title, source, at: input.now, fingerprint: NO_FINGERPRINT, facts: [`Title: ${input.title}`, `Genre: ${genre}`, ...urls.filter(Boolean).map((u) => `Page: ${u}`)] }); } catch { return null; } };
   // Local knowledge, always first. Under 0.7 counts as unknown.
   const known = await deps.local(`What kind of thing is "${input.title}"? Answer in four words or fewer, or say unknown.`).catch(() => ({ answer: null, confidence: 0 }));
   if (known.answer && known.confidence >= LOCAL_KNOWN_MIN) {
