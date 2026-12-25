@@ -111,7 +111,7 @@ for (const [action, summary, run] of [["pause", "Pause an errand", pauseErrand],
 
 // HOME-03: what the person lets this free-form task do on the house, given at hand-off. Default none; adults only; revocable.
 errandRoutes.openapi(createRoute({
-  method: "post", path: "/{id}/house-grants", tags: ["Errands"], summary: "Let a task run named home scenes without asking", middleware: [requireAuth] as const,
+  method: "post", path: "/{id}/house-grants", tags: ["Errands"], summary: "Let a task run named home scenes, or turn named lights and switches on or off, without asking (write a device as \"device: Porch light\"; a plug you name is acted on whatever it powers)", middleware: [requireAuth] as const,
   request: { params: idParamSchema("id", "errand-abc123"), body: { content: { "application/json": { schema: z.object({ scenes: z.array(z.string()).min(1).max(10), uses: z.number().int().optional(), expires_days: z.number().int().optional() }) } } } },
   responses: { 201: json(grantSchema, "The grant."), ...errorResponses({ 400: "Not a usable grant", 404: "No such errand" }), ...refusals },
 }), (context) => {

@@ -116,6 +116,18 @@ export function releaseNoteFor(tag: string | null): string | null {
   }
 }
 
+/** OPS-04 guard: the release tags that have no plain-words note in the notes folder (default docs/releases). Tags that are not v<major>.<minor>.<patch> are ignored. */
+export function releasesWithoutNote(tags: string[], dir?: string): string[] {
+  const base = dir ? new URL(`file://${dir.replace(/\/?$/, "/")}`) : releaseNotesDir;
+  return tags.filter((tag) => /^v\d+\.\d+\.\d+$/.test(tag)).filter((tag) => {
+    try {
+      return !readFileSync(new URL(`${tag}.md`, base), "utf8").trim();
+    } catch {
+      return true;
+    }
+  });
+}
+
 export interface UpdateAsset {
   name: string;
   url: string;

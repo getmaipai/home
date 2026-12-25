@@ -4,7 +4,7 @@
 // only stores the records and says who may see and change them.
 //
 // Storage and versions follow COMP-10 (lib/companionVersions.ts): one folder per skill under the records folder holding `skill.json` and
-// `versions.json` (the last 20 saves, newest first). Every write, a restore included, goes through saveRuntimeSkill, the one writer.
+// `versions.json` (every save, newest first). Every write, a restore included, goes through saveRuntimeSkill, the one writer.
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "@hono/zod-openapi";
@@ -17,7 +17,7 @@ import type { PersonRow } from "@/types";
 export const NAME_MAX = 60;
 export const WHEN_MAX = 200;
 export const INSTRUCTIONS_MAX = 4000;
-export const RUNTIME_SKILL_VERSIONS_KEPT = 20;
+export const RUNTIME_SKILL_VERSIONS_KEPT = 1000; // a disk safety ceiling only: a person never reaches it by hand, so history is not cut in practice
 export const RUNTIME_SKILLS_MAX = 50;
 /** The id a Try a phrase draft carries; no stored skill can have it (stored ids are `rs-` plus 8 hex digits). */
 export const TRY_SKILL_ID = "rs-try";

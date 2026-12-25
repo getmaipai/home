@@ -10,6 +10,7 @@ import type { PersonRow } from "@/types";
 import { saveMusicJob, liveJobs } from "@/lib/music/store";
 import type { MusicJob, MusicRequest } from "@/lib/music/types";
 import { planDelivery, deliveryNote } from "@/lib/deliveryTags";
+import { TIMEOUTS } from "@/lib/timeouts";
 
 export type SpeechInput = { script: string; voice?: string; delivery?: string };
 export type SpeechStart = { ok: true; job: MusicJob } | { ok: false; status: 400 | 403 | 422 | 409; line: string };
@@ -31,7 +32,7 @@ async function runSpeech(job: MusicJob, actor: PersonRow): Promise<void> {
       if (speechState(job) === "cancelled") return;
       turnExists = !!db.select({ id: conversationTurns.id }).from(conversationTurns).where(and(eq(conversationTurns.id, job.turnId!), eq(conversationTurns.personId, actor.id))).get();
       if (turnExists) break;
-      await new Promise<void>((resolve) => { setTimeout(() => resolve(), 250); });
+      await new Promise<void>((resolve) => { setTimeout(() => resolve(), TIMEOUTS.speechTurnPollMs); });
     }
     if (!turnExists) { finishFailed(job, "lost_turn", "The recording did not finish. Ask for it again."); return; }
     const stop = new AbortController();

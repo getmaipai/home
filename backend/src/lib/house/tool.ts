@@ -103,6 +103,7 @@ export type HouseToolDeps = {
 };
 
 const defaultLoadRegistry = loadHouseRegistries;
+export { defaultLoadRegistry };
 /** INTEG-P3: how far back the history action looks, and the states that read as "open" for each kind of device. */
 const HISTORY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const OPEN_STATES = new Set(["open", "opening", "on", "unlocked", "unlatched", "playing", "paused", "heat", "cool"]);

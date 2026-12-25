@@ -8,6 +8,10 @@
 #          and the group's resident memory. At critical pressure (level 4), or when the group holds more than MAIPAI_MEMWATCH_MAX_GB
 #          (default 12), it stops that group (TERM, then KILL after 5 s) and exits 76 with one sentence.
 #   Else:  exits with the command's own exit code.
+# Also refuses (exit 75) when the load average is over MAIPAI_MEMWATCH_MAX_LOAD (default: the CPU count) or another session holds
+#   the dev checkout lease (lease.sh status; skipped when this command already runs inside a lease). While running, free memory under
+#   MAIPAI_MEMWATCH_HARD_FLOOR_GB (default 2) stops the command too. Every refusal and stop is logged to MAIPAI_MEMWATCH_LOG
+#   (default data-scratch/runs/mem-watch.log). More seams: MAIPAI_MEMWATCH_LOAD, MAIPAI_MEMWATCH_LEASE_STATUS, MAIPAI_MEMWATCH_FREE_FILE.
 # It signals only the process group it started, by group id. It never matches processes by name or pattern.
 # MAIPAI_MEMORY_GATE=off skips both start checks (the owner's override, same as hostmem.sh).
 # Free memory means free + inactive + speculative pages (macOS vm_stat) or MemAvailable (Linux). An unreadable value never blocks.
@@ -30,7 +34,33 @@ min_free="${MAIPAI_MEMWATCH_MIN_FREE_GB:-8}"
 max_gb="${MAIPAI_MEMWATCH_MAX_GB:-12}"
 interval="${MAIPAI_MEMWATCH_INTERVAL_S:-10}"
 
+hard_floor="${MAIPAI_MEMWATCH_HARD_FLOOR_GB:-2}"
+repo_root="$(cd "$here/../.." && pwd -P)"
+log_file="${MAIPAI_MEMWATCH_LOG:-$repo_root/data-scratch/runs/mem-watch.log}"
+
+# One line per refusal or stop, with the time and the command's first word, so a later session can see why a run did not finish.
+log_event() {
+  mkdir -p "$(dirname "$log_file")" 2>/dev/null || return 0
+  printf '%s %s [%s]\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "${2:-}" >> "$log_file" 2>/dev/null || true
+}
+
+load_now() {
+  if [[ -n "${MAIPAI_MEMWATCH_LOAD:-}" ]]; then echo "$MAIPAI_MEMWATCH_LOAD"; return; fi
+  uptime 2>/dev/null | sed -n 's/.*load averages*: *\([0-9.]*\).*/\1/p'
+}
+cpu_count() { /usr/sbin/sysctl -n hw.ncpu 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 8; }
+
+# The dev checkout lease: the first "held" line of `lease.sh status`, or the test seam text. Empty means nobody holds it.
+lease_holder() {
+  [[ -n "${MAIPAI_CHECKOUT_ID:-}" ]] && return 0   # this command already runs inside a lease: it is the holder
+  local text
+  if [[ -n "${MAIPAI_MEMWATCH_LEASE_STATUS+x}" ]]; then text="$MAIPAI_MEMWATCH_LEASE_STATUS"
+  else text="$(bash "$here/lease.sh" status 2>/dev/null)"; fi
+  printf '%s\n' "$text" | sed -n 's/^held  *[^ ]*  *[^ ]*  *\([^ ]*\).*/\1/p' | head -n 1
+}
+
 free_gb() {
+  if [[ -n "${MAIPAI_MEMWATCH_FREE_FILE:-}" && -f "$MAIPAI_MEMWATCH_FREE_FILE" ]]; then head -n 1 "$MAIPAI_MEMWATCH_FREE_FILE"; return; fi
   if [[ -n "${MAIPAI_MEMWATCH_FREE_GB:-}" ]]; then echo "$MAIPAI_MEMWATCH_FREE_GB"; return; fi
   if [[ "$(uname)" == Darwin ]]; then
     /usr/bin/vm_stat 2>/dev/null | awk '
@@ -63,10 +93,24 @@ num_gt() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a + 0 > b + 0) }'; }
 
 # Start checks.
 if [[ "${MAIPAI_MEMORY_GATE:-on}" != off ]]; then
-  hostmem_gate "mem-watch" || exit 75
+  hostmem_gate "mem-watch" || { log_event "refused: memory pressure" "$1"; exit 75; }
   free="$(free_gb)"
   if [[ -n "$free" ]] && num_lt "$free" "$min_free"; then
     echo "mem-watch refused to start: only $free GB of memory is free and this command needs at least $min_free GB. Close other work or wait, then run it again." >&2
+    log_event "refused: $free GB free, need $min_free" "$1"
+    exit 75
+  fi
+  max_load="${MAIPAI_MEMWATCH_MAX_LOAD:-$(cpu_count)}"
+  load="$(load_now)"
+  if [[ -n "$load" ]] && num_gt "$load" "$max_load"; then
+    echo "mem-watch refused to start: the machine load is $load, over the limit of $max_load. Wait a few minutes for it to settle, then run it again." >&2
+    log_event "refused: load $load over $max_load" "$1"
+    exit 75
+  fi
+  holder="$(lease_holder)"
+  if [[ -n "$holder" ]]; then
+    echo "mem-watch refused to start: a job from session $holder holds the dev checkout lease. Wait for it to finish (bash scripts/jobs/lease.sh status shows it), then run this again." >&2
+    log_event "refused: lease held by $holder" "$1"
     exit 75
   fi
 fi
@@ -103,10 +147,13 @@ while kill -0 "$child" 2>/dev/null; do
   else
     used="$(group_gb "$child")"
     if num_gt "$used" "$max_gb"; then reason="it grew to $used GB, over the $max_gb GB limit"; fi
+    nowfree="$(free_gb)"
+    if [[ -z "$reason" && -n "$nowfree" ]] && num_lt "$nowfree" "$hard_floor"; then reason="free memory fell to $nowfree GB, under the $hard_floor GB floor"; fi
   fi
   if [[ -n "$reason" ]]; then
     stop_group
     wait "$child" 2>/dev/null
+    log_event "stopped pid $child: $reason" "$1"
     echo "mem-watch stopped the command because $reason. Only that command was stopped. Nothing it did counts as a pass; run it again when memory is free." >&2
     exit 76
   fi

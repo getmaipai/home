@@ -12,10 +12,11 @@ import type { AgeBand } from "@/lib/ageBand";
 import { applySafeSearchLimits, type SafeSearchLevel } from "@/lib/safeSearch";
 import type { Role } from "@/middleware/auth";
 import { effectiveMode } from "@/lib/retrieval/sourceMode";
+import { TIMEOUTS } from "@/lib/timeouts";
 
 export const HOSTED_SEARCH_KEY_SETTING = "search.brave_api_key";
 const DEFAULT_ENDPOINT = "https://api.search.brave.com/res/v1/web/search";
-const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = TIMEOUTS.hostedSearchMs;
 const ROW_CAP = 8;
 
 /** The host a hosted search reaches, for the privacy table. */

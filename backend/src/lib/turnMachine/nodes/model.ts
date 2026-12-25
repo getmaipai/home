@@ -78,6 +78,7 @@ import { bumpSearchAssistCounter } from "@/lib/searchAssist/counters";
 import { minorSearchGate } from "@/lib/searchAssist/minorGate";
 import { weatherAssistEligibility, WEATHER_TOOL } from "@/lib/searchAssist/weatherAssist";
 import { listMediaOps } from "@/lib/mediaOps/registry";
+import { TIMEOUTS } from "@/lib/timeouts";
 import type { PersonRow } from "@/types";
 
 /** STREAM-PARTIAL-01: `!attempt.ok` covers two different failures this
@@ -870,7 +871,7 @@ const LEDGER_WITH_BACKBONE_CHARS = 6_000;
 /** The notes the writing round reads: the ones the analysis relied on, under this many characters. */
 const WRITER_LEDGER_CHARS = 4_500;
 /** The writing round waits at most this long for the backbone choice (a one-second model call that ran beside the searches). */
-const BACKBONE_WAIT_MS = 4_000;
+const BACKBONE_WAIT_MS = TIMEOUTS.backboneWaitMs;
 /** The analysis may start up to this long after the cap (it takes 3 to 10 seconds). */
 const ANALYSIS_GRACE_MS = 15_000;
 const WRITER_QUERIES_FIRST = 6;
@@ -1478,7 +1479,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     const writerAbort = new AbortController();
     const onAbort = () => writerAbort.abort(signal.reason);
     signal.addEventListener("abort", onAbort, { once: true });
-    const promise = new Promise<void>((resolve) => setTimeout(resolve, 40)).then(() => writerAbort.signal.aborted ? Promise.reject(new Error("cancelled")) : recoveredMissingCall(state, messages, input.utterance, [], undefined, writerAbort.signal));
+    const promise = new Promise<void>((resolve) => setTimeout(resolve, TIMEOUTS.recoveryWriterHeadStartMs)).then(() => writerAbort.signal.aborted ? Promise.reject(new Error("cancelled")) : recoveredMissingCall(state, messages, input.utterance, [], undefined, writerAbort.signal));
     promise.catch(() => undefined);
     overlapWriter = { promise, cancel: () => { writerAbort.abort(); signal.removeEventListener("abort", onAbort); } };
   }
@@ -2035,7 +2036,7 @@ export function markPicturesShown(images: readonly ChatImagePart[] | undefined, 
 export const SHOW_IMAGES_REASK_INSTRUCTION = "Your reply above is final and already shown; do not repeat or change it. Only if the person's message was about a specific famous person, place, film, show, game, animal, car or product (who or what it is, what it looks like, or chat about it), call show_images for it. Otherwise answer with nothing at all.";
 
 /** The longest the re-ask may hold a finished turn open. */
-export const SHOW_IMAGES_REASK_MAX_MS = 8000;
+export const SHOW_IMAGES_REASK_MAX_MS = TIMEOUTS.showImagesReaskMs;
 
 export interface ShowImagesReAsk {
   subject: string;

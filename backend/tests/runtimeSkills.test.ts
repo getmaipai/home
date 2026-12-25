@@ -1,4 +1,4 @@
-// HOME-10: runtime instruction skills: store, roles, versions (20 kept, restore through the one save path), routes, and the one injection path (writing_format).
+// HOME-10: runtime instruction skills: store, roles, versions (all kept, restore through the one save path), routes, and the one injection path (writing_format).
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { createHash } from "node:crypto";
@@ -108,14 +108,14 @@ describe("versions", () => {
     expect(listRuntimeSkillVersions(id)).toHaveLength(3);
     expect(listRuntimeSkillVersions(id)[0]!.fields.instructions).toBe("third");
   });
-  test("a save that changes nothing keeps nothing, and only 20 versions are kept", () => {
+  test("a save that changes nothing keeps nothing, and earlier versions are all kept", () => {
     const made = createRuntimeSkill(person("person-rsadult"), input() as never);
     if (!made.ok) throw new Error(made.error);
     saveRuntimeSkill(person("person-rsadult"), made.value.id, input() as never);
     expect(listRuntimeSkillVersions(made.value.id)).toHaveLength(0);
     for (let i = 0; i < 25; i += 1) saveRuntimeSkill(person("person-rsadult"), made.value.id, input({ instructions: `rev ${i}` }) as never);
     const kept = listRuntimeSkillVersions(made.value.id);
-    expect(kept).toHaveLength(RUNTIME_SKILL_VERSIONS_KEPT);
+    expect(kept).toHaveLength(25);
     expect(kept[0]!.fields.instructions).toBe("rev 23");
   });
   test("restore goes through the one save path: bounds are checked and a missing version is a plain 404", async () => {

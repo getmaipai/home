@@ -245,6 +245,16 @@ export function contextToMessages(...args: Parameters<typeof assembleTurnPrompt>
   return assembleTurnPrompt(...args).messages;
 }
 
+/**
+ * OPS-12: the order of the parts of a turn prompt, first to last. Everything up to and including "replayed window" is the
+ * cacheable prefix: it is byte-identical from one turn of a conversation to the next. The labelled sections after it change
+ * every turn and sit in the one final user message. Nothing volatile (clock, ids, recalled facts) may move ahead of the window.
+ * Built by assembleTurnPrompt below; backend/tests/ops-12-prompt-prefix.test.ts measures the shared share.
+ */
+export const PROMPT_PART_ORDER = Object.freeze([
+  "system prefix", "replayed window", "memory", "other labelled context", "clock", "plan line", "the person's words",
+] as const);
+
 /** PROMPT-BUDGET-01: the one assembler. Optional blocks register in promptModules.ts; only those that apply to this turn are rendered, within the surface's token budget. `blocks` lists what was sent, for the budget table. */
 export function assembleTurnPrompt(context: readonly ContextItem[], utterance: string, persona: Persona, plan: ReplyPlan, signal: TurnSignal, surfaceClass: SurfaceClass, pictures: readonly LlmImagePart[] = [], cutAfterMemory = false, topicBlock = "", identityName?: string, languageLine = "", scheduledPreviousResult?: string, person?: PersonRow, voiceAllowed = false, turnShape?: TurnShape | null): AssembledPrompt {
   // VISION-02c: pictures ride with the person's raw words on the final

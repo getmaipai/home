@@ -21,6 +21,7 @@ import { voiceFailureLine } from "@/lib/failureCopy";
 import { getSileroStream, type SileroVadStream } from "@/lib/sileroVad";
 import type { SttWireEvent } from "@maipai/spec/voice/ts/sttTypes.js";
 import { isFinishedSentence, SENTENCE_END_COMMIT_S, type TurnEndScore } from "@/lib/turnEnd";
+import { TIMEOUTS } from "@/lib/timeouts";
 
 export interface SttSessionConfig {
   sampleRate: number;
@@ -392,7 +393,7 @@ export class SttSession {
       if (sentenceCommitReady || (baseReached && this.endpointDecision === true || holdReached && this.endpointDecision === false) && (!sentenceText || sentenceCommitReady)) {
         void this.finalize();
       }
-    }, 10);
+    }, TIMEOUTS.endpointCheckDelayMs);
   }
 
   /** Client asked to flush (e.g. end of turn) - finalize whatever we
@@ -416,7 +417,7 @@ export class SttSession {
     let timedOut = false;
     const result = Promise.resolve().then(() => endpointer.isComplete(this.flatten(), this.cfg.sampleRate));
     const timeout = new Promise<boolean>((resolve) => {
-      timeoutId = this.timers.setTimeout(() => { timedOut = true; resolve(true); }, 250);
+      timeoutId = this.timers.setTimeout(() => { timedOut = true; resolve(true); }, TIMEOUTS.endpointerAskMs);
     });
     void Promise.race([result, timeout])
       .then((complete) => {

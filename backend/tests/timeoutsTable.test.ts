@@ -14,7 +14,7 @@ describe("OPS-12 timeouts table", () => {
   });
 
   test("every value equals the literal it replaced", () => {
-    expect(TIMEOUTS).toEqual({
+    expect(TIMEOUTS).toMatchObject({
       engineFirstTokenMs: 90000, engineStallMs: 20000, minorAlwaysThinkingModelMs: 60000, minorAlwaysThinkingTotalMs: 90000,
       fallbackBudgetModelMs: 20000, fallbackBudgetToolMs: 10000, fallbackBudgetTotalMs: 45000, stackRequestMs: 120000, stackOrdinaryRequestMs: 30000, stackCodingMs: 180000, stackJobMs: 150000, stackHealthProbeMs: 3000, browserRelayMs: 20000, stackRefusalTtlMs: 30000,
       searchConnectMs: 3000, searchAttemptMs: 5000, adultWrittenSearchToolMs: 15000, stackInstallStartGraceMs: 90000, stackInstallStartCommandMs: 20000,

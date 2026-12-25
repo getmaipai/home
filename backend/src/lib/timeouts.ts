@@ -29,9 +29,16 @@ export const ENGINE_READY_BUDGET_MS = 60_000;
  * the value bounds and where it is read. Add a new timeout here, not as a
  * literal at the call site.
  *
+ * The order of the parts of a turn prompt (the cacheable prefix first) is PROMPT_PART_ORDER in turnMachine/messages.ts.
+ *
  * The older named exports above stay as they were and are listed here too.
  *
- * Not yet moved (literals still at their sites; a value derived from a
+ * Not yet moved (literals still at their sites;
+ *  - named constants in the turn path that hold a number and are read by a timer: stack/link.ts LINK_* windows, turnMachine/pageNotes.ts
+ *    NOTES_* waits, turnMachine/research.ts DEEP_* and EVIDENCE_FLOOR_NOTES_WAIT_MS, turnMachine/researchPipeline.ts PLAN_DEADLINE_MS,
+ *    turnMachine/entityPin.ts PIN_BUDGET_MS, turnMachine/deepCheck.ts INTERIM_NOTES_WAIT_MS, turnMachine/nodes/model.ts SEARCH_ASSIST_*,
+ *    ANALYSIS_GRACE_MS and ENGINE_HEAL_*, sttSession.ts REPLY_PAUSE_WINDOW_MS, packageHost.ts RESEARCH_SEARCH_WAIT_MS and RETRY_DELAY_MS
+ *    (the guard test ops-12-timeout-guard.test.ts catches a bare number in a timer call, not a named constant) a value derived from a
  * setting is left where its setting is read):
  *  - lib/voiceShift.ts ffmpeg conversion (120_000)
  *  - lib/smoke.ts deno test run (60_000)
@@ -101,4 +108,39 @@ export const TIMEOUTS = Object.freeze({
   faviconFetchMs: 10_000,
   /** A robot self test run. robotSelfTestRuns.ts. */
   robotSelfTestMs: 15_000,
+  /** A chat stream that sends nothing for this long counts as stalled (llm.ts; tests may lower it). */
+  streamIdleMs: 120_000,
+  /** How long the model step waits for the backbone call to finish before going on without it. turnMachine/nodes/model.ts. */
+  backboneWaitMs: 4_000,
+  /** How long the tool step waits for the leading image search before the reply starts without it. turnMachine/nodes/tool.ts. */
+  showImagesLeadWaitMs: 600,
+  /** The one retry after an empty model answer may take this long. turnMachine/nodes/tool.ts. */
+  emptyRetryMaxMs: 10_000,
+  /** The re-ask that makes the model show pictures may take this long. turnMachine/nodes/model.ts. */
+  showImagesReaskMs: 8_000,
+  /** Fetching one result page for the web search. packageHost.ts. */
+  searxngPageMs: 10_000,
+  /** One call to the home automation service. packageHost.ts. */
+  homeAssistantMs: 5_000,
+  /** One ordinary package fetch when the caller names no limit. packageHost.ts. */
+  packageFetchMs: 10_000,
+  /** One call to the hosted search fallback. hostedSearch.ts. */
+  hostedSearchMs: 8_000,
+  /** The claim coverage judge, when the caller names no deadline. turnMachine/nodes/answer.ts. */
+  claimCoverageMs: 10_000,
+  /** One sound-event classification call to the Stack. hearStack.ts. */
+  audioEventsMs: 5_000,
+  /** Step of the wait for Home's own Wikipedia pace to free a slot (the wait is capped at four seconds). packageHost.ts. */
+  wikipediaPaceStepMs: 250,
+  /** Step of the wait for a research run's next search slot. packageHost.ts. */
+  researchSearchPaceStepMs: 500,
+  /** Step of the wait for a spoken turn to be stored before its recording starts. speechJobs.ts. */
+  speechTurnPollMs: 250,
+  /** The end-of-speech check may take this long before the silence rule decides alone. sttSession.ts. */
+  endpointerAskMs: 250,
+  /** Delay before the end-of-speech silence check runs after audio arrives. sttSession.ts. */
+  endpointCheckDelayMs: 10,
+  /** The recovery writer starts this long after the turn's main call so the main call keeps first claim on the engine. turnMachine/nodes/model.ts. */
+  recoveryWriterHeadStartMs: 40,
 });
+

@@ -1,5 +1,7 @@
 // HOME-03: what an adult lets one free-form errand do on the house without asking. One kind only, "house_actions", and it names the
-// scenes it may run in plain words, given at hand-off. Default is none. Adults only (never a child or teen), revocable, with a use
+// scenes it may run in plain words, given at hand-off. A scope entry written "device: Porch light" also lets it turn that one light or
+// switch on or off. A switch counts as the integration reports it: a plug the adult names in the grant is acted on, whatever it is wired
+// to, because the adult chose it and the integration cannot see what a plug powers. Only the kinds light and switch ever act (never a lock, door, alarm, camera or thermostat: the house tool keeps those for the person). Default is none. Adults only (never a child or teen), revocable, with a use
 // limit and an expiry. The errand's own step log shows every use. Scheduled tasks keep their own grants (lib/taskGrants.ts).
 import { and, desc, eq, gt, gte, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -23,6 +25,8 @@ type Row = typeof errandGrants.$inferSelect;
 /** Owner, admin and adult only; a teen, a child, a guest or an unknown speaker never grants (the same rule as lib/schedules/guard.ts, kept here so this module imports no house code). */
 const isAdultGranter = (person: { id: string; role: string }): boolean => Boolean(person.id) && ["owner", "admin", "adult"].includes(person.role);
 const norm = (name: string) => name.trim().toLocaleLowerCase();
+/** A scope entry as a comparable key: "device: Porch light" is a device, anything else a scene. */
+const scopeKey = (entry: string): string => { const device = /^\s*device\s*:\s*(.+)$/i.exec(entry); return device ? `device:${norm(device[1]!)}` : `scene:${norm(entry)}`; };
 
 function viewOf(row: Row, now: Date): ErrandGrantView {
   const state = row.revokedAt !== null ? "revoked" : Date.parse(row.expiresAt) <= now.getTime() ? "expired" : row.usesLeft <= 0 ? "used_up" : "live";
@@ -60,14 +64,15 @@ export function revokeErrandGrant(personId: string, grantId: string, now: Date =
 }
 
 /** Counts one use for a scene by name, only when a live grant of the errand's owner names it. Never throws; false means "needs you". */
-export function claimErrandGrant(input: { personId: string; errandId: string; band: string; scene: string; now?: Date }): boolean {
+export function claimErrandGrant(input: { personId: string; errandId: string; band: string; scene?: string; device?: string; now?: Date }): boolean {
   try {
     if (input.band !== "adult") return false;
     const stamp = (input.now ?? new Date()).toISOString();
     const candidates = db.select().from(errandGrants)
       .where(and(eq(errandGrants.errandId, input.errandId), eq(errandGrants.personId, input.personId), eq(errandGrants.kind, ERRAND_GRANT_KIND), isNull(errandGrants.revokedAt), gt(errandGrants.usesLeft, 0), gt(errandGrants.expiresAt, stamp))).orderBy(errandGrants.expiresAt).all();
     for (const candidate of candidates) {
-      if (!candidate.scope.some((name) => norm(name) === norm(input.scene))) continue;
+      const wanted = input.device !== undefined ? `device:${norm(input.device)}` : `scene:${norm(input.scene ?? "")}`;
+      if (!candidate.scope.some((name) => scopeKey(name) === wanted)) continue;
       const claimed = db.update(errandGrants).set({ usesLeft: sql`${errandGrants.usesLeft} - 1`, updatedAt: stamp, hlc: nextHlc() })
         .where(and(eq(errandGrants.id, candidate.id), isNull(errandGrants.revokedAt), gt(errandGrants.usesLeft, 0), gte(errandGrants.expiresAt, stamp))).returning({ id: errandGrants.id }).all();
       if (claimed.length === 1) return true;

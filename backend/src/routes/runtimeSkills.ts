@@ -1,5 +1,5 @@
 // HOME-10: runtime instruction skills (Settings > Skills > New skill). A person writes a name, a "when to use it" line and instructions;
-// every save keeps a version (20 kept), and Try a phrase runs a typed draft in a temporary chat (nothing stored, rate limited).
+// every save keeps a version (all kept), and Try a phrase runs a typed draft in a temporary chat (nothing stored, rate limited).
 // The text is delivered to the chat by the existing writing_format path (lib/writingFormats.ts), never by a route here.
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, refuseWith } from "@/lib/openapi";
@@ -75,7 +75,7 @@ runtimeSkillsRoutes.openapi(createRoute({ method: "delete", path: "/{id}", tags:
 
 const versionRow = z.object({ id: z.string(), saved_at: z.string().nullable(), by_name: z.string().nullable(), name: z.string() });
 runtimeSkillsRoutes.openapi(createRoute({ method: "get", path: "/{id}/versions", tags: ["Skills"], summary: "List a skill's earlier versions", middleware: [requireAuth] as const, request: { params: idParams },
-  responses: { 200: reply(z.object({ versions: z.array(versionRow), kept: z.number() }), `Earlier versions, newest first (at most ${RUNTIME_SKILL_VERSIONS_KEPT} are kept).`), ...errors } }), (c) => {
+  responses: { 200: reply(z.object({ versions: z.array(versionRow), kept: z.number() }), `Earlier versions, newest first (all are kept).`), ...errors } }), (c) => {
   const actor = c.get("person"), denied = adultOnly(actor); if (denied) return refuseWith(c, denied);
   const { id } = c.req.valid("param"), skill = getRuntimeSkill(id);
   if (!skill || !isVisibleTo(actor, skill)) return refuseWith(c, { status: 404, error: "That skill is not here anymore. Reload the list and pick another." });

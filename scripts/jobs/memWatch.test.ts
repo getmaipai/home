@@ -10,7 +10,7 @@ afterAll(() => { for (const t of temps) rmSync(t, { recursive: true, force: true
 function run(extra: Record<string, string>, ...cmd: string[]) {
   const guard = mkdtempSync(join(tmpdir(), "memwatch-")); temps.push(guard);
   const out = Bun.spawnSync(["/bin/bash", SCRIPT, "--", ...cmd], {
-    env: { PATH: process.env.PATH!, HOME: process.env.HOME!, MAIPAI_HOST_GUARD_STATE_DIR: guard, MAIPAI_HOSTMEM_PRESSURE: "1", MAIPAI_MEMWATCH_FREE_GB: "64", MAIPAI_MEMWATCH_INTERVAL_S: "1", ...extra },
+    env: { PATH: process.env.PATH!, HOME: process.env.HOME!, MAIPAI_HOST_GUARD_STATE_DIR: guard, MAIPAI_HOSTMEM_PRESSURE: "1", MAIPAI_MEMWATCH_FREE_GB: "64", MAIPAI_MEMWATCH_INTERVAL_S: "1", MAIPAI_MEMWATCH_LOAD: "0.1", MAIPAI_MEMWATCH_LEASE_STATUS: "", MAIPAI_MEMWATCH_LOG: join(guard, "log"), ...extra },
     stdout: "pipe", stderr: "pipe",
   });
   return { code: out.exitCode, out: out.stdout.toString(), err: out.stderr.toString() };
@@ -54,7 +54,7 @@ describe("running a command", () => {
     const bystander = Bun.spawn(["/bin/sleep", "60"]);
     const guard = mkdtempSync(join(tmpdir(), "memwatch-")); temps.push(guard);
     const proc = Bun.spawn(["/bin/bash", SCRIPT, "--", "/bin/bash", "-c", "sleep 60 & wait"], {
-      env: { PATH: process.env.PATH!, HOME: process.env.HOME!, MAIPAI_HOST_GUARD_STATE_DIR: guard, MAIPAI_HOSTMEM_PRESSURE: "1", MAIPAI_MEMWATCH_FREE_GB: "64", MAIPAI_MEMWATCH_INTERVAL_S: "1", MAIPAI_MEMWATCH_PRESSURE_FILE: level },
+      env: { PATH: process.env.PATH!, HOME: process.env.HOME!, MAIPAI_HOST_GUARD_STATE_DIR: guard, MAIPAI_HOSTMEM_PRESSURE: "1", MAIPAI_MEMWATCH_FREE_GB: "64", MAIPAI_MEMWATCH_INTERVAL_S: "1", MAIPAI_MEMWATCH_PRESSURE_FILE: level, MAIPAI_MEMWATCH_LOAD: "0.1", MAIPAI_MEMWATCH_LEASE_STATUS: "", MAIPAI_MEMWATCH_LOG: join(guard, "log") },
       stdout: "pipe", stderr: "pipe",
     });
     await Bun.sleep(500);

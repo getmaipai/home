@@ -25,6 +25,7 @@ import { PICTURE_NOT_HERE_LINE, PROMPT_REFUSAL_LINE } from "@/lib/pictures/polic
 import { VIDEO_NOT_HERE_LINE, VIDEO_REFUSAL_LINE } from "@/lib/videos/policy";
 import { startAnswerImages } from "@/lib/answerImages/turn";
 import { cleanReplyLinks } from "../replyLinks";
+import { TIMEOUTS } from "@/lib/timeouts";
 
 /** The reasons `policy` can refuse a proposal WITHOUT parking an ask
  * (consent_needed/confirm_needed always carry one, so machine.ts's
@@ -181,7 +182,7 @@ export async function checkCoverage(
   const workable = parts.filter((p) => p.claims.length > 0);
   if (workable.length === 0) return text;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const cap = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), opts.deadlineMs ?? 10_000); });
+  const cap = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), opts.deadlineMs ?? TIMEOUTS.claimCoverageMs); });
   const run = async (): Promise<string> => {
     const verdict = await judge(coveragePrompt(text, workable.map((p) => p.part)));
     if (verdict === null) return text;

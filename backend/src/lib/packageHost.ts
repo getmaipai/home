@@ -78,6 +78,7 @@ import { bumpReferenceCounter } from "@/lib/retrieval/referenceCounters";
 import { fetchCacheForRead, ttlSecondsFor } from "@/lib/retrieval/fetchCache";
 import { fetchCacheKey } from "@/lib/retrieval/fetchCache";
 import { waybackCopy } from "@/lib/retrieval/wayback";
+import { TIMEOUTS } from "@/lib/timeouts";
 import { federatedLookup, parseScope } from "@/lib/retrieval/lookup";
 import { ddgsSetupNote } from "@/lib/retrieval/ddgsConfig";
 import { stricterBand } from "@/lib/robotCompanion";
@@ -151,7 +152,7 @@ function errorUrlLabel(url: string): string {
 export const __getHostRateLimitsForTests = () => HOST_RATE_LIMITS;
 export const __getHostBlockFloorsForTests = () => HOST_BLOCK_FLOOR_S;
 export const __getQuietUntilForTests = (host: string) => packageQuietUntil.get(host) ?? 0;
-const FETCH_TIMEOUT_MS = 10_000;
+const FETCH_TIMEOUT_MS = TIMEOUTS.packageFetchMs;
 const FETCH_MAX_RESPONSE_BYTES = 2_000_000;
 import { HOME_USER_AGENT } from "@/lib/outbound";
 import { readBodyLimited } from "@/lib/net/readBody";
@@ -185,7 +186,7 @@ export function __setPackageFetchForTests(fetcher: PackageFetch | null): void {
 // is one real household action, not three independent ones.
 const HOME_ASSISTANT_RATE_LIMIT_KEY = "home_assistant";
 const HOME_ASSISTANT_RATE_LIMIT = { capacity: 10, refillPerSecond: 0.5 };
-const HOME_ASSISTANT_TIMEOUT_MS = 5_000;
+const HOME_ASSISTANT_TIMEOUT_MS = TIMEOUTS.homeAssistantMs;
 
 // The searxng integration's own settings (session-d-packages-and-store.md
 // step 7): a household-configured SearXNG instance, the same
@@ -224,7 +225,7 @@ export function consumeSearxngCheckToken(): boolean {
   return tryConsume(SEARXNG_CHECK_RATE_LIMIT_KEY, SEARXNG_CHECK_RATE_LIMIT);
 }
 const SEARXNG_TIMEOUT_MS = SEARXNG_ATTEMPT_LIMIT_MS;
-const SEARXNG_PAGE_TIMEOUT_MS = 10_000;
+const SEARXNG_PAGE_TIMEOUT_MS = TIMEOUTS.searxngPageMs;
 // SEARCH-PACE-01: a review (2026-09-24) caught this budget shared with
 // `pageFetch()` below - fetching a linked page is a different kind of
 // traffic from querying SearXNG itself (one household question with
@@ -949,8 +950,8 @@ export async function wikimediaSearchRows(query: string, signal?: AbortSignal, d
   // Home's own Wikimedia pace running out is a wait, not a fault: the rotation tries another backend and does not cool this one down.
   // It waits a few seconds for its turn at that pace first (a person doing this by hand would), then lets the rotation move on.
   let turn = tryConsume(WIKIPEDIA_RATE_LIMIT_KEY, WIKIPEDIA_RATE_LIMIT);
-  for (let waited = 0; !turn && waited < 4000 && !signal?.aborted; waited += 250) {
-    await new Promise((resolve) => setTimeout(resolve, 250));
+  for (let waited = 0; !turn && waited < 4000 && !signal?.aborted; waited += TIMEOUTS.wikipediaPaceStepMs) {
+    await new Promise((resolve) => setTimeout(resolve, TIMEOUTS.wikipediaPaceStepMs));
     turn = tryConsume(WIKIPEDIA_RATE_LIMIT_KEY, WIKIPEDIA_RATE_LIMIT);
   }
   if (!turn) throw new HostError("rate_limited", "Wikipedia search is rate-limited - try again shortly");
@@ -1463,8 +1464,8 @@ async function searxngSearchUncached(args: unknown, opts: SearchOptions & { safe
   let searchToken = consumeSearxngRequestToken();
   // RESEARCH-TIER-01: a research run's next search waits for its turn at Home's own pace (a burst of three, then one about every
   // six seconds) instead of failing the round; a person doing this by hand would simply wait too.
-  for (let waited = 0; !searchToken && currentResearchBudget() && waited < RESEARCH_SEARCH_WAIT_MS; waited += 500) {
-    await new Promise((resolve) => setTimeout(resolve, 500));
+  for (let waited = 0; !searchToken && currentResearchBudget() && waited < RESEARCH_SEARCH_WAIT_MS; waited += TIMEOUTS.researchSearchPaceStepMs) {
+    await new Promise((resolve) => setTimeout(resolve, TIMEOUTS.researchSearchPaceStepMs));
     searchToken = consumeSearxngRequestToken();
   }
   if (!searchToken) {

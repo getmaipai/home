@@ -44,12 +44,15 @@ Use it for a heavy command that does not go through `job.sh`: `bash scripts/jobs
 - **Refuses to start** (exit 75, one sentence) when free memory is under `MAIPAI_MEMWATCH_MIN_FREE_GB` (default 8) or memory pressure
   is not normal. The pressure check is `hostmem_gate` in `scripts/lib/hostmem.sh`, the same one `check.sh` and the lander use.
   `MAIPAI_MEMORY_GATE=off` skips both start checks.
+- **Also refuses** (exit 75) when the load average is over `MAIPAI_MEMWATCH_MAX_LOAD` (default: the CPU count) or another session holds
+  the dev checkout lease (it names the holder; a command already inside a lease is not refused by its own lease).
 - **Watches while it runs.** Every `MAIPAI_MEMWATCH_INTERVAL_S` seconds (default 10) it reads pressure and the command's resident memory.
   At critical pressure, or over `MAIPAI_MEMWATCH_MAX_GB` (default 12), it stops the command's own process group (TERM, then KILL
-  after 5 s), prints one sentence and exits 76. It signals that group id only, never by process name.
+  after 5 s), prints one sentence and exits 76. Free memory under `MAIPAI_MEMWATCH_HARD_FLOOR_GB` (default 2) stops it the same way.
+  Every refusal and stop is one line in `data-scratch/runs/mem-watch.log` (`MAIPAI_MEMWATCH_LOG`). It signals that group id only, never by process name.
 - **Otherwise** it exits with the command's own exit code.
 
-Test: `bun test scripts/jobs/memWatch.test.ts`.
+Test: `cd scripts && bun test ops-10 jobs/memWatch`.
 
 ## The dev checkout: one book, like a library (DEV-CHECKOUT-01, 2026-11-12)
 

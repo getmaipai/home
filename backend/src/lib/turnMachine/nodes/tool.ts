@@ -65,6 +65,7 @@ import { isProductionCall, runMakeProduction } from "@/lib/longform/tool";
 import { robotMemoryOff, speakerIsAnonymous, turnAgeBand } from "../speaker";
 import type { Node, ActionProposal, ToolExecutionOutcome } from "../contract";
 import { TOOL_RESULT_SITES_MAX, type TurnStreamEvent as ToolStreamEvent } from "@maipai/spec/stack/ts/turn-stream-event.js";
+import { TIMEOUTS } from "@/lib/timeouts";
 
 export interface ToolInput {
   proposals: readonly ActionProposal[];
@@ -149,7 +150,7 @@ function sanitizeAskResult<T extends { ask?: unknown; reply?: { text?: string } 
   return { ...safe, ...reply, ...(Object.keys(kept).length ? { ask: kept } : {}) } as T;
 }
 /** Keep the leading gallery opportunity while leaving headroom under the first-text budget. */
-const SHOW_IMAGES_LEAD_WAIT_MS = 600;
+const SHOW_IMAGES_LEAD_WAIT_MS = TIMEOUTS.showImagesLeadWaitMs;
 
 async function waitForImageLead(done: Promise<void>): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -167,7 +168,7 @@ async function waitForImageLead(done: Promise<void>): Promise<boolean> {
 const EMPTY_RETRIES_MAX = 4;
 /** Home paces searches at one new token every six seconds (a research search waits up to eight for one), so a round retries at most two. */
 const EMPTY_RETRIES_PER_ROUND = 2;
-const EMPTY_RETRY_MAX_MS = 10_000;
+const EMPTY_RETRY_MAX_MS = TIMEOUTS.emptyRetryMaxMs;
 const EMPTY_RETRY_TIME_SHARE = 0.5;
 
 /** A planned search that returned no rows (or failed) is run once more, reworded (its rare words dropped, the entity title and plain topic

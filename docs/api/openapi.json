@@ -73024,7 +73024,7 @@
         "tags": [
           "Errands"
         ],
-        "summary": "Let a task run named home scenes without asking",
+        "summary": "Let a task run named home scenes, or turn named lights and switches on or off, without asking (write a device as \"device: Porch light\"; a plug you name is acted on whatever it powers)",
         "parameters": [
           {
             "schema": {
@@ -139964,7 +139964,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Earlier versions, newest first (at most 20 are kept).",
+            "description": "Earlier versions, newest first (all are kept).",
             "content": {
               "application/json": {
                 "schema": {

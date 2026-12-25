@@ -8,7 +8,7 @@ import { api, type RuntimeSkillDetail } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { flowErrorText } from "@/shell/pages/companionFlow/errors";
 
-/** HOME-10: the earlier saves of this skill (the last 20), a read-only look at one, and Restore, which saves the old text as a new version so nothing is lost. */
+/** HOME-10: the earlier saves of this skill (all of them), a read-only look at one, and Restore, which saves the old text as a new version so nothing is lost. */
 const historyKey = (id: string) => ["runtime-skills", id, "versions"] as const;
 
 export function RuntimeSkillHistory({ skillId, onRestored }: { skillId: string; onRestored: (skill: RuntimeSkillDetail) => void }) {

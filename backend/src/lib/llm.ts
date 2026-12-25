@@ -35,6 +35,7 @@ import { getActiveChatEngineIdentity } from "@/lib/stackEngine";
 import { chatCatalogEntry, strictToolArgsFor } from "@/lib/modelCatalog";
 import { chatSamplingOf } from "@/lib/llmSampling";
 import { availableAnswerTokens, ContextTooLargeError, setCeilingEngineIdentity, reasoningReserveFor, rememberCeilingSpentInvisibly, EmptyLengthError, logEmptyLengthRetry, type ReasoningContext } from "@/lib/reasoningReserve";
+import { TIMEOUTS } from "@/lib/timeouts";
 
 // Session C step 0 (wave-2.md): a person every couple of seconds, burst
 // of a few - Session A's own per-person limit (its step 11) hadn't
@@ -764,8 +765,8 @@ export class StackStreamError extends Error {
  * `signal` still aborts on a client disconnect); a genuinely wedged
  * Stack stream is a gap to close in a follow-up, not silently patched
  * over here with an untested port of that machinery too. */
-export let STACK_STREAM_IDLE_TIMEOUT_MS = 120_000;
-export function __setStackStreamIdleTimeoutForTests(ms: number | null): void { STACK_STREAM_IDLE_TIMEOUT_MS = ms ?? 120_000; }
+export let STACK_STREAM_IDLE_TIMEOUT_MS: number = TIMEOUTS.streamIdleMs;
+export function __setStackStreamIdleTimeoutForTests(ms: number | null): void { STACK_STREAM_IDLE_TIMEOUT_MS = ms ?? TIMEOUTS.streamIdleMs; }
 
 async function* stackChatPieces(
   stream: ReadableStream<Uint8Array>,
