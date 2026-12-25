@@ -42,12 +42,12 @@ export function RobotDevTools({ deviceId, name, enabled, supported = true }: { d
             {supported ? <>
               <ItemContent>
                 <ItemTitle>{label}</ItemTitle>
-                <ItemDescription>{i18n._({ id: "For testing and repair. While on, programs on the Home computer itself can run this robot's test tools. Leave it off for everyday use. Changing it restarts the robot's program.", message: "For testing and repair. While on, programs on the Home computer itself can run this robot's test tools. Leave it off for everyday use. Changing it restarts the robot's program." })}</ItemDescription>
+                <ItemDescription clamp={false}>{i18n._({ id: "For testing and repair. While on, programs on the Home computer itself can run this robot's test tools. Leave it off for everyday use. Changing it restarts the robot's program.", message: "For testing and repair. While on, programs on the Home computer itself can run this robot's test tools. Leave it off for everyday use. Changing it restarts the robot's program." })}</ItemDescription>
               </ItemContent>
               <ItemActions><Switch aria-label={label} checked={enabled} disabled={busy} onCheckedChange={(next) => void change(next)} /></ItemActions>
             </> : <ItemContent>
               <ItemTitle>{i18n._({ id: "Not available for {name}", message: "Not available for {name}", values: { name } })}</ItemTitle>
-              <ItemDescription>{i18n._({ id: "The shared robot gateway runs this robot's program. Home can turn developer tools on only for a robot whose program it runs by itself.", message: "The shared robot gateway runs this robot's program. Home can turn developer tools on only for a robot whose program it runs by itself." })}</ItemDescription>
+              <ItemDescription clamp={false}>{i18n._({ id: "The shared robot gateway runs this robot's program. Home can turn developer tools on only for a robot whose program it runs by itself.", message: "The shared robot gateway runs this robot's program. Home can turn developer tools on only for a robot whose program it runs by itself." })}</ItemDescription>
             </ItemContent>}
           </Item>
         </ItemGroup>

@@ -36,4 +36,11 @@ describe("per-robot developer tools switch", () => {
     expect(view.queryByRole("switch")).toBeNull();
     expect(view.getByTestId("robot-dev-tools").textContent).toContain("Not available for Rover");
   });
+
+  test("the help text is shown in full, never cut to two lines (a phone would hide the risk)", () => {
+    expect(show(false).getByText(/For testing and repair/).className).not.toContain("line-clamp");
+    cleanup();
+    const view = render(<QueryClientProvider client={new QueryClient()}><RobotDevTools deviceId="robot-2" name="Rover" enabled={false} supported={false} /></QueryClientProvider>);
+    expect(view.getByText(/The shared robot gateway runs/).className).not.toContain("line-clamp");
+  });
 });
