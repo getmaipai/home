@@ -9,10 +9,12 @@ import { forgetOneMemory } from "@/apps/chat/chatMemoryActions";
 import { useMemoryState } from "@/apps/chat/chatMemoryState";
 import { ChatAgeBandContext, TemporaryChatContext } from "@/apps/chat/chatThreadContexts";
 
-/** The memory area's own list query (PersonMemories.tsx OwnMemories): the
- * same route and key, so a chip shows only what the memory area would show
- * this person, under the same visibility and audience rules. */
-export const OWN_MEMORIES_KEY = ["memory-list", "me"] as const;
+/** The chips' own list query. It sits under ["memory-list","me"] so every
+ * memory-area write that invalidates that prefix refreshes it too, but it
+ * has its own leaf: the Memories page stores a page object under
+ * ["memory-list","me"] and this query stores an array, and one key must
+ * never hold two shapes (a reopened chat white-screened on `.find`). */
+export const OWN_MEMORIES_KEY = ["memory-list", "me", "chips"] as const;
 
 /** Adults and teens see what a reply saved (CHAT-UI-SPEC "Memory saved");
  * a child does not, and Incognito never remembers. */

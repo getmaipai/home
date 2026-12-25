@@ -10641,7 +10641,7 @@ msgid "Couldn't finish"
 msgstr "Couldn't finish"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatMemoryChips.ts:56
+#: src/apps/chat/chatMemoryChips.ts:58
 msgid "Couldn't forget that - try again."
 msgstr "Couldn't forget that - try again."
 
