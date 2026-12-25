@@ -2613,8 +2613,23 @@ msgid "setting.search.web_sources.option.ddgs"
 msgstr "Una segunda fuente que aún no está disponible."
 
 #. js-lingui-explicit-id
+#: src/apps/code/useCodeAttention.ts:40
+msgid "A session finished"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/useCodeAttention.ts:39
+msgid "A session needs you"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:99
 msgid "A session on a folder or repository can keep notes for next time. This one has neither."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/useCodeAttention.ts:40
+msgid "A session stopped"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -8871,7 +8886,7 @@ msgid "setting.coding.legacy_redirect.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodePage.tsx:92
+#: src/apps/code/CodePage.tsx:95
 msgid "Code is not available for you. Open Chat to keep going."
 msgstr ""
 
@@ -10786,7 +10801,7 @@ msgid "Could not load your sessions."
 msgstr "No se pudieron cargar tus sesiones."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodePage.tsx:76
+#: src/apps/code/CodePage.tsx:79
 msgid "Could not load your sessions. Try again."
 msgstr ""
 
@@ -26195,7 +26210,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:299
 #: src/apps/chat/chatHeaderBar.tsx:313
 #: src/apps/chat/chatHeaderBar.tsx:390
-#: src/apps/code/CodePage.tsx:89
+#: src/apps/code/CodePage.tsx:92
 #: src/apps/code/CodeThread.tsx:418
 #: src/apps/code/NewSession.tsx:224
 #: src/apps/code/NewSessionChoices.tsx:52
@@ -29256,8 +29271,8 @@ msgid "Open chat"
 msgstr "Abrir chat"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodePage.tsx:94
+#: src/apps/code/CodePage.tsx:95
+#: src/apps/code/CodePage.tsx:97
 msgid "Open Chat"
 msgstr ""
 
@@ -35884,7 +35899,7 @@ msgid "Session record"
 msgstr "Registro de la sesión"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodePage.tsx:109
+#: src/apps/code/CodePage.tsx:112
 #: src/apps/code/SessionList.tsx:77
 #: src/apps/code/SessionList.tsx:82
 #: src/apps/code/SessionList.tsx:89
@@ -48612,7 +48627,7 @@ msgid "Your Coding keys"
 msgstr "Tus claves de Coding"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodePage.tsx:110
+#: src/apps/code/CodePage.tsx:113
 msgid "Your coding sessions"
 msgstr ""
 

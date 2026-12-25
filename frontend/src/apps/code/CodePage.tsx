@@ -19,6 +19,7 @@ import { CODE_SESSIONS_KEY, NewSession } from "./NewSession";
 import { CodeSidebar, useCodeSessions, type FilteredColumn } from "./SessionList";
 import { useCodeFilteredList } from "./codeFilteredList";
 import { SessionView } from "./SessionView";
+import { useCodeAttention } from "./useCodeAttention";
 import { codeErrorLine } from "./codeShared";
 import { chatColumnSheetContent, useChatColumn } from "@/shell/pages/ChatColumn";
 import { registerSidebarToggleShortcut } from "@/shell/pages/chatShortcuts";
@@ -65,6 +66,8 @@ export function CodePage() {
   // CODE-UX-01: a session in view is seen. When the hub says the open session is unread (it settled while you looked), tell it so the dot never stays lit for it.
   const queryClient = useQueryClient();
   const current = rows.find((row) => row.id === id);
+  // CODE-UX-03: a session that finishes or asks for you while another is open raises the tab title and, if allowed, a plain browser notification.
+  useCodeAttention(rows, id);
   const unseen = needsSeenMark(current, id);
   useEffect(() => {
     if (!unseen || !id) return;
