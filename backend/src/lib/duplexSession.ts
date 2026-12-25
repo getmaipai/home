@@ -1,5 +1,6 @@
 /** Duplex voice session: mic frames in, paced assistant audio out, graded talk-over policy applied. */
 
+import { reportTurn, type TurnOutcome, type TurnRecord, type TurnStamps, turnRecord } from "@/lib/duplexTurnLine";
 import { initialState, step } from "@/lib/duplexPolicy";
 import type { Action, Evidence, State } from "@/lib/duplexPolicy";
 import type { SpeechFrames } from "@/lib/duplexSpeech";
@@ -207,7 +208,7 @@ export function isSleepRequest(text: string, names: string[] = DEFAULT_SLEEP_NAM
   return SLEEP_CORES.has(words.join(" "));
 }
 
-export type GateResult = "drop" | "allow" | "calibrated" | { action: "drop" | "allow"; text?: string; cues?: RobotCueMessage[] };
+export type GateResult = "drop" | "allow" | "calibrated" | { action: "drop" | "allow"; text?: string; cues?: RobotCueMessage[]; reason?: string };
 
 /** A bearing in radians (a quarter turn is straight ahead) as a head yaw in degrees, 60 either way at most. */
 export function yawFromBearing(rad: number): number {
@@ -240,6 +241,8 @@ export type DuplexDeps = {
   unheardLine?(): string | null;
   /** A person started to speak: the hub counts it as family use so development work holds back at once. */
   onSpeech?(): void;
+  /** TURN-LINE-01: called with each finished turn's record (the same facts as its log line). For a bench or a test; no words. */
+  onTurn?(record: TurnRecord): void;
   /** PERCEPT-61: a robot that woke for an offer opens by saying the offer's plain line; the next words the person says answer that offer. */
   openingOffer?(): { offerId: string; line: string } | null;
   /** A plain-text notice Home sent this robot (the notify command): said once at the start, ahead of nothing else. */
@@ -580,6 +583,18 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let hearTrace: string | null = null;
   let replyTrace: string | null = null;
   let traceTold = false;
+  // TURN-LINE-01: the live utterance being heard, and the reply being made, each with their stage clock. One line is logged when a turn ends.
+  let hearStamps: TurnStamps | null = null;
+  let replyStamps: TurnStamps | null = null;
+  let replyReason = "model";
+  const finishedStamps = new WeakSet<TurnStamps>();
+  const finishTurn = (stamps: TurnStamps | null, outcome: TurnOutcome, reason: string): void => {
+    if (!stamps || finishedStamps.has(stamps)) return;
+    finishedStamps.add(stamps);
+    const rec: TurnRecord = turnRecord(stamps, outcome, reason, deps.now());
+    reportTurn(rec);
+    try { deps.onTurn?.(rec); } catch { /* a counter never affects the call */ }
+  };
   const note = (id: string | null, stage: TraceStage, extra?: StageExtra): void => {
     if (id) deps.trace?.note(id, stage, extra);
   };
@@ -637,6 +652,14 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   }
   function startReply(text: string, modelTurn = true, fixedLine = SLEEP_GOODBYE) {
     generation += 1;
+    // TURN-LINE-01: a reply that never reached the robot's speaker before this one replaces it is a turn that ended without a voice.
+    if (replyStamps && replyStamps.sent === undefined) finishTurn(replyStamps, "dropped-other", "replaced");
+    replyStamps = hearStamps ?? { heardAt: deps.now() };
+    hearStamps = null;
+    replyStamps.gated ??= deps.now();
+    replyStamps.replyStart = deps.now();
+    replyReason = modelTurn ? "model" : "fixed_line";
+    const stampsOfReply = replyStamps;
     replyTrace = hearTrace;
     hearTrace = null;
     note(replyTrace, "reply_started");
@@ -684,10 +707,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           if (frame.done) break;
           if (closed || generation !== gen || replyEnded) break;
           appendFrame(sentence, frame.value);
-          if (streamMs > beforeMs) note(replyTrace, "voice_first_audio");
+          if (streamMs > beforeMs) { note(replyTrace, "voice_first_audio"); if (stampsOfReply.firstAudio === undefined) stampsOfReply.firstAudio = deps.now(); }
           started = true;
         }
-        if (streamMs === beforeMs && !closed && generation === gen && !replyEnded) note(replyTrace, "voice_failed", { reason: "no_audio" });
+        if (streamMs === beforeMs && !closed && generation === gen && !replyEnded) { note(replyTrace, "voice_failed", { reason: "no_audio" }); finishTurn(stampsOfReply, "error", "voice_no_audio"); }
         await closeIterator(frames);
         if (speechIterator === frames) speechIterator = null;
         if (started && !replyEnded) finishSentence(sentence);
@@ -710,13 +733,14 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
             if (step.done) break;
             if (closed || generation !== gen || replyEnded) break;
             if (firstPieceAt === null) { firstPieceAt = deps.now(); note(replyTrace, "model_first_text"); }
+            if (stampsOfReply.firstText === undefined) stampsOfReply.firstText = deps.now();
             await speak(step.value);
           }
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         console.warn("[duplex] reply failed:", message);
-        if (generation === gen) note(replyTrace, "reply_failed");
+        if (generation === gen) { note(replyTrace, "reply_failed"); finishTurn(stampsOfReply, "error", "reply_failed"); }
         if (!closed && generation === gen) {
           if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
           send({ type: "flush", generation: gen, fade_ms: 120 });
@@ -725,6 +749,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       } finally {
         if (!closed && generation === gen) {
           streamingDone = true;
+          // The model finished with nothing to say, or only a tag that left no words: no audio will ever follow.
+          if (!replyEnded && stampsOfReply.firstAudio === undefined) finishTurn(stampsOfReply, "error", stampsOfReply.firstText === undefined ? "empty_reply" : "voice_no_audio");
           await closeIterator(replyIterator);
           await closeIterator(speechIterator);
           // Read through a widened local: speak() reassigns speechCancel.
@@ -834,11 +860,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   }
 
   /** Sends the gate's body cues and says whether the line is dropped and which text is answered. */
-  function applyGate(result: GateResult | undefined, text: string): { drop: boolean; text: string; cued?: boolean } {
+  function applyGate(result: GateResult | undefined, text: string): { drop: boolean; text: string; cued?: boolean; reason?: string } {
     if (result === undefined || result === "allow") return { drop: false, text };
     if (result === "drop" || result === "calibrated") return { drop: true, text };
     for (const cue of result.cues ?? []) send(cue);
-    return { drop: result.action === "drop", text: result.text ?? text, cued: (result.cues?.length ?? 0) > 0 };
+    return { drop: result.action === "drop", text: result.text ?? text, cued: (result.cues?.length ?? 0) > 0, ...(result.reason ? { reason: result.reason } : {}) };
   }
 
   /**
@@ -859,18 +885,30 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (!gated) note(kept ? kept.trace ?? null : openTrace(), "transcribed", { count: text.length });
     const heardTrace = kept ? kept.trace ?? null : hearTrace;
     const input = { text, clip: kept ? keptAudio(kept) : clipSoFar(), evidence, evidenceAgeS, traceId: heardTrace, ...(overheard ? { overheard } : {}), ...(direction === undefined ? {} : { directionRad: direction }) };
-    const dropped = (reason: string): void => { note(heardTrace, "dropped", { reason }); if (hearTrace === heardTrace) hearTrace = null; };
+    const live = !kept && !overheard;
+    const stamps = live ? hearStamps : null;
+    if (stamps && !gated) stamps.final = deps.now();
+    const dropped = (reason: string, gateReason?: string): void => {
+      note(heardTrace, "dropped", { reason });
+      if (hearTrace === heardTrace) hearTrace = null;
+      if (live) {
+        if (stamps) stamps.gated ??= deps.now();
+        finishTurn(stamps, reason === "gate" ? "dropped-not-addressed" : reason === "partner_gate" ? "dropped-other" : "dropped-other", gateReason ?? reason);
+        if (hearStamps === stamps) hearStamps = null;
+      }
+    };
+    if (live && !gated && text.trim() === "") { dropped("empty"); return; }
     if (!gated && deps.safetyFirstGate) {
       void deps.safetyFirstGate(input).then((result) => {
         if (closed) return;
         const applied = applyGate(result, text);
         if (heardTrace) tellRobot(heardTrace);
         if (applied.drop) {
-          dropped("gate");
+          dropped("gate", applied.reason);
           if (overheard?.woke && !applied.cued) send(robotCue("relax"));
           if (!overheard) send({ type: "transcript", role: "user", text, final: true }); // a dropped clip leaves nothing on the robot's screen
           if (!overheard) { lastFinalAt = null; lastFinalText = null; paused = false; setState("listening"); } // a dropped clip leaves the live line's state alone
-        } else handleFinal(applied.text, ignored, true, overheard, kept);
+        } else { if (stamps) stamps.gated = deps.now(); handleFinal(applied.text, ignored, true, overheard, kept); }
       }).catch(() => {
         if (closed) return;
         if (heardTrace) tellRobot(heardTrace, false);
@@ -883,7 +921,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const gateResult = !gated ? deps.utteranceGate?.({ text, evidence, traceId: heardTrace, ...(overheard ? { overheard } : {}), ...(direction === undefined ? {} : { directionRad: direction }) }) : undefined;
     const applied = applyGate(gateResult, text);
     if (applied.drop) {
-      dropped("gate");
+      dropped("gate", applied.reason);
       if (overheard?.woke && !applied.cued) send(robotCue("relax"));
       if (!overheard) send({ type: "transcript", role: "user", text, final: true });
       if (!overheard) {
@@ -1087,6 +1125,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           // A fresh utterance starts a fresh clip for the gate. What the robot saw and heard just before a look is kept for the clip's line.
           { const owner = clip && clip.feeding ? clip : null; utterances.push({ owner, at: audioT }); if (owner) owner.open += 1; if (owner === null) { clipChunks = []; clipSamples = 0; utteranceDirections = []; utteranceEvidence = []; utteranceEvidenceAt = []; } }
           if (!clipSpeech) note(openTrace(), "speech_started");
+          if (!clipSpeech && hearStamps === null) hearStamps = { heardAt: deps.now() };
           // Prime the prompt cache mid-speech so the first token is cheap.
           if (!clipSpeech) deps.warm?.();
           break;
@@ -1096,7 +1135,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           boundary = true;
           speechEndedAt = deps.now();
           lastSpeechEndAt = speechEndedAt;
-          if (currentOwner() === null) note(hearTrace, "speech_ended");
+          if (currentOwner() === null) { note(hearTrace, "speech_ended"); if (hearStamps && hearStamps.speechEnd === undefined) hearStamps.speechEnd = speechEndedAt; }
           break;
         case "partial": {
           if (currentOwner() === null) lastWords = event.text.split(/\s+/u).filter((word) => word.length > 0); // a clip's words stay with the clip
@@ -1112,6 +1151,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           if (owner) { if (tracked) owner.open = Math.max(0, owner.open - 1); settleClip(owner); break; } // a clip that was not heard stays silent
           note(hearTrace, "not_heard");
           hearTrace = null;
+          finishTurn(hearStamps, "dropped-empty", "not_heard");
+          hearStamps = null;
           if (replyActive() || deps.now() - lastEngagedAt > UNHEARD_ENGAGED_S) break;
           if (deps.ambient) unheardSince = deps.now();
           else sayUnheard();
@@ -1197,8 +1238,12 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     note(id, stage as TraceStage, reason ? { reason } : {});
   }
 
+  /** A reply that has produced no audio this long is a turn that timed out: the person got nothing. */
+  const REPLY_TIMEOUT_S = 30;
   function tick() {
-    if (closed || paused) return;
+    if (closed) return;
+    if (replyStamps && replyStamps.sent === undefined && replyStamps.replyStart !== undefined && deps.now() - replyStamps.replyStart > REPLY_TIMEOUT_S) finishTurn(replyStamps, "timeout", "no_audio_30s");
+    if (paused) return;
     const now = deps.now();
     if (anchor === null) {
       if (streamMs <= 0) return;
@@ -1209,7 +1254,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       const slice = Math.min(SLICE_MS * BYTES_PER_MS, stream.length - sentBytes);
       const sliceMs = slice / BYTES_PER_MS;
       if (sentMsOf(sentBytes) + sliceMs > allowedMs + 1e-9) break;
-      if (sentBytes === 0) note(replyTrace, "sent_to_robot");
+      if (sentBytes === 0) { note(replyTrace, "sent_to_robot"); if (replyStamps) { replyStamps.sent ??= now; finishTurn(replyStamps, "answered", replyReason); } }
       send(stream.subarray(sentBytes, sentBytes + slice));
       sentBytes += slice;
       if (firstFrameSentAt === null && firstPieceAt !== null) {
@@ -1235,6 +1280,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   function close() {
     if (closed) return;
     closed = true;
+    if (replyStamps && replyStamps.sent === undefined) finishTurn(replyStamps, "error", "closed_mid_turn"); // the hub restarted or the robot left before the answer played
     try { deps.ambient?.close(); } catch { /* nothing to do */ }
     void closeIterator(speechIterator).then(() => undefined);
     void closeIterator(replyIterator).then(() => undefined);

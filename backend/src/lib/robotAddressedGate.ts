@@ -361,6 +361,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
 export function gateOutcome(decision: GateDecision | null): GateResult {
   if (decision === null) return "allow";
   const action = decision.verdict === "answer" ? "allow" : "drop";
-  if (decision.answerText === undefined && decision.cues === undefined) return action;
-  return { action, ...(decision.answerText === undefined ? {} : { text: decision.answerText }), ...(decision.cues === undefined ? {} : { cues: decision.cues }) };
+  // TURN-LINE-01: a drop carries the gate's reason word so the turn's one log line can say why the robot stayed quiet.
+  if (decision.answerText === undefined && decision.cues === undefined) return action === "drop" && decision.reason ? { action, reason: decision.reason } : action;
+  return { action, ...(action === "drop" && decision.reason ? { reason: decision.reason } : {}), ...(decision.answerText === undefined ? {} : { text: decision.answerText }), ...(decision.cues === undefined ? {} : { cues: decision.cues }) };
 }
