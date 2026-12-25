@@ -1581,6 +1581,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/operatorSettings.ts` | OPERATOR_SETTING_KEYS, OPERATOR_DENIED_PREFIXES, isOperatorSettingKey, operatorSettingsView, setOperatorSetting |
 | `backend/src/lib/otherApps.ts` | readOtherApps |
 | `backend/src/lib/outbound.ts` | HOME_USER_AGENT, RateLimited, RedirectLimitError, GuardedStop, guardedGet |
+| `backend/src/lib/outboundTaskGrant.ts` | OUTBOUND_GRANT_TOOLS, OUTBOUND_GRANT_DAYS, OUTBOUND_GRANT_MAX_PAYLOADS, isSendCall, payloadHost, payloadKey |
 | `backend/src/lib/ownedRecordCrud.ts` | ownedRecordCrud |
 | `backend/src/lib/packageAssets.ts` | ASSET_TYPES, MAX_ASSET_BYTES, cleanAssetPath, packageAssetFile, assetResponse |
 | `backend/src/lib/packageBlocks.ts` | blockEnvelope, BLOCK_ONLY_DATA_PREFIX, withoutBlockOnlyData, weatherCard, blocksForRecipeRun |

@@ -74,6 +74,7 @@ import { effectivePermissions } from "@/lib/permissions";
 import { isChildBand, isTeenBand } from "@/lib/audience";
 import { neverAlone } from "@/lib/neverAlone";
 import { attachUseTurn, claimGrant, grantKindFor, markGranted } from "@/lib/taskGrants";
+import { claimOutboundGrant } from "@/lib/outboundTaskGrant";
 import { allKnownContacts } from "@/lib/accounts/contactsResolve";
 
 export interface PolicyInput {
@@ -433,6 +434,16 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         markGranted(state, String(call.id ?? call.tool));
         if (state.turnId) attachUseTurn(claim.useId, state.turnId);
       }
+    }
+    // APPROVAL-SCOPE-01: a task's one-time approval of exact outbound payloads (a search, a page address). The call's own payload must be
+    // on the approved list; a send, a second query to the same host or an unlisted address never matches and takes the normal path.
+    let outboundCleared = false;
+    if (!grantedYes && state.background?.taskId !== undefined && (call.tool === "websearch" || call.tool === BROWSER_TOOL_ID)) {
+      const outbound = claimOutboundGrant({
+        personId: state.actor.id, taskId: state.background.taskId, tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>,
+        band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), readonlyBrief: state.background.readonlyBrief === true,
+      });
+      if (outbound.ok) { grantedYes = true; outboundCleared = true; }
     }
     if (state.background && !grantedYes) {
       const unattendedArgs = (call.args ?? {}) as Record<string, unknown>;
@@ -832,7 +843,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       }
       const prompt = browserOutboundPrompt(args, browserTaint);
       const resumedYes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
-      if (prompt && !resumedYes) {
+      if (prompt && !resumedYes && !outboundCleared) {
         if (denyMemoHit(proposal, call)) continue;
         parkDenyMemo(call, args);
         noteRefusal("confirm_needed");
@@ -1126,7 +1137,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       // ACCT-TAINT-02: it keys on the combined taint (this context plus what the chat
       // has ever held), never on grounding: a query made of the person's own earlier
       // words still goes out to the web, so it still asks.
-      if (call.tool === "websearch" && runTaint(state.context, state.conversationTaint).private) {
+      if (call.tool === "websearch" && !outboundCleared && runTaint(state.context, state.conversationTaint).private) {
         if (denyMemoHit(proposal, call)) continue;
         parkDenyMemo(call, args);
         noteRefusal("confirm_needed");
