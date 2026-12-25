@@ -1237,6 +1237,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/learning/toldFacts.ts` | sourcePhrase, listFacts, whatDoYouKnow, markRight, markWrong, forgetFact |
 | `backend/src/lib/legacyHubLogPurge.ts` | purgeLegacyHubLogs |
 | `backend/src/lib/legacyImport.ts` | LegacyImportError, ORPHANED_REPLY_TEXT, runLegacyImport |
+| `backend/src/lib/legacyPromptParts.ts` | MAX_RULES_SECTION_CHARS, MAX_NATURALNESS_SECTION_CHARS, MAX_COMPANION_SECTION_CHARS, capSection, legacyIdentityLine, legacyStablePrefixParts |
 | `backend/src/lib/library.ts` | LibraryCursorError, hasLockedLibraryItems, listLibrary, librarySummary |
 | `backend/src/lib/libraryAudience.ts` | recheckFileAudience |
 | `backend/src/lib/libraryEdit.ts` | cleanFileName, updateLibraryFile |
@@ -2144,7 +2145,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/whisperLine.ts` | WHISPER_LINE, WHISPER_MODE_LINE, whisperLineFor |
 | `backend/src/lib/turnRequest.ts` | evidenceSchema, presentSchema, askAnswerSchema, parseTurnExtras, parseSourceDirection, turnRequestSchema |
 | `backend/src/lib/turnShape.ts` | buildTurnShape |
-| `backend/src/lib/turnShared.ts` | validateTurnInput, judgeStatusAtInsert, deriveCrisisResources, identityLine, PRIVACY_SENTENCE, PHOTO_IDENTITY_SENTENCE |
+| `backend/src/lib/turnShared.ts` | generatedCompanionPromptOn, validateTurnInput, judgeStatusAtInsert, deriveCrisisResources, identityLine, PRIVACY_SENTENCE |
 | `backend/src/lib/turnSignal.ts` | adviceOf, EVERYDAY_IMPERATIVES, carriesNoTask, COMMAND_CONFIDENCE, fallbackSignal, classifyTurnSignal |
 | `backend/src/lib/turnStats.ts` | firstTokenFromGenerations, buildTurnStats |
 | `backend/src/lib/turnWaterfall.ts` | offsetsOf, medianOffsets, turnWaterfall |
