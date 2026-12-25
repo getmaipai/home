@@ -1594,8 +1594,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/frigateEvents.ts` | FRIGATE_NOTICE_TEXT, createFrigateNotices |
 | `backend/src/lib/perception/frigateMqtt.ts` | deliverRecognitionToCameraAlerts, frigateIngestStatus, createFrigateIngest, startFrigateIngestFromSettings, __setRecentFrigateRecognitionsForTests, recentFrigateRecognitions |
 | `backend/src/lib/perception/frigateSession.ts` | createFrigateSession |
-| `backend/src/lib/perception/greetOnArrival.ts` | greetingMode, greetArrivals |
-| `backend/src/lib/perception/greetingLine.ts` | greetingLine |
+| `backend/src/lib/perception/greetOnArrival.ts` | greetingMode, greetArrivals, greetStrangers, __resetStrangersForTests |
+| `backend/src/lib/perception/greetingLine.ts` | SEEN_RECENTLY_MS, greetingLine, __resetGreetingLinesForTests |
 | `backend/src/lib/perception/heardFact.ts` | saysSomethingLasting, noteHeardFact |
 | `backend/src/lib/perception/inferredLikes.ts` | INFER_LIKES_KEY, LIKE_TTL_MS, ASK_EVERY_MS, expireLikes, noteSeenLike, listLikesFor |
 | `backend/src/lib/perception/intake.ts` | takeIn, robotSource, CHAT_UPLOAD_SOURCE |
