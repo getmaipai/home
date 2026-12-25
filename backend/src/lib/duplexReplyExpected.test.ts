@@ -5,7 +5,7 @@ import { makeRig } from "@/lib/duplexSpokenRig";
 import { REPLY_WINDOW_S } from "@/lib/robotReplyExpected";
 
 const LONG_ANSWER = "well I think the blue one with the stripes would look much nicer on that shelf honestly";
-const listens = (sent: Array<{ type: string }>) => sent.filter((m) => m.type === "listen");
+const listens = (sent: unknown[]) => sent.filter((m) => (m as { type?: string }).type === "listen");
 
 describe("the robot asks a question", () => {
   test("it is told to keep listening, and a long answer with no name is answered", async () => {
