@@ -1,23 +1,34 @@
 // Backup engine for the household database and its hot data classes.
 //
+// runBackupAndMirror() is the one entry point (the daily job and the manual
+// "run now" route call it): runBackup(), then pruneBackups(), then the mirror
+// to the `smb` target when one is enabled. A `local` failure is thrown; an
+// `smb` failure never is.
+//
 // runBackup() takes a consistent SQLite snapshot (VACUUM INTO, run in a
-// Worker), encrypts it, and writes it to the local backups folder. Each
-// backup also copies every class declared `hot` in lib/dataClasses.ts into
-// an encrypted object store and seals a manifest of what it holds:
-// lib/backupClasses.ts.
+// Worker), encrypts it to a `.db.enc` file in the local backups folder, and
+// copies every class declared `hot` in lib/dataClasses.ts into an encrypted
+// object store beside it. It seals a manifest of what the backup holds:
+// lib/backupClasses.ts. listBackups() lists the `local` target, newest first.
+// cleanupStaleSnapshots() deletes plaintext snapshots a crash left behind
+// (run before every backup and once at boot). backupInProgress() is true
+// while a backup is being written.
 //
 // pruneBackups() keeps seven daily, four weekly, and three monthly
 // backups in non-overlapping windows, then trims oldest first if the set
 // passes `backup.max_total_gb`. The newest backup holding each class whole
 // is never pruned.
 //
-// Health is tracked per target (`local` and `smb`): a failure raises a
-// Repairs item, two in a row notify admins. When an `smb` target is
-// configured, mirrorToSmbTarget() copies kept backups onto it and removes
-// ones local retention dropped.
+// Health is tracked per target (`local` and `smb`) and read with
+// getBackupHealth(): a failure raises a Repairs item, two in a row notify
+// admins. When an `smb` target is configured, mirrorToSmbTarget() copies
+// kept backups onto it and removes ones local retention dropped.
 //
-// Restore lives in lib/restoreStaging.ts and is re-exported here so callers
-// find the whole backup story in one place.
+// restoreBackup() decrypts one backup into a scratch SQLite file and never
+// touches the live database. The swap lives in lib/restoreStaging.ts
+// (stageRestore(), pendingRestore(), cancelPendingRestore() and
+// applyPendingRestore()), which is re-exported here so callers find the whole
+// backup story in one place.
 import { existsSync, unlinkSync, readdirSync, copyFileSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
