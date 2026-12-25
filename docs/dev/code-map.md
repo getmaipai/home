@@ -1226,6 +1226,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/lanFetch.ts` | createLanFetch |
 | `backend/src/lib/languageFloor.ts` | CONFIDENT, SWITCH_WORDS, ORDINARY_WORDS, realWordCount, newLanguageFloor, nextSpokenLanguage |
 | `backend/src/lib/layeredScalar.ts` | SELF_STAMP, isLayeredScalar, isSelfService, isLockStamp, resolveLayeredScalar, assertCanWriteSelfService |
+| `backend/src/lib/learning/confidence.ts` | PRIOR, HALF_LIFE_DAYS, OBSERVATION_GROUP_CAP, INFERENCE_TOTAL_CAP, TOLD_SELF, TOLD_ADULT |
+| `backend/src/lib/learning/evidenceWriter.ts` | LEARNING_KEY, learningOn, learnedRows, recordEvidence |
+| `backend/src/lib/learning/fastLoop.ts` | REVERSIBLE_MIN, STATEMENT_MIN, LANGUAGE_MIN_SECONDS, LANGUAGE_MIN_SCORE, ENCOUNTER_MS, workingBeliefs |
+| `backend/src/lib/learning/promotion.ts` | NEVER_INFERRED, originOf, evaluate, settle, mayRelearn, blockUntil |
+| `backend/src/lib/learning/toldFacts.ts` | sourcePhrase, listFacts, whatDoYouKnow, markRight, markWrong, forgetFact |
 | `backend/src/lib/legacyHubLogPurge.ts` | purgeLegacyHubLogs |
 | `backend/src/lib/legacyImport.ts` | LegacyImportError, ORPHANED_REPLY_TEXT, runLegacyImport |
 | `backend/src/lib/library.ts` | LibraryCursorError, hasLockedLibraryItems, listLibrary, librarySummary |
