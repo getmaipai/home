@@ -56,7 +56,7 @@ describe("the two-way turn", () => {
     const runTurn = ((_a: unknown, _s: unknown, _t: string, opts: Record<string, unknown>) => { seen = opts; return Promise.resolve({ ok: false }); }) as never;
     const deps = makeDuplexDeps(owner, runTurn, DEVICE);
     await deps.safetyFirstGate!({ text: "Rivet, what is on my calendar", clip: new Float32Array(16000), evidence: twoSamples });
-    const stream = deps.reply?.("Rivet, what is on my calendar") as AsyncGenerator<string> | undefined;
+    const stream = deps.reply?.("Rivet, what is on my calendar", []) as AsyncGenerator<string> | undefined;
     await stream?.next().catch(() => undefined);
     return seen;
   }
