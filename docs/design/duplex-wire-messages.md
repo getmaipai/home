@@ -22,4 +22,4 @@ The one wire and why: [the decision](one-voice-wire-duplex-2026-12-24.md).
 
 ## Messages Home sends the robot
 
-One `transcript` message with `role: "assistant"` precedes each sentence's audio, so a robot can show and keep the words it is about to play. Moods are not sent yet; see [the mood note](two-way-reply-mood-2026-12-25.md).
+One `transcript` message with `role: "assistant"` precedes each sentence's audio, so a robot can show and keep the words it is about to play. A robot whose hello lists `capabilities: ["reply_mood"]` also gets one `{type:"cue",cue:"mood",mood}` before the first sentence of a reply when the turn expressed a mood (names: commons `spec/vocab/reply-moods.json`); a robot that does not declare it is sent none. See [the mood note](two-way-reply-mood-2026-12-25.md).

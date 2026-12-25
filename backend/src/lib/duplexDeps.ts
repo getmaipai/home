@@ -36,7 +36,7 @@ import { parseRobotCommand, runRobotCommand, VOLUME_FLOOR } from "@/lib/robotCom
 import { parseDemoCommand, runDemoCommand, setDemoMode } from "@/lib/robotDemoMode";
 import { robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
 import { isSleepRequest, type DuplexReplyOptions } from "@/lib/duplexSession";
-import { robotCue } from "@/lib/robotAddressedCue";
+import { replyMoodFor, robotCue } from "@/lib/robotAddressedCue";
 import { unheardLineFor } from "@/lib/unheardLine";
 import { getStackClient } from "@/lib/stackEngine";
 import { encodeWav } from "@/lib/sttSession";
@@ -561,6 +561,9 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         return;
       }
       conversationId = result.conversationId;
+      // The mood of the reply, from the turn's own signal, before its first sentence (a robot that declared `reply_mood` shows it; others never see it).
+      const mood = replyMoodFor(result.signal?.expressed_emotion);
+      if (mood) options?.onMood?.(mood);
       // FEEL-9: the turn raises its cue on the side channel; hand it to the call so the body performs it.
       const passCues = (): void => {
         for (const event of result.status?.drain() ?? []) {

@@ -7,7 +7,7 @@ import type { SpeechFrames } from "@/lib/duplexSpeech";
 import { ROBOT_STAGES } from "@/lib/robotTraceStages";
 import type { StageExtra, TraceStage } from "@/lib/robotTurnTrace";
 import { nameVariants } from "@/lib/robotAddressed";
-import { robotCue, type RobotCueMessage } from "@/lib/robotAddressedCue";
+import { robotCue, robotMoodCue, type RobotCueMessage, type RobotMoodCueMessage } from "@/lib/robotAddressedCue";
 import type { RobotCommandMessage, RobotCommandOutcome } from "@/lib/robotCommands";
 
 const SAMPLE_RATE = 16000;
@@ -108,6 +108,8 @@ export type DuplexReplyOptions = {
   offerId?: string;
   /** FEEL-9: the turn's body cue, sent to the client as it is raised. */
   onCue?(cue: RobotCueMessage): void;
+  /** The reply's mood name (commons spec `reply-moods.json`), raised once the turn is known and before its first sentence; the session sends it only to a robot that declared `reply_mood`. */
+  onMood?(mood: string): void;
   /** Where the person's voice came from, for a cue that looks toward them. */
   directionRad?: number;
 };
@@ -126,6 +128,7 @@ export type DuplexMessage =
   | { type: "command"; name: "glance_sound"; kind: string; yaw_deg?: number }
   | RobotCommandMessage
   | RobotCueMessage
+  | RobotMoodCueMessage
   /** ROBOT-TRACE-01: sent only while turn tracing is on; `on: false` once after it is switched off. */
   | { type: "trace"; on: boolean; id?: string; words?: boolean };
 
@@ -290,6 +293,8 @@ export type OverheardTurn = { secondsBeforeLook: number; woke?: "soft_word" };
 const OVERHEARD_PAD_S = 0.8;
 
 export type DuplexSession = {
+  /** The robot declared `reply_mood` in its hello: send it the mood of a reply before the sentence it colors. Off until declared. */
+  setReplyMood(on: boolean): void;
   /** One 20 ms mic frame. */
   audio(pcm: Int16Array): void;
   /** OVERHEARD-01: the next `(started - ended)` ms of audio frames are a clip kept before the look, not live sound. */
@@ -727,6 +732,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           const iterator = deps.reply(text, history, {
             ...(offerId ? { offerId } : {}),
             onCue: (cue) => { if (!closed && generation === gen) send(cue); },
+            onMood: (mood) => { const cue = replyMoodOn ? robotMoodCue(mood) : null; if (cue && !closed && generation === gen) send(cue); },
             ...(lastDirectionRad === undefined ? {} : { directionRad: lastDirectionRad }),
           })[Symbol.asyncIterator]();
           replyIterator = iterator;
@@ -1034,6 +1040,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (sleepRequest) sleepGeneration = generation;
   }
 
+  /** True when the robot declared `reply_mood` in its hello: only then does Home send a reply's mood (an optional, additive cue). */
+  let replyMoodOn = false;
   let sawFrame = false;
   /** OVERHEARD-01: a clip is fed to the transcriber like live sound, then a little silence ends its utterance. Live audio follows as usual. */
   function audio(pcm: Int16Array) {
@@ -1331,7 +1339,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
 
   /** What the session holds about the speech so far, for tests and diagnostics (never sent anywhere). */
   const snapshot = () => ({ lastWords: lastWords ? [...lastWords] : null, hearTrace, openUtterances: utterances.length, clipOpen: clip !== null });
-  return { audio, overheard, direction, evidence, handled, played, robotTrace, tick, close, snapshot };
+  return { setReplyMood: (on: boolean) => { replyMoodOn = on; }, audio, overheard, direction, evidence, handled, played, robotTrace, tick, close, snapshot };
 }
 
 /** Circular median in the room frame; angles are unwrapped around the first sample. */

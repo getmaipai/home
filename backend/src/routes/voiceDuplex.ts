@@ -1,4 +1,5 @@
 import { HTTPException } from "hono/http-exception";
+import { REPLY_MOOD_CAPABILITY } from "@/lib/robotAddressedCue";
 import { upgradeWebSocket } from "hono/bun";
 import { requireAuth } from "@/middleware/auth";
 import { apiRouter } from "@/lib/openapi";
@@ -99,6 +100,8 @@ export function createDuplexSocket(
         if (record.type === "hello") {
           // SOFT-WORD-01: a robot that woke for its name in a sentence says so; it is not a wake word, the overheard clip that follows is judged.
           softWoke = record.woke === "soft_word";
+          // A bot declares what it implements: `reply_mood` asks for the mood of each reply (additive; absent means none is sent).
+          if (Array.isArray(record.capabilities) && record.capabilities.includes(REPLY_MOOD_CAPABILITY)) ensureSession().setReplyMood(true);
           // endpoint is any string; device may be absent. `woke` is optional: how a person just woke this robot.
           if (record.woke === "wake_word" || record.woke === "antenna") deps.woke?.();
           else if (record.woke === "stare") deps.stareWoke?.(); // the setting decides
