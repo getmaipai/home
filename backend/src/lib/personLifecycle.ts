@@ -388,6 +388,8 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
       .run(tombstonedAt, tombstonedAt, nextHlc(), row.id);
   }
   const biometricPrintRows = printIds.length;
+  // PM-L2 (rule I22): every guess about what this person likes goes with them, for real.
+  sqlite.query("DELETE FROM inferred_likes WHERE person_id = ?").run(personId);
   // MEM-03: a person's verbatim episodes carry a real FK to their turns
   // (and their embeddings to the episodes), so they go first, through the
   // same helper forget() uses. Really gone, not tombstoned: the turns

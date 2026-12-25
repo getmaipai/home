@@ -960,6 +960,16 @@ I20. **Home may keep plate memory and visit counts** (Owner-approved 2026-12-22,
     **Amended (Owner-approved 2026-12-23):** a posture or phone-in-hand label with its start time, never a frame, may be held in memory for as long as the stretch lasts, so a duration can be told.
     **Amended (Owner-approved 2026-12-23):** also a child up past a bedtime a parent set, a reminder the person agreed to share left unanswered, or no movement against that person's usual routine.
 I21. **A person's look-out ledger may be kept for 30 days.** Signal, times, ladder step and outcome, plus daily counts, encrypted, visible to and erasable by that person; never a frame, audio, a score or anything from a screen. This widens I2 for that ledger only. (Owner-approved 2026-12-23.)
+I22. **A guess about what a named adult likes may be kept, hedged, until it is confirmed or 30 days pass.** Home may keep "may like X"
+    as an `inferred` preference (the spec `MemoryRecord` kind `preference`) when it saw X in published media that a named adult is
+    watching, or worn or held by a named adult, with the evidence as words, the day, and a confidence below 0.8. It is stored encrypted
+    on disk, visible to and erasable by that person and an admin, and deleted 30 days after it was first kept unless the person confirms
+    it. It is never said as fact: the robot says "you might like" or asks. What was worn is never kept, only the thing liked: the record
+    says SpongeBob, not pajamas. Off until an admin turns it on; quiet hours hold it. Seen only in published media, worn or held things,
+    never a private screen or an upload (I2, I3, I8); an unsure age counts as a child. It may ask one confirming question per person per
+    day, through I17's gates, only when that person is alone with the robot, never about body, age, health, mood or dress state; a yes
+    makes it a stated fact, a no deletes it. Never kept for a guest, and never any taste for a child (a child's robot keeps only what
+    the child says). "Forget me" and "forget that" delete it. This widens I2 for this record only. (Owner-approved 2026-12-24.)
 
 ## Words in pictures
 

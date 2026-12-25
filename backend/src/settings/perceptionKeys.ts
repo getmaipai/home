@@ -122,4 +122,16 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "household.integrations",
     honoured_by: ["home"],
   }),
+  // PM-L2 (rule I22): guesses about what a named adult likes. Off until an admin turns it on.
+  SettingsKey.parse({
+    key: "people.infer_likes",
+    scope: "household",
+    selector: "boolean",
+    default: false,
+    label: "Guess what people like from what the robot sees",
+    help: "The robot may keep a guess such as a character a named adult is wearing or watching, encrypted, for 30 days, and ask once a day when they are alone with it. Never for guests or children. They can say forget that.",
+    level: "advanced",
+    lives_in: "household.integrations",
+    honoured_by: ["home"],
+  }),
 ];

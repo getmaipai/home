@@ -2041,6 +2041,23 @@ export const thingMemory = sqliteTable("thing_memory", {
   hlc: text("hlc").notNull(),
 });
 
+// PM-L2 (rule I22): a guess about what a named adult likes. The thing and where it was seen are encrypted; the dates are plain so expiry and
+// the once-a-day question never decrypt anything. Deleted for real on forget, on a no, and 30 days after it was first kept.
+export const inferredLikes = sqliteTable("inferred_likes", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id),
+  // JSON of { thing, key, seen }, encrypted. `key` is the lowercase thing, so a repeat sighting finds its record.
+  payloadEncrypted: text("payload_encrypted").notNull(),
+  // "inferred" while it is a guess, "declined" after a no (the thing is not kept again for 30 days).
+  state: text("state").notNull().default("inferred"),
+  firstKeptAt: text("first_kept_at").notNull(),
+  lastAskedAt: text("last_asked_at"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  deletedAt: text("deleted_at"),
+  hlc: text("hlc").notNull(),
+}, (table) => [index("inferred_likes_person_idx").on(table.personId)]);
+
 // --- Session F, step 7: entities, relationships, grants, approvals ---
 //
 // Mirrors spec/schemas/entity.schema.json. aliases is JSON text (sqlite
