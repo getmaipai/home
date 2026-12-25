@@ -1819,6 +1819,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotPeople.ts` | followUpAllowed, listRobotPeople |
 | `backend/src/lib/robotSelfTest.ts` | ROBOT_SELF_TEST_PARTS, robotSelfTestPartsFor |
 | `backend/src/lib/robotSelfTestRuns.ts` | ROBOT_SELF_TEST_TIMEOUT_MS, ROBOT_SELF_TEST_RESULT_TTL_MS, startRobotSelfTest, acceptRobotSelfTestResult, pruneRobotSelfTests, __resetRobotSelfTestsForTests |
+| `backend/src/lib/robotSoftWord.ts` | SOFT_WORD_KEY, SOFT_WORD_SENSITIVITY_KEY, SOFT_WORD_WOKE, softWordOn, softWordLevel, decideSoftWord |
 | `backend/src/lib/robotSoftware.ts` | compareSemver, robotSoftwareStatus, getRobotSoftware |
 | `backend/src/lib/robotSourceEvidence.ts` | DUPLEX_MAX_ALIGN_MS, MIN_AGREEING_SAMPLES, EMPTY_LOOKS_FOR_LOUDSPEAKER, SAME_PLACE_RAD, summarizeEvidence, makeEmptyDirections |
 | `backend/src/lib/robotSsh.ts` | RobotPasswordRotationError, ROTATE_COMMAND, readRobotHostKey, rotateRobotPassword |
