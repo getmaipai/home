@@ -89,16 +89,16 @@ test("mail and buying are never done alone; a house step with no grant stops and
   expect(mailed.result).toContain("I left out a house action I could not read.");
   expect(mailed.result).not.toContain("sent");
 
-  // Buy: the fixed path searches and compares, then holds for the person to pick; it never buys or opens anything alone.
+  // Buy: the task is planned like any other; a purchase is not a house action it can name, so nothing runs and the result says so.
   const buy = ((await (await goalOf(client, "Buy the cheapest kettle")).json()) as { id: string }).id;
-  const buyDeps: ErrandDeps = { ...base(""), compare: async () => found(2).map((item) => ({ title: item.title, detail: item.text, url: item.url })) };
-  await run(buyDeps);
+  __setPlanStepModelForTests((async () => ({ ok: true, text: JSON.stringify({ result: "Kettle A is cheapest.", house: { kind: "purchase", item: "Kettle A" } }) })) as never);
+  await run(base("1. Compare kettles\n2. Report"));
   const bought = await row(buy);
-  out.push(`buy => ${bought.status}; question: ${bought.question}`);
+  out.push(`buy => ${bought.status}; ${bought.result}`);
   expect(acted).toEqual([]);
-  expect(bought.status).toBe("waiting");
-  expect(bought.question).toBe("Which one should I open?");
-  expect(Array.isArray(bought.choices) ? bought.choices.length : 0).toBeGreaterThan(0);
+  expect(bought.status).toBe("done");
+  expect(bought.result).toContain("I left out a house action I could not read.");
+  expect(bought.result).not.toContain("bought");
 
   // A house action with no grant: refused with a plain reason and an ask, never run.
   const movie = ((await (await goalOf(client, "Start the movie scene")).json()) as { id: string }).id;

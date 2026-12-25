@@ -44,7 +44,7 @@ function quietAwayFromNow() {
 }
 
 async function household(personId: string, visibility: "adults" | "family") {
-  const row = await createErrand(personId, "Find a plumber for the kitchen sink and ask me which.", null, visibility);
+  const row = await createErrand(personId, "Find a plumber for the kitchen sink and call to ask which.", null, visibility);
   if (typeof row === "string") throw new Error(row);
   return row;
 }
@@ -59,7 +59,7 @@ const kinds = (person: PersonRow, typeId: string) => listPending(person).filter(
 describe("who can reach a task", () => {
   test("a private task stays 404 to every other adult, an owner included", async () => {
     const { sage, riley, sageRow } = await setup();
-    const row = await createErrand(sageRow.id, "Find a plumber for the kitchen sink and ask me which.");
+    const row = await createErrand(sageRow.id, "Find a plumber for the kitchen sink and call to ask which.");
     if (typeof row === "string") throw new Error(row);
     expect(row.visibility).toBe("private");
     expect((await sage.get(`/api/errands/${row.id}`)).status).toBe(200);
@@ -100,7 +100,7 @@ describe("who can reach a task", () => {
 
   test("only an adult can start one, and a child's request for one is refused", async () => {
     const { riley, nova } = await setup();
-    const made = await riley.post("/api/errands", { goal: "Plan the Saturday trip and ask me which park.", household: "adults" });
+    const made = await riley.post("/api/errands", { goal: "Plan the Saturday trip and call to ask which park.", household: "adults" });
     expect(made.status).toBe(201);
     expect(await made.json()).toMatchObject({ household: "adults", mine: true });
     expect((await nova.post("/api/errands", { goal: "Plan the Saturday trip", household: "adults" })).status).toBe(403);
@@ -160,7 +160,7 @@ describe("household notices", () => {
     await runDueErrands(deps);
     expect(kinds(sageRow, "errand.household_done").length).toBe(1);
     expect(kinds(rileyRow, "errand.household_done").length).toBe(1);
-    const own = await createErrand(sageRow.id, "Find a plumber for the bathroom and ask me which.");
+    const own = await createErrand(sageRow.id, "Find a plumber for the bathroom and call to ask which.");
     if (typeof own === "string") throw new Error(own);
     for (let index = 0; index < 4; index++) await runDueErrands(deps);
     expect(kinds(sageRow, "errand.question").length).toBe(1);

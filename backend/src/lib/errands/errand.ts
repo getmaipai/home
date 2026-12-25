@@ -56,8 +56,8 @@ export type ErrandDeps = {
 
 export type CallSheet = NonNullable<ErrandRow["callSheet"]>;
 const CALL_GOAL = /\b(call|phone|ring|telephone)\b/i;
-const FIXED_CHOICE_GOAL = /\b(?:book|buy|purchase|order|ask me which|choose|pick one)\b/i;
-const isFreeFormGoal = (goal: string): boolean => !CALL_GOAL.test(goal) && !FIXED_CHOICE_GOAL.test(goal);
+// Only a call goal keeps the fixed look, compare, ask path (its call sheet); every other goal is planned by the model, whatever words it holds.
+const isFreeFormGoal = (goal: string): boolean => !CALL_GOAL.test(goal);
 /** Digits with an optional leading plus and the usual separators only; anything else is not a number to dial. */
 export function cleanPhone(raw: string): string | null {
   const text = raw.trim();

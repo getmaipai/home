@@ -46,9 +46,14 @@ test("a call errand finishes with a cleaned number, hours, script and a tel link
 
 test("an errand that is not a call has no call sheet and no extra model call", async () => {
   const { person } = await sage();
-  const { row, calls } = await finish(person.id, "Find a robot vacuum under 300 and ask me which.");
-  expect(row.status).toBe("done");
-  expect(row.callSheet).toBeNull();
+  const calls = { sheet: 0 };
+  const row = await createErrand(person.id, "Find a robot vacuum under 300 and ask me which.");
+  if (typeof row === "string") throw new Error(row);
+  const planned: ErrandDeps = { ...deps(calls), plan: async () => "1. Compare the options\n2. Report", runPlanStep: async () => ({ result: "Vacuum A is the better buy." }) };
+  for (let i = 0; i < 6; i++) await runDueErrands(planned);
+  const done = listErrands(person.id)[0]!;
+  expect(done.status).toBe("done");
+  expect(done.callSheet).toBeNull();
   expect(calls.sheet).toBe(0);
 });
 

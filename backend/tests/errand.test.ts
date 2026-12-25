@@ -29,7 +29,7 @@ function deps(over: Partial<ErrandDeps> = {}) {
 }
 
 async function start(personId: string) {
-  const row = await createErrand(personId, "Find a robot vacuum under 300 and ask me which.");
+  const row = await createErrand(personId, "Find a robot vacuum under 300 and call to ask which.");
   if (typeof row === "string") throw new Error(row);
   return row;
 }
