@@ -203,7 +203,7 @@ function assertCanSetChildTopic(actor: PersonRow, targetId: string): SettingsOpR
 
 export function validateSelectorValue(keyDef: SettingsKey, value: unknown): SettingsOpResult<true> {
   if (keyDef.key === "time.time_zone") {
-    if (!validTimeZone(value)) return { ok: false, status: 400, error: "That time zone is not one Home knows. Pick one from the list, like America/Chicago." };
+    if (value !== "" && !validTimeZone(value)) return { ok: false, status: 400, error: "That time zone is not one Home knows. Pick one from the list, like America/Chicago." };
     return { ok: true, value: true };
   }
   if (keyDef.key === "companions.enabled") {

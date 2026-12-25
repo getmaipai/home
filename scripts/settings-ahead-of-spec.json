@@ -89,6 +89,7 @@
   "robot.proactive.speak",
   "robot.proactive.wake_to_speak",
   "stack.engines.stt.smart_turn",
+  "time.time_zone",
   "tools.assist.widened",
   "tools.house.mode",
   "tools.lists.mode",
