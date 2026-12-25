@@ -405,9 +405,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       // The check runs read only, for an offer as for an answer; what it would teach the learner is applied inside the commit, never before.
       let learnLater: (() => void) | undefined;
       if (verdict.verdict !== "ignore") {
-        const content = await automaticTvDirectionDropForTurn({ ...tvArgs, readOnly: true });
+        // An offer sends no words to a model and teaches nothing: that waits for the person to accept (the joined words are checked then).
+        const content = await automaticTvDirectionDropForTurn({ ...tvArgs, readOnly: true, ...(verdict.verdict === "answer" ? {} : { noContentJudge: true }) });
         if (content.drop) return "drop";
-        learnLater = content.apply;
+        if (verdict.verdict === "answer") learnLater = content.apply;
       }
       const final = verdict.commit ? verdict.commit() : verdict;
       if (final.verdict !== "ignore") learnLater?.();
@@ -419,6 +420,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         await effects();
       }
       return gateOutcome(final);
+    }
+    // An accepted offer joined words from a kept clip to this line. They were never judged for this speaker, so they are answered only when this
+    // voice is a confirmed one and the joined words pass the same safety and direction check any line gets; otherwise the robot stays quiet.
+    if (verdict?.heldClip === true && verdict.answerText !== undefined) {
+      const joined = tvDirectionDropForTurn({ ...tvArgs, text: verdict.answerText });
+      if (voice !== "agree" || joined.drop || joined.learn !== true) return "drop";
     }
     noteDecision(input.traceId, verdict);
     return gateOutcome(verdict);

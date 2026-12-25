@@ -7,10 +7,10 @@ export const OFFER_TIMING = { acceptMs: 2000, gestureLeadMs: 1000, lineGraceMs: 
   offerGapMs: 20_000, offerWindowMs: 600_000, offerMaxPerWindow: 3, unacceptedRun: 2, directionMuteMs: 300_000, noticeGapMs: 30_000 };
 export type OfferTiming = typeof OFFER_TIMING;
 export interface OfferTimingNumbers { acceptMs: number; gestureLeadMs: number; lineGraceMs: number; msPerChar: number; offerGapMs: number; offerWindowMs: number; offerMaxPerWindow: number; unacceptedRun: number; directionMuteMs: number; noticeGapMs: number }
-export interface PendingOffer { text: string; atMs: number; directionRad?: number }
-export interface OfferLine { text: string; nowMs: number; verdict: AddressedVerdict; broadcast?: boolean; directionRad?: number; startedAtMs?: number }
+export interface PendingOffer { text: string; atMs: number; directionRad?: number; /** The words were a kept clip, not something said to the robot just now. */ clip?: boolean }
+export interface OfferLine { text: string; nowMs: number; verdict: AddressedVerdict; broadcast?: boolean; directionRad?: number; startedAtMs?: number; /** The line is a kept clip. */ clip?: boolean }
 export type OfferLineResult =
-  | { action: "answer"; texts: string[]; accepted: boolean; reason: "addressed" | "offer_accepted" | "offer_accepted_facing" }
+  | { action: "answer"; texts: string[]; accepted: boolean; /** The held words that were joined to this line came from a kept clip. */ heldClip?: boolean; reason: "addressed" | "offer_accepted" | "offer_accepted_facing" }
   | { action: "offer"; bearingRad?: number; reason: "offer" }
   | { action: "notice"; bearingRad?: number; reason: "notice" }
   | { action: "ignore"; reason: "verdict" | "broadcast" | "offer_pending" | "direction_muted" | "offer_gap" | "offer_window" | "notice_gap" };
@@ -104,7 +104,7 @@ export function makeOfferState(timing?: Partial<OfferTiming>): OfferState {
         const accepted = pending;
         pending = null;
         clearDirection(accepted.directionRad);
-        return { action: "answer", texts: [accepted.text, line.text], accepted: true, reason: "offer_accepted" };
+        return { action: "answer", texts: [accepted.text, line.text], accepted: true, ...(accepted.clip === true ? { heldClip: true } : {}), reason: "offer_accepted" };
       }
       countUnaccepted(line.nowMs, pending.directionRad);
       pending = null;
@@ -131,6 +131,7 @@ export function makeOfferState(timing?: Partial<OfferTiming>): OfferState {
         const recent = givenAtMs.filter((atMs) => line.nowMs - atMs < t.offerWindowMs);
         if (recent.length >= t.offerMaxPerWindow) return { action: "ignore", reason: "offer_window" };
         pending = line.directionRad === undefined ? { text: line.text, atMs: line.nowMs } : { text: line.text, atMs: line.nowMs, directionRad: line.directionRad };
+        if (line.clip === true) pending.clip = true;
         givenAtMs.push(line.nowMs);
         while (givenAtMs.length > 0 && line.nowMs - (givenAtMs[0] ?? 0) >= t.offerWindowMs) givenAtMs.shift();
         return line.directionRad === undefined ? { action: "offer", reason: "offer" } : { action: "offer", bearingRad: line.directionRad, reason: "offer" };

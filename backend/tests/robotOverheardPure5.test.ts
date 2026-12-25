@@ -116,13 +116,6 @@ for (const woke of ["soft_word", undefined] as const) {
       const r = await drive({ script: { ...LATE, 190: [{ type: "final", text: "Rivet please turn on the kitchen light" }] }, j: judge("yes", "to"), woke, frames: 230, evidence: [empty, empty, empty, empty], direction: 1.5 });
       expect(JSON.parse(r.after).tv).not.toEqual(JSON.parse(r.before).tv);
     });
-
-    test("an offer that the television check drops changes no offer counter and sends no cue", async () => {
-      setHouseholdSettingValue(ROBOT_TV_LEARNING_KEY, true);
-      spies.push(spyOn(llm, "complete").mockResolvedValue({ ok: true, value: { text: JSON.stringify({ background: true, screenWithoutPerson: true }) } } as never));
-      const r = await drive({ script: { ...LATE, 190: [{ type: "final", text: `Is it going to rain tomorrow afternoon, ${LONG}` }] }, j: judge("yes", "about"), woke, frames: 230 });
-      expect(r.after).toBe(r.before);
-    });
   });
 }
 
@@ -144,5 +137,28 @@ describe("a clip is committed once, and labels only its own decision", () => {
     expect(JSON.stringify(gate.snapshot().pending)).toBe(livePending); // the live line stays the pending one
     const liveRow = liveRows().find((r) => JSON.stringify(gate.snapshot().pending).includes(r.id));
     expect(liveRow?.label ?? null).toBeNull(); // and the clip's words labelled nothing of it
+  });
+});
+
+describe("an offer made for a clip (round 6)", () => {
+  test("it sends no words to the television model and teaches the learner nothing before anyone accepts", async () => {
+    setHouseholdSettingValue(ROBOT_TV_LEARNING_KEY, true);
+    const model = spyOn(llm, "complete").mockResolvedValue({ ok: true, value: { text: JSON.stringify({ background: false, screenWithoutPerson: false }) } } as never);
+    spies.push(model as never);
+    const r = await drive({ script: { ...LATE, 190: [{ type: "final", text: `Is it going to rain tomorrow afternoon, ${LONG}` }] }, j: judge("yes", "about"), woke: undefined, frames: 230, evidence: [empty, empty, empty, empty], direction: 1.5 });
+    expect(model.mock.calls.length).toBe(0);
+    expect(JSON.parse(r.after).tv).toEqual(JSON.parse(r.before).tv);
+    expect(JSON.parse(r.after).offers.pending).not.toBeNull(); // the offer itself was made
+  });
+
+  test("an accepted offer's joined words need the accepting voice to be a confirmed one", async () => {
+    const deps = makeDuplexDeps(owner, (() => Promise.resolve({ ok: false })) as never, DEVICE, undefined, { judge: judge("yes", "about") });
+    const clipAt = { secondsBeforeLook: 2 };
+    const offered = await deps.safetyFirstGate!({ text: `Is it going to rain tomorrow afternoon, ${LONG}`, clip: new Float32Array(16000), traceId: null, overheard: clipAt });
+    expect(offered).not.toBe("allow");
+    expect(offerStateFor(DEVICE).pending()).not.toBeNull();
+    // The person says "yes" in a voice that is not confirmed: the joined words, which the person never said, are not answered.
+    const answer = await deps.safetyFirstGate!({ text: "yes please", clip: new Float32Array(16000), traceId: null, directionRad: undefined });
+    expect(answer === "allow" || (typeof answer === "object" && answer.action === "allow" && (answer.text ?? "").includes("rain"))).toBe(false);
   });
 });

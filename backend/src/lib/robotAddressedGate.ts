@@ -56,6 +56,8 @@ export type GateDecision = AddressedDecision & {
    * stands (after every check), and gets the decision to act on back. A clip that is dropped, lapses, times out or fails commits nothing.
    */
   commit?: () => GateDecision;
+  /** An accepted offer joined held words that were a kept clip to this live line: the caller must vouch for them (a confirmed voice) before they are answered. */
+  heldClip?: boolean;
 };
 
 export interface AddressedGate {
@@ -218,12 +220,14 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     const refuse = offers.pending() !== null && decision.verdict !== "answer" && (decision.verdict === "ignore" || addressedInput.loudspeakerSuspected === true || addressedInput.noFaceAtVoice === true);
     const line: OfferLine = { text: input.text, nowMs: addressedInput.nowMs, verdict: refuse ? "ignore" : decision.verdict };
     if (refuse) line.broadcast = true;
+    if (input.overheard) line.clip = true;
     if (typeof input.directionRad === "number") line.directionRad = input.directionRad;
     const outcome = offers.onLine(line);
     const final: GateDecision = { ...decision, offer: outcome.reason };
     if (outcome.action === "answer" && outcome.accepted) {
       final.verdict = "answer";
       final.answerText = outcome.texts.join(" ");
+      if (outcome.heldClip === true) final.heldClip = true;
       final.cues = [robotCue("relax")];
     } else if (outcome.action === "offer" || outcome.action === "notice") {
       final.cues = [robotCue(outcome.action, outcome.bearingRad)];
