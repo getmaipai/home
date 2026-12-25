@@ -7,7 +7,7 @@ import { devices, people } from "@/db/schema";
 import { makeDuplexDeps } from "@/lib/duplexDeps";
 import { setValue } from "@/lib/settings";
 import { DEVICE_PEOPLE_GATE_KEY } from "@/settings/peopleGateKeys";
-import { homeSpeakerEvidence } from "@/lib/robotSourceEvidence";
+import { homeSpeakerEvidence, lookedRecently } from "@/lib/robotSourceEvidence";
 import { computeVoiceVerdict } from "@/lib/voiceMatch";
 import * as voiceMatch from "@/lib/voiceMatch";
 import type { PersonRow } from "@/types";
@@ -291,5 +291,31 @@ describe("the real voice check for every role, through the real gate and reply",
   test("an adult with the same print is confirmed (control)", async () => {
     const seen = await reaches(enrol("person-real-adult", "adult"));
     expect(seen?.speakerEvidence).toMatchObject({ person: "person-real-adult", level: "confirmed" });
+  });
+});
+
+
+describe("round 3: a throwing gate, a clock that steps back, and the 2 s edge", () => {
+  test("a gate that throws leaves no evidence behind, even when another line with the same words was allowed before", async () => {
+    const verdicts: Array<"agree" | "throw"> = ["agree", "throw"];
+    spies.push(spyOn(voiceMatch, "computeVoiceVerdict").mockImplementation((async () => { const v = verdicts.shift(); if (v === "throw") throw new Error("verdict service down"); return v; }) as never));
+    let seen: Record<string, unknown> | undefined;
+    const runTurn = ((_a: unknown, _s: unknown, _t: string, opts: Record<string, unknown>) => { seen = opts; return Promise.resolve({ ok: false }); }) as never;
+    const deps = makeDuplexDeps(owner, runTurn, DEVICE);
+    const input = { text: "Rivet, same words again", clip: new Float32Array(16000), evidence: twoSamples, evidenceAgeS: freshAge } as never;
+    await deps.safetyFirstGate!(input); // A: allowed and stored, its reply never runs
+    await deps.safetyFirstGate!(input).catch(() => undefined); // B: the gate throws
+    for await (const _ of deps.reply("Rivet, same words again", [])) { /* drain */ }
+    expect(seen?.speakerEvidence).toBeUndefined();
+  });
+  test("a clock that steps backwards never makes an old look fresh", () => {
+    const sample = faceAt(10);
+    expect(lookedRecently([sample], [-5])).toBe(false);
+    expect(lookedRecently([sample], [Number.NaN])).toBe(false);
+  });
+  test("the recent-look edge is 2 s: 2.0 counts, just past it does not", () => {
+    const sample = faceAt(10);
+    expect(lookedRecently([sample], [2])).toBe(true);
+    expect(lookedRecently([sample], [2.001])).toBe(false);
   });
 });

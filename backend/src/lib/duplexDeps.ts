@@ -273,7 +273,14 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   async function safetyFirstGate(input: Parameters<typeof safetyFirstGateInner>[0]): Promise<GateResult> {
     const key = input.text.trim();
     const mine: { who: Who | null } = { who: null };
-    const out = await safetyFirstGateInner(input, mine);
+    whoByLine.delete(key); // nothing from an earlier line with the same words survives into this one, whatever happens next
+    let out: GateResult;
+    try {
+      out = await safetyFirstGateInner(input, mine);
+    } catch (error) {
+      whoByLine.delete(key); // a gate that throws leaves unknown evidence behind
+      throw error;
+    }
     const allowed = out === "allow" || (typeof out === "object" && out.action === "allow");
     const now = Date.now();
     for (const [line, entry] of whoByLine) if (now - entry.at > WHO_HOLD_MS) whoByLine.delete(line);

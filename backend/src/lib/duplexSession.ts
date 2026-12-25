@@ -797,7 +797,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (direction !== undefined) lastDirectionRad = direction;
     utteranceDirections = [];
     const evidence = utteranceEvidence;
-    const evidenceAgeS = utteranceEvidenceAt.map((at) => Math.max(0, deps.now() - at));
+    const evidenceAgeS = utteranceEvidenceAt.map((at) => deps.now() - at);
     utteranceEvidence = [];
     utteranceEvidenceAt = [];
     if (!gated) note(openTrace(), "transcribed", { count: text.length });

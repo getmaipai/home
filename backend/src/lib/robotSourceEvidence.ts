@@ -111,11 +111,11 @@ export function homeSpeakerEvidence(input: { voice: "agree" | "disagree" | null;
 /** Samples Home received within this many seconds of the line's end count as a recent look. */
 export const RECENT_LOOK_S = 2;
 
-/** A recent look: at least one sample says the camera was looking AND Home itself received it moments ago. Fails closed when the age is unknown. */
+/** A recent look: at least one sample says the camera was looking AND Home itself received it moments ago. Fails closed when the age is unknown, negative (the clock stepped back) or not a number. */
 export function lookedRecently(raw: unknown[] | undefined, ageS: number[] | undefined): boolean {
   if (!raw || !ageS || ageS.length !== raw.length) return false;
   return raw.some((item, i) => {
     const parsed = sourceEvidenceSchema.safeParse(item);
-    return parsed.success && parsed.data.speech && parsed.data.looked === true && (ageS[i] ?? Infinity) <= RECENT_LOOK_S;
+    return parsed.success && parsed.data.speech && parsed.data.looked === true && Number.isFinite(ageS[i]) && (ageS[i] as number) >= 0 && (ageS[i] as number) <= RECENT_LOOK_S;
   });
 }
