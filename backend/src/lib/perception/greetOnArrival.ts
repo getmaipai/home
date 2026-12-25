@@ -81,8 +81,10 @@ export function greetStrangers(deviceId: string, unknown: number, now = Date.now
   if (callInProgress(deviceId)) { hold("call"); return; }
   if (mediaPlaying(deviceId, now)) { hold("media"); return; }
   const owner = getDeviceById(deviceId)?.personId;
-  const person = owner ? listActivePeople().find((entry) => entry.id === owner) : undefined;
-  if (person && quietHours(person, new Date(now)).active) { hold("quiet_hours"); return; }
+  // A shared robot has no owner: the household's hours apply (read through any active person, whose own hours only an adult may set).
+  const active = listActivePeople();
+  const person = (owner ? active.find((entry) => entry.id === owner) : undefined) ?? active[0];
+  if (!person || quietHours(person, new Date(now)).active) { hold("quiet_hours"); return; }
   strangers.set(deviceId, { lastSeen: now, lastNod: now });
   sendEphemeralDeviceCommand(deviceId, "notify_gesture", { gesture: "arrival" });
   console.info("[greeting] gesture sent stranger");

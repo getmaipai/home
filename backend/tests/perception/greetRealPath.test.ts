@@ -114,4 +114,16 @@ describe("someone Home does not know walking into view on an adult's robot", () 
     for (let i = 0; i < 6; i++) { await frame(T0 + i * 5_000); await settle(); }
     expect(logs.filter((line) => line.includes("stranger"))).toHaveLength(0);
   });
+
+  test("quiet hours hold the nod too (21:00 to 07:00 stored)", async () => {
+    stranger = true;
+    setHouseholdSettingValue("household.quiet_hours.from", "21:00");
+    setHouseholdSettingValue("household.quiet_hours.to", "07:00");
+    expect(setValue(row, `person:${row.id}`, "time.time_zone", "UTC").ok).toBe(true);
+    const night = Date.UTC(2026, 11, 25, 3, 0, 0);
+    for (let i = 0; i < 6; i++) { await frame(night + i * 5_000); await settle(); }
+    const { quietHours } = await import("@/lib/notifications");
+    expect(gestures).toHaveLength(0);
+    expect(logs).toContain("[greeting] stranger held quiet_hours");
+  });
 });
