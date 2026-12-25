@@ -116,7 +116,7 @@ export function selectModules(candidates: readonly Candidate[], intent: PromptIn
   return { kept, dropped };
 }
 
-/** The per-surface token budget (estimate) for everything the model reads before the person's words, window excluded. Set from the measured table (scripts/prompt-budget.ts). */
-export const PROMPT_BUDGET_TOKENS: Record<PromptSurface, number> = { written: 1500, spoken: 1700 };
+/** COMPANION-PROMPT-01 (2026-12-25): the per-surface token budget (estimate) for the per-turn tail only: the blocks after the cached system prefix, window excluded. The cached prefix has its own measured block ceilings (companionPrompt.ts); a longer prefix never drops a tail block. Set from the measured table (scripts/prompt-budget.ts): largest tail spoken 790, written 320. */
+export const PROMPT_TAIL_BUDGET_TOKENS: Record<PromptSurface, number> = { written: 800, spoken: 1100 };
 
 export interface PromptBlock { id: string; zone: "system" | "turn"; text: string; tokens: number }

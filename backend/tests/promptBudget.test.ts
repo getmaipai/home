@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { SCENARIOS, assembleScenario, measureScenario } from "../src/lib/turnMachine/promptBudget";
-import { CONTEXT_ITEM_MODULES, INSTRUCTION_MODULES, PROMPT_BUDGET_TOKENS, PROTECTED_PREFIXES, estimateTokens, selectModules, type Candidate, type PromptIntent, type PromptModule } from "../src/lib/turnMachine/promptModules";
+import { CONTEXT_ITEM_MODULES, INSTRUCTION_MODULES, PROMPT_TAIL_BUDGET_TOKENS, PROTECTED_PREFIXES, estimateTokens, selectModules, type Candidate, type PromptIntent, type PromptModule } from "../src/lib/turnMachine/promptModules";
 import { SELF_REPORT_RULES } from "../src/lib/selfFacts";
 
 const scenario = (id: string) => SCENARIOS.find((s) => s.id === id)!;
@@ -20,7 +20,7 @@ describe("prompt budget per surface (PROMPT-BUDGET-01)", () => {
   test("every scenario fits its surface budget", () => {
     for (const s of SCENARIOS) {
       const row = measureScenario(s);
-      expect(row.total).toBeLessThanOrEqual(PROMPT_BUDGET_TOKENS[s.surfaceClass === "written" ? "written" : "spoken"]);
+      expect(row.tail).toBeLessThanOrEqual(PROMPT_TAIL_BUDGET_TOKENS[s.surfaceClass === "written" ? "written" : "spoken"]);
     }
   });
 
