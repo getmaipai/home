@@ -448,6 +448,15 @@ companion. Owner-approved: 2026-10-21 (chat).
     voice loosens them. The block is never added to Code, search, tool or
     system-task calls.
     Owner-approved: 2026-12-23.
+    Third exception, spoken and bot turns: the cached prefix of a spoken or
+    bot turn may carry one generated companion prompt, composed by one
+    function from typed fields only (the companion's name, dials, behavior
+    lines and example replies, the surface, and one clause per capability
+    the robot declares). Fixed conduct text is the same for every companion.
+    No gate loosens. Per-turn conditionals stay out of the prefix. Window
+    rule 4 still reserves the prefix's real size
+    ([companion prompt](companion-prompt-2026-12-25.md)).
+    Owner-approved: 2026-12-25.
 
 ## App shell
 
