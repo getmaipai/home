@@ -1716,7 +1716,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/plainRuleDecision.ts` | actionCategories, strictestRule, plainRuleDecision, parsePlainRule, parsePlainRules |
 | `backend/src/lib/planStepTitle.ts` | planStepTitle |
 | `backend/src/lib/planSteps.ts` | planSteps |
-| `backend/src/lib/planStepsFrom.ts` | planStepsFrom |
 | `backend/src/lib/plugins.ts` | almanacHostInputs, bundledPackageIds, listPackageIds, hasNonDefaultInstalledPackage, __resetPackageCachesForTests, invalidatePluginPackageCaches |
 | `backend/src/lib/pointerLinksMigration.ts` | recordLastPointerRun, readLastPointerRun, migratePointersToLinks |
 | `backend/src/lib/ports.ts` | DEFAULT_HOME_PORT, DEFAULT_STACK_PORT, homePort, stackPort, defaultStackBaseUrl, LIVE_DATA_DIR |
