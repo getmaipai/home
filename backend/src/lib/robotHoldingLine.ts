@@ -18,7 +18,7 @@ export const HOLDING_LINE_POOLS: Record<SpeechFlavor, readonly string[]> = {
   gentle: ["Take a breath, one sec.", "Hm, let me see.", "Just a sec.", "Let me look."],
   upbeat: ["Ooh, hang on.", "Okay, one sec.", "Let me see.", "Right on it."],
   calm: ["Hang on.", "Let me see.", "Just a sec.", "Okay, looking."],
-  formal: ["One moment, please.", "Let me check.", "Allow me a moment.", "A moment, please."],
+  formal: ["Let me check.", "Allow me to look.", "Let me have a look.", "Permit me a moment."],
 };
 
 const SYSTEM = [
