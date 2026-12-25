@@ -17,7 +17,7 @@ import { addTake, takePath, saveStates, readStates, writeKeyframe, __resetCompan
 import { createHouseholdCompanion, householdCompanionFolder, setHouseholdCompanionAnimation, setHouseholdCompanionAudience } from "@/lib/householdCompanions";
 import { addVersion, setRest, updateSheet, approveSheet } from "@/lib/companionLook";
 import { loadManifestOnly } from "@/lib/plugins";
-import { __setAgeCheckRunnerForTests } from "@/lib/pictures/ageCheck";
+import { __resetAgeCheckForTests, __setAgeCheckRunnerForTests } from "@/lib/pictures/ageCheck";
 import { __setChildSafetyRunnerForTests } from "@/lib/pictures/laneGate";
 import media from "@maipai/spec/vocab/companion-media.json";
 import sharp from "sharp";
@@ -67,7 +67,7 @@ beforeEach(() => {
   __clearCompanionLookJobsForTests();
   __resetCompanionStatesForTests();
   __setKeyframesForTests(null);
-  __setAgeCheckRunnerForTests(null);
+  __resetAgeCheckForTests();
   __setChildSafetyRunnerForTests(null);
 });
 
