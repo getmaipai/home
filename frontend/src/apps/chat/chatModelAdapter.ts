@@ -296,6 +296,10 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
       const text = typedText || (documentPayloads.length > 0 ? "Please read the attached document." : audioAttachments.length > 0 ? "Please listen to the attached audio." : videoAttachment ? "What is in this video?" : undefined);
       if (!text && !imageAttached && documentPayloads.length === 0 && audioAttachments.length === 0) return;
       if (typedText && !quote && !imageAttached && documentPayloads.length === 0 && audioAttachments.length === 0 && !videoAttachment && await deps.workspaceSend?.(typedText)) {
+        // CODE-09 voice: a spoken line sent to the workspace queue uses up its one-shot voice marks here, so the next typed message is not read as spoken.
+        deps.consumeVoiceTiming?.();
+        deps.consumeSpoken?.();
+        deps.consumeSpeculation?.();
         deps.onReplyState?.("idle");
         return;
       }

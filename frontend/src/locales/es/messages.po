@@ -18203,7 +18203,7 @@ msgid "failure.composer.mode_change.more"
 msgstr "Home se prepara para otra tarea. El chat vuelve solo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1051
+#: src/apps/chat/chatModelAdapter.ts:1055
 #: src/lib/hubReachability.ts:12
 msgid "Home is not answering. It is likely restarting, so try again in about a minute."
 msgstr ""
@@ -19673,7 +19673,7 @@ msgid "Included skills"
 msgstr "Habilidades incluidas"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1057
+#: src/apps/chat/chatModelAdapter.ts:1061
 #, needs-review
 msgid "Incognito can't turn on partway through a chat. Start a new chat to go incognito."
 msgstr "No puedes activar el modo incógnito a mitad de una conversación. Abre una nueva para usarlo."
@@ -40295,7 +40295,7 @@ msgid "That did not save. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1060
+#: src/apps/chat/chatModelAdapter.ts:1064
 #, needs-review
 msgid "That did not send. Try again."
 msgstr "No se envió. Inténtalo de nuevo."
@@ -40671,7 +40671,7 @@ msgid "api.error.project_missing"
 msgstr "No se encontró ese proyecto. Actualiza Proyectos e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1023
+#: src/apps/chat/chatModelAdapter.ts:1027
 msgid "That question has timed out. Ask again if you still want it."
 msgstr ""
 
@@ -40809,7 +40809,7 @@ msgid "That voice sample is not available right now."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1024
+#: src/apps/chat/chatModelAdapter.ts:1028
 msgid "That was already answered on another device."
 msgstr ""
 
