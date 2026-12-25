@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { modelTrouble } from "@/lib/codingModelTrouble";
 import { CodingTurnError, type CodingAgent, type CodingTurnResult } from "@/lib/codingTurns";
-import type { AgentEvent, CodingHost } from "@/lib/codingBridge";
+import { type AgentEvent, type CodingHost } from "@/lib/codingBridge";
 import type { ExecSandbox } from "@/lib/codingSandbox";
 import { readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { codingWindow } from "@/lib/codingContext";
@@ -16,10 +16,27 @@ import { db } from "@/db";
 import { codingSessions, people } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { eq } from "drizzle-orm";
+import { allowedHostsForPerson } from "@/lib/codingNetworkAllowlist";
 import type { Tier } from "@/lib/tiers";
 
 export const MAX_ARG_CHARS = 100_000;
 export const MAX_APPROVAL_ASKS = 30;
+/** An unattended run is decided call by call, so one turn can hold many single-use grants. */
+export const MAX_UNATTENDED_APPROVAL_ASKS = 300;
+/** The real path of a file an unattended run wants to write; a file with the executable bit reads as outside the workspace, so it asks. */
+async function editTargetInSandbox(sandbox: ExecSandbox, sessionId: string, path: string, signal: AbortSignal): Promise<string> {
+  const real = await realPathInSandbox(sandbox, sessionId, path, signal);
+  let exit = -1;
+  try { for await (const chunk of sandbox.exec({ sessionId, argv: ["test", "-x", real], cwd: "/workspace", signal })) if ("exit" in chunk) exit = chunk.exit; } catch { return "/unresolved"; }
+  return exit === 0 ? "/unresolved" : real;
+}
+/** Where a file the agent wants to write really is, symlinks followed, so the decision is made on the target. A path that cannot be resolved reads as outside the workspace. */
+async function realPathInSandbox(sandbox: ExecSandbox, sessionId: string, path: string, signal: AbortSignal): Promise<string> {
+  let out = ""; let exit = -1;
+  try { for await (const chunk of sandbox.exec({ sessionId, argv: ["realpath", "-m", "--", path], cwd: "/workspace", signal })) { if ("exit" in chunk) exit = chunk.exit; else if (chunk.stream === "stdout") out += chunk.text; } } catch { return "/unresolved"; }
+  const real = out.trim();
+  return exit === 0 && real.startsWith("/") ? real : "/unresolved";
+}
 export const SANDBOX_PROMPT = codingInstructions();
 export interface CodingPiDeps {
   sandbox?: ExecSandbox;
@@ -91,7 +108,8 @@ export function mapPiEvent(raw: any, calls: PiCalls = new Map()): { events: Agen
 }
 
 export const APP_TOOLS = ["ask_person", "request_review", "save_project_note"];
-/** The pinned code agent's approval.mjs accepts only ask, auto_edit and plan. Home modes it does not know (measure_first, unattended) run as `ask`: each edit and command still waits for the person. */
+/** The pinned code agent's approval.mjs accepts only ask, auto_edit and plan. Home modes it does not know (measure_first, unattended) run as `ask`: each edit and command is blocked there and comes back to Home, which decides it on the spot
+ * (an unattended run's adult owner gets an answer with no card unless the session read outside content, the person is no longer an adult who may use Code, or the file is one an unattended run never edits). */
 export function approvalModeFor(mode: string): "ask" | "auto_edit" | "plan" {
   return mode === "auto_edit" || mode === "plan" ? mode : "ask";
 }
@@ -141,17 +159,24 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       const row = rowById(input.sessionId); if (!row) throw new Error("session_missing");
       const gateway = deps.gatewayUrl(row.id); if (!gateway) throw new Error("gateway_missing");
       if (input.message.length > MAX_ARG_CHARS) throw new Error("message_too_long");
+      const unattended = row.mode === "unattended";
+      const person = db.select().from(people).where(eq(people.id, row.personId)).get() as PersonRow | undefined;
+      // An unattended run with the network on may have read anything a command fetched: that counts as outside content, so Home stops letting it act by itself from then on.
+      const host: CodingHost = unattended && ((row.network as { policy?: string } | null)?.policy !== "none" || allowedHostsForPerson(person).length > 0)
+        ? { ...input.host, emit(event) { input.host.emit(event); if (event.kind === "command") input.host.emit({ kind: "external_read" }); } }
+        : input.host;
+      const maxAsks = unattended ? MAX_UNATTENDED_APPROVAL_ASKS : MAX_APPROVAL_ASKS;
       const key = await deps.sessionKey({ personId: row.personId, sessionId: row.id, tier: input.tier }); if (!key) throw new Error("no_session_key");
       const hasPrior = readCodingTranscriptForTurn(row.personId, row.id).filter((m) => m.role === "user").length > 1;
       const projectKey = projectKeyOf(row.repo as { kind?: string; path?: string | null; url?: string | null } | null | undefined);
       const carry = !hasPrior && projectKey ? noteForNewSession(row.personId, projectKey) : null;
       const maxContext = agentContextTokens(await codingWindow().catch(() => null));
-      const allowWrites = row.mode === "auto_edit" && await input.host.permit({ effect: "file_write" }) === "allow";
-      const allowCommands = row.mode === "auto_edit" && await input.host.permit({ effect: "command" }) === "allow";
+      const allowWrites = row.mode === "auto_edit" && await host.permit({ effect: "file_write" }) === "allow";
+      const allowCommands = row.mode === "auto_edit" && await host.permit({ effect: "command" }) === "allow";
       if (input.signal.aborted) return {};
       let grants: { tool: string; key: string }[] = []; let asks = 0; let continued = hasPrior; let message = guardPrompt(carry ? `${carry}\n\n${input.message}` : input.message);
       let inputTokens = 0; let outputTokens = 0; let lastKind: string | null = null; let close = false;
-      for (let pass = 0; pass <= MAX_APPROVAL_ASKS + 1; pass++) {
+      for (let pass = 0; pass <= maxAsks + 1; pass++) {
         const tools = piTools(row.mode);
         const approval = JSON.stringify({ mode: approvalModeFor(row.mode), allowWrites, allowCommands, grants });
         const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: historyDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SUBAGENT_MAX: "3", MAIPAI_SYSTEM_PROMPT: `${row.mode === "measure_first" ? codingInstructions({ mode: row.mode }) : SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
@@ -162,14 +187,15 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
           if (chunk.stream !== "stdout") { stderr = (stderr + chunk.text).slice(-2000); continue; }
           buffer += chunk.text; let at: number;
           while ((at = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, at).replace(/\r$/, ""); buffer = buffer.slice(at + 1); if (!line.trim()) continue; let raw: unknown; try { raw = JSON.parse(line); } catch { continue; }
-            const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; input.host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked;
+            const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked;
           }
         }
-        if (buffer.trim()) { try { const mapped = mapPiEvent(JSON.parse(buffer), calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; input.host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked; } catch { /* incomplete final JSON record */ } }
+        if (buffer.trim()) { try { const mapped = mapPiEvent(JSON.parse(buffer), calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked; } catch { /* incomplete final JSON record */ } }
         if (input.signal.aborted) return {};
         if (blocked && row.mode !== "plan" && !close) {
-          if (++asks > MAX_APPROVAL_ASKS) throw new CodingTurnError("agent_exit");
-          const answer = await input.host.permit({ effect: blocked.effect, detail: blocked.detail });
+          if (++asks > maxAsks) throw new CodingTurnError("agent_exit");
+          const detail = unattended && blocked.effect === "file_write" && blocked.detail.path ? { path: await editTargetInSandbox(deps.sandbox!, row.id, blocked.detail.path, input.signal) } : blocked.detail;
+          const answer = await host.permit({ effect: blocked.effect, detail });
           // A refusal still gets one more round, so the person reads what happened instead of silence.
           if (answer !== "allow") { close = true; continued = true; message = "The person declined that action. Do not try it again. Tell me briefly what happened and what remains. Do not run anything."; continue; }
           grants.push({ tool: blocked.tool, key: blocked.key }); continued = true;

@@ -18,7 +18,7 @@ import { readReviewPartsFromParts } from "@/lib/codingReadFromParts";
 import { projectKeyOf } from "@/lib/codingProjectKey";
 import { saveProjectNote } from "@/lib/codingProjectNotes";
 import { recordCodingEvent } from "@/lib/codingEvents";
-import { addCheckpoint, CodingSessionError, getSessionRow, requireCodingAccess, updateSession } from "@/lib/codingSessions";
+import { addCheckpoint, CodingSessionError, codingSessionRefusal, getSessionRow, requireCodingAccess, updateSession } from "@/lib/codingSessions";
 import { trigger } from "@/lib/notifications";
 import type { PersonRow } from "@/types";
 
@@ -59,6 +59,8 @@ export interface CodingHost { emit(event: AgentEvent): void; permit(request: Per
 
 interface Pending { requestId: string; sessionId: string; personId: string; effect: CodeEffect; detail: PermissionRequest["detail"]; messageId: string; parts: CodingPart[]; resolve: (a: PermissionAnswer) => void; once?: boolean }
 const pending = new Map<string, Pending>();
+/** Edits an unattended session has made without a card (capped by UNATTENDED_EDIT_CAP). */
+const aloneEdits = new Map<string, number>();
 const tainted = new Set<string>();
 /** W2-I: reviews the owner marked while the turn that asked for them may still be writing; the turn's next write keeps the mark. */
 const reviewed = new Set<string>();
@@ -76,6 +78,35 @@ const allowanceKey = (effect: CodeEffect, detail: string): string => `${effect}\
 
 /** Session mode to the brake's mode: plan never writes, ask asks, auto_edit does (reads always run; push, host and pull request always ask). */
 const brakeModeOf = (mode: string): BrakeMode => (mode === "auto_edit" ? "do" : mode === "plan" ? "never" : "ask");
+
+const WORKSPACE_ROOT = "/workspace";
+/** Files other tools run later (build, install, test, hook and container files), so an edit to one is code that runs outside this run. */
+const RUNS_CODE_LATER = /^(package\.json|makefile|conftest\.py|setup\.py|setup\.cfg|pyproject\.toml|tox\.ini|dockerfile.*|docker-compose.*|rakefile|justfile|build\.gradle.*|pom\.xml|cmakelists\.txt|.*\.(sh|bash|zsh|ps1|bat|cmd))$/i;
+/** How many edits one run makes without a card; after that every edit asks. */
+export const UNATTENDED_EDIT_CAP = 50;
+const PROTECTED_NAME = /env|secret|credential|token|passw|key|config|auth|cert|pem|id_rsa|netrc|npmrc/i;
+/** True when the path is inside the workspace and none of its parts is a dotfile or dot folder (.git included), a credential, secret or config name. The workspace folder itself passes only when `allowRoot`. */
+function workspaceSafe(path: string, allowRoot: boolean): boolean {
+  if (path.includes("\0")) return false;
+  if (path === WORKSPACE_ROOT) return allowRoot;
+  if (!path.startsWith(`${WORKSPACE_ROOT}/`)) return false;
+  const parts = path.slice(WORKSPACE_ROOT.length + 1).split("/");
+  if (parts.some((part) => part === "" || part === "." || part === ".." || part.startsWith("."))) return false;
+  if (/[~$`%]/.test(path) || parts.some((part) => part.startsWith("@"))) return false;
+  return !parts.some((part) => PROTECTED_NAME.test(part)) && !RUNS_CODE_LATER.test(parts[parts.length - 1]!) && !parts.slice(0, -1).some((part) => /^(husky|hooks?)$/i.test(part));
+}
+/** True when an unattended run may change this file by itself: inside its own workspace, outside .git and every dotfile or dot folder, and not a credential or config file. Anything else waits for the person. */
+export function unattendedMayEdit(path: string): boolean { return workspaceSafe(path, false); }
+/** An unattended run acts without a card only for edits: an adult who may use Code right now, a session that has read nothing from outside the house, and a file inside its own workspace.
+ * Every shell command asks; a read-only command allowlist is a separate later row (git status runs a configured fsmonitor, cat reads keys and .env, diff and log print other files' contents).
+ * A hard link already in a cloned repository, like a symlink swapped in between that check and the run, is covered only by the sandbox, not by this check. A path is checked when it is asked; a symlink swapped in between that check and the run is covered only by the sandbox, not by this check. */
+function unattendedActsAlone(person: PersonRow, sessionId: string, request: { effect: string; detail?: { path?: string } }, editsSoFar: number): boolean {
+  if (request.effect === "file_write" && editsSoFar >= UNATTENDED_EDIT_CAP) return false;
+  if (audienceBand(person) !== "adult" || person.role === "guest" || person.deletedAt || !person.enabled || codingSessionRefusal(person) !== null) return false;
+  if (tainted.has(sessionId)) return false;
+  if (request.effect === "command") return false;
+  return request.effect !== "file_write" || (typeof request.detail?.path === "string" && unattendedMayEdit(request.detail.path));
+}
 
 export const isSessionTainted = (sessionId: string): boolean => tainted.has(sessionId);
 export function markSessionTainted(sessionId: string): void { tainted.add(sessionId); }
@@ -264,7 +295,8 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
     async permit(request) {
       const person = owner(); const session = getSessionRow(personId, sessionId);
       if (!person || !session || signal.aborted) return "deny";
-      const verdict = brakeFor({ tool: "code", action: request.effect, args: {}, actor: { id: person.id, role: person.role, band: audienceBand(person) }, tainted: tainted.has(sessionId), mode: brakeModeOf(session.mode) });
+      const verdict = brakeFor({ tool: "code", action: request.effect, args: {}, actor: { id: person.id, role: person.role, band: audienceBand(person) }, tainted: tainted.has(sessionId), mode: session.mode === "unattended" ? (unattendedActsAlone(person, sessionId, request, aloneEdits.get(sessionId) ?? 0) ? "do" : "ask") : brakeModeOf(session.mode) });
+      if (session.mode === "unattended" && request.effect === "file_write" && verdict.decision === "do") aloneEdits.set(sessionId, (aloneEdits.get(sessionId) ?? 0) + 1);
       appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=${verdict.decision} reason=${verdict.reason ?? "none"}`);
       const computer = request.computer;
       // Plan never writes or runs, whatever the grant says.
@@ -297,4 +329,4 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
 }
 
 /** Test and shutdown helper. */
-export function __resetBridgeForTests(): void { pending.clear(); tainted.clear(); allowances.clear(); reviewed.clear(); }
+export function __resetBridgeForTests(): void { pending.clear(); aloneEdits.clear(); tainted.clear(); allowances.clear(); reviewed.clear(); }
