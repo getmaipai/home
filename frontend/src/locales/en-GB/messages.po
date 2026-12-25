@@ -194,7 +194,8 @@ msgid "{checksErrorMessage} Refresh this page and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerTable.tsx:33
+#: src/apps/trackers/TrackerTable.tsx:36
+#: src/apps/trackers/TrackerTable.tsx:53
 msgid "{column}, row {number}"
 msgstr ""
 
@@ -2663,7 +2664,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:136
 #: src/apps/settings/VoiceManagerSection.tsx:107
-#: src/apps/trackers/TrackerTable.tsx:26
+#: src/apps/trackers/TrackerTable.tsx:29
 #: src/shell/components/DataTableRowActions.tsx:28
 msgid "Actions"
 msgstr ""
@@ -2952,7 +2953,7 @@ msgid "Add robot"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:65
+#: src/apps/trackers/TrackerPage.tsx:67
 msgid "Add row"
 msgstr ""
 
@@ -3670,7 +3671,7 @@ msgid "All time"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:55
+#: src/apps/trackers/TrackerPage.tsx:57
 msgid "All trackers"
 msgstr ""
 
@@ -9884,7 +9885,7 @@ msgid "Could not open this session. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:72
+#: src/apps/trackers/TrackerPage.tsx:76
 msgid "Could not open this tracker. It may have been deleted. Go back to your trackers and try again."
 msgstr ""
 
@@ -11369,7 +11370,8 @@ msgstr ""
 #: src/apps/settings/CameraAlertsSettings.tsx:48
 #: src/apps/settings/CommandsSection.tsx:203
 #: src/apps/settings/VoiceManagerSection.tsx:128
-#: src/apps/trackers/TrackerTable.tsx:36
+#: src/apps/trackers/TrackerTable.tsx:39
+#: src/apps/trackers/TrackerTable.tsx:61
 #: src/shell/library/LibraryItems.tsx:57
 #: src/shell/library/LibraryItems.tsx:58
 #: src/shell/library/LibraryViewer.tsx:212
@@ -11446,7 +11448,8 @@ msgid "Delete old copy"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerTable.tsx:36
+#: src/apps/trackers/TrackerTable.tsx:39
+#: src/apps/trackers/TrackerTable.tsx:61
 msgid "Delete row {number}"
 msgstr ""
 
@@ -11508,7 +11511,7 @@ msgid "Delete this task?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:29
+#: src/apps/trackers/TrackerPage.tsx:30
 msgid "Delete this tracker and all its rows?"
 msgstr ""
 
@@ -11518,7 +11521,7 @@ msgid "Delete timer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:30
+#: src/apps/trackers/TrackerPage.tsx:31
 msgid "Delete tracker"
 msgstr ""
 
@@ -13150,7 +13153,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:45
 #: src/apps/settings/AiLevelAccess.tsx:23
-#: src/apps/trackers/TrackerPage.tsx:61
+#: src/apps/trackers/TrackerPage.tsx:63
 #: src/shell/pages/CompanionAudienceDialog.tsx:53
 msgid "Everyone"
 msgstr ""
@@ -13397,7 +13400,7 @@ msgid "Export chat as text"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:64
+#: src/apps/trackers/TrackerPage.tsx:66
 msgid "Export CSV"
 msgstr ""
 
@@ -16428,7 +16431,7 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:1038
+#: src/lib/api.ts:1040
 msgid "Home did not answer in time. Try again in a moment."
 msgstr ""
 
@@ -16765,7 +16768,7 @@ msgstr ""
 #: src/apps/settings/SafetyChangesSection.tsx:64
 #: src/apps/settings/UsersSection.tsx:190
 #: src/apps/trackers/TrackerList.tsx:86
-#: src/apps/trackers/TrackerPage.tsx:59
+#: src/apps/trackers/TrackerPage.tsx:61
 msgid "Household"
 msgstr ""
 
@@ -18515,7 +18518,7 @@ msgstr ""
 #: src/apps/settings/HouseholdRobotsSection.tsx:248
 #: src/apps/settings/PlacesSection.tsx:126
 #: src/apps/settings/PlacesSection.tsx:143
-#: src/apps/trackers/TrackerPage.tsx:29
+#: src/apps/trackers/TrackerPage.tsx:30
 #: src/shell/pages/FilesPage.tsx:467
 #: src/shell/pages/MusicStudioPages.tsx:189
 #: src/shell/pages/settings/WebSearchSettings.tsx:130
@@ -24557,12 +24560,12 @@ msgid "No robots yet. An admin adds one in Settings, Home, Devices."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerTable.tsx:20
+#: src/apps/trackers/TrackerTable.tsx:22
 msgid "No rows yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerTable.tsx:20
+#: src/apps/trackers/TrackerTable.tsx:22
 msgid "No rows yet. Add the first one."
 msgstr ""
 
@@ -24800,7 +24803,7 @@ msgid "No. Everything you say to MaiPai, everything it remembers, and everyone i
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerCells.tsx:38
+#: src/apps/trackers/TrackerCells.tsx:39
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:254
 msgid "Nobody"
 msgstr ""
@@ -25265,7 +25268,7 @@ msgid "Nothing has finished yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerTable.tsx:21
+#: src/apps/trackers/TrackerTable.tsx:23
 msgid "Nothing here for that person."
 msgstr ""
 
@@ -26415,7 +26418,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:50
 #: src/apps/trackers/TrackerList.tsx:86
-#: src/apps/trackers/TrackerPage.tsx:59
+#: src/apps/trackers/TrackerPage.tsx:61
 msgid "Only me"
 msgstr ""
 
@@ -30555,7 +30558,7 @@ msgstr ""
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
 #: src/apps/trackers/TrackerList.tsx:90
-#: src/apps/trackers/TrackerPage.tsx:72
+#: src/apps/trackers/TrackerPage.tsx:76
 #: src/shell/GlobalMiniPlayer.tsx:167
 #: src/shell/pages/PodcastCategoriesPage.tsx:16
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:89
@@ -31110,7 +31113,7 @@ msgid "area.Routines"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:47
+#: src/apps/trackers/TrackerPage.tsx:49
 msgid "Row deleted."
 msgstr ""
 
@@ -31475,7 +31478,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:154
-#: src/apps/trackers/TrackerPage.tsx:27
+#: src/apps/trackers/TrackerPage.tsx:28
 #: src/shell/pages/FilesPage.tsx:492
 msgid "Save name"
 msgstr ""
@@ -33232,7 +33235,7 @@ msgid "setting.ease.reading_level.option.plain"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:60
+#: src/apps/trackers/TrackerPage.tsx:62
 #: src/shell/pages/CompanionsPage.tsx:275
 #: src/shell/pages/EpisodeHeaderBar.tsx:23
 #: src/shell/pages/MusicLibrary.tsx:222
@@ -36740,7 +36743,7 @@ msgstr ""
 #: src/apps/settings/VoiceManagerSection.tsx:102
 #: src/apps/settings/VoiceManagerSection.tsx:103
 #: src/apps/trackers/TrackerList.tsx:90
-#: src/apps/trackers/TrackerPage.tsx:72
+#: src/apps/trackers/TrackerPage.tsx:76
 #: src/shell/AmbientCompanionPane.tsx:204
 #: src/shell/AmbientCompanionPane.tsx:306
 #: src/shell/AmbientCompanionPane.tsx:400
@@ -39881,18 +39884,18 @@ msgid "Trace"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:56
+#: src/apps/trackers/TrackerPage.tsx:58
 msgid "Tracker"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:21
+#: src/apps/trackers/TrackerPage.tsx:22
 msgid "Tracker deleted."
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:46
-#: src/apps/trackers/TrackerPage.tsx:24
+#: src/apps/trackers/TrackerPage.tsx:25
 msgid "Tracker name"
 msgstr ""
 
@@ -40644,7 +40647,7 @@ msgstr ""
 #: src/apps/reminders/TaskGrants.tsx:89
 #: src/apps/settings/AutoLocksSection.tsx:73
 #: src/apps/settings/UndoHistorySection.tsx:83
-#: src/apps/trackers/TrackerPage.tsx:47
+#: src/apps/trackers/TrackerPage.tsx:49
 #: src/lib/draft/DraftControls.tsx:24
 #: src/shell/library/TranscriptPanel.tsx:428
 #: src/shell/MediaPlayerRegistration.tsx:97
@@ -43802,7 +43805,7 @@ msgid "Yes, cancel install"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:29
+#: src/apps/trackers/TrackerPage.tsx:30
 msgid "Yes, delete it"
 msgstr ""
 
@@ -43924,7 +43927,7 @@ msgid "You asked: {asked}. Made from: {made}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:69
+#: src/apps/trackers/TrackerPage.tsx:71
 msgid "You can look at this tracker and check things off."
 msgstr ""
 

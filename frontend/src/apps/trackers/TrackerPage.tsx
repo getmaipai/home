@@ -9,6 +9,7 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { api } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { useHubMutation } from "@/lib/useHubMutation";
+import { TickStampsContext, latestTicks } from "./TickStamp";
 import { TrackerTable } from "./TrackerTable";
 import type { CellValue } from "./TrackerCells";
 
@@ -20,7 +21,7 @@ function TrackerSettings({ id, title, onDone }: { id: string; title: string; onD
   const rename = useHubMutation({ verb: "rename the tracker", mutationFn: (next: string) => api.renameTracker(id, next), onSuccess: onDone });
   const remove = useHubMutation({ verb: "delete the tracker", mutationFn: () => api.deleteTracker(id), onSuccess: () => { notify.success(i18n._({ id: "Tracker deleted.", message: "Tracker deleted." })); navigate("/trackers"); } });
   return <div className="flex flex-wrap items-end gap-3 border-t p-4">
-    <div className="flex min-w-56 flex-1 flex-col gap-1">
+    <div className="flex min-w-0 max-w-full flex-1 basis-56 flex-col gap-1">
       <label htmlFor="tracker-name" className="text-supporting text-muted-foreground">{i18n._({ id: "Tracker name", message: "Tracker name" })}</label>
       <Input id="tracker-name" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} />
     </div>
@@ -36,9 +37,10 @@ export function TrackerPage({ id }: { id: string }) {
   const client = useQueryClient();
   const [who, setWho] = useState("");
   const detail = useQuery({ queryKey: ["tracker", id], queryFn: () => api.tracker(id) });
+  const ticks = useQuery({ queryKey: ["tracker-ticks", id], queryFn: () => api.trackerTicks(id) });
   const roster = useQuery({ queryKey: ["people"], queryFn: () => api.people() });
   const people = Array.isArray(roster.data) ? roster.data : [];
-  const refresh = () => { void client.invalidateQueries({ queryKey: ["tracker", id] }); void client.invalidateQueries({ queryKey: ["trackers"] }); };
+  const refresh = () => { void client.invalidateQueries({ queryKey: ["tracker", id] }); void client.invalidateQueries({ queryKey: ["tracker-ticks", id] }); void client.invalidateQueries({ queryKey: ["trackers"] }); };
   const save = useHubMutation({ verb: "save that cell", mutationFn: (v: { rowId: string; columnId: string; value: CellValue }) => api.setTrackerCells(id, v.rowId, { [v.columnId]: v.value }), onSettled: refresh });
   const add = useHubMutation({ verb: "add the row", mutationFn: () => api.addTrackerRow(id), onSuccess: refresh });
   const undo = useHubMutation({ verb: "bring the row back", mutationFn: (rowId: string) => api.restoreTrackerRow(id, rowId), onSuccess: refresh });
@@ -49,7 +51,7 @@ export function TrackerPage({ id }: { id: string }) {
   // A reply that is not a tracker (an empty {}) reads as one that could not be loaded, never a crash.
   const tracker = detail.data && Array.isArray(detail.data.columns) && Array.isArray(detail.data.rows) ? detail.data : null;
   const hasPeople = !!tracker?.columns.some((column) => column.kind === "person");
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+  return <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto pb-[calc(var(--phone-nav-offset)+3rem)]">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4">
       <div className="flex min-w-0 flex-col gap-1">
         <Link to="/trackers" className="text-supporting text-muted-foreground">{i18n._({ id: "All trackers", message: "All trackers" })}</Link>
@@ -67,7 +69,9 @@ export function TrackerPage({ id }: { id: string }) {
     </header>
     {tracker ? <>
       {!tracker.can_edit ? <p className="m-0 px-4 pt-3 text-supporting text-muted-foreground">{i18n._({ id: "You can look at this tracker and check things off.", message: "You can look at this tracker and check things off." })}</p> : null}
-      <TrackerTable tracker={tracker} people={people} who={who} busy={remove.busy} onSave={(rowId, columnId, value) => void save.run({ rowId, columnId, value })} onDelete={(rowId) => void remove.run(rowId)} />
+      <TickStampsContext.Provider value={latestTicks(ticks.data)}>
+        <TrackerTable tracker={tracker} people={people} who={who} busy={remove.busy} onSave={(rowId, columnId, value) => void save.run({ rowId, columnId, value })} onDelete={(rowId) => void remove.run(rowId)} />
+      </TickStampsContext.Provider>
       {tracker.can_edit ? <TrackerSettings key={tracker.title} id={id} title={tracker.title} onDone={refresh} /> : null}
     </> : detail.isLoading ? null : <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={i18n._({ id: "Could not open this tracker. It may have been deleted. Go back to your trackers and try again.", message: "Could not open this tracker. It may have been deleted. Go back to your trackers and try again." })} action={{ label: i18n._({ id: "Retry", message: "Retry" }), onSelect: () => void detail.refetch() }} />}
   </section>;

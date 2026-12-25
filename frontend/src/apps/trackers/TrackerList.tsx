@@ -43,7 +43,7 @@ function NewTracker({ onMake, busy }: { onMake: (body: TrackerCreateBody) => voi
     </div>
     {open ? <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-3">
-        <div className="flex min-w-56 flex-1 flex-col gap-1"><label htmlFor="new-tracker-title" className="text-supporting text-muted-foreground">{i18n._({ id: "Tracker name", message: "Tracker name" })}</label><Input id="new-tracker-title" value={draft.title} maxLength={80} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></div>
+        <div className="flex min-w-0 max-w-full flex-1 basis-56 flex-col gap-1"><label htmlFor="new-tracker-title" className="text-supporting text-muted-foreground">{i18n._({ id: "Tracker name", message: "Tracker name" })}</label><Input id="new-tracker-title" value={draft.title} maxLength={80} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></div>
         <div className="flex flex-col gap-1"><label htmlFor="new-tracker-scope" className="text-supporting text-muted-foreground">{i18n._({ id: "Who sees it", message: "Who sees it" })}</label>
           <select id="new-tracker-scope" value={draft.scope} className="h-12 rounded-md border border-input bg-transparent px-2 text-body" onChange={(event) => setDraft({ ...draft, scope: event.currentTarget.value === "person" ? "person" : "household" })}>
             <option value="household">{i18n._({ id: "Everyone in the household", message: "Everyone in the household" })}</option>
@@ -51,7 +51,7 @@ function NewTracker({ onMake, busy }: { onMake: (body: TrackerCreateBody) => voi
           </select></div>
       </div>
       {columns.map((column, index) => <div key={index} className="flex flex-wrap items-end gap-2">
-        <div className="flex min-w-48 flex-1 flex-col gap-1"><label htmlFor={`new-column-${index}`} className="text-supporting text-muted-foreground">{i18n._({ id: "Column {number}", message: "Column {number}", values: { number: index + 1 } })}</label><Input id={`new-column-${index}`} value={column.name} maxLength={40} onChange={(event) => setColumn(index, { name: event.target.value })} /></div>
+        <div className="flex min-w-0 max-w-full flex-1 basis-48 flex-col gap-1"><label htmlFor={`new-column-${index}`} className="text-supporting text-muted-foreground">{i18n._({ id: "Column {number}", message: "Column {number}", values: { number: index + 1 } })}</label><Input id={`new-column-${index}`} value={column.name} maxLength={40} onChange={(event) => setColumn(index, { name: event.target.value })} /></div>
         <select aria-label={i18n._({ id: "What column {number} holds", message: "What column {number} holds", values: { number: index + 1 } })} value={column.kind} className="h-12 rounded-md border border-input bg-transparent px-2 text-body" onChange={(event) => setColumn(index, { kind: event.currentTarget.value as TrackerKind })}>
           {KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label()}</option>)}
         </select>

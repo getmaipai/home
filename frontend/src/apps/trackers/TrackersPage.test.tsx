@@ -24,6 +24,7 @@ function page(path: string, role: string, handler: (url: string, init?: RequestI
   globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.endsWith("/api/people")) return Promise.resolve(Response.json(PEOPLE));
+    if (url.endsWith("/ticks") && !handler(url, init)) return Promise.resolve(Response.json([]));
     const made = handler(url, init);
     if (made) return Promise.resolve(made);
     throw new Error(`Unstubbed request: ${init?.method ?? "GET"} ${url}`);
@@ -33,6 +34,24 @@ function page(path: string, role: string, handler: (url: string, init?: RequestI
 }
 
 describe("TrackersPage", () => {
+  test("a ticked check shows who ticked it and when; an empty {} history shows nothing", async () => {
+    const tick = { id: "tick-aaaaaa1", row_id: "trow-1", column_id: "col-done", value: true, person_id: "person-a", person_name: "Sage", clock: { created_at: "2026-12-22T09:14:00", updated_at: "2026-12-22T09:14:00", hlc: "1:0:abcdef" } };
+    const done = tracker({ rows: [{ id: "trow-1", position: 1, cells: { "col-chore": "Bins", "col-who": "person-a", "col-done": true }, created_at: "", updated_at: "" }] });
+    const shown = page("/trackers/tracker-1", "adult", (url) => url.endsWith("/ticks") ? Response.json([tick]) : url.endsWith("/api/trackers/tracker-1") ? Response.json(done) : undefined);
+    try { expect(await shown.view.findByTestId("tick-stamp")).toHaveTextContent("Sage, Tue 9:14 AM"); } finally { shown.restore(); }
+    cleanup();
+    const empty = page("/trackers/tracker-1", "adult", (url) => url.endsWith("/ticks") ? Response.json({}) : url.endsWith("/api/trackers/tracker-1") ? Response.json(done) : undefined);
+    try { expect(await empty.view.findByRole("heading", { name: "Chore chart" })).toBeInTheDocument(); expect(empty.view.queryByTestId("tick-stamp")).toBeNull(); } finally { empty.restore(); }
+  });
+
+  test("the tracker page leaves room under its last controls for the floating phone navigation", async () => {
+    const { view, restore } = page("/trackers/tracker-1", "adult", (url) => url.endsWith("/api/trackers/tracker-1") ? Response.json(tracker()) : undefined);
+    try {
+      await view.findByRole("button", { name: "Save name" });
+      expect(view.getByRole("button", { name: "Save name" }).closest("section")!.className).toContain("pb-[calc(var(--phone-nav-offset)+3rem)]");
+    } finally { restore(); }
+  });
+
   test("lists the trackers and offers the two starters", async () => {
     const { view, restore } = page("/trackers", "adult", (url) => url.endsWith("/api/trackers") ? Response.json([{ ...tracker(), rows: undefined }]) : undefined);
     try {

@@ -3,6 +3,7 @@ import { i18n } from "@lingui/core";
 import { Checkbox } from "@maipai/ui/src/ui/checkbox";
 import { Input } from "@maipai/ui/src/ui/input";
 import type { PersonRosterEntry, TrackerColumnView, TrackerRowView } from "@/lib/api";
+import { TickStamp } from "./TickStamp";
 
 export const CELL_MAX = 500;
 export type CellValue = string | number | boolean | null;
@@ -27,7 +28,7 @@ function TypedCell({ column, row, label, canEdit, onSave }: Pick<Props, "column"
 export function TrackerCell({ column, row, label, canEdit, canCheck, people, onSave }: Props) {
   const stored = row.cells[column.id];
   if (column.kind === "check") {
-    return <><Checkbox checked={stored === true} disabled={!canCheck} aria-label={label} onCheckedChange={(next) => onSave(row.id, column.id, next === true)} /></>;
+    return <><Checkbox checked={stored === true} disabled={!canCheck} aria-label={label} onCheckedChange={(next) => onSave(row.id, column.id, next === true)} /><TickStamp rowId={row.id} columnId={column.id} /></>;
   }
   if (column.kind === "person") {
     return <select

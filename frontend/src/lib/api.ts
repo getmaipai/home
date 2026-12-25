@@ -42,6 +42,8 @@ export type TrackerCells = Record<string, string | number | boolean>;
 export type TrackerView = { id: string; scope: "household" | "person"; owner_person_id: string; title: string; columns: TrackerColumnView[]; row_count: number; can_edit: boolean; can_check: boolean; provenance: string; created_at: string; updated_at: string };
 export type TrackerRowView = { id: string; position: number; cells: TrackerCells; created_at: string; updated_at: string };
 export type TrackerDetail = TrackerView & { rows: TrackerRowView[] };
+/** Who ticked a check, and when (the spec's TrackerTick plus the person's display name). Newest first from the hub. */
+export type TrackerTickView = { id: string; row_id: string; column_id: string; value: boolean | number | string; person_id: string; person_name: string; clock: { created_at: string; updated_at: string; hlc: string } };
 export type TrackerCreateBody = { title?: string; columns?: { name: string; kind: TrackerKind }[]; scope?: "household" | "person"; starter?: "chore_chart" | "habit_tracker" };
 
 /** HOME-09: a goal is one person's own; its review is a guided chat and its daily practice is marked once a day. */
@@ -1461,6 +1463,7 @@ export const api = {
   stopPersonalWatch: (id: string) => request<{ ok: true }>(`/api/personal-watches/${encodeURIComponent(id)}/stop`, { method: "POST" }),
   trackers: () => request<TrackerView[]>("/api/trackers"),
   tracker: (id: string) => request<TrackerDetail>(`/api/trackers/${encodeURIComponent(id)}`),
+  trackerTicks: (id: string) => request<TrackerTickView[]>(`/api/trackers/${encodeURIComponent(id)}/ticks`),
   createTracker: (body: TrackerCreateBody) => request<TrackerView>("/api/trackers", { method: "POST", body: JSON.stringify(body) }),
   renameTracker: (id: string, title: string) => request<TrackerView>(`/api/trackers/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ title }) }),
   deleteTracker: (id: string) => request<{ id: string }>(`/api/trackers/${encodeURIComponent(id)}`, { method: "DELETE" }),
