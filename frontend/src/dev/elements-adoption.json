@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25T22:39:35.875Z",
-  "kitTag": "ui-v0.5.1011",
+  "generatedAt": "2026-12-25T23:53:53.849Z",
+  "kitTag": "ui-v0.5.1012",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -163,6 +163,14 @@
       "verdictReason": "Developer-only story fixture for MediaViewer (ui-v0.5.283), covered by the Commons showcase tests; not a standalone Home product surface.",
       "implemented": false,
       "reading": "Developer-only story fixture for MediaViewer (ui-v0.5.283), covered by the Commons showcase tests; not a standalone Home product surface."
+    },
+    {
+      "file": "ProKitShowcase.tsx",
+      "name": "ProKitShowcase",
+      "group": "ProKitShowcase",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1012; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "ProjectHomePageShowcase.tsx",
@@ -332,6 +340,14 @@
       "verdict": "wire-now",
       "verdictReason": "Draws the dated activity list on a companion's page (Companions page, Activity tab); adopted as shipped with props only.",
       "implemented": true
+    },
+    {
+      "file": "activity-glyph.tsx",
+      "name": "activity-glyph",
+      "group": "activity",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1012; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "activity-graph.tsx",
@@ -1338,6 +1354,14 @@
       "implemented": true
     },
     {
+      "file": "inline-diff.tsx",
+      "name": "inline-diff",
+      "group": "inline",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1012; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
+    },
+    {
       "file": "job-progress.tsx",
       "name": "job-progress",
       "group": "agent/workflow",
@@ -1859,6 +1883,14 @@
       "implemented": false
     },
     {
+      "file": "running-line.tsx",
+      "name": "running-line",
+      "group": "running",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1012; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
+    },
+    {
       "file": "scene-tile.tsx",
       "name": "scene-tile",
       "group": "scene",
@@ -2012,6 +2044,14 @@
       "verdict": "wire-after",
       "verdictReason": "The shared job and problem card (PRO-LOOK-01 section 20); wired by the JOB-01 and ERRORS-01 slices, after the front page.",
       "implemented": true
+    },
+    {
+      "file": "status-footer.tsx",
+      "name": "status-footer",
+      "group": "status",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1012; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "step-list.tsx",
