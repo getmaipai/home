@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
-import { holdCitationTail, preprocessChatMarkdown } from "@/apps/chat/chatStreamingMarkdown";
+import { escapeBareNumberLines, holdCitationTail, preprocessChatMarkdown } from "@/apps/chat/chatStreamingMarkdown";
 import { STREAMING_TEXT_ANIMATION } from "@maipai/ui/src/elements/markdown-text";
 
 describe("chat streaming markdown", () => {
@@ -40,4 +40,16 @@ describe("chat streaming markdown", () => {
     expect(displayed).toBe("# Heading\n\n**Bold**, *italic*, `code`, and [1](#citation-1).");
   });
 
+
+  test("CHAT-MD-LIST-01 a reply that is only a number and a period shows in full", () => {
+    expect(preprocessChatMarkdown("391.", { streaming: false })).toBe("391\\.");
+    expect(preprocessChatMarkdown("391.", { streaming: true })).toBe("391\\.");
+    expect(preprocessChatMarkdown("Count:\n\n42.\n", { streaming: false })).toBe("Count:\n\n42\\.\n");
+  });
+
+  test("CHAT-MD-LIST-01 real lists, prose and fenced code are untouched", () => {
+    expect(escapeBareNumberLines("1. one\n2. two")).toBe("1. one\n2. two");
+    expect(escapeBareNumberLines("It is 391.")).toBe("It is 391.");
+    expect(escapeBareNumberLines("```\n391.\n```")).toBe("```\n391.\n```");
+  });
 });
