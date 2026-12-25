@@ -320,7 +320,7 @@ export function resumeErrand(personId: string, id: string): ErrandRow | null {
   if (row?.status !== "paused") return null;
   const elapsed = row.waitStartedAt ? Math.min(DEADLINE_MS, Math.max(0, Date.now() - Date.parse(row.waitStartedAt))) : 0;
   const waitingQuestion = !!row.question && (row.step === "ask" || row.step === "task_step");
-  return write(row, { status: waitingQuestion ? "waiting" : "working", budget: { ...row.budget, deadline: new Date(Date.parse(row.budget.deadline) + elapsed).toISOString() }, waitedMs: row.waitedMs + elapsed, waitStartedAt: waitingQuestion ? null : null });
+  return write(row, { status: waitingQuestion ? "waiting" : "working", budget: { ...row.budget, deadline: new Date(Date.parse(row.budget.deadline) + elapsed).toISOString() }, waitedMs: row.waitedMs + elapsed, waitStartedAt: waitingQuestion ? new Date().toISOString() : null });
 }
 
 export function cancelErrand(personId: string, id: string): ErrandRow | null {

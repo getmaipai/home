@@ -206,7 +206,7 @@ function draftOf(actor: Actor, input: TrackerCreate): TrackerResult<{ title: str
 export function checkTrackerDraft(actor: Actor, input: TrackerCreate): string | null {
   const draft = draftOf(actor, input);
   if (!draft.ok) return draft.error;
-  return db.select().from(trackers).where(isNull(trackers.deletedAt)).all().length >= TRACKER_MAX ? `Your household already has ${TRACKER_MAX} trackers. Delete one first.` : null;
+  return db.select().from(trackers).where(isNull(trackers.deletedAt)).all().filter((t) => t.scope === "household" || t.ownerPersonId === actor.id).length >= TRACKER_MAX ? `Your household already has ${TRACKER_MAX} trackers. Delete one first.` : null;
 }
 export function draftSummary(actor: Actor, input: TrackerCreate): { title: string; scope: TrackerScope; columns: TrackerColumn[] } | null {
   const draft = draftOf(actor, input);

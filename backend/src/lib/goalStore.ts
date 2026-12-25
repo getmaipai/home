@@ -19,7 +19,7 @@ import { newGoalId, newGoalReviewId } from "@/lib/id";
 import type { Result } from "@/lib/result";
 import { defaultZone } from "@/lib/schedules/store";
 import { cancelTurnSchedule, createTurnSchedule, setTurnSchedulePaused, updateTurnSchedule } from "@/lib/schedules/turnSchedules";
-import { addRow, createTracker, deleteRow, getTracker, type TrackerColumn } from "@/lib/trackerStore";
+import { TRACKER_ROWS_MAX, addRow, createTracker, deleteRow, getTracker, type TrackerColumn } from "@/lib/trackerStore";
 import type { PersonRow } from "@/types";
 
 export const GOAL_MAX = 30;
@@ -285,7 +285,14 @@ export function markPracticeDone(actor: Actor, id: string, now: Date = new Date(
   const tracker = practiceTracker(actor, row);
   if (!tracker.ok) return tracker;
   const today = dayIn(actor.id, now);
-  if (!readPractice(actor, tracker.value.row).rows.has(today)) {
+  const reading = readPractice(actor, tracker.value.row);
+  if (!reading.rows.has(today)) {
+    // The log holds at most TRACKER_ROWS_MAX days: at the cap the oldest day makes room, so Done today never stops working.
+    const live = getTracker(actor, tracker.value.id);
+    if (live.ok && live.value.rows.length >= TRACKER_ROWS_MAX) {
+      const oldest = [...reading.rows.keys()].sort()[0]!;
+      deleteRow(actor, tracker.value.id, reading.rows.get(oldest)!);
+    }
     const added = addRow(actor, tracker.value.id, { [tracker.value.day.id]: today, [tracker.value.done.id]: true });
     if (!added.ok) return fail(400, added.error);
   }
