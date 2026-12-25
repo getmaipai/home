@@ -19440,16 +19440,6 @@ msgid "setting.robot.night.mode.does"
 msgstr "Lets the robot stay quiet during quiet hours or when the room is dark."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1974
-msgid "setting.robot.wake.soft_word.help"
-msgstr "Lets the robot wake quietly to a second, gentler phrase."
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1975
-msgid "setting.robot.wake.soft_word.does"
-msgstr "Lets the robot wake quietly to a second, gentler phrase."
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1987
 msgid "setting.robot.wake.stare.does"
 msgstr "Lets the robot wake quietly when someone looks at it."
@@ -19458,6 +19448,11 @@ msgstr "Lets the robot wake quietly when someone looks at it."
 #: src/lib/settingCopy.generated.ts:1986
 msgid "setting.robot.wake.stare.help"
 msgstr "Lets the robot wake quietly when someone looks at it. The camera keeps no picture."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1974
+msgid "setting.robot.wake.soft_word.help"
+msgstr "Lets the robot wake quietly to a second, gentler phrase."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1998
@@ -41882,6 +41877,11 @@ msgstr "Wake word"
 #: src/lib/settingCopy.generated.ts:2000
 msgid "setting.robot.wake.voice_word_sensitivity.label"
 msgstr "Wake word sensitivity"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1975
+msgid "setting.robot.wake.soft_word.does"
+msgstr "Lets the robot wake quietly to a second, gentler phrase."
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSession.tsx:77
