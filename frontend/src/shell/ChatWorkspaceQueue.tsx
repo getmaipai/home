@@ -14,7 +14,7 @@ export function ChatWorkspaceQueue() {
   const client = useQueryClient();
   const aui = useAui();
   const active = Boolean(sessionId && conversationId);
-  const queue = useQuery({ queryKey: workspaceQueueKey(conversationId), queryFn: () => api.workspaceQueue(conversationId!), enabled: active, retry: false, refetchInterval: (q) => (q.state.data?.queued.length ?? 0) > 0 ? 2000 : 8000 });
+  const queue = useQuery({ queryKey: workspaceQueueKey(conversationId), queryFn: () => api.workspaceQueue(conversationId!), enabled: active, retry: false, refetchInterval: (q) => (q.state.data?.queued?.length ?? 0) > 0 ? 2000 : 8000 });
   const queued = (active ? queue.data?.queued : undefined) ?? [];
   if (!active || queued.length === 0) return null;
   const refresh = () => Promise.all([client.invalidateQueries({ queryKey: workspaceQueueKey(conversationId) }), client.invalidateQueries({ queryKey: ["code-session", sessionId] })]);
