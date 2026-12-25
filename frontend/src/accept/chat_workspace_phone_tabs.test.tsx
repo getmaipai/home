@@ -45,3 +45,26 @@ describe("workspace tabs on a phone", () => {
     await waitFor(() => expect(view.queryByText("Workspace tabs")).toBeNull());
   });
 });
+
+describe("the title field inside the phone drawer", () => {
+  test("Escape in the inline title field cancels the edit and keeps the drawer open", async () => {
+    const { codeApi } = await import("@/apps/code/codeApi");
+    const saved = { view: codeApi.view, tiers: codeApi.tiers, context: codeApi.context, readiness: codeApi.readiness };
+    const session = { id: "session-1", title: "Garden", repo: { kind: "hub_folder" as const, path: "demo", base_branch: "main", work_branch: "work" }, mode: "ask" as const, tier: "standard" as const, state: "idle" as const, changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-12-22T00:00:00Z" };
+    codeApi.view = mock(async () => ({ session, coding_notice: null, waiting: null, requests: [], queued_messages: [], queued: [] })) as never;
+    codeApi.tiers = mock(async () => ({ tiers: ["standard"], last: "standard" })) as never;
+    codeApi.context = mock(async () => ({ used_tokens: 1200, window_tokens: 32000, source: "engine" })) as never;
+    codeApi.readiness = mock(async () => ({ ready: true, line: null, can_fix: false })) as never;
+    try {
+      const { body } = await openMenu(true, true);
+      fireEvent.click(await body.findByText("Workspace tabs"));
+      fireEvent.click(await body.findByRole("button", { name: "Rename workspace" }));
+      const field = await body.findByRole("textbox", { name: "Workspace title" });
+      field.focus();
+      await act(async () => { field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); });
+      expect(body.queryByRole("textbox", { name: "Workspace title" })).toBeNull();
+      await act(async () => { await new Promise((r) => setTimeout(r, 700)); });
+      expect(body.queryByTestId("workspace-tabs-drawer")).not.toBeNull();
+    } finally { Object.assign(codeApi, saved); }
+  });
+});

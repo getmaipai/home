@@ -36,7 +36,7 @@ describe("chat workspace controls", () => {
   test("mode change calls its endpoint once", async () => {
     const v = mount();
     await v.findByText("Workspace title");
-    fireEvent.click(v.getByRole("button", { name: "Mode" }));
+    { const t = v.getByRole("button", { name: "Mode" }); fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(t); }
     fireEvent.click(await v.findByRole("menuitemradio", { name: /Plans only/ }));
     await waitFor(() => expect(codeApi.setMode).toHaveBeenCalledTimes(1));
   });
@@ -44,7 +44,7 @@ describe("chat workspace controls", () => {
   test("each mode shows a plain-words line under its name", async () => {
     const v = mount();
     await v.findByText("Workspace title");
-    fireEvent.click(v.getByRole("button", { name: "Mode" }));
+    { const t = v.getByRole("button", { name: "Mode" }); fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(t); }
     expect(await v.findByText("Asks before it changes a file or runs a command.")).toBeInTheDocument();
     expect(v.getByText("Edits files and runs commands by itself.")).toBeInTheDocument();
     expect(v.getByText("Reads and proposes a plan. Changes nothing.")).toBeInTheDocument();
@@ -53,7 +53,7 @@ describe("chat workspace controls", () => {
   test("edit by itself shows the card and Keep asking changes nothing", async () => {
     const v = mount();
     await v.findByText("Workspace title");
-    fireEvent.click(v.getByRole("button", { name: "Mode" }));
+    { const t = v.getByRole("button", { name: "Mode" }); fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(t); }
     fireEvent.click(await v.findByRole("menuitemradio", { name: /Edits by itself/ }));
     expect(await v.findByText("Allow edits by itself?")).toBeInTheDocument();
     expect(v.getByText(/without asking each time/)).toBeInTheDocument();
@@ -65,7 +65,7 @@ describe("chat workspace controls", () => {
   test("Allow sends the second yes with the mode change", async () => {
     const v = mount();
     await v.findByText("Workspace title");
-    fireEvent.click(v.getByRole("button", { name: "Mode" }));
+    { const t = v.getByRole("button", { name: "Mode" }); fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(t); }
     fireEvent.click(await v.findByRole("menuitemradio", { name: /Edits by itself/ }));
     fireEvent.click(await v.findByRole("button", { name: "Allow" }));
     await waitFor(() => expect(codeApi.setMode).toHaveBeenCalledWith("session-a", "auto_edit", true));
@@ -115,5 +115,18 @@ describe("chat workspace controls", () => {
     cleanup();
     const notReady = mount();
     await waitFor(() => expect(notReady.queryByText("Workspace title")).toBeNull());
+  });
+});
+
+describe("the mode menu width", () => {
+  test("the menu asks the kit for a content-sized panel so the help text wraps to about two lines", async () => {
+    const v = mount();
+    await v.findByText("Workspace title");
+    const t = v.getByRole("button", { name: "Mode" });
+    fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 });
+    fireEvent.click(t);
+    await v.findByText("Asks before it changes a file or runs a command.");
+    const panel = document.querySelector('[data-slot="dropdown-menu-content"]')!;
+    expect(panel.getAttribute("data-width")).toBe("content");
   });
 });

@@ -234,9 +234,14 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const workspaceItems = workspaceAllowed ? <WorkspaceMenuItems data={data} onAttach={() => setWorkspacePickerOpen(true)} onDetach={() => void selectWorkspace(null)} onStart={() => setStartWorkspaceOpen(true)} onTabs={onPhone && data.codingSessionId && workspace.tabs.length > 0 ? () => setWorkspaceTabsOpen(true) : undefined} /> : null;
   // A phone has no side pane to host the workspace's tabs, so the same tabs open in a drawer from the menu (the music queue does the same).
   const activeWorkspaceTab = workspace.tabs.some((tab) => tab.id === workspaceTab) ? workspaceTab! : workspace.tabs[0]?.id ?? "";
+  // Escape inside a text field (the inline workspace title) ends that edit only; the drawer stays open.
+  const keepDrawerWhileEditingText = (event: KeyboardEvent) => {
+    const target = event.target;
+    if (target instanceof HTMLElement && (target.matches("input, textarea") || target.isContentEditable)) event.preventDefault();
+  };
   const workspaceTabsDrawer = (
     <Drawer open={workspaceTabsOpen && onPhone} onOpenChange={setWorkspaceTabsOpen}>
-      <DrawerContent data-testid="workspace-tabs-drawer">
+      <DrawerContent data-testid="workspace-tabs-drawer" onEscapeKeyDown={keepDrawerWhileEditingText}>
         <DrawerHeader><DrawerTitle>{i18n._({ id: "Workspace tabs", message: "Workspace tabs" })}</DrawerTitle><DrawerDescription className="sr-only">{i18n._({ id: "The files, changes and activity of the workspace attached to this chat.", message: "The files, changes and activity of the workspace attached to this chat." })}</DrawerDescription></DrawerHeader>
         <div className="px-4 pb-4"><div className="mb-3 flex flex-wrap items-center gap-2"><ChatWorkspaceControls /></div><Tabs value={activeWorkspaceTab} onValueChange={setWorkspaceTab}>
           <div className="overflow-x-auto overflow-y-hidden"><TabsList>{workspace.tabs.map((tab) => <TabsTrigger key={tab.id} value={tab.id}>{tab.label}</TabsTrigger>)}</TabsList></div>

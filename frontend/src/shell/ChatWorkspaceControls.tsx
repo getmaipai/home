@@ -3,7 +3,7 @@ import { i18n } from "@lingui/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@maipai/ui/src/ui/button";
 import { getIcon } from "@maipai/ui/src/icons";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@maipai/ui/src/dashboard/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
 import { modeName } from "@/apps/code/codeWords";
 import { modeHelp } from "@/apps/code/codeTranscript";
 import { TierChip, TierSegment, type TierId } from "@maipai/ui/src/elements/tier-segment";
@@ -44,8 +44,8 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
   const tierControl = (tiers.data?.tiers.length ?? 0) > 1 ? <TierSegment value={session.tier ?? "standard"} onValueChange={(next) => void changeTier(next)} tiers={tierOptions(tiers.data!.tiers)} presentation="segment" density="compact" label={i18n._({ id: "Level", message: "Level" })} /> : <TierChip tier={session.tier ?? "standard"} />;
   const titleField = renaming ? <Input ref={(el) => { el?.focus(); }} aria-label={i18n._({ id: "Workspace title", message: "Workspace title" })} value={title} maxLength={120} onChange={(event) => setTitle(event.currentTarget.value)} onKeyDown={(event) => { if (event.key === "Enter") void rename(); if (event.key === "Escape") { event.stopPropagation(); setRenaming(false); } }} onBlur={() => void rename()} /> : <Button variant="ghost" size={inPane ? "xs" : "sm"} onClick={() => { setTitle(session.title); setRenaming(true); }} aria-label={i18n._({ id: "Rename workspace", message: "Rename workspace" })} title={session.title}><span className={inPane ? "block max-w-[70cqw] truncate" : "block max-w-[100cqw] truncate"}>{session.title}</span></Button>;
   const modeMenu = <DropdownMenu>
-    <DropdownMenuTrigger render={<Button variant="ghost" size={compact ? "xs" : "sm"} aria-label={i18n._({ id: "Mode", message: "Mode" })} />}>{modeName(session.mode)}<ChevronDownIcon aria-hidden /></DropdownMenuTrigger>
-    <DropdownMenuContent align="end">
+    <DropdownMenuTrigger asChild><Button variant="ghost" size={compact ? "xs" : "sm"} aria-label={i18n._({ id: "Mode", message: "Mode" })}>{modeName(session.mode)}<ChevronDownIcon aria-hidden /></Button></DropdownMenuTrigger>
+    <DropdownMenuContent align="end" width="content">
       <DropdownMenuRadioGroup value={session.mode} onValueChange={(mode) => { if (mode) confirm.pick(mode as CodeSession["mode"]); }}>
         {(["ask", "auto_edit", "plan"] as const).map((m) => <DropdownMenuRadioItem key={m} value={m}>
           <span className="flex flex-col"><span>{modeName(m)}</span><span className="text-muted-foreground text-supporting">{modeHelp(m)}</span></span>
