@@ -1003,7 +1003,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/engineIdentity.ts` | hostLabel, sanitizeEngineUrl, modelFileName, readEngineIdentity, formatEngineIdentity, identityIncomplete |
 | `backend/src/lib/enginePostLoadCheck.ts` | measureProcessMemoryBytes, runPostLoadCheck |
 | `backend/src/lib/enginePrevious.ts` | rememberEnginePrevious, forgetEnginePrevious, enginePrevious |
-| `backend/src/lib/engineReadiness.ts` | createReadinessBudget, runReadinessWithProof |
+| `backend/src/lib/engineReadiness.ts` | createReadinessBudget, __resetProofFailuresForTests, runReadinessWithProof |
 | `backend/src/lib/engineStats.ts` | sampleEngineStats, getEngineStatsSamples |
 | `backend/src/lib/engineStructuredState.ts` | structuredProof, setStructuredProof, structuredAllowed, __resetStructuredProofForTests |
 | `backend/src/lib/entities.ts` | toEntity, listEntities, getEntity, createEntity, confirmTransition, updateEntity |
