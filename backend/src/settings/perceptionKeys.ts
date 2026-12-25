@@ -110,6 +110,18 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "household.integrations",
     honoured_by: ["home"],
   }),
+  // CL-URGENT (continual learning phase 3): the urgent tier and its bot-neutral door, POST /api/urgent/cues. Off until the owner turns it on.
+  SettingsKey.parse({
+    key: "urgent.enabled",
+    scope: "household",
+    selector: "boolean",
+    default: false,
+    label: "React at once to urgent events",
+    help: "Smoke, a child with something dangerous, a fall nobody answers, a crying child, a stranger at the door, self-harm or injury. Home speaks calmly and tells the adults; it states the kind and who, never what was said or seen.",
+    level: "advanced",
+    lives_in: "household.integrations",
+    honoured_by: ["home"],
+  }),
   // PERCEPT-29 (rule I12): who was met at home. Off until an admin turns it on, because a voice print of a stranger is a record worth choosing.
   SettingsKey.parse({
     key: "people.learn_at_home",

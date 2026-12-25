@@ -2156,6 +2156,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/uptime/ids.ts` | UPTIME_TOOL_ID |
 | `backend/src/lib/uptime/kuma.ts` | KUMA_SLUG, fetchKumaStatus |
 | `backend/src/lib/uptime/tool.ts` | UPTIME_ACTIONS, safeUptimeAction, visibleUptimeInstances, uptimeAllowed, uptimeToolSpec, runUptimeTool |
+| `backend/src/lib/urgent/activities.ts` | beginActivity, interruptActivities, __resetActivities |
+| `backend/src/lib/urgent/catalog.ts` | URGENT_KINDS, isUrgentKind, KIND_RULES, levelForUrgentKind, noticeTypeId, urgentNoticeText |
+| `backend/src/lib/urgent/config.ts` | MAX_ADULT_RAISE, getKindConfig, allAdults, setKindConfig |
+| `backend/src/lib/urgent/engine.ts` | __setUrgentClockForTests, urgentEnabled, BASE, CEILING, REPEAT_MS, CueSchema |
+| `backend/src/lib/urgent/index.ts` | __resetUrgentForTests |
+| `backend/src/lib/urgent/questions.ts` | offerConfirmingQuestion, dropPendingQuestions, pendingQuestionTexts, __resetQuestions |
+| `backend/src/lib/urgent/salience.ts` | rankSalience |
 | `backend/src/lib/utteranceShape.ts` | COURTESY_PREFIX, QUESTION_OPENER, commandOpenersFrom, readClauses, utteranceShape, shapeFromReading |
 | `backend/src/lib/validation.ts` | validateDisplayName, validateSecret, jsonBody |
 | `backend/src/lib/videos/adapters.ts` | __resetVideoAdapterCacheForTests, dropVideoAdapterCache, adapterOfLora, allVideoAdapters, loraSurfaceOf, videoAdaptersFor |

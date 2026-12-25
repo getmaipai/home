@@ -2065,6 +2065,44 @@ export const inferredLikes = sqliteTable("inferred_likes", {
   hlc: text("hlc").notNull(),
 }, (table) => [index("inferred_likes_person_idx").on(table.personId)]);
 
+// CL-URGENT (continual learning phase 3, rule I15): the admin log of urgent events. One row per event, with its evidence as words and numbers only
+// (kind, cue score, look result, threshold, who was present by role, what was done and when, who was told). Never a frame, audio or transcript.
+export const urgentEvents = sqliteTable("urgent_events", {
+  id: text("id").primaryKey(),
+  kind: text("kind").notNull(),
+  // awaiting_look | active | resolved
+  state: text("state").notNull(),
+  subjectPersonId: text("subject_person_id"),
+  deviceId: text("device_id"),
+  area: text("area").notNull().default(""),
+  contextKey: text("context_key").notNull(),
+  evidence: text("evidence").notNull(),
+  notifyCount: integer("notify_count").notNull().default(0),
+  lastNotifyAtMs: integer("last_notify_at_ms"),
+  firstCueAtMs: integer("first_cue_at_ms").notNull(),
+  lastCueAtMs: integer("last_cue_at_ms").notNull(),
+  falseAlarmAt: text("false_alarm_at"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (table) => [index("urgent_events_kind_idx").on(table.kind, table.lastCueAtMs)]);
+
+// A context is a kind, an age band and a part of the day. Each three false alarms in it raise its notify threshold by 0.1 (ceiling 0.8).
+export const urgentContexts = sqliteTable("urgent_contexts", {
+  contextKey: text("context_key").primaryKey(),
+  falseAlarms: integer("false_alarms").notNull().default(0),
+  updatedAt: text("updated_at").notNull(),
+});
+
+// What an adult may change per kind: off (only where the catalog allows), the level, the recipients, a threshold raise (at most 0.1).
+export const urgentKindConfig = sqliteTable("urgent_kind_config", {
+  kind: text("kind").primaryKey(),
+  enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+  level: text("level"),
+  recipients: text("recipients"),
+  thresholdRaise: real("threshold_raise").notNull().default(0),
+  updatedAt: text("updated_at").notNull(),
+});
+
 // --- Session F, step 7: entities, relationships, grants, approvals ---
 //
 // Mirrors spec/schemas/entity.schema.json. aliases is JSON text (sqlite
