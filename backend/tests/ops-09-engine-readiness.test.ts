@@ -2,14 +2,14 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { __recordOwnedPortForTests, __resetPortOwnershipForTests } from "@/lib/sidecars";
 import { ENGINE_READY_BUDGET_MS } from "@/lib/timeouts";
 import { structuredAllowed, __resetStructuredProofForTests } from "@/lib/engineStructuredState";
-import { createReadinessBudget, runReadinessWithProof, type ProofAsk } from "@/lib/engineReadiness";
+import { __resetProofFailuresForTests, createReadinessBudget, runReadinessWithProof, type ProofAsk } from "@/lib/engineReadiness";
 import type { StackCheckRun } from "@/lib/stack/types";
 
 const run = (over: Partial<StackCheckRun> = {}): StackCheckRun => ({ at: "2026-12-23T00:00:00Z", ok: true, results: [], fitTogether: { ok: true, reason: null }, reason: null, generation: 1, ...over });
 const checkOk = (r: StackCheckRun = run()) => async () => ({ ok: true as const, value: r });
 const valid: ProofAsk = async () => ({ ok: true, text: '{"ok":"yes"}' });
 
-beforeEach(() => { __resetStructuredProofForTests(); __resetPortOwnershipForTests(); });
+beforeEach(() => { __resetProofFailuresForTests(); __resetStructuredProofForTests(); __resetPortOwnershipForTests(); });
 afterEach(() => { __resetStructuredProofForTests(); __resetPortOwnershipForTests(); });
 
 test("valid JSON matching the schema marks the engine ready for structured output", async () => {
@@ -38,8 +38,10 @@ test("JSON missing the required field, or carrying an extra one, is not structur
   }
 });
 
-test("a failed request is not structured; an error never throws out of the check", async () => {
-  const report = await runReadinessWithProof({ check: checkOk(), ask: async () => ({ ok: false, error: "engine said no" }), listeners: () => [] });
+test("a failed request twice in a row is not structured; an error never throws out of the check", async () => {
+  const ask: ProofAsk = async () => ({ ok: false, error: "engine said no" });
+  await runReadinessWithProof({ check: checkOk(), ask, listeners: () => [] });
+  const report = await runReadinessWithProof({ check: checkOk(), ask, listeners: () => [] });
   if (!report.ok) throw new Error("expected a report");
   expect(report.structured).toBe("not_structured");
   expect(report.structuredReason).toContain("engine said no");

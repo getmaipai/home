@@ -31,6 +31,11 @@ const PROOF_SCHEMA = {
 };
 // The proof needs at least this much of the budget left to be worth sending.
 const MIN_PROOF_MS = 1_000;
+// A proof request that gets no answer (a timeout or a dropped connection) is not proof the engine cannot do structured
+// output, so it only switches it off after this many failed requests in a row on the same engine start.
+const REQUEST_FAILURES_TO_SWITCH_OFF = 2;
+let requestFailures = { start: "", count: 0 };
+export function __resetProofFailuresForTests(): void { requestFailures = { start: "", count: 0 }; }
 
 /** A reason in plain words, or null when the text is valid JSON matching the proof schema. */
 function replyProblem(text: string): string | null {
@@ -84,10 +89,22 @@ export async function runReadinessWithProof(deps: ReadinessDeps = {}): Promise<R
       structuredReason = "The structured-output proof ran out of time; it will run on the next check.";
     } else {
       const reply = await (deps.ask ?? askStack)(budget.remainingMs()).catch((e) => ({ ok: false as const, error: (e as Error).message }));
-      const problem = reply.ok ? replyProblem(reply.text) : `The AI engine did not answer a structured request (${reply.error}).`;
-      structured = problem === null ? "ready" : "not_structured";
-      structuredReason = problem;
-      setStructuredProof({ start, structured: problem === null, reason: problem });
+      if (reply.ok) {
+        requestFailures = { start, count: 0 };
+        const problem = replyProblem(reply.text);
+        structured = problem === null ? "ready" : "not_structured";
+        structuredReason = problem;
+        setStructuredProof({ start, structured: problem === null, reason: problem });
+      } else {
+        const count = (requestFailures.start === start ? requestFailures.count : 0) + 1;
+        requestFailures = { start, count };
+        const reason = `The AI engine did not answer a structured request (${reply.error}).`;
+        structuredReason = reason;
+        if (count >= REQUEST_FAILURES_TO_SWITCH_OFF) {
+          structured = "not_structured";
+          setStructuredProof({ start, structured: false, reason });
+        } // else: stay unproven and uncached so the next check asks again.
+      }
     }
   }
 
