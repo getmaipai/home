@@ -11,14 +11,14 @@ import { codeSessionOfRow } from "./codeFilteredList";
 
 const realFetch = globalThis.fetch;
 const iso = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
-type Fx = { cid: string; sid: string; title: string; state: string; folder: string; minutes: number; reviews?: number; pinned?: boolean; archived?: boolean; unread?: boolean };
+type Fx = { failure?: string; waiting?: string; cid: string; sid: string; title: string; state: string; folder: string; minutes: number; reviews?: number; pinned?: boolean; archived?: boolean; unread?: boolean };
 const fx = (n: number, over: Partial<Fx> = {}): Fx => ({ cid: `conv-${n}`, sid: `csess-s${n}xxxx`, title: `Session ${n}`, state: "idle", folder: `projects/app-${n}`, minutes: n, ...over });
 const rowOf = (f: Fx) => ({
   id: f.cid, surface: "chat", placement: "chat", companion_id: null, title: f.title, pinned: Boolean(f.pinned), archived: Boolean(f.archived), folder_id: null, turn_count: 0, last_turn_at: null, created_at: iso(f.minutes + 5), updated_at: iso(f.minutes), preview: null,
   coding_session_id: f.sid, coding_session_state: f.state, coding_session_unread: Boolean(f.unread), coding_session_repo: { kind: "hub_folder", path: f.folder, base_branch: "main", work_branch: "maipai/x" }, coding_session_tier: "standard", coding_session_mode: "ask", coding_session_model_id: null,
-  coding_session_reviews_waiting: f.reviews ?? 0, coding_session_needs_you: f.state === "needs_you" || (f.reviews ?? 0) > 0, coding_session_last_activity_at: iso(f.minutes), coding_session_pinned_at: f.pinned ? iso(f.minutes) : null,
+  coding_session_reviews_waiting: f.reviews ?? 0, coding_session_failure: f.failure ?? null, coding_session_waiting_reason: f.waiting ?? null, coding_session_needs_you: f.state === "needs_you" || (f.reviews ?? 0) > 0, coding_session_last_activity_at: iso(f.minutes), coding_session_pinned_at: f.pinned ? iso(f.minutes) : null,
 });
-let fixture: Fx[]; let setting: unknown; let codeListed: boolean; let listRequests: URL[]; let allCalls: string[]; let emptyReply = false;
+let fixture: Fx[]; let setting: unknown; let codeListed: boolean; let listRequests: URL[]; let allCalls: string[]; let emptyReply = false; let listFailure: { status: number; error: string } | null = null;
 function listBody(url: URL) {
   const needs = url.searchParams.get("needs_you") === "1"; const q = (url.searchParams.get("q") ?? "").toLowerCase(); const arch = url.searchParams.get("archived"); const limit = Number(url.searchParams.get("limit") ?? 30);
   const waits = (f: Fx) => f.state === "needs_you" || (f.reviews ?? 0) > 0;
@@ -36,12 +36,12 @@ beforeEach(() => {
   Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1400 });
   localStorage.setItem("maipai.chat.rail-collapsed", "0"); // the column starts open on a wide screen
   fixture = [fx(1, { state: "needs_you" }), fx(2, { state: "working" }), fx(3, { reviews: 2 }), fx(4, { state: "done", unread: true }), fx(5, { pinned: true }), fx(6, { archived: true })];
-  setting = "filtered_view"; codeListed = true; listRequests = []; allCalls = []; emptyReply = false;
+  setting = "filtered_view"; codeListed = true; listRequests = []; allCalls = []; emptyReply = false; listFailure = null;
   globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input); allCalls.push(`${init?.method ?? "GET"} ${path}`);
     if (path.includes("/api/settings?scope=household")) return Promise.resolve(Response.json([{ key: "coding.legacy_redirect", value: setting, source: "default" }]));
     if (path.startsWith("/api/apps")) return Promise.resolve(Response.json(codeListed ? [{ package: "code", page: "index", label: "Code", icon: "terminal", description: "x", category: "Utilities", keywords: [], sections: [], to: "/apps/code" }] : []));
-    if (path.startsWith("/api/conversations?")) { const url = new URL(path, "http://x"); listRequests.push(url); return Promise.resolve(Response.json(emptyReply ? {} : listBody(url))); }
+    if (path.startsWith("/api/conversations?")) { const url = new URL(path, "http://x"); listRequests.push(url); if (listFailure) return Promise.resolve(Response.json({ error: listFailure.error }, { status: listFailure.status })); return Promise.resolve(Response.json(emptyReply ? {} : listBody(url))); }
     if (path.endsWith("/api/code/sessions")) return Promise.resolve(Response.json([]));
     if (path.endsWith("/tiers")) return Promise.resolve(Response.json({ tiers: ["standard"], last: "standard" }));
     return Promise.resolve(Response.json({}));
@@ -154,6 +154,41 @@ describe("the Code screen under filtered_view", () => {
     expect(within(document.body).queryByRole("button", { name: /Needs you/ })).toBeNull();
     expect(within(document.body).queryByRole("button", { name: /archived/i })).toBeNull();
     expect(document.querySelector('[data-slot="code-session-row"]')).toBeNull();
+  });
+  test("a failed filtered list shows the Code app's own specific line, not the generic one, and Retry asks the filtered list again", async () => {
+    listFailure = { status: 500, error: "The hub could not read your sessions. Try again in a minute." };
+    open();
+    expect(await within(document.body).findByText("The hub could not read your sessions. Try again in a minute.")).toBeTruthy();
+    expect(within(document.body).queryByText("Could not load your sessions. Try again.")).toBeNull();
+    const before = listRequests.length;
+    listFailure = null;
+    fireEvent.click(within(document.body).getByRole("button", { name: /retry/i }));
+    await waitFor(() => expect(listRequests.length).toBeGreaterThan(before));
+    await waitFor(() => expect(rows().length).toBe(5));
+  });
+  test("a refused filtered list (403) names the next step and offers Open Chat, not the raw message", async () => {
+    listFailure = { status: 403, error: "forbidden" };
+    open();
+    expect(await within(document.body).findByText(/Ask a household admin to turn Coding on/)).toBeTruthy();
+    expect(within(document.body).queryByText("forbidden")).toBeNull();
+    expect(within(document.body).getByRole("button", { name: "Open Chat" })).toBeTruthy();
+  });
+  test("an unreachable hub on the filtered list says so", async () => {
+    globalThis.fetch = mock(() => Promise.reject(new TypeError("Failed to fetch"))) as unknown as typeof fetch;
+    open();
+    expect(await within(document.body).findByRole("button", { name: /retry/i })).toBeTruthy();
+    expect(within(document.body).queryByText("Could not load your sessions. Try again.")).toBeNull();
+  });
+  test("a failed row says why and offers Retry, a waiting row says what it asks, as the Code list's own row does; Retry calls the retry route", async () => {
+    fixture = [fx(1, { state: "failed", failure: "The coding engine could not be reached. Try again." }), fx(2, { state: "needs_you", waiting: "Which database?" }), fx(3, { state: "idle" })];
+    open();
+    await waitFor(() => expect(rows().length).toBe(3));
+    expect(within(document.body).getByText("The coding engine could not be reached. Try again.")).toBeTruthy();
+    expect(within(document.body).getByText(/Which database\?/)).toBeTruthy();
+    const retries = [...document.querySelectorAll('[data-slot="code-row-retry"]')];
+    expect(retries.length).toBe(1);
+    fireEvent.click(retries[0]!);
+    await waitFor(() => expect(allCalls.some((c) => c === "POST /api/code/sessions/csess-s1xxxx/retry")).toBe(true));
   });
   test("an empty {} reply is an empty list and never throws", async () => {
     emptyReply = true;

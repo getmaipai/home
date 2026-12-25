@@ -26,6 +26,8 @@ export function codeSessionOfRow(row: ConversationSummary): CodeSession | null {
     archived_at: row.archived ? last : null,
     unread: row.coding_session_unread === true,
     reviews_waiting: row.coding_session_reviews_waiting ?? 0,
+    failure: row.coding_session_failure ?? null,
+    waiting_reason: row.coding_session_waiting_reason ?? null,
   };
 }
 
@@ -36,6 +38,8 @@ export interface FilteredCodeList {
   needsYouTotal: number; archivedTotal: number;
   hasMore: boolean; loadMore: () => void; loadingMore: boolean;
   isError: boolean; isPending: boolean;
+  /** Why the list failed to load (null while it loads), and one call that asks for it again. */
+  error: unknown; refetch: () => void;
 }
 
 /** The pages of the Code filter for the current search, Needs you switch and archived switch. The hub does all three; the totals come from the first page.
@@ -71,6 +75,7 @@ export function useCodeFilteredList({ enabled, query, needsYouOnly, includeArchi
       needsYouTotal: pages?.[0]?.needs_you_total ?? 0, archivedTotal: pages?.[0]?.archived_total ?? 0,
       hasMore: list.hasNextPage === true, loadMore: () => { void list.fetchNextPage(); }, loadingMore: list.isFetchingNextPage,
       isError: list.isError, isPending: list.isPending && enabled,
+      error: list.error, refetch: () => { void list.refetch(); },
     };
   }, [pages, archivedItems, list, enabled]);
 }

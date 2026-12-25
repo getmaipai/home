@@ -361,3 +361,66 @@ describe("parity with the Code app's own list for the same sessions (differentia
     expect(((await (await get(cookie, "kind=workspace&view=code&limit=30")).json()) as { items: unknown[] }).items).toHaveLength(2);
   });
 });
+
+describe("a Code filter row carries the Code list's own failure and waiting lines", () => {
+  const stopped = (code: string) => ({ type: "stopped" as const, reason: "error" as const, code });
+  const question = (id: string, text: string, answered?: string) => ({ type: "question" as const, request_id: id, question: text, options: ["x", "y"], ...(answered ? { answered } : {}) });
+  function seedLines(actor: PersonRow) {
+    const mk = (id: string, state: string, minutes: number, over: Partial<typeof codingSessions.$inferInsert> = {}) => { addSession(id, actor.id, { state: state as never, lastActivityAt: at(minutes), ...over }); ensureWorkspaceConversation(actor, id); };
+    const say = (id: string, ...parts: object[]) => appendCodingMessage({ sessionId: id, personId: actor.id, role: "agent", parts: parts as never });
+    mk("csess-lnask01", "needs_you", 1); say("csess-lnask01", { type: "text", text: "Hi" }, question("q1", "Which database?"));
+    mk("csess-lnask02", "needs_you", 2); say("csess-lnask02", question("q2", "Old one", "x"), question("q3", "Newest one?"));
+    mk("csess-lnask03", "needs_you", 3); say("csess-lnask03", { type: "text", text: "Reviewing" }, review("r-ln3"));
+    mk("csess-lnfail1", "failed", 4); say("csess-lnfail1", stopped("engine_unreachable"));
+    mk("csess-lnfail2", "failed", 5); say("csess-lnfail2", { type: "text", text: "no stop card" });
+    mk("csess-lnidle1", "idle", 6); say("csess-lnidle1", stopped("engine_unreachable"));
+    mk("csess-lnidle2", "idle", 7); say("csess-lnidle2", stopped("engine_unreachable")); say("csess-lnidle2", { type: "text", text: "Later good turn" });
+    mk("csess-lnwork1", "working", 8); say("csess-lnwork1", { type: "text", text: "busy" });
+    mk("csess-lnarch1", "failed", 9, { archivedAt: at(9) }); say("csess-lnarch1", stopped("engine_unreachable"));
+    mk("csess-lnblock", "blocked", 10, { unattendedCycles: [{ reason: "Tests kept failing." }] as never });
+    return ["csess-lnask01", "csess-lnask02", "csess-lnask03", "csess-lnfail1", "csess-lnfail2", "csess-lnidle1", "csess-lnidle2", "csess-lnwork1", "csess-lnarch1", "csess-lnblock"];
+  }
+  for (const mode of [false, true]) {
+    test(`every row shows the same failure line, waiting line and Retry condition as the Code list (read_from_parts ${mode ? "on" : "off"})`, () => {
+      flag(mode);
+      const actor = addPerson("person-lnowner0000000", "adult");
+      const ids = seedLines(actor);
+      const old = new Map(listCodingSessions(actor).map((s) => [s.id, s]));
+      const res = page(actor, { archived: "include" });
+      expect(res.ok).toBe(true);
+      const rows = (res as unknown as { items: Row[] }).items;
+      expect(rows.length).toBe(ids.length);
+      let compared = 0;
+      for (const row of rows) {
+        const s = old.get(row.coding_session_id)!;
+        expect(row.coding_session_failure, `failure of ${s.id}`).toBe(s.failure);
+        expect(row.coding_session_waiting_reason, `waiting line of ${s.id}`).toBe(s.waiting_reason);
+        compared++;
+      }
+      expect(compared).toBe(ids.length);
+      expect(old.get("csess-lnask01")!.waiting_reason).toBe("Which database?");
+      expect(old.get("csess-lnask02")!.waiting_reason).toBe("Newest one?");
+      expect(old.get("csess-lnfail1")!.failure).not.toBeNull();
+      expect(old.get("csess-lnidle2")!.failure).toBeNull();
+      expect(old.get("csess-lnblock")!.failure).toBe("Tests kept failing.");
+    });
+  }
+  test("the statements for these lines do not grow with the sessions, failed and waiting ones included", () => {
+    const measure = (size: number) => {
+      resetDb(); setCodeTranscriptShadowForTest(null); setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true); flag(false);
+      const actor = addPerson(`person-lnspy${size}xxxxxxxx`.slice(0, 24), "adult");
+      for (let i = 0; i < size; i++) {
+        const id = `csess-lns${String(i).padStart(4, "0")}`;
+        addSession(id, actor.id, { state: (["failed", "needs_you", "idle", "done"] as const)[i % 4], lastActivityAt: at(i) }); ensureWorkspaceConversation(actor, id);
+        appendCodingMessage({ sessionId: id, personId: actor.id, role: "agent", parts: (i % 4 === 1 ? [question(`q${i}`, "Which?")] : [stopped("engine_unreachable")]) as never });
+      }
+      return statementsOf(() => page(actor, {}, { limit: 60 })).n;
+    };
+    expect(measure(30)).toBe(measure(4));
+    expect(measure(60)).toBe(measure(4));
+  });
+  test("the default Code list is untouched: its row still carries the same keys", () => {
+    const actor = addPerson("person-lndefault00000", "adult"); seedLines(actor);
+    expect(Object.keys(listCodingSessions(actor)[0]!)).toContain("waiting_reason");
+  });
+});

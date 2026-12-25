@@ -24,6 +24,7 @@ export function restoreCodingSession(person: Pick<PersonRow, "id">, id: string):
   const row = rowsOf(person).find((r) => r.id === id);
   if (!row || !envelope(row).can_restore) return false;
   const at = new Date().toISOString();
+  bumpTranscriptGeneration(); // the sweep skipped this session while it was in the trash; its idle guard must not read "unchanged" now it is back
   db.update(codingSessions).set({ deletedAt: null, trashUntil: null, state: "idle", updatedAt: at, hlc: nextHlc() }).where(eq(codingSessions.id, id)).run();
   appendLogLine(`coding session_restored session=${id} person=${person.id}`);
   return true;

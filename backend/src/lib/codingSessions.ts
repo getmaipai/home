@@ -17,7 +17,8 @@ import { missingCodingPiece } from "@/lib/stackCodingPieces";
 import { parseStoredRepoPath } from "@/lib/codingImportRoots";
 import { appendLogLine } from "@/lib/log";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
-import { appendCodingMessage, countWaitingReviews, listCodingMessages, replaceCodingMessageParts, waitingReviewsOf } from "@/lib/codingTranscript";
+import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
+import { appendCodingMessage, countWaitingReviews, errorStopOfNewest, listCodingMessages, questionPartsOf, replaceCodingMessageParts, waitingReviewsOf, type CodingMessageWire } from "@/lib/codingTranscript";
 import { listReadContext, readFromPartsPeek, readLastErrorStopFromParts, readQuestionPartsFromParts, type ListReadContext } from "@/lib/codingReadFromParts";
 import { pendingRequestsFor } from "@/lib/codingBridge";
 import { getHubName } from "@/lib/hubIdentity";
@@ -117,6 +118,48 @@ function waitingReason(row: Row, ctx?: ListReadContext): string | null {
   return held ? effectWaitingLine(held.effect) : null;
 }
 
+/** The failure line of a session row, from its kept error stop (the one definition the list, a session and the Code filter rows share). */
+function failureLineOf(row: Row, found: { code: string; at: string } | null): string | null {
+  const kept = found && (row.state === "failed" || row.lastActivityAt <= found.at) ? found : null;
+  const blockedReason = row.state === "blocked" ? row.unattendedCycles?.at(-1)?.reason ?? "Stopped after repeated failing test cycles." : null;
+  return blockedReason ?? (kept ? codingFailureLine(kept.code) : (row.state === "failed" ? codingFailureLine(null) : null));
+}
+
+/** CODE-09: the failure line and the waiting line of a page of one person's session rows, for the Code filter's rows. The same derivations as the Code list (failureLineOf, the newest
+ *  unanswered question, else the first held request), read in two grouped statements whatever the page size, never one per session. */
+export function codeRowLines(rows: Row[]): Map<string, { failure: string | null; waiting_reason: string | null }> {
+  const out = new Map<string, { failure: string | null; waiting_reason: string | null }>();
+  for (const r of rows) out.set(r.id, { failure: null, waiting_reason: null });
+  const person = rows[0]?.personId;
+  if (!person) return out;
+  const marks = (n: number) => Array.from({ length: n }, () => "?").join(",");
+  const tails = rows.filter((r) => r.state === "failed" || r.state === "idle");
+  const newest = new Map<string, { code: string; at: string } | null>();
+  {
+    // Both grouped statements always run for a non-empty page (an empty id list binds nothing), so the statements per call do not depend on the mix of states.
+    const ids = tails.map((r) => r.id);
+    const found = sqlite.query(`SELECT m.session_id AS sid, m.role AS role, m.parts AS parts, m.created_at AS created_at FROM coding_messages m WHERE m.person_id = ? AND m.session_id IN (${marks(ids.length)}) AND m.seq = (SELECT MAX(seq) FROM coding_messages WHERE session_id = m.session_id AND person_id = m.person_id)`).all(person, ...ids) as { sid: string; role: string; parts: string; created_at: string }[];
+    for (const f of found) newest.set(f.sid, errorStopOfNewest({ role: f.role, parts: JSON.parse(f.parts), createdAt: f.created_at }));
+  }
+  const asking = rows.filter((r) => r.state === "needs_you");
+  const questions = new Map<string, string | null>();
+  {
+    const ids = asking.map((r) => r.id);
+    const found = sqlite.query(`SELECT m.session_id AS sid, m.id AS id, m.parts AS parts FROM coding_messages m WHERE m.person_id = ? AND m.session_id IN (${marks(ids.length)}) AND m.parts LIKE '%"type":"question"%' ORDER BY m.session_id, m.seq`).all(person, ...ids) as { sid: string; id: string; parts: string }[];
+    const bySid = new Map<string, CodingMessageWire[]>();
+    for (const f of found) bySid.set(f.sid, [...(bySid.get(f.sid) ?? []), { id: f.id, parts: JSON.parse(f.parts) } as CodingMessageWire]);
+    for (const [sid, messages] of bySid) questions.set(sid, questionPartsOf(messages).filter((q) => q.part.answered === undefined).at(-1)?.part.question ?? null);
+  }
+  for (const r of rows) {
+    const held = r.state === "needs_you" ? pendingRequestsFor(r.personId, r.id)[0] : undefined;
+    out.set(r.id, {
+      failure: failureLineOf(r, newest.get(r.id) ?? null),
+      waiting_reason: r.state !== "needs_you" ? null : questions.get(r.id) ?? (held ? effectWaitingLine(held.effect) : null),
+    });
+  }
+  return out;
+}
+
 function wire(row: Row, ctx?: ListReadContext): CodingSessionWire {
   const spec = CodingSessionHomeWire.parse({
     id: row.id, person_id: row.personId, title: row.title, repo: row.repo, environment_id: row.environmentId, mode: row.mode, state: row.state, tier: row.tier,
@@ -127,9 +170,7 @@ function wire(row: Row, ctx?: ListReadContext): CodingSessionWire {
   // Only a failed or quiet session can hold a kept failure: the newest message is its stopped card (rule 6a: the sentence comes from the stored code).
   // A later run (a retry that worked, or a new message) moves the activity time past the card, so a kept failure never outlives a good turn.
   const found = row.state === "failed" || row.state === "idle" ? readLastErrorStopFromParts(row.personId, row.id, ctx ? ctx.actor : () => ownerOf(row.personId), ctx) : null;
-  const kept = found && (row.state === "failed" || row.lastActivityAt <= found.at) ? found : null;
-  const blockedReason = row.state === "blocked" ? row.unattendedCycles?.at(-1)?.reason ?? "Stopped after repeated failing test cycles." : null;
-  return { ...spec, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: blockedReason ?? (kept ? codingFailureLine(kept.code) : (row.state === "failed" ? codingFailureLine(null) : null)), waiting_reason: waitingReason(row, ctx), reviews_waiting: ctx?.has(row.id) ? waitingReviewsOf(ctx.wire(row.id)) : countWaitingReviews(row.personId, row.id) };
+  return { ...spec, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: failureLineOf(row, found), waiting_reason: waitingReason(row, ctx), reviews_waiting: ctx?.has(row.id) ? waitingReviewsOf(ctx.wire(row.id)) : countWaitingReviews(row.personId, row.id) };
 }
 
 /** What an admin sees (rule 6a): ids, state and tier only. No title, repository or path. */
@@ -362,6 +403,7 @@ export function markSessionDeleted(person: Pick<PersonRow, "id">, id: string): b
   if (!getSessionRow(person.id, id)) return false;
   const now = new Date();
   const at = now.toISOString();
+  bumpTranscriptGeneration();
   db.update(codingSessions).set({ deletedAt: at, trashUntil: new Date(now.getTime() + TRASH_DAYS * 86_400_000).toISOString(), state: "archived", updatedAt: at, hlc: nextHlc() })
     .where(eq(codingSessions.id, id)).run();
   revokeSessionKeys(id); // a deleted session's keys end here, so restoring the record never brings an old key back

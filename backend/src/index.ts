@@ -254,6 +254,8 @@ ensureCoreJob("robot.offers.tick", "every:1m");
 ensureCoreJob("errand.tick", "every:1m");
 // RATE-INGEST-01: stored content is rated in the background; one sweep right after boot, not blocking it.
 ensureCoreJob("ratings.sweep", "every:10m");
+// CODE-08 (C12): the periodic divergence check of the Code chat copy, one bounded chunk of sessions a tick, whatever the read flag says.
+ensureCoreJob("coding.parts_sweep", "every:10m");
 void import("@/lib/filter/ratingsSweep").then(({ runRatingsSweep }) => runRatingsSweep()).catch(() => undefined);
 // A memory whose embed() call failed at write time (embed backend down,
 // or a transient error) sits in pending_embeddings until this retries

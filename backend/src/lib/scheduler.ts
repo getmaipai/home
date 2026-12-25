@@ -342,7 +342,7 @@ type CoreJobHandler = (row: JobRow) => void | Promise<void | CoreJobIdle>;
  * activity row. Such a job also writes no "running" row up front, so a tick that does work records one finished row. */
 export type CoreJobIdle = { idle: true };
 const IDLE: CoreJobIdle = { idle: true };
-const QUIET_CORE_JOBS = new Set(["notifications.deliver_held", "robot.offers.tick", "memory.embedding_retry", "memory.judge", "memory.hindsight", "memory.follow_through", "news.full_text.prefetch", "stack.image_jobs", "talent.history.refresh", "voice.whisper_samples", "ratings.sweep"]);
+const QUIET_CORE_JOBS = new Set(["notifications.deliver_held", "robot.offers.tick", "memory.embedding_retry", "memory.judge", "memory.hindsight", "memory.follow_through", "news.full_text.prefetch", "stack.image_jobs", "talent.history.refresh", "voice.whisper_samples", "ratings.sweep", "coding.parts_sweep"]);
 let talentShowsDuePromise: Promise<void> | null = null;
 export function isQuietCoreJob(job: string): boolean { return QUIET_CORE_JOBS.has(job); }
 const PERSON_BUSY_WINDOW_MS = 90_000;
@@ -352,6 +352,12 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   "ratings.sweep": async () => {
     const { runRatingsSweep } = await import("@/lib/filter/ratingsSweep");
     return (await runRatingsSweep()) === 0 ? IDLE : undefined;
+  },
+  // CODE-08 (C12): the bounded divergence check of the chat copy of Code messages; counts only, repairs by rerunning the copy writer, never throws.
+  "coding.parts_sweep": async () => {
+    const { runPartsSweep } = await import("@/lib/codingTurnPartsSweep");
+    const r = await runPartsSweep();
+    return r.sessionsDiverged === 0 ? IDLE : undefined;
   },
   "notifications.deliver_held": async () => { return (await deliverHeldNotifications()) === 0 ? IDLE : undefined; },
   // INITIATIVE-01: send the queued robot offers whose gates pass, after closing the expired ones into the centre (so a backoff sees them).

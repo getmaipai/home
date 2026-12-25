@@ -114,7 +114,7 @@ import type { SpeakerEvidence, PresentPerson } from "@/lib/turnShared";
 import type { AnswerBlock as AnswerBlockValue } from "@maipai/spec/gen/ts/answer-block.js";
 import { collectShownPictures, legacyGalleryBlock, type ShownPictures } from "@/lib/answerImages/gallery";
 import { codeTranscriptShadow, importCodingTranscript } from "@/lib/codingTranscriptImport";
-import { isUnread } from "@/lib/codingSessions";
+import { codeRowLines, isUnread } from "@/lib/codingSessions";
 import { waitingReviewCounts } from "@/lib/codingTranscript";
 import { deletionFollowsConversation, trashWorkspaceSessionNow, workspaceSessionsInTrash } from "@/lib/codeDeletionFollows";
 
@@ -2130,6 +2130,8 @@ export function listConversationPage(
     ? new Map(db.select({ id: codingSessions.id, state: codingSessions.state }).from(codingSessions).where(inArray(codingSessions.id, workspaceIds)).all().map((session) => [session.id, session.state]))
     : new Map<string, string>();
 
+  // CODE-09: the row's failure line and waiting line, the Code list's own derivations, for this page's sessions only, in two grouped statements.
+  const lines = codeView ? codeRowLines(rows.map((row) => bySession.get(row.codingSessionId ?? "")).filter((s): s is NonNullable<typeof s> => s !== undefined)) : new Map<string, { failure: string | null; waiting_reason: string | null }>();
   const ownAdultView = actor.id === target && speakerAgeBand(actor, new Date()) === "adult";
   const ownMinorView = actor.id === target && !ownAdultView;
   const items = rows.map((r) => {
@@ -2143,6 +2145,7 @@ export function listConversationPage(
     const session = codeView && r.codingSessionId ? bySession.get(r.codingSessionId) : undefined;
     // CODE-09 (C31): additive fields on workspace rows only, all from the one session read; a chat row and the plain list never carry them.
     const workspaceFields = session ? {
+      coding_session_failure: lines.get(session.id)?.failure ?? null, coding_session_waiting_reason: lines.get(session.id)?.waiting_reason ?? null,
       coding_session_repo: session.repo, coding_session_tier: session.tier, coding_session_mode: session.mode, coding_session_model_id: session.modelId ?? null,
       coding_session_reviews_waiting: waiting.get(session.id) ?? 0, coding_session_needs_you: needsYouOf(r), coding_session_last_activity_at: session.lastActivityAt, coding_session_pinned_at: session.pinnedAt ?? null,
     } : {};

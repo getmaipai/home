@@ -98,7 +98,7 @@ import type { ChatSearchResult } from "@maipai/home-backend/src/lib/conversation
 export type ConversationSummary = ConversationSummaryWire & { coding_session_id: string | null; coding_session_state: string | null; /** Only on the Code filter's list: the session settled after the owner last opened it. */ coding_session_unread?: boolean;
   /** CODE-09: only on the Code filter's rows (`kind=workspace`), all from the one session read: the folder or repository, the level, the mode, the model, the open reviews and whether the session waits on the owner. */
   coding_session_repo?: { kind: "github" | "gitea" | "hub_folder" | "none"; full_name?: string; path?: string; base_branch: string; work_branch: string }; coding_session_tier?: string; coding_session_mode?: string; coding_session_model_id?: string | null;
-  coding_session_reviews_waiting?: number; coding_session_needs_you?: boolean; coding_session_last_activity_at?: string; coding_session_pinned_at?: string | null };
+  coding_session_reviews_waiting?: number; coding_session_failure?: string | null; coding_session_waiting_reason?: string | null; coding_session_needs_you?: boolean; coding_session_last_activity_at?: string; coding_session_pinned_at?: string | null };
 import type {
   Roster,
   TurnValue,

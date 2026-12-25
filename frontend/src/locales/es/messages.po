@@ -8838,7 +8838,7 @@ msgid "setting.coding.legacy_redirect.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodePage.tsx:91
+#: src/apps/code/CodePage.tsx:92
 msgid "Code is not available for you. Open Chat to keep going."
 msgstr ""
 
@@ -10730,7 +10730,7 @@ msgid "Could not load your sessions."
 msgstr "No se pudieron cargar tus sesiones."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodePage.tsx:75
+#: src/apps/code/CodePage.tsx:76
 msgid "Could not load your sessions. Try again."
 msgstr ""
 
@@ -25976,7 +25976,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:293
 #: src/apps/chat/chatHeaderBar.tsx:307
 #: src/apps/chat/chatHeaderBar.tsx:384
-#: src/apps/code/CodePage.tsx:88
+#: src/apps/code/CodePage.tsx:89
 #: src/apps/code/CodeThread.tsx:418
 #: src/apps/code/NewSession.tsx:210
 #: src/apps/code/NewSessionChoices.tsx:52
@@ -29017,8 +29017,8 @@ msgid "Open chat"
 msgstr "Abrir chat"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodePage.tsx:91
-#: src/apps/code/CodePage.tsx:93
+#: src/apps/code/CodePage.tsx:92
+#: src/apps/code/CodePage.tsx:94
 msgid "Open Chat"
 msgstr ""
 
@@ -35598,7 +35598,7 @@ msgid "Session record"
 msgstr "Registro de la sesión"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodePage.tsx:108
+#: src/apps/code/CodePage.tsx:109
 #: src/apps/code/SessionList.tsx:77
 #: src/apps/code/SessionList.tsx:82
 #: src/apps/code/SessionList.tsx:89
@@ -48174,7 +48174,7 @@ msgid "Your Coding keys"
 msgstr "Tus claves de Coding"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodePage.tsx:109
+#: src/apps/code/CodePage.tsx:110
 msgid "Your coding sessions"
 msgstr ""
 

@@ -71,8 +71,9 @@ export function CodePage() {
     void codeApi.opened(id).then((next) => queryClient.setQueryData<CodeSession[]>(CODE_SESSIONS_KEY, (list) => list?.map((row) => (row.id === next.id ? { ...row, ...next } : row)))).catch(() => undefined);
   }, [unseen, id, current?.last_activity_at, queryClient]);
   const failed = filteredOn ? filteredList.isError : sessions.isError;
-  const refused = failed && sessions.error instanceof ApiError && sessions.error.status === 403;
-  const line = failed ? codeErrorLine(sessions.error, i18n._({ id: "Could not load your sessions. Try again.", message: "Could not load your sessions. Try again." })) : "";
+  const failure = filteredOn ? filteredList.error : sessions.error;
+  const refused = failed && failure instanceof ApiError && failure.status === 403;
+  const line = failed ? codeErrorLine(failure, i18n._({ id: "Could not load your sessions. Try again.", message: "Could not load your sessions. Try again." })) : "";
   // A phone has no column: under `filtered_view` the list is the page, and the header's menu button comes back to it from the composer.
   const openSessions = filteredOn ? () => { setComposing(false); if (location.search) navigate("/apps/code", { replace: true }); } : () => column.setSheetOpen(true);
   const filtered: FilteredColumn | undefined = filteredOn ? {
@@ -91,7 +92,7 @@ export function CodePage() {
   if (filteredOn && !codeAllowed) return <EmptyState icon="terminal" text={i18n._({ id: "Code is not available for you. Open Chat to keep going.", message: "Code is not available for you. Open Chat to keep going." })} actionLabel={i18n._({ id: "Open Chat", message: "Open Chat" })} onAction={() => navigate("/chat")} />;
   const body = refused
     ? <EmptyState icon="terminal" text={line} actionLabel={i18n._({ id: "Open Chat", message: "Open Chat" })} onAction={() => navigate("/chat")} />
-    : failed ? <ErrorState title={line} retrying={filteredOn ? filteredList.isPending : sessions.isFetching} onRetry={() => void sessions.refetch()} /> : page;
+    : failed ? <ErrorState title={line} retrying={filteredOn ? filteredList.isPending : sessions.isFetching} onRetry={() => { if (filteredOn) filteredList.refetch(); else void sessions.refetch(); }} /> : page;
   // The phone's list page: the same column the wide screen draws beside the composer (the shell's own header already says Code).
   const phoneList = <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-slot="code-frame" data-workspace-fill="">
     <CodeSidebar sessions={rows} currentId={id} column={column} mobile {...(filtered ? { filtered } : {})} />
