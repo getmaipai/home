@@ -827,7 +827,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingGitleaks.ts` | GITLEAKS_MISSING_LINE, realGitleaksRunner, findingsFromReport, createGitleaksScanner |
 | `backend/src/lib/codingHandoff.ts` | sessionHandoff |
 | `backend/src/lib/codingHealthIssue.ts` | syncCodingHealthIssue |
-| `backend/src/lib/codingImport.ts` | IMPORT_LIMITS, ImportRefusal, __setImportHooksForTests, setImportScanner, setStorageCapBytes, excludedName |
+| `backend/src/lib/codingImport.ts` | IMPORT_LIMITS, ImportRefusal, __setImportHooksForTests, setImportScanner, setStorageCapBytes, personStorageUse |
 | `backend/src/lib/codingImportRoots.ts` | projectsRootFor, ensureProjectsRoot, parseStoredRepoPath, deniedReason, resolveBrowseTarget, listBrowseFolders |
 | `backend/src/lib/codingInstructions.ts` | MEASURE_FIRST_INSTRUCTIONS, voiceBlock, codingInstructions, measureFirstClosing |
 | `backend/src/lib/codingLedger.ts` | VERBS, emptyLedger, addEntry, notVerified, ledgerLines, parseLedgerLines |

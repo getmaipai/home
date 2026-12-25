@@ -83873,6 +83873,61 @@
         }
       }
     },
+    "/api/code/storage": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "How much of the caller's storage cap their coding workspaces hold",
+        "responses": {
+          "200": {
+            "description": "Bytes held and the cap, for the signed-in person only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "held_bytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "cap_bytes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true
+                    }
+                  },
+                  "required": [
+                    "held_bytes",
+                    "cap_bytes"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Coding is not available to this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/code/sessions": {
       "post": {
         "tags": [
