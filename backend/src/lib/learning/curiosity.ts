@@ -78,7 +78,7 @@ const unavailable: CuriosityDeps = {
     // The household's own search, as an adult would reach it. Imported late: the loop costs nothing while it is off.
     const { searchPickedWebSources } = await import("@/lib/packageHost");
     const found = await searchPickedWebSources({ args: { query, read_page: false }, band: "adult", role: "admin", spoken: false, temporary: false, searxOpts: { safeSearchLevel: "moderate", speakerBand: "adult", allowWikipediaFallback: false } as never });
-    return { rows: found.rows.map((r) => ({ title: r.title, url: r.url, snippet: r.snippet ?? null })) };
+    return { rows: found.rows.map((r) => ({ title: r.title, url: r.url as string, snippet: r.snippet ?? null })) };
   },
 };
 let deps: CuriosityDeps = unavailable;

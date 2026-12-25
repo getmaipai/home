@@ -243,7 +243,7 @@ describe("T12: a guest seen on four days", () => {
     for (const day of [20, 21, 22, 23]) recordEvidence({ personId: oliver.id, factType: "residency", value: "Lives here.", now: `2026-12-${day}T08:00:00Z`, evidence: { source_id: `o-${day}`, source_person_id: oliver.id, kind: "observation", modality: "vision_object", identity_level: "two_signal", encounter_id: `o${day}`, score: 0.9 } });
     expect(fact(oliver.id, "hobby", "x")).toBeUndefined();
     const res = learnedRows(oliver.id, "residency")[0]!;
-    expect(["seen_once", "candidate"]).toContain(res.row.beliefStatus);
+    expect(["seen_once", "candidate"]).toContain(res.row.beliefStatus!);
   });
 });
 

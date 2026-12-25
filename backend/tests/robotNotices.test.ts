@@ -21,7 +21,7 @@ let childId = "";
 let deviceId = "";
 let childRobot = "";
 let owner: TestClient;
-let sent: Array<{ kind: string; payload: { text: string; urgent: boolean } }> = [];
+let sent: Array<{ kind: string; payload: { text: string; urgent: boolean; wake?: string; look_at?: string } }> = [];
 let line = "I'm getting low. Could someone plug me in?";
 let model = "test-model";
 
