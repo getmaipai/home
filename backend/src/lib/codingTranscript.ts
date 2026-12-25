@@ -37,6 +37,11 @@ export interface CodingMessageWire { id: string; session_id: string; seq: number
 
 const MAX_PARTS_TEXT = 200_000;
 
+function inWriteTransaction<T>(fn: () => T): T {
+  const run = sqlite.transaction(fn);
+  return sqlite.inTransaction ? run() : run.immediate();
+}
+
 export function appendCodingMessage(input: { sessionId: string; personId: string; role: CodingMessageWire["role"]; parts: CodingPart[] }): { id: string; seq: number; redacted: number } {
   const clean = redactDeep(input.parts.map((p) => (p.type === "text" && p.text.length > MAX_PARTS_TEXT ? { ...p, text: p.text.slice(0, MAX_PARTS_TEXT) } : p)));
   const id = newCodingMessageId();
@@ -45,9 +50,14 @@ export function appendCodingMessage(input: { sessionId: string; personId: string
     const stored = appendPartsFirst({ sessionId: input.sessionId, personId: input.personId, role: input.role, parts: clean.value, id });
     if (stored) { notifyCodingChange(input.sessionId); return { id, seq: stored.seq, redacted: clean.found }; }
   }
-  const seq = nextCodingSeq(input.sessionId);
-  bumpTranscriptGeneration();
-  db.insert(codingMessages).values({ id, sessionId: input.sessionId, personId: input.personId, seq, role: input.role, parts: clean.value as unknown as Record<string, unknown>[], createdAt: new Date().toISOString(), hlc: nextHlc() }).run();
+  // The seq is taken and used inside one BEGIN IMMEDIATE transaction (the write lock is held from the MAX(seq) read to the insert), so two processes on one hub.db can never read the same top.
+  // Inside an outer transaction (a savepoint) the outer one already holds that lock. A failed insert rolls back and rethrows the same error; the seq is only a number read, nothing is consumed.
+  const seq = inWriteTransaction(() => {
+    const next = nextCodingSeq(input.sessionId);
+    bumpTranscriptGeneration();
+    db.insert(codingMessages).values({ id, sessionId: input.sessionId, personId: input.personId, seq: next, role: input.role, parts: clean.value as unknown as Record<string, unknown>[], createdAt: new Date().toISOString(), hlc: nextHlc() }).run();
+    return next;
+  });
   writeThroughCodingMessage(id);
   notifyCodingChange(input.sessionId);
   return { id, seq, redacted: clean.found };

@@ -48,6 +48,18 @@ describe("key OFF: statement counts of the write path are today's", () => {
     const actor = owner(); const session = createCodingSession(actor, input()); getHouseholdSettingValue("coding.write_parts_first");
     expect(statementsOf(() => { appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "user", parts: [text("x")] }); })).toBe(PIN.appendNoChat);
   });
+  test("an append opens exactly one write transaction around the seq read and the insert, a replace opens none", () => {
+    const { actor, session } = seeded();
+    const tx = spyOn(sqlite, "transaction");
+    try {
+      appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "agent", parts: [text("one")] });
+      expect(tx).toHaveBeenCalledTimes(1);
+      const a = appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "agent", parts: [text("two")] });
+      tx.mockClear();
+      replaceCodingMessageParts(actor.id, a.id, [text("three")]);
+      expect(tx).toHaveBeenCalledTimes(0);
+    } finally { tx.mockRestore(); }
+  });
   test("replace of a placed message", () => {
     const { actor, session } = seeded();
     const a = appendCodingMessage({ sessionId: session.id, personId: actor.id, role: "agent", parts: [text("Wor")] });
@@ -61,4 +73,7 @@ describe("key OFF: statement counts of the write path are today's", () => {
     expect(db.select().from(conversations).all().length).toBe(1);
   });
 });
+// The seq race fix wraps the old-order append's MAX(seq) read and its insert in one sqlite.transaction(...).immediate() (BEGIN IMMEDIATE ... COMMIT).
+// Those two control statements run through the driver's transaction call, not prepare or query, so the counted statements are the SAME eight, five and six as before:
+// the statement list (MAX(seq) read, coding_messages insert, the write-through reads and its one insert) is unchanged and only the wrapper is new (one transaction per append, none for a replace).
 const PIN = { appendPlaced: 8, appendUnplaced: 8, appendNoChat: 5, replacePlaced: 6 };

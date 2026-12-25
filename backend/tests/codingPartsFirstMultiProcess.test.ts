@@ -1,4 +1,4 @@
-// CODE-08 step C, two OS processes: with coding.write_parts_first ON, two child bun processes open the SAME hub.db file and each append and replace messages in ONE session.
+// CODE-08 step C, two OS processes: with coding.write_parts_first ON and again OFF (the old order, which allocates its seq inside its own BEGIN IMMEDIATE transaction), two child bun processes open the SAME hub.db file and each append and replace messages in ONE session.
 // Nothing is lost, no (session, seq) pair repeats, every message has its copy row, and the compare reports EQUAL. One process cannot see the other's
 // in-memory state: only the SQLite file keeps them apart, so a seq taken outside the write transaction shows up here as a duplicate.
 import { afterEach, beforeEach, expect, test } from "bun:test";
@@ -22,12 +22,12 @@ afterEach(() => {
 
 const all = <T>(sql: string): T[] => sqlite.query(sql).all() as T[];
 
-test("two processes on one file: 0 lost, 0 duplicate seq, one copy row per message, compare EQUAL", async () => {
+for (const keyOn of [true, false]) test(`two processes on one file, key ${keyOn ? "ON" : "OFF (the old order)"}: 0 lost, 0 duplicate seq, one copy row per message, compare EQUAL`, async () => {
   const actor = owner();
   const session = createCodingSession(actor, input());
   ensureWorkspaceConversation(actor, session.id);
   setHouseholdSettingValue("coding.transcript_shadow", true);
-  setHouseholdSettingValue("coding.write_parts_first", true);
+  setHouseholdSettingValue("coding.write_parts_first", keyOn);
   const worker = join(import.meta.dir, "helpers", "codingSeqWorker.ts");
   const backendDir = join(import.meta.dir, "..");
   const runs = Array.from({ length: WORKERS }, (_, i) => {
@@ -48,6 +48,8 @@ test("two processes on one file: 0 lost, 0 duplicate seq, one copy row per messa
   expect(dup).toBe(0);
   const byId = new Map(stored.map((r) => [r.id, r]));
   for (const o of outs) for (const [id, t] of Object.entries(o.replaced)) expect(byId.get(id)?.parts).toContain(t); // the last edit of each message won
+  // The old order writes the chat copy best effort and only into a turn that exists, so the copy is compared for the parts-first path only; seq and the original are checked for both.
+  if (!keyOn) return;
   const parts = all<{ message_id: string; seq: number; parts: string }>("SELECT message_id, seq, parts FROM conversation_turn_parts");
   expect(parts.length).toBe(stored.length);
   for (const p of parts) { const m = byId.get(p.message_id); expect(m?.seq).toBe(p.seq); expect(m?.parts).toBe(p.parts); }
