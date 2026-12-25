@@ -152,6 +152,19 @@ describe("createRobotHost", () => {
     delete process.env.MAIPAI_BOT_HOST_COMMAND;
   });
 
+  test("the gateway gets its control port to open the pairing window only while the robot has no device token", async () => {
+    const { id } = await owner();
+    process.env.MAIPAI_BOT_HOST_COMMAND = "/usr/local/bin/maipai-bot-host";
+    const { deviceId, ports } = await createRobotHost({ label: "Gateway", personId: id, serve: "gateway" });
+    const { gatewayEnvironment } = await import("@/lib/robotHost");
+    const host = hostJson(deviceId) as Parameters<typeof gatewayEnvironment>[0];
+    expect(gatewayEnvironment(host)).toEqual({ MAIPAI_GATEWAY_PAIRING_PORTS: String(ports.control) });
+    const { issueDeviceToken } = await import("@/lib/deviceTokens");
+    issueDeviceToken(id, "robot", "Gateway", [], deviceId);
+    expect(gatewayEnvironment(host)).toEqual({});
+    delete process.env.MAIPAI_BOT_HOST_COMMAND;
+  });
+
   test("refuses while Robots is off", async () => {
     const { id } = await owner();
     setHouseholdSettingValue("home.robots.enabled", false);

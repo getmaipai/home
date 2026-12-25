@@ -242,6 +242,12 @@ async function reapStaleBotApp(host: HostRecord): Promise<void> {
   if (!Number.isInteger(recorded) || !alive(recorded)) rmSync(pidFile(host.deviceId), { force: true });
 }
 
+/** MAIPAI_GATEWAY_PAIRING_PORTS for the gateway process: the control port while the robot has no device token, else nothing. */
+export function gatewayEnvironment(host: HostRecord): Record<string, string> {
+  const control = host.ports.control;
+  return control && !deviceHasToken(host.deviceId) ? { MAIPAI_GATEWAY_PAIRING_PORTS: String(control) } : {};
+}
+
 function register(host: HostRecord, releaseDir: string): void {
   configs.set(host.deviceId, host);
   const id = sidecarId(host.deviceId);
@@ -260,7 +266,9 @@ function register(host: HostRecord, releaseDir: string): void {
     backupMode: "include",
     command: [executable ?? join(releaseDir, "bot/bin/maipai-bot-host"), "run", ...portArgs],
     // The registered environment is read when the process starts, and beforeStart (below) has leased the link ports by then.
-    env: () => (gateway ? {} : linkEnvironment(host)),
+    // A gateway robot with no device token yet gets its control port named, so the gateway opens the one-time-code pairing
+    // window for it (and only it); once the robot is paired the next start leaves it out and the window stays shut.
+    env: () => (gateway ? gatewayEnvironment(host) : linkEnvironment(host)),
     // Healthy means the voice port accepts a connection. No port is given to the sidecar: it never frees a port by killing its holder.
     healthCheck: () => tcpConnects(host.ports.voice ?? Object.values(host.ports)[0]!),
     // Robots off refuses every start, the timer restart and the Repairs Restart button included.
