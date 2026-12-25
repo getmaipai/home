@@ -301,7 +301,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/RobotBody.tsx` | bodyHealthText, didPutDownCountIncrease, safeDashboardHref, RobotBody |
 | `frontend/src/apps/settings/RobotCards.tsx` | fetchFamilyBots, familyBotsQueryKey, RobotCards |
 | `frontend/src/apps/settings/RobotCompanionChoices.tsx` | RobotCompanionChoices |
-| `frontend/src/apps/settings/RobotDevTools.tsx` | RobotDevTools |
 | `frontend/src/apps/settings/RobotPasswordSection.tsx` | RobotPasswordRow, RobotPasswordSection |
 | `frontend/src/apps/settings/RobotPasswordShown.tsx` | robotPasswordShownDialog, ShowRobotPassword |
 | `frontend/src/apps/settings/RobotSelfTests.tsx` | RobotSelfTests |
@@ -2092,7 +2091,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnContext.ts` | worryingConversation, effectiveBand, sensitiveAllowed, isReferenceUrl, referenceFields, asksHowKnown |
 | `backend/src/lib/turnEnd.ts` | scoreEdgePartial, UNFINISHED_BELOW, SENTENCE_END_COMMIT_S, isFinishedSentence, predictTurnEnd |
 | `backend/src/lib/turnErrorDetail.ts` | canReadErrorDetail, turnOwnerId, turnErrorDetail, turnErrorDetailFrom, missingTurnErrorDetail, statsForViewer |
-| `backend/src/lib/turnGate.ts` | RATE_LIMIT_RESPONSE, gateTurnRequest |
+| `backend/src/lib/turnGate.ts` | RATE_LIMIT_RESPONSE, gateTurnBudget, gateTemporaryTurn, gateExternalTurn, gateTurnRequest |
 | `backend/src/lib/turnMachine/backbone.ts` | BACKBONE_CHARS, EXTRA_READ_CHARS, __setBackboneWriterForTests, choosePrompt, parseChosen, overlapChoice |
 | `backend/src/lib/turnMachine/bareCompare.ts` | startBareCompare |
 | `backend/src/lib/turnMachine/blockEvents.ts` | acceptPackageBlocks, blockEventsFor |

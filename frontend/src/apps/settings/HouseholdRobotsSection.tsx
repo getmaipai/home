@@ -23,7 +23,6 @@ import { safeDashboardHref } from "@/apps/settings/RobotBody";
 import { RobotActions } from "@/apps/settings/RobotActions";
 import { ShowRobotPassword } from "@/apps/settings/RobotPasswordShown";
 import { RobotWifi } from "@/apps/settings/RobotWifi";
-import { RobotDevTools } from "@/apps/settings/RobotDevTools";
 import { RobotStatusHistory } from "@/apps/settings/RobotStatusHistory";
 import { RobotToldToday } from "@/apps/settings/RobotToldToday";
 import { linkLine, linkStateLine } from "@/apps/settings/robotLink";
@@ -198,7 +197,6 @@ function RobotDetail({ device, tab, role, onClose }: { device: DeviceInfo; tab?:
         {role && isOwnerOrAdminRole(role) ? <RobotToldToday deviceId={device.id} /> : null}
         {role && isOwnerOrAdminRole(role) ? <RobotStatusHistory deviceId={device.id} /> : null}
         {role && isOwnerOrAdminRole(role) ? <RobotWifi deviceId={device.id} checkin={softwareQuery.data?.checkin} /> : null}
-        {role && isOwnerOrAdminRole(role) && hostedInstall ? <RobotDevTools deviceId={device.id} name={device.name} enabled={softwareQuery.data?.dev_tools_supported ? softwareQuery.data.dev_tools : undefined} /> : null}
         {hostedInstall && softwareQuery.data ? <Section heading={i18n._({ id: "Software", message: "Software" })}>
           <ItemGroup variant="card" aria-label={i18n._({ id: "Robot software", message: "Robot software" })}>
             <Item size="setting">

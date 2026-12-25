@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, respond } from "@/lib/openapi";
 import { requireRole } from "@/middleware/auth";
-import { createRobotHost, forgetRobotHost, getRobotHostRecord, replaceHostedRobotSecret, setRobotHostDevTools } from "@/lib/robotHost";
+import { createRobotHost, forgetRobotHost, getRobotHostRecord, replaceHostedRobotSecret } from "@/lib/robotHost";
 import { getDeviceById, deleteDevice } from "@/lib/devices";
 import { FirmwareFlashManifest } from "@maipai/spec/gen/ts/firmware-flash-manifest.js";
 import { makeEnrollImage, revokeEnrollment, saveEncryptedFlashBackup, verifiedFlashPart, verifiedStackChanManifest } from "@/lib/stackchanInstall";
@@ -27,8 +27,6 @@ const softwareShape = z.object({
     heap: z.object({ internal: z.number().int().nullable(), minimum: z.number().int().nullable(), psram: z.number().int().nullable() }),
   }).nullable(),
   lastSeenAt: z.string().nullable(),
-  dev_tools: z.boolean(),
-  dev_tools_supported: z.boolean(),
 });
 const softwareRoute = createRoute({
   method: "get", path: "/hosts/{deviceId}/software", tags: ["Robots"], summary: "Get the software status for a hosted robot",
@@ -50,22 +48,7 @@ robotHostRoutes.openapi(softwareRoute, (c) => {
     wifi_saved: report.wifi_saved ?? null, link_encrypted: report.link_encrypted ?? null,
     link_path: report.link_path ?? null, link_state: report.link_state ?? null, link_attempt: report.link_attempt ?? null,
     heap: { internal: report.free_heap_internal, minimum: report.free_heap_min, psram: report.psram_free },
-  } : null, lastSeenAt: getDeviceById(deviceId)?.lastSeenAt ?? null, dev_tools: getRobotHostRecord(deviceId)?.devTools === true, dev_tools_supported: getRobotHostRecord(deviceId)?.serve !== "gateway" }, 200);
-});
-
-const devToolsRoute = createRoute({
-  method: "put", path: "/hosts/{deviceId}/dev-tools", tags: ["Robots"], summary: "Turn developer tools on or off for one hosted robot",
-  description: "While on, this robot's program is started with its lab tool routes open to this computer only. Changing the value restarts that robot's program. Off unless an admin turns it on.",
-  middleware: [requireRole("owner", "admin")] as const,
-  request: { params: z.object({ deviceId: z.string() }), body: { content: { "application/json": { schema: z.object({ enabled: z.boolean() }) } } } },
-  responses: { 200: { content: { "application/json": { schema: z.object({ enabled: z.boolean(), restarted: z.boolean() }) } }, description: "Developer tools setting saved." }, ...errorResponses({ 400: "This robot does not take the switch", 403: "Admin access is required", 404: "Hosted robot not found" }) }
-});
-robotHostRoutes.openapi(devToolsRoute, async (c) => {
-  if (!robotsEnabled()) return c.json({ error: ROBOTS_OFF_MESSAGE }, 403);
-  const { deviceId } = c.req.valid("param");
-  if (!getRobotHostRecord(deviceId) || getDeviceById(deviceId)?.kind !== "robot") return c.json({ error: "That hosted robot could not be found." }, 404);
-  if (getRobotHostRecord(deviceId)?.serve === "gateway") return c.json({ error: "Developer tools cannot be switched for this robot, because Home does not start its program with settings of its own. Use the robot's own app for its test tools." }, 400);
-  return c.json(await setRobotHostDevTools(deviceId, c.req.valid("json").enabled), 200);
+  } : null, lastSeenAt: getDeviceById(deviceId)?.lastSeenAt ?? null }, 200);
 });
 
 const firmwareInstalledRoute = createRoute({

@@ -4,7 +4,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, refuseWith } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
-import { personWithinTurnBudget } from "@/lib/llm";
+import { gateTurnBudget } from "@/lib/turnGate";
 import { triesLeft } from "@/lib/companionTryDraft";
 import { runTurnNext } from "@/lib/turnMachine/turnNext";
 import {
@@ -46,7 +46,7 @@ runtimeSkillsRoutes.openapi(createRoute({ method: "post", path: "/try", tags: ["
   request: { body: jsonBody(trySkillSchema.extend({ message: z.string().trim().min(1, "Type a phrase to try.").max(500, "A phrase to try can be at most 500 characters."), conversation_id: z.string().max(80).optional() })) },
   responses: { 200: reply(z.object({ name: z.string(), reply: z.object({ text: z.string() }), conversation_id: z.string(), used_skill: z.boolean(), remaining: z.number() }), "The reply, and whether the model used the skill. Nothing is stored."), ...errors } }), async (c) => {
   const actor = c.get("person"), denied = adultOnly(actor); if (denied) return refuseWith(c, denied);
-  if (!personWithinTurnBudget(actor.id)) return refuseWith(c, { status: 429, error: "That is a lot of messages at once. Wait a few seconds and send it again.", code: "turn_rate_limited" });
+  if (!gateTurnBudget(actor).ok) return refuseWith(c, { status: 429, error: "That is a lot of messages at once. Wait a few seconds and send it again.", code: "turn_rate_limited" });
   const { message, conversation_id, ...draft } = c.req.valid("json");
   const next = await runTurnNext(actor, "chat", message, { temporary: true, trySkill: draft, ...(conversation_id ? { conversationId: conversation_id } : {}) });
   if (!next.ok) return refuseWith(c, { status: next.status, error: next.error, code: next.code });

@@ -35,12 +35,10 @@ import { bodyLimit } from "hono/body-limit";
 import { requireApiKey } from "@/middleware/auth";
 import { StreamSafetyRefusal, type Surface } from "@/lib/turnShared";
 import { runTurnNext, runTurnNextStream } from "@/lib/turnMachine/turnNext";
-import { personWithinTurnBudget } from "@/lib/llm";
-import { canHaveTemporaryChat } from "@/lib/access";
+import { gateTurnBudget, gateTemporaryTurn } from "@/lib/turnGate";
 import { visibleText } from "@/lib/wellFormed";
 import type { ChatMessage, ChatCompletionResponse, ChatCompletionChunk } from "@maipai/spec/llm/ts/types.js";
 import type { AppEnv } from "@/types";
-import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 
 export const openaiRoutes = new Hono<AppEnv>();
 
@@ -73,7 +71,7 @@ function chunkId(): string {
 // the extracted last-user-message text underneath this.
 openaiRoutes.post("/v1/chat/completions", requireApiKey("turn"), bodyLimit({ maxSize: 256 * 1024 }), async (c) => {
   const actor = c.get("person");
-  if (!personWithinTurnBudget(actor.id)) {
+  if (!gateTurnBudget(actor).ok) {
     return c.json(RATE_LIMIT_RESPONSE, 429);
   }
 
@@ -98,8 +96,9 @@ openaiRoutes.post("/v1/chat/completions", requireApiKey("turn"), bodyLimit({ max
   // caller believed was not kept), and refused for a child or teen exactly
   // as routes/turn.ts refuses it.
   const temporary = body.temporary === true || c.req.header("x-maipai-temporary")?.toLowerCase() === "true";
-  if (temporary && !canHaveTemporaryChat(actor)) {
-    return c.json({ error: { message: NOT_AVAILABLE_HERE, code: "forbidden" } }, 403);
+  const temporaryGate = gateTemporaryTurn(actor, temporary);
+  if (!temporaryGate.ok) {
+    return c.json({ error: { message: temporaryGate.error, code: "forbidden" } }, 403);
   }
   const turnOpts = { spoken: true, thinking: false, ...(temporary ? { temporary: true } : {}) } as const;
 
