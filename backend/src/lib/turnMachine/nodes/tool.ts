@@ -308,7 +308,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
   // model's call order, so parallel read-only calls still read back exactly as a serial run would.
   const runProposal = async (proposal: ActionProposal, outcomes: ToolExecutionOutcome[], toolEvents: ToolStreamEvent[], emptySearches: EmptySearch[]): Promise<void> => {
     const { tool, callId } = proposal.request;
-    if (tool.includes("__") && (await approvedConnectorTools(turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) === "adult")).byWire.has(tool)) {
+    if (tool.includes("__") && (await approvedConnectorTools(turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) === "adult", state.turnId)).byWire.has(tool)) {
       let result: Awaited<ReturnType<typeof callConnectorTool>>;
       try { result = await callConnectorTool(tool, proposal.request.args); } catch { result = { ok: false, kind: "unreachable" }; }
       if (result.ok) {

@@ -12,6 +12,7 @@ export type ConnectorConfig = {
   toolAllowlist: string[];
   pins?: Record<string, string>;
   callTimeoutMs?: number;
+  listTimeoutMs?: number;
   maxResultBytes?: number;
 };
 
@@ -43,6 +44,8 @@ function errorKind(error: unknown): FailureKind {
   return "unreachable";
 }
 
+const LIST_SKIP_MS = 30_000;
+
 export function createConnector(config: ConnectorConfig, deps: ConnectorDeps = {}) {
   const names = createNameMap();
   const allowed = new Set(config.toolAllowlist);
@@ -69,10 +72,18 @@ export function createConnector(config: ConnectorConfig, deps: ConnectorDeps = {
     })().catch((error) => { status = { status: "failed", kind: errorKind(error) }; throw error; }).finally(() => { pending = undefined; });
     await pending;
   }
-  async function listTools(): Promise<ListedTool[]> {
+  // A connector that does not answer its tool list is skipped for a while, so it costs one short wait, not one per model round.
+  const listTimeout = config.listTimeoutMs ?? Math.min(timeout, 5_000);
+  let skipUntil = 0;
+  async function listTools(options: { fresh?: boolean } = {}): Promise<ListedTool[]> {
+    if (!options.fresh && Date.now() < skipUntil) return [];
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await connect();
-      const { tools } = await client!.listTools(undefined, { cacheMode: "bypass" });
+      const { tools } = await Promise.race([
+        (async () => { await connect(); return client!.listTools(undefined, { cacheMode: "bypass" }); })(),
+        new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error("timeout"), { code: "REQUEST_TIMEOUT" })), options.fresh ? timeout : listTimeout); }),
+      ]);
+      skipUntil = 0;
       const listed: ListedTool[] = [];
       for (const tool of tools) {
         if (allowed.size > 0 && !allowed.has(tool.name)) continue;
@@ -83,7 +94,8 @@ export function createConnector(config: ConnectorConfig, deps: ConnectorDeps = {
         listed.push({ id: names.toWire(config.id, tool.name), description: (tool.description ?? "").slice(0, 1000), args: schema, hash, ...(changed ? { disabled: true, reason: "definition_changed" as const } : {}) });
       }
       return listed.sort((a, b) => a.id.localeCompare(b.id));
-    } catch (error) { status = { status: "failed", kind: errorKind(error) }; return []; }
+    } catch (error) { status = { status: "failed", kind: errorKind(error) }; skipUntil = Date.now() + LIST_SKIP_MS; return []; }
+    finally { clearTimeout(timer); }
   }
   async function callTool(wireName: string, args: Record<string, unknown>, options: { signal?: AbortSignal } = {}): Promise<CallResult> {
     const target = names.fromWire(wireName);

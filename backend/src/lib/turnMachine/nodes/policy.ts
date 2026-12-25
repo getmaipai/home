@@ -399,7 +399,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       entries.push({ proposal: notesRefusalProposal, decision: { allow: false, reason: "not_available" } });
       continue;
     }
-    const connectorTool = call.tool.includes("__") ? (await approvedConnectorTools(turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) === "adult")).byWire.get(call.tool) : undefined;
+    const connectorTool = call.tool.includes("__") ? (await approvedConnectorTools(turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) === "adult", state.turnId)).byWire.get(call.tool) : undefined;
     if (connectorTool) {
       const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
       const proposal: ActionProposal = { kind: connectorTool.readOnly ? "read_only" : "side_effecting", request: { tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, callId: call.id ?? call.tool } };

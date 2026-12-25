@@ -1341,7 +1341,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     tools = stableToolOrder(state.budget.tools_offered)
       .map((id) => toolSpecFor(id, laneOfPerson(state.actor), state))
       .filter((t): t is ToolSpec => t !== null);
-    const connectorTools = await approvedConnectorTools(state.planBasis.band === "adult" && state.surface === "chat");
+    const connectorTools = await approvedConnectorTools(state.planBasis.band === "adult" && state.surface === "chat", state.turnId);
     tools.push(...connectorTools.specs);
     tool_choice = "auto";
   }

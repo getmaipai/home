@@ -69,13 +69,14 @@ export function connectorView(row: typeof mcpConnectors.$inferSelect) {
 export async function reviewConnector(id: string) {
   const row = db.select().from(mcpConnectors).where(eq(mcpConnectors.id, id)).get();
   if (!row) return null;
-  const listed = await connector(row).listTools();
+  const listed = await connector(row).listTools({ fresh: true });
   return listed.map((tool) => { const pin = row.pins[connector(row).rawName(tool.id) ?? ""] as Pin | undefined; return { name: tool.id, description: tool.description, changed: tool.reason === "definition_changed", approved: pinHash(pin) === tool.hash, read_only: typeof pin === "object" ? pin.read_only : false }; });
 }
 export async function approveConnector(id: string, readOnly: Record<string, boolean> = {}) {
   const row = db.select().from(mcpConnectors).where(eq(mcpConnectors.id, id)).get();
   if (!row) return null;
-  const tools = await connector(row).listTools();
+  const tools = await connector(row).listTools({ fresh: true });
+  if (tools.length === 0) return reviewConnector(id); // an unreachable connector never wipes the approvals it already has
   const prior = row.pins as Record<string, Pin>;
   const pins = Object.fromEntries(tools.flatMap((tool) => { const name = connector(row).rawName(tool.id); return name ? [[name, { hash: tool.hash, read_only: readOnly[tool.id] ?? (pinHash(prior[name]) === tool.hash && typeof prior[name] === "object" ? prior[name].read_only : false) }] as const] : []; }));
   db.update(mcpConnectors).set({ pins, updatedAt: new Date().toISOString() }).where(eq(mcpConnectors.id, id)).run();
@@ -83,18 +84,33 @@ export async function approveConnector(id: string, readOnly: Record<string, bool
   return reviewConnector(id);
 }
 function rawToolName(row: typeof mcpConnectors.$inferSelect, tool: ListedTool): string { return connector(row).rawName(tool.id) ?? ""; }
-export async function approvedConnectorTools(adult: boolean): Promise<{ specs: ToolSpec[]; byWire: Map<string, { id: string; wire: string; readOnly: boolean }> }> {
+type ApprovedTools = { specs: ToolSpec[]; byWire: Map<string, { id: string; wire: string; readOnly: boolean }> };
+// One turn reads the list from several places each model round; a turn asks its connectors once and reuses the answer.
+const perTurn = new Map<string, Promise<ApprovedTools>>();
+export function approvedConnectorTools(adult: boolean, turnId?: string): Promise<ApprovedTools> {
+  if (!turnId) return readApprovedTools(adult);
+  const key = `${turnId}:${adult}`;
+  let found = perTurn.get(key);
+  if (!found) {
+    found = readApprovedTools(adult);
+    perTurn.set(key, found);
+    if (perTurn.size > 64) perTurn.delete(perTurn.keys().next().value!);
+  }
+  return found;
+}
+async function readApprovedTools(adult: boolean): Promise<ApprovedTools> {
   const specs: ToolSpec[] = [], byWire = new Map<string, { id: string; wire: string; readOnly: boolean }>();
   if (!adult) return { specs, byWire };
-  for (const row of listConnectorRows()) {
-    if (!row.enabled || Object.keys(row.pins).length === 0) continue;
-    const tools = await connector(row).listTools();
-    for (const tool of tools) if (!tool.disabled && pinHash((row.pins as Record<string, Pin>)[rawToolName(row, tool)]) === tool.hash) {
+  const rows = listConnectorRows().filter((row) => row.enabled && Object.keys(row.pins).length > 0);
+  // Every connector is asked at once and each has its own short limit, so a connector that hangs holds up nobody else.
+  const listed = await Promise.all(rows.map((row) => connector(row).listTools().catch(() => [] as ListedTool[])));
+  rows.forEach((row, index) => {
+    for (const tool of listed[index]!) if (!tool.disabled && pinHash((row.pins as Record<string, Pin>)[rawToolName(row, tool)]) === tool.hash) {
       specs.push({ id: tool.id, description: tool.description, args: tool.args });
       const pin = (row.pins as Record<string, Pin>)[rawToolName(row, tool)];
       byWire.set(tool.id, { id: row.id, wire: tool.id, readOnly: typeof pin === "object" ? pin.read_only : false });
     }
-  }
+  });
   return { specs, byWire };
 }
 export async function callConnectorTool(wire: string, args: Record<string, unknown>) {
