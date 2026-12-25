@@ -28,7 +28,7 @@ const rowSchema = z.object({
   household: z.enum(["private", "adults", "family"]),
   /** True when the caller started it. */
   mine: z.boolean(),
-  /** True when the caller may pause, resume or stop it: its creator, or an owner for a household task. */
+  /** True when the caller may pause, resume or stop it: its creator, or an owner or admin for a household task. */
   can_control: z.boolean(),
 });
 const grantSchema = z.object({ id: z.string(), kind: z.literal("house_actions"), label: z.string(), scope: z.array(z.string()), uses_left: z.number(), uses_max: z.number(), expires_at: z.string(), state: z.enum(["live", "used_up", "expired", "revoked"]) });

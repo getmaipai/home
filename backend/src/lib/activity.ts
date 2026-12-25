@@ -58,6 +58,8 @@ export interface ActivityItem {
   companion: { name: string; companion_id: string } | null;
   /** HOME-02: a task started for the family, shown with a Family badge to each adult it concerns. */
   family?: boolean;
+  /** HOME-02: for a household task another adult started, that adult's display name; absent on the starter's own row and on every other kind. */
+  startedBy?: string;
   /** STEER-02: for a question waiting on the person, "Waiting 3 hours", worked out here from when it was asked. */
   waited?: string;
 }
@@ -271,6 +273,11 @@ function dismissedKeys(actor: PersonRow): Set<string> {
   return new Set(db.select({ key: activityDismissals.rowKey }).from(activityDismissals).where(eq(activityDismissals.personId, actor.id)).all().map((row) => row.key));
 }
 
+function starterName(personId: string): { startedBy?: string } {
+  const name = db.select({ name: people.displayName }).from(people).where(and(eq(people.id, personId), isNull(people.deletedAt))).get()?.name;
+  return name ? { startedBy: name } : {};
+}
+
 /** ERRAND-01: the person's open errands; pause and cancel are on the Errands screen the row opens. HOME-02: and the household ones they may read,
  * with the Family mark. Only an adult is asked to answer: a child reading a family task sees it running, never as needing a look. */
 function errandItems(actor: PersonRow, shared = true): ActivityItem[] {
@@ -281,6 +288,7 @@ function errandItems(actor: PersonRow, shared = true): ActivityItem[] {
     percent: null, typicalMinutes: null, href: `/activity/tasks/${encodeURIComponent(row.id)}`, at: row.updatedAt,
     companion: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) && row.personId === actor.id ? { name: resolvePersona(row.companionId).display_name, companion_id: row.companionId } : null,
     ...(row.visibility !== "private" ? { family: true } : {}),
+    ...(row.visibility !== "private" && row.personId !== actor.id ? starterName(row.personId) : {}),
   }));
 }
 

@@ -51,6 +51,24 @@ test("HOME-02: a task started for the family carries a Family badge in the worki
   } finally { globalThis.fetch = original; }
 });
 
+test("HOME-02: a household task another adult started names who started it", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = mock((input: RequestInfo | URL) => {
+    const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
+    if (url.includes("/api/notifications/history")) return Promise.resolve(Response.json([]));
+    if (url.includes("/api/activity/seen")) return Promise.resolve(Response.json({ seenAt: new Date().toISOString() }));
+    if (url.includes("/api/activity")) return Promise.resolve(Response.json({ seenAt: null, dot: "none", items: [
+      { id: "errand:a", source: "job", state: "making", title: "Plan the Saturday trip", line: null, href: null, at: new Date().toISOString(), family: true, startedBy: "Riley" },
+    ] }));
+    return Promise.resolve(new Response("{}", { status: 200 }));
+  }) as unknown as typeof fetch;
+  try {
+    const view = renderWithQueryClient(<MemoryRouter initialEntries={["/activity"]}><Routes><Route path="/activity" element={<ActivityPage />} /></Routes></MemoryRouter>);
+    await waitFor(() => expect(view.getByText("Plan the Saturday trip")).toBeTruthy());
+    expect(view.getByText("Family task from Riley")).toBeTruthy();
+  } finally { globalThis.fetch = original; }
+});
+
 test("an errand that is both in the errands list and in the activity feed shows once, with no duplicate-key warning", async () => {
   const original = globalThis.fetch;
   const errorSpy = mock(() => {});

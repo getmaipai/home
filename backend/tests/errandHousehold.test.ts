@@ -118,7 +118,7 @@ describe("answering and stopping", () => {
     expect(listErrands(sageRow.id)[0]!.status).toBe("working");
   });
 
-  test("only its creator or an owner stops a household task", async () => {
+  test("only its creator, an owner or an admin stops a household task", async () => {
     const { sage, riley, sageRow, rileyRow } = await setup();
     const mine = await household(sageRow.id, "adults");
     expect((await riley.post(`/api/errands/${mine.id}/cancel`, {})).status).toBe(404);

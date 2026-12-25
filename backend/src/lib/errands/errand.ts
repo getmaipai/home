@@ -220,7 +220,7 @@ const isAdultPerson = (personId: string): boolean => isAdultRole(db.select().fro
 export const listErrands = (personId: string): ErrandRow[] => db.select().from(errands).where(live(personId)).all();
 /** HOME-02: what a person may do with one errand. An ordinary one is its owner's alone (rule 6a: nobody else, an owner or admin included, can
  * tell it exists). One its owner shared with the household can be read by any adult (and by a child only when marked "family"), answered by any
- * adult, and paused, resumed or stopped by its creator or an owner. */
+ * adult, and paused, resumed or stopped by its creator, an owner or an admin. */
 type Need = "read" | "answer" | "control";
 function reach(personId: string, id: string, need: Need): ErrandRow | undefined {
   const row = db.select().from(errands).where(and(eq(errands.id, id), isNull(errands.deletedAt))).get();
@@ -232,7 +232,7 @@ function reach(personId: string, id: string, need: Need): ErrandRow | undefined 
   const adult = isAdultRole(viewer.role);
   if (need === "read") return adult || row.visibility === "family" ? row : undefined;
   if (!adult) return undefined;
-  return need === "answer" || viewer.role === "owner" ? row : undefined;
+  return need === "answer" || viewer.role === "owner" || viewer.role === "admin" ? row : undefined;
 }
 export const readableErrand = (personId: string, id: string): ErrandRow | undefined => reach(personId, id, "read");
 const own = (personId: string, id: string, need: Need = "answer") => reach(personId, id, need);
@@ -243,7 +243,7 @@ export function listVisibleErrands(personId: string): ErrandRow[] {
     .filter((row) => reach(personId, row.id, "read"));
   return [...listErrands(personId), ...shared].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
-/** Who may stop it: its creator or an owner. */
+/** Who may stop it: its creator, an owner or an admin. */
 export const canControlErrand = (personId: string, row: ErrandRow): boolean => !!reach(personId, row.id, "control");
 
 /** An ordinary errand tells its owner (the dial and quiet hours apply in `trigger`). A household one tells every adult once, in the household's

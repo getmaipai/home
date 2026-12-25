@@ -9,7 +9,7 @@ export const activityRoutes = apiRouter();
 
 const ItemSchema = z.object({
   id: z.string(), source: z.enum(["picture", "video", "song", "job"]), state: z.enum(["waiting", "making", "done", "attention", "failed"]),
-  title: z.string(), line: z.string().nullable(), percent: z.number().nullable(), typicalMinutes: z.number().nullable(), href: z.string().nullable(), at: z.string(), family: z.boolean().optional(), kind: z.string().optional(), conversationId: z.string().optional(), turnId: z.string().optional(), expiresAt: z.string().optional(), waited: z.string().optional(),
+  title: z.string(), line: z.string().nullable(), percent: z.number().nullable(), typicalMinutes: z.number().nullable(), href: z.string().nullable(), at: z.string(), family: z.boolean().optional(), startedBy: z.string().optional(), kind: z.string().optional(), conversationId: z.string().optional(), turnId: z.string().optional(), expiresAt: z.string().optional(), waited: z.string().optional(),
 });
 const ListSchema = z.object({ items: z.array(ItemSchema), seenAt: z.string().nullable(), dot: z.enum(["none", "running", "attention", "finished"]) });
 

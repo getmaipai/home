@@ -1285,6 +1285,8 @@ export interface ActivityItemView {
   companion?: { name: string; companion_id: string } | null;
   /** HOME-02: started for the family; each adult it concerns sees the Family badge. */
   family?: boolean;
+  /** HOME-02: who started a household task, shown to the other adults. */
+  startedBy?: string;
   conversationId?: string;
   turnId?: string;
   /** STEER-02: "Waiting 3 hours" on a question waiting for the person; worded by the hub. */

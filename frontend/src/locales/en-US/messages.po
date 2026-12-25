@@ -13536,6 +13536,11 @@ msgid "setting.household.family_name.label"
 msgstr "Family name"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/ActivityPage.tsx:30
+msgid "Family task from {name}"
+msgstr "Family task from {name}"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2422
 msgid "setting.tts.voice_id.option_label.fantine"
 msgstr "Fantine"
