@@ -38,6 +38,9 @@ beforeAll(async () => {
   expect((await marlow.post("/api/auth/verify-secret", { personId: marlowId, secret: "correcthorse" })).status).toBe(200);
   const optIn = await marlow.put("/api/settings", { scope: `person:${marlowId}`, key: "person.voice.match", value: true });
   expect(optIn.status, await optIn.clone().text()).toBe(200);
+  // FIX-11: a voice is named only when the person's voice print enrollment is exactly on as well as their opt-in to matching.
+  const enrollOn = await marlow.put("/api/settings", { scope: `person:${marlowId}`, key: "person.voice_print.enrollment", value: true });
+  expect(enrollOn.status, await enrollOn.clone().text()).toBe(200);
   const form = new FormData();
   form.set("person_id", marlowId);
   form.set("audio", tone(500), "voice.wav");
@@ -54,8 +57,8 @@ async function say(text: string, hz: number): Promise<string> {
   await robot.say(1.6, 1.4, hz);
   await Bun.sleep(4000);
   const asked = stack.requests().slice(before).map((r: any) => (r.messages ?? []) as Array<{ role: string; content: unknown }>)
-    .map((m) => m.filter((x) => x.role === "user").at(-1)).filter((m) => m && JSON.stringify(m.content).includes(text));
-  return asked.length ? JSON.stringify(asked[0]!.content) : "";
+    .map((m) => m.filter((x) => x.role === "user").at(-1)).filter((m) => m && JSON.stringify(m.content).includes(text) && JSON.stringify(m.content).includes("Context for this turn"));
+  return asked.length ? JSON.stringify(asked.at(-1)!.content) : ""; // the last: an early speculative request, built before the voice was matched, can come first and is discarded
 }
 
 test("an enrolled, opted-in voice is named by the robot's hub, and another voice is not", async () => {
