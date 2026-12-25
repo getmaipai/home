@@ -60,6 +60,7 @@ function renderChat(readiness: Readiness | boolean, path = "/chat") {
     const url = typeof input === "string" ? input : input.toString();
     if (url.includes("/api/conversations") && url.includes("/turns")) return Promise.resolve(Response.json([]));
     if (url.endsWith("/api/conversations/c-fresh")) return Promise.resolve(Response.json({ ...PLAIN, id: "c-fresh", title: "Tidy the garage notes" }));
+    if (url.endsWith("/api/settings/coding-access")) return Promise.resolve(Response.json({ allowed: mode !== "forbidden", can_create: mode !== "forbidden" }));
     if (url.endsWith("/api/code/readiness") && mode === "forbidden") return Promise.resolve(Response.json({ error: "Coding is not available to you." }, { status: 403 }));
     if (url.endsWith("/api/code/readiness") && mode === "error") return Promise.resolve(Response.json({ error: "x" }, { status: 500 }));
     if (url.endsWith("/api/code/readiness") && mode === "not_ready") return Promise.resolve(Response.json({ ready: false, reason: "engine", line: "Code is not ready.", can_fix: false }));

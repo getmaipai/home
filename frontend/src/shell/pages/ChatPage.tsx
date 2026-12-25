@@ -888,7 +888,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     return () => setChatWorkspace(null);
   }, [conversation.data?.coding_session_id, conversationId, incognito, person.age_band, trying]);
   // The hub refuses the sessions list (403) when Coding is off for this person, so ask for it only once the shell's own access check says yes.
-  const codingAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: person.age_band === "adult" && Boolean(conversationId) && !trying, retry: false });
+  const codingAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: person.age_band === "adult" && !trying, retry: false });
   const codingSessions = useQuery({ queryKey: ["chat-workspace-sessions"], queryFn: codeApi.list, enabled: person.age_band === "adult" && Boolean(conversationId) && !trying && codingAccess.data?.allowed === true });
   const onWorkspaceChange = useCallback(async (sessionId: string | null) => {
     if (!conversationId || person.age_band !== "adult") return;
@@ -1610,7 +1610,9 @@ export function ChatPage({ person }: { person: Roster }) {
   })), [threadListState]);
   // CODE-09: a new coding session starts from the chat list itself (folder choice with import, mode choice), and lands in its own chat. Adults the hub allows only.
   // The hub's own readiness answer is also the admission check: it refuses (403) anyone who may not start a coding session.
-  const startReadiness = useQuery({ queryKey: CODE_READINESS_KEY, queryFn: codeApi.readiness, enabled: person.age_band === "adult" && !temporaryNext, retry: false, staleTime: 5_000 });
+  // Same cached answer the page asks for: with Coding off the readiness route would refuse with a 403 the console logs.
+  const startAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: person.age_band === "adult" && !temporaryNext, retry: false });
+  const startReadiness = useQuery({ queryKey: CODE_READINESS_KEY, queryFn: codeApi.readiness, enabled: person.age_band === "adult" && !temporaryNext && startAccess.data?.allowed === true, retry: false, staleTime: 5_000 });
   const canStartSession = person.age_band === "adult" && !temporaryNext && startReadiness.data?.ready === true;
   const [newSessionOpen, setNewSessionOpen] = useState(false);
   const openStartedSession = useCallback(async (sessionId: string) => {

@@ -25,6 +25,7 @@ async function open(allowed: boolean): Promise<string[]> {
     const path = new URL(typeof input === "string" ? input : input.toString(), "http://hub.example.com").pathname;
     paths.push(path);
     if (path === "/api/settings/coding-access") return Promise.resolve(Response.json({ allowed, can_create: allowed }));
+    if (path === "/api/code/readiness") return Promise.resolve(allowed ? Response.json({ ready: true, reason: "ready", line: null, can_fix: false, computer: "Hub", model_name: null }) : Response.json({ error: "Not allowed" }, { status: 403 }));
     if (path === "/api/code/sessions") return Promise.resolve(allowed ? Response.json([]) : Response.json({ error: "Not allowed" }, { status: 403 }));
     if (path.endsWith("/turns")) return Promise.resolve(Response.json([]));
     if (path === "/api/conversations/conv-access1") return Promise.resolve(Response.json(CONVERSATION));
@@ -41,6 +42,9 @@ async function open(allowed: boolean): Promise<string[]> {
 describe("chat page and Code access", () => {
   test("with Coding off the Code sessions are not requested", async () => {
     expect(await open(false)).not.toContain("/api/code/sessions");
+  });
+  test("with Coding off the Code readiness check is not requested, so the console shows no 403", async () => {
+    expect(await open(false)).not.toContain("/api/code/readiness");
   });
   test("with Coding on the Code sessions are requested", async () => {
     const paths = await open(true);
