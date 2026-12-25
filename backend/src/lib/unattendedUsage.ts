@@ -5,6 +5,8 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { addSpend, overSpendCap, type Spend } from "@/lib/spendCap";
 import { nextHlc } from "@/lib/hlc";
 import { randomSuffix } from "@/lib/id";
+import { validTimeZone } from "@/lib/wallClock";
+import { hubTimeZone } from "@/lib/news/dayParts";
 
 export const UNATTENDED_LIMIT_LINE = "Today's limit for background work is used up. It can start again tomorrow.";
 export const UNATTENDED_CAP_KEYS = { modelCalls: "unattended.model_calls", minutes: "unattended.minutes", pages: "unattended.pages" } as const;
@@ -13,7 +15,7 @@ export function usageDay(now = new Date(), zone = householdZone()): string {
 }
 function householdZone(): string {
   const value = getHouseholdSettingValue("time.time_zone");
-  return typeof value === "string" ? value : "UTC";
+  return validTimeZone(value) ? value : hubTimeZone();
 }
 function usedToday(personId: string, now: Date, zone: string): Spend {
   const row = db.select().from(unattendedUsage).where(and(eq(unattendedUsage.personId, personId), eq(unattendedUsage.day, usageDay(now, zone)))).get();

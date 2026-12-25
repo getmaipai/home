@@ -5,6 +5,7 @@ import { unattendedUsage } from "@/db/schema";
 import { addSpend, overSpendCap } from "@/lib/spendCap";
 import { capReached, recordSpend, usageDay } from "@/lib/unattendedUsage";
 import { people } from "@/db/schema";
+import { getHouseholdSettingValue } from "@/lib/settings";
 import { createErrand, runDueErrands, listErrands } from "@/lib/errands/errand";
 
 beforeEach(() => { resetDb();
@@ -21,6 +22,12 @@ describe("unattended usage", () => {
   test("uses household local date boundary", () => {
     expect(usageDay(new Date("2026-12-21T04:30:00Z"), "America/New_York")).toBe("2026-12-20");
     expect(usageDay(new Date("2026-12-21T05:30:00Z"), "America/New_York")).toBe("2026-12-21");
+  });
+
+  test("an empty or unknown household time zone falls back to the hub zone", () => {
+    expect(getHouseholdSettingValue("time.time_zone")).toBe("");
+    expect(usageDay(new Date("2026-12-21T12:00:00Z"))).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(capReached("p1", { modelCalls: 60, minutes: 60, pages: 100 })).toBe(false);
   });
 
   test("zero cap is unlimited", () => {
